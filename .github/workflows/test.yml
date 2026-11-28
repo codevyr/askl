@@ -1,0 +1,67 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - 'docker/askld/**'
+      - 'askld/**'
+      - 'index/**'
+      - 'proto/**'
+      - 'migrations/**'
+      - 'sql/**'
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - '.github/workflows/test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: cargo test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      RUST_BACKTRACE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # diesel's postgres backend links against libpq.
+      - name: Install libpq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpq-dev pkg-config
+
+      # One pin for the toolchain: the version the image is built with.
+      - name: Install the Rust toolchain of docker/askld/Dockerfile
+        run: |
+          version="$(sed -n 's/^ARG RUST_VERSION=//p' docker/askld/Dockerfile)"
+          test -n "$version"
+          rustup toolchain install "$version" --profile minimal --no-self-update
+          rustup default "$version"
+          rustc --version
+          cargo --version
+
+      # Pull requests read the cache of main and do not write their own: the
+      # 10 GB of the repository are shared with the layer cache of the image.
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build the tests
+        run: cargo test --workspace --locked --no-run
+
+      # The tests start their own Postgres (postgres:15-alpine) through
+      # testcontainers, which drives the docker CLI of the runner: no service
+      # container and no DATABASE_URL.
+      - name: Run the tests
+        run: cargo test --workspace --locked
