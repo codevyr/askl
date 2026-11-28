@@ -1,0 +1,13 @@
+# Exceptions of the `cargo audit` job in .github/workflows/test.yml.
+#
+# The job fails on every vulnerability that is not listed here. Each entry
+# says why the advisory does not apply to askld and what removes the entry.
+# An entry whose reason stops holding is deleted, not kept.
+
+[advisories]
+ignore = [
+    # h2 0.3.27, unbounded empty DATA frames: askld never speaks HTTP/2 (the listener is plain TCP, no TLS, and `.auto_h2c(false)` in askld/src/bin/askld/server.rs keeps it HTTP/1 only; without that call actix-web >= 4.19 accepts cleartext HTTP/2 on a plain `bind`). No update exists: the fix is h2 0.4.16 and actix-http up to 3.22.1 requires h2 ^0.3. Remove when actix-http moves to h2 0.4 or actix-web is built without its `http2` feature; the reason stops holding the day the server accepts HTTP/2 (TLS with ALPN, or `auto_h2c` on).
+    "RUSTSEC-2026-0258",
+    # cookie 0.16.2, private-cookie nonce reuse after fork(): the affected `PrivateJar` is behind cookie's `private` feature, which is not compiled (actix-web's `secure-cookies` is off; Cargo.lock has no aes-gcm), and askld sets no cookies and never forks. No update exists: the fix is cookie 0.18.3 and actix-web up to 4.20.0 requires cookie ^0.16. Remove when actix-web moves to cookie >= 0.18.3 or is built without its `cookies` feature.
+    "RUSTSEC-2026-0594",
+]

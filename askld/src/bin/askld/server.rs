@@ -248,6 +248,10 @@ pub async fn run(serve_args: ServeArgs) -> std::io::Result<()> {
             .app_data(index_store.clone())
             .configure(api::configure)
     })
+    // HTTP/1 only. Since actix-web 4.19 a plain `bind` also accepts
+    // cleartext HTTP/2, which would put h2 0.3 on the public port: the
+    // exception for RUSTSEC-2026-0258 in .cargo/audit.toml rests on this line.
+    .auto_h2c(false)
     .bind((serve_args.host, serve_args.port))?
     .run()
     .await

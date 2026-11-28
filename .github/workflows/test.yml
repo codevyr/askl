@@ -14,6 +14,7 @@ on:
       - 'sql/**'
       - 'Cargo.lock'
       - 'Cargo.toml'
+      - '.cargo/audit.toml'
       - '.github/workflows/test.yml'
   workflow_dispatch:
 
@@ -65,3 +66,38 @@ jobs:
       # container and no DATABASE_URL.
       - name: Run the tests
         run: cargo test --workspace --locked
+
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      # One pin for the tool: a released binary and its digest.
+      CARGO_AUDIT_VERSION: "0.22.1"
+      CARGO_AUDIT_SHA256: c32506f338bdcdaef5a17fb9f33abb6ecf9561324cfd34237fd335f9283a1eab
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cargo-audit
+        run: |
+          name="cargo-audit-x86_64-unknown-linux-musl-v${CARGO_AUDIT_VERSION}"
+          curl --fail --silent --show-error --location \
+            --output "$RUNNER_TEMP/$name.tgz" \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv${CARGO_AUDIT_VERSION}/$name.tgz"
+          echo "${CARGO_AUDIT_SHA256}  $RUNNER_TEMP/$name.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$name.tgz" -C "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/bin"
+          install "$RUNNER_TEMP/$name/cargo-audit" "$RUNNER_TEMP/bin/cargo-audit"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/cargo-audit" audit --version
+
+      # Fails on a vulnerability of Cargo.lock that .cargo/audit.toml does not
+      # except. Unmaintained, unsound and yanked crates are printed as
+      # warnings and do not fail the job. The advisory database is fetched
+      # at run time, so the same lockfile can turn red on a later run.
+      - name: Audit Cargo.lock
+        run: cargo-audit audit
