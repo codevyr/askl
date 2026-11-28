@@ -81,16 +81,3 @@ jobs:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
           format: spdx-json
           artifact-name: askld.spdx.json
-
-      # NOTE: keep `delete-only-untagged-versions: true` — but be aware SBOM /
-      # provenance attestations are stored as untagged referrer manifests. If a
-      # future release's attestations go missing, exclude their digests here.
-      - name: Delete old GHCR container versions
-        if: github.event_name != 'pull_request'
-        uses: actions/delete-package-versions@v5
-        with:
-          package-name: askld
-          package-type: container
-          owner: ${{ github.repository_owner }}
-          min-versions-to-keep: 20
-          delete-only-untagged-versions: true
