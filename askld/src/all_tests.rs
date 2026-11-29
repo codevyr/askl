@@ -14322,3 +14322,31 @@ fn the_exclusions_a_statement_inherits_run() {
     });
     assert!(nodes.contains(&SymbolInstanceId::new(91)), "{nodes:?}");
 }
+
+/// The worklist takes equally ready statements in an order the execution's
+/// tie order decides (`ExecutionContext::tie_break`).  `"a"` and `"b"`
+/// resolve to one row each and are taken in another order when the tie
+/// order is reversed; the answer must not follow.
+#[test]
+fn reversing_the_tie_order_leaves_an_order_free_answer_alone() {
+    use crate::execution_context::TieOrder;
+    use crate::test_util::run_query_with_tie_order;
+    const QUERY: &str = r#"func { "a" ; "b" }"#;
+    let answer = |order: TieOrder| {
+        let (res, taken) = run_query_with_tie_order(TEST_INPUT_A, QUERY, order);
+        let mut nodes: Vec<i64> = res.nodes.as_vec().iter().map(|id| (*id).into()).collect();
+        nodes.sort_unstable();
+        let mut edges = format_edges(res.edges);
+        edges.sort();
+        let warnings: Vec<String> = res.warnings.iter().map(|w| format!("{w:?}")).collect();
+        ((nodes, edges, warnings), taken)
+    };
+    let (as_written, taken_as_written) = answer(TieOrder::AsWritten);
+    let (reversed, taken_reversed) = answer(TieOrder::Reversed);
+    assert_ne!(
+        taken_as_written, taken_reversed,
+        "the reversed tie order takes the tied statements in another order"
+    );
+    assert_eq!(as_written, reversed);
+    assert_eq!(as_written.0, vec![91, 92, 942]);
+}

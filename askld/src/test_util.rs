@@ -1,5 +1,5 @@
 use crate::cfg::EdgeList;
-use crate::execution_context::ExecutionContext;
+use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
 use crate::statement::ExecutionResult;
 use crate::test_support::{postgres_test_image, postgres_url, wait_for_postgres};
 use crate::{cfg::ControlFlowGraph, parser::parse};
@@ -238,6 +238,25 @@ struct Knobs {
     edge_cap: Option<usize>,
     /// Cardinality-probe cap alone.
     probe_cap: Option<usize>,
+    /// The order equally ready items are taken in; unset, the suite's
+    /// ([`suite_tie_order`]).  Left out of the golden `funnel:` line: a
+    /// query whose golden answer differs under another tie order is what
+    /// the setting is there to find.
+    tie_order: Option<TieOrder>,
+}
+
+/// The tie order the suite runs under: `ASKL_TIE_ORDER` (`as-written`,
+/// `reverse`, `shuffle:<seed>`), the engine's default when unset.  Read
+/// here, in test support, never by the engine.
+fn suite_tie_order() -> TieOrder {
+    static ORDER: LazyLock<TieOrder> =
+        LazyLock::new(|| match std::env::var("ASKL_TIE_ORDER").as_deref() {
+            Err(_) | Ok("") => TieOrder::default(),
+            Ok(name) => name
+                .parse()
+                .unwrap_or_else(|e| panic!("ASKL_TIE_ORDER: {e}")),
+        });
+    *ORDER
 }
 
 impl Knobs {
@@ -256,6 +275,7 @@ impl Knobs {
         if let Some(cap) = self.probe_cap {
             ctx.probe_cap = cap;
         }
+        ctx.tie_break = TieBreak::new(self.tie_order.unwrap_or_else(suite_tie_order));
     }
 
     fn describe(&self, roots: Option<&[index::db_diesel::RootLayer]>) -> String {
@@ -548,4 +568,19 @@ pub async fn run_query_sql_traced_on(
     let (res, _ctx) =
         execute_in_funnel(index, None, askl_query, Knobs::default(), trace.clone()).await;
     Ok((res?, trace))
+}
+
+/// Run under an explicit tie order (whatever `ASKL_TIE_ORDER` says), and
+/// hand back which statements the worklist took, in order.
+pub fn run_query_with_tie_order(
+    askl_input: &str,
+    askl_query: &str,
+    tie_order: TieOrder,
+) -> (ExecutionResult, Vec<usize>) {
+    let knobs = Knobs {
+        tie_order: Some(tie_order),
+        ..Knobs::default()
+    };
+    let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);
+    (res, ctx.worklist_taken)
 }
