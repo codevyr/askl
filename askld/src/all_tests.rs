@@ -14193,3 +14193,43 @@ fn an_empty_search_empties_its_parent_like_any_other_empty_child() {
         );
     }
 }
+
+/// A QUERY AT THE NESTING LIMIT RUNS.  `MAX_NESTING_DEPTH` bounds every pass
+/// over the statement tree, not the parser alone: the tree below is the
+/// deepest one the planner, the executor and `Drop` are ever handed.  It runs
+/// here on a test thread's stack, which is the size of an actix worker's
+/// (2 MiB), in a debug build, whose frames are the largest.
+#[test]
+fn a_query_at_the_nesting_limit_runs() {
+    let depth = crate::parser::MAX_NESTING_DEPTH;
+    let a = SymbolInstanceId::new(91);
+    for query in [
+        // Scopes, bare and with a filter in each.
+        format!("\"a\"{}{}", "{".repeat(depth), "}".repeat(depth)),
+        format!("\"a\"{}{}", "{ func ".repeat(depth), "}".repeat(depth)),
+        // Groups, around one name and around a growing `or`.
+        format!("{}\"a\"{}", "(".repeat(depth), ")".repeat(depth)),
+        format!("{}\"a\"{}", "\"a\" or (".repeat(depth), ")".repeat(depth)),
+    ] {
+        let res = run_query(TEST_INPUT_A, &query);
+        assert!(
+            res.nodes.as_vec().contains(&a),
+            "`a` must be found by {:.24}...: {:?}",
+            query,
+            res.nodes.as_vec()
+        );
+    }
+
+    // Both kinds, half the limit each.  Nothing lies thirty-two calls below
+    // `a` in this fixture, so the answer is empty; that it is an answer is
+    // the point.
+    let half = depth / 2;
+    let both = format!(
+        "\"a\" {}{}\"b\"{}{}",
+        "{".repeat(half),
+        "(".repeat(depth - half),
+        ")".repeat(depth - half),
+        "}".repeat(half)
+    );
+    assert!(run_query_err(TEST_INPUT_A, &both).is_ok());
+}

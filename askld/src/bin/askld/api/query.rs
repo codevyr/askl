@@ -1100,6 +1100,54 @@ mod tests {
             "a trailing comma must not become a project named \"\""
         );
     }
+
+    /// A QUERY NESTED TOO DEEP IS ANSWERED LIKE ANY PARSE ERROR.  It used to
+    /// be no answer at all (the stack overflowed and the process aborted);
+    /// now `parse` returns an error, and that error travels to both clients
+    /// the way every parse error does: 400 with the usual body from `/query`,
+    /// the `# Error` report from the MCP tool.
+    #[actix_web::test]
+    async fn a_query_nested_too_deep_is_answered_as_a_parse_error() {
+        let limit = askld::parser::MAX_NESTING_DEPTH;
+        let deep = "{".repeat(limit + 1);
+        let said = format!(
+            "nested too deeply: `{{ }}` and `( )`, counted together, may nest at most {limit} \
+             levels deep"
+        );
+        let refused = || QueryError::Parse(parse(&deep).unwrap_err());
+
+        // `/query`: JSON.
+        let response = refused().into_http_response(false);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        let body: ErrorResponse = serde_json::from_slice(&body).unwrap();
+        assert!(body.message.contains(&said), "{}", body.message);
+        assert_eq!(
+            body.line_col,
+            crate::api::types::LineColLocation::Pos((1, limit + 2))
+        );
+
+        // `/query?format=markdown`.
+        let response = refused().into_http_response(true);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        let body = String::from_utf8(body.to_vec()).unwrap();
+        assert!(
+            body.starts_with("# Error\n```text\n") && body.contains(&said),
+            "{body}"
+        );
+
+        // The MCP `askl_run` tool.
+        let report = refused().to_markdown();
+        assert!(
+            report.starts_with("# Error\n```text\n") && report.contains(&said),
+            "{report}"
+        );
+    }
 }
 
 #[derive(Debug, Deserialize)]

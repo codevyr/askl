@@ -690,15 +690,36 @@ fn build_expr<'i>(
         .parse(pairs)
 }
 
+/// `not not x`, the two written side by side, refused before the expression
+/// is built.  `validate` refuses every double negation, but only once there
+/// is a tree, and building one descends a level per `not` (pest's Pratt
+/// parser calls itself for each prefix operator): a long enough run of them
+/// overflowed the stack, which aborts the process.  A run of `not` is a
+/// repetition in the grammar and no nesting, so `MAX_NESTING_DEPTH` does not
+/// bound it; this does.  `not (not x)` is left to `validate`: it nests
+/// through a group, and no deeper than groups may.
+fn refuse_repeated_not(filter: &Pair<Rule>) -> Result<(), Error<Rule>> {
+    let mut after_not = false;
+    // `flatten` walks pest's token queue front to back, without recursion;
+    // two `not` in a row there are two `not` in a row in the text.
+    for pair in filter.clone().into_inner().flatten() {
+        let is_not = pair.as_rule() == Rule::not_kw;
+        if is_not && after_not {
+            return Err(span_err(DOUBLE_NEGATION.to_string(), filter.as_span()));
+        }
+        after_not = is_not;
+    }
+    Ok(())
+}
+
+const DOUBLE_NEGATION: &str = "double negation: `not not` cancels itself — remove both";
+
 /// The design's structural checks, applied once over the built tree.  All
 /// classification lives on [`PredicateExpr`]; this attaches the expression's
 /// span to whichever rule failed.
 fn validate(expr: &PredicateExpr, span: pest::Span<'_>) -> Result<(), Error<Rule>> {
     if expr.contains_double_negation() {
-        return Err(span_err(
-            "double negation: `not not` cancels itself — remove both".to_string(),
-            span,
-        ));
+        return Err(span_err(DOUBLE_NEGATION.to_string(), span));
     }
 
     // Per `or` node: operands are all branches or all filters.
@@ -786,6 +807,7 @@ pub(crate) fn build_compound_filter(
         ));
     }
 
+    refuse_repeated_not(&pair)?;
     let expr = build_expr(&ctx, pair.into_inner())?;
     if expr.names_a_relationship() {
         let relationship = relationship_of(&expr).map_err(|reason| span_err(reason, pest_span))?;
