@@ -31,7 +31,9 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use index::db_diesel::{NodePredicate, ProbeNeighbour, ProbeOutcome, ProbeRole, Set, Whole};
+use index::db_diesel::{
+    Drive, NodePredicate, ProbeNeighbour, ProbeOutcome, ProbeRole, Set, Test, Whole,
+};
 use index::edge::Edge;
 use index::symbols::SymbolInstanceId;
 
@@ -287,7 +289,7 @@ pub(crate) fn first_probes(statements: &[usize]) -> Vec<Attempt> {
 ///      relation the edge accepts).  This is the common case, and one
 ///      neighbour is usually enough;
 ///   2. the two tightest: one is walked, the other tested per row
-///      (`Index::probe_between`), then the other way round;
+///      (`Index::drive`), then the other way round;
 ///   3. the three tightest, each walking in turn; and so on.
 ///
 /// Composition is on demand because it only pays when one neighbour cannot
@@ -453,9 +455,13 @@ async fn ask(
                         index.probe_instance_ids(predicate, roles, cap, eph).await
                     }
                     ProbePlan::Between { driver, tested } => {
-                        index
-                            .probe_between(predicate, &driver, &tested, cap, eph)
-                            .await
+                        let drive = Drive::between(
+                            predicate.clone(),
+                            driver,
+                            tested.into_iter().map(Test::Exists).collect(),
+                            cap,
+                        );
+                        index.drive(&drive, eph).await
                     }
                 }
             });

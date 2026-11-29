@@ -62,6 +62,7 @@ use super::{mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};
 mod assembly;
 mod connect;
 mod derive;
+mod drive;
 mod layers;
 mod loader;
 mod lookup;
@@ -72,6 +73,7 @@ mod statement;
 
 pub use assembly::*;
 pub use connect::*;
+pub use drive::*;
 pub use layers::*;
 pub use lookup::*;
 pub use populate::*;
