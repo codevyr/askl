@@ -39,9 +39,10 @@
 //!   a root shard by its key (root identity and verb inputs); a selection
 //!   or layer shard, whose key folds its parent's id, by the names of its
 //!   parent and its root shard; a row by its layer and its content;
-//! - an id in a bind that two kinds of row share is settled by the bind's
-//!   array, by what the answer holds it as, or by `params.kinds` (the kind
-//!   each statement parameter was seen to hold over the whole suite);
+//! - an id in a bind that two kinds of row share is settled by the other
+//!   elements of the bind's array, else by `params.kinds` (the kind each
+//!   statement parameter was seen to hold over the whole suite), and only
+//!   where neither says anything by what the answer holds it as;
 //! - arrays holding ephemeral ids are sorted (their order followed the ids);
 //!   an ephemeral instance's depth-first numbers are left out (among
 //!   siblings they follow the ids);
@@ -752,14 +753,25 @@ impl Canon {
     }
 
     /// Which kinds of ephemeral thing of this query have `v` as id (by
-    /// index into [`Canon::maps`]).
-    fn kinds_of(&self, v: i64) -> Vec<usize> {
+    /// index into [`Canon::maps`]): what the database holds, and nothing
+    /// else.  Symbols, instances and references draw their ids from
+    /// separate sequences, so one id can be two kinds of row by chance.
+    fn found_kinds(&self, v: i64) -> Vec<usize> {
         if v >= 0 || v == CANARY_LAYER {
             return Vec::new();
         }
-        let found: Vec<usize> = (0..4)
+        (0..4)
             .filter(|k| self.maps()[*k].contains_key(&v))
-            .collect();
+            .collect()
+    }
+
+    /// The kinds `v` may be where nothing says what its place holds (no
+    /// other element of its array, no kind known for its parameter): a
+    /// guess of last resort.  What the answer holds under an id says
+    /// nothing certain about what a bind holds under it, so this never
+    /// decides against the array or the parameter.
+    fn kinds_of(&self, v: i64) -> Vec<usize> {
+        let found = self.found_kinds(v);
         if found.len() < 2 {
             return found;
         }
@@ -829,7 +841,7 @@ impl Canon {
             let values: Vec<Option<i64>> = inner.split(',').map(|e| e.parse().ok()).collect();
             let mut kinds = BTreeSet::new();
             for v in values.iter().flatten() {
-                let found = self.kinds_of(*v);
+                let found = self.found_kinds(*v);
                 if found.len() == 1 {
                     kinds.insert(found[0]);
                 }
@@ -845,7 +857,7 @@ impl Canon {
                 .zip(values)
                 .map(|(e, v)| {
                     let name = v.and_then(|v| match kind {
-                        Some(kind) if self.kinds_of(v).contains(&kind) => self.name_of(kind, v),
+                        Some(kind) if self.found_kinds(v).contains(&kind) => self.name_of(kind, v),
                         _ => self.any_name(v),
                     });
                     match name {
@@ -864,7 +876,7 @@ impl Canon {
         }
         match b.value.parse::<i64>() {
             Ok(v) => match hint {
-                Some(kind) if self.kinds_of(v).contains(&kind) => self.name_of(kind, v),
+                Some(kind) if self.found_kinds(v).contains(&kind) => self.name_of(kind, v),
                 _ => self.any_name(v),
             }
             .unwrap_or_else(|| b.value.clone()),
@@ -1159,7 +1171,7 @@ impl PendingSql {
             for (pos, b) in l.binds.iter().enumerate() {
                 if is_int_type(&b.sql_type) {
                     for (_, _, v) in int_tokens(&b.value) {
-                        let found = self.canon.kinds_of(v);
+                        let found = self.canon.found_kinds(v);
                         if found.len() == 1 {
                             into.entry((l.key.clone(), pos))
                                 .or_default()
@@ -1329,4 +1341,71 @@ fn expand(section: &str, now: &BTreeMap<String, String>) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn int8_array(value: &str) -> SqlBind {
+        SqlBind {
+            sql_type: "int8[]".to_string(),
+            value: value.to_string(),
+        }
+    }
+
+    /// A query whose catalogue holds a symbol and an instance under the same
+    /// id (their sequences are separate, so this happens by chance), and
+    /// whose answer holds that id as the symbol.
+    fn a_shared_id() -> Canon {
+        let mut canon = Canon::default();
+        canon.symbol.insert(-5, "S:shared".to_string());
+        canon.instance.insert(-5, "I:shared".to_string());
+        canon.instance.insert(-6, "I:other".to_string());
+        canon.answer_symbols.insert(-5);
+        canon
+    }
+
+    /// AN ARRAY OF INSTANCES NAMES A SHARED ID AS THE INSTANCE.  What the
+    /// answer holds under an id says nothing about what a bind holds under
+    /// it: the array's own elements do.
+    #[test]
+    fn an_array_settles_a_shared_id_before_the_answer_does() {
+        let canon = a_shared_id();
+        assert_eq!(
+            canon.bind(&int8_array("ARRAY[-5,-6]"), None),
+            "ARRAY[I:other,I:shared]"
+        );
+        assert_eq!(
+            canon.bind(&int8_array("ARRAY[-5,-6]"), Some(2)),
+            "ARRAY[I:other,I:shared]"
+        );
+    }
+
+    /// THE SAME IN A CUT QUERY, where rows are named by kind only: the two
+    /// tests that failed by chance had `S*` among eleven `I*`.
+    #[test]
+    fn a_cut_query_names_a_shared_id_by_the_kind_its_parameter_holds() {
+        let mut canon = a_shared_id();
+        canon.coarse = true;
+        assert_eq!(
+            canon.bind(&int8_array("ARRAY[-5,-6]"), Some(2)),
+            "ARRAY[I*,I*]"
+        );
+        let scalar = SqlBind {
+            sql_type: "int8".to_string(),
+            value: "-5".to_string(),
+        };
+        assert_eq!(canon.bind(&scalar, Some(2)), "I*");
+    }
+
+    /// WHERE NOTHING ELSE SAYS WHAT A SHARED ID IS, THE ANSWER STILL DOES.
+    #[test]
+    fn the_answer_settles_a_shared_id_when_nothing_else_does() {
+        let canon = a_shared_id();
+        assert_eq!(
+            canon.bind(&int8_array("ARRAY[-5]"), None),
+            "ARRAY[S:shared]"
+        );
+    }
 }
