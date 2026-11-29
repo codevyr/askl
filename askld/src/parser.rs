@@ -251,13 +251,62 @@ fn name_rules_for_humans(err: Error<Rule>) -> Error<Rule> {
     })
 }
 
+/// How deep a query may nest: the scopes (`{ }`) and groups (`( )`) open at
+/// one point, counted together.
+///
+/// Each level costs stack -- in the parser pest generates, then in every
+/// pass that walks the statement tree -- and a stack overflow cannot be
+/// answered as an error: it aborts the process, so before this limit one
+/// unauthenticated request of a few hundred braces ended the server.
+///
+/// The number stands between two measurements.  Above it: the deepest query
+/// in the tests nests 5 levels, the deepest in the documentation 4.  Below
+/// it: on a 2 MiB stack, which is what an actix worker and a test thread
+/// have, the tree builder overflowed at 226 levels of braces in a debug
+/// build and at 711 in a release build (pest's parser alone at 561 and at
+/// 4082).  64 is twelve times the first and under a third of the smallest of
+/// the second; a query at the limit runs, parse to result, in 750 KiB of
+/// stack in a debug build.
+///
+/// The grammar enforces it (`nest_in` in askl.pest) and has to spell the
+/// number itself; `the_grammar_and_the_constant_agree` holds the two together.
+pub const MAX_NESTING_DEPTH: usize = 64;
+
+/// The grammar's refusal to nest deeper, worded as the limit it is.  pest
+/// reports what it expected at the furthest point it reached; here that is
+/// `nesting_too_deep`, matched where the grammar required it not to.
+fn say_nesting_limit(err: Error<Rule>, source: &str) -> Error<Rule> {
+    let too_deep = matches!(
+        &err.variant,
+        pest::error::ErrorVariant::ParsingError { negatives, .. }
+            if negatives.contains(&Rule::nesting_too_deep)
+    );
+    let at = match err.location {
+        pest::error::InputLocation::Pos(at) if too_deep => at,
+        _ => return err,
+    };
+    let Some(position) = pest::Position::new(source, at) else {
+        return err;
+    };
+    Error::new_from_pos(
+        pest::error::ErrorVariant::CustomError {
+            message: format!(
+                "nested too deeply: `{{ }}` and `( )`, counted together, may nest at most \
+                 {MAX_NESTING_DEPTH} levels deep"
+            ),
+        },
+        position,
+    )
+}
+
 pub fn parse(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>> {
     parse_inner(ask_code).map_err(name_rules_for_humans)
 }
 
 fn parse_inner(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>> {
     let source = Arc::new(ask_code.to_string());
-    let pairs = AsklParser::parse(Rule::ask, &source)?;
+    let pairs =
+        AsklParser::parse(Rule::ask, &source).map_err(|err| say_nesting_limit(err, &source))?;
 
     let ctx = ParserContext::new(source.clone(), ScopeFactory::Children);
     let mut ast = vec![];

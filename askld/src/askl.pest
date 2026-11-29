@@ -69,7 +69,13 @@ not_kw = @{ "not" ~ !XID_CONTINUE }
 // (generic_verb binds it greedily, spaces included); a `(` in expression
 // position is a group.  Newlines are allowed inside groups; a bare newline
 // outside parens terminates the statement.
-group = { "(" ~ nl ~ compound_expr ~ nl ~ ")" }
+//
+// `nest_in` and `nest_out` count the group as a level of nesting (see
+// `nesting_too_deep` below).  `nest_in` stands behind `nl`, where an argument
+// list makes its first attempt: `generic_verb` tries the same `(` as one
+// before the group gets it, and pest reports the failures furthest into the
+// text, so the refusal has to be no nearer than that attempt to be reported.
+group = { "(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")" }
 comp_atom = _{ group | verb }
 compound_expr = _{ not_kw* ~ comp_atom ~ (nl ~ (or_kw | and_kw) ~ nl ~ not_kw* ~ comp_atom)* }
 // A single verb with no operators is the degenerate case and behaves
@@ -78,8 +84,44 @@ compound_expr = _{ not_kw* ~ comp_atom ~ (nl ~ (or_kw | and_kw) ~ nl ~ not_kw* ~
 // after the operator).  A newline BEFORE an operator still terminates the
 // statement — a line may not start with `or`/`and`.
 compound_filter = { not_kw* ~ comp_atom ~ ((or_kw | and_kw) ~ nl ~ not_kw* ~ comp_atom)* }
-scope = { "{" ~ statements ~ "}" }
-statement = { (compound_filter* ~ scope) | (compound_filter+) | (scope)}
+// NESTING IS BOUNDED, AND THE GRAMMAR COUNTS IT.  A group and a scope are
+// the two rules that contain themselves.  The parser pest generates calls
+// itself once per level, and so does every pass over the tree built from
+// its output; deep enough, that overflows the thread's stack, and a stack
+// overflow is no error a request can be answered with: it aborts the server.
+// So pest's stack holds one entry per group or scope that is open --
+// `nest_in` pushes it behind the opening bracket, `nest_out` drops it before
+// the closing one -- and `nest_in` refuses to push onto a full stack.  The
+// entries are empty strings, so `PEEK[63..64]` consumes nothing: it matches
+// when the stack has a 64th entry and fails when it has none.
+//
+// THE 64 IS `MAX_NESTING_DEPTH` (parser.rs).  pest reads no constants, so the
+// number is written in both places, and `the_grammar_and_the_constant_agree`
+// (parser_test.rs) fails when they part.  parser.rs words the refusal: it
+// finds `nesting_too_deep` among the rules pest saw match under a `!`.
+//
+// Counted here, and not by a scan of the text ahead of the parse: a scan
+// would have to tell a bracket from a bracket in a string or a comment
+// exactly as these rules do, and they do it by context (`"/*"*/"` is an
+// empty string with a comment in it; `g"/*"` is the glob `/*`).  A scan that
+// disagrees with them once lets a deep query through.
+nesting_too_deep = { PEEK[63..64] }
+nest_in = _{ !nesting_too_deep ~ PUSH("") }
+nest_out = _{ DROP }
+scope = { "{" ~ nest_in ~ statements ~ nest_out ~ "}" }
+// A SCOPE IS TRIED ONCE.  The alternatives used to be
+// `(compound_filter* ~ scope) | compound_filter+ | scope`.  That accepts the
+// same statements, but when a scope did not parse it tried the scope again:
+// as the third alternative, or, once the second had taken the filters in
+// front of it, as the statement after them.  Two or three attempts a level,
+// each repeating all the attempts below it: an error under n levels took
+// 2^n to 3^n steps to report, and `"a"{` written sixteen times, 64 bytes,
+// held a thread for 47 seconds in a release build.  Now filters without a
+// scope are a statement only where no `{` follows them, so a scope that
+// fails fails its statement and nothing asks for it twice.  The lookahead
+// stands in front of the filters, not behind them: a `~` behind them would
+// take the whitespace after the statement into its span.
+statement = { (compound_filter+ ~ scope) | (&(compound_filter+ ~ !"{") ~ compound_filter+) | scope }
 statement_terminator = _{";" | NEWLINE}
 statements = _{ (statement_terminator* ~ statement)* ~ statement_terminator* }
 ask = _{SOI ~ statements ~ EOI }

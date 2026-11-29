@@ -601,3 +601,188 @@ fn a_name_argument_type_error_names_the_verb() {
     assert!(msg.contains("file: argument 1 (name):"), "got: {msg}");
     assert!(msg.contains("literal"), "got: {msg}");
 }
+
+// === Nesting depth ===
+//
+// A query nested deeper than `MAX_NESTING_DEPTH` is a parse error.  Before
+// the limit it was a stack overflow, in pest's parser or in the tree builder
+// behind it, and a stack overflow aborts the process: every "huge" case below
+// killed the whole test binary (`thread ... has overflowed its stack`), which
+// is how they were seen to fail.
+
+use crate::parser::MAX_NESTING_DEPTH;
+
+/// `open` written `depth` times, `inside`, `close` written `depth` times.
+fn nested(open: &str, inside: &str, close: &str, depth: usize) -> String {
+    format!("{}{}{}", open.repeat(depth), inside, close.repeat(depth))
+}
+
+/// The error of a query that must be refused for its depth, and nothing else.
+fn nesting_error(query: &str) -> pest::error::Error<crate::parser::Rule> {
+    let shown: String = query.chars().take(40).collect();
+    let err = match parse(query) {
+        Ok(_) => panic!("must be refused for its depth: {shown}..."),
+        Err(err) => err,
+    };
+    let message = err.variant.message().to_string();
+    assert!(
+        message.contains("nested too deeply")
+            && message.contains(&format!("at most {MAX_NESTING_DEPTH} levels")),
+        "must say the limit, for {shown}...: {message}"
+    );
+    err
+}
+
+#[test]
+fn the_grammar_and_the_constant_agree() {
+    // The grammar spells the limit itself (`PEEK[63..64]` in askl.pest); this
+    // is what ties it to the constant the error message quotes.
+    for (open, inside, close) in [("{", "", "}"), ("(", "\"a\"", ")")] {
+        let at_the_limit = nested(open, inside, close, MAX_NESTING_DEPTH);
+        assert!(
+            parse(&at_the_limit).is_ok(),
+            "{MAX_NESTING_DEPTH} levels of `{open}` must parse"
+        );
+        nesting_error(&nested(open, inside, close, MAX_NESTING_DEPTH + 1));
+    }
+}
+
+#[test]
+fn thirty_levels_of_braces_parse() {
+    let ast = parse(&nested("\"a\" {", "", "}", 30)).unwrap();
+    let mut depth = 0;
+    let mut statement = ast.scope().statements().next();
+    while let Some(s) = statement {
+        depth += 1;
+        statement = s.scope().statements().next();
+    }
+    // Thirty written, and the empty innermost scope holds one statement.
+    assert_eq!(depth, 31);
+}
+
+#[test]
+fn scopes_and_groups_are_counted_together() {
+    let half = MAX_NESTING_DEPTH / 2;
+    let query = |groups: usize| {
+        format!(
+            "{}{}{}",
+            "\"a\" {".repeat(half),
+            nested("(", "\"b\"", ")", groups),
+            "}".repeat(half)
+        )
+    };
+    assert!(parse(&query(MAX_NESTING_DEPTH - half)).is_ok());
+    nesting_error(&query(MAX_NESTING_DEPTH - half + 1));
+}
+
+#[test]
+fn a_huge_nest_of_any_kind_is_refused_not_a_crash() {
+    // 100 000 levels: far past where each of these overflowed a 2 MiB stack
+    // (226 levels of braces, 837 of parentheses, in a debug build).
+    const HUGE: usize = 100_000;
+    for query in [
+        // Closed, and left open: the overflow is on the way down.
+        nested("{", "", "}", HUGE),
+        "{".repeat(HUGE),
+        nested("\"a\" {", "", "}", HUGE),
+        "\"a\" {".repeat(HUGE),
+        nested("(", "\"a\"", ")", HUGE),
+        "(".repeat(HUGE),
+        nested("not (", "\"a\"", ")", HUGE),
+        nested("\"a\" or (", "\"b\"", ")", HUGE),
+        // A group behind a verb's name, which the grammar first tries as the
+        // verb's argument list.
+        format!(
+            "{}func (\n{}",
+            "{".repeat(MAX_NESTING_DEPTH),
+            nested("(", "\"a\"", ")", HUGE)
+        ),
+    ] {
+        nesting_error(&query);
+    }
+}
+
+#[test]
+fn the_refusal_points_behind_the_bracket_that_went_too_deep() {
+    let err = nesting_error(&nested("{", "", "}", MAX_NESTING_DEPTH + 1));
+    assert_eq!(
+        err.line_col,
+        pest::error::LineColLocation::Pos((1, MAX_NESTING_DEPTH + 2))
+    );
+}
+
+#[test]
+fn brackets_that_open_nothing_are_not_counted() {
+    // In a string, in a comment, and around a verb's arguments.
+    let brackets = "{([".repeat(1000);
+    for inside in [
+        format!("\"{brackets}\""),
+        format!("\"a\" /* {brackets} */"),
+        format!("\"a\" // {brackets}\n"),
+        "file(\"a\")".to_string(),
+    ] {
+        let query = nested("{", &inside, "}", MAX_NESTING_DEPTH);
+        assert!(parse(&query).is_ok(), "must parse: ...{inside:.40}...");
+    }
+}
+
+#[test]
+fn the_parser_counts_the_brackets_it_opens_not_the_ones_in_the_text() {
+    // Why the count is the grammar's own and not a scan of the text ahead of
+    // it.  `"/*"*/"` is ONE string, empty, with a comment inside the quotes;
+    // read as strings by their quotes alone it is `"/*"`, then `*/`, then a
+    // string that opens at the third quote and swallows the `{` behind it.
+    // So in the text below such a scan sees no open brace at all, and the
+    // parser opens one per repetition.
+    let level = "\"/*\"*/\"{";
+    assert!(parse(&nested(level, "", "}", MAX_NESTING_DEPTH)).is_ok());
+    nesting_error(&nested(level, "", "}", MAX_NESTING_DEPTH + 1));
+    nesting_error(&level.repeat(100_000));
+}
+
+#[test]
+fn a_long_run_of_not_is_refused_not_a_crash() {
+    // No nesting in the grammar (`not_kw*` is a repetition), but pest's Pratt
+    // parser descended once per `not`: 1 482 of them overflowed a 2 MiB
+    // stack in a debug build.
+    for query in [
+        format!("{}\"a\"", "not ".repeat(100_000)),
+        format!("\"a\" and {}\"b\"", "not ".repeat(100_000)),
+        format!("({}\"a\")", "not ".repeat(100_000)),
+    ] {
+        let msg = format!("{}", parse(&query).unwrap_err().variant.message());
+        assert!(msg.contains("double negation"), "got: {msg}");
+    }
+}
+
+#[test]
+fn an_error_under_many_levels_is_reported_at_once() {
+    // Forty levels, well inside the limit, and the last scope never closed.
+    // The grammar used to try a scope that did not parse two or three times
+    // per level, each attempt repeating every attempt below it: 2^40 and 3^40
+    // steps here, which is never.  A parse that is still running after the
+    // wait below has gone back to that.
+    for query in ["{".repeat(40), "\"a\" {".repeat(40), "\"a\"\n{".repeat(40)] {
+        let (done, outcome) = std::sync::mpsc::channel();
+        let text = query.clone();
+        std::thread::spawn(move || {
+            let err = parse(&text).map(|_| ()).unwrap_err();
+            let _ = done.send((err.line_col.clone(), err.variant.message().to_string()));
+        });
+        let (line_col, message) = outcome
+            .recv_timeout(std::time::Duration::from_secs(20))
+            .unwrap_or_else(|_| panic!("the parser did not answer for {:.12}...", query));
+        // The error is the missing brace, at the end of the text.
+        let (line, col) = match line_col {
+            pest::error::LineColLocation::Pos(at) => at,
+            other => panic!("expected a position, got {other:?}"),
+        };
+        let last_line = query.lines().last().unwrap();
+        assert_eq!(
+            (line, col),
+            (query.lines().count(), last_line.len() + 1),
+            "{message}"
+        );
+        assert!(!message.contains("nested too deeply"), "{message}");
+    }
+}
