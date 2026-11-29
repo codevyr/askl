@@ -1,9 +1,10 @@
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
-use index::db_diesel::{CompositeFilter, EphContext, ScopeContext};
+use index::db_diesel::{CompositeFilter, ScopeContext};
 use index::db_diesel::{FamilyDemand, FamilyDemands, TraversalMode};
 use index::edge::Edge;
 
+use super::predicate::same_opt;
 use super::Statement;
 
 /// An **echo**: a substatement that can never originate selection data of its
@@ -72,11 +73,7 @@ fn all_descendants_weak(stmt: &Statement) -> bool {
 /// If the parent already has a selection, use its instance IDs.
 /// If no parent exists, return Skip.
 /// If the parent hasn't been selected yet, fall back to mixin-based scoping.
-pub(super) fn build_parent_scope(
-    statement: &Statement,
-    ctx: &ExecutionContext,
-    eph: &EphContext,
-) -> ScopeContext {
+pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     match statement.parent().and_then(|p| p.upgrade()) {
         Some(parent) => {
             if parent.is_computed(ctx) {
@@ -114,17 +111,30 @@ pub(super) fn build_parent_scope(
                 // condition query covers the edge) and the neighbour
                 // originates data; if both sides are bare, this (child) side
                 // materialises unscoped — someone must.
-                match parent.command().get_selector_composite_filter(eph) {
+                let condition = parent.predicate().scope_condition();
+                debug_assert!(
+                    same_opt(
+                        condition,
+                        parent.command().get_selector_composite_filter().as_ref()
+                    ),
+                    "statement record disagrees with the old fold (parent's scope condition)"
+                );
+                match condition.cloned() {
                     Some(f) => ScopeContext::Scope {
                         ids: vec![],
                         filter: Some(f),
                         whole_side: true,
                     },
                     None => {
-                        let self_conditioned = statement
-                            .command()
-                            .get_selector_composite_filter(eph)
-                            .is_some();
+                        let own_condition = statement.predicate().scope_condition();
+                        debug_assert!(
+                            same_opt(
+                                own_condition,
+                                statement.command().get_selector_composite_filter().as_ref()
+                            ),
+                            "statement record disagrees with the old fold (own scope condition)"
+                        );
+                        let self_conditioned = own_condition.is_some();
                         if self_conditioned && originates_data(&parent) {
                             // The parent's children-side query is scoped by
                             // THIS statement's condition and covers the edge;
@@ -152,11 +162,7 @@ pub(super) fn build_parent_scope(
 /// Build scope context for the children side of a statement's children query.
 /// Collects instance IDs from already-selected children + filters from unselected children.
 /// If no children exist, return Skip.
-pub(super) fn build_children_scope(
-    statement: &Statement,
-    ctx: &ExecutionContext,
-    eph: &EphContext,
-) -> ScopeContext {
+pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     let mut has_children = false;
     let mut any_transparent = false;
     let mut any_display_uncomputed = false;
@@ -192,8 +198,18 @@ pub(super) fn build_children_scope(
             {
                 any_probe_resolved = true;
                 selected_ids.extend(ids.iter().copied());
-            } else if let Some(f) = child.command().get_selector_composite_filter(eph) {
-                unselected_filters.push(f);
+            } else if let Some(f) = {
+                let condition = child.predicate().scope_condition();
+                debug_assert!(
+                    same_opt(
+                        condition,
+                        child.command().get_selector_composite_filter().as_ref()
+                    ),
+                    "statement record disagrees with the old fold (child's scope condition)"
+                );
+                condition
+            } {
+                unselected_filters.push(f.clone());
             } else {
                 any_left_out = true;
             }

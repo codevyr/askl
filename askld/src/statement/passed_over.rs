@@ -105,6 +105,7 @@ use index::edge::{Edge, RefTest, Relations};
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
+use super::predicate::same_opt;
 use super::Statement;
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
@@ -169,18 +170,30 @@ fn is_listing(statement: &Rc<Statement>) -> bool {
         .all(|s| s.is_non_constraining_selector())
 }
 
-/// What the statement itself asks for, as the probe phase reads it: its
-/// fused predicate, else its scope condition, else (a listing) its filters.
-fn predicate(statement: &Rc<Statement>, ctx: &ExecutionContext) -> Option<CompositeFilter> {
+/// What the statement itself asks for, as these notices name it
+/// ([`crate::statement::StatementPredicate::for_notice`]).
+fn predicate(statement: &Rc<Statement>) -> Option<CompositeFilter> {
+    let asked = statement.predicate().for_notice();
+    debug_assert!(
+        same_opt(asked, old_predicate(statement).as_ref()),
+        "statement record disagrees with the old fold (passed-over notice)"
+    );
+    asked.cloned()
+}
+
+/// The old fold of [`predicate`], kept for its `debug_assert`: as the probe
+/// phase reads it, its fused predicate, else its scope condition, else (a
+/// listing) its filters.
+fn old_predicate(statement: &Rc<Statement>) -> Option<CompositeFilter> {
     let command = statement.command();
     let listing = is_listing(statement);
     command
-        .probe_predicate(&ctx.eph)
-        .or_else(|| command.get_selector_composite_filter(&ctx.eph))
+        .probe_predicate()
+        .or_else(|| command.get_selector_composite_filter())
         .or_else(|| {
             listing.then(|| {
                 command
-                    .constraint_predicate(&ctx.eph)
+                    .constraint_predicate()
                     .unwrap_or_else(|| CompositeFilter::and(vec![]))
             })
         })
@@ -403,7 +416,7 @@ async fn passed_over_relations(
         Asked::Child => child,
         Asked::Parent => parent,
     };
-    let Some(own) = predicate(asked_statement, ctx) else {
+    let Some(own) = predicate(asked_statement) else {
         return Ok(None);
     };
     // A statement whose own words match nothing anywhere would not have
@@ -694,7 +707,7 @@ async fn undecided_from(
         Asked::Child => child,
         Asked::Parent => parent,
     };
-    let Some(own) = predicate(asked_statement, ctx) else {
+    let Some(own) = predicate(asked_statement) else {
         return Ok(vec![]);
     };
     // See `passed_over_relations`: a statement whose own words match nothing
@@ -1044,7 +1057,7 @@ async fn held_by_a_slot(
     else {
         return Ok(None);
     };
-    if let Some(own) = predicate(parent, ctx) {
+    if let Some(own) = predicate(parent) {
         if !cfg.index.has_symbol_matching(&own, &ctx.eph).await? {
             return Ok(None);
         }
@@ -1137,7 +1150,7 @@ async fn no_such_rows(
         if !answered_nothing(statement, ctx) || is_listing(statement) {
             continue;
         }
-        if let Some(own) = predicate(statement, ctx) {
+        if let Some(own) = predicate(statement) {
             if !cfg.index.has_symbol_matching(&own, &ctx.eph).await? {
                 return Ok(None);
             }
@@ -1236,7 +1249,12 @@ async fn slots_passed_over(
         return Ok(None);
     }
     // No filter, nothing left out.
-    let Some(own) = child.command().constraint_predicate(&ctx.eph) else {
+    let own = child.predicate().filters_for_notice();
+    debug_assert!(
+        same_opt(own, child.command().constraint_predicate().as_ref()),
+        "statement record disagrees with the old fold (slots notice)"
+    );
+    let Some(own) = own.cloned() else {
         return Ok(None);
     };
     if child
@@ -1431,7 +1449,7 @@ fn kept_below<'a>(
             let theirs = match rows_not_read_through(&below, statement, ctx) {
                 Some(theirs) => theirs,
                 None => {
-                    let Some(own) = predicate(&below, ctx) else {
+                    let Some(own) = predicate(&below) else {
                         return Ok(None);
                     };
                     let (instances, cut) = related(

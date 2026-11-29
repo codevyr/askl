@@ -51,7 +51,7 @@ use crate::parser::Rule;
 use crate::parser_context::ParserContext;
 use crate::relationship::{self, Relationship, Word};
 use crate::span::Span;
-use index::db_diesel::{CompositeFilter, EphContext};
+use index::db_diesel::CompositeFilter;
 use pest::error::Error;
 use pest::error::ErrorVariant::CustomError;
 use pest::iterators::{Pair, Pairs};
@@ -81,18 +81,18 @@ impl PredicateExpr {
     /// role, or — for pure anchors like a name selector — through its own
     /// predicate.  Totality is the admission gate's guarantee
     /// ([`Verb::compound_admission`]).
-    fn compile(&self, eph: &EphContext) -> CompositeFilter {
+    fn compile(&self) -> CompositeFilter {
         match self {
             PredicateExpr::Atom(v) => {
                 if let Some(f) = v.as_filter() {
-                    f.get_composite_filter(eph).unwrap_or_else(|| {
+                    f.get_composite_filter().unwrap_or_else(|| {
                         unreachable!(
                             "atom `{}` passed the concreteness gate yet compiled to no constraint",
                             v.name()
                         )
                     })
                 } else if let Some(s) = v.as_selector() {
-                    match s.own_predicate(eph) {
+                    match s.own_predicate() {
                         OwnPredicate::Filter(Some(f)) => f,
                         _ => unreachable!(
                             "atom `{}` passed the concreteness gate yet has no own predicate",
@@ -104,12 +104,12 @@ impl PredicateExpr {
                 }
             }
             PredicateExpr::And(parts) => {
-                CompositeFilter::and(parts.iter().map(|p| p.compile(eph)).collect())
+                CompositeFilter::and(parts.iter().map(|p| p.compile()).collect())
             }
             PredicateExpr::Or(parts) => {
-                CompositeFilter::or(parts.iter().map(|p| p.compile(eph)).collect())
+                CompositeFilter::or(parts.iter().map(|p| p.compile()).collect())
             }
-            PredicateExpr::Not(inner) => CompositeFilter::not(inner.compile(eph)),
+            PredicateExpr::Not(inner) => CompositeFilter::not(inner.compile()),
         }
     }
 
@@ -571,28 +571,21 @@ impl Verb for CompoundVerb {
 }
 
 impl Filter for CompoundVerb {
-    fn get_composite_filter(&self, eph: &EphContext) -> Option<CompositeFilter> {
-        Some(self.expr.compile(eph))
+    fn get_composite_filter(&self) -> Option<CompositeFilter> {
+        Some(self.expr.compile())
     }
 }
 
 #[async_trait(?Send)]
 impl Selector for CompoundVerb {
-    fn build_composite_filter(
-        &self,
-        command: &crate::command::Command,
-        eph: &EphContext,
-    ) -> Option<CompositeFilter> {
-        let mut parts: Vec<CompositeFilter> = command
-            .filters()
-            .filter_map(|f| f.get_composite_filter(eph))
-            .collect();
-        parts.push(self.expr.compile(eph));
+    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
+        let mut parts: Vec<CompositeFilter> = filters.to_vec();
+        parts.push(self.expr.compile());
         Some(CompositeFilter::and(parts))
     }
 
-    fn own_predicate(&self, eph: &EphContext) -> OwnPredicate {
-        OwnPredicate::Filter(Some(self.expr.compile(eph)))
+    fn own_predicate(&self) -> OwnPredicate {
+        OwnPredicate::Filter(Some(self.expr.compile()))
     }
 
     /// Guaranteed by construction: every anchor atom admitted into a
