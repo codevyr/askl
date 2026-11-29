@@ -12,13 +12,13 @@ use crate::parser::Rule;
 use crate::relationship::Relationship;
 use crate::scope::{Scope, StatementIter};
 use crate::verb::{
-    name_filter, typed_selector_text, typed_selectors_for, weak_notifier_blocks,
+    listing_notifier_blocks, name_filter, typed_selector_text, typed_selectors_for,
     word_a_bare_name_cannot_replace, LabelResolutions, NotificationContext,
 };
 use anyhow::Result;
-use core::fmt::Debug;
 use index::db_diesel::{
-    EphContext, NodePredicate, Operand, ScopeContext, Selection, Set, TraversalMode, Whole,
+    ChildReference, EphContext, ImplicitEdge, NodePredicate, Operand, ParentReference,
+    ScopeContext, Selection, Set, TraversalMode, Whole,
 };
 use index::edge::EdgeExpr;
 use index::roles::Stated;
@@ -26,20 +26,22 @@ use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
 use std::cell::{Ref, RefCell, RefMut};
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::fmt::Debug;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::{Rc, Weak};
 
 mod anchor;
 pub(crate) mod context;
+mod core;
+mod notices;
 mod parse;
-mod passed_over;
 pub(crate) mod predicate;
 pub(crate) mod probe;
 mod scope_helpers;
-mod weakness;
 
 pub use self::context::BlockContext;
+pub use self::core::Role;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub use self::predicate::StatementPredicate;
 
@@ -810,63 +812,15 @@ impl Statement {
         Ok(())
     }
 
-    /// Mark weak statements.
-    ///
-    /// One strong component per top-level statement: a constraining
-    /// statement is strong, and a non-constraining one is strong iff it
-    /// reaches two different constraining statements along two routes that
-    /// share no statement but itself (see [`weakness`]).  The graph is the
-    /// statement's scope nesting plus its label uses whose provider is in
-    /// the same top-level statement; a provider in an earlier statement is
-    /// an evaluated input, not a neighbour.  Everything else is weak.
-    fn mark_weak_statements(&self, statements: &Vec<Rc<Statement>>) {
-        let _span = tracing::debug_span!("mark_weak_statements").entered();
-        let index: HashMap<*const Statement, usize> = statements
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (Rc::as_ptr(s), i))
-            .collect();
-        // The top-level statement a statement belongs to.  The walk stops at
-        // the first parent outside `statements`: the query's own root wraps
-        // every top-level statement and must not join them into one graph.
-        let root_of = |s: &Rc<Statement>| -> *const Statement {
-            let mut cur = s.clone();
-            while let Some(p) = cur.parent().and_then(|p| p.upgrade()) {
-                if !index.contains_key(&Rc::as_ptr(&p)) {
-                    break;
-                }
-                cur = p;
-            }
-            Rc::as_ptr(&cur)
-        };
-        let roots: Vec<*const Statement> = statements.iter().map(root_of).collect();
-
-        let terminal: Vec<bool> = statements
-            .iter()
-            .map(|s| !s.command().is_non_constraining())
-            .collect();
-        let mut edges = Vec::new();
-        for (i, s) in statements.iter().enumerate() {
-            if let Some(p) = s.parent().and_then(|p| p.upgrade()) {
-                if let Some(&j) = index.get(&Rc::as_ptr(&p)) {
-                    edges.push((i, j));
-                }
-            }
-            for dep in s.get_state().dependencies.iter() {
-                if dep.dependency_role != DependencyRole::User {
-                    continue;
-                }
-                if let Some(&j) = index.get(&Rc::as_ptr(&dep.dependency)) {
-                    if roots[i] == roots[j] {
-                        edges.push((i, j));
-                    }
-                }
-            }
-        }
-
-        let strong = weakness::strong_vertices(&terminal, &edges);
-        for (s, strong) in statements.iter().zip(strong) {
-            s.get_state_mut().weak = !strong;
+    /// Give every statement its role (law 8, [`core`]): the core of each
+    /// top-level statement, and the listings around it.  The records are
+    /// read off the statement tree ([`core_records`]); the roles are a pure
+    /// function of them ([`core::core_roles`]).
+    fn mark_roles(&self, statements: &[Rc<Statement>]) {
+        let _span = tracing::debug_span!("mark_roles").entered();
+        let roles = core::core_roles(&core_records(statements));
+        for (s, role) in statements.iter().zip(roles) {
+            s.get_state_mut().role = role;
         }
     }
 
@@ -931,10 +885,10 @@ impl Statement {
         Ok(())
     }
 
-    /// Test hook: build the dependency graph and mark weakness, without a
-    /// database, and report each statement's command text with its flag.
+    /// Test hook: build the dependency graph and mark the roles, without a
+    /// database, and report each statement's command text with its role.
     #[cfg(test)]
-    pub(crate) fn weakness_for_test(&self) -> Vec<(String, bool)> {
+    pub(crate) fn roles_for_test(&self) -> Vec<(String, Role)> {
         let mut labeled_statements = LabeledStatements::new();
         let mut statements = vec![];
         crate::scope::visit(self.scope(), &mut |statement| {
@@ -944,13 +898,13 @@ impl Statement {
         })
         .unwrap();
         self.build_dependency_graph(&labeled_statements).unwrap();
-        self.mark_weak_statements(&statements);
+        self.mark_roles(&statements);
         statements
             .iter()
             .map(|s| {
                 (
                     s.command().span().as_str().trim().to_string(),
-                    s.get_state().weak,
+                    s.get_state().role,
                 )
             })
             .collect()
@@ -982,7 +936,7 @@ impl Statement {
         // produce anything, and used to return empty silently.
         anchor::check_anchor_completeness(self)?;
 
-        self.mark_weak_statements(&statements);
+        self.mark_roles(&statements);
 
         // Compute initial selections.  `compute_roots` resolves `@label`
         // references via the `PreSeedLabel` edges installed above — each
@@ -1054,13 +1008,17 @@ impl Statement {
 
     /// Collect reference edges between all selected symbols.
     ///
-    /// Three sources of edges:
+    /// Four sources of edges, drawn in this order by one function
+    /// ([`draw_references`]), each producing [`DrawnReference`]s:
     /// 1. **Forced edges**: synthetic edges from ForcedVerb / UserVerb(forced=true),
-    ///    identified by symbol_ref.id == 0. Not in DB, must be preserved.
-    /// 2. **Explicit edges**: from scoped parents/children in Selection.
-    /// 3. **Implicit edges**: discovered via DB query between all selected instances.
+    ///    identified by [`is_forced`]. Not in DB, must be preserved.
+    /// 2. **Explicit child edges**: from scoped children in Selection, and,
+    /// 3. **explicit parent edges**: from scoped parents, statement by
+    ///    statement (a statement's children, then its parents).
+    /// 4. **Implicit edges**: discovered via DB query between all selected instances.
     ///
-    /// Deduplication key: (from_instance_id, to_instance_id, symbol_ref_id).
+    /// Deduplication key: (from_instance_id, to_symbol_id, occurrence); the
+    /// first source to draw a key decides its edge.
     ///
     /// What each reference SAYS about its target (see `index::roles`) is
     /// recorded per symbol pair before that deduplication, so a reference
@@ -1082,161 +1040,53 @@ impl Statement {
         // source instances of the same symbol. Symbol-level on to side deduplicates
         // when the target symbol has multiple selected instances (e.g., definition
         // + declaration of f), since a single reference should produce one edge.
-        let mut seen_edges: HashSet<(SymbolInstanceId, SymbolId, Option<Occurrence>)> =
-            HashSet::new();
+        let mut seen_edges: HashSet<(SymbolInstanceId, SymbolId, Occurrence)> = HashSet::new();
 
-        // 1. Collect forced edges (symbol_ref.id == 0) from Selection.parents
-        for statement in statements {
-            let current = if let Some(current) = statement.get_selection(ctx) {
-                current
-            } else {
-                continue;
-            };
-            for parent in &current.parents {
-                if parent.symbol_ref.id != 0 {
-                    continue; // Not a forced edge
-                }
-                if !all_nodes.contains(&SymbolInstanceId::new(parent.from_instance.id))
-                    || !all_nodes.contains(&SymbolInstanceId::new(parent.to_instance.id))
-                {
-                    continue;
-                }
+        let selections: Vec<Rc<Selection>> = statements
+            .iter()
+            .filter_map(|statement| statement.get_selection(ctx))
+            .collect();
+        let in_answer = |from: i64, to: i64| {
+            all_nodes.contains(&SymbolInstanceId::new(from))
+                && all_nodes.contains(&SymbolInstanceId::new(to))
+        };
 
-                let occurrence = Occurrence {
-                    file: parent.from_instance.object_id.into(),
-                    offset_range: range_bounds_to_offsets(&parent.symbol_ref.from_offset_range)
-                        .unwrap(),
-                };
+        // 1. Forced edges, from Selection.parents
+        let forced = selections
+            .iter()
+            .flat_map(|selection| selection.parents.iter())
+            .filter(|parent| is_forced(parent))
+            .filter(|parent| in_answer(parent.from_instance.id, parent.to_instance.id))
+            .map(parent_reference);
+        // 2 and 3. Explicit edges, from Selection.children and the non-forced
+        // Selection.parents, statement by statement
+        let explicit = selections.iter().flat_map(|selection| {
+            let children = selection
+                .children
+                .iter()
+                .filter(|child| in_answer(child.from_instance.id, child.symbol_instance.id))
+                .map(child_reference);
+            let parents = selection
+                .parents
+                .iter()
+                .filter(|parent| !is_forced(parent))
+                .filter(|parent| in_answer(parent.from_instance.id, parent.to_instance.id))
+                .map(parent_reference);
+            children.chain(parents)
+        });
+        draw_references(&mut all_references, &mut seen_edges, forced.chain(explicit));
 
-                let from_inst = SymbolInstanceId::new(parent.from_instance.id);
-                let to_inst = SymbolInstanceId::new(parent.to_instance.id);
-                let to_sym = SymbolId::new(parent.to_symbol.id);
-                all_references.state(
-                    SymbolId::new(parent.from_instance.symbol),
-                    to_sym.clone(),
-                    Stated::of(parent.symbol_ref.roles, parent.symbol_ref.relation),
-                );
-                let edge_key = (from_inst, to_sym.clone(), Some(occurrence.clone()));
-                if !seen_edges.insert(edge_key) {
-                    continue;
-                }
-
-                all_references.add_reference(
-                    SymbolNodeId {
-                        symbol_id: SymbolId::new(parent.from_instance.symbol),
-                        instance_id: from_inst,
-                    },
-                    SymbolNodeId {
-                        symbol_id: to_sym,
-                        instance_id: to_inst,
-                    },
-                    Some(occurrence),
-                );
-            }
-        }
-
-        // 2. Collect explicit edges from Selection.parents/children (non-forced)
-        for statement in statements {
-            let current = if let Some(current) = statement.get_selection(ctx) {
-                current
-            } else {
-                continue;
-            };
-            for child in &current.children {
-                if !all_nodes.contains(&SymbolInstanceId::new(child.from_instance.id))
-                    || !all_nodes.contains(&SymbolInstanceId::new(child.symbol_instance.id))
-                {
-                    continue;
-                }
-
-                let occurrence = Occurrence {
-                    file: FileId::new(child.from_object.id),
-                    offset_range: range_bounds_to_offsets(&child.symbol_ref.from_offset_range)
-                        .unwrap(),
-                };
-
-                let from_inst = SymbolInstanceId::new(child.from_instance.id);
-                let to_inst = SymbolInstanceId::new(child.symbol_instance.id);
-                let to_sym = SymbolId::new(child.symbol_ref.to_symbol);
-                all_references.state(
-                    SymbolId::new(child.parent_symbol.id),
-                    to_sym.clone(),
-                    Stated::of(child.symbol_ref.roles, child.symbol_ref.relation),
-                );
-                let edge_key = (from_inst, to_sym.clone(), Some(occurrence.clone()));
-                if !seen_edges.insert(edge_key) {
-                    continue;
-                }
-
-                all_references.add_reference(
-                    SymbolNodeId {
-                        symbol_id: SymbolId::new(child.parent_symbol.id),
-                        instance_id: from_inst,
-                    },
-                    SymbolNodeId {
-                        symbol_id: to_sym,
-                        instance_id: to_inst,
-                    },
-                    Some(occurrence),
-                );
-            }
-
-            for parent in &current.parents {
-                if parent.symbol_ref.id == 0 {
-                    continue; // Already handled as forced edge
-                }
-                if !all_nodes.contains(&SymbolInstanceId::new(parent.from_instance.id))
-                    || !all_nodes.contains(&SymbolInstanceId::new(parent.to_instance.id))
-                {
-                    continue;
-                }
-
-                let occurrence = Occurrence {
-                    file: parent.from_instance.object_id.into(),
-                    offset_range: range_bounds_to_offsets(&parent.symbol_ref.from_offset_range)
-                        .unwrap(),
-                };
-
-                let from_inst = SymbolInstanceId::new(parent.from_instance.id);
-                let to_inst = SymbolInstanceId::new(parent.to_instance.id);
-                let to_sym = SymbolId::new(parent.to_symbol.id);
-                all_references.state(
-                    SymbolId::new(parent.from_instance.symbol),
-                    to_sym.clone(),
-                    Stated::of(parent.symbol_ref.roles, parent.symbol_ref.relation),
-                );
-                let edge_key = (from_inst, to_sym.clone(), Some(occurrence.clone()));
-                if !seen_edges.insert(edge_key) {
-                    continue;
-                }
-
-                all_references.add_reference(
-                    SymbolNodeId {
-                        symbol_id: SymbolId::new(parent.from_instance.symbol),
-                        instance_id: from_inst,
-                    },
-                    SymbolNodeId {
-                        symbol_id: to_sym,
-                        instance_id: to_inst,
-                    },
-                    Some(occurrence),
-                );
-            }
-        }
-
-        // 3. Discover implicit edges via DB query
+        // 4. Discover implicit edges via DB query
         // Build instance→(symbol_id, instance_id) lookup for mapping DB results to nodes.
         let mut instance_to_node: HashMap<i64, (SymbolId, SymbolInstanceId)> = HashMap::new();
-        for statement in statements {
-            if let Some(sel) = statement.get_selection(ctx) {
-                for node in &sel.nodes {
-                    let inst_id = SymbolInstanceId::new(node.symbol_instance.id);
-                    if all_nodes.contains(&inst_id) {
-                        instance_to_node.insert(
-                            node.symbol_instance.id,
-                            (SymbolId::new(node.symbol.id), inst_id),
-                        );
-                    }
+        for sel in &selections {
+            for node in &sel.nodes {
+                let inst_id = SymbolInstanceId::new(node.symbol_instance.id);
+                if all_nodes.contains(&inst_id) {
+                    instance_to_node.insert(
+                        node.symbol_instance.id,
+                        (SymbolId::new(node.symbol.id), inst_id),
+                    );
                 }
             }
         }
@@ -1268,41 +1118,10 @@ impl Statement {
                 }
                 edges_truncated.sort_unstable_by_key(|s| s.0);
                 edges_truncated.dedup();
-                for edge in implicit_edges {
-                    let from_node = instance_to_node.get(&edge.from_instance_id);
-                    let to_node = instance_to_node.get(&edge.to_instance_id);
-                    if let (Some((from_sym, from_inst)), Some((_to_sym, to_inst))) =
-                        (from_node, to_node)
-                    {
-                        let occurrence = Occurrence {
-                            file: FileId::new(edge.from_object),
-                            offset_range: range_bounds_to_offsets(&edge.from_offset_range).unwrap(),
-                        };
-
-                        let to_symbol = SymbolId::new(edge.to_symbol);
-                        all_references.state(
-                            from_sym.clone(),
-                            to_symbol.clone(),
-                            Stated::of(edge.roles, edge.relation),
-                        );
-                        let edge_key = (*from_inst, to_symbol.clone(), Some(occurrence.clone()));
-                        if !seen_edges.insert(edge_key) {
-                            continue; // Already seen from explicit/forced
-                        }
-
-                        all_references.add_reference(
-                            SymbolNodeId {
-                                symbol_id: from_sym.clone(),
-                                instance_id: *from_inst,
-                            },
-                            SymbolNodeId {
-                                symbol_id: to_symbol,
-                                instance_id: *to_inst,
-                            },
-                            Some(occurrence),
-                        );
-                    }
-                }
+                let implicit = implicit_edges
+                    .iter()
+                    .filter_map(|edge| implicit_reference(edge, &instance_to_node));
+                draw_references(&mut all_references, &mut seen_edges, implicit);
             }
         }
 
@@ -1422,7 +1241,7 @@ impl Statement {
 
         let mut warnings = self.gather_warnings(&statements);
         enrich_no_match_suggestions(&mut warnings, ctx, cfg).await;
-        warnings.extend(passed_over::notices(&statements, ctx, cfg).await);
+        warnings.extend(notices::notices(&statements, ctx, cfg).await);
 
         let _collect_results = tracing::debug_span!("collect_results").entered();
         let mut node_map: HashMap<i64, index::db_diesel::SelectionNode> = HashMap::new();
@@ -1525,12 +1344,12 @@ impl Statement {
         // assert catches a change that lets one slip through.
         //
         // Two ways an edge is safe.  The receiver is an echo — it has no
-        // selection of its own to lose, it derives from us.  Or the weakness
+        // selection of its own to lose, it derives from us.  Or the listing
         // rule already blocks this notification, which is how a truncated
-        // flag travels BACK from an echo we just fed: the echo is weak by
-        // construction, so it may seed a receiver that has nothing but may
+        // flag travels BACK from an echo we just fed: the echo is a listing
+        // by construction, so it may seed a receiver that has nothing but may
         // never narrow one that has resolved.  That second arm asks
-        // [`weak_notifier_blocks`] rather than restating it — a fence that
+        // [`listing_notifier_blocks`] rather than restating it — a fence that
         // disagreed with the rule it guards would be worse than none.
         //
         // It cannot live in `constrain_selection`, where the rows are actually
@@ -1539,8 +1358,8 @@ impl Statement {
         debug_assert!(
             !self.selection_is_budget_bounded(ctx)
                 || is_echo(&dependent.statement)
-                || weak_notifier_blocks(
-                    self.get_state().weak,
+                || listing_notifier_blocks(
+                    self.get_state().role,
                     dependent.statement.has_selection(ctx)
                 ),
             "a budget_bounded (truncated) selection reached a data-originating \
@@ -1550,7 +1369,7 @@ impl Statement {
 
         if dependent.dependency_role == DependencyRole::Parent {
             // A child takes part iff it has selectors and is not a
-            // display-only weak unit — the membership test is unchanged;
+            // display-only listing unit — the membership test is unchanged;
             // only what we do with the members is.  Collect the
             // participants' selections up front so the immutable `ctx` read
             // is over before the mutable `notify_from_selection` calls begin.
@@ -1560,17 +1379,17 @@ impl Statement {
             // fires while these are held copies first, so no participant
             // observes a mid-loop narrowing.  Mutating a selection through
             // any path that is not copy-on-write would break the conjunction
-            // fixpoint here.  Each carries its own weakness, because a weak
+            // fixpoint here.  Each carries its own role, because a listing
             // participant may seed the parent but may not narrow it
-            // (`weak_notifier_blocks`).
-            let selections: Vec<(crate::span::Span, bool, Rc<Selection>)> = dependent
+            // (`listing_notifier_blocks`).
+            let selections: Vec<(crate::span::Span, Role, Rc<Selection>)> = dependent
                 .statement
                 .children()
                 .filter(|child| child.command().has_selectors() && !is_echo(child))
                 .filter_map(|child| {
                     let text = child.command().query_statement_span().clone();
-                    let weak = child.get_state().weak;
-                    child.get_selection(ctx).map(|sel| (text, weak, sel))
+                    let role = child.get_state().role;
+                    child.get_selection(ctx).map(|sel| (text, role, sel))
                 })
                 .collect();
 
@@ -1629,7 +1448,7 @@ impl Statement {
             // the fixpoint is the intersection — and derivation runs at most
             // once, with no extra SQL for the conjunction.
             let mut changed = false;
-            for (child_text, child_weak, selection) in &selections {
+            for (child_text, child_role, selection) in &selections {
                 let res = dependent
                     .statement
                     .command()
@@ -1639,7 +1458,7 @@ impl Statement {
                         &cfg.index,
                         selection,
                         child_text,
-                        *child_weak,
+                        *child_role,
                         DependencyRole::Parent,
                         rel_type,
                         mode,
@@ -1716,6 +1535,144 @@ impl Statement {
             .extend(res.warnings);
         Ok(PropagationResult { changed })
     }
+}
+
+/// One reference the answer draws as an edge: its two ends, where it is
+/// written, and what it states about its target.  Every source of the
+/// answer's reference edges produces these ([`Statement::collect_ref_edges`]).
+struct DrawnReference {
+    from: SymbolNodeId,
+    to: SymbolNodeId,
+    occurrence: Occurrence,
+    stated: Stated,
+}
+
+/// Draw `references` into `edges`, in order.  What each states is recorded
+/// for its symbol pair whether or not it is drawn; an occurrence already drawn
+/// from the same source instance to the same target symbol is not drawn
+/// again, so the first one drawn decides the edge.
+fn draw_references(
+    edges: &mut EdgeList,
+    seen: &mut HashSet<(SymbolInstanceId, SymbolId, Occurrence)>,
+    references: impl Iterator<Item = DrawnReference>,
+) {
+    for reference in references {
+        edges.state(
+            reference.from.symbol_id.clone(),
+            reference.to.symbol_id.clone(),
+            reference.stated,
+        );
+        let edge_key = (
+            reference.from.instance_id,
+            reference.to.symbol_id.clone(),
+            reference.occurrence.clone(),
+        );
+        if !seen.insert(edge_key) {
+            continue;
+        }
+        edges.add_reference(reference.from, reference.to, Some(reference.occurrence));
+    }
+}
+
+/// A forced edge is drawn by the query, not read from the index
+/// (`ForcedVerb`, `UserVerb`): its reference has no id of its own.
+fn is_forced(parent: &ParentReference) -> bool {
+    parent.symbol_ref.id == 0
+}
+
+/// The reference of a parent row: from the parent instance to the selected
+/// one.
+fn parent_reference(parent: &ParentReference) -> DrawnReference {
+    DrawnReference {
+        from: SymbolNodeId {
+            symbol_id: SymbolId::new(parent.from_instance.symbol),
+            instance_id: SymbolInstanceId::new(parent.from_instance.id),
+        },
+        to: SymbolNodeId {
+            symbol_id: SymbolId::new(parent.to_symbol.id),
+            instance_id: SymbolInstanceId::new(parent.to_instance.id),
+        },
+        occurrence: Occurrence {
+            file: parent.from_instance.object_id.into(),
+            offset_range: range_bounds_to_offsets(&parent.symbol_ref.from_offset_range).unwrap(),
+        },
+        stated: Stated::of(parent.symbol_ref.roles, parent.symbol_ref.relation),
+    }
+}
+
+/// The reference of a child row: from the selected instance to the child.
+fn child_reference(child: &ChildReference) -> DrawnReference {
+    DrawnReference {
+        from: SymbolNodeId {
+            symbol_id: SymbolId::new(child.parent_symbol.id),
+            instance_id: SymbolInstanceId::new(child.from_instance.id),
+        },
+        to: SymbolNodeId {
+            symbol_id: SymbolId::new(child.symbol_ref.to_symbol),
+            instance_id: SymbolInstanceId::new(child.symbol_instance.id),
+        },
+        occurrence: Occurrence {
+            file: FileId::new(child.from_object.id),
+            offset_range: range_bounds_to_offsets(&child.symbol_ref.from_offset_range).unwrap(),
+        },
+        stated: Stated::of(child.symbol_ref.roles, child.symbol_ref.relation),
+    }
+}
+
+/// The reference of an edge the index found between two of the answer's
+/// instances (`nodes`), or `None` when an end is not one of them.
+fn implicit_reference(
+    edge: &ImplicitEdge,
+    nodes: &HashMap<i64, (SymbolId, SymbolInstanceId)>,
+) -> Option<DrawnReference> {
+    let (from_symbol, from_instance) = nodes.get(&edge.from_instance_id)?;
+    let (_, to_instance) = nodes.get(&edge.to_instance_id)?;
+    Some(DrawnReference {
+        from: SymbolNodeId {
+            symbol_id: from_symbol.clone(),
+            instance_id: *from_instance,
+        },
+        to: SymbolNodeId {
+            symbol_id: SymbolId::new(edge.to_symbol),
+            instance_id: *to_instance,
+        },
+        occurrence: Occurrence {
+            file: FileId::new(edge.from_object),
+            offset_range: range_bounds_to_offsets(&edge.from_offset_range).unwrap(),
+        },
+        stated: Stated::of(edge.roles, edge.relation),
+    })
+}
+
+/// What law 8 reads of each statement ([`core::CoreRecord`]), in the order
+/// of `statements`: whether it constrains on its own (its predicate says),
+/// its parent's position and the positions of the statements whose labels
+/// it uses.  A parent or a provider outside `statements` has no position:
+/// the query's own root wraps every top-level statement and must not join
+/// them into one graph.
+fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
+    let index: HashMap<*const Statement, usize> = statements
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (Rc::as_ptr(s), i))
+        .collect();
+    statements
+        .iter()
+        .map(|s| core::CoreRecord {
+            constraining: s.predicate().constraining(),
+            parent: s
+                .parent()
+                .and_then(|p| p.upgrade())
+                .and_then(|p| index.get(&Rc::as_ptr(&p)).copied()),
+            uses: s
+                .get_state()
+                .dependencies
+                .iter()
+                .filter(|dep| dep.dependency_role == DependencyRole::User)
+                .filter_map(|dep| index.get(&Rc::as_ptr(&dep.dependency)).copied())
+                .collect(),
+        })
+        .collect()
 }
 
 struct Worklist(Vec<Rc<Statement>>);

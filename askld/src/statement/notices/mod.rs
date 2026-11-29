@@ -1,0 +1,403 @@
+//! What a relationship word passed over.
+//!
+//! **A filter that passed over what it would otherwise have answered says so,
+//! once, with a count and the rewrite.**
+//!
+//! A relationship word selects the edges drawn with its mark, and the four
+//! relationships are disjoint: `field("f") refs { func }` does not list what
+//! the slot holds.  That is the word doing its job, and it is also the one
+//! way an answer comes out empty with nothing wrong in the query.  So where a
+//! statement's answer is EMPTY and the word is why, the answer says:
+//!
+//!  1. `refs` passed over relation rows: "`refs` lists only ordinary
+//!     references (`→`); `field("f")` holds 212 symbols …".  The rows named
+//!     are the ones a bare `{ }` would have listed there: the statement's own
+//!     predicate, related to its neighbour by the relation.
+//!  2. `holds` / `declares` was asked of something that cannot be its source:
+//!     only a slot holds (a field, or an interface method) and only a macro
+//!     declares.
+//!
+//! A ROLE WORD passes over something else, and says so whether or not the
+//! answer is empty: AN UNSTATED ROLE IS UNKNOWN, NEVER "NO".
+//!
+//!  3. `calls` passed over references that state no role.  One mechanism,
+//!     two things to say, per project the edge touched:
+//!     - the index of that project states no roles at all (an observation
+//!       stored with the project, `Index::what_projects_state`): "the
+//!       `linux` index states no roles; `calls` cannot match there".  One
+//!       such reference on the edge is enough to say it;
+//!     - it does, and some references on this edge still state none:
+//!       "`calls` passed over 37 symbols …".  WHY a reference states none
+//!       is not said: it differs by language and by indexer (an unexpanded
+//!       `#define` body in C, a function variable in Go), and a guess
+//!       printed as the reason would be wrong for most of them.
+//!       Counted are the symbols that `refs`, written in that one
+//!       place, would list and `calls` does not.  They are read from an end
+//!       of the edge whose rows the word had no part in choosing
+//!       (`rows_not_read_through`), under [`RefTest::UNSTATED`]; less what
+//!       the edge itself finds from the same rows; and kept only if the
+//!       statement's other edges keep them (`Index::which_relate`).  Only
+//!       function, field and data targets: a reference to a type or a
+//!       macro has no role to state.
+//!  4. Only when the answer is empty and nothing was undecided: nothing
+//!     calls `my_read` by name and a slot holds it -- "nothing calls
+//!     `my_read` directly; `ops.read` holds it".
+//!  5. Only when the answer is empty: a relation word was asked of an index
+//!     that has no rows of that relation -- "the `linux` index has no
+//!     `declares` rows".
+//!
+//! A LISTING passes over one thing that is said whatever the word on its
+//! edge, a bare scope included:
+//!
+//!  6. A slot its parent calls through, when what the slot holds is what the
+//!     listing asked for: "`func` passed over 3 slots that `"vfs_read"`
+//!     calls through …" ([`slots_passed_over`]).  Read only where the index
+//!     states roles and has `holds` rows.
+//!
+//! UNDER AN EXPRESSION (`calls or holds`) each of these is said of the words
+//! it is true of, and the expression is quoted as the query wrote it
+//! ([`crate::relationship::Relationship`] keeps the words beside the edge):
+//!
+//!  - 1 is said when `refs` is among the words and some relation is not:
+//!    "`has or refs` lists only containment (`▸`) and ordinary references
+//!    (`→`); …".
+//!  - 3 is said when a role word is among them and `refs` is not (beside
+//!    `refs` a reference that states nothing is admitted, and nothing was
+//!    passed over).  The EXPRESSION passed the symbols over; what is not
+//!    known is the role ("whether it calls them"); and what cannot match on
+//!    an index that states no roles is the role word, not `holds` beside it.
+//!  - 4 is not said to an expression that asked for `holds`: the slot was
+//!    not passed over.
+//!  - 2 and 5 are said of each relation word among them, whatever stands
+//!    beside it: a word that could not match is one reason fewer for the
+//!    answer to be empty, and the reader is owed it.
+//!
+//! Worked out once per edge, after the statements have run.  The reads are
+//! the derive's own (`find_child_instance_ids` / `find_parent_instance_ids`)
+//! under the passed-over test, so they are bounded as it is (`read_cap + 1`
+//! rows, a budget of references, "at least" when cut) and answered from the
+//! SQL cache as it is: a repeated query says what the first one said.
+//!
+//! For the empty-answer notices the neighbour's rows are taken from where
+//! they still are: its final selection, or what its probe resolved before
+//! the narrowing emptied it (`ProbeFacts::resolved`).  Nothing
+//! is read for them unless an answer came out empty: not cut (that answer is
+//! said to be incomplete), and not empty because its own words match nothing
+//! anywhere (that one is told so).
+//!
+//! The role notice is the one that reads on a query whose answer is fine.
+//! It costs one small read of what the projects state (cached), the rows of
+//! one end by id, and one bounded read; a second and a third only when the
+//! first found something to count.
+
+use std::collections::HashSet;
+use std::rc::Rc;
+
+use index::db_diesel::{
+    CompositeFilter, EphContext, NodePredicate, Operand, ProjectStates, Set, SymbolInstanceIdMixin,
+    Traversal, TraversalMode, Whole,
+};
+use index::edge::Edge;
+use index::roles::{Relation, Roles};
+use index::symbols::SymbolInstanceId;
+
+use super::Statement;
+use crate::cfg::ControlFlowGraph;
+use crate::diagnostic::Diagnostic;
+use crate::execution_context::{statement_key, ExecutionContext};
+use crate::hierarchy::Hierarchy;
+use crate::relationship::{self, Relationship, Word};
+
+mod held_by_a_slot;
+mod no_such_rows;
+mod not_a_source;
+mod passed_over_relations;
+mod slots_passed_over;
+mod unstated_roles;
+
+use self::held_by_a_slot::held_by_a_slot;
+use self::no_such_rows::no_such_rows;
+use self::not_a_source::not_a_source;
+use self::passed_over_relations::passed_over_relations;
+use self::slots_passed_over::slots_passed_over;
+use self::unstated_roles::unstated_roles;
+
+/// The word, the mark and the verb form of a relation.
+fn words(relation: Relation) -> (&'static str, &'static str, &'static str, &'static str) {
+    match relation {
+        // (word, mark, "X <verbs> them", "they <verb> X")
+        Relation::Declares => ("declares", "↦", "declares", "declare"),
+        Relation::Holds => ("holds", "⇢", "holds", "hold"),
+    }
+}
+
+/// The rows a statement can still be asked about: what it ended as, or, when
+/// narrowing emptied it, what its probe had resolved before.
+fn rows(statement: &Rc<Statement>, ctx: &ExecutionContext) -> Option<Operand<SymbolInstanceId>> {
+    if let Some(selection) = statement.get_selection(ctx) {
+        if !selection.is_empty() {
+            return Some(selection.instance_ids());
+        }
+    }
+    ctx.probes
+        .resolved(statement_key(statement))
+        .filter(|ids| !ids.is_empty())
+        .cloned()
+        .map(Operand::Whole)
+}
+
+/// The ids of `rows` a notice binds, whatever its mode.
+///
+/// A notice explains an answer from the rows its statements have, cut or
+/// not, and says "at least" where a read it made was cut; a cut statement's
+/// rows are bound as they are.  Every read of this module binds rows of a
+/// mode only known at run time through here.
+fn bound(rows: &Operand<SymbolInstanceId>) -> &[SymbolInstanceId] {
+    match rows {
+        Operand::Whole(rows) => rows.ids(),
+        Operand::Cut(rows) => rows.legacy_cut_ids(),
+    }
+}
+
+/// The statement's answer is empty, and is all of what it means.
+///
+/// A cut selection is a subset, empty or not, and its statement is already
+/// said to be incomplete: nothing here explains it.  It is also the
+/// expensive case -- on the kernel `mod("amdgpu") refs { func }` leaves
+/// `func` cut and empty, and reading what 931 module instances declare and
+/// hold added 100 ms to a 250 ms query to say nothing.
+fn answered_nothing(statement: &Rc<Statement>, ctx: &ExecutionContext) -> bool {
+    statement
+        .get_selection(ctx)
+        .is_none_or(|selection| selection.is_empty() && !selection.cut())
+}
+
+/// The statement names nothing itself and lists what its neighbour relates
+/// to.  A listing leaves folded symbols out; a statement that names a symbol
+/// shows it folded or not.
+fn is_listing(statement: &Rc<Statement>) -> bool {
+    statement
+        .command()
+        .selectors()
+        .all(|s| s.is_non_constraining_selector())
+}
+
+/// What the statement itself asks for, as these notices name it
+/// ([`crate::statement::StatementPredicate::for_notice`]).
+fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
+    statement.predicate().for_notice().cloned()
+}
+
+/// Which end of the edge answered nothing, and so is the one asked about.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    Child,
+    Parent,
+}
+
+pub(super) async fn notices(
+    statements: &[Rc<Statement>],
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> Vec<Diagnostic> {
+    let mut said: Vec<Diagnostic> = Vec::new();
+    // Once: an index that states no roles is one fact, however many scopes
+    // carry the word that ran into it.
+    let mut messages: HashSet<String> = HashSet::new();
+    // What the projects state, once it has been asked for (notice 6 asks at
+    // every listing under an edge that admits a call).
+    let mut states: Option<Vec<ProjectStates>> = None;
+    for child in statements {
+        let Some(parent) = child.parent().and_then(|p| p.upgrade()) else {
+            continue;
+        };
+        // The edge, and the words of the query that asked for it.  A scope
+        // that wrote none (the bare `{ }`) passed over nothing.
+        let asked = child.relationship();
+        // Containment is not a row of the reference table.
+        let Some(test) = asked.expr().row_test().refs() else {
+            continue;
+        };
+        // A call through a slot is an ordinary reference that states a call:
+        // every edge that admits one may have had a slot at its end.  This
+        // one is about the listing, and is said at it.
+        if test.admits(Roles::CALL.bits(), 0) {
+            match slots_passed_over(child, &parent, &mut states, ctx, cfg).await {
+                Ok(Some(message)) => {
+                    if messages.insert(message.clone()) {
+                        said.push(Diagnostic::passed_over(
+                            child.command().query_statement_span().clone(),
+                            message,
+                        ));
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => tracing::debug!("the slots a listing passed over: {}", e),
+            }
+        }
+        let empty = answered_nothing(child, ctx) || answered_nothing(&parent, ctx);
+        // A role word, and no `refs` beside it to admit what states nothing.
+        let narrowed_to_roles = !test.any_ordinary() && test.roles().bits() != 0;
+        let relation_words = relation_words(asked);
+
+        let mut notices: Vec<anyhow::Result<Option<String>>> = Vec::new();
+        if narrowed_to_roles {
+            // By default, empty or not: what the word could not decide.
+            let undecided = unstated_roles(child, &parent, asked, ctx, cfg).await;
+            // Every reference here states what it does: then an empty answer
+            // is a fact, and the one thing left to say is where the target
+            // went.  (Undecided, "nothing calls it" is not known.)  An
+            // expression that asked for what a slot holds was not one hop
+            // short: it passed no slot over.
+            let decided = matches!(&undecided, Ok(none) if none.is_empty());
+            match undecided {
+                Ok(undecided) => notices.extend(undecided.into_iter().map(|m| Ok(Some(m)))),
+                Err(e) => notices.push(Err(e)),
+            }
+            if decided && !test.relations().contains(Relation::Holds) {
+                notices.push(held_by_a_slot(child, &parent, asked, ctx, cfg).await);
+            }
+        }
+        if empty && test.any_ordinary() {
+            notices.push(passed_over_relations(child, &parent, asked, ctx, cfg).await);
+        }
+        if empty && !relation_words.is_empty() {
+            let wrong_kind = not_a_source(&parent, &relation_words, ctx, cfg).await;
+            // The source could be one: then whether the index records the
+            // relation at all is the next thing an empty answer may be about.
+            let could_be_a_source = matches!(&wrong_kind, Ok(None));
+            notices.push(wrong_kind);
+            if could_be_a_source {
+                notices.push(no_such_rows(child, &parent, &relation_words, ctx, cfg).await);
+            }
+        }
+        for notice in notices {
+            match notice {
+                Ok(Some(message)) => {
+                    if messages.insert(message.clone()) {
+                        said.push(Diagnostic::passed_over(
+                            parent.command().query_statement_span().clone(),
+                            message,
+                        ));
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => tracing::debug!("what a relationship word passed over: {}", e),
+            }
+        }
+    }
+    said
+}
+
+/// The relation words of an expression, in the order written, with the
+/// relation each asks for.
+fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
+    asked
+        .words()
+        .iter()
+        .filter_map(|word| word.relation().map(|relation| (*word, relation)))
+        .collect()
+}
+
+/// The derive's own read (`Selector::derive_from_parent`,
+/// `Command::notify_from_selection`), under `edge` instead of the edge the
+/// query wrote: the rows of the asked statement that `from` relates to.  A
+/// listing passes over folded symbols there, so it does here, and what it
+/// would not have listed is not counted.  `parts` are the terms of the
+/// asked statement's predicate the read conjoins.
+async fn related(
+    asked: Asked,
+    asked_statement: &Rc<Statement>,
+    from: &Operand<SymbolInstanceId>,
+    edge: Edge,
+    parts: Vec<CompositeFilter>,
+    eph: &EphContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Operand<SymbolInstanceId>> {
+    let mode = asked_statement.traversal_mode();
+    let lists = is_listing(asked_statement) && mode != TraversalMode::Unnest;
+    let filter = NodePredicate::and(parts);
+    match asked {
+        Asked::Child => {
+            let traversal = match lists {
+                true => Traversal::default()
+                    .direct_only(mode)
+                    .outer_parent(bound(from)),
+                false => Traversal::default(),
+            };
+            cfg.index
+                .find_child_instance_ids(from, edge, &traversal, &filter, None, eph)
+                .await
+        }
+        Asked::Parent => {
+            let traversal = match lists {
+                true => Traversal::default().innermost_only(mode),
+                false => Traversal::default(),
+            };
+            cfg.index
+                .find_parent_instance_ids(from, edge, &traversal, &filter, None, eph)
+                .await
+        }
+    }
+}
+
+fn ids_leaf(ids: &[SymbolInstanceId]) -> CompositeFilter {
+    CompositeFilter::leaf(SymbolInstanceIdMixin::new(ids))
+}
+
+/// How an expression that names a role word reads in a sentence.
+struct RoleWords {
+    /// The whole expression as written: `calls or holds`.  It is the
+    /// expression that passed something over.
+    expression: String,
+    /// Its role words as written: `calls`, `writes or reads`.  What a
+    /// reference that states nothing leaves unknown is the role.
+    roles: String,
+    /// The same after "they": `call`, `write or read`.
+    they: String,
+}
+
+fn role_words(asked: &Relationship) -> RoleWords {
+    let roles: Vec<&Word> = asked
+        .words()
+        .iter()
+        .filter(|word| word.role().is_some())
+        .collect();
+    RoleWords {
+        expression: asked.written().unwrap_or_default(),
+        roles: relationship::join(roles.iter().map(|word| word.text())),
+        they: relationship::join(roles.iter().map(|word| word.they())),
+    }
+}
+
+/// The rows a statement has whatever the edge to `across` asks: what its
+/// probe resolved without being bound by that neighbour
+/// (`ProbeFacts::through`).
+///
+/// Where to read from when asking what the word on that edge passed over.
+/// What the statement ended as will not do, and neither will rows a probe
+/// read through that edge: both already lack the rows whose only references
+/// the word passed over, and those are the rows being asked about.
+fn rows_not_read_through(
+    statement: &Rc<Statement>,
+    across: &Rc<Statement>,
+    ctx: &ExecutionContext,
+) -> Option<Set<SymbolInstanceId, Whole>> {
+    let key = statement_key(statement);
+    let bound_by = ctx.probes.through(key)?;
+    if bound_by.contains(&statement_key(across)) {
+        return None;
+    }
+    ctx.probes
+        .resolved(key)
+        .filter(|ids| !ids.is_empty())
+        .cloned()
+}
+
+/// What only a source of `relation` can be, for "records what a … …".
+fn recorded_by(relation: Relation) -> &'static str {
+    match relation {
+        Relation::Declares => "what a macro declares",
+        Relation::Holds => "what a slot holds",
+    }
+}

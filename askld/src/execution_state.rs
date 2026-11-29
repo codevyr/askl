@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use crate::{diagnostic::Diagnostic, statement::Statement};
+use crate::{
+    diagnostic::Diagnostic,
+    statement::{Role, Statement},
+};
 
 /// The role of a dependency in the execution state.
 ///
@@ -116,8 +119,9 @@ pub struct ExecutionState {
     /// Statements that depend on this state. We notify them when this state is
     /// completed.
     pub dependents: Vec<StatementDependent>,
-    /// Weak unit statements do not constrain the selection of their dependencies.
-    pub weak: bool,
+    /// The statement's part in its component (law 8): a listing does not
+    /// constrain the selection of its dependencies.
+    pub role: Role,
     /// Warnings that occurred during the execution of this state.
     pub warnings: Vec<Diagnostic>,
 }
@@ -127,7 +131,7 @@ impl ExecutionState {
         Self {
             dependencies: vec![],
             dependents: vec![],
-            weak: false,
+            role: Role::Core,
             warnings: vec![],
         }
     }

@@ -49,6 +49,10 @@ pub struct StatementPredicate {
     /// Every selector is non-constraining: the statement lists what its
     /// neighbours relate to and names nothing itself.
     listing: bool,
+    /// The statement constrains on its own (no [`Command::is_non_constraining`]):
+    /// it names what to start from, and is in its component's core (law 8,
+    /// [`crate::statement::core`]).
+    constraining: bool,
 }
 
 impl StatementPredicate {
@@ -128,6 +132,7 @@ impl StatementPredicate {
             .collect();
 
         let listing = selectors.iter().all(|s| s.is_non_constraining_selector());
+        let constraining = !command.is_non_constraining();
 
         Self {
             filter_parts,
@@ -137,7 +142,15 @@ impl StatementPredicate {
             fused,
             no_match_probes,
             listing,
+            constraining,
         }
+    }
+
+    /// Whether the statement constrains on its own: it names what to start
+    /// from, which puts it in its component's core whatever its neighbours
+    /// are ([`crate::statement::core::core_roles`]).
+    pub fn constraining(&self) -> bool {
+        self.constraining
     }
 
     /// The terms of the filter conjunction, in source order: what a derive
@@ -186,7 +199,7 @@ impl StatementPredicate {
     }
 
     /// What the statement itself asks for, as a notice about what an edge
-    /// passed over names it (`passed_over.rs`).  The same rule as
+    /// passed over names it (`notices/`).  The same rule as
     /// [`Self::refinement`] today, which is where the notices took it from;
     /// it has its own name because what a notice describes and what a probe
     /// reads are two questions, free to part.

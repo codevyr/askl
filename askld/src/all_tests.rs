@@ -1,3 +1,4 @@
+use crate::statement::Role;
 use crate::test_util::{
     format_edges, get_shared_db_url, get_shared_index, run_query, run_query_err,
     run_query_probe_traced, run_query_traced, run_query_with_budget, run_query_with_edge_cap,
@@ -193,9 +194,9 @@ fn double_parent_query() {
 }
 
 // This test is ignored for now because current behavior considers children of
-// "a" to be weak statements, meaning that the non-existing grandchild does not
+// "a" to be listings, meaning that the non-existing grandchild does not
 // constrain an existing child. In future, we may want to add a syntax to
-// indicate that the grandchild is strong, so only children with grandchildren are
+// indicate that the grandchild is in the core, so only children with grandchildren are
 // selected.
 #[test]
 #[ignore]
@@ -713,10 +714,10 @@ fn project_double_parent_query() {
     // Tests mod filter with double parent query pattern.
     // filter("compound_name", "test", inherit=true) acts as a namespace filter
     // that propagates into child scopes via inherit=true.
-    // The outer command is strong twice over — `select` is a real selector,
-    // and the name filter is a constraint in its own right — so the bare
-    // middle scope is sandwiched between a strong parent and a strong child
-    // and stays strong too.
+    // The outer command is in the core twice over — `select` is a real
+    // selector, and the name filter is a constraint in its own right — so the
+    // bare middle scope is sandwiched between a parent and a child in the core
+    // and is in the core too.
     const QUERY: &str = r#"select filter("compound_name", "test", inherit=true) {{"b"}}"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
@@ -735,8 +736,8 @@ fn project_double_parent_query() {
 
     // Dropping `select` must not change the answer: the outer command is
     // unit+filter, but a name filter is a constraint, so the statement is
-    // still not weak and the same three-level composition applies.  (While
-    // it was weak, the echo also kept test.c (93) — a caller of test.b that
+    // still in the core and the same three-level composition applies.  (While
+    // it was a listing, the echo also kept test.c (93) — a caller of test.b that
     // nothing in the namespace calls.)
     const UNSELECTED_QUERY: &str = r#"filter("compound_name", "test", inherit=true) {{"b"}}"#;
     let res = run_query(TEST_INPUT_MODULES, UNSELECTED_QUERY);
@@ -2780,7 +2781,7 @@ fn generic_filter_compound_name_inherit() {
     // Without the filter, "b" matches both test.b (92) and other.b (202).
     // With the filter, only test.* symbols survive.
     //
-    // A name filter is a constraint, so the outer statement is NOT weak (see
+    // A name filter is a constraint, so the outer statement is NOT a listing (see
     // `Command::is_non_constraining`) and the query composes as the
     // three-level chain it reads as: test.* calls test.* calls test.b.
     // Callers of test.b are test.a, test.c and test.main, but only test.a has
@@ -2859,7 +2860,7 @@ fn generic_filter_exact_name() {
 #[test]
 fn generic_filter_type_filter_alone_is_weak() {
     // filter("type", "func") alone — no selector, UnitVerb added.  The
-    // anchor-completeness check now rejects it outright (the weak-statement
+    // anchor-completeness check now rejects it outright (the listing
     // path is unreachable for constraint-only root statements).
     let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"filter("type", "func")"#);
     assert!(res.is_err(), "constraint-only root statement must error");
@@ -2867,7 +2868,7 @@ fn generic_filter_type_filter_alone_is_weak() {
 
 #[test]
 fn generic_filter_with_select_constrains_parent() {
-    // filter + select is strong because select is a real (non-unit) selector.
+    // filter + select is in the core because select is a real (non-unit) selector.
     // The child selects directories, foo doesn't call any dirs → foo constrained away.
     const QUERY: &str = r#""foo" { filter("type", "dir") select }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
@@ -3045,9 +3046,9 @@ fn a_group_that_says_a_type_replaces_the_inherited_one() {
 
 #[test]
 fn weak_child_does_not_eliminate_parent() {
-    // A bare type word constrains nothing about its neighbours: it is weak.
-    // The fixture has no data symbols, so the child resolves empty.  A weak
-    // child is a display echo: its emptiness must not take the parent with
+    // A bare type word constrains nothing about its neighbours: it is a
+    // listing.  The fixture has no data symbols, so the child resolves empty.
+    // A listing child is a display echo: its emptiness must not take the parent with
     // it.
     const QUERY: &str = r#""foo" { data }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
@@ -3055,7 +3056,7 @@ fn weak_child_does_not_eliminate_parent() {
     let nodes = res.nodes.as_vec();
     assert!(
         nodes.contains(&SymbolInstanceId::new(20)),
-        "foo must survive an empty WEAK child; got {:?}",
+        "foo must survive an empty LISTING child; got {:?}",
         nodes
     );
 }
@@ -3064,7 +3065,7 @@ fn weak_child_does_not_eliminate_parent() {
 fn weak_parent_does_not_eliminate_child() {
     // The mirror of `weak_child_does_not_eliminate_parent`, and the reason
     // it is a bug rather than a preference: written on the other side of the
-    // braces, the same weak statement asserting the same absent evidence has
+    // braces, the same listing asserting the same absent evidence has
     // always left its neighbour alone.  Both spellings must agree.
     const QUERY: &str = r#"data { "foo" }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
@@ -3072,7 +3073,7 @@ fn weak_parent_does_not_eliminate_child() {
     let nodes = res.nodes.as_vec();
     assert!(
         nodes.contains(&SymbolInstanceId::new(20)),
-        "foo must survive an empty WEAK parent; got {:?}",
+        "foo must survive an empty LISTING parent; got {:?}",
         nodes
     );
 }
@@ -3626,9 +3627,9 @@ fn data_inherit_without_name_prunes_to_target_path() {
 
 #[test]
 fn data_inherit_weak_parent_derives_full_chain() {
-    // Regression: weak UnitVerb children were skipped even when the parent was also weak,
+    // Regression: listing UnitVerb children were skipped even when the parent was also a listing,
     // preventing the full chain from being derived.
-    // data inherit(type) {{{"channels_a"}}} — 3-level deep, all intermediate statements are weak.
+    // data inherit(type) {{{"channels_a"}}} — 3-level deep, all intermediate statements are listings.
     // Expected chain: id_table → info_a → config_a → channels_a
     const QUERY: &str = r#"data inherit(type) {{{"channels_a"}}}"#;
     let res = run_query(VERB_TEST, QUERY);
@@ -6018,7 +6019,7 @@ fn budget_truncation_surfaces_warning() {
 fn an_echo_child_does_not_cost_the_budget() {
     // The budget law: *truncated rows may only travel where they cannot
     // narrow an independent selection.*  A bare `{}` is an echo — it derives
-    // from the parent and, being weak, never narrows it — so the parent keeps
+    // from the parent and, being a listing, never narrows it — so the parent keeps
     // its bound and still warns.
     //
     // Before this rule ANY dependent cleared the budget, which is what made a
@@ -7525,7 +7526,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // The offered query runs, and lists what the slot holds: `b_read`.
     // (And `helper` once more, through `slot_d`.)
     assert_eq!(ids(offered), vec![210, 230, 250, 300, 310, 370]);
-    // A listing below narrows nothing (it is weak), so nothing behind the
+    // A listing below narrows nothing (it is not in the core), so nothing behind the
     // slots is lost to it: four again.
     assert_eq!(
         slots_said(r#""multi" { func { func } }"#),
@@ -8355,7 +8356,7 @@ fn a_composed_child_keeps_its_rows_complete_under_a_budget() {
     //
     // The wrapper `{ … }` is a unit with no name of its own, so
     // `build_parent_scope` finds no parent filter to scope by; the child IS
-    // conditioned and the wrapper originates data (it has a non-weak
+    // conditioned and the wrapper originates data (it has a core
     // descendant), so the parent side DEFERS — `Skip`.  The child has no
     // children, so that side is `Skip` too.  Neither is a `Scope`, so gate 2
     // does not object to bounding the child — yet the wrapper
@@ -12779,19 +12780,19 @@ fn refinement_cascades_through_unanchored_middle() {
 }
 
 // ============================================================================
-// Anchored ⇒ not weak: a name filter is a constraint, a type filter is not
+// Anchored ⇒ in the core: a name filter is a constraint, a type filter is not
 // ============================================================================
 
 #[test]
 fn name_filter_constrains_its_scope_like_a_name_selector() {
     // `filter("exact_name", …)` anchors by name (`AnchorKind::Name`), but
-    // weakness was decided by scanning SELECTORS only — and a filter-only
+    // the role was decided by scanning SELECTORS only — and a filter-only
     // command has no selector of its own (the parser adds a `UnitVerb`).
-    // So the statement came out anchored AND weak, and "weak" means "does
-    // not constrain the selection of its dependencies".  The two halves of
-    // the engine then answered the same query differently: the refinement
-    // round bound the child's role for that weak parent and resolved it to
-    // the EMPTY set, while the worklist — which declines to apply a weak
+    // So the statement came out anchored AND a listing, and "listing" means
+    // "does not constrain the selection of its dependencies".  The two halves
+    // of the engine then answered the same query differently: the refinement
+    // round bound the child's role for that listing parent and resolved it to
+    // the EMPTY set, while the worklist — which declines to apply a listing
     // statement's constraint — kept the child anyway.
     //
     // `d` does not call `b`, so both spellings of the one constraint must
@@ -12836,7 +12837,7 @@ fn name_filter_constrains_its_scope_like_a_name_selector() {
 fn type_filter_alone_stays_non_constraining() {
     // The companion of `name_filter_constrains_its_scope_like_a_name_selector`:
     // a type predicate is structural, so a type-filter-only command stays a
-    // weakness candidate and does NOT prune its scope.  There are no macros
+    // listing candidate and does NOT prune its scope.  There are no macros
     // in the fixture — the outer probes to the empty set — and `e` survives
     // regardless, exactly as bare `func` leaves a caller chain alone.
     const QUERY: &str = r#"filter("type","macro") { "e" }"#;
@@ -12849,7 +12850,7 @@ fn type_filter_alone_stays_non_constraining() {
     assert_eq!(
         res.nodes.as_vec(),
         vec![SymbolInstanceId::new(95)],
-        "a weak type filter must not constrain its child away",
+        "a listing type filter must not constrain its child away",
     );
 }
 
@@ -13048,9 +13049,9 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
     //
     //   func { "b" ; "e" }   the parent is the empty conjunction.  `func`
     //                        bridges its two constraining children, so it is
-    //                        strong (one strong component per statement),
-    //                        and an empty strong parent empties both
-    //                        children: nothing.  (It used to be weak — a
+    //                        in the core (one core per statement), and an
+    //                        empty parent in the core empties both
+    //                        children: nothing.  (It used to be a listing — a
     //                        top-level bare type — and the two children
     //                        survived as two independent graphs.)
     //   func { "b"   "e" }   one command, two selectors — a disjunction, so
@@ -13069,23 +13070,23 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
 }
 
 // ---------------------------------------------------------------------------
-// One strong component per top-level statement
+// One core per top-level statement
 //
-// A non-constraining statement is strong iff it reaches two different
+// A non-constraining statement is in the core iff it reaches two different
 // constraining statements along two routes sharing nothing but itself
-// (statement/weakness.rs).  TEST_INPUT_A: main(942) -> {a(91), b(92)},
+// (statement/core.rs).  TEST_INPUT_A: main(942) -> {a(91), b(92)},
 // a -> b, d(94) -> {e(95), f(96)}, f -> g(97).  Every result test runs at
 // probe caps 0 / 5 / 1000, so the worklist and the refinement planner must
 // agree.
 
-fn weak_marks(query: &str) -> std::collections::HashMap<String, bool> {
+fn roles_of(query: &str) -> std::collections::HashMap<String, Role> {
     crate::parser::parse(query)
         .unwrap()
-        .weakness_for_test()
+        .roles_for_test()
         .into_iter()
         // A statement's span runs through its scope; key on the command
         // text before the first `{`.
-        .map(|(text, weak)| (text.split('{').next().unwrap().trim().to_string(), weak))
+        .map(|(text, role)| (text.split('{').next().unwrap().trim().to_string(), role))
         .collect()
 }
 
@@ -13100,9 +13101,10 @@ fn sorted_nodes_at(query: &str, cap: usize) -> Vec<i64> {
 fn a_bridge_with_an_unmatched_sibling_is_empty() {
     // The query asks for b's callers that also call "nonexistent"; there are
     // none, so nothing may be returned — not b's callers on their own.
-    let marks = weak_marks(r#"func { "nonexistent" ; "b" }"#);
+    let roles = roles_of(r#"func { "nonexistent" ; "b" }"#);
     assert_eq!(
-        marks["func"], false,
+        roles["func"],
+        Role::Core,
         "func bridges two constraining children"
     );
     for cap in [0, 5, 1000] {
@@ -13200,19 +13202,19 @@ fn a_bridge_narrows_both_siblings() {
 #[test]
 fn a_wrapper_with_one_direction_stays_weak() {
     // `{ }` and `field` each reach both constraining children only through
-    // `func`: one route, so they are display echoes.  `func` stays strong.
+    // `func`: one route, so they are display echoes.  `func` is in the core.
     for query in [
         r#"{ func { "a" ; "b" } }"#,
         r#"field { func { "a" ; "b" } }"#,
     ] {
-        let marks = weak_marks(query);
+        let roles = roles_of(query);
         let outer = if query.starts_with("field") {
             "field"
         } else {
             ""
         };
-        assert_eq!(marks[outer], true, "{query}: outer wrapper");
-        assert_eq!(marks["func"], false, "{query}: func");
+        assert_eq!(roles[outer], Role::Listing, "{query}: outer wrapper");
+        assert_eq!(roles["func"], Role::Core, "{query}: func");
         for cap in [0, 5, 1000] {
             let nodes = sorted_nodes_at(query, cap);
             for id in [91, 92, 942] {
@@ -13226,9 +13228,9 @@ fn a_wrapper_with_one_direction_stays_weak() {
 #[test]
 fn a_child_hanging_off_a_constraining_parent_stays_weak() {
     // Both routes from `func` leave through "main": it bridges nothing.
-    let marks = weak_marks(r#""main" { func ; "b" }"#);
-    assert_eq!(marks["func"], true);
-    assert_eq!(marks[r#""main""#], false);
+    let roles = roles_of(r#""main" { func ; "b" }"#);
+    assert_eq!(roles["func"], Role::Listing);
+    assert_eq!(roles[r#""main""#], Role::Core);
     for cap in [0, 5, 1000] {
         let nodes = sorted_nodes_at(r#""main" { func ; "b" }"#, cap);
         assert!(
@@ -13242,10 +13244,10 @@ fn a_child_hanging_off_a_constraining_parent_stays_weak() {
 fn a_label_from_an_earlier_statement_is_an_input_not_an_edge() {
     // In the second statement `#c` is a constraining child of `func`, so
     // `func` bridges it and "a".  Nobody calls both a and e, so the second
-    // statement is empty; the first still shows e.  (A weak `func` used to
+    // statement is empty; the first still shows e.  (A listing `func` used to
     // leave a and #c standing as two independent graphs.)
     let query = r#"@c "e"; func { "a" ; #c }"#;
-    assert_eq!(weak_marks(query)["func"], false);
+    assert_eq!(roles_of(query)["func"], Role::Core);
     for cap in [0, 5, 1000] {
         assert_eq!(sorted_nodes_at(query, cap), vec![95], "cap {cap}");
     }
@@ -13259,28 +13261,28 @@ fn a_label_from_an_earlier_statement_is_an_input_not_an_edge() {
 #[test]
 fn a_label_cycle_inside_one_statement_makes_every_vertex_on_it_strong() {
     // func -- "a" -- @c func -- #c -- func: one cycle.  `@c func` is a bare
-    // type (non-constraining) yet strong: one route to "a", one through the
+    // type (non-constraining) yet in the core: one route to "a", one through the
     // label edge to #c.
-    let marks = weak_marks(r#"func { "a" { @c func } ; #c }"#);
-    assert_eq!(marks["func"], false);
-    assert_eq!(marks["@c func"], false);
-    assert_eq!(marks["#c"], false);
+    let roles = roles_of(r#"func { "a" { @c func } ; #c }"#);
+    assert_eq!(roles["func"], Role::Core);
+    assert_eq!(roles["@c func"], Role::Core);
+    assert_eq!(roles["#c"], Role::Core);
 
     // `func { "a" { @c } ; "b" { #c } }`: an `a` and a `b` that call the
-    // same callee.  The bare `@c` is non-constraining but strong, as are
+    // same callee.  The bare `@c` is non-constraining but in the core, as are
     // `#c` and `func`.
-    let marks = weak_marks(r#"func { "a" { @c } ; "b" { #c } }"#);
-    assert_eq!(marks["@c"], false, "bare label on the cycle");
-    assert_eq!(marks["#c"], false);
-    assert_eq!(marks["func"], false);
+    let roles = roles_of(r#"func { "a" { @c } ; "b" { #c } }"#);
+    assert_eq!(roles["@c"], Role::Core, "bare label on the cycle");
+    assert_eq!(roles["#c"], Role::Core);
+    assert_eq!(roles["func"], Role::Core);
 }
 
 #[test]
 fn a_label_cycle_inside_one_statement_is_not_executable_yet() {
-    // Pre-existing, independent of weakness: a use whose provider is in the
+    // Pre-existing, independent of the core: a use whose provider is in the
     // same statement is notified by its parent before the label has a
     // selection, and refuses.  The same error came from the engine before
-    // the strong-component rule; pinned so lifting it is a deliberate change.
+    // the core rule; pinned so lifting it is a deliberate change.
     for query in [
         r#"func { "a" { @c func } ; #c }"#,
         r#"func { "a" { @c } ; "b" { #c } }"#,
