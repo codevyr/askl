@@ -123,7 +123,7 @@ type SymbolRefSymbolJoin = InnerJoinQuerySource<
     Eq<index_schema::symbol_refs::columns::to_symbol, index_schema::symbols::columns::id>,
 >;
 
-type ParentDeclOn = Eq<
+pub(crate) type ParentDeclOn = Eq<
     AliasedField<ParentDeclsAlias, index_schema::symbol_instances::columns::object_id>,
     index_schema::symbol_refs::columns::from_object,
 >;
@@ -1917,13 +1917,10 @@ impl FilterLeaf for OuterParentFilterMixin {
                         WHERE op.id = ANY(",
                 )
                 .bind(self.parent_ids.clone())
-                .sql(
-                    ") \
-                          AND op.object_id = parent_decls.object_id \
-                          AND op.dfs_enter < parent_decls.dfs_enter \
-                          AND parent_decls.dfs_enter < op.dfs_exit \
-                          AND ",
-                )
+                .sql(format!(
+                    ") AND op.object_id = parent_decls.object_id AND {} AND ",
+                    super::fragments::contains("op", "parent_decls")
+                ))
                 .eph_visibility("op.layer", vis)
                 .sql(")")
                 .build(),

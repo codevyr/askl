@@ -51,12 +51,8 @@ impl Index {
         source_ids.dedup();
 
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
-        // ResultBudget 0 = unlimited); `i64::MAX` keeps every `.limit()` call
-        // uniform while never truncating.
-        let read_limit: i64 = match eph.read_cap() {
-            0 => i64::MAX,
-            c => c as i64 + 1,
-        };
+        // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
+        let read_limit = ReadLimit::of(eph);
         let mut all_ids: Vec<i64> = Vec::new();
         // Discovery-capping signal: if any branch's read hit the safety
         // limit, the id set is truncated.  A downstream filter (applied by
@@ -91,7 +87,7 @@ impl Index {
                         if let Some(within) = &within {
                             q = q.filter(within.holds("contained_instances.id"));
                         }
-                        q.filter(vis.guard()).limit(read_limit)
+                        q.filter(vis.guard()).limit(read_limit.get())
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
@@ -108,7 +104,7 @@ impl Index {
                         }
                         With::new(
                             vec![candidates],
-                            children.filter(vis.guard()).limit(read_limit),
+                            children.filter(vis.guard()).limit(read_limit.get()),
                         )
                     })
                     .await
@@ -130,7 +126,7 @@ impl Index {
                     anyhow::bail!("internal error: ephemeral layer isolation violation");
                 }
             }
-            derive_capped |= results.len() as i64 >= read_limit;
+            derive_capped |= read_limit.is_cut(results.len());
             all_ids.extend(results.iter().map(|(_, _, _, child_inst, _)| child_inst.id));
         }
 
@@ -203,7 +199,7 @@ impl Index {
             let results: std::sync::Arc<Vec<i64>> = self
                 .cached_load_limited(
                     read_limit,
-                    With::new(vec![referenced], instances.limit(read_limit))
+                    With::new(vec![referenced], instances.limit(read_limit.get()))
                         .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
                 )
                 .await
@@ -215,7 +211,7 @@ impl Index {
                 overflowed,
                 "find_child_instance_ids (refs) completed",
             );
-            derive_capped |= overflowed || results.len() as i64 >= read_limit;
+            derive_capped |= overflowed || read_limit.is_cut(results.len());
             all_ids.extend(results.iter().copied().filter(|id| *id != PROBE_OVERFLOW));
         }
 
@@ -259,12 +255,8 @@ impl Index {
         source_ids.dedup();
 
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
-        // ResultBudget 0 = unlimited); `i64::MAX` keeps every `.limit()` call
-        // uniform while never truncating.
-        let read_limit: i64 = match eph.read_cap() {
-            0 => i64::MAX,
-            c => c as i64 + 1,
-        };
+        // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
+        let read_limit = ReadLimit::of(eph);
         let mut all_ids: Vec<i64> = Vec::new();
         // See `find_child_instance_ids`: carry the truncation signal out because
         // a downstream filter can hide it from the by-id re-read.
@@ -292,7 +284,7 @@ impl Index {
                     if let Some(within) = &within {
                         q = q.filter(within.holds("parent_decls.id"));
                     }
-                    q.filter(vis.guard()).limit(read_limit)
+                    q.filter(vis.guard()).limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-parent instance IDs: {}", e))?;
@@ -311,7 +303,7 @@ impl Index {
                     anyhow::bail!("internal error: ephemeral layer isolation violation");
                 }
             }
-            derive_capped |= results.len() as i64 >= read_limit;
+            derive_capped |= read_limit.is_cut(results.len());
             all_ids.extend(results.iter().map(|(_, parent_inst)| parent_inst.id));
         }
 
@@ -337,7 +329,7 @@ impl Index {
                     if let Some(within) = &within {
                         q = q.filter(within.holds("container_instances.id"));
                     }
-                    q.filter(vis.guard()).limit(read_limit)
+                    q.filter(vis.guard()).limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;
@@ -357,7 +349,7 @@ impl Index {
                     anyhow::bail!("internal error: ephemeral layer isolation violation");
                 }
             }
-            derive_capped |= results.len() as i64 >= read_limit;
+            derive_capped |= read_limit.is_cut(results.len());
             all_ids.extend(
                 results
                     .iter()

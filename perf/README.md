@@ -6,7 +6,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | Check | Command | Compares |
 |---|---|---|
 | answers | `answers.py record <label>`, then `answers.py compare <a> <b>` | the full warm answer of 73 queries |
-| plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 29 anchors |
+| plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 31 anchors |
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 | cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
 
@@ -177,8 +177,9 @@ hour); the anchors have none.
 The anchors (`corpus/anchors.txt`) are around `vfs_read`, `kfree`,
 `mutex_lock`, `u32`, `fs.h` and `dir("mm")`, chosen so that each read is
 seen below and above the read cap (1000), below and above the leaf limit
-(100 symbols per command), and on a small and a huge anchor; three of them
-follow a query with the "load more" request a client would send next.
+(100 symbols per command), and on a small and a huge anchor; five of them
+follow a query with the "load more" request a client would send next,
+which between them reach all eight pagination reads of `references.rs`.
 The which-relate ask and the probe walk are only sent when both sides are
 above the read cap, so they are reached through `mod("amdgpu")` (a small
 module, `mod("bt-bmc") { "kfree" }`, shows the other side: no ask is sent).

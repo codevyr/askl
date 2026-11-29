@@ -45,6 +45,10 @@ use super::*;
 /// `own(nesting_level, dfs_enter)`, NULL when no declaration holds it.  One
 /// index scan per row, as before: the candidates are the handful of extents
 /// around the match, and the test is among those alone.
+///
+/// The `holds … c` test inside is containment, `fragments::contains("holds",
+/// "c")`, spelled out because this is a `const` (its text is folded into
+/// every layer cache key, see `layers.rs`); keep the two the same.
 const PLACED_IN_LATERAL: &str = "\
     LEFT JOIN LATERAL ( \
         WITH around AS MATERIALIZED ( \

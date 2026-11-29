@@ -1398,7 +1398,7 @@ impl Command {
                 // selector that produced the bounded selection.
                 if selection.budget_bounded && !selection.capped && !budget_warned {
                     budget_warned = true;
-                    let bound = eph.result_budget().leaf_limit().unwrap_or(0);
+                    let bound = eph.result_budget().leaf_limit().map_or(0, |l| l.get());
                     warnings.push(Diagnostic::truncation(
                         Span::from_pest(selector.span(), self.span().input()),
                         format!(
@@ -1461,7 +1461,7 @@ impl Command {
                 .into_inner();
 
             if selection.budget_bounded && !selection.capped && !budget_warned {
-                let bound = eph.result_budget().leaf_limit().unwrap_or(0);
+                let bound = eph.result_budget().leaf_limit().map_or(0, |l| l.get());
                 warnings.push(Diagnostic::truncation(
                     Span::from_pest(fused[0].span(), self.span().input()),
                     format!(

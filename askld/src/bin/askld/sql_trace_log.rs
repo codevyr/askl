@@ -166,7 +166,7 @@ pub fn lines(
             "branch": record.cache.map(|c| branch_name(c.branch)),
             "outcome": record.cache.map(|c| outcome_name(c.outcome)),
             "sent": record.was_sent(),
-            "limit": record.limit.map(|l| l.limit),
+            "limit": record.limit.map(|l| l.limit.get()),
             "ordered": record.limit.map(|l| l.ordered),
             "rows": record.limit.and_then(|l| l.rows),
             "cut": record.cut().map(|c| c.word()),
@@ -180,7 +180,7 @@ pub fn lines(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use index::db_diesel::sql_trace::{is_on, CacheUse, ReadLimit, SqlBind};
+    use index::db_diesel::sql_trace::{is_on, CacheUse, ReadLimit, SqlBind, TracedLimit};
     use std::sync::Arc;
 
     /// A sink the test can read back.
@@ -251,8 +251,8 @@ mod tests {
             ),
             record(SqlPath::LayerPopulate, None, "BEGIN", &[]),
             SqlRecord {
-                limit: Some(ReadLimit {
-                    limit: 3,
+                limit: Some(TracedLimit {
+                    limit: ReadLimit::rows(3),
                     ordered: false,
                     rows: Some(3),
                 }),
@@ -264,8 +264,8 @@ mod tests {
                 )
             },
             SqlRecord {
-                limit: Some(ReadLimit {
-                    limit: 3,
+                limit: Some(TracedLimit {
+                    limit: ReadLimit::rows(3),
                     ordered: true,
                     rows: Some(2),
                 }),

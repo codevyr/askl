@@ -46,34 +46,23 @@ fn refs_role_cte_body(
         Box::new(
             builder
                 .sql(format!(
-                    "SELECT pd.symbol AS symbol, pd.id AS id FROM index.symbol_refs sr \
-                     JOIN index.symbol_instances pd ON pd.object_id = sr.from_object \
-                       AND {} \
-                     WHERE ",
-                    belongs_to("sr", "pd")
+                    "SELECT pd.symbol AS symbol, pd.id AS id FROM index.symbol_refs sr {} WHERE ",
+                    enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
                 ))
                 .eph_visibility("sr.layer", vis)
                 .sql(" AND ")
                 .eph_visibility("pd.layer", vis)
-                .sql(
-                    " AND sr.to_symbol IN \
-                     (SELECT si.symbol FROM index.symbol_instances si WHERE ",
-                )
-                .eph_visibility("si.layer", vis)
                 .sql(" AND ")
-                .in_set("si.id", seed)
-                .sql(format!("){}", and_passes("sr", test)))
+                .targets_symbols_of("sr", "si", seed, vis, Hint::Index)
+                .sql(and_passes("sr", test))
                 .build(),
         )
     } else {
         Box::new(
             builder
                 .sql(format!(
-                    "SELECT sr.to_symbol AS symbol FROM index.symbol_refs sr \
-                     JOIN index.symbol_instances pd ON pd.object_id = sr.from_object \
-                       AND {} \
-                     WHERE ",
-                    belongs_to("sr", "pd")
+                    "SELECT sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE ",
+                    enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
                 ))
                 .eph_visibility("sr.layer", vis)
                 .sql(" AND ")
@@ -148,15 +137,16 @@ impl Index {
             query = query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
         }
 
+        let limit = ReadLimit::one_more_than(cap);
         let rows: std::sync::Arc<Vec<i64>> = self
             .cached_load_limited(
-                cap as i64 + 1,
-                With::new(relations, query.limit(cap as i64 + 1))
+                limit,
+                With::new(relations, query.limit(limit.get()))
                     .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
             )
             .await?;
 
-        let outcome = if rows.len() > cap || rows.contains(&PROBE_OVERFLOW) {
+        let outcome = if limit.is_cut(rows.len()) || rows.contains(&PROBE_OVERFLOW) {
             ProbeOutcome::Capped
         } else {
             let mut ids = rows.as_ref().clone();
@@ -258,17 +248,18 @@ impl Index {
             survivors.push_str(if k == 0 { " WHERE " } else { " AND " });
             survivors.push_str(&test);
         }
-        survivors.push_str(&format!(" LIMIT {}", cap as i64 + 1));
+        let limit = ReadLimit::one_more_than(cap);
+        survivors.push_str(&format!(" LIMIT {}", limit.get()));
 
         let rows: std::sync::Arc<Vec<i64>> = self
             .cached_load_limited(
-                cap as i64 + 1,
+                limit,
                 With::new(relations, ProbeSurvivors { sql: survivors })
                     .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
             )
             .await?;
 
-        let outcome = if rows.len() > cap || rows.contains(&PROBE_OVERFLOW) {
+        let outcome = if limit.is_cut(rows.len()) || rows.contains(&PROBE_OVERFLOW) {
             ProbeOutcome::Capped
         } else {
             let mut ids = rows.as_ref().clone();
@@ -457,10 +448,10 @@ fn has_role_cte_body(
         // the instance itself, so the old id inequality is redundant, and the
         // symbol_types.level comparison is gone entirely -- depth is carried
         // per instance now, not inferred from what kind of symbol it is.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            "container_instances.dfs_enter < symbol_instances.dfs_enter \
-             AND symbol_instances.dfs_enter < container_instances.dfs_exit",
-        ))
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
+            "container_instances",
+            "symbol_instances",
+        )))
         // Subquery position: candidate-set membership, not selected rows.
         .filter(vis.subquery_pred("symbol_instances.layer"))
         .filter(vis.subquery_pred("container_instances.layer"));
@@ -591,14 +582,9 @@ impl ProbeNeighbour {
                          FROM index.symbol_refs sr WHERE ",
                     )
                     .eph_visibility("sr.layer", vis)
-                    .sql(
-                        " AND sr.to_symbol IN \
-                         (SELECT si.symbol FROM index.symbol_instances si WHERE ",
-                    )
-                    .eph_visibility("si.layer", vis)
                     .sql(" AND ")
-                    .in_set("si.id", &seed)
-                    .sql(format!("){}", and_passes("sr", test)))
+                    .targets_symbols_of("sr", "si", &seed, vis, Hint::Index)
+                    .sql(and_passes("sr", test))
                     .build(),
             )
             .bounded(budget);
@@ -606,12 +592,10 @@ impl ProbeNeighbour {
                 "probe_walk_referring",
                 EphSqlFragment::<diesel::sql_types::BigInt>::builder()
                     .sql(format!(
-                        "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt \
-                         JOIN index.symbol_instances pd ON pd.object_id = pt.object_id \
-                           AND {inside} \
-                         WHERE ",
+                        "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt {around} WHERE ",
                         points = points.name(),
-                        inside = belongs_to("pt", "pd")
+                        around =
+                            enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
                     ))
                     .eph_visibility("pd.layer", vis)
                     .sql(format!(
@@ -689,8 +673,8 @@ impl ProbeNeighbour {
                     .sql(format!(
                         "SELECT c.id AS id FROM {candidates} c JOIN {extents_name} n \
                            ON n.object_id = c.object_id \
-                          AND {outer}.dfs_enter < {inner}.dfs_enter \
-                          AND {inner}.dfs_enter < {outer}.dfs_exit"
+                          AND {held}",
+                        held = contains(outer, inner)
                     ))
                     .build(),
             );
@@ -706,11 +690,9 @@ impl ProbeNeighbour {
                 EphSqlFragment::<diesel::sql_types::BigInt>::builder()
                     .sql(format!(
                         "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {candidates}) d \
-                         CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr JOIN {extents_name} n \
-                             ON n.object_id = sr.from_object \
-                            AND {inside} \
-                           WHERE ",
-                        inside = belongs_to("sr", "n")
+                         CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr {around} WHERE ",
+                        around =
+                            enclosing_join(RefRow::stored("sr"), &extents_name.to_string(), "n")
                     ))
                     .eph_visibility("sr.layer", vis)
                     .sql(format!(
@@ -736,10 +718,8 @@ impl ProbeNeighbour {
                     ))
                     .eph_visibility("sr.layer", vis)
                     .sql(format!(
-                        " AND sr.to_symbol = n.symbol AND sr.from_object = c.object_id \
-                           AND {}{} \
-                         LIMIT 1) hit",
-                        belongs_to("sr", "c"),
+                        " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit",
+                        sits_in("sr", "c"),
                         and_passes("sr", test)
                     ))
                     .build(),
@@ -939,17 +919,16 @@ fn ask_statement(
         ),
     ];
     // A child inside a parent: containment between two instances.
-    const HELD: &str = "p.object_id = t.object_id \
-                        AND p.dfs_enter < t.dfs_enter AND t.dfs_enter < p.dfs_exit";
-    // A reference that belongs to a parent.
-    let referred = format!("p.object_id = t.object_id AND {}", belongs_to("t", "p"));
+    let held = format!("p.object_id = t.object_id AND {}", contains("p", "t"));
+    // The parents a reference belongs to.
+    let referred = enclosing_join(RefRow::projected("t"), "ask_parents", "p");
     let sql = match step {
         AskStep::Containment => {
             let wanted = match want {
                 AskSide::Parents => "p.id",
                 AskSide::Children => "t.id",
             };
-            format!("SELECT DISTINCT {wanted} FROM ask_parents p JOIN ask_children t ON {HELD}")
+            format!("SELECT DISTINCT {wanted} FROM ask_parents p JOIN ask_children t ON {held}")
         }
         AskStep::ReferencesToChildren => {
             let points = bounded(Relation::new(
@@ -975,12 +954,11 @@ fn ask_statement(
             relations.push(points);
             match want {
                 AskSide::Parents => format!(
-                    "SELECT DISTINCT p.id FROM ask_points t JOIN ask_parents p ON {referred} \
-                     WHERE TRUE{complete}"
+                    "SELECT DISTINCT p.id FROM ask_points t {referred} WHERE TRUE{complete}"
                 ),
                 AskSide::Children => format!(
                     "SELECT y.id FROM ask_children y WHERE y.symbol IN \
-                       (SELECT t.symbol FROM ask_points t JOIN ask_parents p ON {referred}){complete}"
+                       (SELECT t.symbol FROM ask_points t {referred}){complete}"
                 ),
             }
         }
@@ -990,11 +968,8 @@ fn ask_statement(
                 EphSqlFragment::<diesel::sql_types::BigInt>::builder()
                     .sql(format!(
                         "SELECT p.id AS id, t.to_symbol AS symbol \
-                         FROM ask_parents p JOIN index.symbol_refs t \
-                           ON t.from_object = p.object_id \
-                          AND {} \
-                         WHERE ",
-                        belongs_to("t", "p")
+                         FROM ask_parents p JOIN index.symbol_refs t ON {} WHERE ",
+                        sits_in("t", "p")
                     ))
                     .eph_visibility("t.layer", vis)
                     .sql(and_passes("t", test))

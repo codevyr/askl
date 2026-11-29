@@ -175,14 +175,15 @@ impl Index {
             LIMIT $4
         "#;
 
+        let read_limit = ReadLimit::rows(limit as i64);
         let sql_query = diesel::sql_query(sql)
             .bind::<Text, _>(query.to_string())
             .bind::<Array<Integer>, _>(project_ids.to_vec())
             .bind::<Array<BigInt>, _>(visible_ids.to_vec())
-            .bind::<Integer, _>(limit as i32);
+            .bind::<Integer, _>(read_limit.get() as i32);
 
         let rows: std::sync::Arc<Vec<NameSuggestionRow>> =
-            self.cached_load_limited(limit as i64, sql_query).await?;
+            self.cached_load_limited(read_limit, sql_query).await?;
 
         Ok(rows
             .iter()
@@ -303,17 +304,14 @@ impl Index {
         eph: &EphContext,
     ) -> Result<Vec<MatchedInstance>> {
         let chain_dependent = filter.is_chain_dependent();
-        let read_limit: i64 = match eph.read_cap() {
-            0 => i64::MAX,
-            c => c as i64 + 1,
-        };
+        let read_limit = ReadLimit::of(eph);
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
             .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
                 }
-                q.filter(vis.guard()).limit(read_limit)
+                q.filter(vis.guard()).limit(read_limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to read matching instances: {}", e))?;
@@ -481,7 +479,7 @@ impl Index {
             // Exact matches first so the LIMIT never drops them; the full
             // exact-then-shortest ordering is finalized in Rust below.
             .order(objects::filesystem_path.eq(exact.clone()).desc())
-            .limit(RESOLVE_SOURCE_FILE_LIMIT)
+            .limit(RESOLVE_SOURCE_FILE_LIMIT.get())
             .into_boxed::<Pg>();
 
         if let Some(name) = project_name {
@@ -527,7 +525,7 @@ pub struct ResolvedSourceFile {
 
 /// Cap on candidates returned by [`Index::resolve_source_file`]; exact matches
 /// are ordered first so the cap can only drop surplus boundary matches.
-const RESOLVE_SOURCE_FILE_LIMIT: i64 = 50;
+const RESOLVE_SOURCE_FILE_LIMIT: ReadLimit = ReadLimit::rows(50);
 
 /// One "did you mean?" suggestion from [`Index::suggest_symbol_names`].
 /// `QueryableByName` maps only the columns it declares, so the query's

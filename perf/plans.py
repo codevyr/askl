@@ -132,6 +132,19 @@ def fetch_more_path(kind: str, answer: dict):
                        key=lambda e: (-e["occurrence_count"], int(e["from"]), int(e["to"])))
         return (f"/v1/edge/{edges[0]['from']}/{edges[0]['to']}/occurrences?limit=50"
                 if edges else None)
+    if kind == "has-more":
+        # The containment listing (`kind=has`) of the lowest container the
+        # answer shows holding something.
+        parents = sorted({h["parent"] for h in answer.get("has_edges") or []}, key=int)
+        return f"/v1/symbol/{parents[0]}/references?kind=has&limit=50" if parents else None
+    if kind == "instances-under-more":
+        # The instances of one symbol under one containing symbol (`parent=`,
+        # what a client pages for a node split by containment context): the
+        # lowest (child, parent) pair of the answer's containment.
+        pairs = sorted({(h["child"], h["parent"]) for h in answer.get("has_edges") or []},
+                       key=lambda p: (int(p[0]), int(p[1])))
+        return (f"/v1/symbol/{pairs[0][0]}/instances?parent={pairs[0][1]}&limit=50"
+                if pairs else None)
     raise ValueError(f"unknown anchor kind {kind!r}")
 
 
@@ -139,6 +152,8 @@ ENDPOINT_OF = {
     "refs-more": "/v1/symbol/{symbol_id}/references",
     "instances-more": "/v1/symbol/{symbol_id}/instances",
     "occurrences-more": "/v1/edge/{from_symbol}/{to_symbol}/occurrences",
+    "has-more": "/v1/symbol/{symbol_id}/references",
+    "instances-under-more": "/v1/symbol/{symbol_id}/instances",
 }
 
 

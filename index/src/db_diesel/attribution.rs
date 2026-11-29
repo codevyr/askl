@@ -44,8 +44,8 @@
 /// equality is the caller's join key and is not repeated here.
 pub(crate) fn belongs_to(reference: &str, owner: &str) -> String {
     format!(
-        "{owner}.dfs_enter < {reference}.dfs_enter AND {reference}.dfs_enter < {owner}.dfs_exit \
-         AND ({reference}.relation = 0 OR {reference}.nesting_level = {owner}.nesting_level + 1)"
+        "{} AND ({reference}.relation = 0 OR {reference}.nesting_level = {owner}.nesting_level + 1)",
+        super::fragments::contains(owner, reference)
     )
 }
 

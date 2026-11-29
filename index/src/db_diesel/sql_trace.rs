@@ -45,6 +45,8 @@ use diesel::pg::{Pg, PgMetadataLookup, PgQueryBuilder, PgTypeMetadata};
 use diesel::query_builder::bind_collector::RawBytesBindCollector;
 use diesel::query_builder::{QueryBuilder, QueryFragment};
 
+pub use super::read_limit::ReadLimit;
+
 tokio::task_local! {
     static COLLECTOR: SqlTrace;
     static IN_LAYER_POPULATE: ();
@@ -113,6 +115,10 @@ pub struct SqlBind {
 /// The `LIMIT` a read is written with, as the engine applies it, and what
 /// the read returned against it.
 ///
+/// The limit is the site's own [`ReadLimit`], the value it bound and tests
+/// its rows against, so the trace says "cut" by the engine's comparison
+/// ([`ReadLimit::is_cut`]) and cannot disagree with it.
+///
 /// Only a read whose row count the engine compares with its limit carries
 /// one: the reads that decide `capped`, a family's `Cut`, a probe's
 /// `Capped`, a page's `has_more`, a capped count.  A `LIMIT 1` that only
@@ -120,9 +126,9 @@ pub struct SqlBind {
 /// (whose overflow the statement reports by a row of its own, see
 /// `relation::Relation::bounded`), are not cuts and carry none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ReadLimit {
+pub struct TracedLimit {
     /// The limit the site applied (`read_cap + 1`, a page size + 1, ...).
-    pub limit: i64,
+    pub limit: ReadLimit,
     /// Whether the select this `LIMIT` closes has an `ORDER BY` of its own
     /// (see [`limit_is_ordered`]).  It says that an order is written, not
     /// that the order is total: a cut read ordered by a key with ties still
@@ -169,7 +175,7 @@ pub struct SqlRecord {
     /// form, what the cache key is the hash of.
     pub rendered: String,
     /// The limit the site declared, for a read that can be cut.
-    pub limit: Option<ReadLimit>,
+    pub limit: Option<TracedLimit>,
 }
 
 impl SqlRecord {
@@ -185,12 +191,13 @@ impl SqlRecord {
     }
 
     /// Whether this read was cut: it returned as many rows as its limit
-    /// (the comparison the engine makes, `rows >= limit`).  A hit is judged
-    /// by the rows the cache held, which are the rows the miss returned.
+    /// (the comparison the engine makes, [`ReadLimit::is_cut`]).  A hit is
+    /// judged by the rows the cache held, which are the rows the miss
+    /// returned.
     pub fn cut(&self) -> Option<Cut> {
         let limit = self.limit?;
         let rows = limit.rows?;
-        (rows as i128 >= limit.limit as i128).then_some(if limit.ordered {
+        limit.limit.is_cut(rows).then_some(if limit.ordered {
             Cut::Ordered
         } else {
             Cut::Unordered
@@ -243,7 +250,7 @@ impl SqlTrace {
         path: SqlPath,
         cache: Option<CacheUse>,
         query: &Q,
-        limit: Option<i64>,
+        limit: Option<ReadLimit>,
     ) -> usize {
         let record = render(path, cache, query, limit);
         let mut inner = self.lock();
@@ -291,7 +298,11 @@ pub fn record<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q) {
 /// applied and compares the rows with.  Tell the trace what came back with
 /// [`note_rows`] on the slot returned.
 #[inline]
-pub fn record_limited<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q, limit: i64) -> TraceSlot {
+pub fn record_limited<Q: QueryFragment<Pg>>(
+    path: SqlPath,
+    query: &Q,
+    limit: ReadLimit,
+) -> TraceSlot {
     TraceSlot(
         COLLECTOR
             .try_with(|trace| {
@@ -330,7 +341,7 @@ pub fn note_rows(slot: TraceSlot, rows: usize) {
 pub(crate) fn record_cached<Q: QueryFragment<Pg>>(
     branch: CacheBranch,
     query: &Q,
-    limit: Option<i64>,
+    limit: Option<ReadLimit>,
 ) -> Option<usize> {
     COLLECTOR
         .try_with(|trace| {
@@ -462,7 +473,7 @@ fn render<Q: QueryFragment<Pg>>(
     path: SqlPath,
     cache: Option<CacheUse>,
     query: &Q,
-    limit: Option<i64>,
+    limit: Option<ReadLimit>,
 ) -> SqlRecord {
     use std::fmt::Write;
 
@@ -503,12 +514,13 @@ fn render<Q: QueryFragment<Pg>>(
     }
 
     let limit = limit.map(|limit| {
-        let ordered = limit_is_ordered(&sql, &binds, limit);
+        let ordered = limit_is_ordered(&sql, &binds, limit.get());
         debug_assert!(
             ordered.is_some(),
-            "a read declared with LIMIT {limit} has no such LIMIT in its text: {sql}"
+            "a read declared with LIMIT {} has no such LIMIT in its text: {sql}",
+            limit.get()
         );
-        ReadLimit {
+        TracedLimit {
             limit,
             ordered: ordered.unwrap_or(false),
             rows: None,
@@ -886,7 +898,10 @@ mod tests {
         let _ = sample().traced(SqlPath::FetchMore);
         assert_eq!(record_cached(CacheBranch::Plain, &sample(), None), None);
         mark_cache_hit(None);
-        note_rows(record_limited(SqlPath::DirectLoad, &sample(), 1), 1);
+        note_rows(
+            record_limited(SqlPath::DirectLoad, &sample(), ReadLimit::rows(1)),
+            1,
+        );
 
         let trace = SqlTrace::new();
         assert!(trace.records().is_empty());
@@ -950,23 +965,43 @@ mod tests {
         let ordered = "SELECT a FROM t WHERE b ORDER BY a LIMIT $1";
         let ((), records) = collect(async {
             note_rows(
-                record_limited(SqlPath::DirectLoad, &limited(unordered, 3), 3),
+                record_limited(
+                    SqlPath::DirectLoad,
+                    &limited(unordered, 3),
+                    ReadLimit::rows(3),
+                ),
                 3,
             );
             note_rows(
-                record_limited(SqlPath::DirectLoad, &limited(ordered, 3), 3),
+                record_limited(
+                    SqlPath::DirectLoad,
+                    &limited(ordered, 3),
+                    ReadLimit::rows(3),
+                ),
                 4,
             );
             note_rows(
-                record_limited(SqlPath::FetchMore, &limited(unordered, 3), 3),
+                record_limited(
+                    SqlPath::FetchMore,
+                    &limited(unordered, 3),
+                    ReadLimit::rows(3),
+                ),
                 2,
             );
             // Not run, or failed: nothing is known.
-            let _ = record_limited(SqlPath::DirectLoad, &limited(unordered, 3), 3);
+            let _ = record_limited(
+                SqlPath::DirectLoad,
+                &limited(unordered, 3),
+                ReadLimit::rows(3),
+            );
             // A read without a limit says nothing about cuts, whatever it
             // returned.
             record(SqlPath::DirectLoad, &limited(unordered, 3));
-            let slot = record_cached(CacheBranch::Persistent, &limited(unordered, 2), Some(2));
+            let slot = record_cached(
+                CacheBranch::Persistent,
+                &limited(unordered, 2),
+                Some(ReadLimit::rows(2)),
+            );
             mark_cache_hit(slot);
             note_cached_rows(slot, 2);
         })
@@ -985,8 +1020,8 @@ mod tests {
         );
         assert_eq!(
             records[0].limit,
-            Some(ReadLimit {
-                limit: 3,
+            Some(TracedLimit {
+                limit: ReadLimit::rows(3),
                 ordered: false,
                 rows: Some(3)
             })

@@ -41,8 +41,12 @@ use super::selection::{
     Within,
 };
 
-use super::attribution::belongs_to;
+use super::fragments::{
+    contains, enclosing_join, parent_decls_hold_the_reference, parent_decls_on, sits_in, Hint,
+    RefRow,
+};
 use super::mixins::EphSqlFragment;
+use super::read_limit::ReadLimit;
 use super::reference_test::{and_passes, passes};
 use super::relation::{InstanceSet, Relation, RelationName, With};
 use super::sql_trace::{CacheBranch, SqlPath, Traced};
@@ -140,22 +144,17 @@ fn build_parents_query(
     // what drives `symbol_refs_to_symbol_idx` from the source symbols
     // (measured 933ms → 10ms when it was introduced).
     let to_symbol_probe = EphSqlFragment::<Bool>::builder()
-        .sql(
-            "symbol_refs.to_symbol IN (\
-                SELECT si2.symbol FROM index.symbol_instances si2 WHERE ",
+        .targets_symbols_of(
+            "symbol_refs",
+            "si2",
+            &InstanceSet::Ids(source_ids),
+            vis,
+            Hint::Index,
         )
-        .eph_visibility("si2.layer", vis)
-        .sql(" AND si2.id = ANY(")
-        .bind(source_ids)
-        .sql("))")
         .build();
 
     let query = symbol_refs::dsl::symbol_refs
-        .inner_join(
-            parent_decls.on(parent_decls
-                .field(symbol_instances::dsl::object_id)
-                .eq(symbol_refs::dsl::from_object)),
-        )
+        .inner_join(parent_decls.on(parent_decls_on()))
         .inner_join(
             parent_symbols.on(parent_symbols
                 .field(symbols::dsl::id)
@@ -165,10 +164,7 @@ fn build_parents_query(
         // ranges cannot order what a macro generates, since it all shares one
         // extent.  Both sides are already pinned to the same object above, and
         // the numbering is per object.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&belongs_to(
-            "symbol_refs",
-            "parent_decls",
-        )))
+        .filter(parent_decls_hold_the_reference())
         .filter(to_symbol_probe)
         // Ephemeral visibility — canonical and aliased tables, rendered by
         // the partition token (records columns for the eph-branch guard).
@@ -219,17 +215,10 @@ fn build_children_query(
 
     let query = symbol_refs::dsl::symbol_refs
         .inner_join(symbols::dsl::symbols.on(symbol_refs::dsl::to_symbol.eq(symbols::id)))
-        .inner_join(
-            parent_decls.on(parent_decls
-                .field(symbol_instances::dsl::object_id)
-                .eq(symbol_refs::dsl::from_object)),
-        )
+        .inner_join(parent_decls.on(parent_decls_on()))
         // Descendants by DFS interval; ranges cannot order what a macro
         // generates, since it all shares one extent.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&belongs_to(
-            "symbol_refs",
-            "parent_decls",
-        )))
+        .filter(parent_decls_hold_the_reference())
         .filter(parents.holds("parent_decls.id"))
         .inner_join(
             parent_symbols.on(parent_symbols
@@ -278,14 +267,7 @@ fn children_in_scope(
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::Bool> {
     EphSqlFragment::<diesel::sql_types::Bool>::builder()
-        .sql(
-            "symbol_refs.to_symbol + 0 IN (\
-                SELECT si2.symbol FROM index.symbol_instances si2 WHERE ",
-        )
-        .eph_visibility("si2.layer", vis)
-        .sql(" AND ")
-        .in_set("si2.id", scope)
-        .sql(")")
+        .targets_symbols_of("symbol_refs", "si2", scope, vis, Hint::FilterOnly)
         .build()
 }
 
@@ -321,10 +303,10 @@ fn build_has_parents_query(source_ids: Vec<i64>, vis: &EphVisibility) -> HasPare
         // the instance itself, so the old id inequality is redundant, and the
         // symbol_types.level comparison is gone entirely -- depth is carried
         // per instance now, not inferred from what kind of symbol it is.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            "container_instances.dfs_enter < symbol_instances.dfs_enter \
-             AND symbol_instances.dfs_enter < container_instances.dfs_exit",
-        ))
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
+            "container_instances",
+            "symbol_instances",
+        )))
         // Ephemeral visibility — source and aliased (container) tables,
         // rendered by the partition token.
         .filter(vis.pred("symbols.layer"))

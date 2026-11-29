@@ -1,3 +1,4 @@
+use super::read_limit::ReadLimit;
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Project, Symbol, SymbolInstance, SymbolRef};
 use crate::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId, SymbolScope, SymbolType};
@@ -83,9 +84,11 @@ impl ResultBudget {
     /// case.  The over-fetch is a heuristic — tune it against real row counts.
     /// Clamped to `i64::MAX`: a huge user-supplied cap must degrade to
     /// "effectively unlimited", never wrap into a negative SQL LIMIT.
-    pub fn leaf_limit(&self) -> Option<i64> {
+    pub fn leaf_limit(&self) -> Option<ReadLimit> {
         const OVERFETCH: usize = 8;
-        (self.0 > 0).then(|| self.0.saturating_mul(OVERFETCH).min(i64::MAX as usize) as i64)
+        (self.0 > 0).then(|| {
+            ReadLimit::rows(self.0.saturating_mul(OVERFETCH).min(i64::MAX as usize) as i64)
+        })
     }
 }
 
@@ -440,8 +443,8 @@ impl FamilyRead {
 
     /// The state of a read that returned `rows` rows under `limit`, against
     /// `within`.
-    pub fn of_read(rows: usize, limit: i64, within: Within) -> Self {
-        if rows as i64 >= limit {
+    pub fn of_read(rows: usize, limit: ReadLimit, within: Within) -> Self {
+        if limit.is_cut(rows) {
             FamilyRead::Cut
         } else {
             FamilyRead::Whole(within)
@@ -891,8 +894,14 @@ mod tests {
         assert_eq!(ResultBudget::UNLIMITED.leaf_limit(), None);
         assert_eq!(ResultBudget::symbols(0).leaf_limit(), None);
         // Otherwise cap × over-fetch (8).
-        assert_eq!(ResultBudget::symbols(1).leaf_limit(), Some(8));
-        assert_eq!(ResultBudget::symbols(100).leaf_limit(), Some(800));
+        assert_eq!(
+            ResultBudget::symbols(1).leaf_limit(),
+            Some(ReadLimit::rows(8))
+        );
+        assert_eq!(
+            ResultBudget::symbols(100).leaf_limit(),
+            Some(ReadLimit::rows(800))
+        );
     }
 
     #[test]
@@ -900,7 +909,7 @@ mod tests {
         let mut eph = EphContext::rooted(vec![]);
         assert_eq!(eph.result_budget(), ResultBudget::UNLIMITED);
         eph.set_result_budget(ResultBudget::symbols(50));
-        assert_eq!(eph.result_budget().leaf_limit(), Some(400));
+        assert_eq!(eph.result_budget().leaf_limit(), Some(ReadLimit::rows(400)));
         // clone() carries the budget forward unchanged.
         assert_eq!(eph.clone().result_budget(), ResultBudget::symbols(50));
     }
@@ -1148,11 +1157,11 @@ mod tests {
         assert!(!within.proves_absence_for(&[1, 2]));
         // Under its limit: whole.  At its limit: cut.
         assert_eq!(
-            FamilyRead::of_read(3, 4, Within::Everything),
+            FamilyRead::of_read(3, ReadLimit::rows(4), Within::Everything),
             FamilyRead::whole()
         );
         assert_eq!(
-            FamilyRead::of_read(4, 4, Within::Everything),
+            FamilyRead::of_read(4, ReadLimit::rows(4), Within::Everything),
             FamilyRead::Cut
         );
     }
