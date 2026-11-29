@@ -1,0 +1,41 @@
+# golden answers of verb::tests::test_glob_compound_anchored; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_glob_compound_anchored ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    g"sort.*"
+answer:
+    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
+    node 96 of 6 "sort.Sort" path=sort.Sort type=1 scope=Some(1) leaf="Sort" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=17408..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "g\"sort.*\"" sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(2) "g\"sort.*\""
+sql:
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[95,96]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #563d3935dd59dd3d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'sort.%'; int8[] ARRAY[95,96]; int8 1001
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[95,96]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[95,96]
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f08f2a1fa595008f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'sort.%'; int8 1001
+=== query 2
+funnel: roots=all
+query:
+    g"ort.*"
+answer:
+warnings:
+    NoMatch at 0..8 "g\"ort.*\"": "`g\"ort.*\"` matched no symbols" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "g\"ort.*\""
+sql:
+    1x cached/Persistent #563d3935dd59dd3d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'ort.%'; int8[] ARRAY[]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f08f2a1fa595008f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'ort.%'; int8 1001

@@ -1,0 +1,34 @@
+# golden answers of all_tests::filter_argument_is_a_hard_error; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::filter_argument_is_a_hard_error ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func(filter="false")
+error:
+     --> 1:1
+      |
+    1 | func(filter="false")
+      | ^--^
+      |
+      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `select` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    mod("test", filter="true") "a"
+error:
+     --> 1:1
+      |
+    1 | mod("test", filter="true") "a"
+      | ^-^
+      |
+      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `select` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

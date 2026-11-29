@@ -1,0 +1,18 @@
+# golden answers of all_tests::ephemeral_verb_outside_layer_block_fails; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::ephemeral_verb_outside_layer_block_fails ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    ephemeral_instance(symbol_id=1, object_id=1, start=50000, end=50100, instance_type=1); "foo"
+error:
+     --> 1:1
+      |
+    1 | ephemeral_instance(symbol_id=1, object_id=1, start=50000, end=50100, instance_type=1); "foo"
+      | ^----------------^
+      |
+      = Failed to create a generic verb: 'ephemeral_instance' can only be used inside a layer { } block
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

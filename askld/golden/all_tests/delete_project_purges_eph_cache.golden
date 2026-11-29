@@ -1,0 +1,46 @@
+# golden answers of all_tests::delete_project_purges_eph_cache; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::delete_project_purges_eph_cache ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    loc("main.c", 2, project="test_project")
+answer:
+    node I:2c278a0093 of S[L:a8c986027b20 loc:main.c:2 loc.main.c.2 9 2 f] "loc:main.c:2" path=loc.main.c.2 type=9 scope=None leaf="2" folded=false layer=L:a8c986027b20 | itype=1 obj=1 "/main.c" range=[25,48) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "loc(\"main.c\", 2, project=\"test_project\")" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:a8c986027b20
+    Root root=1000002 truncated=false L:b393c8e1e4e5
+probes:
+sql:
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:a8c986027b20,L:b393c8e1e4e5]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:2c278a0093]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[I:2c278a0093]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:2c278a0093]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[1000001,1000002,L:a8c986027b20,L:b393c8e1e4e5]; int8[] ARRAY[I:2c278a0093]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:2c278a0093]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:2c278a0093]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:2c278a0093]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:2c278a0093]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    loc("main.c", 2, project="test_project")
+error:
+     --> 1:1
+      |
+    1 | loc("main.c", 2, project="test_project")
+      | ^--------------------------------------^
+      |
+      = loc: no file matching 'main.c' found in index
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

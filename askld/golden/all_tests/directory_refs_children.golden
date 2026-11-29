@@ -1,0 +1,50 @@
+# golden answers of all_tests::directory_refs_children; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::directory_refs_children ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    dir("/src") refs { dir }
+answer:
+    edge 101/1010 -> 103/1030 at file 101 1..0
+    edge 101/1010 -> 104/1040 at file 101 1..0
+    node 1010 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=4 obj=101 "/src" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src\") refs " sym_lim=None list_lim=None]
+    node 1011 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=5 obj=1 "/src/main.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src\") refs " sym_lim=None list_lim=None]
+    node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..23 "dir " sym_lim=None list_lim=None]
+    node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..23 "dir " sym_lim=None list_lim=None]
+    node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..23 "dir " sym_lim=None list_lim=None]
+    node 1040 of 104 "/src/config" path=src.config type=4 scope=None leaf="config" folded=false layer=1000001 | itype=4 obj=104 "/src/config" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..23 "dir " sym_lim=None list_lim=None]
+    node 1041 of 104 "/src/config" path=src.config type=4 scope=None leaf="config" folded=false layer=1000001 | itype=5 obj=4 "/src/config/config.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..23 "dir " sym_lim=None list_lim=None]
+    stated 101 -> 103: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 101 -> 104: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(2) "dir(\"/src\") refs { dir }"
+    round=1 resolved=Some(5) "dir "
+sql:
+    1x cached/Persistent #3f1b692df41c2b59 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; text '/src'; int8[] ARRAY[1010,1011]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]
+    1x cached/Persistent #6bd324b6c0753b6c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
+    1x cached/Persistent #7102bdafb1b2383f "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8 1001
+    1x cached/Persistent #c3ad1706f99e4987 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
+    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #259dd2ae1882d06c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; int8 1001
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[103,104]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int4 1
+    1x cached/Plain #518c2ed51f20e136 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int4 4; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #d800ff0f5dd924a2 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int4 4; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
+    1x cached/Plain #dbc7da9e28213e13 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; text '/src'; int8 1001

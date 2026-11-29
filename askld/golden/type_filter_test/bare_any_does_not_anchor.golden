@@ -1,0 +1,18 @@
+# golden answers of type_filter_test::bare_any_does_not_anchor; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact type_filter_test::bare_any_does_not_anchor ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    any
+error:
+     --> 1:1
+      |
+    1 | any
+      | ^-^
+      |
+      = this component selects nothing: no statement in it has a selecting predicate.  Add an anchor — a name ("foo", g"pat*", func("foo")), a name filter, search(...), loc(...) — or use `select` for an explicit budget-bounded enumeration
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

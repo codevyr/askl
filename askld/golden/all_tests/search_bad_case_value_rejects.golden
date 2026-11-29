@@ -1,0 +1,18 @@
+# golden answers of all_tests::search_bad_case_value_rejects; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::search_bad_case_value_rejects ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    search("foo", case="maybe")
+error:
+     --> 1:1
+      |
+    1 | search("foo", case="maybe")
+      | ^----^
+      |
+      = Failed to create a generic verb: search: case must be "smart", "sensitive", or "insensitive", got: "maybe"
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

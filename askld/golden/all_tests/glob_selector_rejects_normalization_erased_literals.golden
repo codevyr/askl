@@ -1,0 +1,18 @@
+# golden answers of all_tests::glob_selector_rejects_normalization_erased_literals; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::glob_selector_rejects_normalization_erased_literals ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    g"-*"
+error:
+     --> 1:1
+      |
+    1 | g"-*"
+      | ^---^
+      |
+      = Failed to create filter: _name_select: 'name': glob pattern g"-*" must contain at least one literal character that can match a symbol name (a bare wildcard would select every symbol)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

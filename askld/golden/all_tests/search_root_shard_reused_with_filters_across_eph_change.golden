@@ -1,0 +1,102 @@
+# golden answers of all_tests::search_root_shard_reused_with_filters_across_eph_change; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::search_root_shard_reused_with_filters_across_eph_change ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id=10, object_id=1, start=85000, end=85100, instance_type=1) }; project("search_proj_1") search("foo", limit=30)
+answer:
+    node I:053ba8bbfe of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:262454a860 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:68e34565c1 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:6e80465884 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:796b9087cf of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:7a3b910ffc of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[85000,85100) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..6 "layer " sym_lim=None list_lim=None]
+    node I:d1ade70f33 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:e06ab58f65 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:fbaeb856d0 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[11,14) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:1e40bc4af253
+    Root root=1000002 truncated=false L:1c221cc62622
+    Root root=1000001 truncated=false L:383bdb5d1bf8
+    Selection root=1000001 truncated=false L:71d3ea3a28fb
+    Root root=1000002 truncated=false L:025272afee43
+    Selection root=1000002 truncated=false L:c5e862b810f5
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #71c78e28151e1016 "SELECT DISTINCT \"index\".\"objects\".\"project_id\", \"index\".\"obj"
+        binds: int8[] ARRAY[1000001,1000002,L:1c221cc62622,L:1e40bc4af253]; int8 0
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:025272afee43,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:1c221cc62622,L:1e40bc4af253]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:1c221cc62622,L:1e40bc4af253]; int8[] ARRAY[1000001,1000002,L:1c221cc62622,L:1e40bc4af253]; int8[] ARRAY[I:7a3b910ffc]; int8 1001
+    1x cached/Ephemeral #936eb9fd1286602f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; text 'search_proj_1'; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:1c221cc62622,L:1e40bc4af253,L:383bdb5d1bf8,L:71d3ea3a28fb,L:c5e862b810f5]; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:7a3b910ffc,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:7a3b910ffc]; int8 1001
+    1x cached/Persistent #de29a78e0cd6682c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id=10, object_id=1, start=85500, end=85600, instance_type=1) }; project("search_proj_1") search("foo", limit=30)
+answer:
+    node I:053ba8bbfe of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:262454a860 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:68e34565c1 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:6e80465884 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:796b9087cf of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:c63ab94414 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[85500,85600) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..6 "layer " sym_lim=None list_lim=None]
+    node I:d1ade70f33 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:e06ab58f65 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+    node I:fbaeb856d0 of S[L:383bdb5d1bf8 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:383bdb5d1bf8 | itype=1 obj=3 "/p1/boundary.c" range=[11,14) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [98..146 "project(\"search_proj_1\") search(\"foo\", limit=30)" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:38ebf5c4f28d
+    Root root=1000002 truncated=false L:2301af861853
+    Root root=1000001 truncated=false L:383bdb5d1bf8
+    Selection root=1000001 truncated=false L:a33b376b5dfa
+    Root root=1000002 truncated=false L:025272afee43
+    Selection root=1000002 truncated=false L:d24e6ec8b664
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #71c78e28151e1016 "SELECT DISTINCT \"index\".\"objects\".\"project_id\", \"index\".\"obj"
+        binds: int8[] ARRAY[1000001,1000002,L:2301af861853,L:38ebf5c4f28d]; int8 0
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:025272afee43,L:383bdb5d1bf8,L:a33b376b5dfa,L:d24e6ec8b664]
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:2301af861853,L:38ebf5c4f28d]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:2301af861853,L:38ebf5c4f28d]; int8[] ARRAY[1000001,1000002,L:2301af861853,L:38ebf5c4f28d]; int8[] ARRAY[I:c63ab94414]; int8 1001
+    1x cached/Ephemeral #936eb9fd1286602f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; text 'search_proj_1'; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[1000001,1000002,L:025272afee43,L:2301af861853,L:383bdb5d1bf8,L:38ebf5c4f28d,L:a33b376b5dfa,L:d24e6ec8b664]; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:c63ab94414,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:c63ab94414]; int8 1001
+    1x cached/Persistent #de29a78e0cd6682c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:053ba8bbfe,I:262454a860,I:68e34565c1,I:6e80465884,I:796b9087cf,I:d1ade70f33,I:e06ab58f65,I:fbaeb856d0]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

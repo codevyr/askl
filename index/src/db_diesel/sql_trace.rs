@@ -494,6 +494,77 @@ fn array_literal(bytes: &[u8]) -> Option<String> {
     Some(format!("ARRAY[{}]", elements.join(",")))
 }
 
+// ============================================================================
+// The ephemeral catalogue (golden answers only)
+// ============================================================================
+
+/// One row of an ephemeral layer, or the layer itself, described by what
+/// it holds rather than by its id: the golden answers name ephemeral rows
+/// this way, because their ids come from sequences every test of a run
+/// shares and so differ from run to run.
+#[derive(Debug, Clone, PartialEq, Eq, diesel::QueryableByName)]
+pub struct EphRow {
+    /// `layer`, `symbol`, `instance` or `ref`.
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub kind: String,
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    pub id: i64,
+    /// The layer the row is in; for a layer, its parent.
+    #[diesel(sql_type = diesel::sql_types::Nullable<diesel::sql_types::BigInt>)]
+    pub layer: Option<i64>,
+    /// The symbol an instance is of, or a reference points to; for a
+    /// layer, its root shard.
+    #[diesel(sql_type = diesel::sql_types::Nullable<diesel::sql_types::BigInt>)]
+    pub symbol: Option<i64>,
+    /// The rest of the row, as text (for a layer, its hash in hex).  An
+    /// instance's depth-first numbers are left out: among siblings they
+    /// follow the order of ids from sequences, which differs from run to run.
+    #[diesel(sql_type = diesel::sql_types::Text)]
+    pub content: String,
+}
+
+/// The ephemeral layers among `layer_ids` with their ancestry (parents and
+/// root shards),
+/// and every symbol, instance and reference they hold.  A read for the
+/// golden test harness, issued outside any trace; the engine never calls it.
+pub async fn eph_catalogue(index: &super::Index, layer_ids: &[i64]) -> anyhow::Result<Vec<EphRow>> {
+    use diesel::sql_types::{Array, BigInt};
+    use diesel_async::RunQueryDsl;
+    let mut conn = index
+        .pool
+        .get()
+        .await
+        .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
+    let rows = diesel::sql_query(
+        "WITH RECURSIVE chain(id) AS ( \
+             SELECT id FROM index.layers WHERE id < 0 AND id = ANY($1) \
+             UNION SELECT x.id FROM index.layers l JOIN chain c ON l.id = c.id \
+             CROSS JOIN LATERAL unnest(ARRAY[l.parent_id, l.root_shard_id]) AS x(id) \
+             WHERE x.id < 0) \
+         SELECT 'layer'::text AS kind, l.id, l.parent_id AS layer, l.root_shard_id AS symbol, \
+                encode(l.hash, 'hex') || ' ' || l.kind AS content \
+           FROM index.layers l WHERE l.id IN (SELECT id FROM chain) \
+         UNION ALL \
+         SELECT 'symbol', s.id, s.layer, NULL, \
+                concat_ws(' ', s.name, s.symbol_path::text, s.symbol_type, s.symbol_scope, s.leaf_name, s.folded) \
+           FROM index.symbols s WHERE s.layer IN (SELECT id FROM chain) \
+         UNION ALL \
+         SELECT 'instance', i.id, i.layer, i.symbol, \
+                concat_ws(' ', i.object_id, i.offset_range::text, i.instance_type, i.nesting_level, \
+                          i.name_range::text, i.signature_range::text, i.content_range::text) \
+           FROM index.symbol_instances i WHERE i.layer IN (SELECT id FROM chain) \
+         UNION ALL \
+         SELECT 'ref', r.id, r.layer, r.to_symbol, \
+                concat_ws(' ', r.from_object, r.from_offset_range::text, r.nesting_level, r.dfs_enter, \
+                          r.from_full_range::text, r.roles, r.relation) \
+           FROM index.symbol_refs r WHERE r.layer IN (SELECT id FROM chain)",
+    )
+    .bind::<Array<BigInt>, _>(layer_ids)
+    .load::<EphRow>(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

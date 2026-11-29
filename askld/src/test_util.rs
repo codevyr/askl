@@ -75,7 +75,7 @@ fn get_docker() -> &'static clients::Cli {
 static CONTAINER_IDS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static CLEANUP_REGISTERED: Once = Once::new();
 
-extern "C" fn cleanup_containers() {
+pub(crate) extern "C" fn cleanup_containers() {
     let ids = CONTAINER_IDS.lock().unwrap_or_else(|e| e.into_inner());
     if !ids.is_empty() {
         let _ = std::process::Command::new("docker")
@@ -225,6 +225,137 @@ pub fn get_shared_db_url(fixture: &str) -> &'static str {
     &get_shared_fixture(fixture).url
 }
 
+// --- The funnel: every `run_query*` executes here ---
+
+/// The settings a funnel puts on the execution context before it runs.
+#[derive(Default, Clone, Copy)]
+struct Knobs {
+    /// Request result budget (the API layer's symbol cap).
+    budget: Option<usize>,
+    /// Read (safety) cap; also the probe cap, as the API sets them.
+    read_cap: Option<usize>,
+    /// Per-node out-edge cap.
+    edge_cap: Option<usize>,
+    /// Cardinality-probe cap alone.
+    probe_cap: Option<usize>,
+}
+
+impl Knobs {
+    fn apply(&self, ctx: &mut ExecutionContext) {
+        if let Some(cap) = self.budget {
+            ctx.eph
+                .set_result_budget(index::db_diesel::ResultBudget::symbols(cap));
+        }
+        if let Some(cap) = self.read_cap {
+            ctx.probe_cap = cap;
+            ctx.eph.set_read_cap(cap);
+        }
+        if let Some(cap) = self.edge_cap {
+            ctx.eph.set_edge_cap(cap);
+        }
+        if let Some(cap) = self.probe_cap {
+            ctx.probe_cap = cap;
+        }
+    }
+
+    fn describe(&self, roots: Option<&[index::db_diesel::RootLayer]>) -> String {
+        let mut out = match roots {
+            None => "roots=all".to_string(),
+            Some(roots) => format!("roots={:?}", roots.iter().map(|r| r.id).collect::<Vec<_>>()),
+        };
+        for (name, value) in [
+            ("budget", self.budget),
+            ("read_cap", self.read_cap),
+            ("edge_cap", self.edge_cap),
+            ("probe_cap", self.probe_cap),
+        ] {
+            if let Some(v) = value {
+                out.push_str(&format!(" {name}={v}"));
+            }
+        }
+        out
+    }
+}
+
+/// The one place every `run_query*` funnel runs a query: root resolution
+/// (unless `roots` is given), parse and execution, all under `trace`; then
+/// the query is checked against its golden answer ([`crate::golden`]).
+async fn execute_in_funnel(
+    index: Index,
+    roots: Option<Vec<index::db_diesel::RootLayer>>,
+    askl_query: &str,
+    knobs: Knobs,
+    trace: index::db_diesel::sql_trace::SqlTrace,
+) -> (Result<ExecutionResult>, Option<ExecutionContext>) {
+    let golden_index = index.clone();
+    let funnel = knobs.describe(roots.as_deref());
+    let (outcome, ctx) = trace
+        .scope(async {
+            let roots = match roots {
+                Some(roots) => roots,
+                // Same per-request root resolution as the API entry point.
+                None => match index.load_root_layers().await {
+                    Ok(roots) => roots,
+                    Err(e) => return (Err(e), None),
+                },
+            };
+            let cfg = ControlFlowGraph::from_symbols(index);
+            let ast = match parse(askl_query) {
+                Ok(ast) => ast,
+                Err(e) => return (Err(anyhow::Error::from(e)), None),
+            };
+            println!("{:#?}", ast);
+            let mut ctx = ExecutionContext::new(roots);
+            knobs.apply(&mut ctx);
+            let res = ast
+                .execute(&mut ctx, &cfg)
+                .await
+                .map_err(anyhow::Error::from);
+            (res, Some(ctx))
+        })
+        .await;
+    let error = outcome.as_ref().err().map(|e| e.to_string());
+    crate::golden::observe(
+        &golden_index,
+        crate::golden::Observation {
+            funnel,
+            query: askl_query,
+            outcome: match &outcome {
+                Ok(res) => Ok(res),
+                Err(_) => Err(error.unwrap_or_default()),
+            },
+            layers: ctx.as_ref().map_or(&[], |c| &c.layer_activations[..]),
+            probes: ctx.as_ref().map_or(&[], |c| &c.probe_activations[..]),
+            records: trace.records(),
+        },
+    )
+    .await;
+    (outcome, ctx)
+}
+
+/// [`execute_in_funnel`] on a shared fixture, on a runtime of its own;
+/// panics on error.
+fn run_on_fixture(
+    askl_input: &str,
+    askl_query: &str,
+    knobs: Knobs,
+) -> (ExecutionResult, ExecutionContext) {
+    let mut rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let index = get_shared_index(askl_input).await;
+        let (res, ctx) = execute_in_funnel(
+            index,
+            None,
+            askl_query,
+            knobs,
+            index::db_diesel::sql_trace::SqlTrace::new(),
+        )
+        .await;
+        (res.unwrap(), ctx.unwrap())
+    })
+}
+
 pub async fn run_query_async_err(askl_input: &str, askl_query: &str) -> Result<ExecutionResult> {
     let (res, _activations) = run_query_traced_async_err(askl_input, askl_query).await?;
     Ok(res)
@@ -248,9 +379,9 @@ pub async fn run_query_traced_on(
     index: Index,
     askl_query: &str,
 ) -> Result<(ExecutionResult, Vec<crate::command::LayerActivation>)> {
-    // Same per-request root resolution as the API entry point.
-    let roots = index.load_root_layers().await?;
-    run_query_traced_with_roots(index, roots, askl_query).await
+    let trace = index::db_diesel::sql_trace::SqlTrace::new();
+    let (res, ctx) = execute_in_funnel(index, None, askl_query, Knobs::default(), trace).await;
+    Ok((res?, ctx.map(|c| c.layer_activations).unwrap_or_default()))
 }
 
 /// Like [`run_query_traced_on`], but with an explicit visible root set —
@@ -262,14 +393,10 @@ pub async fn run_query_traced_with_roots(
     roots: Vec<index::db_diesel::RootLayer>,
     askl_query: &str,
 ) -> Result<(ExecutionResult, Vec<crate::command::LayerActivation>)> {
-    let cfg = ControlFlowGraph::from_symbols(index);
-
-    let ast = parse(askl_query)?;
-    println!("{:#?}", ast);
-
-    let mut ctx = ExecutionContext::new(roots);
-    let res = ast.execute(&mut ctx, &cfg).await?;
-    Ok((res, ctx.layer_activations))
+    let trace = index::db_diesel::sql_trace::SqlTrace::new();
+    let (res, ctx) =
+        execute_in_funnel(index, Some(roots), askl_query, Knobs::default(), trace).await;
+    Ok((res?, ctx.map(|c| c.layer_activations).unwrap_or_default()))
 }
 
 pub async fn run_query_async(askl_input: &str, askl_query: &str) -> ExecutionResult {
@@ -289,13 +416,8 @@ pub fn run_query_traced(
     askl_input: &str,
     askl_query: &str,
 ) -> (ExecutionResult, Vec<crate::command::LayerActivation>) {
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        run_query_traced_async_err(askl_input, askl_query)
-            .await
-            .unwrap()
-    })
+    let (res, ctx) = run_on_fixture(askl_input, askl_query, Knobs::default());
+    (res, ctx.layer_activations)
 }
 
 pub fn run_query(askl_input: &str, askl_query: &str) -> ExecutionResult {
@@ -309,18 +431,11 @@ pub fn run_query(askl_input: &str, askl_query: &str) -> ExecutionResult {
 /// Like [`run_query`], but with a request result budget (the API layer's
 /// symbol cap) applied — for tests asserting budget-truncation behaviour.
 pub fn run_query_with_budget(askl_input: &str, askl_query: &str, cap: usize) -> ExecutionResult {
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        let index = get_shared_index(askl_input).await;
-        let roots = index.load_root_layers().await.unwrap();
-        let cfg = ControlFlowGraph::from_symbols(index);
-        let ast = parse(askl_query).unwrap();
-        let mut ctx = ExecutionContext::new(roots);
-        ctx.eph
-            .set_result_budget(index::db_diesel::ResultBudget::symbols(cap));
-        ast.execute(&mut ctx, &cfg).await.unwrap()
-    })
+    let knobs = Knobs {
+        budget: Some(cap),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
 }
 
 /// Run with an explicit read (safety) cap, so a small cap can force the capped
@@ -330,18 +445,11 @@ pub fn run_query_with_read_cap(
     askl_query: &str,
     read_cap: usize,
 ) -> ExecutionResult {
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        let index = get_shared_index(askl_input).await;
-        let roots = index.load_root_layers().await.unwrap();
-        let cfg = ControlFlowGraph::from_symbols(index);
-        let ast = parse(askl_query).unwrap();
-        let mut ctx = ExecutionContext::new(roots);
-        ctx.probe_cap = read_cap;
-        ctx.eph.set_read_cap(read_cap);
-        ast.execute(&mut ctx, &cfg).await.unwrap()
-    })
+    let knobs = Knobs {
+        read_cap: Some(read_cap),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
 }
 
 /// Run with an explicit per-node out-edge cap (E1 assembly capping).  Read
@@ -352,17 +460,30 @@ pub fn run_query_with_edge_cap(
     askl_query: &str,
     edge_cap: usize,
 ) -> ExecutionResult {
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        let index = get_shared_index(askl_input).await;
-        let roots = index.load_root_layers().await.unwrap();
-        let cfg = ControlFlowGraph::from_symbols(index);
-        let ast = parse(askl_query).unwrap();
-        let mut ctx = ExecutionContext::new(roots);
-        ctx.eph.set_edge_cap(edge_cap);
-        ast.execute(&mut ctx, &cfg).await.unwrap()
-    })
+    let knobs = Knobs {
+        edge_cap: Some(edge_cap),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
+}
+
+/// Like [`run_query`], but with an explicit cardinality-probe cap,
+/// returning the probe activations recorded during execution — the hook
+/// for probe-phase tests (which statements probed, resolved vs capped).
+pub fn run_query_probe_traced(
+    askl_input: &str,
+    askl_query: &str,
+    probe_cap: usize,
+) -> (
+    ExecutionResult,
+    Vec<crate::execution_context::ProbeActivation>,
+) {
+    let knobs = Knobs {
+        probe_cap: Some(probe_cap),
+        ..Knobs::default()
+    };
+    let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);
+    (res, ctx.probe_activations)
 }
 
 pub async fn create_index_with_timeout(url: &str, timeout_ms: u64) -> Index {
@@ -386,31 +507,6 @@ pub async fn create_index_with_timeout(url: &str, timeout_ms: u64) -> Index {
         .await
         .expect("Failed to build timeout pool");
     Index::from_pool(pool)
-}
-
-/// Like [`run_query`], but with an explicit cardinality-probe cap,
-/// returning the probe activations recorded during execution — the hook
-/// for probe-phase tests (which statements probed, resolved vs capped).
-pub fn run_query_probe_traced(
-    askl_input: &str,
-    askl_query: &str,
-    probe_cap: usize,
-) -> (
-    ExecutionResult,
-    Vec<crate::execution_context::ProbeActivation>,
-) {
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        let index = get_shared_index(askl_input).await;
-        let roots = index.load_root_layers().await.unwrap();
-        let cfg = ControlFlowGraph::from_symbols(index);
-        let ast = parse(askl_query).unwrap();
-        let mut ctx = ExecutionContext::new(roots);
-        ctx.probe_cap = probe_cap;
-        let res = ast.execute(&mut ctx, &cfg).await.unwrap();
-        (res, ctx.probe_activations)
-    })
 }
 
 // --- The SQL trace ---
@@ -449,6 +545,7 @@ pub async fn run_query_sql_traced_on(
     askl_query: &str,
 ) -> Result<(ExecutionResult, index::db_diesel::sql_trace::SqlTrace)> {
     let trace = index::db_diesel::sql_trace::SqlTrace::new();
-    let (res, _activations) = trace.scope(run_query_traced_on(index, askl_query)).await?;
-    Ok((res, trace))
+    let (res, _ctx) =
+        execute_in_funnel(index, None, askl_query, Knobs::default(), trace.clone()).await;
+    Ok((res?, trace))
 }

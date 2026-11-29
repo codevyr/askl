@@ -1,0 +1,40 @@
+# golden answers of all_tests::layer_block_symbol_then_instance; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::layer_block_symbol_then_instance ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_symbol(name="eph_chain", project_id=1, symbol_type=1); ephemeral_instance(symbol_id=1, object_id=1, start=53300, end=53400, instance_type=1) }; "foo"
+answer:
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [162..167 "\"foo\"" sym_lim=None list_lim=None]
+    node I:bf1993abf4 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[53300,53400) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "layer " sym_lim=None list_lim=None] [162..167 "\"foo\"" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:65b4cc3c14fc
+    Root root=1000002 truncated=false L:e844443c2589
+probes:
+    round=0 resolved=Some(2) "\"foo\""
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:65b4cc3c14fc,L:e844443c2589]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[91,I:bf1993abf4]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[I:bf1993abf4]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[91,I:bf1993abf4]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[91,I:bf1993abf4]
+    1x cached/Ephemeral #f63c6c64c940644a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; text 'foo'; int8[] ARRAY[91,I:bf1993abf4]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[91,I:bf1993abf4]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[91,I:bf1993abf4]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,I:bf1993abf4]
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foo'; int8[] ARRAY[91,I:bf1993abf4]; int8 1001
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:bf1993abf4]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; int8[] ARRAY[1000001,1000002,L:65b4cc3c14fc,L:e844443c2589]; text 'foo'; int8 1001

@@ -1,0 +1,105 @@
+# golden answers of all_tests::a_statement_read_in_full_is_not_called_cut_for_a_side_read; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_statement_read_in_full_is_not_called_cut_for_a_side_read ) </dev/null
+=== query 1
+funnel: roots=all read_cap=0
+query:
+    data { "lockf" }
+answer:
+    edge 30/300 -> 11/201 at file 1 9010..9015
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 202 of 12 "S2.lockf" path=S2.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[2100,2150) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 203 of 13 "S3.lockf" path=S3.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[3100,3150) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 204 of 14 "S4.lockf" path=S4.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[4100,4150) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 205 of 15 "S5.lockf" path=S5.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[5100,5150) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 206 of 16 "S6.lockf" path=S6.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[6100,6150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 207 of 17 "S7.lockf" path=S7.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[7100,7150) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 208 of 18 "S8.lockf" path=S8.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[8100,8150) nest=2 dfs=17408..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "data " sym_lim=None list_lim=None]
+    stated 30 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=None "\"lockf\" "
+sql:
+    1x cached/Combined #0dfbfcbeb444bb86 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9223372036854775807
+    1x cached/Combined #391c974ea2c09fa0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9223372036854775807
+    1x cached/Combined #3e78cc33f27df9f2 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9223372036854775807
+    1x cached/Combined #dc23d4c59fc68cb3 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9223372036854775807
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208,300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208,300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,300]
+    1x cached/Persistent #6bd324b6c0753b6c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[300]; int8 9223372036854775807
+    1x cached/Persistent #89151171668669e9 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9223372036854775807
+    1x cached/Persistent #b177f8d890d1b9d8 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9223372036854775807
+    1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 9223372036854775807
+    1x cached/Persistent #e53e30bd109724d8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int4 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 1
+=== query 2
+funnel: roots=all read_cap=8
+query:
+    data { "lockf" }
+answer:
+    edge 30/300 -> 11/201 at file 1 9010..9015
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 202 of 12 "S2.lockf" path=S2.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[2100,2150) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 203 of 13 "S3.lockf" path=S3.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[3100,3150) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 204 of 14 "S4.lockf" path=S4.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[4100,4150) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 205 of 15 "S5.lockf" path=S5.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[5100,5150) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 206 of 16 "S6.lockf" path=S6.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[6100,6150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 207 of 17 "S7.lockf" path=S7.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[7100,7150) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 208 of 18 "S8.lockf" path=S8.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[8100,8150) nest=2 dfs=17408..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"lockf\" " sym_lim=None list_lim=None]
+    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "data " sym_lim=None list_lim=None]
+    stated 30 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(8) "\"lockf\" "
+    round=1 resolved=None "data { \"lockf\" }"
+sql:
+    1x cached/Combined #0dfbfcbeb444bb86 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Combined #391c974ea2c09fa0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Combined #3e78cc33f27df9f2 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Combined #dc23d4c59fc68cb3 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208,300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208,300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,300]
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Persistent #6bd324b6c0753b6c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[300]; int8 9
+    1x cached/Persistent #89151171668669e9 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Persistent #b177f8d890d1b9d8 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Persistent #e53e30bd109724d8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9
+    1x cached/Plain #0e0e3c7fae8d2c19 "WITH probe_role_0 AS MATERIALIZED (SELECT \"container_instanc"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int4 1
+    1x cached/Plain #80505b6c469617ab "WITH probe_role_0 AS MATERIALIZED (SELECT pd.symbol AS symbo"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 9

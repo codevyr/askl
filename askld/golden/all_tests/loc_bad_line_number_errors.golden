@@ -1,0 +1,18 @@
+# golden answers of all_tests::loc_bad_line_number_errors; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::loc_bad_line_number_errors ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    loc("main.c", 999)
+error:
+     --> 1:1
+      |
+    1 | loc("main.c", 999)
+      | ^----------------^
+      |
+      = loc: line 999 out of range for all files matching 'main.c'
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

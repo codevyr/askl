@@ -1,0 +1,34 @@
+# golden answers of all_tests::search_quoted_argument_spellings_teach_the_typed_form; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::search_quoted_argument_spellings_teach_the_typed_form ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    search("foo", limit="3")
+error:
+     --> 1:1
+      |
+    1 | search("foo", limit="3")
+      | ^----^
+      |
+      = Failed to create a generic verb: search: 'limit' expects an integer, found the string "3" — write limit=3
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    search("foo", whole_word="true")
+error:
+     --> 1:1
+      |
+    1 | search("foo", whole_word="true")
+      | ^----^
+      |
+      = Failed to create a generic verb: search: 'whole_word' expects a boolean (true or false), found the string "true" — write whole_word=true
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

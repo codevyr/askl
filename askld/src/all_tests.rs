@@ -14235,14 +14235,17 @@ fn a_query_at_the_nesting_limit_runs() {
 }
 
 /// Run `work` on a thread with the stack of an actix worker (2 MiB), which is
-/// where a query runs in the server, and give back what it returns.
+/// where a query runs in the server, and give back what it returns.  The
+/// thread carries the test's name, which is how a query names its golden
+/// file (`crate::golden`).
 fn on_a_worker_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
-    std::thread::Builder::new()
-        .stack_size(2 * 1024 * 1024)
-        .spawn(work)
-        .unwrap()
-        .join()
-        .unwrap()
+    let test = std::thread::current().name().map(str::to_string);
+    let builder = std::thread::Builder::new().stack_size(2 * 1024 * 1024);
+    let builder = match test {
+        Some(test) => builder.name(test),
+        None => builder,
+    };
+    builder.spawn(work).unwrap().join().unwrap()
 }
 
 /// A STATEMENT AT THE TERM LIMIT RUNS.  `MAX_STATEMENT_TERMS` bounds every
