@@ -177,7 +177,13 @@ pub async fn run(serve_args: ServeArgs) -> std::io::Result<()> {
         max_result_symbols: serve_args.max_result_symbols,
         probe_cap: serve_args.probe_cap,
         listing_cap: serve_args.listing_cap,
+        sql_trace_log: serve_args
+            .sql_trace_log
+            .then(crate::sql_trace_log::SqlTraceLog::stderr),
     });
+    if askl_data.sql_trace_log.is_some() {
+        warn!("ASKL_SQL_TRACE_LOG is on: every statement and its bind values go to the log");
+    }
 
     // Background GC: periodically purge ephemeral layers idle past the TTL.
     //

@@ -1,0 +1,6426 @@
+{
+ "recorded": "2026-11-29T11:13:23.912618Z",
+ "server": {
+  "server": "http://localhost:3002",
+  "version": "0.1.1",
+  "container_image_id": "sha256:0ceda3d026313b74f579455913a7403c9d46b3607a660a1b1eba2da81a93a6ff",
+  "container_image": "askld:latest",
+  "container_started": "2026-11-29T11:08:58.846159169Z",
+  "image_tags": [
+   "askld:latest"
+  ]
+ },
+ "index": {
+  "project": "linux",
+  "project_id": 86,
+  "root_path": "/linux",
+  "upload_status": "complete",
+  "file_count": 99279,
+  "symbol_count": 5328622,
+  "root_layer_id": "449",
+  "root_layer_hash": "dc805719ca1774e76daf13127567db6cf9b060e2acb2c23e4509aac87190cc9d"
+ },
+ "thresholds": {
+  "large_rows": 10000,
+  "heap_fetch_floor": 100,
+  "heap_fetch_share": 0.01
+ },
+ "anchors": {
+  "own-vfs_read": {
+   "kind": "query",
+   "query": "\"vfs_read\"",
+   "covers": "own read, small anchor (1 symbol)",
+   "request": "project(\"linux\") \"vfs_read\"",
+   "not_explained": {},
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "own-u32": {
+   "kind": "query",
+   "query": "\"u32\"",
+   "covers": "own read of a name with 15 symbols",
+   "request": "project(\"linux\") \"u32\"",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 7
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "own-fs.h": {
+   "kind": "query",
+   "query": "file(\"fs.h\")",
+   "covers": "own read of a file by leaf name (13 files)",
+   "request": "project(\"linux\") file(\"fs.h\")",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 8
+   },
+   "shapes": {
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "own-mm": {
+   "kind": "query",
+   "query": "dir(\"mm\")",
+   "covers": "own read of a directory by leaf name, above the leaf limit of instances",
+   "request": "project(\"linux\") dir(\"mm\")",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 737
+   },
+   "shapes": {
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-vfs_read": {
+   "kind": "query",
+   "query": "\"vfs_read\" { }",
+   "covers": "children read, below the leaf limit (25)",
+   "request": "project(\"linux\") \"vfs_read\" { }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 60
+   },
+   "shapes": {
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "16b8f8ddede600f0": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4c1f052d716828a0": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "67b322a0af959e94": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "766ce4278714a055": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "c2a7181bbb70915d": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "dfe0d8185f68895b": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-mutex_lock": {
+   "kind": "query",
+   "query": "\"mutex_lock\" { }",
+   "covers": "children read, tiny body",
+   "request": "project(\"linux\") \"mutex_lock\" { }",
+   "not_explained": {},
+   "shapes": {
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "16b8f8ddede600f0": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4c1f052d716828a0": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "67b322a0af959e94": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "766ce4278714a055": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "c2a7181bbb70915d": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "dfe0d8185f68895b": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-kfree": {
+   "kind": "query",
+   "query": "\"kfree\" { }",
+   "covers": "children read of a hub callee, small body",
+   "request": "project(\"linux\") \"kfree\" { }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 62
+   },
+   "shapes": {
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "16b8f8ddede600f0": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4c1f052d716828a0": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "67b322a0af959e94": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "766ce4278714a055": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "c2a7181bbb70915d": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "dfe0d8185f68895b": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-vfs_read-2": {
+   "kind": "query",
+   "query": "\"vfs_read\" { { } }",
+   "covers": "two hops, above the leaf limit (778)",
+   "request": "project(\"linux\") \"vfs_read\" { { } }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 172
+   },
+   "shapes": {
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "10183873aa5c32cf": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "16b8f8ddede600f0": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2844743c17c60535": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4030caae9a71ec54": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Only Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using objects_pkey on objects"
+     ]
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects",
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4c1f052d716828a0": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "67b322a0af959e94": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "766ce4278714a055": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a93355046012854e": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "c2a7181bbb70915d": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "dfe0d8185f68895b": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-fs.h": {
+   "kind": "query",
+   "query": "file(\"/linux/include/linux/fs.h\") { }",
+   "covers": "containment children of a big header, above the leaf limit (943)",
+   "request": "project(\"linux\") file(\"/linux/include/linux/fs.h\") { }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 83
+   },
+   "shapes": {
+    "0116e40e3141fcee": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "10183873aa5c32cf": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2844743c17c60535": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "4030caae9a71ec54": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using objects_pkey on objects"
+     ]
+    },
+    "44e6ee606d0ba140": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a93355046012854e": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_pkey"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "children-mm": {
+   "kind": "query",
+   "query": "dir(\"/linux/mm\") { }",
+   "covers": "children of a directory: huge extent, above leaf limit and read cap",
+   "request": "project(\"linux\") dir(\"/linux/mm\") { }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 96
+   },
+   "shapes": {
+    "0116e40e3141fcee": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "10183873aa5c32cf": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2844743c17c60535": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "4030caae9a71ec54": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Only Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using objects_pkey on objects"
+     ]
+    },
+    "413e560e8ab68081": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "44e6ee606d0ba140": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "87efd0abf04b790d": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a93355046012854e": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-vfs_read": {
+   "kind": "query",
+   "query": "{ \"vfs_read\" }",
+   "covers": "parents read, below the read cap (7)",
+   "request": "project(\"linux\") { \"vfs_read\" }",
+   "not_explained": {},
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0bacb5fda082e687": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "25d3165954fba462": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "5f241b3cf3c7421c": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "67bdc62ada209095": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7b5e719bc7ef23cd": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "daf778149a47d49d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-kfree": {
+   "kind": "query",
+   "query": "{ \"kfree\" }",
+   "covers": "parents read, above the read cap (36k references)",
+   "request": "project(\"linux\") { \"kfree\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 96
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0b8474085627a78f": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0bacb5fda082e687": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "642ae2dba8e5d19f": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "67bdc62ada209095": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "e53e30bd109724d8": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-mutex_lock": {
+   "kind": "query",
+   "query": "{ \"mutex_lock\" }",
+   "covers": "parents read, above the read cap",
+   "request": "project(\"linux\") { \"mutex_lock\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 51
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0b8474085627a78f": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0bacb5fda082e687": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "642ae2dba8e5d19f": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "67bdc62ada209095": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "e53e30bd109724d8": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-u32": {
+   "kind": "query",
+   "query": "{ \"u32\" }",
+   "covers": "parents of a type (uses), above the read cap",
+   "request": "project(\"linux\") { \"u32\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 26
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0b8474085627a78f": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0bacb5fda082e687": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ]
+    },
+    "642ae2dba8e5d19f": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "67bdc62ada209095": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "e53e30bd109724d8": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-func-mutex_lock": {
+   "kind": "query",
+   "query": "func { \"mutex_lock\" }",
+   "covers": "typed parents, above the read cap",
+   "request": "project(\"linux\") func { \"mutex_lock\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 37
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2853142958e5417e": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "34c0d652219cce95": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "391c974ea2c09fa0": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "a0fbb4fbf7b6e4a9": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "dc23d4c59fc68cb3": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "e53e30bd109724d8": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-file-vfs_read": {
+   "kind": "query",
+   "query": "file { \"vfs_read\" }",
+   "covers": "containment parents, small",
+   "request": "project(\"linux\") file { \"vfs_read\" }",
+   "not_explained": {},
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "1c01f4e461ba94be": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "209a97610f74911e": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "20bc6498fd19076e": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2853142958e5417e": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "34c0d652219cce95": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a0fbb4fbf7b6e4a9": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "d471d65cc35a7145": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "parents-dir-kfree": {
+   "kind": "query",
+   "query": "dir { \"kfree\" }",
+   "covers": "containment parents of a hub, above the read cap",
+   "request": "project(\"linux\") dir { \"kfree\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 338
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2853142958e5417e": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "34c0d652219cce95": {
+     "label": "probe roles",
+     "driver": [
+      "Index Scan using projects_pkey on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "391c974ea2c09fa0": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "a0fbb4fbf7b6e4a9": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "dc23d4c59fc68cb3": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "e53e30bd109724d8": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "pair-vfs_read-rw": {
+   "kind": "query",
+   "query": "\"vfs_read\" { \"rw_verify_area\" }",
+   "covers": "both sides named and small: relation read between two small sets",
+   "request": "project(\"linux\") \"vfs_read\" { \"rw_verify_area\" }",
+   "not_explained": {},
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "pair-vfs_read-kfree": {
+   "kind": "query",
+   "query": "\"vfs_read\" { \"kfree\" }",
+   "covers": "small parent, huge child, no relation: an absence the lists must prove",
+   "request": "project(\"linux\") \"vfs_read\" { \"kfree\" }",
+   "not_explained": {},
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "pair-mm-kfree": {
+   "kind": "query",
+   "query": "dir(\"mm\") { \"kfree\" }",
+   "covers": "huge scope, huge target",
+   "request": "project(\"linux\") dir(\"mm\") { \"kfree\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 39
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [
+      "Hash"
+     ],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "pair-fs.h-u32": {
+   "kind": "query",
+   "query": "file(\"/linux/include/linux/fs.h\") { \"u32\" }",
+   "covers": "big file, huge type",
+   "request": "project(\"linux\") file(\"/linux/include/linux/fs.h\") { \"u32\" }",
+   "not_explained": {},
+   "shapes": {
+    "0116e40e3141fcee": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "44e6ee606d0ba140": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_name_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_object_dfs_idx",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "ignore-vfs_read": {
+   "kind": "query",
+   "query": "\"vfs_read\" { ignore(\"rw_verify_area\") }",
+   "covers": "children with an exclusion (probe roles)",
+   "request": "project(\"linux\") \"vfs_read\" { ignore(\"rw_verify_area\") }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 60
+   },
+   "shapes": {
+    "03d719df455d2fde": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "16b8f8ddede600f0": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "657524fd1866d4da": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "72cad219c92704fe": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7fd2e9bcbb694da4": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "d1033e6cd41728c5": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "d1f316a0b66d9a7d": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "dfe0d8185f68895b": {
+     "label": "contained read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "ee3e82a9961c25db": {
+     "label": "children read (referenced)",
+     "driver": [
+      "CTE Scan on referenced <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using projects_pkey on projects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "referenced"
+     ],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "more-refs": {
+   "kind": "refs-more",
+   "query": "\"x64_sys_call\" { func }",
+   "covers": "fetch more: references of a node whose out-edges were cut",
+   "request": "/v1/symbol/369367249249/references?limit=50",
+   "not_explained": {},
+   "shapes": {
+    "48e09fba1e5db457": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "77781c53e5148281": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "more-instances": {
+   "kind": "instances-more",
+   "query": "macro(\"pr_fmt\")",
+   "covers": "fetch more: instances of a macro defined in hundreds of files",
+   "request": "/v1/symbol/369367205003/instances?limit=50",
+   "not_explained": {},
+   "shapes": {
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "ef9325c4b93b551e": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "more-occurrences": {
+   "kind": "occurrences-more",
+   "query": "\"vfs_read\" { }",
+   "covers": "fetch more: call sites of one edge",
+   "request": "/v1/edge/369367239470/369367208713/occurrences?limit=50",
+   "not_explained": {},
+   "shapes": {
+    "b8e7255498e1b2b4": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using objects_project_local_id_idx on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "pair-bt-bmc-kfree": {
+   "kind": "query",
+   "query": "mod(\"bt-bmc\") { \"kfree\" }",
+   "covers": "small module, huge target: the lists decide, no ask is sent",
+   "request": "project(\"linux\") mod(\"bt-bmc\") { \"kfree\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 3
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0f3bc31c7a818b4d": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "2f3a408803c28b18": {
+     "label": "other: SELECT name, MAX(score)::float8 AS score, array_agg(DISTINCT",
+     "driver": [
+      "Bitmap Index Scan using symbols_name_trgm_idx"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbols",
+      "Bitmap Index Scan using symbols_leafname_trgm_idx",
+      "Bitmap Index Scan using symbols_name_trgm_idx"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "d903ac5cef46008f": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "ask-amdgpu-kfree": {
+   "kind": "query",
+   "query": "mod(\"amdgpu\") { \"kfree\" }",
+   "covers": "huge module, huge target, both above the read cap: which-relate ask",
+   "request": "project(\"linux\") mod(\"amdgpu\") { \"kfree\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 245
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "881c9771f649a6a8": {
+     "label": "which-relate ask",
+     "driver": [
+      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [
+      "ask_children",
+      "ask_parents",
+      "ask_points"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ]
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [
+      "Hash"
+     ],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "ask-amdgpu-u32": {
+   "kind": "query",
+   "query": "mod(\"amdgpu\") { \"u32\" }",
+   "covers": "huge module, huge type: which-relate ask",
+   "request": "project(\"linux\") mod(\"amdgpu\") { \"u32\" }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 135
+   },
+   "shapes": {
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "23d5b403f54dfacb": {
+     "label": "which-relate ask",
+     "driver": [
+      "CTE Scan on ask_inside <- CTE Scan on ask_parents"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "ask_children",
+      "ask_inside",
+      "ask_parents"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "881c9771f649a6a8": {
+     "label": "which-relate ask",
+     "driver": [
+      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [
+      "ask_children",
+      "ask_parents",
+      "ask_points"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ]
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Seq Scan on symbol_types"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [
+      "Hash"
+     ],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  },
+  "walk-amdgpu-spinlock": {
+   "kind": "query",
+   "query": "mod(\"amdgpu\") { { \"spinlock_t\" } }",
+   "covers": "two hops under a huge module: probe walk and ask (from the 40-query set)",
+   "request": "project(\"linux\") mod(\"amdgpu\") { { \"spinlock_t\" } }",
+   "not_explained": {
+    "more than 5 bind sets of one shape": 475
+   },
+   "shapes": {
+    "07d3fd81ee72ae52": {
+     "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0a65b6cfd68497c7": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "0bacb5fda082e687": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "25d3165954fba462": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "29470cd89ac76da3": {
+     "label": "instance ids",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "423c2a4b866d4e4b": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_project_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "455f43fc0dc60017": {
+     "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
+     "driver": [
+      "Bitmap Index Scan using symbol_instances_symbol_idx",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_instances",
+      "Bitmap Index Scan using symbol_instances_pkey",
+      "Bitmap Index Scan using symbol_instances_symbol_idx",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "5f241b3cf3c7421c": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "63a7047165e06195": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "646c3192de63e28a": {
+     "label": "probe walk",
+     "driver": [
+      "CTE Scan on probe_candidates <- Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_candidates",
+      "probe_test_0_extents",
+      "probe_test_0_has",
+      "probe_test_0_refs",
+      "probe_walk_holding",
+      "probe_walk_points",
+      "probe_walk_referring"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ]
+    },
+    "67bdc62ada209095": {
+     "label": "probe roles",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Only Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "probe_role_0"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "7b5e719bc7ef23cd": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "driver": [
+      "Index Scan using objects_pkey on objects"
+     ],
+     "scans": [
+      "Index Scan using content_store_pkey on content_store",
+      "Index Scan using objects_pkey on objects",
+      "Seq Scan on object_contents"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "881c9771f649a6a8": {
+     "label": "which-relate ask",
+     "driver": [
+      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [
+      "ask_children",
+      "ask_parents",
+      "ask_points"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ]
+    },
+    "89151171668669e9": {
+     "label": "candidates read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [
+      "candidates"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
+     "driver": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "8fd6551346050c1d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "a4ac93eaec52b653": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [
+      "Hash"
+     ],
+     "heap": []
+    },
+    "b177f8d890d1b9d8": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_from_object_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "driver": [
+      "Seq Scan on layers"
+     ],
+     "scans": [
+      "Seq Scan on layers",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "driver": [
+      "CTE Scan on targets <- CTE Scan on candidates"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+     ],
+     "ctes": [
+      "candidates",
+      "targets"
+     ],
+     "blocking": [],
+     "heap": []
+    },
+    "cffab017bb9a8141": {
+     "label": "which-relate ask",
+     "driver": [
+      "CTE Scan on ask_children <- Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "ctes": [
+      "ask_children",
+      "ask_parents",
+      "ask_points"
+     ],
+     "blocking": [],
+     "heap": [
+      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ]
+    },
+    "daf778149a47d49d": {
+     "label": "containers read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "de29a78e0cd6682c": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    },
+    "efaad3c37559dfbd": {
+     "label": "own read",
+     "driver": [
+      "Seq Scan on projects"
+     ],
+     "scans": [
+      "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances",
+      "Index Scan using symbols_project_type_leafname_idx on symbols",
+      "Seq Scan on projects"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": []
+    }
+   }
+  }
+ },
+ "known_violations": [
+  {
+   "anchor": "ask-amdgpu-kfree",
+   "shape": "881c9771f649a6a8",
+   "label": "which-relate ask",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+  },
+  {
+   "anchor": "ask-amdgpu-kfree",
+   "shape": "a4ac93eaec52b653",
+   "label": "parents read",
+   "fact": "blocking under a Limit",
+   "node": "Hash"
+  },
+  {
+   "anchor": "ask-amdgpu-u32",
+   "shape": "881c9771f649a6a8",
+   "label": "which-relate ask",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+  },
+  {
+   "anchor": "ask-amdgpu-u32",
+   "shape": "a4ac93eaec52b653",
+   "label": "parents read",
+   "fact": "blocking under a Limit",
+   "node": "Hash"
+  },
+  {
+   "anchor": "children-fs.h",
+   "shape": "2844743c17c60535",
+   "label": "contained read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-fs.h",
+   "shape": "413e560e8ab68081",
+   "label": "probe roles",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using objects_pkey on objects"
+  },
+  {
+   "anchor": "children-fs.h",
+   "shape": "63a7047165e06195",
+   "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-fs.h",
+   "shape": "8fd6551346050c1d",
+   "label": "containers read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-mm",
+   "shape": "4030caae9a71ec54",
+   "label": "children read (referenced)",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using objects_pkey on objects"
+  },
+  {
+   "anchor": "children-mm",
+   "shape": "63a7047165e06195",
+   "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-mm",
+   "shape": "8fd6551346050c1d",
+   "label": "containers read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-vfs_read-2",
+   "shape": "4030caae9a71ec54",
+   "label": "children read (referenced)",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using objects_pkey on objects"
+  },
+  {
+   "anchor": "pair-mm-kfree",
+   "shape": "a4ac93eaec52b653",
+   "label": "parents read",
+   "fact": "blocking under a Limit",
+   "node": "Hash"
+  },
+  {
+   "anchor": "parents-kfree",
+   "shape": "63a7047165e06195",
+   "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "parents-mutex_lock",
+   "shape": "63a7047165e06195",
+   "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "parents-u32",
+   "shape": "63a7047165e06195",
+   "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "646c3192de63e28a",
+   "label": "probe walk",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "881c9771f649a6a8",
+   "label": "which-relate ask",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "a4ac93eaec52b653",
+   "label": "parents read",
+   "fact": "blocking under a Limit",
+   "node": "Hash"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "cffab017bb9a8141",
+   "label": "which-relate ask",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+# The hot-query batch: 33 kernel queries, verbatim from the scratchpad's
+# batch.sh (each was sent as `project("linux") <query>` by t2.sh; the tools
+# prefix `project("<project>") ` the same way).  One query per line; blank
+# lines and lines starting with '#' are ignored.
+{ "task_struct" }
+{ "inode" }
+{ "NULL" }
+{ "u32" }
+{ "list_head" }
+{ "kfree" }
+mod { "kfree" }
+func { type("page") }
+macro { "task_struct" }
+{ "printk" }
+{ "device" }
+"kfree" { }
+{ { "kfree" } }
+func { "mutex_lock" }
+"vfs_read" { { } }
+mod("amdgpu") { func }
+file { "list_head" }
+{ "size_t" }
+type { "device" }
+"device" { }
+g"*alloc*" { }
+{ g"*lock*" }
+dir { "kmalloc" }
+{ "spin_lock" }
+{ "container_of" }
+data { "mutex" }
+field("ops") { }
+"schedule" { }
+{ "schedule" }
+{ "EINVAL" }
+{ "mutex" }
+g"*_init" { }
+{ g"sys_*" }

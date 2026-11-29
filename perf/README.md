@@ -1,0 +1,180 @@
+# The kernel checks
+
+Two checks every unit of the query-algebra roadmap runs against the Linux
+kernel index on the dev deployment, expecting "identical" for a refactoring:
+
+| Check | Command | Compares |
+|---|---|---|
+| answers | `answers.py record <label>`, then `answers.py compare <a> <b>` | the full warm answer of 73 queries |
+| plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 29 anchors |
+
+Standard-library Python 3 only.  **Not part of CI**: both need the kernel
+index on a running server, and the plans check needs its database.
+
+Parameters, by flag (before the sub-command) or environment, with the dev
+defaults:
+
+| Flag | Environment | Default |
+|---|---|---|
+| `--server` | `ASKL_PERF_SERVER` | `http://localhost:3002` |
+| `--compose-dir` | `ASKL_PERF_COMPOSE` | `../compose` beside this repository |
+| `--project` | `ASKL_PERF_PROJECT` | `linux` |
+| `--runs-dir` (answers) | `ASKL_PERF_RUNS` | `../docs/consortium-query-algebra/perf-runs` beside this repository |
+
+Every query is sent as `project("<project>") <query>`, as the old scripts
+did.
+
+## The queries (`corpus/`)
+
+- `hot.txt`: the hot-query batch, 33 queries, verbatim from the old
+  `batch.sh`.
+- `set40.txt`: the 40-query set, verbatim from the old `ab.sh` (its `$B`
+  expanded to `/linux/drivers/char/ipmi/bt-bmc.c`).
+- `anchors.txt`: the plan corpus's anchors (below).
+
+## Answers
+
+```sh
+cd perf
+python3 answers.py record n5-tip              # about 2 minutes on dev
+python3 answers.py compare deployed-before-n5 n5-tip
+```
+
+`record` sends every query three times in a row and keeps the third answer
+(`POST /query`, the full JSON: nodes with their instances, edges,
+containment, objects, warnings, the cut flags `truncated`,
+`edges_truncated`, `instances_truncated`) and its time, in
+`<runs-dir>/<label>/answers/`, with `run.json` holding, per query, the three
+times and the canonical hashes of the three answers, and for the run the
+server's identity (`/version`, the container's image id and its tags, when
+the container started), the index's identity (project id, root layer id
+and its content hash, file and symbol counts; the index keeps no upload
+time) and the date.  Runs are kept outside the repository: answers are
+large and belong to one index upload.
+
+`compare` prints per query "identical" (with `-v`) or a readable diff, a
+summary line, and every warm time above 1 s and between 0.5 and 1 s, for
+both runs.  It exits 1 when a stable query differs.
+
+What it compares, and what it cannot tell:
+
+- The full answer, canonicalised only by sorting: every list is compared as
+  a multiset, every object by its keys.  **Order is not compared.**
+- **Unstable queries.**  Some capped kernel queries do not answer the same
+  twice from the same build (an open defect; `"printk" { }` was the first
+  seen).  `record` detects it itself: a query whose three answers are not
+  all the same is marked unstable in the run, and `compare` reports it as
+  UNSTABLE, never as a difference.  Two runs from the same image make every
+  difference an instability, and `compare` says so.  Instability that does
+  not show within three runs is reported as a difference.
+- A capped count is never a measurement: the answers are compared, not
+  their counts.
+- "Warm" is the third of three runs in a row.  Dev runs with
+  `ASKL_SQL_CACHE_BYTES=0`, so nothing is served from the engine's result
+  cache: warm means the page cache and Postgres buffers, plus the ephemeral
+  layers the first run populated (the second and third find them).  A
+  timing is one request on a shared machine, not a benchmark.
+- Two runs of different index uploads differ; `compare` warns when the root
+  layer hashes differ.
+
+## Plans
+
+Needs a server that logs its SQL trace (`ASKL_SQL_TRACE_LOG=1`, see below):
+
+```sh
+cd ../../compose                              # from askl/perf
+docker compose -f compose.yaml -f compose.dev.yaml \
+  -f ../askl/perf/compose.sql-trace.yaml \
+  up -d --no-deps askld
+cd ../askl/perf
+python3 plans.py check                        # about 2 minutes
+python3 plans.py check --anchors parents-kfree,children-mm --save mylabel
+# and back to the plain deployment:
+cd ../../compose
+docker compose -f compose.yaml -f compose.dev.yaml up -d --no-deps askld
+```
+
+For each anchor the tool sends the request three times, takes the third
+request's statements from the server's log (`docker compose logs askld`),
+and runs `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` three times on each read
+with its binds (`PREPARE` with the logged types, `EXECUTE` with the logged
+values), keeping the third plan.  A read shape is the hash of its SQL text,
+as `askld/src/golden.rs` names it; the label beside it (`parents read`,
+`probe roles`, ...) is a guess from the text, for the reader only.  Facts
+per (anchor, shape), the union over the shape's statements in the request
+(at most 5 distinct bind sets per shape are explained, the first by their
+text, so the choice does not depend on the order statements were issued in):
+
+| Fact | What | Asserted |
+|---|---|---|
+| `driver` | the plan's leftmost leaf (for a CTE scan, the CTE's leftmost leaf too) | equal to the expectation |
+| `scans` | every scan node: kind, index, relation | equal |
+| `ctes` | the CTEs evaluated as their own plan (the `MATERIALIZED` fences) | equal |
+| `blocking` | a Sort, hashed or plain Aggregate, hashed SetOp, Hash or Materialize under a `Limit` (not inside an InitPlan or SubPlan, which is evaluated by itself), with at least 10,000 input rows | none, unless known |
+| `heap` | an Index Only Scan with more heap fetches than max(100, 1% of its rows) | none, unless known |
+
+The warm execution time of each statement is printed (`SLOW` above
+500 ms) and never compared.  `record` rewrites `plans.expected.json`; what
+violates the last two facts at record time is written down there under
+`known_violations`, so that `check` fails only on a NEW violation, and says
+when a known one went away.  `check` also fails on a changed fact, a new
+shape and a shape gone.  `--anchors a,b` restricts either mode (a partial
+`record` keeps the other anchors' expectations).
+
+The anchors (`corpus/anchors.txt`) are around `vfs_read`, `kfree`,
+`mutex_lock`, `u32`, `fs.h` and `dir("mm")`, chosen so that each read is
+seen below and above the read cap (1000), below and above the leaf limit
+(100 symbols per command), and on a small and a huge anchor; three of them
+follow a query with the "load more" request a client would send next.
+The which-relate ask and the probe walk are only sent when both sides are
+above the read cap, so they are reached through `mod("amdgpu")` (a small
+module, `mod("bt-bmc") { "kfree" }`, shows the other side: no ask is sent).
+
+What it cannot tell:
+
+- A shape the anchors do not reach is not checked.  Seen on the 2026-11-29
+  upload: 66 shapes over 29 anchors; no plain `symbol_refs` children read
+  (children are read through the `referenced` CTE).
+
+- Only statements on a read path (`cached_read`, `direct_load`,
+  `fetch_more`) are explained: the reads inside a layer's populate
+  transaction are not (`EXPLAIN ANALYZE` executes its statement, and those
+  belong to a transaction that writes).
+- A plan of a prepared statement explained fresh is a custom plan; the
+  server's pooled connections may switch to a generic plan after five
+  executions (roadmap unit N6).
+- The plan of a statement whose binds hold ephemeral layer ids depends on
+  those layers still existing (the server's garbage collector drops layers
+  idle for an hour).  The tool explains them right after the request.
+- Facts are per index upload and per Postgres configuration; a new upload
+  or a changed `random_page_cost` needs a new `record`.
+
+### Safety
+
+`EXPLAIN ANALYZE` executes its statement, so the tool enforces, in
+`plans.py` and `askl_perf.py`: only a statement whose trace path is a read
+and whose text is one `SELECT` or `WITH ... SELECT` with no writing keyword
+outside quotes is explained; every psql session is `BEGIN READ ONLY` ...
+`ROLLBACK` with `statement_timeout` 30 s, through `docker compose exec -T db
+psql` (no other service is touched, nothing is recreated).
+
+## The SQL trace log
+
+`askld serve --sql-trace-log`, or `ASKL_SQL_TRACE_LOG=1` (documented with
+the server's other variables in `askld/src/bin/askld/args.rs`).  Off by
+default.  With it on, each `/query` and "load more" request is written to
+standard error after it is answered, as one block of lines, each
+`ASKL_SQL_TRACE ` and one JSON object: first the request (`request` number,
+`endpoint`, `text`, `elapsed_ms`, `statements`), then one line per statement
+(`seq`, `path`, `branch`, `outcome`, `sent`, `sql`, `binds` with `type` and
+`value`).  The format is described in
+`askld/src/bin/askld/sql_trace_log.rs`.  **The bind values are the
+requests' data** (names, ids, paths): use it only where the log may hold
+the queries.
+
+## The older files here
+
+`run.py`, `queries.txt`, `probe_guard.py`, `poison_check.py`,
+`probe_baseline.sql`, `BUDGET_GATE.md`, `PROBE_BASELINE.md` are earlier,
+separate tools (cold latency harness, probe guard, budget notes) and are
+not part of these checks.

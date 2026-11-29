@@ -2,6 +2,7 @@ mod api;
 mod args;
 mod cli;
 mod server;
+mod sql_trace_log;
 
 use anyhow::Error;
 use clap::Parser;
