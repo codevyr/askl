@@ -23,7 +23,8 @@ impl Index {
         // E1 assembly cap: `Some(cap + 1)` bounds the fetch per source node;
         // `None` leaves the query untouched (the default, cap disabled).
         let edge_cap = eph.edge_cap();
-        let edge_limit: Option<i64> = (edge_cap > 0).then(|| edge_cap as i64 + 1);
+        let edge_limit: Option<ReadLimit> =
+            (edge_cap > 0).then(|| ReadLimit::one_more_than(edge_cap));
         // Canonicalize the candidate ids: eq_any membership is
         // order-insensitive, but the rendered binds are part of the cache
         // key — a caller iterating a HashSet would otherwise re-key this
@@ -67,7 +68,7 @@ impl Index {
                     find_edges_relations(instance_ids.to_vec(), vis),
                     EdgesBetween {
                         vis: vis.snapshot(),
-                        edge_limit,
+                        edge_limit: edge_limit.map(ReadLimit::get),
                     },
                 )
             })
@@ -111,7 +112,7 @@ impl Index {
         // a contiguous run; keep the first `edge_cap` by ref_id, drop the rest,
         // and note the node as paginable.  No selection flag, no warning.
         let mut truncated: Vec<i64> = Vec::new();
-        if edge_cap > 0 {
+        if let Some(edge_limit) = edge_limit {
             let mut kept: Vec<ImplicitEdge> = Vec::with_capacity(results.len());
             let mut i = 0;
             while i < results.len() {
@@ -120,7 +121,7 @@ impl Index {
                 while j < results.len() && results[j].from_instance_id == from {
                     j += 1;
                 }
-                if j - i > edge_cap {
+                if edge_limit.is_cut(j - i) {
                     truncated.push(from);
                     kept.extend_from_slice(&results[i..i + edge_cap]);
                 } else {

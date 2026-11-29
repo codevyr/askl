@@ -31,10 +31,10 @@ impl Index {
 
     /// [`Index::cached_load`] for a read that can be cut: `limit` is the
     /// `LIMIT` the caller applied and compares the rows with.  It goes to the
-    /// SQL trace and nowhere else (see `sql_trace::ReadLimit`).
+    /// SQL trace and nowhere else (see `sql_trace::TracedLimit`).
     pub async fn cached_load_limited<Q, T>(
         &self,
-        limit: i64,
+        limit: ReadLimit,
         query: Q,
     ) -> Result<std::sync::Arc<Vec<T>>>
     where
@@ -53,7 +53,7 @@ impl Index {
     async fn cached_load_as<Q, T>(
         &self,
         branch: CacheBranch,
-        limit: Option<i64>,
+        limit: Option<ReadLimit>,
         query: Q,
     ) -> Result<std::sync::Arc<Vec<T>>>
     where
@@ -144,7 +144,7 @@ impl Index {
         &self,
         eph: &EphContext,
         chain_dependent: bool,
-        limit: Option<i64>,
+        limit: Option<ReadLimit>,
         build: F,
     ) -> Result<Vec<T>>
     where

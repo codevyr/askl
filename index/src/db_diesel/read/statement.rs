@@ -138,11 +138,8 @@ fn refs_children_of_expr(
         .sql(format!(
             "symbol_instances.id IN (\
                 SELECT si.id FROM index.symbol_refs sr \
-                JOIN index.symbol_instances si ON si.symbol = sr.to_symbol \
-                JOIN index.symbol_instances pd ON pd.object_id = sr.from_object \
-                  AND {} \
-                WHERE ",
-            belongs_to("sr", "pd")
+                JOIN index.symbol_instances si ON si.symbol = sr.to_symbol {} WHERE ",
+            enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
         ))
         .eph_visibility("sr.layer", vis)
         .sql(" AND ")
@@ -165,12 +162,10 @@ fn refs_parents_of_expr(
     EphSqlFragment::<diesel::sql_types::Bool>::builder()
         .sql(format!(
             "symbol_instances.id IN (\
-                SELECT pd.id FROM index.symbol_refs sr \
-                JOIN index.symbol_instances pd ON pd.object_id = sr.from_object \
-                  AND {} \
+                SELECT pd.id FROM index.symbol_refs sr {} \
                 JOIN index.symbol_instances si ON si.symbol = sr.to_symbol \
                 WHERE ",
-            belongs_to("sr", "pd")
+            enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
         ))
         .eph_visibility("sr.layer", vis)
         .sql(" AND ")
@@ -223,18 +218,15 @@ impl Index {
             _ => {}
         }
 
-        let limit: i64 = match eph.read_cap() {
-            0 => i64::MAX,
-            c => c as i64 + 1,
-        };
-        let query = query.limit(limit);
+        let limit = ReadLimit::of(eph);
+        let query = query.limit(limit.get());
         let results: std::sync::Arc<Vec<(Symbol, SymbolInstance, Object, Project)>> = self
             .cached_load_limited(limit, query)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve filter to IDs: {}", e))?;
         // A scope that filled its limit is not all of the neighbour: whatever
         // is read against it cannot prove a row unrelated.  Say so.
-        let cut = results.len() as i64 >= limit;
+        let cut = limit.is_cut(results.len());
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
             result_rows = results.len(),
@@ -307,16 +299,13 @@ impl Index {
         //
         // The effective limit is the tighter of the two: `leaf_limit` for a bare
         // statement, the safety cap for a composed one.
-        let leaf_limit: Option<i64> = if parent_scope.is_scope() || children_scope.is_scope() {
+        let leaf_limit = if parent_scope.is_scope() || children_scope.is_scope() {
             None
         } else {
             eph.result_budget().leaf_limit()
         };
-        let safety_limit: i64 = match eph.read_cap() {
-            0 => i64::MAX,
-            c => c as i64 + 1,
-        };
-        let read_limit: i64 = leaf_limit.map_or(safety_limit, |b| b.min(safety_limit));
+        let safety_limit = ReadLimit::of(eph);
+        let read_limit = leaf_limit.map_or(safety_limit, |b| b.min(safety_limit));
 
         let current = {
             let _select_current: tracing::span::EnteredSpan =
@@ -329,7 +318,7 @@ impl Index {
                     if let Some(expr) = filter.compose_current(vis) {
                         q = q.filter(expr);
                     }
-                    q.filter(vis.guard()).limit(read_limit)
+                    q.filter(vis.guard()).limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
@@ -373,7 +362,7 @@ impl Index {
                         if let Some(expr) = filter.compose_parents(vis) {
                             q = q.filter(expr);
                         }
-                        q.filter(vis.guard()).limit(read_limit)
+                        q.filter(vis.guard()).limit(read_limit.get())
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
@@ -431,7 +420,7 @@ impl Index {
                                 .field(symbol_instances::dsl::id)
                                 .eq_any(scope_ids.clone()),
                         );
-                        q.filter(vis.guard()).limit(read_limit)
+                        q.filter(vis.guard()).limit(read_limit.get())
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
@@ -518,7 +507,7 @@ impl Index {
                             if let Some(scope) = within {
                                 q = q.filter(children_in_scope(scope, vis));
                             }
-                            q.filter(vis.guard()).limit(read_limit)
+                            q.filter(vis.guard()).limit(read_limit.get())
                         })
                         .await
                         .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
@@ -612,7 +601,7 @@ impl Index {
                                 .eq_any(scope_ids.clone()),
                         );
                     }
-                    q.filter(vis.guard()).limit(read_limit)
+                    q.filter(vis.guard()).limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to load containment parents: {}", e))?;
@@ -668,7 +657,9 @@ impl Index {
                         {
                             q = q.filter(expr);
                         }
-                        contained_scope(q).filter(vis.guard()).limit(read_limit)
+                        contained_scope(q)
+                            .filter(vis.guard())
+                            .limit(read_limit.get())
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))?
@@ -684,7 +675,7 @@ impl Index {
                             vec![candidates],
                             contained_scope(children)
                                 .filter(vis.guard())
-                                .limit(read_limit),
+                                .limit(read_limit.get()),
                         )
                     })
                     .await
@@ -714,7 +705,7 @@ impl Index {
         // complete — `"i915_ggtt"` returns one symbol while its parents family
         // runs to 2540 rows — which is how a truncation warning gets trained
         // out of a user's attention.
-        let budget_bounded = leaf_limit.is_some_and(|l| current.len() >= l as usize);
+        let budget_bounded = leaf_limit.is_some_and(|l| l.is_cut(current.len()));
 
         // A LIMIT THAT CUT A READ DISQUALIFIES THAT READ AND NOTHING ELSE.
         //
@@ -730,8 +721,7 @@ impl Index {
         // recorded `Cut` and the statement stays whole.  It used to make the
         // statement capped, which reported a fully read name as "too many
         // results" and left it un-narrowed.
-        let hit = |n: usize| n as i64 >= read_limit;
-        let capped = hit(current.len());
+        let capped = read_limit.is_cut(current.len());
 
         let sorted = |mut ids: Vec<i64>| {
             ids.sort_unstable();

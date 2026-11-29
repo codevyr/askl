@@ -74,18 +74,15 @@ impl Index {
         } else {
             return Ok(Some(Vec::new()));
         }
-        let query = query.limit(SCOPE_FUSION_MAX_RANGES + 1);
-        let traced = super::sql_trace::record_limited(
-            SqlPath::DirectLoad,
-            &query,
-            SCOPE_FUSION_MAX_RANGES + 1,
-        );
+        let limit = ReadLimit::rows(SCOPE_FUSION_MAX_RANGES + 1);
+        let query = query.limit(limit.get());
+        let traced = super::sql_trace::record_limited(SqlPath::DirectLoad, &query, limit);
         let rows: Vec<(i32, (std::ops::Bound<i32>, std::ops::Bound<i32>))> = query
             .load(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve scope object ranges: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
-        if rows.len() as i64 > SCOPE_FUSION_MAX_RANGES {
+        if limit.is_cut(rows.len()) {
             return Ok(None);
         }
         let mut out: Vec<(i32, i32, i32)> = Vec::with_capacity(rows.len());
@@ -361,7 +358,7 @@ impl Index {
                 traced = super::sql_trace::record_limited(
                     SqlPath::DirectLoad,
                     &query,
-                    limit_plus_one.into(),
+                    ReadLimit::rows(limit_plus_one.into()),
                 );
                 query.load::<SearchMatchRow>(&mut *connection).await
             }
@@ -374,7 +371,7 @@ impl Index {
                 traced = super::sql_trace::record_limited(
                     SqlPath::DirectLoad,
                     &query,
-                    limit_plus_one.into(),
+                    ReadLimit::rows(limit_plus_one.into()),
                 );
                 query.load::<SearchMatchRow>(&mut *connection).await
             }

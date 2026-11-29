@@ -390,7 +390,7 @@ async fn a_read_that_returns_as_many_rows_as_its_limit_is_cut_and_says_whether_i
     for r in trace.records().iter().filter(|r| r.limit.is_some()) {
         let limit = r.limit.unwrap();
         assert!(
-            limit.rows.is_some_and(|rows| (rows as i64) < limit.limit),
+            limit.rows.is_some_and(|rows| !limit.limit.is_cut(rows)),
             "{r:#?}"
         );
     }

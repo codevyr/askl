@@ -27,6 +27,7 @@ use diesel::query_builder::{
     AstPass, BoxedSelectStatement, FromClause, Query, QueryFragment, QueryId,
 };
 
+use super::fragments::{contains, sits_in};
 use super::mixins::{
     EphVisibility, HasChildrenQuery, CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS,
     CONTAINED_TYPE_ALIAS,
@@ -78,10 +79,10 @@ pub(super) fn build_has_children_query(
         .filter(source.holds("symbol_instances.id"))
         // Descendants by DFS interval; see DirectOnlyMixin for why ranges
         // cannot answer this.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            "symbol_instances.dfs_enter < contained_instances.dfs_enter \
-             AND contained_instances.dfs_enter < symbol_instances.dfs_exit",
-        ))
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
+            "symbol_instances",
+            "contained_instances",
+        )))
         .filter(symbol_instances::dsl::id.ne(contained_instance.field(symbol_instances::dsl::id)))
         // Ephemeral visibility — source and aliased (contained) tables,
         // rendered by the partition token.
@@ -286,10 +287,9 @@ impl QueryFragment<Pg> for EdgesBetween {
                   sr.roles, sr.relation \
               FROM candidates from_inst \
               JOIN index.symbol_refs sr \
-                  ON sr.from_object = from_inst.object_id \
-                  AND ",
+                  ON ",
         );
-        out.push_sql(&super::attribution::belongs_to("sr", "from_inst"));
+        out.push_sql(&sits_in("sr", "from_inst"));
         out.push_sql(
             " \
               JOIN targets to_inst \

@@ -5,8 +5,10 @@ pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("../migrations");
 
 mod attribution;
 mod cte;
+mod fragments;
 pub(crate) mod mixins;
 mod read;
+mod read_limit;
 pub(crate) mod reference_test;
 mod references;
 mod relation;
@@ -37,6 +39,7 @@ pub use read::{
     EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_PLAN_CACHE_MODE,
     PROBE_ROLE_ROWS_PER_CAP,
 };
+pub use read_limit::ReadLimit;
 pub use references::{
     ContainedInstanceRow, DisplayCursor, EdgeOccurrenceRow, ReferenceCursor, SymbolInstancePageRow,
     SymbolReferenceRow, Witness,

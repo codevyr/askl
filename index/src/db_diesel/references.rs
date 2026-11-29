@@ -27,8 +27,9 @@ use anyhow::Result;
 use diesel::sql_types::{Array, BigInt, Int4range, Integer, Nullable, SmallInt, Text};
 use diesel_async::RunQueryDsl;
 
-use super::attribution::belongs_to;
+use super::fragments::{contains, sits_in};
 use super::read::Index;
+use super::read_limit::ReadLimit;
 use super::selection::EphContext;
 use super::sql_trace::{SqlPath, Traced};
 
@@ -264,7 +265,7 @@ impl Index {
     ) -> Result<(Vec<SymbolReferenceRow>, bool)> {
         let (af, ar) = cursor_parts(after);
         let vis = eph.visible_ids();
-        let fetch = limit as i64 + 1;
+        let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
             .get()
@@ -292,8 +293,7 @@ impl Index {
                  SELECT min(sr.id) AS id, sr.to_symbol, sr.from_object, sr.from_offset_range, \
                         bit_or(sr.roles) AS roles, max(sr.relation) AS relation \
                  FROM index.symbol_refs sr \
-                 WHERE sr.from_object = from_inst.object_id \
-                   AND {inside} \
+                 WHERE {inside} \
                    AND sr.layer = ANY($2) \
                  GROUP BY sr.to_symbol, sr.from_object, sr.from_offset_range \
                  HAVING from_inst.id > $3 OR min(sr.id) > $4 \
@@ -311,13 +311,13 @@ impl Index {
              JOIN index.symbols ts ON ts.id = page.to_symbol AND ts.layer = ANY($2) \
              JOIN index.objects o ON o.id = page.from_object \
              ORDER BY page.from_instance_id, page.ref_id",
-            inside = belongs_to("sr", "from_inst"),
+            inside = sits_in("sr", "from_inst"),
         ))
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
         .bind::<BigInt, _>(af)
         .bind::<BigInt, _>(ar)
-        .bind::<BigInt, _>(fetch);
+        .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolReferenceRow> = query
             .get_results(&mut *connection)
@@ -325,7 +325,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to page symbol references: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
 
-        let has_more = rows.len() > limit;
+        let has_more = fetch.is_cut(rows.len());
         rows.truncate(limit);
         Ok((rows, has_more))
     }
@@ -345,14 +345,14 @@ impl Index {
     ) -> Result<(Vec<ContainedInstanceRow>, bool)> {
         let (af, ac) = cursor_parts(after);
         let vis = eph.visible_ids();
-        let fetch = limit as i64 + 1;
+        let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
             .get()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(
+        let query = diesel::sql_query(format!(
             "SELECT page.parent_instance_id, page.child_instance_id, \
                     page.child_symbol, cs.name AS child_symbol_name, \
                     page.object_id, o.filesystem_path AS path, \
@@ -371,8 +371,7 @@ impl Index {
                  FROM index.symbol_instances ci \
                  JOIN index.symbols cs ON ci.symbol = cs.id \
                  WHERE ci.object_id = from_inst.object_id \
-                   AND from_inst.dfs_enter < ci.dfs_enter \
-                   AND ci.dfs_enter < from_inst.dfs_exit \
+                   AND {held} \
                    AND ci.layer = ANY($2) AND cs.layer = ANY($2) \
                    AND (from_inst.id > $3 OR ci.id > $4) \
                  ORDER BY ci.id \
@@ -383,12 +382,13 @@ impl Index {
              JOIN index.symbols cs ON cs.id = page.child_symbol AND cs.layer = ANY($2) \
              JOIN index.objects o ON o.id = page.object_id \
              ORDER BY page.parent_instance_id, page.child_instance_id",
-        )
+            held = contains("from_inst", "ci"),
+        ))
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
         .bind::<BigInt, _>(af)
         .bind::<BigInt, _>(ac)
-        .bind::<BigInt, _>(fetch);
+        .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<ContainedInstanceRow> = query
             .get_results(&mut *connection)
@@ -396,7 +396,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to page contained instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
 
-        let has_more = rows.len() > limit;
+        let has_more = fetch.is_cut(rows.len());
         rows.truncate(limit);
         Ok((rows, has_more))
     }
@@ -416,6 +416,7 @@ impl Index {
         eph: &EphContext,
     ) -> Result<(usize, bool)> {
         let vis = eph.visible_ids();
+        let limit = ReadLimit::one_more_than(cap);
         let connection = &mut self
             .pool
             .get()
@@ -435,20 +436,19 @@ impl Index {
                CROSS JOIN LATERAL ( \
                  SELECT DISTINCT sr.to_symbol, sr.from_offset_range \
                  FROM index.symbol_refs sr \
-                 WHERE sr.from_object = from_inst.object_id \
-                   AND {inside} \
+                 WHERE {inside} \
                    AND sr.layer = ANY($2) \
                ) sr \
                LIMIT $3 \
              ) c",
-            inside = belongs_to("sr", "from_inst"),
+            inside = sits_in("sr", "from_inst"),
         ))
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(cap as i64 + 1);
+        .bind::<BigInt, _>(limit.get());
         // The count is what was read under the limit: as many as the limit
-        // is a cut (`n > cap`).
-        let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, cap as i64 + 1);
+        // is a cut.
+        let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);
         let row: CountRow = query
             .get_result(&mut *connection)
             .await
@@ -456,7 +456,7 @@ impl Index {
         super::sql_trace::note_rows(traced, usize::try_from(row.n).unwrap_or(0));
 
         let n = row.n as usize;
-        Ok((n.min(cap), n > cap))
+        Ok((n.min(cap), limit.is_cut(n)))
     }
 
     /// One page of `symbol_id`'s instances, keyset-paginated on the DISPLAY
@@ -475,7 +475,7 @@ impl Index {
     ) -> Result<(Vec<SymbolInstancePageRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
-        let fetch = limit as i64 + 1;
+        let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
             .get()
@@ -498,7 +498,7 @@ impl Index {
         .bind::<Integer, _>(a_obj)
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch);
+        .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = query
             .get_results(&mut *connection)
@@ -506,7 +506,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to page symbol instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
 
-        let has_more = rows.len() > limit;
+        let has_more = fetch.is_cut(rows.len());
         rows.truncate(limit);
         Ok((rows, has_more))
     }
@@ -527,14 +527,14 @@ impl Index {
     ) -> Result<(Vec<SymbolInstancePageRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
-        let fetch = limit as i64 + 1;
+        let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
             .get()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(
+        let query = diesel::sql_query(format!(
             "SELECT si.id AS instance_id, si.instance_type, si.object_id, \
                     o.filesystem_path AS path, o.project_id::text AS project_id, \
                     si.offset_range \
@@ -546,19 +546,19 @@ impl Index {
                  SELECT 1 FROM index.symbol_instances pi \
                  WHERE pi.symbol = $3 AND pi.layer = ANY($2) \
                    AND pi.object_id = si.object_id \
-                   AND pi.dfs_enter < si.dfs_enter \
-                   AND si.dfs_enter < pi.dfs_exit \
+                   AND {held} \
                ) \
              ORDER BY si.object_id, lower(si.offset_range), si.id \
              LIMIT $7",
-        )
+            held = contains("pi", "si"),
+        ))
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
         .bind::<BigInt, _>(parent_symbol)
         .bind::<Integer, _>(a_obj)
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch);
+        .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = query
             .get_results(&mut *connection)
@@ -566,7 +566,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to page scoped instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
 
-        let has_more = rows.len() > limit;
+        let has_more = fetch.is_cut(rows.len());
         rows.truncate(limit);
         Ok((rows, has_more))
     }
@@ -598,7 +598,7 @@ impl Index {
     ) -> Result<(Vec<EdgeOccurrenceRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
-        let fetch = limit as i64 + 1;
+        let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
             .get()
@@ -627,8 +627,7 @@ impl Index {
                  SELECT sr.id, sr.from_object, sr.from_offset_range, sr.roles, sr.relation, \
                         sr.witness_object_local_id, sr.witness_range, sr.witness_sites \
                  FROM index.symbol_refs sr \
-                 WHERE sr.from_object = from_inst.object_id \
-                   AND {inside} \
+                 WHERE {inside} \
                    AND sr.layer = ANY($2) \
                    AND sr.to_symbol = $3 \
                ) sr \
@@ -647,7 +646,7 @@ impl Index {
              WHERE (occ.from_object, lower(occ.from_offset_range), occ.ref_id) > ($4, $5, $6) \
              ORDER BY occ.from_object, lower(occ.from_offset_range), occ.ref_id \
              LIMIT $7",
-            inside = belongs_to("sr", "from_inst"),
+            inside = sits_in("sr", "from_inst"),
         ))
         .bind::<BigInt, _>(from_symbol)
         .bind::<Array<BigInt>, _>(&vis)
@@ -655,7 +654,7 @@ impl Index {
         .bind::<Integer, _>(a_obj)
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch);
+        .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<EdgeOccurrenceRow> = query
             .get_results(&mut *connection)
@@ -663,7 +662,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to page edge occurrences: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
 
-        let has_more = rows.len() > limit;
+        let has_more = fetch.is_cut(rows.len());
         rows.truncate(limit);
         Ok((rows, has_more))
     }
@@ -703,13 +702,14 @@ impl Index {
         eph: &EphContext,
     ) -> Result<(usize, bool)> {
         let vis = eph.visible_ids();
+        let limit = ReadLimit::one_more_than(cap);
         let connection = &mut self
             .pool
             .get()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(
+        let query = diesel::sql_query(format!(
             "SELECT count(*) AS n FROM ( \
                SELECT 1 \
                FROM ( \
@@ -722,20 +722,20 @@ impl Index {
                  SELECT ci.id FROM index.symbol_instances ci \
                  JOIN index.symbols cs ON ci.symbol = cs.id \
                  WHERE ci.object_id = from_inst.object_id \
-                   AND from_inst.dfs_enter < ci.dfs_enter \
-                   AND ci.dfs_enter < from_inst.dfs_exit \
+                   AND {held} \
                    AND ci.layer = ANY($2) AND cs.layer = ANY($2) \
                  ORDER BY ci.id \
                ) ci \
                LIMIT $3 \
              ) c",
-        )
+            held = contains("from_inst", "ci"),
+        ))
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(cap as i64 + 1);
+        .bind::<BigInt, _>(limit.get());
         // The count is what was read under the limit: as many as the limit
-        // is a cut (`n > cap`).
-        let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, cap as i64 + 1);
+        // is a cut.
+        let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);
         let row: CountRow = query
             .get_result(&mut *connection)
             .await
@@ -743,6 +743,6 @@ impl Index {
         super::sql_trace::note_rows(traced, usize::try_from(row.n).unwrap_or(0));
 
         let n = row.n as usize;
-        Ok((n.min(cap), n > cap))
+        Ok((n.min(cap), limit.is_cut(n)))
     }
 }

@@ -1,10 +1,13 @@
 # Anchors of the plan corpus (perf/plans.py).  One per line:
 #   name | kind | query | what it covers
 # kind: `query` sends the query (prefixed `project("<project>") `);
-# `refs-more`, `instances-more`, `occurrences-more` send the query, then the
-# "load more" request a client would send for its answer (the lowest
-# truncated symbol id; the edge with most occurrences) and explain THAT
-# request's statements.
+# `refs-more`, `instances-more`, `occurrences-more`, `has-more`,
+# `instances-under-more` send the query, then the "load more" request a
+# client would send for its answer (the lowest truncated symbol id; the edge
+# with most occurrences; the lowest container of the answer's containment,
+# `kind=has`; the lowest contained symbol under its container, `parent=`)
+# and explain THAT request's statements.  Between them the five reach every
+# pagination read of `references.rs`.
 # Budgets on dev: read cap = probe cap 1000 instances, leaf limit = 100
 # symbols per command (ASKL_MAX_RESULT_SYMBOLS default), listing 100.
 own-vfs_read | query | "vfs_read" | own read, small anchor (1 symbol)
@@ -32,6 +35,8 @@ ignore-vfs_read | query | "vfs_read" { ignore("rw_verify_area") } | children wit
 more-refs | refs-more | "x64_sys_call" { func } | fetch more: references of a node whose out-edges were cut
 more-instances | instances-more | macro("pr_fmt") | fetch more: instances of a macro defined in hundreds of files
 more-occurrences | occurrences-more | "vfs_read" { } | fetch more: call sites of one edge
+more-contained | has-more | file("/linux/include/linux/fs.h") { } | fetch more: what a container holds (`kind=has` page and its capped count)
+more-instances-under | instances-under-more | file("/linux/include/linux/fs.h") { } | fetch more: instances of a symbol under one container (`parent=`, a node split by containment context)
 pair-bt-bmc-kfree | query | mod("bt-bmc") { "kfree" } | small module, huge target: the lists decide, no ask is sent
 ask-amdgpu-kfree | query | mod("amdgpu") { "kfree" } | huge module, huge target, both above the read cap: which-relate ask
 ask-amdgpu-u32 | query | mod("amdgpu") { "u32" } | huge module, huge type: which-relate ask
