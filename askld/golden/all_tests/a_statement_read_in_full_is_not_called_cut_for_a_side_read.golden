@@ -47,7 +47,7 @@ sql:
         binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int4 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Plain cut unordered #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 1
 === query 2
 funnel: roots=all read_cap=8
@@ -91,7 +91,7 @@ sql:
         binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
     1x cached/Persistent #b177f8d890d1b9d8 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
-    1x cached/Persistent #e53e30bd109724d8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    1x cached/Persistent cut unordered #e53e30bd109724d8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9
     1x cached/Plain #0e0e3c7fae8d2c19 "WITH probe_role_0 AS MATERIALIZED (SELECT \"container_instanc"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9

@@ -570,6 +570,22 @@ pub async fn run_query_sql_traced_on(
     Ok((res?, trace))
 }
 
+/// [`run_query_sql_traced_on`] with an explicit read (safety) cap, so a
+/// small cap cuts reads on a tiny fixture.
+pub async fn run_query_sql_traced_with_read_cap(
+    index: Index,
+    askl_query: &str,
+    read_cap: usize,
+) -> Result<(ExecutionResult, index::db_diesel::sql_trace::SqlTrace)> {
+    let trace = index::db_diesel::sql_trace::SqlTrace::new();
+    let knobs = Knobs {
+        read_cap: Some(read_cap),
+        ..Knobs::default()
+    };
+    let (res, _ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
+    Ok((res?, trace))
+}
+
 /// Run under an explicit tie order (whatever `ASKL_TIE_ORDER` says), and
 /// hand back which statements the worklist took, in order.
 pub fn run_query_with_tie_order(

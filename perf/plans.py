@@ -23,12 +23,33 @@ which do not move with costs or timings:
             under a Limit, with at least LARGE_ROWS input rows
   heap      an Index Only Scan whose heap fetches exceed HEAP_FETCHES_OK
             (max of 100 and 1% of its rows): the visibility map is stale
+  gather    a parallel Gather (not Gather Merge) under a Limit: the Limit
+            keeps whichever rows the workers deliver first, so a cut read
+            planned this way returns a different subset from run to run
 
-`record` writes them to `plans.expected.json`; a violation of the last two
-seen at record time is written down as a KNOWN violation.  `check` reports
-every fact that changed, every shape that appeared or disappeared, every
-violation that is new (exit 1) and every known one that went away.  The
-third run's execution time is printed and never compared.
+`record` writes them to `plans.expected.json`; a violation of the last
+three seen at record time is written down as a KNOWN violation.  `check`
+reports every fact that changed, every shape that appeared or disappeared,
+every violation that is new and every known one that went away.  The third
+run's execution time is printed and never compared.
+
+Plans follow the planner's statistics, and the server re-analyses at every
+start (`ASKL_BOOT_ANALYZE=force`, the default).  So `record` also writes the
+statistics of the tables the reads touch (`pg_class.reltuples`/`relpages`,
+`pg_stat_user_tables.last_analyze`/`last_autoanalyze`, and a digest of their
+`pg_stats` rows), and `check` tells the two kinds of difference apart: a fact
+that changed on a plan whose tables kept their statistics (exit 1, a
+regression to look at) and one whose tables were re-analysed since (exit 3,
+drift: the statistics changed since the expectations were recorded).
+
+    plans.py replay LABEL                re-explain a saved run's statements now
+    plans.py check --baseline LABEL      compare with the baseline replayed now
+
+`replay` explains the statements a `--save LABEL` run kept, with their binds,
+under today's statistics and compares their facts with those the run saw: the
+same statements, two sets of statistics, so every difference is drift.
+`check --baseline LABEL` compares today's statements with LABEL's statements
+replayed today: a baseline and a candidate under the same statistics.
 
     plans.py generic-record [--anchors a,b] [--save LABEL]   write plans.generic.expected.json
     plans.py generic-check  [--anchors a,b] [--save LABEL]   compare with it
@@ -73,6 +94,8 @@ WRITING_WORDS = {
     "DISCARD", "COMMENT", "SECURITY", "REINDEX", "CLUSTER", "IMPORT", "SAVEPOINT", "RELEASE",
 }
 LARGE_ROWS = 10_000
+# The schema whose tables' statistics the expectations record.
+STATS_SCHEMA = "index"
 HEAP_FETCH_FLOOR = 100
 HEAP_FETCH_SHARE = 0.01
 SLOW_MS = 500.0
@@ -317,7 +340,7 @@ def blocking_kind(node: dict):
 
 def facts_of(plan: dict) -> dict:
     root = plan["Plan"]
-    scans, ctes, blocking, heap = set(), set(), set(), set()
+    scans, ctes, blocking, heap, gather, relations = set(), set(), set(), set(), set(), set()
     ctes_by_name = {}
 
     def walk(node, under_limit):
@@ -329,6 +352,12 @@ def facts_of(plan: dict) -> dict:
             ctes_by_name[name[4:]] = node
         if node.get("Relation Name") or node.get("Index Name"):
             scans.add(node_name(node))
+        if node.get("Relation Name"):
+            relations.add(node["Relation Name"])
+        if under_limit and node["Node Type"] == "Gather":
+            # `Gather Merge` keeps its workers' order; a plain `Gather`
+            # interleaves their rows as they come.
+            gather.add("Gather <- " + node_name(leftmost_leaf(node)))
         if under_limit:
             found = blocking_kind(node)
             if found and found[1] >= LARGE_ROWS:
@@ -350,7 +379,8 @@ def facts_of(plan: dict) -> dict:
     if leaf["Node Type"] == "CTE Scan" and leaf.get("CTE Name") in ctes_by_name:
         driver += " <- " + node_name(leftmost_leaf(ctes_by_name[leaf["CTE Name"]]))
     return {"driver": driver, "scans": sorted(scans), "ctes": sorted(ctes),
-            "blocking": sorted(blocking), "heap": sorted(heap),
+            "blocking": sorted(blocking), "heap": sorted(heap), "gather": sorted(gather),
+            "relations": sorted(relations),
             "ms": plan.get("Execution Time", 0.0), "planning_ms": plan.get("Planning Time", 0.0)}
 
 
@@ -381,6 +411,88 @@ def shape_label(stmt: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Statistics
+# ---------------------------------------------------------------------------
+
+STAT_FIELDS = ("reltuples", "relpages", "last_analyze", "last_autoanalyze", "pg_stats_md5")
+# What the planner estimates from.  A table analysed again whose sample gave
+# the same statistics has a new `last_analyze` and plans as before.
+PLANNER_FIELDS = ("reltuples", "relpages", "pg_stats_md5")
+
+
+def statistics(compose_dir: str, tables) -> dict:
+    """The planner's statistics of `tables` (of schema STATS_SCHEMA), read
+    only: per table its `pg_class.reltuples` and `relpages`, the times
+    `pg_stat_user_tables` says it was last analysed by hand (the server's
+    start-up pass counts as by hand) and by autovacuum, and the MD5 of its
+    `pg_stats` rows (null fraction, distinct count, most common values and
+    their frequencies, histogram, correlation of every column): what the
+    planner estimates from.  The `pg_stat_*` times live in shared memory and
+    are lost in crash recovery; `pg_class` and `pg_stats` are catalog data."""
+    names = sorted(set(tables))
+    if not names:
+        return {}
+    for name in names:
+        if not all(c.isalnum() or c == "_" for c in name):
+            raise ValueError(f"odd table name {name!r}")
+    listed = ", ".join(f"'{n}'" for n in names)
+    rows = ap.psql_rows(compose_dir, f"""
+        SELECT c.relname, c.reltuples::bigint, c.relpages,
+               coalesce(s.last_analyze::text, ''), coalesce(s.last_autoanalyze::text, ''),
+               md5(coalesce((SELECT string_agg(concat_ws(',', st.attname, st.null_frac,
+                                                         st.n_distinct, st.most_common_vals::text,
+                                                         st.most_common_freqs::text,
+                                                         st.histogram_bounds::text, st.correlation),
+                                               ';' ORDER BY st.attname)
+                             FROM pg_stats st
+                             WHERE st.schemaname = '{STATS_SCHEMA}' AND st.tablename = c.relname),
+                            ''))
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+        WHERE n.nspname = '{STATS_SCHEMA}' AND c.relname IN ({listed})
+        ORDER BY c.relname""")
+    return {r[0]: {"reltuples": int(r[1]), "relpages": int(r[2]), "last_analyze": r[3] or None,
+                   "last_autoanalyze": r[4] or None, "pg_stats_md5": r[5]} for r in rows}
+
+
+def touched_tables(*collections) -> set:
+    """Every table some explained plan reads."""
+    return {t for collected in collections for got in collected.values()
+            for e in got["shapes"].values() for t in e.get("relations", [])}
+
+
+def statistics_changes(then: dict, now: dict) -> dict:
+    """Per table whose statistics are not what they were: the fields that
+    moved, as (then, now)."""
+    out = {}
+    for table in sorted(set(then) | set(now)):
+        a, b = then.get(table, {}), now.get(table, {})
+        moved = {f: (a.get(f), b.get(f)) for f in STAT_FIELDS if a.get(f) != b.get(f)}
+        if moved:
+            out[table] = moved
+    return out
+
+
+def planner_changed(changes: dict) -> set:
+    """The tables whose planner statistics moved (not only their times)."""
+    return {t for t, moved in changes.items() if set(moved) & set(PLANNER_FIELDS)}
+
+
+def print_statistics_changes(changes: dict, then_label: str) -> None:
+    if not changes:
+        print(f"statistics: unchanged since {then_label} (every table the reads touch)")
+        return
+    print(f"STATISTICS CHANGED since {then_label}: {len(changes)} tables analysed again, "
+          f"{len(planner_changed(changes))} of them with other planner statistics")
+    for table, moved in changes.items():
+        said = ", ".join(f"{f} {a} -> {b}" for f, (a, b) in moved.items() if f != "pg_stats_md5")
+        if "pg_stats_md5" in moved:
+            said += (", " if said else "") + "pg_stats rows differ"
+        print(f"  {table}: {said}")
+
+
+# ---------------------------------------------------------------------------
 # Collection
 # ---------------------------------------------------------------------------
 
@@ -408,6 +520,24 @@ def chosen_statements(stmts: list):
     return out, skipped
 
 
+def add_facts(shapes: dict, stmt: dict, facts: dict) -> None:
+    """Fold one statement's plan facts into its shape's entry."""
+    shape = ap.sha16(stmt["sql"])
+    entry = shapes.setdefault(shape, {"label": shape_label(stmt), "occurrences": 0,
+                                      **{f: set() for f in STABLE + ("relations",)}, "ms": []})
+    entry["occurrences"] += 1
+    entry["driver"].add(facts["driver"])
+    for f in STABLE[1:] + ("relations",):
+        entry[f].update(facts[f])
+    entry["ms"].append(round(facts["ms"], 2))
+
+
+def finish_shapes(shapes: dict) -> None:
+    for entry in shapes.values():
+        for f in STABLE + ("relations",):
+            entry[f] = sorted(entry[f])
+
+
 def collect(args, anchors: list, save_dir) -> dict:
     out = {}
     for anchor in anchors:
@@ -427,21 +557,11 @@ def collect(args, anchors: list, save_dir) -> dict:
             except Exception as err:  # noqa: BLE001
                 skipped.append({"seq": stmt["seq"], "shape": shape, "reason": f"explain: {err}"[:300]})
                 continue
-            facts = facts_of(plan)
             if save_dir:
                 (save_dir / f"{anchor['name']}.{stmt['seq']:03d}.{shape}.json").write_text(
                     json.dumps({"statement": stmt, "plan": plan}, indent=1))
-            entry = shapes.setdefault(shape, {"label": shape_label(stmt), "occurrences": 0,
-                                              "driver": set(), "scans": set(), "ctes": set(),
-                                              "blocking": set(), "heap": set(), "ms": []})
-            entry["occurrences"] += 1
-            entry["driver"].add(facts["driver"])
-            for f in ("scans", "ctes", "blocking", "heap"):
-                entry[f].update(facts[f])
-            entry["ms"].append(round(facts["ms"], 2))
-        for entry in shapes.values():
-            for f in ("driver", "scans", "ctes", "blocking", "heap"):
-                entry[f] = sorted(entry[f])
+            add_facts(shapes, stmt, facts_of(plan))
+        finish_shapes(shapes)
         out[anchor["name"]] = {"request": text, "warm_s": round(warm, 3), "statements": len(stmts),
                                "skipped": skipped, "shapes": shapes}
         print(f"  {anchor['name']}: {len(stmts)} statements, {len(shapes)} read shapes explained, "
@@ -450,19 +570,20 @@ def collect(args, anchors: list, save_dir) -> dict:
     return out
 
 
-STABLE = ("driver", "scans", "ctes", "blocking", "heap")
+STABLE = ("driver", "scans", "ctes", "blocking", "heap", "gather")
+# The facts that are violations unless known, and what a violation is called.
+VIOLATION_FACTS = (("blocking", "blocking under a Limit"), ("heap", "heap fetches"),
+                   ("gather", "Gather under a Limit"))
 
 
 def violations(collected: dict) -> list:
     out = []
     for anchor, got in collected.items():
         for shape, e in got["shapes"].items():
-            for node in e["blocking"]:
-                out.append({"anchor": anchor, "shape": shape, "label": e["label"],
-                            "fact": "blocking under a Limit", "node": node})
-            for node in e["heap"]:
-                out.append({"anchor": anchor, "shape": shape, "label": e["label"],
-                            "fact": "heap fetches", "node": node})
+            for fact, name in VIOLATION_FACTS:
+                for node in e.get(fact, []):
+                    out.append({"anchor": anchor, "shape": shape, "label": e["label"],
+                                "fact": name, "node": node})
     return out
 
 
@@ -498,10 +619,13 @@ def cmd_record(args, anchors, save_dir) -> int:
         "index": ap.index_identity(args),
         "thresholds": {"large_rows": LARGE_ROWS, "heap_fetch_floor": HEAP_FETCH_FLOOR,
                        "heap_fetch_share": HEAP_FETCH_SHARE},
+        # What the plans were taken under; `check` compares it before it
+        # judges a changed fact.
+        "statistics": statistics(args.compose_dir, touched_tables(collected)),
         "anchors": {a["name"]: {"kind": a["kind"], "query": a["query"], "covers": a["covers"],
                                 "request": collected[a["name"]]["request"],
                                 "not_explained": not_explained(collected[a["name"]]["skipped"]),
-                                "shapes": {s: {f: e[f] for f in ("label",) + STABLE}
+                                "shapes": {s: {f: e[f] for f in ("label",) + STABLE + ("relations",)}
                                            for s, e in sorted(collected[a["name"]]["shapes"].items())}}
                     for a in anchors},
         "known_violations": known,
@@ -514,6 +638,12 @@ def cmd_record(args, anchors, save_dir) -> int:
         doc["anchors"] = old["anchors"]
         doc["known_violations"] = sorted(
             [v for v in old["known_violations"] if v["anchor"] not in names] + known, key=vkey)
+        if old.get("statistics") != doc["statistics"]:
+            # The anchors kept from before were taken under other statistics:
+            # the file can only name one set, so it names none.
+            print("statistics changed since the kept anchors were recorded: a partial record "
+                  "cannot hold both; record all anchors", file=sys.stderr)
+            return 2
     EXPECTED.write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n")
     print_times(collected)
     print(f"\nwrote {EXPECTED}: {sum(len(a['shapes']) for a in doc['anchors'].values())} "
@@ -523,49 +653,187 @@ def cmd_record(args, anchors, save_dir) -> int:
     return 0
 
 
-def cmd_check(args, anchors, save_dir) -> int:
-    expected = json.loads(EXPECTED.read_text())
-    collected = collect(args, anchors, save_dir)
-    problems = 0
+def compare(want_doc: dict, collected: dict, anchors: list, then_label: str,
+            changed_tables: set) -> tuple:
+    """Print every difference between the facts of `want_doc` (an
+    expectations document) and `collected`; return (regressions, drift).
+
+    A difference on a shape whose plans read a table in `changed_tables`
+    (statistics moved since `want_doc` was taken) is drift; any other is a
+    regression.  A new or gone shape is a regression whatever the
+    statistics: the shapes are the engine's SQL texts."""
+    regressions, drift = 0, 0
+
+    def report(kind_tables, line):
+        nonlocal regressions, drift
+        if kind_tables & changed_tables:
+            drift += 1
+            print(f"DRIFT {line} [statistics of {', '.join(sorted(kind_tables & changed_tables))} "
+                  f"changed]")
+        else:
+            regressions += 1
+            print(f"CHANGED {line} [same statistics]")
+
+    shape_tables = {}
     for a in anchors:
         name, got = a["name"], collected[a["name"]]
-        want = expected["anchors"].get(name)
+        want = want_doc["anchors"].get(name)
         if want is None:
-            print(f"NEW ANCHOR {name} (not in the expectations; run record)")
-            problems += 1
+            print(f"NEW ANCHOR {name} (not in {then_label}; run record)")
+            regressions += 1
             continue
         if "error" in got:
             print(f"ERROR {name}: {got['error']}")
-            problems += 1
+            regressions += 1
             continue
         for shape in sorted(set(want["shapes"]) | set(got["shapes"])):
             w, g = want["shapes"].get(shape), got["shapes"].get(shape)
             if w is None:
                 print(f"NEW SHAPE {name} {shape} ({g['label']}): driver {g['driver']}")
-                problems += 1
-            elif g is None:
+                regressions += 1
+                continue
+            if g is None:
                 print(f"SHAPE GONE {name} {shape} ({w['label']})")
-                problems += 1
-            else:
-                for f in STABLE:
-                    if w[f] != g[f]:
-                        print(f"CHANGED {name} {shape} ({w['label']}) {f}: {w[f]} -> {g[f]}")
-                        problems += 1
-    known = {vkey(v) for v in expected["known_violations"]}
+                regressions += 1
+                continue
+            tables = set(w.get("relations", [])) | set(g.get("relations", []))
+            shape_tables[(name, shape)] = tables
+            for f in STABLE:
+                if f not in w:
+                    # An expectations file older than the fact: nothing to
+                    # compare with (record again).
+                    print(f"NOT RECORDED {name} {shape} ({w['label']}) {f}: now {g[f]}")
+                elif w[f] != g[f]:
+                    report(tables, f"{name} {shape} ({w['label']}) {f}: {w[f]} -> {g[f]}")
+    known = {vkey(v) for v in want_doc["known_violations"]}
     names = {a["name"] for a in anchors}
     now = {vkey(v): v for v in violations(collected)}
     for k, v in sorted(now.items()):
         if k not in known:
-            print(f"NEW VIOLATION {v['fact']}: {v['anchor']} {v['shape']} ({v['label']}): {v['node']}")
-            problems += 1
+            report(shape_tables.get((k[0], k[1]), set()) or set(collected[k[0]]["shapes"]
+                                                                  [k[1]].get("relations", [])),
+                   f"NEW VIOLATION {v['fact']}: {v['anchor']} {v['shape']} ({v['label']}): "
+                   f"{v['node']}")
     for k in sorted(known - set(now)):
         if k[0] in names:
             print(f"KNOWN VIOLATION GONE {k[2]}: {k[0]} {k[1]}: {k[3]} (update with record)")
+    return regressions, drift
+
+
+def verdict(regressions: int, drift: int, against: str) -> int:
+    """Exit 1 on a regression, 3 when every difference is drift, 0 when
+    there is none."""
+    if regressions:
+        print(f"\n{regressions} differences from {against} under the same statistics"
+              + (f", and {drift} where the statistics changed" if drift else ""))
+        return 1
+    if drift:
+        print(f"\nno difference under the same statistics; {drift} facts drifted where the "
+              f"statistics changed since {against} (not a regression; see README)")
+        return 3
+    print(f"\nidentical: every fact as in {against}")
+    return 0
+
+
+def cmd_check(args, anchors, save_dir) -> int:
+    if args.baseline:
+        return check_against_baseline(args, anchors, save_dir)
+    expected = json.loads(EXPECTED.read_text())
+    collected = collect(args, anchors, save_dir)
+    then = expected.get("statistics")
+    if then is None:
+        print(f"{EXPECTED.name} records no statistics: every changed fact is counted as a "
+              f"regression, though it may be drift")
+        changed = set()
+    else:
+        now = statistics(args.compose_dir, set(then) | touched_tables(collected))
+        changes = statistics_changes(then, now)
+        print_statistics_changes(changes, f"{EXPECTED.name} was recorded ({expected['recorded']})")
+        changed = planner_changed(changes)
+    regressions, drift = compare(expected, collected, anchors, EXPECTED.name, changed)
     print_times(collected)
-    print(f"\n{problems} differences from {EXPECTED.name}" if problems else
-          f"\nidentical: every fact as in {EXPECTED.name} "
-          f"({len(known)} known violations still present)")
-    return 1 if problems else 0
+    known = len(expected["known_violations"])
+    print(f"({known} known violations in {EXPECTED.name})")
+    return verdict(regressions, drift, EXPECTED.name)
+
+
+# ---------------------------------------------------------------------------
+# Replay: a saved run's statements under today's statistics
+# ---------------------------------------------------------------------------
+
+
+def saved_run(label: str) -> dict:
+    """{anchor: [(statement, plan), ...]} of a `--save LABEL` run of record
+    or check, in the order they were saved."""
+    root = Path(DEFAULT_SAVE_ROOT) / label / "plans"
+    if not root.is_dir():
+        raise SystemExit(f"no saved run {root}")
+    out = {}
+    for path in sorted(root.glob("*.json")):
+        # `<anchor>.<seq>.<shape>.json`; an anchor's name may hold a dot.
+        anchor = path.name.rsplit(".", 3)[0]
+        doc = json.loads(path.read_text())
+        out.setdefault(anchor, []).append((doc["statement"], doc["plan"]))
+    return out
+
+
+def replay(args, anchors: list, label: str):
+    """(facts the saved run saw, facts of its statements explained now),
+    both in `collect`'s form."""
+    saved = saved_run(label)
+    then, now = {}, {}
+    for anchor in anchors:
+        name = anchor["name"]
+        if name not in saved:
+            then[name] = now[name] = {"error": f"not in the saved run {label}", "shapes": {}}
+            continue
+        then_shapes, now_shapes = {}, {}
+        for stmt, plan in saved[name]:
+            add_facts(then_shapes, stmt, facts_of(plan))
+            if refuse_reason(stmt):  # never saved, but the gate is the gate
+                continue
+            try:
+                add_facts(now_shapes, stmt, facts_of(explain_three_times(args.compose_dir, stmt)))
+            except Exception as err:  # noqa: BLE001
+                print(f"! {name} {ap.sha16(stmt['sql'])}: {err}"[:300], flush=True)
+        finish_shapes(then_shapes)
+        finish_shapes(now_shapes)
+        then[name] = {"request": None, "shapes": then_shapes}
+        now[name] = {"request": None, "shapes": now_shapes}
+        print(f"  {name}: {len(saved[name])} statements replayed", flush=True)
+    return then, now
+
+
+def as_expectations(collected: dict) -> dict:
+    return {"anchors": {a: {"shapes": got["shapes"]} for a, got in collected.items()},
+            "known_violations": violations(collected)}
+
+
+def cmd_replay(args, anchors, save_dir) -> int:
+    """Same statements, the statistics of then and of now: every difference
+    is drift."""
+    then, now = replay(args, anchors, args.label)
+    ran = [a for a in anchors if "error" not in now[a["name"]]]
+    print(f"replayed {sum(len(now[a['name']]['shapes']) for a in ran)} (anchor, shape) pairs "
+          f"of {args.label} under today's statistics")
+    # The same statements on both sides: whatever differs moved with the
+    # statistics (or the configuration), so every difference is drift.
+    _, drift = compare(as_expectations(then), now, ran, args.label,
+                       touched_tables(then, now))
+    print(f"\n{drift} facts of {args.label}'s own statements differ under today's statistics"
+          if drift else f"\nidentical: {args.label}'s statements plan as they did")
+    return 3 if drift else 0
+
+
+def check_against_baseline(args, anchors, save_dir) -> int:
+    """Today's statements against the baseline's statements explained today:
+    the same statistics on both sides."""
+    _, base_now = replay(args, anchors, args.baseline)
+    collected = collect(args, anchors, save_dir)
+    regressions, _ = compare(as_expectations(base_now), collected, anchors,
+                             f"{args.baseline} replayed now", set())
+    print_times(collected)
+    return verdict(regressions, 0, f"{args.baseline} replayed under today's statistics")
 
 
 # ---------------------------------------------------------------------------
@@ -635,6 +903,9 @@ def collect_generic(args, anchors: list, save_dir) -> dict:
                 "custom_ms": [], "generic_ms": [], "custom_planning_ms": [],
                 "generic_planning_ms": []})
             e["occurrences"] += 1
+            e.setdefault("relations", set()).update(c["relations"])
+            if g:
+                e["relations"].update(g["relations"])
             e["custom"]["driver"].add(c["driver"])
             for f in STABLE[1:]:
                 e["custom"][f].update(c[f])
@@ -663,6 +934,7 @@ def collect_generic(args, anchors: list, save_dir) -> dict:
                 e[side] = {f: sorted(v) for f, v in e[side].items()}
             e["differs"] = sorted(e["differs"])
             e["control"] = sorted(e["control"])
+            e["relations"] = sorted(e.get("relations", []))
             e["auto_switches"] = any(n > 0 for n in e["auto_generic_plans"])
         out[anchor["name"]] = {"request": text, "statements": len(stmts), "skipped": skipped,
                                "shapes": shapes}
@@ -698,8 +970,8 @@ def drift(collected: dict) -> list:
             if w is None:
                 out.append(f"{anchor} {shape} ({e['label']}): not in {EXPECTED.name}")
                 continue
-            out.extend(f"{anchor} {shape} ({e['label']}) {f}: {EXPECTED.name} {w[f]}, "
-                       f"now {e['custom'][f]}" for f in STABLE if w[f] != e["custom"][f])
+            out.extend(f"{anchor} {shape} ({e['label']}) {f}: {EXPECTED.name} {w.get(f)}, "
+                       f"now {e['custom'][f]}" for f in STABLE if w.get(f) != e["custom"][f])
     return out
 
 
@@ -729,10 +1001,16 @@ def print_generic(collected: dict) -> None:
               f"{plan_ms[len(plan_ms) // 2]}, max {plan_ms[-1]}, sum {round(sum(plan_ms), 1)}")
 
 
+def generic_tables(collected: dict) -> set:
+    return {t for got in collected.values() for e in got["shapes"].values()
+            for t in e.get("relations", [])}
+
+
 def generic_doc(args, anchors, collected) -> dict:
     return {
         "recorded": ap.utc_now(), "server": ap.server_identity(args),
         "index": ap.index_identity(args),
+        "statistics": statistics(args.compose_dir, generic_tables(collected)),
         "anchors": {a["name"]: {"request": collected[a["name"]]["request"],
                                 "shapes": {s: {"label": e["label"],
                                                **{f: e[f] for f in GENERIC_STABLE}}
@@ -768,6 +1046,14 @@ def cmd_generic_record(args, anchors, save_dir) -> int:
 def cmd_generic_check(args, anchors, save_dir) -> int:
     expected = json.loads(GENERIC_EXPECTED.read_text())
     collected = collect_generic(args, anchors, save_dir)
+    then = expected.get("statistics")
+    if then is None:
+        print(f"{GENERIC_EXPECTED.name} records no statistics")
+    else:
+        print_statistics_changes(
+            statistics_changes(then, statistics(args.compose_dir,
+                                                 set(then) | generic_tables(collected))),
+            f"{GENERIC_EXPECTED.name} was recorded ({expected['recorded']})")
     problems = 0
     for a in anchors:
         name, got = a["name"], collected[a["name"]]
@@ -805,7 +1091,38 @@ def cmd_generic_check(args, anchors, save_dir) -> int:
     return 1 if problems else 0
 
 
-COMMANDS = {"record": cmd_record, "check": cmd_check,
+def cmd_selftest(args, anchors, save_dir) -> int:
+    """The facts on hand-made plans; needs no server."""
+    def node(kind, *plans, **extra):
+        return {"Node Type": kind, "Plans": list(plans), **extra}
+    scan = node("Parallel Seq Scan", **{"Relation Name": "symbol_refs"})
+    cases = [
+        ("a Gather under a Limit", node("Limit", node("Gather", scan)),
+         ["Gather <- Parallel Seq Scan on symbol_refs"]),
+        ("a Gather deeper under a Limit", node("Limit", node("Nested Loop", node("Gather", scan),
+                                                            node("Index Scan"))),
+         ["Gather <- Parallel Seq Scan on symbol_refs"]),
+        ("a Gather Merge under a Limit", node("Limit", node("Gather Merge", node("Sort", scan))),
+         []),
+        ("a Gather with no Limit above it", node("Hash Join", node("Gather", scan)), []),
+        ("a Gather in an InitPlan of a Limit's subtree",
+         node("Limit", node("Result", {**node("Gather", scan), "Parent Relationship": "InitPlan",
+                                       "Subplan Name": "InitPlan 1"})), []),
+        ("a Gather under a Limit inside a CTE",
+         node("CTE Scan", {**node("Limit", node("Gather", scan)), "Parent Relationship": "InitPlan",
+                           "Subplan Name": "CTE w"}, **{"CTE Name": "w"}),
+         ["Gather <- Parallel Seq Scan on symbol_refs"]),
+    ]
+    failed = 0
+    for name, plan, want in cases:
+        got = facts_of({"Plan": plan})["gather"]
+        ok = got == want
+        failed += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: {got}")
+    return 1 if failed else 0
+
+
+COMMANDS = {"selftest": cmd_selftest, "record": cmd_record, "check": cmd_check, "replay": cmd_replay,
             "generic-record": cmd_generic_record, "generic-check": cmd_generic_check}
 
 
@@ -814,11 +1131,18 @@ def main() -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_common_args(parser)
     parser.add_argument("cmd", choices=tuple(COMMANDS))
+    parser.add_argument("label", nargs="?", default="",
+                        help="replay: the label of a run saved with --save")
+    parser.add_argument("--baseline", default="",
+                        help="check: compare with the statements of the run saved as BASELINE, "
+                             "explained now, instead of plans.expected.json")
     parser.add_argument("--anchors", default="", help="comma-separated anchor names (default all)")
     parser.add_argument("--save", default="",
                         help=f"keep every statement and its warm plan(s) under {DEFAULT_SAVE_ROOT}/<LABEL>/plans/ "
                              "(generic-*: <LABEL>/generic/)")
     args = parser.parse_args()
+    if args.cmd == "replay" and not args.label:
+        parser.error("replay needs the LABEL of a run saved with --save")
     anchors = read_anchors()
     if args.anchors:
         wanted = set(args.anchors.split(","))

@@ -50,7 +50,9 @@
 //!   named by kind only (`I*`): which of them a cut read stops at follows
 //!   their ids;
 //! - the SQL is a sorted multiset; cache hit or miss is not recorded (the
-//!   cache's history decides it), the branch is;
+//!   cache's history decides it), the branch is, and so is whether a read
+//!   was cut (`cut ordered` / `cut unordered` after its path: it returned as
+//!   many rows as its limit, see `sql_trace::SqlRecord::cut`);
 //! - a layer's populate transaction runs only for the first test that needs
 //!   the layer, so its statements are left out, as is the LRU touch of the
 //!   layers found; a layer activation is recorded by its role, its root, its
@@ -1152,9 +1154,17 @@ impl PendingSql {
             .iter()
             .filter(|r| r.path != SqlPath::LayerPopulate && !is_layer_touch(r))
             .map(|r| SqlLine {
-                path: match r.cache {
-                    Some(cache) => format!("cached/{:?}", cache.branch),
-                    None => format!("{:?}", r.path),
+                path: {
+                    let path = match r.cache {
+                        Some(cache) => format!("cached/{:?}", cache.branch),
+                        None => format!("{:?}", r.path),
+                    };
+                    // A read that returned as many rows as its limit, and
+                    // whether its select orders the rows it kept.
+                    match r.cut() {
+                        Some(cut) => format!("{path} cut {}", cut.word()),
+                        None => path,
+                    }
                 },
                 key: short_hash(&r.sql, HASH_LEN),
                 sql: r.sql.clone(),
