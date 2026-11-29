@@ -30,7 +30,7 @@ use crate::verb::LayerSpec;
 use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{
-    CompositeFilter, EphContext, EphInstanceRow, EphSymbolRow, Index, LayerBatch,
+    EphContext, EphInstanceRow, EphSymbolRow, Index, LayerBatch, NodePredicate,
     INSTANCE_TYPE_DEFINITION, SYMBOL_TYPE_CONTENT,
 };
 use index::symbols::{smart_case_sensitive, symbol_path_and_leaf};
@@ -178,7 +178,7 @@ impl Selector for SearchSelector {
 
     /// The input hash mixes the user-visible inputs (query, case,
     /// whole_word, limit) with the canonical hash of the surrounding
-    /// command's filters via [`CompositeFilter::hash_into`].  Different
+    /// command's filters via [`NodePredicate::hash_into`].  Different
     /// filter compositions therefore produce different cache entries; the
     /// same query under the same filter set hits the cache — under ANY
     /// upstream ephemeral context, since the input hash deliberately does
@@ -190,7 +190,7 @@ impl Selector for SearchSelector {
         &self,
         cfg: &ControlFlowGraph,
         eph: &EphContext,
-        composite_filter: &CompositeFilter,
+        composite_filter: &NodePredicate,
         _resolved: &crate::verb::LabelResolutions,
         parent_scope: &index::db_diesel::ScopeContext,
     ) -> Result<Option<LayerSpec>> {
@@ -259,7 +259,7 @@ impl Selector for SearchSelector {
             case_sensitive: bool,
             whole_word: bool,
             limit: usize,
-            filter: CompositeFilter,
+            filter: NodePredicate,
             sym_name: String,
             sym_path: String,
             sym_leaf: String,

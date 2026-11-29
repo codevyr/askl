@@ -289,7 +289,7 @@ impl Index {
         query: &str,
         case_sensitive: bool,
         whole_word: bool,
-        composite_filter: &CompositeFilter,
+        composite_filter: &NodePredicate,
         limit: usize,
         project_id: i32,
         visible_layers: &[i64],

@@ -753,6 +753,13 @@ impl Clone for Box<dyn FilterLeaf> {
 /// A leaf filter that produces Diesel boolean expressions for each query context.
 /// Each method returns `None` if this leaf does not constrain that query context.
 ///
+/// A leaf is a predicate on ONE symbol row: the row a read selects
+/// (`current_expr`), the neighbour row a derive read fetches (the four
+/// `derive_*` channels), or the row's object (`objects_expr`).  How a read
+/// walks to its neighbours is not a leaf but a [`super::Traversal`], so a
+/// tree of leaves -- and the [`NodePredicate`] that wraps one -- cannot hold
+/// it.
+///
 /// The eph-visible contexts receive the [`EphVisibility`] token: leaves that
 /// need chain visibility inside their SQL (subqueries) MUST render it
 /// through the token (they no longer hold an `EphContext` of their own), so
@@ -761,28 +768,16 @@ pub trait FilterLeaf: std::fmt::Debug + FilterLeafClone + Send + Sync {
     fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
         None
     }
-    fn parents_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
-        None
-    }
-    fn children_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
-        None
-    }
-    fn has_parents_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
-        None
-    }
-    fn has_children_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
-        None
-    }
 
     // Directional DERIVE predicates (M4).  These express "the RECEIVER symbol
     // matches this leaf" against the neighbour symbol a derive read fetches —
     // the child (canonical `symbols`), the ref parent (`parent_symbols`), the
     // contained child (`contained_symbols`), or the container parent
-    // (`container_symbols`).  They are a SEPARATE channel from the
-    // `*_expr`/`compose_*` family methods above: those relate a node to its
-    // displayed neighbourhood in `find_symbol` (where the current node's type
-    // must NOT restrict its neighbours), whereas these restrict the derived
-    // set to the receiver's own predicate.  Called ONLY by
+    // (`container_symbols`).  They are a SEPARATE channel from the family
+    // channels of [`super::Traversal`]: those relate a node to its
+    // displayed neighbourhood (where the current node's type must NOT
+    // restrict its neighbours), whereas these restrict the derived set to
+    // the receiver's own predicate.  Called ONLY by
     // `find_child_instance_ids` / `find_parent_instance_ids`.
     fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
         None
@@ -797,26 +792,10 @@ pub trait FilterLeaf: std::fmt::Debug + FilterLeafClone + Send + Sync {
         None
     }
     /// Whether `derive_has_child_expr` returns Some — the shape probe for the
-    /// has-children fast path in the derive read (mirrors
-    /// `constrains_has_children`).  MUST stay consistent with the expr method.
+    /// has-children fast path in the derive read (beside
+    /// [`super::Traversal::constrains_has_children`]).  MUST stay consistent
+    /// with the expr method.
     fn constrains_derive_has_children(&self) -> bool {
-        false
-    }
-
-    /// Whether `has_children_expr` returns Some for this leaf.  MUST stay
-    /// consistent with the expr method and MUST NOT depend on the
-    /// visibility token (see `CompositeFilter::constrains_has_children`).
-    fn constrains_has_children(&self) -> bool {
-        false
-    }
-
-    /// Whether this leaf's SQL references chain-visible rows beyond the
-    /// selected-row visibility columns (e.g. inside NOT EXISTS / IN
-    /// subqueries).  For such filters a persistent row's *membership* can
-    /// depend on eph rows, so the persistent/eph partition union does not
-    /// equal the legacy single-query result — the loader must fall back to
-    /// one Combined query (still cached, chain-keyed).
-    fn is_chain_dependent(&self) -> bool {
         false
     }
 
@@ -926,7 +905,7 @@ fn fold_balanced<T>(mut terms: Vec<T>, join: impl Fn(T, T) -> T) -> Option<T> {
     terms.pop()
 }
 
-fn fold_and<QS: 'static>(
+pub(super) fn fold_and<QS: 'static>(
     exprs: Vec<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>>,
 ) -> Option<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>> {
     fold_balanced(exprs, |left, right| {
@@ -953,7 +932,7 @@ fn fold_or<QS: 'static>(
 //          (we can't negate something that doesn't apply to this context).
 macro_rules! compose_method_vis {
     ($method:ident, $leaf_method:ident, $expr_type:ty) => {
-        pub fn $method(&self, vis: &EphVisibility) -> Option<$expr_type> {
+        pub(crate) fn $method(&self, vis: &EphVisibility) -> Option<$expr_type> {
             match self {
                 CompositeFilter::Leaf(leaf) => leaf.$leaf_method(vis),
                 CompositeFilter::And(children) => {
@@ -988,10 +967,6 @@ macro_rules! compose_method_vis {
 
 impl CompositeFilter {
     compose_method_vis!(compose_current, current_expr, CurrentBoolExpr);
-    compose_method_vis!(compose_parents, parents_expr, ParentsBoolExpr);
-    compose_method_vis!(compose_children, children_expr, ChildrenBoolExpr);
-    compose_method_vis!(compose_has_parents, has_parents_expr, HasParentsBoolExpr);
-    compose_method_vis!(compose_has_children, has_children_expr, HasChildrenBoolExpr);
 
     // M4 derive-read channel (see `FilterLeaf::derive_*_expr`).
     compose_method_vis!(compose_derive_child, derive_child_expr, ChildrenBoolExpr);
@@ -1007,9 +982,13 @@ impl CompositeFilter {
         HasParentsBoolExpr
     );
 
-    /// Shape probe mirroring [`constrains_has_children`] for the M4 derive
-    /// channel: whether `compose_derive_has_children` would return Some.
-    pub fn constrains_derive_has_children(&self) -> bool {
+    /// Whether `compose_derive_has_children` would return Some — the shape
+    /// probe for the has-children fast path of the M4 derive channel,
+    /// WITHOUT building (and discarding) the boxed expression tree.  Mirrors
+    /// the compose macro's None-propagation rules exactly: AND drops None
+    /// children, OR is Some iff non-empty and all children Some, NOT
+    /// propagates.
+    pub(crate) fn constrains_derive_has_children(&self) -> bool {
         match self {
             CompositeFilter::Leaf(leaf) => leaf.constrains_derive_has_children(),
             CompositeFilter::And(children) => children
@@ -1027,7 +1006,7 @@ impl CompositeFilter {
 
     /// Object-level composition for `search()`; tokenless on purpose — the
     /// `objects_expr` contract requires chain-independence.
-    pub fn compose_objects(&self) -> Option<ObjectsBoolExpr> {
+    pub(crate) fn compose_objects(&self) -> Option<ObjectsBoolExpr> {
         match self {
             CompositeFilter::Leaf(leaf) => leaf.objects_expr(),
             CompositeFilter::And(children) => {
@@ -1056,42 +1035,6 @@ impl CompositeFilter {
         }
     }
 
-    /// Whether composing `compose_has_children` would return Some — the
-    /// shape probe for the has_children CTE fast path, WITHOUT building
-    /// (and discarding) the boxed expression tree.  Mirrors the compose
-    /// macro's None-propagation rules exactly: AND drops None children,
-    /// OR is Some iff non-empty and all children Some, NOT propagates.
-    /// Leaves must keep their Some/None decision independent of the
-    /// visibility token (all current impls decide from their own fields).
-    pub fn constrains_has_children(&self) -> bool {
-        match self {
-            CompositeFilter::Leaf(leaf) => leaf.constrains_has_children(),
-            CompositeFilter::And(children) => children
-                .iter()
-                .any(CompositeFilter::constrains_has_children),
-            CompositeFilter::Or(children) => {
-                !children.is_empty()
-                    && children
-                        .iter()
-                        .all(CompositeFilter::constrains_has_children)
-            }
-            CompositeFilter::Not(inner) => inner.constrains_has_children(),
-        }
-    }
-
-    /// True when any leaf's SQL is chain-dependent beyond selected-row
-    /// visibility — the loader then uses one Combined query instead of the
-    /// persistent/eph partition (see [`FilterLeaf::is_chain_dependent`]).
-    pub fn is_chain_dependent(&self) -> bool {
-        match self {
-            CompositeFilter::Leaf(leaf) => leaf.is_chain_dependent(),
-            CompositeFilter::And(children) | CompositeFilter::Or(children) => {
-                children.iter().any(CompositeFilter::is_chain_dependent)
-            }
-            CompositeFilter::Not(inner) => inner.is_chain_dependent(),
-        }
-    }
-
     /// Canonical hash of the filter tree.  Verbs that build an ephemeral layer
     /// whose contents depend on the surrounding command's filters (currently
     /// `search()`) mix this into their layer cache key so that different
@@ -1099,7 +1042,7 @@ impl CompositeFilter {
     ///
     /// Recursion encodes the tree shape: a one-byte discriminator per variant,
     /// a length prefix for And/Or, and `hash_into` of each child.
-    pub fn hash_into(&self, h: &mut Sha256) {
+    pub(crate) fn hash_into(&self, h: &mut Sha256) {
         match self {
             CompositeFilter::Leaf(leaf) => {
                 h.update([0u8]);
@@ -1124,6 +1067,96 @@ impl CompositeFilter {
                 inner.hash_into(h);
             }
         }
+    }
+}
+
+/// A predicate on one symbol row: what a statement's words say about the
+/// rows it selects, as a read is asked it.
+///
+/// It wraps a [`CompositeFilter`] and answers that tree's one-row channels
+/// only: the row a read selects ([`Self::compose_current`]), the neighbour
+/// row a derive read fetches (the four `compose_derive_*`), and the row's
+/// object ([`Self::compose_objects`]).  How a read walks to the neighbours is
+/// a [`super::Traversal`], beside it and never inside it: a traversal is not
+/// a [`FilterLeaf`], so no tree, and no node predicate, can be built holding
+/// one.
+///
+/// ```compile_fail,E0277
+/// use index::db_diesel::{NodePredicate, Traversal, TraversalMode};
+/// let listing = Traversal::default().direct_only(TraversalMode::Unfolded);
+/// let _ = NodePredicate::leaf(listing);
+/// ```
+///
+/// while a node leaf is a node predicate:
+///
+/// ```
+/// use index::db_diesel::{ExactNameMixin, NodePredicate};
+/// let _ = NodePredicate::leaf(ExactNameMixin::new("x"));
+/// ```
+///
+/// No node leaf consults rows of the ephemeral chain beyond the selected
+/// row's own visibility, so a read under a node predicate alone is never
+/// chain-dependent (only a traversal's settings are,
+/// [`super::Traversal::is_chain_dependent`]).
+#[derive(Clone, Debug)]
+pub struct NodePredicate(CompositeFilter);
+
+impl NodePredicate {
+    pub fn new(filter: CompositeFilter) -> Self {
+        Self(filter)
+    }
+
+    /// One leaf.
+    pub fn leaf(leaf: impl FilterLeaf + 'static) -> Self {
+        Self(CompositeFilter::leaf(leaf))
+    }
+
+    /// The conjunction of `parts` ([`CompositeFilter::and`]); the empty
+    /// conjunction admits every row.
+    pub fn and(parts: Vec<CompositeFilter>) -> Self {
+        Self(CompositeFilter::and(parts))
+    }
+
+    /// The tree, to conjoin with terms of a caller's own.
+    pub fn filter(&self) -> &CompositeFilter {
+        &self.0
+    }
+
+    pub fn compose_current(&self, vis: &EphVisibility) -> Option<CurrentBoolExpr> {
+        self.0.compose_current(vis)
+    }
+
+    pub fn compose_derive_child(&self, vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        self.0.compose_derive_child(vis)
+    }
+
+    pub fn compose_derive_parent(&self, vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        self.0.compose_derive_parent(vis)
+    }
+
+    pub fn compose_derive_has_children(&self, vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        self.0.compose_derive_has_children(vis)
+    }
+
+    pub fn compose_derive_has_parents(&self, vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        self.0.compose_derive_has_parents(vis)
+    }
+
+    /// Whether [`Self::compose_derive_has_children`] returns `Some`.
+    pub fn constrains_derive_has_children(&self) -> bool {
+        self.0.constrains_derive_has_children()
+    }
+
+    /// Object-level composition for `search()`; tokenless on purpose — the
+    /// `objects_expr` contract requires chain-independence.
+    pub fn compose_objects(&self) -> Option<ObjectsBoolExpr> {
+        self.0.compose_objects()
+    }
+
+    /// The tree's canonical hash ([`CompositeFilter::hash_into`]), for the
+    /// cache keys of layers whose contents depend on the predicate.
+    pub fn hash_into(&self, h: &mut Sha256) {
+        self.0.hash_into(h)
     }
 }
 
@@ -1671,277 +1704,6 @@ pub enum TraversalMode {
     Unfolded,
     /// `unnest` — every descendant, folded or not.
     Unnest,
-}
-
-impl TraversalMode {
-    /// One byte per mode, for cache keys.  Two modes that render different
-    /// SQL must never share a layer hash.
-    ///
-    /// The default mode's byte changed from `U` when its SQL did: it used to
-    /// compare fold DEPTHS on the instance rows and now reads the symbol's
-    /// `folded`.  A layer cached under the old meaning must not answer for
-    /// the new one.
-    fn tag(self) -> u8 {
-        match self {
-            TraversalMode::Nested => b'N',
-            TraversalMode::Unfolded => b'S',
-            TraversalMode::Unnest => b'*',
-        }
-    }
-}
-
-/// DirectOnlyMixin — bounds children/has_children to one scope's reach.
-///
-/// Only constructed for [`TraversalMode::Nested`] and
-/// [`TraversalMode::Unfolded`]; `unnest` is the absence of this filter.
-#[derive(Debug, Clone)]
-pub struct DirectOnlyMixin {
-    mode: TraversalMode,
-}
-
-impl DirectOnlyMixin {
-    pub fn new(mode: TraversalMode) -> Self {
-        Self { mode }
-    }
-}
-
-impl Default for DirectOnlyMixin {
-    fn default() -> Self {
-        Self::new(TraversalMode::Unfolded)
-    }
-}
-
-impl FilterLeaf for DirectOnlyMixin {
-    fn has_children_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
-        // `X { Y }` LISTS X'S DESCENDANTS WHOSE SYMBOL IS NOT FOLDED.  The base
-        // query already restricts to descendants via the DFS interval, so the
-        // default mode adds one predicate, on the symbol row the query joins
-        // anyway.
-        //
-        // Folding is the symbol's and says only "not listed by default"; it
-        // is not a level in the tree.  It used to be: this compared fold
-        // DEPTHS, so a generated symbol was hidden when it sat inside another
-        // generated symbol and listed when it sat directly in a function --
-        // and containment had to keep references out of generated
-        // declarations so the depths came out right.  Now a reference inside
-        // `CHECK(sizeof(struct x))` sits in the declaration `CHECK` generated,
-        // `f { }` reaches `x` through it, and the generated declaration is
-        // absent because nobody wrote its name, wherever it sits.
-        //
-        // Strict depth+1 is what `nested` asks for, and it is NOT the default:
-        // with module -> directory -> file -> declarations a real chain, a
-        // module's children are FILES, and `mod { func }` would be empty.
-        let sql = match self.mode {
-            TraversalMode::Nested => {
-                "contained_instances.nesting_level = symbol_instances.nesting_level + 1"
-            }
-            TraversalMode::Unfolded | TraversalMode::Unnest => "NOT contained_symbols.folded",
-        };
-        Some(Box::new(EphSqlFragment::<Bool>::builder().sql(sql).build()))
-    }
-
-    fn children_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
-        // Same rule as has_children_expr, for references instead of
-        // instances: a reference is listed when the symbol it names is not
-        // folded.  `symbols` is the referenced symbol in this query.
-        let sql = match self.mode {
-            TraversalMode::Nested => "symbol_refs.nesting_level = parent_decls.nesting_level + 1",
-            TraversalMode::Unfolded | TraversalMode::Unnest => "NOT symbols.folded",
-        };
-        Some(Box::new(EphSqlFragment::<Bool>::builder().sql(sql).build()))
-    }
-
-    fn hash_into(&self, h: &mut Sha256) {
-        // EphContext is ephemeral state, excluded by contract.  The mode is
-        // NOT: `nested` and the default render different SQL, so sharing a
-        // cache entry between them would return one mode's answer for the
-        // other.
-        h.update(b"DirectOnly");
-        h.update([self.mode.tag()]);
-    }
-
-    fn is_chain_dependent(&self) -> bool {
-        // Kept as it was when this filter consulted other rows of the chain
-        // (a correlated NOT EXISTS, then fold depths on two instance rows).
-        // The default mode is now a predicate on one joined symbol row and
-        // could be partitioned; that is a caching change of its own and is
-        // not made here.
-        true
-    }
-
-    fn constrains_has_children(&self) -> bool {
-        true // has_children_expr always returns Some
-    }
-}
-
-/// InnermostOnlyMixin — the parent-side counterpart of [`DirectOnlyMixin`].
-#[derive(Debug, Clone)]
-pub struct InnermostOnlyMixin {
-    mode: TraversalMode,
-}
-
-impl InnermostOnlyMixin {
-    pub fn new(mode: TraversalMode) -> Self {
-        Self { mode }
-    }
-}
-
-impl Default for InnermostOnlyMixin {
-    fn default() -> Self {
-        Self::new(TraversalMode::Unfolded)
-    }
-}
-
-impl FilterLeaf for InnermostOnlyMixin {
-    fn has_parents_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
-        // Symmetric with the children side: the containers whose symbol is
-        // not folded.  NOT strictly one level up -- a bare `{"a"}` is expected
-        // to surface the whole chain (the enclosing function, its file, its
-        // directory).  A generated declaration in that chain is passed over
-        // like any other folded symbol; the function around it is still
-        // there.  `nested` is the way to ask for exactly the one level up.
-        let sql = match self.mode {
-            TraversalMode::Nested => {
-                "symbol_instances.nesting_level = container_instances.nesting_level + 1"
-            }
-            TraversalMode::Unfolded | TraversalMode::Unnest => "NOT container_symbols.folded",
-        };
-        Some(Box::new(EphSqlFragment::<Bool>::builder().sql(sql).build()))
-    }
-
-    fn parents_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
-        // The reference side of the same question, and the exact mirror of
-        // DirectOnlyMixin::children_expr: which of the instances enclosing
-        // this reference count as its container.
-        //
-        // Without it the upward refs read is unbounded, so `{ "data_d" }`
-        // returns every instance the reference sits inside no matter what
-        // mode was asked for.  The default lists the enclosing declarations
-        // whose symbol is not folded -- the function, its file, its directory
-        // -- and `nested` only the one the reference sits in directly.
-        let sql = match self.mode {
-            TraversalMode::Nested => "symbol_refs.nesting_level = parent_decls.nesting_level + 1",
-            TraversalMode::Unfolded | TraversalMode::Unnest => "NOT parent_symbols.folded",
-        };
-        Some(Box::new(EphSqlFragment::<Bool>::builder().sql(sql).build()))
-    }
-
-    fn hash_into(&self, h: &mut Sha256) {
-        // EphContext is ephemeral state, excluded by contract; the mode is not
-        // (see DirectOnlyMixin::hash_into).
-        h.update(b"InnermostOnly");
-        h.update([self.mode.tag()]);
-    }
-
-    fn is_chain_dependent(&self) -> bool {
-        true // see DirectOnlyMixin::is_chain_dependent
-    }
-}
-
-/// FoldedOnlyMixin — the complement of the default listing: what
-/// [`DirectOnlyMixin`] and [`InnermostOnlyMixin`] leave out in
-/// [`TraversalMode::Unfolded`].
-///
-/// It selects nothing a query shows.  A derive read run a second time with
-/// this in place of the listing filter returns exactly the neighbours the
-/// first one passed over, which is what lets a listing SAY that it left
-/// something out instead of reading as "there is nothing more here".
-#[derive(Debug, Clone, Default)]
-pub struct FoldedOnlyMixin;
-
-impl FoldedOnlyMixin {
-    pub fn new() -> Self {
-        Self
-    }
-
-    fn fragment(sql: &'static str) -> EphSqlFragment<Bool> {
-        EphSqlFragment::<Bool>::builder().sql(sql).build()
-    }
-}
-
-impl FilterLeaf for FoldedOnlyMixin {
-    // The same four symbol rows the two listing filters test, negated.
-    fn has_children_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
-        Some(Box::new(Self::fragment("contained_symbols.folded")))
-    }
-
-    fn children_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
-        Some(Box::new(Self::fragment("symbols.folded")))
-    }
-
-    fn has_parents_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
-        Some(Box::new(Self::fragment("container_symbols.folded")))
-    }
-
-    fn parents_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
-        Some(Box::new(Self::fragment("parent_symbols.folded")))
-    }
-
-    fn hash_into(&self, h: &mut Sha256) {
-        h.update(b"FoldedOnly");
-    }
-
-    fn is_chain_dependent(&self) -> bool {
-        true // as the filters it complements; see DirectOnlyMixin
-    }
-
-    fn constrains_has_children(&self) -> bool {
-        true
-    }
-}
-
-/// OuterParentFilterMixin — filters out nested parent instances from REFS queries.
-#[derive(Debug, Clone)]
-pub struct OuterParentFilterMixin {
-    parent_ids: Vec<i64>,
-}
-
-impl OuterParentFilterMixin {
-    pub fn new(parent_ids: &[i64]) -> Self {
-        Self {
-            parent_ids: parent_ids.to_vec(),
-        }
-    }
-}
-
-impl FilterLeaf for OuterParentFilterMixin {
-    fn children_expr(&self, vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
-        if self.parent_ids.is_empty() {
-            return None;
-        }
-        Some(Box::new(
-            EphSqlFragment::<Bool>::builder()
-                .sql(
-                    "NOT EXISTS (\
-                        SELECT 1 FROM index.symbol_instances op \
-                        WHERE op.id = ANY(",
-                )
-                .bind(self.parent_ids.clone())
-                .sql(format!(
-                    ") AND op.object_id = parent_decls.object_id AND {} AND ",
-                    super::fragments::contains("op", "parent_decls")
-                ))
-                .eph_visibility("op.layer", vis)
-                .sql(")")
-                .build(),
-        ))
-    }
-
-    fn hash_into(&self, h: &mut Sha256) {
-        // EphContext is ephemeral state, excluded by contract.
-        h.update(b"OuterParent");
-        h.update((self.parent_ids.len() as u32).to_le_bytes());
-        for id in &self.parent_ids {
-            h.update(id.to_le_bytes());
-        }
-    }
-
-    fn is_chain_dependent(&self) -> bool {
-        // Only when the NOT EXISTS subquery is actually emitted —
-        // children_expr returns None for empty parent_ids, and a leaf
-        // that renders no SQL cannot make the query chain-dependent.
-        !self.parent_ids.is_empty()
-    }
 }
 
 /// SymbolTypeMixin - filters symbols by type ID.

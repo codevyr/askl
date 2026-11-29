@@ -16,7 +16,7 @@ pub enum ScopeContext {
     /// - both (partial selection) → resolve filter + union with known IDs
     Scope {
         ids: Vec<i64>,
-        filter: Option<CompositeFilter>,
+        filter: Option<NodePredicate>,
         /// Every neighbour statement on this side is in the scope, by its
         /// rows (`ids`) or by its predicate (`filter`).  A family read to its
         /// end against such a scope is then silent about a row only if the
@@ -122,7 +122,7 @@ enum ScopeRole {
     Parents(Vec<i64>),
 }
 
-/// Resolve a CompositeFilter to instance IDs by running a CurrentQuery.
+/// Resolve a node predicate to instance IDs by running a CurrentQuery.
 ///
 /// Runs in Combined (legacy-visibility) mode through the SQL cache: the
 /// ScopeRole reference-subqueries below consult chain-visible rows, so the
@@ -131,7 +131,7 @@ enum ScopeRole {
 impl Index {
     async fn resolve_filter_to_ids(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         role: Option<&ScopeRole>,
         eph: &EphContext,
     ) -> Result<(Vec<i64>, bool)> {
@@ -188,7 +188,7 @@ impl Index {
     async fn resolve_scope_ids(
         &self,
         ids: &[i64],
-        filter: &Option<CompositeFilter>,
+        filter: &Option<NodePredicate>,
         role: Option<&ScopeRole>,
         eph: &EphContext,
     ) -> Result<(Vec<i64>, bool)> {
@@ -219,11 +219,11 @@ type HasChildRow = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
 /// What every read of one [`Index::find_symbol`] shares.
 struct StatementReads<'a> {
     index: &'a Index,
-    filter: &'a CompositeFilter,
-    /// One chain-dependence decision for the whole statement's filter
-    /// tree (conservative: any chain-dependent leaf demotes every
-    /// sub-query to the Combined fallback — correctness-neutral, minor
-    /// sharing loss, simple plumbing).
+    filter: &'a NodePredicate,
+    /// One chain-dependence decision for the whole statement: false.  The
+    /// statement's predicate is a node predicate, and no node leaf consults
+    /// other rows of the chain; the listing's traversal is not consulted
+    /// for it, and never was (see [`NodePredicate`]).
     chain_dependent: bool,
     /// The limit every read is written with: the caller's
     /// [`ReadBound::limit`].
@@ -428,9 +428,6 @@ impl StatementReads<'_> {
         self.index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
                 let mut q = build_parents_query(current_ids.to_vec(), test, vis);
-                if let Some(expr) = self.filter.compose_parents(vis) {
-                    q = q.filter(expr);
-                }
                 if let Some(scope_ids) = scope {
                     let parent_decls = PARENT_DECLS_ALIAS;
                     q = q.filter(
@@ -453,7 +450,7 @@ impl StatementReads<'_> {
         current_ids: &[i64],
         demand: Option<RefTest>,
         scope: &ScopeContext,
-        listing: Option<&CompositeFilter>,
+        listing: Option<&Traversal>,
     ) -> Result<ChildrenRows> {
         let (within, scope_cut) = self.children_within(current_ids, demand, scope).await?;
         let rows = match (&within, demand) {
@@ -520,7 +517,7 @@ impl StatementReads<'_> {
         current_ids: &[i64],
         test: RefTest,
         within: Option<&InstanceSet>,
-        listing: Option<&CompositeFilter>,
+        listing: Option<&Traversal>,
     ) -> Result<Vec<ChildRow>> {
         let _select_children: tracing::span::EnteredSpan = tracing::info_span!(
             "select_children",
@@ -539,9 +536,6 @@ impl StatementReads<'_> {
             .index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
                 let mut q = build_children_query(&sources, test, vis);
-                if let Some(expr) = self.filter.compose_children(vis) {
-                    q = q.filter(expr);
-                }
                 if let Some(expr) = listing.and_then(|l| l.compose_children(vis)) {
                     q = q.filter(expr);
                 }
@@ -584,9 +578,6 @@ impl StatementReads<'_> {
             .index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
                 let mut q = build_has_parents_query(current_ids.to_vec(), vis);
-                if let Some(expr) = self.filter.compose_has_parents(vis) {
-                    q = q.filter(expr);
-                }
                 if let Some(scope_ids) = scope {
                     let container_instance = CONTAINER_INSTANCE_ALIAS;
                     q = q.filter(
@@ -609,13 +600,13 @@ impl StatementReads<'_> {
     }
 
     /// The instances contained in `current`'s instances, among the instances
-    /// in `scope` when there is one: filtered when the statement or the
-    /// listing constrains them, through the candidates otherwise.
+    /// in `scope` when there is one: filtered when the listing constrains
+    /// them, through the candidates otherwise.
     async fn select_has_children(
         &self,
         current_ids: &[i64],
         scope: Option<&[i64]>,
-        listing: Option<&CompositeFilter>,
+        listing: Option<&Traversal>,
     ) -> Result<Vec<HasChildRow>> {
         let source_count = current_ids.len();
         let _has_children_span: tracing::span::EnteredSpan = tracing::info_span!(
@@ -626,7 +617,7 @@ impl StatementReads<'_> {
         .entered();
         let t0 = std::time::Instant::now();
 
-        let rows = if self.filter.constrains_has_children() || listing.is_some() {
+        let rows = if listing.is_some_and(Traversal::constrains_has_children) {
             self.has_children_filtered(current_ids, scope, listing)
                 .await?
         } else {
@@ -641,20 +632,16 @@ impl StatementReads<'_> {
         Ok(rows)
     }
 
-    /// The contained instances under the statement's and the listing's
-    /// filters.
+    /// The contained instances under the listing.
     async fn has_children_filtered(
         &self,
         current_ids: &[i64],
         scope: Option<&[i64]>,
-        listing: Option<&CompositeFilter>,
+        listing: Option<&Traversal>,
     ) -> Result<Vec<HasChildRow>> {
         self.index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
                 let mut q = build_has_children_query(&InstanceSet::Ids(current_ids.to_vec()), vis);
-                if let Some(expr) = self.filter.compose_has_children(vis) {
-                    q = q.filter(expr);
-                }
                 if let Some(expr) = listing.and_then(|l| l.compose_has_children(vis)) {
                     q = q.filter(expr);
                 }
@@ -927,7 +914,7 @@ impl Index {
     /// none can start before `current` has returned.
     pub async fn find_symbol(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
@@ -937,7 +924,7 @@ impl Index {
         let reads = StatementReads {
             index: self,
             filter,
-            chain_dependent: filter.is_chain_dependent(),
+            chain_dependent: false,
             limit: bound.limit(),
             eph,
             eph_count: eph.visible_ids().len(),
@@ -958,10 +945,10 @@ impl Index {
             .await?;
 
         // What the readers of the children families list; see `FamilyDemand`.
-        let children_listing: Option<CompositeFilter> = demands
+        let children_listing: Option<Traversal> = demands
             .children
             .listing
-            .map(|mode| CompositeFilter::leaf(DirectOnlyMixin::new(mode)));
+            .map(|mode| Traversal::default().direct_only(mode));
 
         let children = reads
             .children_family(

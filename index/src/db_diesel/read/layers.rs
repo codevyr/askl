@@ -987,7 +987,7 @@ mod tests {
         //     single-layer shard is a disjoint singleton, and the two-layer
         //     shard is exactly their union.
         let conn = &mut index.pool.get().await.map_err(|e| anyhow::anyhow!("{e}"))?;
-        let filter = CompositeFilter::and(vec![]);
+        let filter = NodePredicate::and(vec![]);
         let (m1, _) = Index::search_content_matches_on(
             &mut *conn,
             "NWAYNEEDLE",
@@ -1260,7 +1260,7 @@ mod tests {
         _root_shard_ref: RootShardRef,
     ) -> EphScopedFut<'b, bool> {
         Box::pin(async move {
-            let filter = CompositeFilter::and(vec![]);
+            let filter = NodePredicate::and(vec![]);
             let (matches, _) = Index::search_content_matches_on(
                 txn.connection(),
                 "NWAYNEEDLE",

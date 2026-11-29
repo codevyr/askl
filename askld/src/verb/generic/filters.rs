@@ -1,6 +1,6 @@
 use crate::name_pattern::NamePattern;
 use crate::parser_context::{
-    ParserContext, SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE,
+    SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE,
     SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO, SYMBOL_TYPE_MODULE, SYMBOL_TYPE_TYPE,
 };
 use crate::span::Span;
@@ -270,69 +270,6 @@ impl Display for PackageFilter {
     }
 }
 
-/// DefaultTypeFilter - filters symbols by multiple types (OR).
-/// Used when a child scope inherits default types from parent without explicit type selector.
-#[derive(Debug)]
-pub struct DefaultTypeFilter {
-    span: Span,
-    pub symbol_type_ids: Vec<i32>,
-}
-
-impl DefaultTypeFilter {
-    pub fn new(span: Span, symbol_type_ids: Vec<i32>) -> Arc<dyn Verb> {
-        Arc::new(Self {
-            span,
-            symbol_type_ids,
-        })
-    }
-}
-
-impl Verb for DefaultTypeFilter {
-    fn name(&self) -> &str {
-        "default_type_filter"
-    }
-
-    fn span(&self) -> pest::Span<'_> {
-        self.span.as_pest_span()
-    }
-
-    fn class(&self) -> VerbClass {
-        VerbClass::Predicate
-    }
-
-    fn as_filter<'a>(&'a self) -> Option<&'a dyn Filter> {
-        Some(self)
-    }
-
-    // Semantically a type-dimension constraint.  By construction it can
-    // never conflict: it is injected last and only when no type verb exists.
-    fn dimension(&self) -> Option<Dimension> {
-        Some(Dimension::Type)
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        // Don't inherit to children - each level decides its own default types
-        DeriveMethod::Skip
-    }
-}
-
-impl Filter for DefaultTypeFilter {
-    fn get_composite_filter(&self) -> Option<CompositeFilter> {
-        if self.symbol_type_ids.is_empty() {
-            return None;
-        }
-        Some(CompositeFilter::leaf(DefaultSymbolTypeMixin::new(
-            self.symbol_type_ids.clone(),
-        )))
-    }
-}
-
-impl Display for DefaultTypeFilter {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "DefaultTypeFilter({:?})", self.symbol_type_ids)
-    }
-}
-
 // ============================================================================
 // GenericFilter — filter
 // ============================================================================
@@ -421,18 +358,6 @@ impl FilterKind {
                 }
                 NamePattern::Glob(glob) => Some(glob.filter(true, true)),
             },
-        }
-    }
-
-    fn update_context(&self, ctx: &ParserContext, inherit: bool) {
-        if let FilterKind::Type { symbol_type_ids } = self {
-            if inherit {
-                let mut default_types = symbol_type_ids.clone();
-                if !default_types.contains(&SYMBOL_TYPE_FUNCTION) {
-                    default_types.push(SYMBOL_TYPE_FUNCTION);
-                }
-                ctx.set_default_symbol_types(default_types);
-            }
         }
     }
 }
@@ -547,11 +472,6 @@ impl Verb for GenericFilter {
 
     fn suppresses_default_type_filter(&self) -> bool {
         self.kind.suppresses_default_type_filter()
-    }
-
-    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
-        self.kind.update_context(ctx, self.inherit);
-        Ok(false)
     }
 }
 

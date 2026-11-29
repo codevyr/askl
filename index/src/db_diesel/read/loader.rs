@@ -111,8 +111,8 @@ impl Index {
     ///   row-identity dedup: node consumers are duplicate-sensitive, so
     ///   dedup is a correctness requirement, which also makes a missing
     ///   guard benign (wasted cache bytes, never wrong results).
-    /// - `chain_dependent = true` (the filter tree contains subquery-level
-    ///   chain dependence, [`CompositeFilter::is_chain_dependent`]): the
+    /// - `chain_dependent = true` (the read's traversal consults the chain
+    ///   in a subquery, [`crate::db_diesel::Traversal::is_chain_dependent`]): the
     ///   partition union would not equal the legacy result, so ONE Combined
     ///   legacy-visibility query runs instead — still cached, chain-keyed.
     ///

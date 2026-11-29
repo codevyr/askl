@@ -24,12 +24,15 @@ impl Index {
     /// whole side, under the limit.
     ///
     /// `edge` is the edge being derived along: containment if it accepts it,
-    /// and the references that pass its test.
+    /// and the references that pass its test.  `traversal` is how the read
+    /// walks from the parents (what a listing shows, or what it left out);
+    /// `filter` is the derived statement's own predicate, on the children.
     pub async fn find_child_instance_ids(
         &self,
         parent_ids: &[i64],
         edge: Edge,
-        filter: &CompositeFilter,
+        traversal: &Traversal,
+        filter: &NodePredicate,
         within: Option<&[i64]>,
         eph: &EphContext,
     ) -> Result<(Vec<crate::symbols::SymbolInstanceId>, bool)> {
@@ -43,7 +46,8 @@ impl Index {
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
-        let chain_dependent = filter.is_chain_dependent();
+        // A node predicate is never chain-dependent; a traversal may be.
+        let chain_dependent = traversal.is_chain_dependent();
 
         // Canonical bind order for cache-key stability (see find_edges_between).
         let mut source_ids = parent_ids.to_vec();
@@ -70,13 +74,13 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
             let has_children_filtered =
-                filter.constrains_has_children() || filter.constrains_derive_has_children();
+                traversal.constrains_has_children() || filter.constrains_derive_has_children();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
                 if has_children_filtered {
                     self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let mut q =
                             build_has_children_query(&InstanceSet::Ids(source_ids.clone()), vis);
-                        if let Some(expr) = filter.compose_has_children(vis) {
+                        if let Some(expr) = traversal.compose_has_children(vis) {
                             q = q.filter(expr);
                         }
                         // M4: restrict the derived children to the receiver's
@@ -163,7 +167,7 @@ impl Index {
             let vis = EphVisibility::combined(eph);
             let mut references =
                 build_children_query(&InstanceSet::Ids(source_ids.clone()), test, &vis);
-            if let Some(expr) = filter.compose_children(&vis) {
+            if let Some(expr) = traversal.compose_children(&vis) {
                 references = references.filter(expr);
             }
             // M4: restrict the derived (ref) children to the receiver's own
@@ -226,12 +230,14 @@ impl Index {
         ))
     }
 
-    /// Query parent instance IDs directly from DB given child instance IDs.
+    /// Query parent instance IDs directly from DB given child instance IDs;
+    /// `traversal` and `filter` as in [`Self::find_child_instance_ids`].
     pub async fn find_parent_instance_ids(
         &self,
         child_ids: &[i64],
         edge: Edge,
-        filter: &CompositeFilter,
+        traversal: &Traversal,
+        filter: &NodePredicate,
         within: Option<&[i64]>,
         eph: &EphContext,
     ) -> Result<(Vec<crate::symbols::SymbolInstanceId>, bool)> {
@@ -247,7 +253,8 @@ impl Index {
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
-        let chain_dependent = filter.is_chain_dependent();
+        // A node predicate is never chain-dependent; a traversal may be.
+        let chain_dependent = traversal.is_chain_dependent();
 
         // Canonical bind order for cache-key stability (see find_edges_between).
         let mut source_ids = child_ids.to_vec();
@@ -273,7 +280,7 @@ impl Index {
             let results: Vec<(SymbolRef, SymbolInstance)> = self
                 .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_parents_query(source_ids.clone(), test, vis);
-                    if let Some(expr) = filter.compose_parents(vis) {
+                    if let Some(expr) = traversal.compose_parents(vis) {
                         q = q.filter(expr);
                     }
                     // M4: restrict the derived (ref) parents to the receiver's
@@ -318,7 +325,7 @@ impl Index {
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
                 .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_has_parents_query(source_ids.clone(), vis);
-                    if let Some(expr) = filter.compose_has_parents(vis) {
+                    if let Some(expr) = traversal.compose_has_parents(vis) {
                         q = q.filter(expr);
                     }
                     // M4: restrict the derived containers to the receiver's own

@@ -24,7 +24,6 @@ use super::{
     weak_notifier_blocks, ConstraintAction, DeriveMethod, Labeler, NotificationContext, Selector,
     SelectorState, Verb, VerbClass,
 };
-use crate::verb::Filter;
 
 #[derive(Debug)]
 pub(super) struct LabelVerb {
@@ -181,7 +180,6 @@ impl Selector for UserVerb {
         &self,
         ctx: &mut ExecutionContext,
         _index: &Index,
-        _selector_filters: &[&dyn Filter],
         provider: &Statement,
     ) -> Result<Option<Selection>> {
         let provider = match provider.get_selection(&ctx) {
@@ -207,7 +205,6 @@ impl Selector for UserVerb {
         _ctx: &mut ExecutionContext,
         _index: &Index,
         _predicate: &crate::statement::StatementPredicate,
-        _selector_filters: &[&dyn Filter],
         _parent: &Statement,
         _notif_ctx: &NotificationContext,
     ) -> Result<Option<crate::verb::LeftOut>> {
@@ -219,7 +216,6 @@ impl Selector for UserVerb {
         ctx: &mut ExecutionContext,
         _index: &Index,
         _predicate: &crate::statement::StatementPredicate,
-        _selector_filters: &[&dyn Filter],
         parent: &Statement,
         _notif_ctx: &NotificationContext,
         _parent_scope: ScopeContext,

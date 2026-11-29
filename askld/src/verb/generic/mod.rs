@@ -25,7 +25,7 @@ mod modifiers;
 mod search;
 mod selectors;
 
-pub use self::filters::{DefaultTypeFilter, GenericFilter};
+pub use self::filters::GenericFilter;
 pub use self::selectors::{GenericSelector, NameSelector, UnitVerb};
 
 pub(super) use self::ephemeral::LayerVerb;

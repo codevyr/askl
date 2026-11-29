@@ -17,7 +17,7 @@ use crate::verb::{
 };
 use anyhow::Result;
 use core::fmt::Debug;
-use index::db_diesel::{CompositeFilter, EphContext, ScopeContext, Selection, TraversalMode};
+use index::db_diesel::{EphContext, NodePredicate, ScopeContext, Selection, TraversalMode};
 use index::edge::Edge;
 use index::roles::Stated;
 use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
@@ -38,7 +38,6 @@ mod weakness;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub use self::predicate::StatementPredicate;
 
-use self::predicate::same_opt;
 use self::scope_helpers::{
     build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
 };
@@ -126,7 +125,11 @@ async fn enrich_no_match_suggestions(
         let mut failed = false;
         let mut exists_as: Vec<String> = Vec::new();
         for (text, filter) in typed_selectors_for(&token) {
-            match cfg.index.has_symbol_matching(&filter, &ctx.eph).await {
+            match cfg
+                .index
+                .has_symbol_matching(&NodePredicate::new(filter), &ctx.eph)
+                .await
+            {
                 Ok(true) => exists_as.push(text),
                 Ok(false) => {}
                 Err(e) => {
@@ -143,7 +146,11 @@ async fn enrich_no_match_suggestions(
         // typed spelling did.
         if exists_as.is_empty() {
             let filter = name_filter(&NamePattern::Exact(token.clone()));
-            match cfg.index.has_symbol_matching(&filter, &ctx.eph).await {
+            match cfg
+                .index
+                .has_symbol_matching(&NodePredicate::new(filter), &ctx.eph)
+                .await
+            {
                 Ok(true) => {
                     w.name_exists = true;
                     continue;
@@ -351,26 +358,6 @@ fn refinable(command: &Command) -> bool {
     command
         .selectors()
         .all(|s| s.fusable() || s.is_non_constraining_selector())
-}
-
-/// The old fold of what a refinement round probes, kept for the
-/// `debug_assert` beside [`StatementPredicate::refinement`].
-fn old_refinement_predicate(command: &Command) -> Option<CompositeFilter> {
-    let all_non_constraining = command
-        .selectors()
-        .all(|s| s.is_non_constraining_selector());
-    let pp = command.probe_predicate();
-    let sc = command.get_selector_composite_filter();
-    let cp = if all_non_constraining {
-        Some(
-            command
-                .constraint_predicate()
-                .unwrap_or_else(|| CompositeFilter::and(vec![])),
-        )
-    } else {
-        None
-    };
-    pp.or(sc).or(cp)
 }
 
 #[derive(Debug)]
@@ -734,7 +721,7 @@ impl Statement {
             // instead of a condition the index would have to materialise —
             // this is what keeps a broad container from resolving a bare
             // type predicate to millions of ids).
-            let run_probe_wave = |entries: Vec<(Rc<Statement>, CompositeFilter, ProbePlan)>,
+            let run_probe_wave = |entries: Vec<(Rc<Statement>, NodePredicate, ProbePlan)>,
                                   cap: usize,
                                   eph: EphContext| {
                 async move {
@@ -831,14 +818,9 @@ impl Statement {
             };
 
             // Wave 0.
-            let mut wave: Vec<(Rc<Statement>, CompositeFilter, ProbePlan)> = Vec::new();
+            let mut wave: Vec<(Rc<Statement>, NodePredicate, ProbePlan)> = Vec::new();
             for m in &staged {
-                let predicate = m.statement.predicate().probe();
-                debug_assert!(
-                    same_opt(predicate, m.statement.command().probe_predicate().as_ref()),
-                    "statement record disagrees with the old fold (wave-0 probe)"
-                );
-                let Some(predicate) = predicate.cloned() else {
+                let Some(predicate) = m.statement.predicate().probe().cloned() else {
                     continue;
                 };
                 wave.push((m.statement.clone(), predicate, ProbePlan::Roles(vec![])));
@@ -888,7 +870,7 @@ impl Statement {
             // when a neighbour it did not have has resolved since.
             let mut tried: HashSet<(usize, String)> = HashSet::new();
             for round in 1..=(staged.len() * 8 + 8) {
-                let mut wave: Vec<(Rc<Statement>, CompositeFilter, ProbePlan)> = Vec::new();
+                let mut wave: Vec<(Rc<Statement>, NodePredicate, ProbePlan)> = Vec::new();
                 // The neighbours each attempt of this round is bound by
                 // (`ExecutionContext::probe_through`).
                 let mut through: Vec<(usize, Vec<usize>)> = Vec::new();
@@ -920,12 +902,7 @@ impl Statement {
                     // question.  It used to be skipped, so whether the middle
                     // of `A { { C } }` was ever probed depended on a
                     // `project(...)` having been written somewhere above it.
-                    let predicate = stmt.predicate().refinement();
-                    debug_assert!(
-                        same_opt(predicate, old_refinement_predicate(stmt.command()).as_ref()),
-                        "statement record disagrees with the old fold (refinement probe)"
-                    );
-                    let Some(predicate) = predicate.cloned() else {
+                    let Some(predicate) = stmt.predicate().refinement().cloned() else {
                         continue;
                     };
                     use index::db_diesel::{ProbeNeighbour, ProbeRole};

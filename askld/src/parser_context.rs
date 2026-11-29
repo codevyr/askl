@@ -51,10 +51,6 @@ pub struct ParserContext {
     /// parent: the edge, and the words that asked for it.  Set by a
     /// relationship word or an expression of them.
     relationship_type: RefCell<Relationship>,
-    /// Default symbol types for child scopes when no explicit type selector is present.
-    /// Set by type selectors (@module, @function, etc.) to [parent_type, function_type].
-    /// When a child scope has no explicit type selector, it will filter by these types.
-    default_symbol_types: RefCell<Option<Vec<i32>>>,
     /// Whether a relationship modifier (@has or @refs) was explicitly used in this context.
     /// Used to distinguish inherited @has from explicit @has in nested scopes.
     has_relationship_modifier: RefCell<bool>,
@@ -85,7 +81,6 @@ impl ParserContext {
             command: RefCell::new(command),
             scope_factory: Some(scope_factory),
             relationship_type: RefCell::new(Relationship::unwritten(Edge::EVERY_REFERENCE)),
-            default_symbol_types: RefCell::new(None),
             has_relationship_modifier: RefCell::new(false),
             inherit_relationship_modifier: RefCell::new(false),
             carries_relationship: Cell::new(false),
@@ -103,8 +98,6 @@ impl ParserContext {
             scope_factory: None,
             // Inherit relationship type from parent context
             relationship_type: RefCell::new(from.get_relationship_type()),
-            // Inherit default symbol types from parent context
-            default_symbol_types: RefCell::new(from.get_default_symbol_types()),
             // Don't inherit - each context tracks its own modifiers
             // UNLESS inherit_relationship_modifier is set, in which case propagate both flags
             has_relationship_modifier: RefCell::new(*from.inherit_relationship_modifier.borrow()),
@@ -283,24 +276,6 @@ impl ParserContext {
     pub fn carry_type(&self) {
         self.carries_type.set(true);
         self.command.borrow_mut().carry_type();
-    }
-
-    /// Set the default symbol types for child scopes.
-    /// When a child scope has no explicit type selector, it will filter by these types.
-    pub fn set_default_symbol_types(&self, types: Vec<i32>) {
-        *self.default_symbol_types.borrow_mut() = Some(types);
-    }
-
-    /// Get the default symbol types for this context.
-    pub fn get_default_symbol_types(&self) -> Option<Vec<i32>> {
-        self.default_symbol_types.borrow().clone()
-    }
-
-    /// Check if the command has a verb that provides its own type filtering,
-    /// making the automatic DefaultTypeFilter unnecessary.
-    /// This covers: @func, @file, @mod, @dir, @filter("type", ...)
-    pub fn has_type_selector(&self) -> bool {
-        self.command.borrow().has_suppress_default_type_filter()
     }
 
     /// Set the shared ephemeral ops vec (called by LayerVerb::update_context).

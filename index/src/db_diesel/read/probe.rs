@@ -67,7 +67,7 @@ impl Index {
     /// whose rows are discarded.
     pub async fn probe_instance_ids(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         roles: Vec<ProbeRole>,
         cap: usize,
         eph: &EphContext,
@@ -152,7 +152,7 @@ impl Index {
     /// (`ProbeNeighbour::walk` / `::test`); a test pins that they agree.
     pub async fn probe_between(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         driver: &ProbeNeighbour,
         tested: &[ProbeNeighbour],
         cap: usize,

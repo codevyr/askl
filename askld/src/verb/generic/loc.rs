@@ -136,7 +136,7 @@ impl Selector for LocSelector {
         &self,
         _cfg: &ControlFlowGraph,
         eph: &EphContext,
-        _composite_filter: &index::db_diesel::CompositeFilter,
+        _composite_filter: &index::db_diesel::NodePredicate,
         _resolved: &crate::verb::LabelResolutions,
         // Deliberately unfused: loc is single-file by construction (its path
         // argument already scopes the scan), so container scope-fusion buys

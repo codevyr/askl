@@ -3092,7 +3092,7 @@ fn generic_select_alone_enumerates() {
 #[test]
 fn generic_filter_with_name_selector() {
     // filter("type", "func") "a" — GenericFilter + NameSelector coexist
-    // The filter("type", "func") suppresses DefaultTypeFilter, NameSelector does the selection
+    // The filter("type", "func") constrains the type, NameSelector does the selection
     const QUERY: &str = r#"filter("type", "func") "a""#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
@@ -3106,7 +3106,7 @@ fn generic_select_queries_all_types_without_type_filter() {
     // Both GenericSelector and NameSelector now query all types at root level
     // because the root-level default type filter is [] (no filtering).
     // GenericSelector with filter("compound_name", ...) select finds all types.
-    // NameSelector ("testmodule") also finds all types (no DefaultTypeFilter restriction).
+    // NameSelector ("testmodule") also finds all types (no type restriction).
     const QUERY_GENERIC: &str = r#"filter("compound_name", "testmodule") select"#;
     let res_generic = run_query(TEST_INPUT_CONTAINMENT, QUERY_GENERIC);
 
@@ -5078,7 +5078,7 @@ fn eph_layer_rollback_prevents_poisoned_cache() {
 #[test]
 fn canary_filtered_by_find_symbol() {
     use index::db_diesel::{
-        CompositeFilter, EphContext, LeafNameMixin, ScopeContext, CANARY_LAYER_ID,
+        EphContext, LeafNameMixin, NodePredicate, ScopeContext, CANARY_LAYER_ID,
     };
 
     let mut rt = tokio::runtime::Runtime::new().unwrap();
@@ -5087,7 +5087,7 @@ fn canary_filtered_by_find_symbol() {
         let index = get_shared_index(TEST_INPUT_A).await;
 
         // Build a filter that would match the canary symbol by name.
-        let filter = CompositeFilter::leaf(LeafNameMixin::new("__canary__", true));
+        let filter = NodePredicate::leaf(LeafNameMixin::new("__canary__", true));
 
         // Call find_symbol with no ephemeral layers visible (roots only).
         let roots = index.load_root_layers().await.unwrap();

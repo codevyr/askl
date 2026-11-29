@@ -186,11 +186,11 @@ fn upward_derivation_skips_intermediate() {
     //
     // 1. data_macro_only computes: [data_macro_only]
     // 2. Inner {} derives innermost has_parent: [macro_m]
-    //    (inner has DefaultTypeFilter([]) — all types pass)
+    //    (inner has no type filter — all types pass)
     // 3. Outer {} derives parents of macro_m:
     //    - HAS innermost: func_a
     //    - REFS parents: func_a (from ref [200,210)), file_x, dir_root
-    //    Outer has DefaultTypeFilter([]) — all types pass
+    //    Outer has no type filter — all types pass
     //
     // file_x and dir_root appear via REFS parents with all-types default.
     const QUERY: &str = r#"{ { "data_macro_only" } }"#;
@@ -222,7 +222,7 @@ fn unnest_overrides_innermost() {
     // unnest { "data_macro_only" } — find parents with unnest.
     //
     // With unnest, ALL has_parents are returned instead of just innermost.
-    // Root has DefaultTypeFilter([]) → all types pass.
+    // Root has no type filter → all types pass.
     // func_a appears because all containment levels are included.
     const QUERY: &str = r#"unnest { "data_macro_only" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
@@ -278,9 +278,9 @@ fn three_hop_upward() {
     // 3. Middle {} derives parents of macro_m:
     //    - HAS innermost: func_a
     //    - REFS parents: func_a (from ref [200,210)), file_x, dir_root
-    //    Middle has DefaultTypeFilter([]) → all pass → [func_a, file_x, dir_root]
+    //    Middle has no type filter → all pass → [func_a, file_x, dir_root]
     // 4. Outer {} derives parents of [func_a, file_x, dir_root]:
-    //    Has DefaultTypeFilter([]) → all types pass at outermost level.
+    //    No type filter → all types pass at outermost level.
     //
     // Final result = union of all levels.
     const QUERY: &str = r#"{ { { "data_macro_only" } } }"#;
@@ -314,7 +314,7 @@ fn innermost_from_data_d() {
     // data_d's has_parents: func_a, file_x, dir_root.
     // Innermost is func_a (directly contains data_d, no intermediary).
     // REFS parents include func_a, file_x, dir_root (ref from [150,160) contained by all).
-    // Root has DefaultTypeFilter([]) → all types pass.
+    // Root has no type filter → all types pass.
     const QUERY: &str = r#"{ "data_d" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
 
@@ -338,7 +338,7 @@ fn upward_from_func_b() {
     //
     // func_b's has_parents: file_x, dir_root.
     // Innermost is file_x (directly contains func_b).
-    // Root has DefaultTypeFilter([]) → all types pass → file_x appears.
+    // Root has no type filter → all types pass → file_x appears.
     const QUERY: &str = r#"{ "func_b" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
 
@@ -386,7 +386,7 @@ fn refs_parents_from_macro_m() {
     // Innermost is func_a.
     // macro_m also has REFS parents: func_a refs macro_m from [200,210).
     // REFS parents include func_a, file_x, dir_root (all contain [200,210)).
-    // Root has DefaultTypeFilter([]) → all types pass.
+    // Root has no type filter → all types pass.
     const QUERY: &str = r#"{ "macro_m" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
 
@@ -409,7 +409,7 @@ fn unnest_all_parents_from_data_d() {
     // unnest { "data_d" } — all parents with unnest.
     //
     // data_d's has_parents: func_a, file_x, dir_root.
-    // With unnest, all are returned. DefaultTypeFilter([]) at outer level
+    // With unnest, all are returned. no type filter at outer level
     // means all types pass.
     const QUERY: &str = r#"unnest { "data_d" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
