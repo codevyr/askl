@@ -295,6 +295,51 @@ impl std::ops::BitOr for Edge {
     }
 }
 
+/// What a statement asks of the edge to its parent, as an expression.
+///
+/// **Every expression this engine can build today is a row test.**  The
+/// design sorts edge expressions into three classes by what must be read to
+/// decide them (`2-algebra.md` §4): class 0, positive words joined by `or`,
+/// is decided on one row (a containment row, or a reference row under a
+/// [`RefTest`]); classes 1 (`and`, `not` over references) and 2 (`has` and a
+/// reference word in one conjunction) need what is known of a whole pair.
+/// Only class 0 is constructible, and class 0 is exactly an [`Edge`]: a
+/// union, closed under `or`, with its absorptions (`calls or refs` is
+/// `refs`) already made.  So the expression is the edge it wraps, and a
+/// reader asks for it by name ([`EdgeExpr::row_test`]).
+///
+/// It hashes as the edge it wraps, byte for byte: the identity of a
+/// relationship, and every key made from it, is the one it always was.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EdgeExpr {
+    row: Edge,
+}
+
+impl EdgeExpr {
+    /// The expression whose row test is `edge`.
+    pub const fn row(edge: Edge) -> EdgeExpr {
+        EdgeExpr { row: edge }
+    }
+
+    /// Either: a pair is related if it is related by one or the other.  Two
+    /// row tests joined by `or` are one row test.
+    pub fn or(self, other: EdgeExpr) -> EdgeExpr {
+        EdgeExpr::row(self.row | other.row)
+    }
+
+    /// The test a single row passes: what a read asks of the reference and
+    /// containment tables.  Total, because only row tests are built.
+    pub fn row_test(&self) -> Edge {
+        self.row
+    }
+}
+
+impl std::hash::Hash for EdgeExpr {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.row.hash(state)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

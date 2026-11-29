@@ -29,7 +29,7 @@ use crate::relationship::Relationship;
 use crate::span::Span;
 use crate::verb::{Dimension, Verb, VerbClass};
 use index::db_diesel::{NodePredicate, TraversalMode};
-use index::edge::Edge;
+use index::edge::{Edge, EdgeExpr};
 use sha2::{Digest, Sha256};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -77,12 +77,14 @@ impl Identity {
         Identity(h.finalize().into())
     }
 
-    /// The identity of a relationship: the edge it asks for, whichever words
-    /// and in whichever order they asked for it.
+    /// The identity of a relationship: the edge expression it asks for,
+    /// whichever words and in whichever order they asked for it.  It hashes
+    /// as the edge it wraps (`EdgeExpr`'s `Hash`), so the identity is the
+    /// one it always was.
     pub fn of_relationship(relationship: &Relationship) -> Identity {
         let mut h = Sha256::new();
         h.update(b"relationship");
-        relationship.edge().hash(&mut Feed(&mut h));
+        relationship.expr().hash(&mut Feed(&mut h));
         Identity(h.finalize().into())
     }
 }
@@ -209,7 +211,7 @@ impl BlockRelationship {
 
     pub fn bare(edge: Edge, carries: bool) -> Self {
         BlockRelationship {
-            in_force: InForce::Bare(Relationship::unwritten(edge)),
+            in_force: InForce::Bare(Relationship::unwritten(EdgeExpr::row(edge))),
             carries,
         }
     }
@@ -625,7 +627,7 @@ mod tests {
         assert!(!b.relationship().carries());
         let c = context(q, r#""c""#);
         assert!(matches!(c.relationship().in_force(), InForce::Bare(_)));
-        assert_eq!(c.relationship().relationship().edge(), Edge::ALL);
+        assert_eq!(c.relationship().relationship().expr().row_test(), Edge::ALL);
 
         // `inherit(relationship)` carries it until a statement writes its own.
         let q = r#""a" has inherit(relationship) { "b" { "c" } }"#;
@@ -648,7 +650,7 @@ mod tests {
         // The statement's relationship to its parent is read from the record.
         let s = statement(q, r#""c""#);
         assert_eq!(
-            s.get_relationship_type(),
+            s.edge_expr().row_test(),
             Word::named("refs").unwrap().edge()
         );
     }
@@ -658,7 +660,7 @@ mod tests {
         let c = context(r#""a" { "b" }"#, r#""a""#);
         assert!(c.relationship().setting().is_none());
         assert_eq!(
-            c.relationship().relationship().edge(),
+            c.relationship().relationship().expr().row_test(),
             Edge::EVERY_REFERENCE
         );
         // A preamble's word carries to every statement after it.

@@ -30,12 +30,12 @@
 //! `calls { field holds { func } }`.
 //!
 //! A PAIR MATCHES IF ANY OF ITS ROWS DOES.  What the engine reads is the
-//! union of what the words ask for, one [`Edge`]; this type keeps the words
+//! union of what the words ask for, one [`EdgeExpr`]; this type keeps the words
 //! beside it, in the order they were written, because an answer that says
 //! what an expression passed over has to say it in the query's own words
 //! (`reads` and `takes` are one bit and two spellings).
 
-use index::edge::{Edge, RefTest};
+use index::edge::{Edge, EdgeExpr, RefTest};
 use index::roles::{Relation, Roles};
 
 /// What one relationship word asks for.
@@ -128,23 +128,23 @@ impl Word {
     }
 }
 
-/// The relationship a scope asks for: the edge to read, and the words that
-/// asked for it.
+/// The relationship a scope asks for: the edge expression to read, and the
+/// words that asked for it.
 ///
-/// The two cannot disagree: the edge is the union of the words' edges, built
-/// here and nowhere else.  A scope that wrote no word has none
+/// The two cannot disagree: the expression is the union of the words' edges,
+/// built here and nowhere else.  A scope that wrote no word has none
 /// ([`Relationship::unwritten`]): the bare `{ }`, and a top-level statement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Relationship {
-    edge: Edge,
+    expr: EdgeExpr,
     words: Vec<Word>,
 }
 
 impl Relationship {
     /// The relationship of a scope that wrote no word.
-    pub fn unwritten(edge: Edge) -> Relationship {
+    pub fn unwritten(expr: EdgeExpr) -> Relationship {
         Relationship {
-            edge,
+            expr,
             words: Vec::new(),
         }
     }
@@ -152,15 +152,15 @@ impl Relationship {
     /// The relationship one word asks for.
     pub fn of(word: Word) -> Relationship {
         Relationship {
-            edge: word.edge(),
+            expr: EdgeExpr::row(word.edge()),
             words: vec![word],
         }
     }
 
-    /// Either: the union of the edges, and the words of both in the order
-    /// they were written, each once.
+    /// Either: the union of the expressions, and the words of both in the
+    /// order they were written, each once.
     pub fn or(mut self, other: Relationship) -> Relationship {
-        self.edge = self.edge | other.edge;
+        self.expr = self.expr.or(other.expr);
         for word in other.words {
             if !self.words.contains(&word) {
                 self.words.push(word);
@@ -170,8 +170,8 @@ impl Relationship {
     }
 
     /// What the engine reads.
-    pub fn edge(&self) -> Edge {
-        self.edge
+    pub fn expr(&self) -> &EdgeExpr {
+        &self.expr
     }
 
     /// The words, in the order written.  Empty for a scope that wrote none.
@@ -200,7 +200,7 @@ mod tests {
         let word = |text: &str| Relationship::of(Word::named(text).unwrap());
         let calls_or_holds = word("calls").or(word("holds"));
         assert_eq!(
-            calls_or_holds.edge(),
+            calls_or_holds.expr().row_test(),
             Word::named("calls").unwrap().edge() | Word::named("holds").unwrap().edge()
         );
         assert_eq!(calls_or_holds.written().as_deref(), Some("calls or holds"));
@@ -210,7 +210,7 @@ mod tests {
             .or(word("refs"))
             .or(word("declares"))
             .or(word("holds"));
-        assert_eq!(all.edge(), Edge::ALL);
+        assert_eq!(all.expr().row_test(), Edge::ALL);
         // A word is kept once, in the place it was first written.
         assert_eq!(
             word("holds")
@@ -221,13 +221,16 @@ mod tests {
             Some("holds or calls")
         );
         // `reads` and `takes` are one bit and two words.
-        assert_eq!(word("reads").edge(), word("takes").edge());
+        assert_eq!(word("reads").expr(), word("takes").expr());
         assert_eq!(
             word("takes").or(word("reads")).written().as_deref(),
             Some("takes or reads")
         );
         // A scope that wrote nothing has no words.
-        assert_eq!(Relationship::unwritten(Edge::ALL).written(), None);
+        assert_eq!(
+            Relationship::unwritten(EdgeExpr::row(Edge::ALL)).written(),
+            None
+        );
         assert_eq!(Word::named("derive"), None);
     }
 }

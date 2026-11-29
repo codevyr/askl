@@ -222,7 +222,7 @@ pub(super) async fn notices(
         // that wrote none (the bare `{ }`) passed over nothing.
         let asked = child.relationship();
         // Containment is not a row of the reference table.
-        let Some(test) = asked.edge().refs() else {
+        let Some(test) = asked.expr().row_test().refs() else {
             continue;
         };
         // A call through a slot is an ordinary reference that states a call:
@@ -390,7 +390,8 @@ async fn passed_over_relations(
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Option<String>> {
     // What no word asked for, no word passed over.
-    let (Some(written), Some(test)) = (asked_for.written(), asked_for.edge().refs()) else {
+    let (Some(written), Some(test)) = (asked_for.written(), asked_for.expr().row_test().refs())
+    else {
         return Ok(None);
     };
     // The end that still has rows is where to read from; the other end is
@@ -809,7 +810,7 @@ async fn undecided_from(
             asked,
             asked_statement,
             &from,
-            child.get_relationship_type(),
+            child.edge_expr().row_test(),
             parts.clone(),
             &ctx.eph,
             cfg,
@@ -892,7 +893,7 @@ async fn kept_by_other_edges(
         if let Some(above) = asked_statement.parent().and_then(|p| p.upgrade()) {
             others.push((
                 above,
-                asked_statement.get_relationship_type(),
+                asked_statement.edge_expr().row_test(),
                 AskSide::Children,
             ));
         }
@@ -901,7 +902,7 @@ async fn kept_by_other_edges(
         if asked == Asked::Parent && statement_key(&below) == statement_key(child) {
             continue; // the edge being asked about
         }
-        let edge = below.get_relationship_type();
+        let edge = below.edge_expr().row_test();
         others.push((below, edge, AskSide::Parents));
     }
     for (neighbour, edge, side) in others {
@@ -1343,7 +1344,7 @@ async fn slots_passed_over(
         Asked::Child,
         child,
         &callers,
-        child.get_relationship_type(),
+        child.edge_expr().row_test(),
         vec![own.filter().clone()],
         &ctx.eph,
         cfg,
@@ -1441,7 +1442,7 @@ fn kept_below<'a>(
             if below.get_state().weak {
                 continue;
             }
-            let edge = below.get_relationship_type();
+            let edge = below.edge_expr().row_test();
             let theirs = match rows_not_read_through(&below, statement, ctx) {
                 Some(theirs) => Operand::Whole(theirs),
                 None => {

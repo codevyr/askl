@@ -372,10 +372,7 @@ fn asked(query: &str) -> Vec<(index::edge::Edge, Option<String>)> {
                 .children()
                 .next()
                 .unwrap_or_else(|| panic!("`{}` has no scope", query));
-            (
-                child.get_relationship_type(),
-                child.relationship().written(),
-            )
+            (child.edge_expr().row_test(), child.relationship().written())
         })
         .collect()
 }
@@ -451,10 +448,110 @@ fn relationship_words_join_with_or() {
     let statement = ast.scope().statements().next().unwrap();
     assert!(statement.command().has_suppress_default_type_filter());
     let child = statement.children().next().unwrap();
-    assert_eq!(child.get_relationship_type(), calls | holds);
+    assert_eq!(child.edge_expr().row_test(), calls | holds);
     assert_eq!(
         child.relationship().written().as_deref(),
         Some("calls or holds")
+    );
+}
+
+/// The bytes a value feeds a hasher: what the identity of a relationship
+/// (a SHA-256 fed through `Hash`) is made of.
+fn hashed_bytes(value: &impl std::hash::Hash) -> Vec<u8> {
+    struct Bytes(Vec<u8>);
+    impl std::hash::Hasher for Bytes {
+        fn write(&mut self, bytes: &[u8]) {
+            self.0.extend_from_slice(bytes);
+        }
+        fn finish(&self) -> u64 {
+            unreachable!("only the bytes are read")
+        }
+    }
+    let mut bytes = Bytes(Vec::new());
+    value.hash(&mut bytes);
+    bytes.0
+}
+
+#[test]
+fn an_edge_expression_is_the_edge_the_parser_builds() {
+    use index::edge::{Edge, EdgeExpr, RefTest};
+    use index::roles::{Relation, Roles};
+
+    let calls = Edge::references(RefTest::stating(Roles::CALL).unwrap());
+    let writes = Edge::references(RefTest::stating(Roles::WRITE).unwrap());
+    let takes = Edge::references(RefTest::stating(Roles::TAKE).unwrap());
+    let holds = Edge::references(RefTest::relation(Relation::Holds));
+    let declares = Edge::references(RefTest::relation(Relation::Declares));
+    let refs = Edge::references(RefTest::ORDINARY);
+
+    // Every statement of `query`, breadth first.
+    fn statements(query: &str) -> Vec<std::rc::Rc<crate::statement::Statement>> {
+        let ast = parse(query).unwrap_or_else(|e| panic!("`{}` failed to parse: {}", query, e));
+        let mut all: Vec<_> = ast.scope().statements().collect();
+        let mut i = 0;
+        while i < all.len() {
+            let below: Vec<_> = all[i].children().collect();
+            all.extend(below);
+            i += 1;
+        }
+        all
+    }
+    let check = |query: &str, edge: Edge| {
+        let expr = EdgeExpr::row(edge);
+        assert_eq!(expr.row_test(), edge, "{query}");
+        assert_eq!(hashed_bytes(&expr), hashed_bytes(&edge), "{query}");
+        // The parser's own expression for the scope's statement.
+        let child = statements(query)[1].clone();
+        assert_eq!(child.edge_expr().row_test(), edge, "{query}");
+        assert_eq!(child.edge_expr(), &expr, "{query}");
+        assert_eq!(
+            hashed_bytes(child.edge_expr()),
+            hashed_bytes(&edge),
+            "{query}"
+        );
+    };
+    for (query, edge) in [
+        (r#""a" calls { "x" }"#, calls),
+        (r#""a" writes { "x" }"#, writes),
+        (r#""a" takes { "x" }"#, takes),
+        (r#""a" reads { "x" }"#, takes),
+        (r#""a" refs { "x" }"#, refs),
+        (r#""a" has { "x" }"#, Edge::HAS),
+        (r#""a" declares { "x" }"#, declares),
+        (r#""a" holds { "x" }"#, holds),
+        (r#""a" calls or has { "x" }"#, calls | Edge::HAS),
+        (
+            r#""a" calls or writes or takes { "x" }"#,
+            calls | writes | takes,
+        ),
+        (r#""a" calls or refs { "x" }"#, refs),
+        (r#""a" refs or declares { "x" }"#, refs | declares),
+        (r#""a" calls or holds { "x" }"#, calls | holds),
+        (r#""a" has or refs or declares or holds { "x" }"#, Edge::ALL),
+        // The bare `{ }` asks for every relationship.
+        (r#""a" { "x" }"#, Edge::ALL),
+    ] {
+        check(query, edge);
+    }
+
+    // The top level relates to nothing: every reference, no containment.
+    for statement in [r#""a" { "x" }"#, r#""a""#] {
+        let top = statements(statement)[0].clone();
+        assert_eq!(top.edge_expr().row_test(), Edge::EVERY_REFERENCE);
+        assert_eq!(
+            hashed_bytes(top.edge_expr()),
+            hashed_bytes(&Edge::EVERY_REFERENCE)
+        );
+    }
+
+    // `inherit(relationship)` carries the written expression, unchanged.
+    let carried = statements(r#""a" calls or holds inherit(relationship) { "b" { "c" } }"#);
+    assert_eq!(carried[2].edge_expr().row_test(), calls | holds);
+
+    // Joining expressions is joining their row tests.
+    assert_eq!(
+        EdgeExpr::row(calls).or(EdgeExpr::row(Edge::HAS)).row_test(),
+        calls | Edge::HAS
     );
 }
 
