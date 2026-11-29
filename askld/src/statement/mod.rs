@@ -20,7 +20,7 @@ use core::fmt::Debug;
 use index::db_diesel::{
     EphContext, NodePredicate, Operand, ScopeContext, Selection, Set, TraversalMode, Whole,
 };
-use index::edge::Edge;
+use index::edge::{Edge, EdgeExpr};
 use index::roles::Stated;
 use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
 use std::cell::{Ref, RefCell, RefMut};
@@ -433,10 +433,10 @@ impl Statement {
         self.mode
     }
 
-    /// The edge between this statement and its parent: what the engine
-    /// reads.
-    pub fn get_relationship_type(&self) -> Edge {
-        self.relationship().edge()
+    /// The edge expression between this statement and its parent: what the
+    /// engine reads, through its row test.
+    pub fn edge_expr(&self) -> &EdgeExpr {
+        self.relationship().expr()
     }
 
     /// The same with the words that asked for it, for an answer that quotes
@@ -959,13 +959,13 @@ impl Statement {
                     if let Some(parent) = stmt.parent().and_then(|p| p.upgrade()) {
                         let neighbour = statement_key(&parent);
                         if let Some(ids) = ctx.probe_resolved.get(&neighbour) {
-                            consider(neighbour, ids, stmt.get_relationship_type(), true);
+                            consider(neighbour, ids, stmt.edge_expr().row_test(), true);
                         }
                     }
                     for child in stmt.children() {
                         let neighbour = statement_key(&child);
                         if let Some(ids) = ctx.probe_resolved.get(&neighbour) {
-                            consider(neighbour, ids, child.get_relationship_type(), false);
+                            consider(neighbour, ids, child.edge_expr().row_test(), false);
                         }
                     }
                     if neighbours.is_empty() {
@@ -1938,7 +1938,7 @@ impl Statement {
             }
 
             // Use the notifying child's relationship type (all siblings share it).
-            let rel_type = self.get_relationship_type();
+            let rel_type = self.edge_expr().row_test();
 
             let mode = dependent.statement.traversal_mode();
             let parent_scope = build_parent_scope(&dependent.statement, ctx);
@@ -2021,13 +2021,13 @@ impl Statement {
         // Resolve rel_type at the single call site instead of duplicating
         // the role-based match in each accept_notification implementation.
         let rel_type = match &dependent.dependency_role {
-            DependencyRole::Child => dependent.statement.get_relationship_type(),
-            DependencyRole::Parent | DependencyRole::User => self.get_relationship_type(),
+            DependencyRole::Child => dependent.statement.edge_expr().row_test(),
+            DependencyRole::Parent | DependencyRole::User => self.edge_expr().row_test(),
             // Unreachable: PreSeed* notifications are short-circuited at
             // the top of `notify`.  Use the notifier's rel_type as a
             // defensive default rather than panic.
             DependencyRole::PreSeedSibling | DependencyRole::PreSeedLabel(_) => {
-                self.get_relationship_type()
+                self.edge_expr().row_test()
             }
         };
         let notif_ctx = NotificationContext {
