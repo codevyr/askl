@@ -609,7 +609,7 @@ mod under_a_test {
         get_shared_index, TEST_INPUT_REFERENCE_ROLES, TEST_INPUT_RELATION_ROWS,
     };
     use index::db_diesel::{
-        CompositeFilter, EphContext, FamilyDemand, FamilyDemands, Index, ReadBound, ScopeContext,
+        EphContext, FamilyDemand, FamilyDemands, Index, NodePredicate, ReadBound, ScopeContext,
         Selection, SymbolInstanceIdMixin,
     };
     use index::edge::{Edge, RefTest};
@@ -632,7 +632,7 @@ mod under_a_test {
         };
         index
             .find_symbol(
-                &CompositeFilter::leaf(SymbolInstanceIdMixin::new(&ids)),
+                &NodePredicate::leaf(SymbolInstanceIdMixin::new(&ids)),
                 ScopeContext::Unscoped,
                 ScopeContext::Unscoped,
                 FamilyDemands {

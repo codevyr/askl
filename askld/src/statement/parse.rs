@@ -8,7 +8,7 @@ use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
 use crate::scope::{build_scope, EmptyScope, Scope};
 use crate::span::Span;
-use crate::verb::{build_compound_filter, DefaultTypeFilter, Term};
+use crate::verb::{build_compound_filter, Term};
 use index::edge::Edge;
 use pest::error::Error;
 use std::collections::HashMap;
@@ -27,8 +27,6 @@ pub fn build_statement<'a>(
     let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
     // Track relationship type BEFORE any verbs run
     let inherited_rel_type = sub_ctx.get_relationship_type();
-    // Track inherited default symbol types
-    let inherited_default_types = sub_ctx.get_default_symbol_types();
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
@@ -73,9 +71,6 @@ pub fn build_statement<'a>(
                     // works regardless of whether the edge is containment or reference.
                     sub_ctx.set_relationship_type_default(Relationship::unwritten(Edge::ALL));
                 }
-
-                // Allow all symbol types for children — empty vec means no type filtering.
-                sub_ctx.set_default_symbol_types(vec![]);
 
                 scope = build_scope(sub_ctx.clone(), pair)?;
                 // Discard ghost children from layer scope — ops already collected
@@ -134,20 +129,6 @@ pub fn build_statement<'a>(
         }
     }
 
-    // If no explicit type selector was used, add a DefaultTypeFilter.
-    // None → no inherited default, all types (no filtering needed, skip verb).
-    // Some(vec![]) → explicitly set to "all types" (no filtering needed, skip verb).
-    // Some(types) → filter by those types.
-    if !sub_ctx.has_type_selector() {
-        let default_types = inherited_default_types.unwrap_or_default();
-        if !default_types.is_empty() {
-            sub_ctx.extend_verb(DefaultTypeFilter::new(
-                statement_span.clone(),
-                default_types,
-            ));
-        }
-    }
-
     let mut command = sub_ctx.command(statement_span.clone());
     if scope_has_real_children {
         if let Some(end) = last_verb_end {
@@ -169,13 +150,6 @@ pub fn build_empty_statement(ctx: Rc<ParserContext>, span: Span) -> Rc<Statement
     // For has {}, we want to use Has relationship (containment).
     // For {} without has, the parent context already reset to Refs.
     // The relationship type is correctly set by build_statement before calling build_scope.
-
-    // Empty statements have no explicit type selector — add DefaultTypeFilter if needed.
-    // None → all types (no filtering needed, skip verb). Some(vec![]) → same, skip.
-    let default_types = sub_ctx.get_default_symbol_types().unwrap_or_default();
-    if !default_types.is_empty() {
-        sub_ctx.extend_verb(DefaultTypeFilter::new(span.clone(), default_types));
-    }
 
     let command = sub_ctx.command(span);
     let relationship_type = sub_ctx.get_relationship_type();

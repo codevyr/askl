@@ -549,7 +549,7 @@ impl Selector for LayerVerb {
         &self,
         cfg: &ControlFlowGraph,
         eph: &EphContext,
-        _composite_filter: &index::db_diesel::CompositeFilter,
+        _composite_filter: &index::db_diesel::NodePredicate,
         resolved: &LabelResolutions,
         _parent_scope: &index::db_diesel::ScopeContext,
     ) -> Result<Option<crate::verb::LayerSpec>> {

@@ -96,16 +96,14 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, DirectOnlyMixin, EphContext,
-    InnermostOnlyMixin, OuterParentFilterMixin, ProjectStates, SymbolInstanceIdMixin,
-    SymbolTypeMixin, TraversalMode, SYMBOL_TYPE_DATA, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION,
-    SYMBOL_TYPE_MACRO,
+    AskSide, CompositeFilter, DefaultSymbolTypeMixin, EphContext, NodePredicate, ProjectStates,
+    SymbolInstanceIdMixin, SymbolTypeMixin, Traversal, TraversalMode, SYMBOL_TYPE_DATA,
+    SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO,
 };
 use index::edge::{Edge, RefTest, Relations};
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
-use super::predicate::same_opt;
 use super::Statement;
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
@@ -172,31 +170,8 @@ fn is_listing(statement: &Rc<Statement>) -> bool {
 
 /// What the statement itself asks for, as these notices name it
 /// ([`crate::statement::StatementPredicate::for_notice`]).
-fn predicate(statement: &Rc<Statement>) -> Option<CompositeFilter> {
-    let asked = statement.predicate().for_notice();
-    debug_assert!(
-        same_opt(asked, old_predicate(statement).as_ref()),
-        "statement record disagrees with the old fold (passed-over notice)"
-    );
-    asked.cloned()
-}
-
-/// The old fold of [`predicate`], kept for its `debug_assert`: as the probe
-/// phase reads it, its fused predicate, else its scope condition, else (a
-/// listing) its filters.
-fn old_predicate(statement: &Rc<Statement>) -> Option<CompositeFilter> {
-    let command = statement.command();
-    let listing = is_listing(statement);
-    command
-        .probe_predicate()
-        .or_else(|| command.get_selector_composite_filter())
-        .or_else(|| {
-            listing.then(|| {
-                command
-                    .constraint_predicate()
-                    .unwrap_or_else(|| CompositeFilter::and(vec![]))
-            })
-        })
+fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
+    statement.predicate().for_notice().cloned()
 }
 
 /// One relation a `refs` passed over, as found.
@@ -350,34 +325,37 @@ fn what_it_lists(asked: &Relationship) -> String {
 /// `Command::notify_from_selection`), under `edge` instead of the edge the
 /// query wrote: the rows of the asked statement that `from` relates to.  A
 /// listing passes over folded symbols there, so it does here, and what it
-/// would not have listed is not counted.
+/// would not have listed is not counted.  `parts` are the terms of the
+/// asked statement's predicate the read conjoins.
 async fn related(
     asked: Asked,
     asked_statement: &Rc<Statement>,
     from: &[i64],
     edge: Edge,
-    mut parts: Vec<CompositeFilter>,
+    parts: Vec<CompositeFilter>,
     eph: &EphContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<(Vec<SymbolInstanceId>, bool)> {
     let mode = asked_statement.traversal_mode();
     let lists = is_listing(asked_statement) && mode != TraversalMode::Unnest;
+    let filter = NodePredicate::and(parts);
     match asked {
         Asked::Child => {
-            if lists {
-                parts.push(CompositeFilter::leaf(DirectOnlyMixin::new(mode)));
-                parts.push(CompositeFilter::leaf(OuterParentFilterMixin::new(from)));
-            }
+            let traversal = match lists {
+                true => Traversal::default().direct_only(mode).outer_parent(from),
+                false => Traversal::default(),
+            };
             cfg.index
-                .find_child_instance_ids(from, edge, &CompositeFilter::and(parts), None, eph)
+                .find_child_instance_ids(from, edge, &traversal, &filter, None, eph)
                 .await
         }
         Asked::Parent => {
-            if lists {
-                parts.push(CompositeFilter::leaf(InnermostOnlyMixin::new(mode)));
-            }
+            let traversal = match lists {
+                true => Traversal::default().innermost_only(mode),
+                false => Traversal::default(),
+            };
             cfg.index
-                .find_parent_instance_ids(from, edge, &CompositeFilter::and(parts), None, eph)
+                .find_parent_instance_ids(from, edge, &traversal, &filter, None, eph)
                 .await
         }
     }
@@ -439,7 +417,7 @@ async fn passed_over_relations(
             asked_statement,
             &from,
             edge,
-            vec![own.clone()],
+            vec![own.filter().clone()],
             &ctx.eph,
             cfg,
         )
@@ -449,8 +427,8 @@ async fn passed_over_relations(
         }
         // The read applies what of the predicate its channel carries (types,
         // exact names); the names are those the whole predicate matches.
-        let matching = CompositeFilter::and(vec![
-            own.clone(),
+        let matching = NodePredicate::and(vec![
+            own.filter().clone(),
             CompositeFilter::leaf(SymbolInstanceIdMixin::new(&instances)),
         ]);
         let names = cfg.index.symbol_names_matching(&matching, &ctx.eph).await?;
@@ -557,7 +535,7 @@ async fn not_a_source(
     let mut reasons = Vec::new();
     for (_, relation) in relation_words {
         let (source_type, only) = source_of(*relation);
-        let of_the_kind = CompositeFilter::and(vec![
+        let of_the_kind = NodePredicate::and(vec![
             CompositeFilter::leaf(SymbolInstanceIdMixin::new(
                 &parent_rows
                     .iter()
@@ -722,7 +700,7 @@ async fn undecided_from(
     let mut by_project: BTreeMap<String, (ProjectStates, Vec<(i64, i32)>)> = BTreeMap::new();
     for row in cfg
         .index
-        .instances_matching(&ids_leaf(&from), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(&from)), &ctx.eph)
         .await?
     {
         let Some(state) = states.iter().find(|s| s.project == row.project) else {
@@ -751,7 +729,7 @@ async fn undecided_from(
                 asked_statement,
                 &from,
                 unstated,
-                vec![own.clone()],
+                vec![own.filter().clone()],
                 &one,
                 cfg,
             )
@@ -770,7 +748,7 @@ async fn undecided_from(
 
         // The target of a reference is the child's row: only a target that
         // can be called, written or taken is counted.
-        let mut parts = vec![own.clone()];
+        let mut parts = vec![own.filter().clone()];
         let from: Vec<i64> = match asked {
             Asked::Child => {
                 parts.push(CompositeFilter::leaf(DefaultSymbolTypeMixin::new(
@@ -837,14 +815,15 @@ async fn undecided_from(
         };
         let found: HashSet<i64> = cfg
             .index
-            .instances_matching(&ids_leaf(&as_ids(&found)), &ctx.eph)
+            .instances_matching(&NodePredicate::new(ids_leaf(&as_ids(&found))), &ctx.eph)
             .await?
             .into_iter()
             .map(|row| row.symbol)
             .collect();
         // The read applies what of the predicate its channel carries; the
         // rows are those the whole predicate matches.
-        let matching = CompositeFilter::and(vec![own.clone(), ids_leaf(&as_ids(&instances))]);
+        let matching =
+            NodePredicate::and(vec![own.filter().clone(), ids_leaf(&as_ids(&instances))]);
         let candidates: Vec<_> = cfg
             .index
             .instances_matching(&matching, &ctx.eph)
@@ -1069,7 +1048,8 @@ async fn held_by_a_slot(
         .find_parent_instance_ids(
             &targets,
             Edge::references(RefTest::relation(Relation::Holds)),
-            &CompositeFilter::and(vec![]),
+            &Traversal::default(),
+            &NodePredicate::and(vec![]),
             None,
             &ctx.eph,
         )
@@ -1080,7 +1060,7 @@ async fn held_by_a_slot(
     let slots: Vec<i64> = slots.iter().map(|id| Into::<i64>::into(*id)).collect();
     let names = cfg
         .index
-        .symbol_names_matching(&ids_leaf(&slots), &ctx.eph)
+        .symbol_names_matching(&NodePredicate::new(ids_leaf(&slots)), &ctx.eph)
         .await?;
     if names.is_empty() {
         return Ok(None);
@@ -1162,7 +1142,7 @@ async fn no_such_rows(
     let states = cfg.index.what_projects_state().await?;
     let projects: std::collections::BTreeSet<i32> = cfg
         .index
-        .instances_matching(&ids_leaf(&from), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(&from)), &ctx.eph)
         .await?
         .into_iter()
         .map(|row| row.project)
@@ -1249,12 +1229,7 @@ async fn slots_passed_over(
         return Ok(None);
     }
     // No filter, nothing left out.
-    let own = child.predicate().filters_for_notice();
-    debug_assert!(
-        same_opt(own, child.command().constraint_predicate().as_ref()),
-        "statement record disagrees with the old fold (slots notice)"
-    );
-    let Some(own) = own.cloned() else {
+    let Some(own) = child.predicate().filters_for_notice().cloned() else {
         return Ok(None);
     };
     if child
@@ -1279,7 +1254,7 @@ async fn slots_passed_over(
     };
     let callers: Vec<i64> = cfg
         .index
-        .instances_matching(&ids_leaf(&parent_rows), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(&parent_rows)), &ctx.eph)
         .await?
         .into_iter()
         .filter(|row| {
@@ -1303,7 +1278,8 @@ async fn slots_passed_over(
         .find_child_instance_ids(
             &callers,
             Edge::references(call),
-            &CompositeFilter::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
+            &Traversal::default(),
+            &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
             None,
             &ctx.eph,
         )
@@ -1315,10 +1291,10 @@ async fn slots_passed_over(
     let slots = cfg
         .index
         .instances_matching(
-            &CompositeFilter::and(vec![
+            &NodePredicate::and(vec![
                 ids_leaf(&as_ids(&called)),
                 CompositeFilter::leaf(SymbolTypeMixin::new(SYMBOL_TYPE_FIELD)),
-                CompositeFilter::not(own.clone()),
+                CompositeFilter::not(own.filter().clone()),
             ]),
             &ctx.eph,
         )
@@ -1336,7 +1312,7 @@ async fn slots_passed_over(
         child,
         &slot_rows,
         holds,
-        vec![own.clone()],
+        vec![own.filter().clone()],
         &ctx.eph,
         cfg,
     )
@@ -1350,7 +1326,7 @@ async fn slots_passed_over(
         child,
         &callers,
         child.get_relationship_type(),
-        vec![own.clone()],
+        vec![own.filter().clone()],
         &ctx.eph,
         cfg,
     )
@@ -1360,7 +1336,7 @@ async fn slots_passed_over(
     }
     let found: HashSet<i64> = cfg
         .index
-        .instances_matching(&ids_leaf(&as_ids(&found)), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(&as_ids(&found))), &ctx.eph)
         .await?
         .into_iter()
         .map(|row| row.symbol)
@@ -1370,7 +1346,7 @@ async fn slots_passed_over(
     let behind: Vec<i64> = cfg
         .index
         .instances_matching(
-            &CompositeFilter::and(vec![own.clone(), ids_leaf(&as_ids(&held))]),
+            &NodePredicate::and(vec![own.filter().clone(), ids_leaf(&as_ids(&held))]),
             &ctx.eph,
         )
         .await?
@@ -1457,7 +1433,7 @@ fn kept_below<'a>(
                         &below,
                         &rows,
                         edge,
-                        vec![own.clone()],
+                        vec![own.filter().clone()],
                         &ctx.eph,
                         cfg,
                     )
@@ -1470,7 +1446,10 @@ fn kept_below<'a>(
                     } else {
                         cfg.index
                             .instances_matching(
-                                &CompositeFilter::and(vec![own, ids_leaf(&instances)]),
+                                &NodePredicate::and(vec![
+                                    own.filter().clone(),
+                                    ids_leaf(&instances),
+                                ]),
                                 &ctx.eph,
                             )
                             .await?

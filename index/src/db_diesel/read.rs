@@ -31,7 +31,7 @@ use std::time::Duration;
 // The family reads and the other builders of `sql/`, by the names the
 // modules here call them.
 use super::mixins::{
-    CompositeFilter, CurrentIdQuery, CurrentQuery, DirectOnlyMixin, EphVisibility, TraversalMode,
+    CurrentIdQuery, CurrentQuery, EphVisibility, NodePredicate, TraversalMode,
     CONTAINER_INSTANCE_ALIAS, INSTANCE_TYPE_DEFINITION, PARENT_DECLS_ALIAS,
 };
 use super::selection::{
@@ -48,6 +48,7 @@ use super::sql::references_in::{
 };
 use super::sql::references_to::{build_parents_query, refs_parents_of_expr};
 use super::sql::{containment, references_in, references_to};
+use super::traversal::Traversal;
 
 use super::mixins::EphSqlFragment;
 use super::read_limit::{ReadBound, ReadLimit};

@@ -1,5 +1,4 @@
 use crate::cfg::ControlFlowGraph;
-use crate::command::old_filter_parts;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::{selector_state_with, ExecutionContext, SelectorRegistry};
 use crate::execution_state::{DependencyKind, DependencyRole};
@@ -7,15 +6,13 @@ use crate::parser::{Rule, Value};
 use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
 use crate::span::Span;
-use crate::statement::predicate::same_parts;
 use crate::statement::{Statement, StatementPredicate};
 use anyhow::Result;
 use async_trait::async_trait;
 use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReadBound, ReferenceRead, Related};
 use index::db_diesel::{
-    CompositeFilter, DirectOnlyMixin, EphContext, EphScopedFut, EphTransaction, FoldedOnlyMixin,
-    Index, OuterParentFilterMixin, RootLayer, RootShardRef, ScopeContext, Selection,
-    SymbolInstanceIdMixin, TraversalMode,
+    CompositeFilter, EphContext, EphScopedFut, EphTransaction, Index, NodePredicate, RootLayer,
+    RootShardRef, ScopeContext, Selection, SymbolInstanceIdMixin, Traversal, TraversalMode,
 };
 use index::edge::{Edge, RefTest};
 
@@ -216,9 +213,7 @@ pub(crate) use self::generic::{
     name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
     EphemeralOps, LabelResolutions,
 };
-pub use self::generic::{
-    DefaultTypeFilter, GenericFilter, GenericSelector, NameSelector, UnitVerb,
-};
+pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
 
 use self::generic::{build_generic_verb, ForcedVerb, InheritVerb};
 use self::labels::{LabelVerb, UserVerb};
@@ -463,10 +458,9 @@ pub enum VerbClass {
 /// other verb.
 ///
 /// Note the deliberate split from [`Verb::suppresses_default_type_filter`]:
-/// that method answers the parse-time question "should the scope's default
-/// type filter be injected?", which `search`/`loc`/`layer` answer yes to
-/// without occupying the type dimension — a later type verb must not evict
-/// them.
+/// that method answers whether a verb gives its statement a type answer of
+/// its own, which `search`/`loc`/`layer` answer yes to without occupying the
+/// type dimension — a later type verb must not evict them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dimension {
     /// `project(...)`.
@@ -684,6 +678,12 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
         None
     }
 
+    /// Whether this verb gives its statement a type answer of its own.  It
+    /// used to decide whether the parser injected a default type filter into
+    /// a statement; nothing is injected any more (no scope below another
+    /// ever inherited a default, and a preamble's type word is carried
+    /// itself), and what still reads it is the parser test of law 3
+    /// (`compound_test.rs`).
     fn suppresses_default_type_filter(&self) -> bool {
         false
     }
@@ -1438,14 +1438,14 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// `composite_filter` is the AND-fold of every filter on the surrounding
     /// command (project, name, type, …).  Selectors whose ephemeral layer
     /// depends on the filter set (currently only `search()`) mix
-    /// [`CompositeFilter::hash_into`] into their cache key and apply
-    /// [`CompositeFilter::compose_objects`] when scoping their query.
+    /// [`NodePredicate::hash_into`] into their cache key and apply
+    /// [`NodePredicate::compose_objects`] when scoping their query.
     /// Selectors that do not need filter awareness ignore the parameter.
     async fn layer_spec(
         &self,
         _cfg: &ControlFlowGraph,
         _eph: &EphContext,
-        _composite_filter: &CompositeFilter,
+        _composite_filter: &NodePredicate,
         _resolved: &LabelResolutions,
         _parent_scope: &ScopeContext,
     ) -> Result<Option<LayerSpec>> {
@@ -1497,7 +1497,14 @@ pub trait Selector: std::fmt::Debug + Verb {
     ) -> Result<Option<Selection>> {
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
+            .find_symbol(
+                &NodePredicate::new(filter),
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                eph,
+            )
             .await?;
         Ok(Some(selection.into_inner()))
     }
@@ -1507,7 +1514,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         ctx: &mut ExecutionContext,
         index: &Index,
         predicate: &StatementPredicate,
-        selector_filters: &[&dyn Filter],
         parent: &Statement,
         notif_ctx: &NotificationContext,
         parent_scope: ScopeContext,
@@ -1540,32 +1546,23 @@ pub trait Selector: std::fmt::Debug + Verb {
         };
         let parent_ids = parent_sel.get_instance_ids();
         let eph = &ctx.eph;
-        let mut find_parts: Vec<CompositeFilter> = vec![];
-        if notif_ctx.mode != TraversalMode::Unnest {
-            find_parts.push(CompositeFilter::leaf(DirectOnlyMixin::new(notif_ctx.mode)));
-            find_parts.push(CompositeFilter::leaf(OuterParentFilterMixin::new(
-                &parent_ids,
-            )));
-        }
+        let traversal = match notif_ctx.mode {
+            TraversalMode::Unnest => Traversal::default(),
+            mode => Traversal::default()
+                .direct_only(mode)
+                .outer_parent(&parent_ids),
+        };
         // M4: carry the receiver's own predicate into the derive read so it
-        // fetches only matching children.  `find_child_instance_ids` extracts
-        // it through the dedicated `compose_derive_*` channel — NOT the shared
-        // `compose_children`/`compose_has_children`, which relate a node to its
-        // displayed family and must stay type-agnostic.
-        debug_assert!(
-            same_parts(
-                predicate.filter_parts(),
-                &old_filter_parts(selector_filters.iter().copied())
-            ),
-            "statement record disagrees with the old fold (downward derive)"
-        );
-        find_parts.extend(predicate.filter_parts().iter().cloned());
-        let find_filter = CompositeFilter::and(find_parts);
+        // fetches only matching children.  `find_child_instance_ids` reads it
+        // through the dedicated `compose_derive_*` channel — NOT the
+        // traversal's family channels, which relate a node to its displayed
+        // family and must stay type-agnostic.
         let (decl_ids, derive_capped) = index
             .find_child_instance_ids(
                 &parent_ids,
                 notif_ctx.rel_type,
-                &find_filter,
+                &traversal,
+                predicate.conjunction(),
                 notif_ctx.within.as_deref(),
                 eph,
             )
@@ -1575,7 +1572,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         let mut selection = find_symbol_by_instance_id(
             index,
             predicate,
-            selector_filters,
             &decl_ids,
             parent_scope,
             children_scope,
@@ -1622,7 +1618,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         ctx: &mut ExecutionContext,
         index: &Index,
         predicate: &StatementPredicate,
-        selector_filters: &[&dyn Filter],
         parent: &Statement,
         notif_ctx: &NotificationContext,
     ) -> Result<Option<LeftOut>> {
@@ -1634,23 +1629,12 @@ pub trait Selector: std::fmt::Debug + Verb {
             None => return Ok(None),
         };
         let eph = &ctx.eph;
-        let mut find_parts: Vec<CompositeFilter> = vec![
-            CompositeFilter::leaf(FoldedOnlyMixin::new()),
-            CompositeFilter::leaf(OuterParentFilterMixin::new(&parent_ids)),
-        ];
-        debug_assert!(
-            same_parts(
-                predicate.filter_parts(),
-                &old_filter_parts(selector_filters.iter().copied())
-            ),
-            "statement record disagrees with the old fold (downward left-out read)"
-        );
-        find_parts.extend(predicate.filter_parts().iter().cloned());
         let found = index
             .find_child_instance_ids(
                 &parent_ids,
                 notif_ctx.rel_type,
-                &CompositeFilter::and(find_parts),
+                &Traversal::default().folded_only().outer_parent(&parent_ids),
+                predicate.conjunction(),
                 notif_ctx.within.as_deref(),
                 eph,
             )
@@ -1663,7 +1647,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         &self,
         ctx: &mut ExecutionContext,
         _index: &Index,
-        _selector_filters: &[&dyn Filter],
         provider: &Statement,
     ) -> Result<Option<Selection>> {
         let provider = match provider.get_selection(&ctx) {
@@ -1695,7 +1678,7 @@ impl LeftOut {
         if instances.is_empty() {
             return Ok(None);
         }
-        let filter = CompositeFilter::leaf(SymbolInstanceIdMixin::new(&instances));
+        let filter = NodePredicate::leaf(SymbolInstanceIdMixin::new(&instances));
         let names = index.symbol_names_matching(&filter, eph).await?;
         if names.is_empty() {
             return Ok(None);
@@ -1710,7 +1693,6 @@ impl LeftOut {
 pub(crate) async fn find_symbol_by_instance_id(
     index: &Index,
     predicate: &StatementPredicate,
-    selector_filters: &[&dyn Filter],
     instances: &Vec<SymbolInstanceId>,
     parent_scope: ScopeContext,
     children_scope: ScopeContext,
@@ -1718,16 +1700,9 @@ pub(crate) async fn find_symbol_by_instance_id(
     bound: ReadBound,
     eph: &EphContext,
 ) -> Result<Selection> {
-    debug_assert!(
-        same_parts(
-            predicate.filter_parts(),
-            &old_filter_parts(selector_filters.iter().copied())
-        ),
-        "statement record disagrees with the old fold (by-id re-read)"
-    );
     let mut parts: Vec<CompositeFilter> = predicate.filter_parts().to_vec();
     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(instances)));
-    let filter = CompositeFilter::and(parts);
+    let filter = NodePredicate::and(parts);
     Ok(index
         .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
         .await?

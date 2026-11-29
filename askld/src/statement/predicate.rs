@@ -3,32 +3,27 @@
 //! ([`crate::statement::Statement::new_full`]), and read from there by every
 //! read, probe, scope and notice that needs it.
 //!
-//! Each flavour the engine used to fold for itself at the site that needed it
-//! is a method here, answering exactly what that fold answered:
-//!
-//! | method | the fold it replaces |
+//! | method | what reads it |
 //! |---|---|
-//! | [`StatementPredicate::filter_parts`] | the per-read `filters().filter_map(get_composite_filter)` (derive, left-out and by-id reads) |
-//! | [`StatementPredicate::conjunction`] | `CompositeFilter::and` of those terms (layer populate, a selector's own read) |
-//! | [`StatementPredicate::constraint`] | `Command::constraint_predicate` |
-//! | [`StatementPredicate::probe`] | `Command::probe_predicate` |
-//! | [`StatementPredicate::scope_condition`] | `Command::get_selector_composite_filter` |
-//! | [`StatementPredicate::fused`] | `fuse_predicate` over the statement's emitting selectors |
-//! | [`StatementPredicate::refinement`] | the probe phase's `pp.or(sc).or(cp)` |
+//! | [`StatementPredicate::filter_parts`] | the derive, left-out and by-id reads, which conjoin the terms with leaves of their own |
+//! | [`StatementPredicate::conjunction`] | the layer populate and a selector's own read |
+//! | [`StatementPredicate::probe`] | the cardinality probe of the first round |
+//! | [`StatementPredicate::scope_condition`] | the neighbours' scopes while the statement is not computed |
+//! | [`StatementPredicate::fused`] | the one read the emitting selectors share |
+//! | [`StatementPredicate::refinement`] | a refinement round's probe |
 //!
 //! And the notices have methods of their own, named for what they are for
 //! rather than borrowed from a read: [`StatementPredicate::for_notice`],
 //! [`StatementPredicate::filters_for_notice`] and
 //! [`StatementPredicate::no_match_probes`].
 //!
-//! The old folds are still in place beside every site, and a `debug_assert`
-//! there compares their answer to the record's by [`CompositeFilter::hash_into`]
-//! ([`same`], [`same_opt`], [`same_parts`]).  The next unit deletes them.
+//! Every answer is a [`NodePredicate`], a predicate on one symbol row: how a
+//! read walks to the neighbours ([`index::db_diesel::Traversal`]) is the
+//! read's, not the statement's.
 
 use crate::command::Command;
 use crate::verb::{OwnPredicate, Selector};
-use index::db_diesel::CompositeFilter;
-use sha2::{Digest, Sha256};
+use index::db_diesel::{CompositeFilter, NodePredicate};
 
 /// A statement's predicate, folded once from its final command.
 #[derive(Debug)]
@@ -38,19 +33,19 @@ pub struct StatementPredicate {
     filter_parts: Vec<CompositeFilter>,
     /// `AND` of `filter_parts`; the empty `AND` (no constraint) when there
     /// are none.
-    conjunction: CompositeFilter,
+    conjunction: NodePredicate,
     /// The cardinality probe's predicate: `Some` iff the statement is
     /// anchored and every selector is fusable.
-    probe: Option<CompositeFilter>,
+    probe: Option<NodePredicate>,
     /// The honest-OR condition the statement's neighbours scope by: `None`
     /// when any selector cannot say itself as a predicate, or there is none.
-    scope_condition: Option<CompositeFilter>,
+    scope_condition: Option<NodePredicate>,
     /// The one query the emitting selectors (fusable, not layer-backed) fold
     /// into; `None` when the statement has none.
-    fused: Option<CompositeFilter>,
+    fused: Option<NodePredicate>,
     /// Per emitting selector, in order: the existence probe of its own
     /// branch, `None` for a branch that adds nothing to the filters.
-    no_match_probes: Vec<Option<CompositeFilter>>,
+    no_match_probes: Vec<Option<NodePredicate>>,
     /// Every selector is non-constraining: the statement lists what its
     /// neighbours relate to and names nothing itself.
     listing: bool,
@@ -64,14 +59,14 @@ impl StatementPredicate {
             .filters()
             .filter_map(|f| f.get_composite_filter())
             .collect();
-        let conjunction = CompositeFilter::and(filter_parts.clone());
+        let conjunction = NodePredicate::and(filter_parts.clone());
 
         let selectors: Vec<&dyn Selector> = command.selectors().collect();
         let own: Vec<OwnPredicate> = selectors.iter().map(|s| s.own_predicate()).collect();
 
         // `filters ∧ OR(branches)`; an unconstrained branch widens the OR to
         // the filters alone.
-        let fuse = |branches: &[&OwnPredicate]| -> CompositeFilter {
+        let fuse = |branches: &[&OwnPredicate]| -> NodePredicate {
             let mut or_parts: Vec<CompositeFilter> = Vec::new();
             let mut unconstrained = false;
             for branch in branches {
@@ -87,7 +82,7 @@ impl StatementPredicate {
             if !unconstrained && !or_parts.is_empty() {
                 parts.push(CompositeFilter::or(or_parts));
             }
-            CompositeFilter::and(parts)
+            NodePredicate::and(parts)
         };
 
         let probe = (command.is_anchored()
@@ -95,6 +90,13 @@ impl StatementPredicate {
             && selectors.iter().all(|s| s.fusable()))
         .then(|| fuse(&own.iter().collect::<Vec<_>>()));
 
+        // Honest OR: selectors in a command are ORed, so if ANY selector
+        // cannot say itself as a predicate (user verbs, layer verbs, units),
+        // the whole OR widens to `None` (unscoped), never narrows to the
+        // subset that could.  A narrowed scope is recoverable for edge
+        // prefetches (the notification pass re-constrains with real ids) but
+        // PERMANENT for scope fusion, which materialises only what the scope
+        // admits.
         let scope_condition = {
             let branches: Option<Vec<CompositeFilter>> = selectors
                 .iter()
@@ -102,7 +104,7 @@ impl StatementPredicate {
                 .collect();
             branches.and_then(|branches| match branches.len() {
                 0 => None,
-                _ => Some(CompositeFilter::or(branches)),
+                _ => Some(NodePredicate::new(CompositeFilter::or(branches))),
             })
         };
 
@@ -119,7 +121,7 @@ impl StatementPredicate {
                 OwnPredicate::Filter(Some(own)) => {
                     let mut parts = filter_parts.clone();
                     parts.push(own.clone());
-                    Some(CompositeFilter::and(parts))
+                    Some(NodePredicate::and(parts))
                 }
                 _ => None,
             })
@@ -147,20 +149,14 @@ impl StatementPredicate {
 
     /// The filter conjunction, the empty `AND` when there is no filter: what
     /// a layer populate and a selector's own read are scoped by.
-    pub fn conjunction(&self) -> &CompositeFilter {
+    pub fn conjunction(&self) -> &NodePredicate {
         &self.conjunction
-    }
-
-    /// The filter conjunction when there is a filter: the predicate a derive
-    /// path applies for a statement that names nothing.
-    pub fn constraint(&self) -> Option<&CompositeFilter> {
-        (!self.filter_parts.is_empty()).then_some(&self.conjunction)
     }
 
     /// The predicate a cardinality probe runs, when one exists: the statement
     /// is anchored and every selector is fusable, so its whole emission is
     /// one read of this predicate.
-    pub fn probe(&self) -> Option<&CompositeFilter> {
+    pub fn probe(&self) -> Option<&NodePredicate> {
         self.probe.as_ref()
     }
 
@@ -168,13 +164,13 @@ impl StatementPredicate {
     /// computed: every selector's predicate, ORed.  `None` (unscoped) when any
     /// selector cannot say itself as one, since a narrowed OR would be
     /// permanent for scope fusion.
-    pub fn scope_condition(&self) -> Option<&CompositeFilter> {
+    pub fn scope_condition(&self) -> Option<&NodePredicate> {
         self.scope_condition.as_ref()
     }
 
     /// The predicate of the one query the statement's emitting selectors
     /// (fusable, not layer-backed) share: `filters ∧ OR(own predicates)`.
-    pub fn fused(&self) -> Option<&CompositeFilter> {
+    pub fn fused(&self) -> Option<&NodePredicate> {
         self.fused.as_ref()
     }
 
@@ -182,7 +178,7 @@ impl StatementPredicate {
     /// condition, else -- for a statement that names nothing -- the filter
     /// conjunction (the empty `AND` when there is none: such a statement
     /// admits everything and is probed with exactly that).
-    pub fn refinement(&self) -> Option<&CompositeFilter> {
+    pub fn refinement(&self) -> Option<&NodePredicate> {
         self.probe
             .as_ref()
             .or(self.scope_condition.as_ref())
@@ -194,7 +190,7 @@ impl StatementPredicate {
     /// [`Self::refinement`] today, which is where the notices took it from;
     /// it has its own name because what a notice describes and what a probe
     /// reads are two questions, free to part.
-    pub fn for_notice(&self) -> Option<&CompositeFilter> {
+    pub fn for_notice(&self) -> Option<&NodePredicate> {
         self.probe
             .as_ref()
             .or(self.scope_condition.as_ref())
@@ -203,8 +199,8 @@ impl StatementPredicate {
 
     /// The filters a notice about the slots a listing passed over tests
     /// against (`slots_passed_over`): the filter conjunction when there is a
-    /// filter, as [`Self::constraint`] is today.
-    pub fn filters_for_notice(&self) -> Option<&CompositeFilter> {
+    /// filter.
+    pub fn filters_for_notice(&self) -> Option<&NodePredicate> {
         (!self.filter_parts.is_empty()).then_some(&self.conjunction)
     }
 
@@ -213,34 +209,7 @@ impl StatementPredicate {
     /// them, the existence probe of that branch alone (`filters ∧ own`), and
     /// `None` for a branch with no constraint of its own, which matches
     /// whenever the statement does.
-    pub fn no_match_probes(&self) -> &[Option<CompositeFilter>] {
+    pub fn no_match_probes(&self) -> &[Option<NodePredicate>] {
         &self.no_match_probes
     }
-}
-
-fn digest(filter: &CompositeFilter) -> [u8; 32] {
-    let mut h = Sha256::new();
-    filter.hash_into(&mut h);
-    h.finalize().into()
-}
-
-/// The record's answer and an old fold's answer are the same predicate, by
-/// [`CompositeFilter::hash_into`].  For the `debug_assert`s beside the old
-/// folds.
-pub(crate) fn same(a: &CompositeFilter, b: &CompositeFilter) -> bool {
-    digest(a) == digest(b)
-}
-
-/// [`same`], for a flavour that may have no predicate.
-pub(crate) fn same_opt(a: Option<&CompositeFilter>, b: Option<&CompositeFilter>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a), Some(b)) => same(a, b),
-        _ => false,
-    }
-}
-
-/// [`same`], term by term.
-pub(crate) fn same_parts(a: &[CompositeFilter], b: &[CompositeFilter]) -> bool {
-    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b))
 }

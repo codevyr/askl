@@ -152,7 +152,7 @@ pub(crate) fn build_has_children_query(
                 .eq(contained_symbol.field(symbols::dsl::symbol_type))),
         )
         .filter(source.holds("symbol_instances.id"))
-        // Descendants by DFS interval; see DirectOnlyMixin for why ranges
+        // Descendants by DFS interval; see `Traversal::compose_has_children` for why ranges
         // cannot answer this.
         .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
             "symbol_instances",

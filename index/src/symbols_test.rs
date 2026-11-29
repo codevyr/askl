@@ -1,4 +1,4 @@
-use crate::db_diesel::{CompositeFilter, CompoundNameMixin, EphContext, ScopeContext};
+use crate::db_diesel::{CompoundNameMixin, EphContext, NodePredicate, ScopeContext, Traversal};
 use crate::db_diesel::{FamilyDemands, ReadBound};
 use crate::edge::{Edge, RefTest};
 use crate::symbols::{package_match, partial_name_match, Symbol, SymbolId};
@@ -162,7 +162,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
     let mut index = Index::connect(&url).await?;
 
     // Test with empty database first
-    let empty_filter = CompositeFilter::leaf(CompoundNameMixin::new("nonexistent"));
+    let empty_filter = NodePredicate::leaf(CompoundNameMixin::new("nonexistent"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let empty_selection = index
         .find_symbol(
@@ -183,7 +183,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
     index.load_test_input(Index::TEST_INPUT_A).await?;
 
     // Test searching for symbols - use "a" which we know exists
-    let a_filter = CompositeFilter::leaf(CompoundNameMixin::new("a"));
+    let a_filter = NodePredicate::leaf(CompoundNameMixin::new("a"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
@@ -202,7 +202,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
     );
 
     // Test searching for symbols - use "main" which we know exists
-    let main_filter = CompositeFilter::leaf(CompoundNameMixin::new("main"));
+    let main_filter = NodePredicate::leaf(CompoundNameMixin::new("main"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
@@ -231,7 +231,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
     }
 
     // Test compound name search
-    let compound_filter = CompositeFilter::leaf(CompoundNameMixin::new("mai.n"));
+    let compound_filter = NodePredicate::leaf(CompoundNameMixin::new("mai.n"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let compound_selection = index
         .find_symbol(
@@ -266,7 +266,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
         .await?;
 
     let long_name = format!("kubelet.{}.run", "a".repeat(11));
-    let filter1 = CompositeFilter::leaf(CompoundNameMixin::new("kubelet.run"));
+    let filter1 = NodePredicate::leaf(CompoundNameMixin::new("kubelet.run"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
@@ -293,7 +293,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
     );
 
     let kubelet_run = "(*k8s.io/kubernetes/pkg/kubelet.Kubelet).Run".to_string();
-    let filter2 = CompositeFilter::leaf(CompoundNameMixin::new("kubelet"));
+    let filter2 = NodePredicate::leaf(CompoundNameMixin::new("kubelet"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
@@ -319,7 +319,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
         "Expected only exact-token ordered match"
     );
 
-    let filter3 = CompositeFilter::leaf(CompoundNameMixin::new("run.kubelet"));
+    let filter3 = NodePredicate::leaf(CompoundNameMixin::new("run.kubelet"));
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let reverse_selection = index
         .find_symbol(
@@ -393,12 +393,12 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     // Calls: main(942) -> {a(91), b(92)}; a -> b (two call sites).
 
     // Selective predicate, below cap: the probe IS the exact result.
-    let name_a = CompositeFilter::leaf(CompoundNameMixin::new("a"));
+    let name_a = NodePredicate::leaf(CompoundNameMixin::new("a"));
     let outcome = index.probe_instance_ids(&name_a, vec![], 10, &eph).await?;
     assert_eq!(outcome, ProbeOutcome::Resolved(vec![91]));
 
     // Unconstrained predicate: exact cap boundary.  11 rows exist.
-    let unconstrained = CompositeFilter::and(vec![]);
+    let unconstrained = NodePredicate::and(vec![]);
     let outcome = index
         .probe_instance_ids(&unconstrained, vec![], 11, &eph)
         .await?;
@@ -518,7 +518,7 @@ async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
     let eph = EphContext::rooted(index.load_root_layers().await?);
 
     // `genmod` (instance 10) contains 42 instances; one of them is `wide`.
-    let wide = CompositeFilter::leaf(CompoundNameMixin::new("wide"));
+    let wide = NodePredicate::leaf(CompoundNameMixin::new("wide"));
     let inside_genmod = || vec![ProbeRole::HasChildrenOf(vec![10])];
     let within = 42usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
 
@@ -539,7 +539,7 @@ async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
     );
 
     // The same for references: `wide` (instance 40) refers to twelve symbols.
-    let vis_1 = CompositeFilter::leaf(CompoundNameMixin::new("vis_1"));
+    let vis_1 = NodePredicate::leaf(CompoundNameMixin::new("vis_1"));
     let called_by_wide = || vec![ProbeRole::RefsChildrenOf(vec![40], RefTest::EVERY)];
     let within = 12usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
     assert_eq!(
@@ -583,7 +583,7 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
         .await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
 
-    let main = CompositeFilter::leaf(CompoundNameMixin::new("main"));
+    let main = NodePredicate::leaf(CompoundNameMixin::new("main"));
     assert_eq!(
         index
             .probe_instance_ids(
@@ -610,7 +610,7 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
     );
 
     // Everything around the reference refers: the function and its file.
-    let anything = CompositeFilter::and(vec![]);
+    let anything = NodePredicate::and(vec![]);
     assert_eq!(
         index
             .probe_instance_ids(
@@ -662,7 +662,7 @@ async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::
     let eph = EphContext::rooted(index.load_root_layers().await?);
 
     // The name alone: twelve instances, more than the cap of five.
-    let init_module = CompositeFilter::leaf(CompoundNameMixin::new("init_module"));
+    let init_module = NodePredicate::leaf(CompoundNameMixin::new("init_module"));
     assert_eq!(
         index
             .probe_instance_ids(&init_module, vec![], 5, &eph)
@@ -684,7 +684,7 @@ async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::
 
     // The mirror.  The module `drivers` has an instance in every file; the
     // one that holds `probe_3` (instance 303) is the one in `/drv_3.c`.
-    let drivers = CompositeFilter::leaf(CompoundNameMixin::new("drivers"));
+    let drivers = NodePredicate::leaf(CompoundNameMixin::new("drivers"));
     assert_eq!(
         index.probe_instance_ids(&drivers, vec![], 5, &eph).await?,
         ProbeOutcome::Capped
@@ -732,7 +732,7 @@ async fn a_reference_is_one_role_row_however_many_instances_its_target_has() -> 
     let mut all_b: Vec<i64> = vec![92];
     all_b.extend(50001..=50040);
 
-    let unconstrained = CompositeFilter::and(vec![]);
+    let unconstrained = NodePredicate::and(vec![]);
     let cap = 9usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP).max(6);
     let outcome = index
         .probe_instance_ids(
@@ -773,7 +773,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
         .await?;
     let mut eph = EphContext::rooted(index.load_root_layers().await?);
     eph.set_read_cap(5);
-    let user = CompositeFilter::leaf(CompoundNameMixin::new("user"));
+    let user = NodePredicate::leaf(CompoundNameMixin::new("user"));
     let ends = |selection: &crate::db_diesel::Selection| -> Vec<(i64, i64)> {
         let mut ends: Vec<(i64, i64)> = selection
             .children
@@ -881,7 +881,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
     };
     let whole = index
         .find_symbol(
-            &CompositeFilter::leaf(SymbolInstanceIdMixin::new(&ids(&parents))),
+            &NodePredicate::leaf(SymbolInstanceIdMixin::new(&ids(&parents))),
             ScopeContext::Unscoped,
             ScopeContext::Scope {
                 ids: children.clone(),
@@ -1040,7 +1040,7 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         .load_test_input(Index::TEST_INPUT_MANY_REFS_ONE_TARGET)
         .await?;
     let mut eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
     let ids = |found: Vec<crate::symbols::SymbolInstanceId>| -> Vec<i64> {
         found.into_iter().map(|i| i.into()).collect()
     };
@@ -1048,7 +1048,14 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     // Four instances, a cap of five: all of them, and nothing was cut.
     eph.set_read_cap(5);
     let (found, capped) = index
-        .find_child_instance_ids(&[10], Edge::EVERY_REFERENCE, &any, None, &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &any,
+            None,
+            &eph,
+        )
         .await?;
     assert_eq!(ids(found), vec![20, 21, 22, 30]);
     assert!(!capped, "four instances fit a cap of five");
@@ -1056,7 +1063,14 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     // A cap of four still holds them.
     eph.set_read_cap(4);
     let (found, capped) = index
-        .find_child_instance_ids(&[10], Edge::EVERY_REFERENCE, &any, None, &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &any,
+            None,
+            &eph,
+        )
         .await?;
     assert_eq!(ids(found), vec![20, 21, 22, 30]);
     assert!(!capped, "four instances fit a cap of four");
@@ -1064,14 +1078,28 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     // A cap of three does not, and the read says so.
     eph.set_read_cap(3);
     let (_, capped) = index
-        .find_child_instance_ids(&[10], Edge::EVERY_REFERENCE, &any, None, &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &any,
+            None,
+            &eph,
+        )
         .await?;
     assert!(capped, "four instances do not fit a cap of three");
 
     // The statement's own predicate is applied before anything is counted.
-    let solo = CompositeFilter::leaf(crate::db_diesel::ExactNameMixin::new("solo"));
+    let solo = NodePredicate::leaf(crate::db_diesel::ExactNameMixin::new("solo"));
     let (found, capped) = index
-        .find_child_instance_ids(&[10], Edge::EVERY_REFERENCE, &solo, None, &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &solo,
+            None,
+            &eph,
+        )
         .await?;
     assert_eq!(ids(found), vec![30]);
     assert!(!capped);
@@ -1140,7 +1168,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_CONTAINMENT).await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let module = CompositeFilter::leaf(CompoundNameMixin::new("testmodule"));
+    let module = NodePredicate::leaf(CompoundNameMixin::new("testmodule"));
 
     let demands = |edge: Edge| FamilyDemands {
         parent: FamilyDemand::of(edge),
@@ -1235,13 +1263,13 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_CONTAINMENT).await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let identity = CompositeFilter::and(vec![]);
+    let identity = NodePredicate::and(vec![]);
 
     // The module: it both refers to things and contains them, so neither half
     // of the relation is vacuous here.
     let module = index
         .find_symbol(
-            &CompositeFilter::leaf(CompoundNameMixin::new("testmodule")),
+            &NodePredicate::leaf(CompoundNameMixin::new("testmodule")),
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
@@ -1269,7 +1297,14 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
 
     // What DERIVE would produce from the same sources.
     let (derived_ids, _capped) = index
-        .find_child_instance_ids(&source_ids, Edge::ALL, &identity, None, &eph)
+        .find_child_instance_ids(
+            &source_ids,
+            Edge::ALL,
+            &Traversal::default(),
+            &identity,
+            None,
+            &eph,
+        )
         .await?;
     let mut from_derive: Vec<i64> = derived_ids.into_iter().map(Into::into).collect();
     from_derive.sort_unstable();
@@ -1300,11 +1335,18 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
     let mut eph = EphContext::rooted(index.load_root_layers().await?);
-    let identity = CompositeFilter::and(vec![]);
+    let identity = NodePredicate::and(vec![]);
 
     // `lock` (symbol 2) is defined at instance 3000 and has ten callers.
     let (uncapped, uncapped_flag) = index
-        .find_parent_instance_ids(&[3000], Edge::EVERY_REFERENCE, &identity, None, &eph)
+        .find_parent_instance_ids(
+            &[3000],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &identity,
+            None,
+            &eph,
+        )
         .await?;
     assert!(
         uncapped.len() >= 10,
@@ -1318,7 +1360,14 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
 
     eph.set_read_cap(3);
     let (capped, capped_flag) = index
-        .find_parent_instance_ids(&[3000], Edge::EVERY_REFERENCE, &identity, None, &eph)
+        .find_parent_instance_ids(
+            &[3000],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &identity,
+            None,
+            &eph,
+        )
         .await?;
     assert!(
         capped.len() <= 4,
@@ -1352,7 +1401,7 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
 
     let lock_refs = ProbeNeighbour::child(vec![3000], Edge::EVERY_REFERENCE);
     let modx_holds = ProbeNeighbour::parent(vec![10], Edge::HAS);
@@ -1425,7 +1474,7 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
 
     let neighbours = [
         (
@@ -1523,7 +1572,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
     let mut eph = EphContext::rooted(index.load_root_layers().await?);
     eph.set_read_cap(3);
-    let identity = CompositeFilter::and(vec![]);
+    let identity = NodePredicate::and(vec![]);
     let ids = |found: Vec<crate::symbols::SymbolInstanceId>| -> Vec<i64> {
         found.into_iter().map(|i| i.into()).collect()
     };
@@ -1533,6 +1582,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
         .find_parent_instance_ids(
             &[3000],
             Edge::EVERY_REFERENCE,
+            &Traversal::default(),
             &identity,
             Some(&[1001]),
             &eph,
@@ -1543,7 +1593,14 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
 
     // What `modx` (instance 10) holds, by containment.
     let (found, cut) = index
-        .find_child_instance_ids(&[10], Edge::HAS, &identity, Some(&[1001, 1002]), &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::HAS,
+            &Traversal::default(),
+            &identity,
+            Some(&[1001, 1002]),
+            &eph,
+        )
         .await?;
     assert_eq!(ids(found), vec![1001, 1002]);
     assert!(!cut);
@@ -1553,6 +1610,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
         .find_child_instance_ids(
             &[1001],
             Edge::EVERY_REFERENCE,
+            &Traversal::default(),
             &identity,
             Some(&[3000, 2001]),
             &eph,
@@ -1566,6 +1624,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
         .find_parent_instance_ids(
             &[3000],
             Edge::EVERY_REFERENCE,
+            &Traversal::default(),
             &identity,
             Some(&[1002]),
             &eph,
@@ -1596,7 +1655,7 @@ async fn containment_family_is_not_fetched_without_a_neighbour() -> anyhow::Resu
     let mut index = Index::connect(&url).await?;
     index.load_test_input(Index::TEST_INPUT_CONTAINMENT).await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let module = CompositeFilter::leaf(CompoundNameMixin::new("testmodule"));
+    let module = NodePredicate::leaf(CompoundNameMixin::new("testmodule"));
 
     let unscoped = index
         .find_symbol(
@@ -1721,7 +1780,7 @@ async fn multi_instance_edges_do_not_fan_out() -> anyhow::Result<()> {
 
     let selection = index
         .find_symbol(
-            &CompositeFilter::leaf(CompoundNameMixin::new("test.f")),
+            &NodePredicate::leaf(CompoundNameMixin::new("test.f")),
             ScopeContext::Unscoped,
             ScopeContext::Absent,
             FamilyDemands::default(),
@@ -1821,7 +1880,7 @@ async fn test_compound_name_prefilter_never_drops_a_match() -> anyhow::Result<()
     ];
 
     for pattern in patterns {
-        let filter = CompositeFilter::leaf(CompoundNameMixin::new(pattern));
+        let filter = NodePredicate::leaf(CompoundNameMixin::new(pattern));
         let eph = EphContext::rooted(index.load_root_layers().await?);
         let mut engine: Vec<String> = index
             .find_symbol(
@@ -2097,7 +2156,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
         .load_test_input(Index::TEST_INPUT_RELATION_ROWS)
         .await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
     const OPS: i64 = 1;
     const SLOT: i64 = 2;
     const MY_READ: i64 = 3;
@@ -2127,7 +2186,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     );
 
     // The families of a statement, both directions.
-    let named = |name: &'static str| CompositeFilter::leaf(CompoundNameMixin::new(name));
+    let named = |name: &'static str| NodePredicate::leaf(CompoundNameMixin::new(name));
     let ops = index
         .find_symbol(
             &named("ops"),
@@ -2159,12 +2218,26 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
 
     // The derive reads.
     let (children, _) = index
-        .find_child_instance_ids(&[10], Edge::EVERY_REFERENCE, &any, None, &eph)
+        .find_child_instance_ids(
+            &[10],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &any,
+            None,
+            &eph,
+        )
         .await?;
     let children: Vec<i64> = children.into_iter().map(Into::into).collect();
     assert_eq!(children, vec![40], "what ops refers to");
     let (parents, _) = index
-        .find_parent_instance_ids(&[30], Edge::EVERY_REFERENCE, &any, None, &eph)
+        .find_parent_instance_ids(
+            &[30],
+            Edge::EVERY_REFERENCE,
+            &Traversal::default(),
+            &any,
+            None,
+            &eph,
+        )
         .await?;
     let mut parents: Vec<i64> = parents.into_iter().map(Into::into).collect();
     parents.sort_unstable();
@@ -2422,7 +2495,7 @@ async fn a_reference_keeps_what_it_says() -> anyhow::Result<()> {
     // The family of a statement.
     let caller = index
         .find_symbol(
-            &CompositeFilter::leaf(CompoundNameMixin::new("caller")),
+            &NodePredicate::leaf(CompoundNameMixin::new("caller")),
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
@@ -2757,7 +2830,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         .await?;
     assert_the_sql_test_agrees_with_admits(&url)?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
     // Instances.
     const CALLER: i64 = 10;
     const HOOK: i64 = 20;
@@ -2787,7 +2860,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
             };
             index
                 .find_symbol(
-                    &CompositeFilter::leaf(SymbolInstanceIdMixin::new(&[SymbolInstanceId::new(
+                    &NodePredicate::leaf(SymbolInstanceIdMixin::new(&[SymbolInstanceId::new(
                         instance,
                     )])),
                     ScopeContext::Unscoped,
@@ -2888,7 +2961,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (OPS, Edge::references(calls) | Edge::HAS, vec![SLOT]),
     ] {
         let (found, cut) = index
-            .find_child_instance_ids(&[from], edge, &any, None, &eph)
+            .find_child_instance_ids(&[from], edge, &Traversal::default(), &any, None, &eph)
             .await?;
         assert_eq!(ids(found), expected, "children of {from} along {edge:?}");
         assert!(!cut);
@@ -2901,7 +2974,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (PLAIN, Edge::references(RefTest::ORDINARY), vec![CALLER]),
     ] {
         let (found, cut) = index
-            .find_parent_instance_ids(&[to], edge, &any, None, &eph)
+            .find_parent_instance_ids(&[to], edge, &Traversal::default(), &any, None, &eph)
             .await?;
         assert_eq!(ids(found), expected, "parents of {to} along {edge:?}");
         assert!(!cut);
@@ -2954,7 +3027,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         .await?;
     assert_the_sql_test_agrees_with_admits(&url)?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = CompositeFilter::and(vec![]);
+    let any = NodePredicate::and(vec![]);
     // Instances.
     const FILE: i64 = 510;
     const OPS: i64 = 10;

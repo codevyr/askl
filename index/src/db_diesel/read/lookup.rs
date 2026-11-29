@@ -256,12 +256,12 @@ impl Index {
     /// name filter here matches exactly what a selector would. Cache-integrated.
     pub async fn has_symbol_matching(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         eph: &EphContext,
     ) -> Result<bool> {
-        let chain_dependent = filter.is_chain_dependent();
+        // A node predicate is never chain-dependent.
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, chain_dependent, None, |vis| {
+            .cached_load_partitioned(eph, false, None, |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
@@ -280,7 +280,7 @@ impl Index {
     /// like every other read.
     pub async fn symbol_names_matching(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         eph: &EphContext,
     ) -> Result<Vec<String>> {
         let names: std::collections::BTreeSet<String> = self
@@ -300,13 +300,13 @@ impl Index {
     /// Bounded like every other read.
     pub async fn instances_matching(
         &self,
-        filter: &CompositeFilter,
+        filter: &NodePredicate,
         eph: &EphContext,
     ) -> Result<Vec<MatchedInstance>> {
-        let chain_dependent = filter.is_chain_dependent();
         let read_limit = ReadLimit::of(eph);
+        // A node predicate is never chain-dependent.
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
+            .cached_load_partitioned(eph, false, Some(read_limit), |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);

@@ -4,18 +4,18 @@ use crate::execution_context::{selector_state_with, ExecutionContext};
 use crate::execution_state::DependencyRole;
 use crate::parser::Rule;
 use crate::span::Span;
-use crate::statement::predicate::{same, same_opt, same_parts, StatementPredicate};
+use crate::statement::predicate::StatementPredicate;
 use crate::statement::Statement;
 use crate::verb::{
     find_symbol_by_instance_id, weak_notifier_blocks, ConstraintAction, DeriveMethod, Dimension,
     Filter, LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, NotificationContext,
-    OwnPredicate, RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
+    RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
 };
 use anyhow::Result;
 use core::fmt::Debug;
 use index::db_diesel::{
-    CompositeFilter, EphContext, FoldedOnlyMixin, Index, InnermostOnlyMixin, ScopeContext,
-    Selection, SymbolInstanceIdMixin, TraversalMode,
+    CompositeFilter, EphContext, Index, NodePredicate, ScopeContext, Selection,
+    SymbolInstanceIdMixin, Traversal, TraversalMode,
 };
 use index::db_diesel::{FamilyDemands, ReadBound};
 use index::edge::Edge;
@@ -105,47 +105,6 @@ impl NotificationResult {
     pub fn new(changed: bool, warnings: Vec<Diagnostic>) -> Self {
         Self { changed, warnings }
     }
-}
-
-/// The old per-site fold of a statement's filter terms, kept beside the
-/// sites that now read [`StatementPredicate::filter_parts`] for their
-/// `debug_assert`.  Deleted with the other old folds by the next unit.
-pub(crate) fn old_filter_parts<'a>(
-    filters: impl IntoIterator<Item = &'a dyn Filter>,
-) -> Vec<CompositeFilter> {
-    filters
-        .into_iter()
-        .filter_map(|f| f.get_composite_filter())
-        .collect()
-}
-
-/// Fold a statement's filter conjunction with its fusable selectors' OR
-/// branches into the single predicate their shared emission (and its
-/// cardinality probe) runs: `AND(filters) ∧ OR(own predicates)`.
-///
-/// The old fold, kept for the `debug_assert` beside
-/// [`StatementPredicate::fused`] and [`StatementPredicate::probe`].
-pub(crate) fn fuse_predicate(
-    mut filter_parts: Vec<CompositeFilter>,
-    selectors: &[&dyn Selector],
-) -> CompositeFilter {
-    let mut or_parts: Vec<CompositeFilter> = Vec::new();
-    let mut unconstrained = false;
-    for sel in selectors {
-        match sel.own_predicate() {
-            OwnPredicate::Filter(Some(f)) => or_parts.push(f),
-            // A branch with no extra constraint widens the OR to the
-            // whole filter conjunction.
-            OwnPredicate::Filter(None) => unconstrained = true,
-            OwnPredicate::Opaque => {
-                unreachable!("fusable selector must expose an own predicate")
-            }
-        }
-    }
-    if !unconstrained && !or_parts.is_empty() {
-        filter_parts.push(CompositeFilter::or(or_parts));
-    }
-    CompositeFilter::and(filter_parts)
 }
 
 /// A statement's command, stored as a record of aspects: every verb is
@@ -403,48 +362,8 @@ impl Command {
         })
     }
 
-    /// The bare filter conjunction of this command, when non-empty — the
-    /// predicate the derive path applies for unit/filter-only statements
-    /// (`func { }`), used as their refinement-probe predicate.
-    ///
-    /// The old fold, kept for the `debug_assert` beside
-    /// [`StatementPredicate::constraint`].
-    pub(crate) fn constraint_predicate(&self) -> Option<CompositeFilter> {
-        let parts: Vec<CompositeFilter> = self
-            .filters()
-            .filter_map(|f| f.get_composite_filter())
-            .collect();
-        if parts.is_empty() {
-            None
-        } else {
-            Some(CompositeFilter::and(parts))
-        }
-    }
-
-    /// The predicate a cardinality probe runs for this statement, when one
-    /// exists: the statement must be anchored and every selector fusable
-    /// (its whole emission is one `find_symbol` over this predicate).
-    /// Layer-backed, forced, unit, and label statements return `None` and
-    /// keep their own read paths unprobed.
-    ///
-    /// The old fold, kept for the `debug_assert` beside
-    /// [`StatementPredicate::probe`].
-    pub(crate) fn probe_predicate(&self) -> Option<CompositeFilter> {
-        if !self.is_anchored() {
-            return None;
-        }
-        let selectors: Vec<&dyn Selector> = self.selectors().collect();
-        if selectors.is_empty() || !selectors.iter().all(|s| s.fusable()) {
-            return None;
-        }
-        let filter_parts: Vec<CompositeFilter> = self
-            .filters()
-            .filter_map(|f| f.get_composite_filter())
-            .collect();
-        Some(fuse_predicate(filter_parts, &selectors))
-    }
-
-    /// Check if any verb suppresses the default type filter.
+    /// Whether any verb gives this statement a type answer of its own
+    /// ([`Verb::suppresses_default_type_filter`]).
     pub fn has_suppress_default_type_filter(&self) -> bool {
         self.all_verbs().any(|v| v.suppresses_default_type_filter())
     }
@@ -513,36 +432,6 @@ impl Command {
         self.labels().flat_map(|m| m.get_label()).collect()
     }
 
-    /// Build a composite filter from all selectors (ORed across selectors).
-    /// Used by scope builders to construct ScopeContext.
-    ///
-    /// Honest OR: selectors in a command are ORed, so if ANY selector cannot
-    /// express itself as a filter (`build_composite_filter` = None — user
-    /// verbs, layer verbs, units), the whole OR must widen to `None`
-    /// (unscoped), never narrow to the subset that could.  A narrowed scope is
-    /// recoverable for edge prefetches (the notification pass re-constrains
-    /// with real ids) but PERMANENT for scope-fusion, which materialises only
-    /// what the scope admits.
-    ///
-    /// The old fold, kept for the `debug_assert` beside
-    /// [`StatementPredicate::scope_condition`].  Each selector folded the
-    /// command's filters for itself; it is handed them, folded here, per
-    /// selector as before.
-    pub(crate) fn get_selector_composite_filter(&self) -> Option<CompositeFilter> {
-        let mut parts: Vec<CompositeFilter> = Vec::new();
-        for sel in self.selectors() {
-            match sel.build_composite_filter(&old_filter_parts(self.filters())) {
-                Some(f) => parts.push(f),
-                None => return None,
-            }
-        }
-        match parts.len() {
-            0 => None,
-            1 => parts.into_iter().next(),
-            _ => Some(CompositeFilter::or(parts)),
-        }
-    }
-
     /// Aggregate every layer-creating selector's `LayerSpec` into a single
     /// per-statement `LayerSpec`.  Returns:
     /// - `None` when no selector contributes a layer (statement inherits
@@ -575,7 +464,7 @@ impl Command {
         &self,
         cfg: &ControlFlowGraph,
         eph: &EphContext,
-        composite_filter: &CompositeFilter,
+        composite_filter: &NodePredicate,
         resolved: &LabelResolutions,
         parent_scope: &ScopeContext,
     ) -> Result<Option<LayerSpec>> {
@@ -754,7 +643,6 @@ impl Command {
         let mut warnings = vec![];
         let mut derive_cap_warned = false;
         let mut left_out_said = false;
-        let selector_filters: Vec<&dyn Filter> = self.filters().collect();
         let mut derivation_ids = None;
         for selector in self.selectors() {
             // A weak child may seed a selector that has nothing (the
@@ -816,27 +704,19 @@ impl Command {
 
             if derivation_ids.is_none() {
                 let child_ids = dependency.get_instance_ids();
-                let mut find_parts: Vec<CompositeFilter> = vec![];
-                if mode != TraversalMode::Unnest {
-                    find_parts.push(CompositeFilter::leaf(InnermostOnlyMixin::new(mode)));
-                }
+                let traversal = match mode {
+                    TraversalMode::Unnest => Traversal::default(),
+                    mode => Traversal::default().innermost_only(mode),
+                };
                 // M4: carry the receiver's predicate into the derive read; it
                 // is extracted through the dedicated `compose_derive_*` channel.
-                debug_assert!(
-                    same_parts(
-                        predicate.filter_parts(),
-                        &old_filter_parts(selector_filters.iter().copied())
-                    ),
-                    "statement record disagrees with the old fold (upward derive)"
-                );
-                find_parts.extend(predicate.filter_parts().iter().cloned());
-                let find_filter = CompositeFilter::and(find_parts);
                 derivation_ids = Some(
                     index
                         .find_parent_instance_ids(
                             &child_ids,
                             rel_type,
-                            &find_filter,
+                            &traversal,
+                            predicate.conjunction(),
                             within,
                             &ctx.eph,
                         )
@@ -856,7 +736,6 @@ impl Command {
             let selection = find_symbol_by_instance_id(
                 index,
                 predicate,
-                &selector_filters,
                 decl_ids,
                 parent_scope.clone(),
                 children_scope.clone(),
@@ -903,15 +782,6 @@ impl Command {
             // `accept_notification`).
             if mode == TraversalMode::Unfolded && !left_out_said && !selection.cut() {
                 left_out_said = true;
-                let mut find_parts = vec![CompositeFilter::leaf(FoldedOnlyMixin::new())];
-                debug_assert!(
-                    same_parts(
-                        predicate.filter_parts(),
-                        &old_filter_parts(selector_filters.iter().copied())
-                    ),
-                    "statement record disagrees with the old fold (upward left-out read)"
-                );
-                find_parts.extend(predicate.filter_parts().iter().cloned());
                 let to_pest = |e: anyhow::Error| {
                     pest::error::Error::new_from_span(
                         pest::error::ErrorVariant::CustomError {
@@ -924,7 +794,8 @@ impl Command {
                     .find_parent_instance_ids(
                         &dependency.get_instance_ids(),
                         rel_type,
-                        &CompositeFilter::and(find_parts),
+                        &Traversal::default().folded_only(),
+                        predicate.conjunction(),
                         within,
                         &ctx.eph,
                     )
@@ -975,7 +846,6 @@ impl Command {
         let mut derive_cap_warned = false;
         let mut left_out_said = false;
         let mut warnings = vec![];
-        let selector_filters: Vec<&dyn Filter> = self.filters().collect();
         let notifier_labels = if notif_ctx.role == DependencyRole::User {
             Some(notifier.command().get_labels())
         } else {
@@ -1052,7 +922,6 @@ impl Command {
                             ctx,
                             index,
                             predicate,
-                            &selector_filters,
                             notifier,
                             &notif_ctx,
                             parent_scope.clone(),
@@ -1062,11 +931,7 @@ impl Command {
                         )
                         .await
                 }
-                DependencyRole::User => {
-                    selector
-                        .derive_from_provider(ctx, index, &selector_filters, notifier)
-                        .await
-                }
+                DependencyRole::User => selector.derive_from_provider(ctx, index, notifier).await,
                 // Parent notifications never reach this dispatch: since
                 // siblings conjoin, `Statement::notify` handles the
                 // child→parent edge itself, constraining the parent once per
@@ -1111,14 +976,7 @@ impl Command {
                 && !left_out_said
             {
                 let left_out = selector
-                    .left_out_of_parent(
-                        ctx,
-                        index,
-                        predicate,
-                        &selector_filters,
-                        notifier,
-                        &notif_ctx,
-                    )
+                    .left_out_of_parent(ctx, index, predicate, notifier, &notif_ctx)
                     .await
                     .map_err(|e| {
                         pest::error::Error::new_from_span(
@@ -1184,13 +1042,6 @@ impl Command {
         // mix it into their cache key and apply its `compose_objects` to
         // scope their populate queries.
         let layer_composite_filter = predicate.conjunction();
-        debug_assert!(
-            same(
-                layer_composite_filter,
-                &CompositeFilter::and(old_filter_parts(self.filters()))
-            ),
-            "statement record disagrees with the old fold (layer filter)"
-        );
 
         let spec = match self
             .aggregate_layer_spec(cfg, eph, layer_composite_filter, resolved, parent_scope)
@@ -1332,10 +1183,6 @@ impl Command {
         // the command's composite filter — a statement's filters constrain
         // its layer reads exactly like its persistent reads.
         let filter_parts = predicate.filter_parts();
-        debug_assert!(
-            same_parts(filter_parts, &old_filter_parts(self.filters())),
-            "statement record disagrees with the old fold (own read)"
-        );
 
         let mut budget_warned = false;
         // Separate from the budget warning: `capped` means a read hit the
@@ -1410,7 +1257,7 @@ impl Command {
                         .collect();
                     let mut parts = filter_parts.to_vec();
                     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(&ids)));
-                    let filter = CompositeFilter::and(parts);
+                    let filter = NodePredicate::and(parts);
                     Some(
                         cfg.index
                             .find_symbol(
@@ -1429,11 +1276,7 @@ impl Command {
             } else {
                 // Normal selector: query via select_from_all_impl with the
                 // command's composite filter.
-                let filter = predicate.conjunction().clone();
-                debug_assert!(
-                    same(&filter, &CompositeFilter::and(filter_parts.to_vec())),
-                    "statement record disagrees with the old fold (selector read)"
-                );
+                let filter = predicate.conjunction().filter().clone();
                 let select_from_all_name = format!("{:?}", selector);
                 let _select_from_all =
                     tracing::debug_span!("select_from_all", name = %select_from_all_name).entered();
@@ -1492,24 +1335,18 @@ impl Command {
         //
         // A wave-0 probe that RESOLVED this statement already holds its
         // exact current-instance set — the id leaf is ANDed in, driving the
-        // current family through the pkey.  The predicate stays: filter
-        // leaves may also constrain the neighbourhood families
-        // (compose_parents/compose_children), and those contributions must
-        // be byte-identical to the unprobed emission.
+        // current family through the pkey.  The predicate stays, so the read
+        // is the unprobed emission's with the id leaf conjoined.
         if !fused.is_empty() {
             let mut filter = predicate
                 .fused()
                 .expect("a statement with emitting selectors has a fused predicate")
                 .clone();
-            debug_assert!(
-                same(&filter, &fuse_predicate(filter_parts.to_vec(), &fused)),
-                "statement record disagrees with the old fold (fused emission)"
-            );
             if let Some(ids) = &probe_ids {
                 let ids: Vec<SymbolInstanceId> =
                     ids.iter().map(|id| SymbolInstanceId::new(*id)).collect();
-                filter = CompositeFilter::and(vec![
-                    filter,
+                filter = NodePredicate::and(vec![
+                    filter.filter().clone(),
                     CompositeFilter::leaf(SymbolInstanceIdMixin::new(&ids)),
                 ]);
             }
@@ -1567,21 +1404,6 @@ impl Command {
                     "statement record disagrees on the emitting selectors"
                 );
                 for (sel, probe) in fused.iter().zip(predicate.no_match_probes()) {
-                    debug_assert!(
-                        same_opt(
-                            probe.as_ref(),
-                            match sel.own_predicate() {
-                                OwnPredicate::Filter(Some(own)) => {
-                                    let mut probe_parts = filter_parts.to_vec();
-                                    probe_parts.push(own);
-                                    Some(CompositeFilter::and(probe_parts))
-                                }
-                                _ => None,
-                            }
-                            .as_ref()
-                        ),
-                        "statement record disagrees with the old fold (no-match probe)"
-                    );
                     if let Some(probe) = probe {
                         if !cfg
                             .index

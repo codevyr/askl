@@ -3,7 +3,7 @@ use crate::execution_context::ExecutionContext;
 use crate::execution_state::{DependencyKind, DependencyRole};
 use crate::name_pattern::NamePattern;
 use crate::parser_context::{
-    ParserContext, SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE,
+    SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE,
     SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO, SYMBOL_TYPE_MODULE, SYMBOL_TYPE_TYPE,
 };
 use crate::span::Span;
@@ -13,7 +13,7 @@ use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{
     CompositeFilter, CompoundNameMixin, EphContext, ExactNameMixin, Index, LeafNameMixin,
-    ParentReference, ScopeContext, Selection, SymbolTypeMixin,
+    NodePredicate, ParentReference, ScopeContext, Selection, SymbolTypeMixin,
 };
 use index::db_diesel::{FamilyDemands, ReadBound, ReferenceRead};
 use index::models_diesel::SymbolRef;
@@ -107,7 +107,14 @@ impl Selector for NameSelector {
         let combined = CompositeFilter::and(vec![filter, name_filter(&self.pattern)]);
         let selection = cfg
             .index
-            .find_symbol(&combined, parent_scope, children_scope, demands, bound, eph)
+            .find_symbol(
+                &NodePredicate::new(combined),
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                eph,
+            )
             .await?
             .into_inner();
         Ok(Some(selection))
@@ -204,7 +211,14 @@ impl Selector for ForcedVerb {
         let combined = CompositeFilter::and(vec![filter, name_filter(&self.pattern)]);
         let selection = cfg
             .index
-            .find_symbol(&combined, parent_scope, children_scope, demands, bound, eph)
+            .find_symbol(
+                &NodePredicate::new(combined),
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                eph,
+            )
             .await?
             .into_inner();
 
@@ -226,7 +240,6 @@ impl Selector for ForcedVerb {
         _ctx: &mut ExecutionContext,
         _index: &Index,
         _predicate: &crate::statement::StatementPredicate,
-        _selector_filters: &[&dyn Filter],
         _parent: &Statement,
         _notif_ctx: &super::super::NotificationContext,
     ) -> Result<Option<crate::verb::LeftOut>> {
@@ -238,7 +251,6 @@ impl Selector for ForcedVerb {
         ctx: &mut ExecutionContext,
         _index: &Index,
         _predicate: &crate::statement::StatementPredicate,
-        _selector_filters: &[&dyn Filter],
         parent: &Statement,
         _notif_ctx: &super::super::NotificationContext,
         _parent_scope: ScopeContext,
@@ -717,31 +729,6 @@ impl Verb for TypeSelector {
         }
     }
 
-    /// Set default symbol types and relationship type for child scopes.
-    /// Container types (dir, file, mod) implicitly set refs+has with inherit.
-    /// func explicitly sets REFS to override any inherited refs+has.
-    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
-        // `any` asks for no type, and that answer propagates: an EMPTY default
-        // list means child scopes get no `DefaultTypeFilter` at all.  Falling
-        // into the catch-all arm below would silently constrain `any`'s
-        // children to functions, which is the opposite of what it means.
-        let default_types = match self.symbol_type_id {
-            None => vec![],
-            Some(SYMBOL_TYPE_FUNCTION) => vec![SYMBOL_TYPE_FUNCTION],
-            Some(SYMBOL_TYPE_TYPE) => vec![SYMBOL_TYPE_TYPE],
-            Some(SYMBOL_TYPE_FIELD) => vec![SYMBOL_TYPE_FUNCTION],
-            Some(SYMBOL_TYPE_MACRO) => vec![SYMBOL_TYPE_MACRO, SYMBOL_TYPE_FUNCTION],
-            Some(SYMBOL_TYPE_MODULE) => vec![SYMBOL_TYPE_MODULE, SYMBOL_TYPE_FUNCTION],
-            Some(SYMBOL_TYPE_FILE) => vec![SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MODULE],
-            Some(SYMBOL_TYPE_DIRECTORY) => vec![SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FILE],
-            Some(_) => vec![SYMBOL_TYPE_FUNCTION],
-        };
-        ctx.set_default_symbol_types(default_types);
-
-        // Don't consume - still add this verb to the command
-        Ok(false)
-    }
-
     fn is_non_constraining_selector(&self) -> bool {
         // No name pattern: this verb provides no meaningful selection or
         // constraint of its own — it only filters by symbol type.
@@ -814,7 +801,14 @@ impl Selector for TypeSelector {
         // filters and its own type and name (`build_composite_filter`).
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
+            .find_symbol(
+                &NodePredicate::new(filter),
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                eph,
+            )
             .await?
             .into_inner();
         Ok(Some(selection))
@@ -929,7 +923,14 @@ impl Selector for GenericSelector {
     ) -> Result<Option<Selection>> {
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
+            .find_symbol(
+                &NodePredicate::new(filter),
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                eph,
+            )
             .await?
             .into_inner();
         Ok(Some(selection))
