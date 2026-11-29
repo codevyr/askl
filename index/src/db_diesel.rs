@@ -39,7 +39,7 @@ pub use read::{
     EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_PLAN_CACHE_MODE,
     PROBE_ROLE_ROWS_PER_CAP,
 };
-pub use read_limit::ReadLimit;
+pub use read_limit::{ReadBound, ReadLimit};
 pub use references::{
     ContainedInstanceRow, DisplayCursor, EdgeOccurrenceRow, ReferenceCursor, SymbolInstancePageRow,
     SymbolReferenceRow, Witness,

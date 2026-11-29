@@ -15,7 +15,7 @@ use index::db_diesel::{
     CompositeFilter, CompoundNameMixin, EphContext, ExactNameMixin, Index, LeafNameMixin,
     ParentReference, ScopeContext, Selection, SymbolTypeMixin,
 };
-use index::db_diesel::{FamilyDemands, ReferenceRead};
+use index::db_diesel::{FamilyDemands, ReadBound, ReferenceRead};
 use index::models_diesel::SymbolRef;
 use std::fmt::Display;
 use std::sync::{Arc, OnceLock};
@@ -108,12 +108,13 @@ impl Selector for NameSelector {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
     ) -> Result<Option<Selection>> {
         let combined = CompositeFilter::and(vec![filter, name_filter(&self.pattern)]);
         let selection = cfg
             .index
-            .find_symbol(&combined, parent_scope, children_scope, demands, eph)
+            .find_symbol(&combined, parent_scope, children_scope, demands, bound, eph)
             .await?
             .into_inner();
         Ok(Some(selection))
@@ -211,12 +212,13 @@ impl Selector for ForcedVerb {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
     ) -> Result<Option<Selection>> {
         let combined = CompositeFilter::and(vec![filter, name_filter(&self.pattern)]);
         let selection = cfg
             .index
-            .find_symbol(&combined, parent_scope, children_scope, demands, eph)
+            .find_symbol(&combined, parent_scope, children_scope, demands, bound, eph)
             .await?
             .into_inner();
 
@@ -254,6 +256,7 @@ impl Selector for ForcedVerb {
         _parent_scope: ScopeContext,
         _children_scope: ScopeContext,
         _demands: FamilyDemands,
+        _bound: ReadBound,
     ) -> Result<Option<Selection>> {
         let parent_selection = match parent.get_selection(ctx) {
             Some(selection) => selection,
@@ -369,6 +372,7 @@ impl Selector for UnitVerb {
         _parent_scope: ScopeContext,
         _children_scope: ScopeContext,
         _demands: FamilyDemands,
+        _bound: ReadBound,
         _eph: &EphContext,
     ) -> Result<Option<Selection>> {
         Ok(None)
@@ -822,13 +826,14 @@ impl Selector for TypeSelector {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
     ) -> Result<Option<Selection>> {
         // `filter` is this selector's whole predicate: the statement's
         // filters and its own type and name (`build_composite_filter`).
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, eph)
+            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
             .await?
             .into_inner();
         Ok(Some(selection))
@@ -945,11 +950,12 @@ impl Selector for GenericSelector {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
     ) -> Result<Option<Selection>> {
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, eph)
+            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
             .await?
             .into_inner();
         Ok(Some(selection))

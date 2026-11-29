@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{bail, Result};
 use async_trait::async_trait;
-use index::db_diesel::{FamilyDemands, ReferenceRead};
+use index::db_diesel::{FamilyDemands, ReadBound, ReferenceRead};
 use index::{
     db_diesel::{CompositeFilter, EphContext, Index, ParentReference, ScopeContext, Selection},
     models_diesel::SymbolRef,
@@ -171,6 +171,7 @@ impl Selector for UserVerb {
         _parent_scope: ScopeContext,
         _children_scope: ScopeContext,
         _demands: FamilyDemands,
+        _bound: ReadBound,
         _eph: &EphContext,
     ) -> Result<Option<Selection>> {
         Ok(None)
@@ -222,6 +223,7 @@ impl Selector for UserVerb {
         _parent_scope: ScopeContext,
         _children_scope: ScopeContext,
         _demands: FamilyDemands,
+        _bound: ReadBound,
     ) -> Result<Option<Selection>> {
         if !self.forced {
             bail!("Cannot derive from parent when not forced");

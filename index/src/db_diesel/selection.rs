@@ -63,7 +63,8 @@ pub struct RootLayer {
 /// row-producing leaf query push a *bound* into its own SQL so it stops far
 /// short of materialising everything the renderer would only throw away — the
 /// budget facet of query "fusion".  Carried on [`EphContext`] because it must
-/// reach every `find_symbol` leaf, which already receives the eph context.
+/// reach every caller of `find_symbol`, which already holds the eph context
+/// and turns it into the read's `ReadBound`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ResultBudget(usize);
 
@@ -108,8 +109,8 @@ pub struct EphContext {
     /// happens only through [`EphContext::push_materialisation`].
     chains: Vec<Vec<i64>>,
     /// Result budget for this request; default unlimited, set once per request
-    /// via [`EphContext::set_result_budget`].  Read by `find_symbol` to bound a
-    /// bare selector's neighbourhood queries.
+    /// via [`EphContext::set_result_budget`].  Read into the `ReadBound` of a
+    /// bare statement's read by the caller of `find_symbol`.
     result_budget: ResultBudget,
     /// Safety bound on rows any single read may return (P1: "SQL never returns
     /// too much data, at no level").  ALWAYS present — unlike `result_budget`,

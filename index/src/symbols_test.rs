@@ -1,5 +1,5 @@
-use crate::db_diesel::FamilyDemands;
 use crate::db_diesel::{CompositeFilter, CompoundNameMixin, EphContext, ScopeContext};
+use crate::db_diesel::{FamilyDemands, ReadBound};
 use crate::edge::{Edge, RefTest};
 use crate::symbols::{package_match, partial_name_match, Symbol, SymbolId};
 use diesel::pg::PgConnection;
@@ -163,13 +163,15 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
 
     // Test with empty database first
     let empty_filter = CompositeFilter::leaf(CompoundNameMixin::new("nonexistent"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let empty_selection = index
         .find_symbol(
             &empty_filter,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -182,13 +184,15 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
 
     // Test searching for symbols - use "a" which we know exists
     let a_filter = CompositeFilter::leaf(CompoundNameMixin::new("a"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
             &a_filter,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -199,13 +203,15 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
 
     // Test searching for symbols - use "main" which we know exists
     let main_filter = CompositeFilter::leaf(CompoundNameMixin::new("main"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
             &main_filter,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -226,13 +232,15 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
 
     // Test compound name search
     let compound_filter = CompositeFilter::leaf(CompoundNameMixin::new("mai.n"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let compound_selection = index
         .find_symbol(
             &compound_filter,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -259,13 +267,15 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
 
     let long_name = format!("kubelet.{}.run", "a".repeat(11));
     let filter1 = CompositeFilter::leaf(CompoundNameMixin::new("kubelet.run"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
             &filter1,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -284,13 +294,15 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
 
     let kubelet_run = "(*k8s.io/kubernetes/pkg/kubelet.Kubelet).Run".to_string();
     let filter2 = CompositeFilter::leaf(CompoundNameMixin::new("kubelet"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let selection = index
         .find_symbol(
             &filter2,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -308,13 +320,15 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
     );
 
     let filter3 = CompositeFilter::leaf(CompoundNameMixin::new("run.kubelet"));
+    let eph = EphContext::rooted(index.load_root_layers().await?);
     let reverse_selection = index
         .find_symbol(
             &filter3,
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            &EphContext::rooted(index.load_root_layers().await?),
+            ReadBound::of(&eph, true),
+            &eph,
         )
         .await?
         .into_inner();
@@ -778,6 +792,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -801,6 +816,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
                 whole_side: false,
             },
             FamilyDemands::default(),
+            ReadBound::of(&eph, false),
             &eph,
         )
         .await?
@@ -822,6 +838,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
                 whole_side: false,
             },
             FamilyDemands::default(),
+            ReadBound::of(&eph, false),
             &eph,
         )
         .await?
@@ -872,6 +889,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
                 whole_side: true,
             },
             FamilyDemands::default(),
+            ReadBound::of(&eph, false),
             &eph,
         )
         .await?
@@ -1135,6 +1153,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::ALL),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1150,6 +1169,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::HAS),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1170,6 +1190,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::EVERY_REFERENCE),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1224,6 +1245,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1582,6 +1604,7 @@ async fn containment_family_is_not_fetched_without_a_neighbour() -> anyhow::Resu
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1597,6 +1620,7 @@ async fn containment_family_is_not_fetched_without_a_neighbour() -> anyhow::Resu
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1701,6 +1725,7 @@ async fn multi_instance_edges_do_not_fan_out() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Absent,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -1797,13 +1822,15 @@ async fn test_compound_name_prefilter_never_drops_a_match() -> anyhow::Result<()
 
     for pattern in patterns {
         let filter = CompositeFilter::leaf(CompoundNameMixin::new(pattern));
+        let eph = EphContext::rooted(index.load_root_layers().await?);
         let mut engine: Vec<String> = index
             .find_symbol(
                 &filter,
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
-                &EphContext::rooted(index.load_root_layers().await?),
+                ReadBound::of(&eph, true),
+                &eph,
             )
             .await?
             .into_inner()
@@ -2107,6 +2134,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -2120,6 +2148,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -2397,6 +2426,7 @@ async fn a_reference_keeps_what_it_says() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
+            ReadBound::of(&eph, true),
             &eph,
         )
         .await?
@@ -2766,6 +2796,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
                         parent: demand,
                         children: demand,
                     },
+                    ReadBound::of(eph, true),
                     eph,
                 )
                 .await
