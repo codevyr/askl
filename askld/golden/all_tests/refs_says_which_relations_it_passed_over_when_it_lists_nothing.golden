@@ -906,20 +906,20 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8 3
     1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 3
-    1x cached/Persistent #cba808a79e6bb7e9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 3
     1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; int8 1
     1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
     1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
-    1x cached/Plain #a48230f026d1e719 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Persistent cut unordered #cba808a79e6bb7e9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 3
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #f035122a8b4fc6c0 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Plain cut unordered #a48230f026d1e719 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 3
 === query 24
 funnel: roots=all
 query:

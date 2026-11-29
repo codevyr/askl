@@ -1,0 +1,20 @@
+# Overlay for the cache-class run (perf/cache_classes.py): the askld service
+# logs every statement of each request (ASKL_SQL_TRACE_LOG; the binds are the
+# requests' data) and its SQL result cache is back at the server's default
+# size (ASKL_SQL_CACHE_BYTES, `--sql-cache-bytes` in askld/src/bin/askld/args.rs:
+# 268435456 bytes = 256 MiB, `DEFAULT_SQL_CACHE_BYTES`), which compose.dev.yaml
+# sets to 0.  Used only on dev, and only for the askld service:
+#
+#   cd ../compose                    (the compose checkout beside this repository)
+#   docker compose -f compose.yaml -f compose.dev.yaml \
+#     -f ../askl/perf/compose.cache-classes.yaml \
+#     up -d --no-deps askld
+#
+# and back without it:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --no-deps askld
+services:
+  askld:
+    environment:
+      - ASKL_SQL_TRACE_LOG=1
+      - ASKL_SQL_CACHE_BYTES=268435456

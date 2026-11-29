@@ -407,7 +407,7 @@ impl Index {
         };
         let query = query.limit(limit);
         let results: std::sync::Arc<Vec<(Symbol, SymbolInstance, Object, Project)>> = self
-            .cached_load(query)
+            .cached_load_limited(limit, query)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve filter to IDs: {}", e))?;
         // A scope that filled its limit is not all of the neighbour: whatever
@@ -508,7 +508,8 @@ impl Index {
         }
 
         let rows: std::sync::Arc<Vec<i64>> = self
-            .cached_load(
+            .cached_load_limited(
+                cap as i64 + 1,
                 With::new(relations, query.limit(cap as i64 + 1))
                     .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
             )
@@ -619,7 +620,8 @@ impl Index {
         survivors.push_str(&format!(" LIMIT {}", cap as i64 + 1));
 
         let rows: std::sync::Arc<Vec<i64>> = self
-            .cached_load(
+            .cached_load_limited(
+                cap as i64 + 1,
                 With::new(relations, ProbeSurvivors { sql: survivors })
                     .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
             )
@@ -839,12 +841,17 @@ impl Index {
         } else {
             return Ok(Some(Vec::new()));
         }
+        let query = query.limit(SCOPE_FUSION_MAX_RANGES + 1);
+        let traced = super::sql_trace::record_limited(
+            SqlPath::DirectLoad,
+            &query,
+            SCOPE_FUSION_MAX_RANGES + 1,
+        );
         let rows: Vec<(i32, (std::ops::Bound<i32>, std::ops::Bound<i32>))> = query
-            .limit(SCOPE_FUSION_MAX_RANGES + 1)
-            .traced(SqlPath::DirectLoad)
             .load(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve scope object ranges: {}", e))?;
+        super::sql_trace::note_rows(traced, rows.len());
         if rows.len() as i64 > SCOPE_FUSION_MAX_RANGES {
             return Ok(None);
         }
@@ -2418,15 +2425,34 @@ impl Index {
             + 'static,
         T: Clone + Send + Sync + super::sql_cache::CacheWeight + 'static,
     {
-        self.cached_load_as(CacheBranch::Plain, query).await
+        self.cached_load_as(CacheBranch::Plain, None, query).await
+    }
+
+    /// [`Index::cached_load`] for a read that can be cut: `limit` is the
+    /// `LIMIT` the caller applied and compares the rows with.  It goes to the
+    /// SQL trace and nowhere else (see `sql_trace::ReadLimit`).
+    pub async fn cached_load_limited<Q, T>(
+        &self,
+        limit: i64,
+        query: Q,
+    ) -> Result<std::sync::Arc<Vec<T>>>
+    where
+        Q: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T>
+            + diesel::query_builder::QueryFragment<Pg>
+            + 'static,
+        T: Clone + Send + Sync + super::sql_cache::CacheWeight + 'static,
+    {
+        self.cached_load_as(CacheBranch::Plain, Some(limit), query)
+            .await
     }
 
     /// [`Index::cached_load`], told which instantiation of a partitioned
-    /// read the query is.  The branch goes to the SQL trace and nowhere
-    /// else.
+    /// read the query is, and the limit of a read that can be cut.  Both go
+    /// to the SQL trace and nowhere else.
     async fn cached_load_as<Q, T>(
         &self,
         branch: CacheBranch,
+        limit: Option<i64>,
         query: Q,
     ) -> Result<std::sync::Arc<Vec<T>>>
     where
@@ -2438,11 +2464,12 @@ impl Index {
         use super::sql_cache::{vec_weight, CacheKey};
 
         // Before the lookup: a hit is traced like a miss.
-        let traced = super::sql_trace::record_cached(branch, &query);
+        let traced = super::sql_trace::record_cached(branch, &query, limit);
         let key = CacheKey::for_query::<T, _>(&query);
         if let Some(k) = &key {
             if let Some(hit) = self.sql_cache.get::<T>(k) {
                 super::sql_trace::mark_cache_hit(traced);
+                super::sql_trace::note_cached_rows(traced, hit.len());
                 return Ok(hit);
             }
         }
@@ -2458,6 +2485,7 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load cached query: {}", e))?;
         drop(connection);
+        super::sql_trace::note_cached_rows(traced, rows.len());
 
         let arc = std::sync::Arc::new(rows);
         if let Some(k) = key {
@@ -2515,6 +2543,7 @@ impl Index {
         &self,
         eph: &EphContext,
         chain_dependent: bool,
+        limit: Option<i64>,
         build: F,
     ) -> Result<Vec<T>>
     where
@@ -2527,7 +2556,7 @@ impl Index {
         if chain_dependent {
             let vis = EphVisibility::combined(eph);
             let rows = self
-                .cached_load_as(CacheBranch::Combined, build(&vis))
+                .cached_load_as(CacheBranch::Combined, limit, build(&vis))
                 .await?;
             return Ok(rows.as_ref().clone());
         }
@@ -2543,6 +2572,7 @@ impl Index {
             let persistent = self
                 .cached_load_as(
                     CacheBranch::Persistent,
+                    limit,
                     build(&EphVisibility::root_only(eph)),
                 )
                 .await?;
@@ -2560,9 +2590,10 @@ impl Index {
         let (persistent, ephemeral) = tokio::try_join!(
             self.cached_load_as(
                 CacheBranch::Persistent,
+                limit,
                 build(&EphVisibility::root_only(eph))
             ),
-            self.cached_load_as(CacheBranch::Ephemeral, eph_query),
+            self.cached_load_as(CacheBranch::Ephemeral, limit, eph_query),
         )?;
 
         let mut seen = std::collections::HashSet::with_capacity(persistent.len() + ephemeral.len());
@@ -3006,7 +3037,8 @@ impl Index {
             .bind::<Array<BigInt>, _>(visible_ids.to_vec())
             .bind::<Integer, _>(limit as i32);
 
-        let rows: std::sync::Arc<Vec<NameSuggestionRow>> = self.cached_load(sql_query).await?;
+        let rows: std::sync::Arc<Vec<NameSuggestionRow>> =
+            self.cached_load_limited(limit as i64, sql_query).await?;
 
         Ok(rows
             .iter()
@@ -3084,7 +3116,7 @@ impl Index {
     ) -> Result<bool> {
         let chain_dependent = filter.is_chain_dependent();
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, chain_dependent, |vis| {
+            .cached_load_partitioned(eph, chain_dependent, None, |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
@@ -3132,7 +3164,7 @@ impl Index {
             c => c as i64 + 1,
         };
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, chain_dependent, |vis| {
+            .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
@@ -3240,7 +3272,7 @@ impl Index {
             let t0 = std::time::Instant::now();
 
             let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-                .cached_load_partitioned(eph, chain_dependent, |vis| {
+                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_current_query(vis);
                     if let Some(expr) = filter.compose_current(vis) {
                         q = q.filter(expr);
@@ -3284,7 +3316,7 @@ impl Index {
                 .entered();
                 let t0 = std::time::Instant::now();
                 let rows: Vec<(SymbolRef, SymbolInstance)> = self
-                    .cached_load_partitioned(eph, chain_dependent, |vis| {
+                    .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let mut q = build_parents_query(current_instance_ids.clone(), test, vis);
                         if let Some(expr) = filter.compose_parents(vis) {
                             q = q.filter(expr);
@@ -3333,7 +3365,7 @@ impl Index {
                 ));
 
                 let rows: Vec<(SymbolRef, SymbolInstance)> = self
-                    .cached_load_partitioned(eph, chain_dependent, |vis| {
+                    .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let mut q = build_parents_query(current_instance_ids.clone(), test, vis);
                         if let Some(expr) = filter.compose_parents(vis) {
                             q = q.filter(expr);
@@ -3417,7 +3449,7 @@ impl Index {
                     let t0 = std::time::Instant::now();
                     let sources = InstanceSet::Ids(current_instance_ids.clone());
                     let rows = self
-                        .cached_load_partitioned(eph, chain_dependent, |vis| {
+                        .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                             let mut q = build_children_query(&sources, test, vis);
                             if let Some(expr) = filter.compose_children(vis) {
                                 q = q.filter(expr);
@@ -3515,7 +3547,7 @@ impl Index {
             let t0 = std::time::Instant::now();
 
             let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, |vis| {
+                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_has_parents_query(current_instance_ids.clone(), vis);
                     if let Some(expr) = filter.compose_has_parents(vis) {
                         q = q.filter(expr);
@@ -3570,7 +3602,7 @@ impl Index {
             };
             let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
                 if has_children_filtered {
-                    self.cached_load_partitioned(eph, chain_dependent, |vis| {
+                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let mut q = build_has_children_query(
                             &InstanceSet::Ids(current_instance_ids.clone()),
                             vis,
@@ -3590,7 +3622,7 @@ impl Index {
                     .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))?
                 } else {
                     // Fast path: CTE-materialised source set (planner-hint fix).
-                    self.cached_load_partitioned(eph, chain_dependent, |vis| {
+                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let candidates = has_children_candidates(current_instance_ids.clone(), vis);
                         let children = build_has_children_query(
                             &InstanceSet::Of(candidates.name().clone()),
@@ -3968,7 +4000,7 @@ impl Index {
                 filter.constrains_has_children() || filter.constrains_derive_has_children();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
                 if has_children_filtered {
-                    self.cached_load_partitioned(eph, chain_dependent, |vis| {
+                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let mut q =
                             build_has_children_query(&InstanceSet::Ids(source_ids.clone()), vis);
                         if let Some(expr) = filter.compose_has_children(vis) {
@@ -3988,7 +4020,7 @@ impl Index {
                     .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
                 } else {
                     // Fast path: CTE-materialised source set (planner-hint fix).
-                    self.cached_load_partitioned(eph, chain_dependent, |vis| {
+                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                         let candidates = has_children_candidates(source_ids.clone(), vis);
                         let mut children = build_has_children_query(
                             &InstanceSet::Of(candidates.name().clone()),
@@ -4092,7 +4124,8 @@ impl Index {
                 instances = instances.filter(within.holds("symbol_instances.id"));
             }
             let results: std::sync::Arc<Vec<i64>> = self
-                .cached_load(
+                .cached_load_limited(
+                    read_limit,
                     With::new(vec![referenced], instances.limit(read_limit))
                         .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
                 )
@@ -4169,7 +4202,7 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
             let results: Vec<(SymbolRef, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, |vis| {
+                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_parents_query(source_ids.clone(), test, vis);
                     if let Some(expr) = filter.compose_parents(vis) {
                         q = q.filter(expr);
@@ -4214,7 +4247,7 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, |vis| {
+                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
                     let mut q = build_has_parents_query(source_ids.clone(), vis);
                     if let Some(expr) = filter.compose_has_parents(vis) {
                         q = q.filter(expr);
@@ -4324,7 +4357,7 @@ impl Index {
         // The eph branch's guard is rendered inside `EdgesBetween`'s
         // walk_ast (raw outer SQL) from the token snapshot.
         let mut results: Vec<ImplicitEdge> = self
-            .cached_load_partitioned(eph, false, |vis| {
+            .cached_load_partitioned(eph, false, None, |vis| {
                 With::new(
                     find_edges_relations(instance_ids.to_vec(), vis),
                     EdgesBetween {
@@ -4448,7 +4481,7 @@ impl Index {
 
         let ids = instance_ids;
         let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> = self
-            .cached_load_partitioned(eph, false, |vis| {
+            .cached_load_partitioned(eph, false, None, |vis| {
                 use crate::schema_diesel::symbol_instances;
                 let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
                 let candidates = has_children_candidates(ids.clone(), vis);
@@ -5321,7 +5354,9 @@ impl Index {
             query = query.filter(projects::project_name.eq(name.to_string()));
         }
 
-        let rows: std::sync::Arc<Vec<(i32, String, String)>> = self.cached_load(query).await?;
+        let rows: std::sync::Arc<Vec<(i32, String, String)>> = self
+            .cached_load_limited(RESOLVE_SOURCE_FILE_LIMIT, query)
+            .await?;
 
         let mut resolved: Vec<ResolvedSourceFile> = rows
             .iter()
@@ -5620,30 +5655,38 @@ impl Index {
 
         let sql = build_search_sql(whole_word, case_sensitive, eph_branch, scope);
 
+        let traced;
         let rows: Vec<SearchMatchRow> = match like_pattern.as_ref() {
             Some(pat) => {
-                diesel::sql_query(&sql)
+                let query = diesel::sql_query(&sql)
                     .bind::<Text, _>(query)
                     .bind::<Integer, _>(limit_plus_one)
                     .bind::<Text, _>(pat)
                     .bind::<Array<Integer>, _>(&project_ids)
-                    .bind::<Array<BigInt>, _>(visible_layers)
-                    .traced(SqlPath::DirectLoad)
-                    .load::<SearchMatchRow>(&mut *connection)
-                    .await
+                    .bind::<Array<BigInt>, _>(visible_layers);
+                traced = super::sql_trace::record_limited(
+                    SqlPath::DirectLoad,
+                    &query,
+                    limit_plus_one.into(),
+                );
+                query.load::<SearchMatchRow>(&mut *connection).await
             }
             None => {
-                diesel::sql_query(&sql)
+                let query = diesel::sql_query(&sql)
                     .bind::<Text, _>(query)
                     .bind::<Integer, _>(limit_plus_one)
                     .bind::<Array<Integer>, _>(&project_ids)
-                    .bind::<Array<BigInt>, _>(visible_layers)
-                    .traced(SqlPath::DirectLoad)
-                    .load::<SearchMatchRow>(&mut *connection)
-                    .await
+                    .bind::<Array<BigInt>, _>(visible_layers);
+                traced = super::sql_trace::record_limited(
+                    SqlPath::DirectLoad,
+                    &query,
+                    limit_plus_one.into(),
+                );
+                query.load::<SearchMatchRow>(&mut *connection).await
             }
         }
         .map_err(|e| anyhow::anyhow!("Failed to run search content query: {}", e))?;
+        super::sql_trace::note_rows(traced, rows.len());
 
         let truncated = rows.len() > limit;
         let matches: Vec<SearchMatchRow> = rows.into_iter().take(limit).collect();

@@ -15,7 +15,7 @@
 //!
 //! ```text
 //! ASKL_SQL_TRACE {"request":7,"endpoint":"/query","text":"project(\"linux\") \"kfree\" { }","elapsed_ms":41.2,"statements":2}
-//! ASKL_SQL_TRACE {"request":7,"seq":0,"path":"cached_read","branch":"plain","outcome":"miss","sent":true,"sql":"SELECT …","binds":[{"type":"int8[]","value":"ARRAY[449]"}]}
+//! ASKL_SQL_TRACE {"request":7,"seq":0,"path":"cached_read","branch":"plain","outcome":"miss","sent":true,"limit":1001,"ordered":false,"rows":1001,"cut":"unordered","sql":"SELECT …","binds":[{"type":"int8[]","value":"ARRAY[449]"}]}
 //! ASKL_SQL_TRACE {"request":7,"seq":1,…}
 //! ```
 //!
@@ -25,9 +25,14 @@
 //! many statement lines follow.  Then one line per statement in the order
 //! they were issued: its path (`cached_read`, `direct_load`,
 //! `layer_populate`, `fetch_more`), for a cached read its branch and whether
-//! the result cache answered it (`sent` is false only for a hit), the SQL
+//! the result cache answered it (`sent` is false only for a hit), for a read
+//! that can be cut its `limit`, whether the select that `LIMIT` closes has
+//! an `ORDER BY` (`ordered`), and the `rows` it returned against it (all
+//! three null otherwise), `cut` (`"ordered"`, `"unordered"`, or null when the read was
+//! not cut: it returned fewer rows than its limit, or has none), the SQL
 //! text with `$n` placeholders, and the binds in placeholder order with
-//! their Postgres types and their values as SQL literals.
+//! their Postgres types and their values as SQL literals.  An `unordered`
+//! read returned an arbitrary subset: its select has no `ORDER BY`.
 //!
 //! The binds are the request's data: names, ids, path patterns.  The log is
 //! not for a deployment whose queries are private.
@@ -161,6 +166,10 @@ pub fn lines(
             "branch": record.cache.map(|c| branch_name(c.branch)),
             "outcome": record.cache.map(|c| outcome_name(c.outcome)),
             "sent": record.was_sent(),
+            "limit": record.limit.map(|l| l.limit),
+            "ordered": record.limit.map(|l| l.ordered),
+            "rows": record.limit.and_then(|l| l.rows),
+            "cut": record.cut().map(|c| c.word()),
             "sql": record.sql,
             "binds": binds,
         })));
@@ -171,7 +180,7 @@ pub fn lines(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use index::db_diesel::sql_trace::{is_on, CacheUse, SqlBind};
+    use index::db_diesel::sql_trace::{is_on, CacheUse, ReadLimit, SqlBind};
     use std::sync::Arc;
 
     /// A sink the test can read back.
@@ -212,6 +221,7 @@ mod tests {
                 })
                 .collect(),
             rendered: String::new(),
+            limit: None,
         }
     }
 
@@ -240,6 +250,32 @@ mod tests {
                 &[("int8[]", "ARRAY[1,2]"), ("text", "'it''s'")],
             ),
             record(SqlPath::LayerPopulate, None, "BEGIN", &[]),
+            SqlRecord {
+                limit: Some(ReadLimit {
+                    limit: 3,
+                    ordered: false,
+                    rows: Some(3),
+                }),
+                ..record(
+                    SqlPath::FetchMore,
+                    None,
+                    "SELECT a FROM t LIMIT $1",
+                    &[("int8", "3")],
+                )
+            },
+            SqlRecord {
+                limit: Some(ReadLimit {
+                    limit: 3,
+                    ordered: true,
+                    rows: Some(2),
+                }),
+                ..record(
+                    SqlPath::DirectLoad,
+                    None,
+                    "SELECT a FROM t ORDER BY a LIMIT $1",
+                    &[("int8", "3")],
+                )
+            },
         ];
         let block = lines(
             7,
@@ -250,7 +286,7 @@ mod tests {
         );
         assert!(block.ends_with('\n'));
         let lines = parse(&block);
-        assert_eq!(lines.len(), 3, "{block}");
+        assert_eq!(lines.len(), 5, "{block}");
         assert_eq!(
             lines[0],
             json!({
@@ -258,7 +294,7 @@ mod tests {
                 "endpoint": "/query",
                 "text": "project(\"linux\")\n\"kfree\" { }",
                 "elapsed_ms": 41.0,
-                "statements": 2,
+                "statements": 4,
             })
         );
         assert_eq!(
@@ -270,6 +306,10 @@ mod tests {
                 "branch": "persistent",
                 "outcome": "hit",
                 "sent": false,
+                "limit": null,
+                "ordered": null,
+                "rows": null,
+                "cut": null,
                 "sql": "SELECT $1, $2",
                 "binds": [
                     {"type": "int8[]", "value": "ARRAY[1,2]"},
@@ -286,9 +326,34 @@ mod tests {
                 "branch": null,
                 "outcome": null,
                 "sent": true,
+                "limit": null,
+                "ordered": null,
+                "rows": null,
+                "cut": null,
                 "sql": "BEGIN",
                 "binds": [],
             })
+        );
+        // A read that can be cut: its limit, what it returned, and whether
+        // it was cut (here: as many rows as the limit, no ORDER BY).
+        assert_eq!(
+            (
+                &lines[3]["limit"],
+                &lines[3]["ordered"],
+                &lines[3]["rows"],
+                &lines[3]["cut"]
+            ),
+            (&json!(3), &json!(false), &json!(3), &json!("unordered"))
+        );
+        // Fewer rows than the limit: not cut, ordered or not.
+        assert_eq!(
+            (
+                &lines[4]["limit"],
+                &lines[4]["ordered"],
+                &lines[4]["rows"],
+                &lines[4]["cut"]
+            ),
+            (&json!(3), &json!(true), &json!(2), &Value::Null)
         );
     }
 

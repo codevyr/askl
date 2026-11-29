@@ -1,13 +1,12 @@
 {
- "recorded": "2026-11-29T11:37:47.829952Z",
+ "recorded": "2026-11-29T12:31:26.105975Z",
  "server": {
   "server": "http://localhost:3002",
   "version": "0.1.1",
-  "container_image_id": "sha256:0ceda3d026313b74f579455913a7403c9d46b3607a660a1b1eba2da81a93a6ff",
+  "container_image_id": "sha256:ee2287cb6a4eb8600d99ec5a51341623af46d6f603419304691767ea59fb4e7c",
   "container_image": "askld:latest",
-  "container_started": "2026-11-29T11:26:02.173973441Z",
+  "container_started": "2026-11-29T12:22:30.683732989Z",
   "image_tags": [
-   "askld:before-n6",
    "askld:latest"
   ]
  },
@@ -20,6 +19,71 @@
   "symbol_count": 5328622,
   "root_layer_id": "449",
   "root_layer_hash": "dc805719ca1774e76daf13127567db6cf9b060e2acb2c23e4509aac87190cc9d"
+ },
+ "statistics": {
+  "content_store": {
+   "reltuples": 133074,
+   "relpages": 14804,
+   "last_analyze": "2026-11-29 12:22:31.777939+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "aad00b4d41d922c736098fd03dcd6994"
+  },
+  "layers": {
+   "reltuples": 16,
+   "relpages": 4,
+   "last_analyze": "2026-11-29 12:22:31.785122+00",
+   "last_autoanalyze": "2026-11-29 12:18:46.088622+00",
+   "pg_stats_md5": "efe262a9fe99d65cc0c210ded9366424"
+  },
+  "object_contents": {
+   "reltuples": 0,
+   "relpages": 0,
+   "last_analyze": "2026-11-29 12:22:31.786968+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "objects": {
+   "reltuples": 163257,
+   "relpages": 6349,
+   "last_analyze": "2026-11-29 12:22:32.00832+00",
+   "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
+   "pg_stats_md5": "4a39b82e0b66ffe83b4aa547694a555b"
+  },
+  "projects": {
+   "reltuples": 8,
+   "relpages": 1,
+   "last_analyze": "2026-11-29 12:22:32.021859+00",
+   "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
+   "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
+  },
+  "symbol_instances": {
+   "reltuples": 10688529,
+   "relpages": 155461,
+   "last_analyze": "2026-11-29 12:22:32.155517+00",
+   "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
+   "pg_stats_md5": "85730c85ebd4ed240f204451a0ba2701"
+  },
+  "symbol_refs": {
+   "reltuples": 23318496,
+   "relpages": 369153,
+   "last_analyze": "2026-11-29 12:22:32.272627+00",
+   "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
+   "pg_stats_md5": "c2eb927a953443b34180f005891f4fc6"
+  },
+  "symbol_types": {
+   "reltuples": 9,
+   "relpages": 1,
+   "last_analyze": "2026-11-29 12:22:32.278493+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
+  },
+  "symbols": {
+   "reltuples": 6340727,
+   "relpages": 269925,
+   "last_analyze": "2026-11-29 12:22:32.501632+00",
+   "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
+   "pg_stats_md5": "17f331ff845f620d5f3e1ebb1499c0cb"
+  }
  },
  "anchors": {
   "own-vfs_read": {
@@ -39,7 +103,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -58,7 +123,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -81,7 +147,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -101,7 +168,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -118,7 +186,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -138,7 +207,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -162,7 +232,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -181,9 +252,13 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "63a7047165e06195": {
@@ -202,7 +277,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -222,7 +298,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -239,7 +316,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -259,7 +337,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -283,7 +362,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -304,7 +384,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -324,7 +405,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -341,7 +423,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -361,7 +444,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -380,7 +464,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -404,7 +489,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -425,9 +511,12 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "7e12e6dd0d389754": {
@@ -443,7 +532,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -459,7 +549,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -476,7 +567,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -496,7 +588,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -518,7 +611,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -539,7 +633,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -558,7 +653,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -577,7 +673,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -600,7 +697,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -622,7 +720,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -640,7 +739,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -666,7 +766,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -687,7 +788,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -710,7 +812,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -729,7 +832,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -749,7 +853,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -772,7 +877,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -790,7 +896,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -810,7 +917,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -829,7 +937,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -849,7 +958,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -868,7 +978,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -889,7 +1000,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -908,7 +1020,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -931,7 +1044,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -950,7 +1064,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -969,7 +1084,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -992,7 +1108,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -1014,7 +1131,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1032,7 +1150,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1055,7 +1174,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1076,7 +1196,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -1101,7 +1222,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1120,7 +1242,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1138,7 +1261,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1161,7 +1285,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1179,7 +1304,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1197,7 +1323,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1214,7 +1341,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1234,7 +1362,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1253,7 +1382,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1272,7 +1402,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -1294,7 +1425,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1315,7 +1447,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1334,7 +1467,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1353,7 +1487,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1376,7 +1511,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1395,7 +1531,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1411,7 +1548,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -1437,7 +1575,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1458,7 +1597,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1481,7 +1621,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1500,7 +1641,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1520,7 +1662,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1543,7 +1686,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1561,7 +1705,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1581,7 +1726,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1600,7 +1746,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1620,7 +1767,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1639,7 +1787,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1660,7 +1809,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1679,7 +1829,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1702,7 +1853,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1721,7 +1873,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1740,7 +1893,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1759,7 +1913,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1779,11 +1934,10 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "4030caae9a71ec54": {
@@ -1804,10 +1958,12 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
+      "gather",
       "heap"
      ],
      "auto_switches": true
@@ -1830,7 +1986,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -1852,7 +2009,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -1870,7 +2028,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -1896,7 +2055,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1917,7 +2077,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -1940,7 +2101,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -1959,7 +2121,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -1979,7 +2142,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2002,7 +2166,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2020,7 +2185,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2040,7 +2206,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2058,7 +2225,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2075,7 +2243,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2095,7 +2264,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2117,7 +2287,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2138,7 +2309,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2157,7 +2329,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2183,7 +2356,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2204,7 +2378,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2224,7 +2399,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "heap",
@@ -2250,7 +2426,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -2275,7 +2452,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using objects_pkey on objects"
-      ]
+      ],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2297,7 +2475,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2320,7 +2499,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2338,7 +2518,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2361,7 +2542,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -2381,7 +2563,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2401,7 +2584,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2419,7 +2603,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2436,7 +2621,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2456,7 +2642,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2478,10 +2665,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
+      "gather",
       "scans"
      ],
      "auto_switches": true
@@ -2505,7 +2694,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2524,7 +2714,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2544,11 +2735,10 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "4030caae9a71ec54": {
@@ -2569,10 +2759,12 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
+      "gather",
       "heap"
      ],
      "auto_switches": true
@@ -2595,7 +2787,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -2614,7 +2807,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2637,7 +2831,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2655,7 +2850,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2678,7 +2874,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2694,7 +2891,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2714,9 +2912,13 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "heap",
+      "scans"
+     ],
      "auto_switches": true
     },
     "a4ac93eaec52b653": {
@@ -2732,7 +2934,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -2750,7 +2953,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2767,7 +2971,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2787,7 +2992,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2809,7 +3015,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2833,7 +3040,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2856,7 +3064,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2877,7 +3086,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -2896,7 +3106,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -2914,7 +3125,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -2932,7 +3144,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -2953,7 +3166,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -2978,7 +3192,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -2999,7 +3214,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3017,7 +3233,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3038,7 +3255,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -3058,7 +3276,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3076,7 +3295,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3095,7 +3315,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3112,7 +3333,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3132,7 +3354,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3150,7 +3373,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3169,7 +3393,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3196,7 +3421,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3215,7 +3441,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3238,7 +3465,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3257,7 +3485,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3273,7 +3502,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3296,9 +3526,12 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "642ae2dba8e5d19f": {
@@ -3315,12 +3548,13 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
      ],
-     "auto_switches": false
+     "auto_switches": true
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -3340,7 +3574,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3358,7 +3593,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3379,7 +3615,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -3400,10 +3637,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -3419,7 +3658,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3439,7 +3679,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3461,7 +3702,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3480,7 +3722,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -3506,7 +3749,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3525,7 +3769,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3548,7 +3793,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3570,7 +3816,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -3588,7 +3835,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3611,7 +3859,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3630,10 +3879,11 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -3653,7 +3903,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3674,7 +3925,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3695,7 +3947,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3717,10 +3970,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -3736,7 +3991,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3756,7 +4012,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3778,7 +4035,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3797,7 +4055,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3821,7 +4080,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3840,7 +4100,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3863,7 +4124,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3882,9 +4144,13 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -3898,7 +4164,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -3924,7 +4191,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_types_pkey on symbol_types"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -3943,10 +4211,11 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -3966,7 +4235,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -3984,7 +4254,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4005,7 +4276,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4027,10 +4299,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -4046,7 +4320,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4066,7 +4341,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4088,7 +4364,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4107,7 +4384,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4131,7 +4409,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4154,7 +4433,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4180,7 +4460,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4202,7 +4483,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4221,7 +4503,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -4239,7 +4522,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4260,7 +4544,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4278,7 +4563,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4299,7 +4585,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4321,7 +4608,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4343,10 +4631,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -4362,7 +4652,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4382,7 +4673,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4404,7 +4696,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4423,7 +4716,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4447,7 +4741,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4466,7 +4761,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4484,7 +4780,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4502,7 +4799,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4525,7 +4823,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4551,7 +4850,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -4573,7 +4873,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -4591,7 +4892,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4612,7 +4914,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -4632,7 +4935,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4653,7 +4957,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -4673,7 +4978,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4692,7 +4998,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4710,7 +5017,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4729,7 +5037,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4746,7 +5055,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4766,7 +5076,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4785,7 +5096,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4809,7 +5121,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4832,7 +5145,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4855,7 +5169,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4874,7 +5189,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4893,7 +5209,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4909,7 +5226,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -4930,7 +5248,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4948,7 +5267,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -4969,7 +5289,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -4990,7 +5311,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -5011,10 +5333,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -5030,7 +5354,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5050,7 +5375,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -5072,7 +5398,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5091,7 +5418,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5117,7 +5445,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5136,7 +5465,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5154,7 +5484,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5175,7 +5506,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5195,7 +5527,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5216,7 +5549,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5234,7 +5568,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5252,7 +5587,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5271,7 +5607,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5288,7 +5625,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5308,7 +5646,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5332,7 +5671,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5351,7 +5691,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5374,7 +5715,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -5395,7 +5737,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5413,7 +5756,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5432,7 +5776,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5449,7 +5794,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5473,7 +5819,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5492,7 +5839,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5511,7 +5859,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5527,7 +5876,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5548,7 +5898,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5568,7 +5919,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5589,7 +5941,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -5609,7 +5962,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -5629,7 +5983,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "blocking",
@@ -5651,10 +6006,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -5670,7 +6027,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5690,7 +6048,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5709,7 +6068,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5733,7 +6093,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -5754,7 +6115,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5773,9 +6135,13 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "44e6ee606d0ba140": {
@@ -5792,7 +6158,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5808,7 +6175,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -5832,7 +6200,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -5852,7 +6221,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5873,7 +6243,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -5894,7 +6265,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -5914,7 +6286,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5933,7 +6306,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5950,7 +6324,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -5970,7 +6345,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -5998,7 +6374,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6014,7 +6391,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6033,7 +6411,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6052,7 +6431,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6071,7 +6451,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -6089,7 +6470,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -6113,7 +6495,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6136,7 +6519,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6159,7 +6543,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -6180,7 +6565,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6199,7 +6585,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6217,7 +6604,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -6238,7 +6626,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6257,7 +6646,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6277,7 +6667,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6296,7 +6687,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6317,7 +6709,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6338,7 +6731,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6363,7 +6757,8 @@
        "referenced"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6385,7 +6780,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6404,7 +6800,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6421,7 +6818,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6442,7 +6840,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6459,7 +6858,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6476,11 +6876,10 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [
-      "driver"
-     ],
+     "differs": [],
      "auto_switches": true
     }
    }
@@ -6503,7 +6902,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6520,7 +6920,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6544,7 +6945,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6563,7 +6965,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6582,7 +6985,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6600,7 +7004,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6619,7 +7024,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6640,7 +7046,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -6661,7 +7068,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6679,7 +7087,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6698,7 +7107,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6715,7 +7125,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6734,7 +7145,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6753,7 +7165,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6779,7 +7192,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6798,7 +7212,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6817,7 +7232,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6833,7 +7249,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": false
@@ -6854,7 +7271,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6872,7 +7290,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6895,7 +7314,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6916,7 +7336,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6934,7 +7355,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -6952,7 +7374,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6972,7 +7395,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -6993,10 +7417,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -7012,7 +7438,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7032,7 +7459,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7054,7 +7482,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7078,7 +7507,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7099,7 +7529,8 @@
        "ask_parents"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7118,7 +7549,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7137,9 +7569,13 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -7153,7 +7589,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7177,7 +7614,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7195,7 +7633,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7218,7 +7657,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-      ]
+      ],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -7241,7 +7681,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7260,7 +7701,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7278,7 +7720,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7299,7 +7742,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "blocking",
@@ -7321,10 +7765,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -7340,7 +7786,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7360,7 +7807,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7381,7 +7829,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7402,7 +7851,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7421,7 +7871,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7444,7 +7895,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7465,7 +7917,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7486,7 +7939,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7505,7 +7959,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -7523,7 +7978,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7544,7 +8000,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7567,9 +8024,12 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "646c3192de63e28a": {
@@ -7598,7 +8058,8 @@
        "probe_walk_referring"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "heap",
@@ -7624,7 +8085,8 @@
        "probe_role_0"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7645,7 +8107,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7663,7 +8126,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7686,7 +8150,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-      ]
+      ],
+      "gather": []
      },
      "differs": [
       "driver"
@@ -7709,7 +8174,8 @@
        "candidates"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7727,7 +8193,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7745,7 +8212,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7765,7 +8233,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "blocking",
@@ -7787,10 +8256,12 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "gather"
      ],
      "auto_switches": true
     },
@@ -7806,7 +8277,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7826,7 +8298,8 @@
        "targets"
       ],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "driver",
@@ -7852,7 +8325,8 @@
       "blocking": [],
       "heap": [
        "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-      ]
+      ],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7870,7 +8344,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [
       "scans"
@@ -7891,7 +8366,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true
@@ -7910,7 +8386,8 @@
       ],
       "ctes": [],
       "blocking": [],
-      "heap": []
+      "heap": [],
+      "gather": []
      },
      "differs": [],
      "auto_switches": true

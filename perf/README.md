@@ -8,6 +8,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | answers | `answers.py record <label>`, then `answers.py compare <a> <b>` | the full warm answer of 73 queries |
 | plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 29 anchors |
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
+| cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
 
 Standard-library Python 3 only.  **Not part of CI**: both need the kernel
 index on a running server, and the plans check needs its database.
@@ -113,14 +114,65 @@ text, so the choice does not depend on the order statements were issued in):
 | `ctes` | the CTEs evaluated as their own plan (the `MATERIALIZED` fences) | equal |
 | `blocking` | a Sort, hashed or plain Aggregate, hashed SetOp, Hash or Materialize under a `Limit` (not inside an InitPlan or SubPlan, which is evaluated by itself), with at least 10,000 input rows | none, unless known |
 | `heap` | an Index Only Scan with more heap fetches than max(100, 1% of its rows) | none, unless known |
+| `gather` | a parallel `Gather` (not `Gather Merge`) under a `Limit` (not inside an InitPlan or SubPlan): the `Limit` keeps whichever rows the workers hand up first, so a cut read planned so returns another subset each run | none, unless known |
 
 The warm execution time of each statement is printed (`SLOW` above
 500 ms) and never compared.  `record` rewrites `plans.expected.json`; what
-violates the last two facts at record time is written down there under
+violates the last three facts at record time is written down there under
 `known_violations`, so that `check` fails only on a NEW violation, and says
 when a known one went away.  `check` also fails on a changed fact, a new
 shape and a shape gone.  `--anchors a,b` restricts either mode (a partial
-`record` keeps the other anchors' expectations).
+`record` keeps the other anchors' expectations, and is refused when the
+statistics changed since they were recorded).  `plans.py selftest` checks
+the `gather` fact on hand-made plans (no server).
+
+### Statistics: drift or regression
+
+A plan is a function of the statement, its binds, the configuration and the
+planner's statistics.  **The server re-analyses at every start**
+(`ASKL_BOOT_ANALYZE=force`, the default, `askld/src/bin/askld/server.rs`
+`run_boot_analyze`), and `ANALYZE` samples rows at random, so two starts of
+the same build on the same data plan with different statistics, and some
+plans flip.  `record` therefore writes, under `statistics`, for every table
+the explained plans read: `reltuples` and `relpages` (`pg_class`),
+`last_analyze` and `last_autoanalyze` (`pg_stat_user_tables`; the start-up
+pass counts as `last_analyze`), and `pg_stats_md5`, a digest of the table's
+`pg_stats` rows (what the planner estimates from).  `check` first prints
+whether they are still the same, then every changed fact as
+
+- `CHANGED ... [same statistics]`: no table the shape's plans read was
+  re-analysed since `record`.  This is a regression to look at (exit 1).
+- `DRIFT ... [statistics of t changed]`: a table the plans read has other
+  planner statistics (`reltuples`, `relpages` or `pg_stats` rows; a new
+  `last_analyze` alone is printed but does not count): it was
+  re-analysed.  The plan moved with the statistics; nothing says the code
+  did (exit 3 when every difference is drift).
+
+New and gone shapes are always regressions: the shapes are SQL texts.
+
+To compare a candidate with a baseline honestly, both must be planned under
+the same statistics, and a deploy restarts the server, which re-analyses.
+So:
+
+```sh
+python3 plans.py record --save base      # on the baseline, before the deploy
+# deploy the candidate (one restart, new statistics)
+python3 plans.py check --baseline base   # the candidate's statements against the
+                                         # baseline's statements, both explained now
+python3 plans.py replay base             # optional: how far the baseline's own
+                                         # statements drifted with the restart
+```
+
+`replay LABEL` explains the statements a `--save LABEL` run kept, with their
+binds, under today's statistics, and compares their facts with those the run
+saw: the same statements under two sets of statistics, so every difference
+it prints is drift.  `check --baseline LABEL` compares today's statements
+with LABEL's statements explained today (the known violations are LABEL's
+replayed): what is left is the candidate's.  A plain `check` against the
+checked-in expectations after a restart is only meaningful where it says
+`same statistics`.  Statements whose binds hold ephemeral layer ids can only
+be replayed while those layers exist (the server drops layers idle for an
+hour); the anchors have none.
 
 The anchors (`corpus/anchors.txt`) are around `vfs_read`, `kfree`,
 `mutex_lock`, `u32`, `fs.h` and `dir("mm")`, chosen so that each read is
@@ -220,11 +272,42 @@ default.  With it on, each `/query` and "load more" request is written to
 standard error after it is answered, as one block of lines, each
 `ASKL_SQL_TRACE ` and one JSON object: first the request (`request` number,
 `endpoint`, `text`, `elapsed_ms`, `statements`), then one line per statement
-(`seq`, `path`, `branch`, `outcome`, `sent`, `sql`, `binds` with `type` and
-`value`).  The format is described in
+(`seq`, `path`, `branch`, `outcome`, `sent`, `limit`, `ordered`, `rows`,
+`cut`, `sql`, `binds` with `type` and `value`).  `limit` is set on a read that
+can be cut (the `LIMIT` its site applied and compares its rows with),
+`ordered` says whether the select that `LIMIT` closes has an `ORDER BY`,
+`rows` is what it returned, and `cut` is `"ordered"` or `"unordered"` when it returned as many
+rows as its limit: `"unordered"` means its select has no `ORDER BY`, so the
+rows it kept are whichever the plan reached first.  The format is described in
 `askld/src/bin/askld/sql_trace_log.rs`.  **The bind values are the
 requests' data** (names, ids, paths): use it only where the log may hold
 the queries.
+
+## Cache classes under an ephemeral chain
+
+```sh
+cd ../../compose                              # from askl/perf
+docker compose -f compose.yaml -f compose.dev.yaml \
+  -f ../askl/perf/compose.cache-classes.yaml \
+  up -d --no-deps askld                       # trace on, result cache at its default
+cd ../askl/perf
+python3 cache_classes.py run mylabel          # about 3 minutes on dev
+python3 cache_classes.py report mylabel       # the tables again, from the files
+python3 cache_classes.py answers mylabel      # compare plain and chained answers again
+```
+
+In one server session it sends the hot batch twice as it is, then twice
+with each query under an ephemeral chain, `project("<p>") search("zqxjvkwq")`
+on a line before the query (a search that matches nothing in the index: no
+row is added to the answer, but its layer is materialised and becomes the
+chain of the statement after it), then the chain giver alone.  It counts,
+from the trace log, per pass and per cache key class (`plain`, `combined`,
+`persistent`, `ephemeral`, and the uncached paths) the statements, hits and
+misses, and lists the read shapes of the chained pass that share no cache key
+with the plain passes.  The overlay sets `ASKL_SQL_CACHE_BYTES` back to the
+server's default (dev runs with 0); the run refuses a server whose cache does
+not answer a repeated request.  Ephemeral layers it materialises are written
+by the server, as for any query with a `search`.
 
 ## The older files here
 

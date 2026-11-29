@@ -3,7 +3,7 @@
 
 use crate::test_util::*;
 use index::db_diesel::sql_trace::{
-    self, CacheBranch, CacheOutcome, SqlBind, SqlPath, SqlRecord, SqlTrace,
+    self, CacheBranch, CacheOutcome, Cut, SqlBind, SqlPath, SqlRecord, SqlTrace,
 };
 use index::db_diesel::{EphContext, SqlResultCache, DEFAULT_SQL_CACHE_BYTES};
 use std::sync::Arc;
@@ -345,4 +345,72 @@ async fn the_trace_is_what_the_connections_sent() {
             "{query} on {fixture}"
         );
     }
+}
+
+fn cuts(records: &[SqlRecord]) -> Vec<(String, Option<Cut>)> {
+    records
+        .iter()
+        .filter(|r| r.limit.is_some())
+        .map(|r| (r.sql.chars().take(60).collect(), r.cut()))
+        .collect()
+}
+
+/// A read is cut when it returns as many rows as its limit, and a cut read
+/// without an `ORDER BY` of its own kept an arbitrary subset.  The trace says
+/// which reads can be cut (their limit), what each returned, and whether it
+/// was cut, ordered or not.
+#[tokio::test]
+async fn a_read_that_returns_as_many_rows_as_its_limit_is_cut_and_says_whether_it_is_ordered() {
+    // Cut and unordered: under a read cap of 3, `{ "lock" }` reads more
+    // `lock`-named rows than the cap lets through, and the engine's reads
+    // carry no ORDER BY.
+    let index = get_wiretapped_index(TEST_INPUT_ESCALATION, fresh_cache()).await;
+    let (_res, trace) = run_query_sql_traced_with_read_cap(index, r#"{ "lock" }"#, 3)
+        .await
+        .unwrap();
+    let capped = cuts(&trace.records());
+    assert!(
+        capped.iter().any(|(_, cut)| *cut == Some(Cut::Unordered)),
+        "{capped:#?}"
+    );
+    assert!(
+        !capped.iter().any(|(_, cut)| *cut == Some(Cut::Ordered)),
+        "{capped:#?}"
+    );
+
+    // Not cut: the same query under the default cap reads the same shapes,
+    // each with its limit, and none returns as many rows as it.
+    let index = get_wiretapped_index(TEST_INPUT_ESCALATION, fresh_cache()).await;
+    let (_res, trace) = run_query_sql_traced_on(index, r#"{ "lock" }"#)
+        .await
+        .unwrap();
+    let whole = cuts(&trace.records());
+    assert!(!whole.is_empty(), "the reads declare their limit");
+    assert!(whole.iter().all(|(_, cut)| cut.is_none()), "{whole:#?}");
+    for r in trace.records().iter().filter(|r| r.limit.is_some()) {
+        let limit = r.limit.unwrap();
+        assert!(
+            limit.rows.is_some_and(|rows| (rows as i64) < limit.limit),
+            "{r:#?}"
+        );
+    }
+
+    // Cut and ordered: a page of instances asks for one more row than it
+    // shows, in display order, and `twin` has three instances.
+    let index = get_wiretapped_index(TEST_INPUT_MANY_REFS_ONE_TARGET, fresh_cache()).await;
+    let trace = SqlTrace::new();
+    trace
+        .scope(async {
+            let eph = EphContext::rooted(index.load_root_layers().await.unwrap());
+            let (page, more) = index.list_symbol_instances(2, None, 1, &eph).await.unwrap();
+            assert_eq!((page.len(), more), (1, true));
+            let (page, more) = index.list_symbol_instances(2, None, 5, &eph).await.unwrap();
+            assert_eq!((page.len(), more), (3, false));
+        })
+        .await;
+    let pages: Vec<Option<Cut>> = on_path(&trace.records(), SqlPath::FetchMore)
+        .iter()
+        .map(|r| r.cut())
+        .collect();
+    assert_eq!(pages, vec![Some(Cut::Ordered), None]);
 }

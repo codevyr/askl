@@ -110,6 +110,49 @@ pub struct SqlBind {
     pub value: String,
 }
 
+/// The `LIMIT` a read is written with, as the engine applies it, and what
+/// the read returned against it.
+///
+/// Only a read whose row count the engine compares with its limit carries
+/// one: the reads that decide `capped`, a family's `Cut`, a probe's
+/// `Capped`, a page's `has_more`, a capped count.  A `LIMIT 1` that only
+/// asks whether a row exists, and a `LIMIT` inside a bounded `WITH` step
+/// (whose overflow the statement reports by a row of its own, see
+/// `relation::Relation::bounded`), are not cuts and carry none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ReadLimit {
+    /// The limit the site applied (`read_cap + 1`, a page size + 1, ...).
+    pub limit: i64,
+    /// Whether the select this `LIMIT` closes has an `ORDER BY` of its own
+    /// (see [`limit_is_ordered`]).  It says that an order is written, not
+    /// that the order is total: a cut read ordered by a key with ties still
+    /// returns an arbitrary subset among the tied rows.
+    pub ordered: bool,
+    /// What the read returned: its rows, or for a capped count the count.
+    /// `None` until the statement has run, and for one that failed.
+    pub rows: Option<usize>,
+}
+
+/// A read that returned as many rows as its limit: it stopped short, and
+/// which rows it kept is up to the plan unless its select orders them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Cut {
+    /// The select the `LIMIT` closes has an `ORDER BY`.
+    Ordered,
+    /// It has none: the subset is whatever the plan reached first.
+    Unordered,
+}
+
+impl Cut {
+    /// The word the trace log and the golden files print.
+    pub fn word(self) -> &'static str {
+        match self {
+            Cut::Ordered => "ordered",
+            Cut::Unordered => "unordered",
+        }
+    }
+}
+
 /// One statement.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SqlRecord {
@@ -125,6 +168,8 @@ pub struct SqlRecord {
     /// its instrumentation when it starts the statement, and, in its `Debug`
     /// form, what the cache key is the hash of.
     pub rendered: String,
+    /// The limit the site declared, for a read that can be cut.
+    pub limit: Option<ReadLimit>,
 }
 
 impl SqlRecord {
@@ -137,6 +182,19 @@ impl SqlRecord {
                 ..
             })
         )
+    }
+
+    /// Whether this read was cut: it returned as many rows as its limit
+    /// (the comparison the engine makes, `rows >= limit`).  A hit is judged
+    /// by the rows the cache held, which are the rows the miss returned.
+    pub fn cut(&self) -> Option<Cut> {
+        let limit = self.limit?;
+        let rows = limit.rows?;
+        (rows as i128 >= limit.limit as i128).then_some(if limit.ordered {
+            Cut::Ordered
+        } else {
+            Cut::Unordered
+        })
     }
 }
 
@@ -185,13 +243,19 @@ impl SqlTrace {
         path: SqlPath,
         cache: Option<CacheUse>,
         query: &Q,
+        limit: Option<i64>,
     ) -> usize {
-        let record = render(path, cache, query);
+        let record = render(path, cache, query, limit);
         let mut inner = self.lock();
         inner.records.push(record);
         inner.records.len() - 1
     }
 }
+
+/// Where a recorded statement is in its collector, for what is learnt about
+/// it after it ran.  `None` when no collector is in scope.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TraceSlot(Option<usize>);
 
 /// Run `fut` under a fresh collector and return what it recorded.
 pub async fn collect<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
@@ -219,14 +283,55 @@ pub fn record<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q) {
         } else {
             path
         };
-        trace.push(path, None, query);
+        trace.push(path, None, query, None);
+    });
+}
+
+/// [`record`] for a read that can be cut: `limit` is the `LIMIT` the site
+/// applied and compares the rows with.  Tell the trace what came back with
+/// [`note_rows`] on the slot returned.
+#[inline]
+pub fn record_limited<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q, limit: i64) -> TraceSlot {
+    TraceSlot(
+        COLLECTOR
+            .try_with(|trace| {
+                let path = if IN_LAYER_POPULATE.try_with(|_| ()).is_ok() {
+                    SqlPath::LayerPopulate
+                } else {
+                    path
+                };
+                trace.push(path, None, query, Some(limit))
+            })
+            .ok(),
+    )
+}
+
+/// What a read recorded with a limit returned: its row count (for a capped
+/// count, the count).  Does nothing for a read recorded without a limit.
+#[inline]
+pub fn note_rows(slot: TraceSlot, rows: usize) {
+    let Some(slot) = slot.0 else { return };
+    let _ = COLLECTOR.try_with(|trace| {
+        if let Some(limit) = trace
+            .lock()
+            .records
+            .get_mut(slot)
+            .and_then(|r| r.limit.as_mut())
+        {
+            limit.rows = Some(rows);
+        }
     });
 }
 
 /// Record a cached read before its cache lookup.  The record starts as a
-/// miss; [`mark_cache_hit`] turns it into a hit.
+/// miss; [`mark_cache_hit`] turns it into a hit.  `limit` as in
+/// [`record_limited`].
 #[inline]
-pub(crate) fn record_cached<Q: QueryFragment<Pg>>(branch: CacheBranch, query: &Q) -> Option<usize> {
+pub(crate) fn record_cached<Q: QueryFragment<Pg>>(
+    branch: CacheBranch,
+    query: &Q,
+    limit: Option<i64>,
+) -> Option<usize> {
     COLLECTOR
         .try_with(|trace| {
             trace.push(
@@ -236,9 +341,16 @@ pub(crate) fn record_cached<Q: QueryFragment<Pg>>(branch: CacheBranch, query: &Q
                     outcome: CacheOutcome::Miss,
                 }),
                 query,
+                limit,
             )
         })
         .ok()
+}
+
+/// [`note_rows`] for a cached read's slot.
+#[inline]
+pub(crate) fn note_cached_rows(slot: Option<usize>, rows: usize) {
+    note_rows(TraceSlot(slot), rows)
 }
 
 #[inline]
@@ -346,7 +458,12 @@ impl PgMetadataLookup for NamedTypes {
     }
 }
 
-fn render<Q: QueryFragment<Pg>>(path: SqlPath, cache: Option<CacheUse>, query: &Q) -> SqlRecord {
+fn render<Q: QueryFragment<Pg>>(
+    path: SqlPath,
+    cache: Option<CacheUse>,
+    query: &Q,
+    limit: Option<i64>,
+) -> SqlRecord {
     use std::fmt::Write;
 
     let backend = Pg;
@@ -385,13 +502,142 @@ fn render<Q: QueryFragment<Pg>>(path: SqlPath, cache: Option<CacheUse>, query: &
         rendered = UNRENDERABLE.to_string();
     }
 
+    let limit = limit.map(|limit| {
+        let ordered = limit_is_ordered(&sql, &binds, limit);
+        debug_assert!(
+            ordered.is_some(),
+            "a read declared with LIMIT {limit} has no such LIMIT in its text: {sql}"
+        );
+        ReadLimit {
+            limit,
+            ordered: ordered.unwrap_or(false),
+            rows: None,
+        }
+    });
+
     SqlRecord {
         path,
         cache,
         sql,
         binds,
         rendered,
+        limit,
     }
+}
+
+// ============================================================================
+// Whether a LIMIT is ordered
+// ============================================================================
+
+/// One thing [`limit_is_ordered`] looks for, where it was found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Clause {
+    Select,
+    OrderBy,
+    /// `LIMIT <value>`: the value when it is a number or a bound integer.
+    Limit(Option<i64>),
+}
+
+fn is_word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+/// `word` at `at` in `bytes`, standing alone (no word byte on either side).
+fn keyword_at(bytes: &[u8], at: usize, word: &[u8]) -> bool {
+    bytes.get(at..at + word.len()) == Some(word)
+        && (at == 0 || !is_word_byte(bytes[at - 1]))
+        && bytes.get(at + word.len()).is_none_or(|b| !is_word_byte(*b))
+}
+
+/// The value after `LIMIT` at `at`: digits, or `$n` resolved from the binds.
+fn limit_value(bytes: &[u8], mut at: usize, binds: &[SqlBind]) -> Option<i64> {
+    while bytes.get(at) == Some(&b' ') {
+        at += 1;
+    }
+    let placeholder = bytes.get(at) == Some(&b'$');
+    if placeholder {
+        at += 1;
+    }
+    let start = at;
+    while bytes.get(at).is_some_and(u8::is_ascii_digit) {
+        at += 1;
+    }
+    let number: i64 = std::str::from_utf8(&bytes[start..at]).ok()?.parse().ok()?;
+    if placeholder {
+        let bind = binds.get(usize::try_from(number).ok()?.checked_sub(1)?)?;
+        bind.value.parse().ok()
+    } else {
+        Some(number)
+    }
+}
+
+/// Whether the select closed by the read's `LIMIT <limit>` orders its rows.
+///
+/// The site says which limit it applied; this finds it in the text: the LAST
+/// `LIMIT` whose value is `limit` (a literal, or a `$n` whose bind is it).
+/// A select's `LIMIT` is its last clause, so everything a subquery of that
+/// select holds is written before it, and the bounded `WITH` steps of the
+/// statement are written before its main query: the last one is the one
+/// that cuts what the statement returns.  The `ORDER BY` that orders it is
+/// in the same parenthesised group, after that group's last `SELECT`
+/// before the `LIMIT` (an `ORDER BY` of a window, a subquery or a `WITH`
+/// step is inside parentheses of its own and does not count).  Quoted text
+/// ('...' and "...") is skipped.
+///
+/// `None` when no `LIMIT` with that value is in the text: the site declared
+/// a limit its statement does not have.
+fn limit_is_ordered(sql: &str, binds: &[SqlBind], limit: i64) -> Option<bool> {
+    let bytes = sql.as_bytes();
+    let mut clauses: Vec<(usize, Clause)> = Vec::new();
+    let mut groups: Vec<usize> = vec![0];
+    let mut next_group = 1;
+    let mut quote: Option<u8> = None;
+    let mut at = 0;
+    while at < bytes.len() {
+        let b = bytes[at];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+            at += 1;
+            continue;
+        }
+        let group = *groups.last().unwrap_or(&0);
+        match b {
+            b'\'' | b'"' => quote = Some(b),
+            b'(' => {
+                groups.push(next_group);
+                next_group += 1;
+            }
+            b')' => {
+                if groups.len() > 1 {
+                    groups.pop();
+                }
+            }
+            _ if keyword_at(bytes, at, b"SELECT") => clauses.push((group, Clause::Select)),
+            _ if keyword_at(bytes, at, b"ORDER")
+                && bytes.get(at + 5..at + 9) == Some(b" BY ".as_slice()) =>
+            {
+                clauses.push((group, Clause::OrderBy))
+            }
+            _ if keyword_at(bytes, at, b"LIMIT") => {
+                clauses.push((group, Clause::Limit(limit_value(bytes, at + 5, binds))))
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    let at_limit = clauses
+        .iter()
+        .rposition(|(_, c)| *c == Clause::Limit(Some(limit)))?;
+    let group = clauses[at_limit].0;
+    let ordered = clauses[..at_limit]
+        .iter()
+        .rev()
+        .filter(|(g, _)| *g == group)
+        .take_while(|(_, c)| *c != Clause::Select)
+        .any(|(_, c)| *c == Clause::OrderBy);
+    Some(ordered)
 }
 
 /// Names of the built-in types the engine binds.  The OIDs are fixed by
@@ -638,8 +884,9 @@ mod tests {
         // Neither call may panic or render outside a scope.
         record(SqlPath::DirectLoad, &sample());
         let _ = sample().traced(SqlPath::FetchMore);
-        assert_eq!(record_cached(CacheBranch::Plain, &sample()), None);
+        assert_eq!(record_cached(CacheBranch::Plain, &sample(), None), None);
         mark_cache_hit(None);
+        note_rows(record_limited(SqlPath::DirectLoad, &sample(), 1), 1);
 
         let trace = SqlTrace::new();
         assert!(trace.records().is_empty());
@@ -650,8 +897,8 @@ mod tests {
     #[tokio::test]
     async fn a_cached_read_is_a_miss_until_marked_a_hit() {
         let ((), records) = collect(async {
-            let first = record_cached(CacheBranch::Combined, &sample());
-            let second = record_cached(CacheBranch::Persistent, &sample());
+            let first = record_cached(CacheBranch::Combined, &sample(), None);
+            let second = record_cached(CacheBranch::Persistent, &sample(), None);
             mark_cache_hit(second);
             assert_eq!((first, second), (Some(0), Some(1)));
         })
@@ -690,6 +937,140 @@ mod tests {
                 SqlPath::LayerPopulate,
                 SqlPath::FetchMore
             ]
+        );
+    }
+
+    fn limited(sql: &str, limit: i64) -> impl QueryFragment<Pg> {
+        diesel::sql_query(sql.to_string()).bind::<BigInt, _>(limit)
+    }
+
+    #[tokio::test]
+    async fn a_limited_read_is_cut_when_it_returns_as_many_rows_as_its_limit() {
+        let unordered = "SELECT a FROM t WHERE b LIMIT $1";
+        let ordered = "SELECT a FROM t WHERE b ORDER BY a LIMIT $1";
+        let ((), records) = collect(async {
+            note_rows(
+                record_limited(SqlPath::DirectLoad, &limited(unordered, 3), 3),
+                3,
+            );
+            note_rows(
+                record_limited(SqlPath::DirectLoad, &limited(ordered, 3), 3),
+                4,
+            );
+            note_rows(
+                record_limited(SqlPath::FetchMore, &limited(unordered, 3), 3),
+                2,
+            );
+            // Not run, or failed: nothing is known.
+            let _ = record_limited(SqlPath::DirectLoad, &limited(unordered, 3), 3);
+            // A read without a limit says nothing about cuts, whatever it
+            // returned.
+            record(SqlPath::DirectLoad, &limited(unordered, 3));
+            let slot = record_cached(CacheBranch::Persistent, &limited(unordered, 2), Some(2));
+            mark_cache_hit(slot);
+            note_cached_rows(slot, 2);
+        })
+        .await;
+        let cuts: Vec<_> = records.iter().map(SqlRecord::cut).collect();
+        assert_eq!(
+            cuts,
+            vec![
+                Some(Cut::Unordered),
+                Some(Cut::Ordered),
+                None,
+                None,
+                None,
+                Some(Cut::Unordered)
+            ]
+        );
+        assert_eq!(
+            records[0].limit,
+            Some(ReadLimit {
+                limit: 3,
+                ordered: false,
+                rows: Some(3)
+            })
+        );
+        assert_eq!(records[3].limit.unwrap().rows, None);
+        assert_eq!(records[4].limit, None);
+        assert_eq!(records[5].cache.unwrap().outcome, CacheOutcome::Hit);
+    }
+
+    fn ordered_at(sql: &str, binds: &[(&str, &str)], limit: i64) -> Option<bool> {
+        let binds: Vec<SqlBind> = binds.iter().map(|(t, v)| bind(t, v)).collect();
+        limit_is_ordered(sql, &binds, limit)
+    }
+
+    #[test]
+    fn the_order_that_counts_is_the_one_of_the_select_the_limit_closes() {
+        // Its own ORDER BY.
+        assert_eq!(
+            ordered_at("SELECT a FROM t ORDER BY a LIMIT $1", &[("int8", "5")], 5),
+            Some(true)
+        );
+        assert_eq!(ordered_at("SELECT a FROM t LIMIT 5", &[], 5), Some(false));
+        // An ORDER BY of a subquery, a window or a quoted text is not it.
+        assert_eq!(
+            ordered_at(
+                "SELECT a FROM (SELECT a FROM t ORDER BY a) s LIMIT $1",
+                &[("int8", "5")],
+                5
+            ),
+            Some(false)
+        );
+        assert_eq!(
+            ordered_at(
+                "SELECT row_number() OVER (PARTITION BY b ORDER BY a) FROM t LIMIT 5",
+                &[],
+                5
+            ),
+            Some(false)
+        );
+        assert_eq!(
+            ordered_at("SELECT 'x ORDER BY a', \"ORDER BY\" FROM t LIMIT 5", &[], 5),
+            Some(false)
+        );
+        // A bounded step with the same number is written first; the main
+        // query, here an arm of the overflow union, is the last LIMIT.
+        assert_eq!(
+            ordered_at(
+                "WITH w AS MATERIALIZED (SELECT a FROM t ORDER BY a LIMIT 11) \
+                 (SELECT a FROM u WHERE a IN (SELECT a FROM w) LIMIT $1) \
+                 UNION ALL (SELECT 0 WHERE (SELECT count(*) FROM w) > 10)",
+                &[("int8", "11")],
+                11
+            ),
+            Some(false)
+        );
+        // A page: the LIMIT in the middle, ordered in its own group; the
+        // LATERAL after it has a LIMIT of another value.
+        assert_eq!(
+            ordered_at(
+                "SELECT page.a FROM (SELECT a, b FROM t ORDER BY a, b LIMIT $1) page \
+                 LEFT JOIN LATERAL (SELECT x FROM u ORDER BY x LIMIT 1) l ON true \
+                 ORDER BY page.a",
+                &[("int8", "4")],
+                4
+            ),
+            Some(true)
+        );
+        // The ORDER BY of an earlier select of the same group does not order
+        // a later one.
+        assert_eq!(
+            ordered_at(
+                "SELECT a FROM t ORDER BY a UNION SELECT b FROM u LIMIT 5",
+                &[],
+                5
+            ),
+            Some(false)
+        );
+        // A limit the text does not have.
+        assert_eq!(ordered_at("SELECT a FROM t LIMIT 5", &[], 6), None);
+        assert_eq!(ordered_at("SELECT a FROM t", &[], 6), None);
+        // Words that only contain the keyword are not it.
+        assert_eq!(
+            ordered_at("SELECT reorder_by, LIMITS FROM t LIMIT 2", &[], 2),
+            Some(false)
         );
     }
 

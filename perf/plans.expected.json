@@ -1,11 +1,11 @@
 {
- "recorded": "2026-11-29T11:13:23.912618Z",
+ "recorded": "2026-11-29T12:27:39.104447Z",
  "server": {
   "server": "http://localhost:3002",
   "version": "0.1.1",
-  "container_image_id": "sha256:0ceda3d026313b74f579455913a7403c9d46b3607a660a1b1eba2da81a93a6ff",
+  "container_image_id": "sha256:ee2287cb6a4eb8600d99ec5a51341623af46d6f603419304691767ea59fb4e7c",
   "container_image": "askld:latest",
-  "container_started": "2026-11-29T11:08:58.846159169Z",
+  "container_started": "2026-11-29T12:22:30.683732989Z",
   "image_tags": [
    "askld:latest"
   ]
@@ -24,6 +24,71 @@
   "large_rows": 10000,
   "heap_fetch_floor": 100,
   "heap_fetch_share": 0.01
+ },
+ "statistics": {
+  "content_store": {
+   "reltuples": 133074,
+   "relpages": 14804,
+   "last_analyze": "2026-11-29 12:22:31.777939+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "aad00b4d41d922c736098fd03dcd6994"
+  },
+  "layers": {
+   "reltuples": 16,
+   "relpages": 4,
+   "last_analyze": "2026-11-29 12:22:31.785122+00",
+   "last_autoanalyze": "2026-11-29 12:18:46.088622+00",
+   "pg_stats_md5": "efe262a9fe99d65cc0c210ded9366424"
+  },
+  "object_contents": {
+   "reltuples": 0,
+   "relpages": 0,
+   "last_analyze": "2026-11-29 12:22:31.786968+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "objects": {
+   "reltuples": 163257,
+   "relpages": 6349,
+   "last_analyze": "2026-11-29 12:22:32.00832+00",
+   "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
+   "pg_stats_md5": "4a39b82e0b66ffe83b4aa547694a555b"
+  },
+  "projects": {
+   "reltuples": 8,
+   "relpages": 1,
+   "last_analyze": "2026-11-29 12:22:32.021859+00",
+   "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
+   "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
+  },
+  "symbol_instances": {
+   "reltuples": 10688529,
+   "relpages": 155461,
+   "last_analyze": "2026-11-29 12:22:32.155517+00",
+   "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
+   "pg_stats_md5": "85730c85ebd4ed240f204451a0ba2701"
+  },
+  "symbol_refs": {
+   "reltuples": 23318496,
+   "relpages": 369153,
+   "last_analyze": "2026-11-29 12:22:32.272627+00",
+   "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
+   "pg_stats_md5": "c2eb927a953443b34180f005891f4fc6"
+  },
+  "symbol_types": {
+   "reltuples": 9,
+   "relpages": 1,
+   "last_analyze": "2026-11-29 12:22:32.278493+00",
+   "last_autoanalyze": null,
+   "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
+  },
+  "symbols": {
+   "reltuples": 6340727,
+   "relpages": 269925,
+   "last_analyze": "2026-11-29 12:22:32.501632+00",
+   "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
+   "pg_stats_md5": "17f331ff845f620d5f3e1ebb1499c0cb"
+  }
  },
  "anchors": {
   "own-vfs_read": {
@@ -46,7 +111,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -61,7 +133,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -78,7 +157,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -92,7 +178,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -105,7 +197,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -121,7 +218,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     }
    }
   },
@@ -147,7 +249,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -162,7 +271,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -179,7 +295,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -193,7 +316,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -206,7 +335,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -222,7 +356,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     }
    }
   },
@@ -248,7 +387,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -265,7 +411,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -279,7 +432,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -292,7 +451,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -308,7 +472,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -323,7 +492,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -349,12 +525,19 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
@@ -366,7 +549,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -380,7 +570,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "8e8b2d0bff08d129": {
      "label": "fetch more",
@@ -392,7 +588,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -405,7 +605,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -421,7 +626,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -436,7 +646,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -459,7 +676,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -474,7 +695,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "16b8f8ddede600f0": {
      "label": "parents read",
@@ -489,7 +717,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "413e560e8ab68081": {
      "label": "probe roles",
@@ -508,7 +743,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -523,7 +766,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -537,7 +787,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "4c1f052d716828a0": {
      "label": "children read (referenced)",
@@ -556,7 +810,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -573,7 +835,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67b322a0af959e94": {
      "label": "children read (referenced)",
@@ -592,7 +861,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "766ce4278714a055": {
      "label": "contained read",
@@ -608,7 +885,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -622,7 +906,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -641,7 +931,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -656,7 +954,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -670,7 +974,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -683,7 +993,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -692,14 +1007,19 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "c2a7181bbb70915d": {
      "label": "contained read",
@@ -715,7 +1035,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -730,7 +1057,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "dfe0d8185f68895b": {
      "label": "contained read",
@@ -746,7 +1080,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -767,7 +1108,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -782,7 +1127,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "16b8f8ddede600f0": {
      "label": "parents read",
@@ -797,7 +1149,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "413e560e8ab68081": {
      "label": "probe roles",
@@ -816,7 +1175,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -831,7 +1198,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -843,7 +1217,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "4c1f052d716828a0": {
      "label": "children read (referenced)",
@@ -862,7 +1240,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -879,7 +1265,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67b322a0af959e94": {
      "label": "children read (referenced)",
@@ -898,7 +1291,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "766ce4278714a055": {
      "label": "contained read",
@@ -913,7 +1314,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -927,7 +1335,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -946,7 +1360,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -960,7 +1382,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -974,7 +1402,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -987,7 +1421,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -1003,7 +1442,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "c2a7181bbb70915d": {
      "label": "contained read",
@@ -1018,7 +1462,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -1033,7 +1484,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "dfe0d8185f68895b": {
      "label": "contained read",
@@ -1048,7 +1506,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -1071,7 +1536,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -1086,7 +1555,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "16b8f8ddede600f0": {
      "label": "parents read",
@@ -1101,7 +1577,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "413e560e8ab68081": {
      "label": "probe roles",
@@ -1120,7 +1603,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -1135,7 +1626,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1149,7 +1647,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "4c1f052d716828a0": {
      "label": "children read (referenced)",
@@ -1168,7 +1670,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -1185,7 +1695,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67b322a0af959e94": {
      "label": "children read (referenced)",
@@ -1204,7 +1721,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "766ce4278714a055": {
      "label": "contained read",
@@ -1220,7 +1745,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -1234,7 +1766,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -1253,7 +1791,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -1267,7 +1813,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -1281,7 +1833,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -1294,7 +1852,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -1303,14 +1866,19 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "c2a7181bbb70915d": {
      "label": "contained read",
@@ -1326,7 +1894,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -1341,7 +1916,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "dfe0d8185f68895b": {
      "label": "contained read",
@@ -1357,7 +1939,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -1380,7 +1969,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -1395,7 +1988,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "10183873aa5c32cf": {
      "label": "parents read",
@@ -1410,7 +2010,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "16b8f8ddede600f0": {
      "label": "parents read",
@@ -1425,7 +2032,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "2844743c17c60535": {
      "label": "contained read",
@@ -1433,7 +2047,6 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_id_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
@@ -1442,7 +2055,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "4030caae9a71ec54": {
      "label": "children read (referenced)",
@@ -1463,6 +2083,16 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using objects_pkey on objects"
+     ],
+     "gather": [
+      "Gather <- Index Only Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
      ]
     },
     "413e560e8ab68081": {
@@ -1484,7 +2114,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -1499,7 +2137,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1513,7 +2158,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "4c1f052d716828a0": {
      "label": "children read (referenced)",
@@ -1532,7 +2181,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -1549,7 +2206,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67b322a0af959e94": {
      "label": "children read (referenced)",
@@ -1568,7 +2232,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "766ce4278714a055": {
      "label": "contained read",
@@ -1584,7 +2256,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -1598,7 +2277,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -1617,7 +2302,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -1632,7 +2325,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -1646,7 +2345,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "a93355046012854e": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1658,7 +2363,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -1671,7 +2380,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -1687,7 +2401,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "c2a7181bbb70915d": {
      "label": "contained read",
@@ -1703,7 +2422,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -1718,7 +2444,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "dfe0d8185f68895b": {
      "label": "contained read",
@@ -1734,7 +2467,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -1760,7 +2500,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "10183873aa5c32cf": {
      "label": "parents read",
@@ -1775,7 +2522,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "2844743c17c60535": {
      "label": "contained read",
@@ -1793,6 +2547,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "4030caae9a71ec54": {
@@ -1812,7 +2573,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "413e560e8ab68081": {
      "label": "probe roles",
@@ -1833,6 +2602,14 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using objects_pkey on objects"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "44e6ee606d0ba140": {
@@ -1848,7 +2625,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -1867,6 +2651,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "7e12e6dd0d389754": {
@@ -1881,7 +2672,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -1900,7 +2697,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -1917,6 +2722,12 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "a4ac93eaec52b653": {
@@ -1932,7 +2743,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "a93355046012854e": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1944,7 +2761,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -1957,7 +2778,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -1973,7 +2799,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -1989,7 +2820,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Bitmap Index Scan using symbol_instances_pkey"
+     ],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -2015,7 +2855,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "10183873aa5c32cf": {
      "label": "parents read",
@@ -2030,7 +2877,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "2844743c17c60535": {
      "label": "contained read",
@@ -2038,7 +2892,6 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_id_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
@@ -2047,7 +2900,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "4030caae9a71ec54": {
      "label": "children read (referenced)",
@@ -2068,6 +2928,16 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using objects_pkey on objects"
+     ],
+     "gather": [
+      "Gather <- Index Only Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
      ]
     },
     "413e560e8ab68081": {
@@ -2087,7 +2957,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "44e6ee606d0ba140": {
      "label": "instance ids",
@@ -2102,7 +2980,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -2121,6 +3006,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "7e12e6dd0d389754": {
@@ -2135,7 +3027,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "87efd0abf04b790d": {
      "label": "probe roles",
@@ -2154,7 +3052,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "8e8b2d0bff08d129": {
      "label": "fetch more",
@@ -2166,7 +3072,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -2176,12 +3086,17 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols"
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
      ],
      "ctes": [],
      "blocking": [],
-     "heap": [
-      "Index Only Scan using symbol_types_pkey on symbol_types"
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "a4ac93eaec52b653": {
@@ -2196,7 +3111,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "a93355046012854e": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -2208,7 +3129,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -2221,7 +3146,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -2237,7 +3167,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -2252,7 +3187,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -2276,7 +3218,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0bacb5fda082e687": {
      "label": "probe roles",
@@ -2295,7 +3244,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "25d3165954fba462": {
      "label": "containers read",
@@ -2309,7 +3266,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -2324,7 +3287,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -2336,7 +3306,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "5f241b3cf3c7421c": {
      "label": "parents read",
@@ -2350,7 +3324,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -2367,7 +3347,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -2386,7 +3373,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7b5e719bc7ef23cd": {
      "label": "parents read",
@@ -2400,7 +3395,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -2414,7 +3415,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -2431,7 +3438,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -2445,7 +3459,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -2459,7 +3479,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -2474,7 +3500,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -2487,7 +3520,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -2503,7 +3541,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "daf778149a47d49d": {
      "label": "containers read",
@@ -2517,7 +3560,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -2532,7 +3581,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -2558,7 +3614,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0b8474085627a78f": {
      "label": "parents read",
@@ -2573,7 +3636,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "0bacb5fda082e687": {
      "label": "probe roles",
@@ -2592,7 +3661,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -2607,7 +3684,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -2619,12 +3703,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
@@ -2638,6 +3726,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "642ae2dba8e5d19f": {
@@ -2653,7 +3748,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -2672,7 +3773,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -2686,7 +3795,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -2704,7 +3819,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -2719,7 +3841,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -2732,7 +3863,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -2748,7 +3884,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -2763,7 +3904,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "e53e30bd109724d8": {
      "label": "containers read",
@@ -2778,7 +3926,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -2804,7 +3958,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0b8474085627a78f": {
      "label": "parents read",
@@ -2819,7 +3980,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "0bacb5fda082e687": {
      "label": "probe roles",
@@ -2838,7 +4005,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -2853,7 +4028,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -2865,7 +4047,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -2884,6 +4070,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "642ae2dba8e5d19f": {
@@ -2899,7 +4092,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -2918,7 +4117,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -2932,7 +4139,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -2950,7 +4163,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -2965,7 +4185,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -2978,7 +4207,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -2994,7 +4228,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -3009,7 +4248,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "e53e30bd109724d8": {
      "label": "containers read",
@@ -3024,7 +4270,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -3050,7 +4302,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0b8474085627a78f": {
      "label": "parents read",
@@ -3065,7 +4324,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "0bacb5fda082e687": {
      "label": "probe roles",
@@ -3084,7 +4349,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -3099,7 +4372,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -3113,7 +4393,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -3132,6 +4416,13 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
      ]
     },
     "642ae2dba8e5d19f": {
@@ -3147,7 +4438,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "67bdc62ada209095": {
      "label": "probe roles",
@@ -3166,7 +4463,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -3180,7 +4485,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -3197,7 +4508,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -3212,7 +4530,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -3225,7 +4552,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -3241,7 +4573,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -3256,7 +4593,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "e53e30bd109724d8": {
      "label": "containers read",
@@ -3271,7 +4615,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -3297,7 +4647,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "2853142958e5417e": {
      "label": "probe roles",
@@ -3316,7 +4673,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "34c0d652219cce95": {
      "label": "probe roles",
@@ -3335,7 +4700,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "391c974ea2c09fa0": {
      "label": "containers read",
@@ -3350,7 +4723,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -3365,7 +4744,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -3377,7 +4763,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -3394,7 +4784,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -3408,7 +4805,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -3426,7 +4829,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a0fbb4fbf7b6e4a9": {
      "label": "own read",
@@ -3441,7 +4851,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -3456,7 +4873,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -3469,7 +4895,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -3485,7 +4916,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "dc23d4c59fc68cb3": {
      "label": "parents read",
@@ -3500,7 +4936,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "e53e30bd109724d8": {
      "label": "containers read",
@@ -3515,7 +4957,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -3539,7 +4987,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "1c01f4e461ba94be": {
      "label": "containers read",
@@ -3554,7 +5009,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "209a97610f74911e": {
      "label": "parents read",
@@ -3568,7 +5029,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "20bc6498fd19076e": {
      "label": "parents read",
@@ -3582,7 +5049,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "2853142958e5417e": {
      "label": "probe roles",
@@ -3601,7 +5074,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "34c0d652219cce95": {
      "label": "probe roles",
@@ -3620,7 +5101,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -3635,7 +5124,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -3647,7 +5143,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -3664,7 +5164,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -3678,7 +5185,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -3695,7 +5208,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -3709,7 +5229,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a0fbb4fbf7b6e4a9": {
      "label": "own read",
@@ -3724,7 +5250,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -3738,7 +5271,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -3753,7 +5292,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -3766,7 +5312,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -3782,7 +5333,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "d471d65cc35a7145": {
      "label": "containers read",
@@ -3797,7 +5353,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -3823,7 +5385,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "2853142958e5417e": {
      "label": "probe roles",
@@ -3842,7 +5411,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "34c0d652219cce95": {
      "label": "probe roles",
@@ -3861,7 +5438,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "391c974ea2c09fa0": {
      "label": "containers read",
@@ -3876,7 +5461,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -3891,7 +5482,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -3903,7 +5501,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -3920,7 +5522,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -3934,7 +5543,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -3952,7 +5567,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a0fbb4fbf7b6e4a9": {
      "label": "own read",
@@ -3967,7 +5589,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -3982,7 +5611,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -3995,7 +5633,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -4011,7 +5654,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "dc23d4c59fc68cb3": {
      "label": "parents read",
@@ -4026,7 +5674,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "e53e30bd109724d8": {
      "label": "containers read",
@@ -4041,7 +5695,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     }
    }
   },
@@ -4065,7 +5725,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -4081,7 +5748,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -4093,7 +5767,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -4110,7 +5788,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -4124,7 +5809,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -4141,7 +5832,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -4155,7 +5853,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -4169,7 +5873,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -4184,7 +5894,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4197,7 +5914,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -4213,7 +5935,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     }
    }
   },
@@ -4237,7 +5964,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -4253,7 +5987,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -4271,7 +6012,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -4285,7 +6033,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -4299,7 +6053,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -4314,7 +6074,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4327,7 +6094,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     }
    }
   },
@@ -4353,7 +6125,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "29470cd89ac76da3": {
      "label": "instance ids",
@@ -4368,7 +6147,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -4383,7 +6169,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -4395,7 +6188,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -4412,7 +6209,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -4426,7 +6230,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -4444,7 +6254,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -4459,7 +6276,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -4475,7 +6298,13 @@
      "blocking": [
       "Hash"
      ],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -4490,7 +6319,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4503,7 +6341,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -4519,7 +6362,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -4534,7 +6382,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -4558,7 +6413,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -4573,7 +6435,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -4588,7 +6457,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "44e6ee606d0ba140": {
      "label": "instance ids",
@@ -4603,7 +6479,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -4615,7 +6498,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -4632,7 +6519,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -4646,7 +6540,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -4664,7 +6564,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -4681,7 +6588,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -4695,7 +6608,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -4710,7 +6629,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4723,7 +6649,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -4739,7 +6670,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     }
    }
   },
@@ -4769,7 +6705,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "07d3fd81ee72ae52": {
      "label": "other: SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"projects\".\"states_roles\", \"index\".\"projects\".\"has_declares\", \"index\".\"projects\".\"has_holds\"",
@@ -4781,7 +6725,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -4796,7 +6744,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "16b8f8ddede600f0": {
      "label": "parents read",
@@ -4811,7 +6766,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -4826,7 +6788,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -4840,7 +6809,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -4857,7 +6830,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "657524fd1866d4da": {
      "label": "children read (referenced)",
@@ -4876,7 +6856,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "72cad219c92704fe": {
      "label": "probe roles",
@@ -4895,7 +6883,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -4909,7 +6905,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "7fd2e9bcbb694da4": {
      "label": "own read",
@@ -4924,7 +6926,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -4932,14 +6941,19 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -4953,7 +6967,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4966,7 +6986,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -4975,14 +7000,19 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "d1033e6cd41728c5": {
      "label": "contained read",
@@ -4998,7 +7028,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "d1f316a0b66d9a7d": {
      "label": "contained read",
@@ -5014,7 +7051,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "dfe0d8185f68895b": {
      "label": "contained read",
@@ -5030,7 +7074,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "ee3e82a9961c25db": {
      "label": "children read (referenced)",
@@ -5049,7 +7100,15 @@
       "referenced"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     }
    }
   },
@@ -5071,7 +7130,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "77781c53e5148281": {
      "label": "fetch more",
@@ -5086,7 +7150,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5099,7 +7170,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     }
    }
   },
@@ -5120,7 +7196,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5133,12 +7213,17 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "ef9325c4b93b551e": {
      "label": "fetch more",
      "driver": [
-      "Index Scan using objects_pkey on objects"
+      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
@@ -5146,7 +7231,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances"
+     ]
     }
    }
   },
@@ -5171,7 +7261,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5184,7 +7281,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     }
    }
   },
@@ -5210,7 +7312,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0f3bc31c7a818b4d": {
      "label": "own read",
@@ -5225,7 +7334,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "29470cd89ac76da3": {
      "label": "instance ids",
@@ -5240,7 +7356,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "2f3a408803c28b18": {
      "label": "other: SELECT name, MAX(score)::float8 AS score, array_agg(DISTINCT",
@@ -5254,7 +7377,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -5269,7 +7396,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "89151171668669e9": {
      "label": "candidates read",
@@ -5287,7 +7421,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -5301,7 +7442,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -5315,7 +7462,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -5330,7 +7483,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5343,7 +7503,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "d903ac5cef46008f": {
      "label": "own read",
@@ -5358,7 +7523,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -5373,7 +7545,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -5399,7 +7578,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "29470cd89ac76da3": {
      "label": "instance ids",
@@ -5414,7 +7600,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -5429,7 +7622,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -5441,7 +7641,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -5458,7 +7662,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -5472,12 +7683,18 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "881c9771f649a6a8": {
      "label": "which-relate ask",
      "driver": [
-      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on ask_points <- CTE Scan on ask_children"
      ],
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
@@ -5491,6 +7708,11 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
      ]
     },
     "89151171668669e9": {
@@ -5509,7 +7731,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8e8b2d0bff08d129": {
      "label": "fetch more",
@@ -5521,7 +7750,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -5536,7 +7769,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -5544,15 +7783,20 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
-     "blocking": [
-      "Hash"
-     ],
-     "heap": []
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -5567,7 +7811,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5580,7 +7833,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -5596,7 +7854,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -5611,7 +7874,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -5621,7 +7891,7 @@
    "covers": "huge module, huge type: which-relate ask",
    "request": "project(\"linux\") mod(\"amdgpu\") { \"u32\" }",
    "not_explained": {
-    "more than 5 bind sets of one shape": 135
+    "more than 5 bind sets of one shape": 98
    },
    "shapes": {
     "0a65b6cfd68497c7": {
@@ -5637,7 +7907,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "23d5b403f54dfacb": {
      "label": "which-relate ask",
@@ -5654,7 +7931,12 @@
       "ask_parents"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "29470cd89ac76da3": {
      "label": "instance ids",
@@ -5669,7 +7951,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -5684,7 +7973,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -5696,7 +7992,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
@@ -5713,7 +8013,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -5727,7 +8034,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "881c9771f649a6a8": {
      "label": "which-relate ask",
@@ -5746,12 +8059,17 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
      ]
     },
     "89151171668669e9": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
@@ -5763,19 +8081,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
-    },
-    "8e8b2d0bff08d129": {
-     "label": "fetch more",
-     "driver": [
-      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_symbol_idx on symbol_instances"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -5789,7 +8102,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -5805,7 +8124,13 @@
      "blocking": [
       "Hash"
      ],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -5820,7 +8145,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5833,7 +8167,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -5849,7 +8188,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -5864,7 +8208,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   },
@@ -5887,7 +8238,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "projects"
+     ]
     },
     "0a65b6cfd68497c7": {
      "label": "instance ids",
@@ -5902,7 +8257,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "0bacb5fda082e687": {
      "label": "probe roles",
@@ -5921,7 +8283,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "25d3165954fba462": {
      "label": "containers read",
@@ -5935,7 +8305,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "29470cd89ac76da3": {
      "label": "instance ids",
@@ -5950,7 +8326,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "423c2a4b866d4e4b": {
      "label": "own read",
@@ -5965,7 +8348,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -5981,7 +8371,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "5f241b3cf3c7421c": {
      "label": "parents read",
@@ -5995,12 +8389,18 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "63a7047165e06195": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
@@ -6012,7 +8412,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "646c3192de63e28a": {
      "label": "probe walk",
@@ -6040,6 +8447,15 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbol_types",
+      "symbols"
      ]
     },
     "67bdc62ada209095": {
@@ -6059,7 +8475,15 @@
       "probe_role_0"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "7b5e719bc7ef23cd": {
      "label": "parents read",
@@ -6073,7 +8497,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -6087,7 +8517,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "content_store",
+      "object_contents",
+      "objects"
+     ]
     },
     "881c9771f649a6a8": {
      "label": "which-relate ask",
@@ -6106,6 +8542,11 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
      ]
     },
     "89151171668669e9": {
@@ -6125,7 +8566,14 @@
       "candidates"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "8e8b2d0bff08d129": {
      "label": "fetch more",
@@ -6137,7 +8585,11 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances"
+     ]
     },
     "8fd6551346050c1d": {
      "label": "containers read",
@@ -6145,14 +8597,19 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "a4ac93eaec52b653": {
      "label": "parents read",
@@ -6168,7 +8625,13 @@
      "blocking": [
       "Hash"
      ],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "b177f8d890d1b9d8": {
      "label": "parents read",
@@ -6184,7 +8647,16 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [
+      "Gather <- Index Scan using objects_pkey on objects"
+     ],
+     "relations": [
+      "objects",
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -6197,7 +8669,12 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "layers",
+      "projects"
+     ]
     },
     "bfcaf53e69af61ff": {
      "label": "candidates read",
@@ -6213,7 +8690,12 @@
       "targets"
      ],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
+     ]
     },
     "cffab017bb9a8141": {
      "label": "which-relate ask",
@@ -6232,6 +8714,11 @@
      "blocking": [],
      "heap": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+     ],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs"
      ]
     },
     "daf778149a47d49d": {
@@ -6246,7 +8733,13 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_types",
+      "symbols"
+     ]
     },
     "de29a78e0cd6682c": {
      "label": "own read",
@@ -6261,7 +8754,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     },
     "efaad3c37559dfbd": {
      "label": "own read",
@@ -6276,7 +8776,14 @@
      ],
      "ctes": [],
      "blocking": [],
-     "heap": []
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "objects",
+      "projects",
+      "symbol_instances",
+      "symbols"
+     ]
     }
    }
   }
@@ -6291,10 +8798,10 @@
   },
   {
    "anchor": "ask-amdgpu-kfree",
-   "shape": "a4ac93eaec52b653",
+   "shape": "b177f8d890d1b9d8",
    "label": "parents read",
-   "fact": "blocking under a Limit",
-   "node": "Hash"
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
   },
   {
    "anchor": "ask-amdgpu-u32",
@@ -6309,6 +8816,13 @@
    "label": "parents read",
    "fact": "blocking under a Limit",
    "node": "Hash"
+  },
+  {
+   "anchor": "ask-amdgpu-u32",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
   },
   {
    "anchor": "children-fs.h",
@@ -6339,6 +8853,20 @@
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
   },
   {
+   "anchor": "children-fs.h",
+   "shape": "de29a78e0cd6682c",
+   "label": "own read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Bitmap Index Scan using symbol_instances_pkey"
+  },
+  {
+   "anchor": "children-mm",
+   "shape": "4030caae9a71ec54",
+   "label": "children read (referenced)",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Only Scan using objects_pkey on objects"
+  },
+  {
    "anchor": "children-mm",
    "shape": "4030caae9a71ec54",
    "label": "children read (referenced)",
@@ -6353,11 +8881,11 @@
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
   },
   {
-   "anchor": "children-mm",
-   "shape": "8fd6551346050c1d",
-   "label": "containers read",
-   "fact": "heap fetches",
-   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+   "anchor": "children-vfs_read-2",
+   "shape": "4030caae9a71ec54",
+   "label": "children read (referenced)",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Only Scan using objects_pkey on objects"
   },
   {
    "anchor": "children-vfs_read-2",
@@ -6374,11 +8902,39 @@
    "node": "Hash"
   },
   {
+   "anchor": "pair-mm-kfree",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
+  },
+  {
+   "anchor": "parents-dir-kfree",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
+  },
+  {
+   "anchor": "parents-func-mutex_lock",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
+  },
+  {
    "anchor": "parents-kfree",
    "shape": "63a7047165e06195",
    "label": "candidates read",
    "fact": "heap fetches",
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "parents-kfree",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
   },
   {
    "anchor": "parents-mutex_lock",
@@ -6388,11 +8944,25 @@
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
   },
   {
+   "anchor": "parents-mutex_lock",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
+  },
+  {
    "anchor": "parents-u32",
    "shape": "63a7047165e06195",
    "label": "candidates read",
    "fact": "heap fetches",
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "parents-u32",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
   },
   {
    "anchor": "walk-amdgpu-spinlock",
@@ -6414,6 +8984,13 @@
    "label": "parents read",
    "fact": "blocking under a Limit",
    "node": "Hash"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "b177f8d890d1b9d8",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Index Scan using objects_pkey on objects"
   },
   {
    "anchor": "walk-amdgpu-spinlock",
