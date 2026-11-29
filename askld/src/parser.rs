@@ -299,6 +299,70 @@ fn say_nesting_limit(err: Error<Rule>, source: &str) -> Error<Rule> {
     )
 }
 
+/// How many terms one statement may hold.
+///
+/// A term is what the grammar calls a `verb`: a name (`"a"`), a word (`func`,
+/// `calls`), a label, a verb with its arguments (`project("p")`).  Terms are
+/// counted wherever they stand in the statement -- side by side, joined with
+/// `or` or `and`, inside `( )` -- and for each statement by itself: the
+/// statements in its braces have their own count.  Nothing else in a
+/// statement is a list the query sets the length of: an operator joins two
+/// terms, a second `not` in a row is refused, and an argument list is no
+/// longer than its verb declares (`Args::accepts`).
+///
+/// The number stands between two measurements.  Above it: the longest
+/// statement in the tests holds 9 terms (the tests of the two limits aside:
+/// the nesting limit's holds 65).  Below it: a long statement was parsed and
+/// built without complaint, and then overflowed the stack where its
+/// predicates were folded into one SQL expression (`fold_and`, `fold_or` in
+/// the index crate), which aborts the process: on a 2 MiB stack, which is
+/// what an actix worker has, at 2 426 terms in a debug build and at 11 376
+/// in a release build, whichever way the terms were joined.  A request body
+/// carries 87 000.  256 is twenty-eight times the first and under a ninth of
+/// the smallest of the second.
+///
+/// That fold is balanced now and no longer the bound: with this limit lifted,
+/// the longest statement a body carries runs, or is an error for binding
+/// more than 65 535 parameters.  The limit stays for what a long statement
+/// costs without overflowing anything: 87 000 uses of a label in one
+/// statement held a thread for more than two minutes.
+pub const MAX_STATEMENT_TERMS: usize = 256;
+
+/// The statement that holds more than [`MAX_STATEMENT_TERMS`] terms is
+/// refused, at the first term it may not hold, before any of it is built.
+pub(crate) fn refuse_too_many_terms(
+    statement: &pest::iterators::Pair<Rule>,
+) -> Result<(), Error<Rule>> {
+    let mut terms = 0;
+    for part in statement.clone().into_inner() {
+        // The scope holds other statements, which count their own terms.
+        if part.as_rule() != Rule::compound_filter {
+            continue;
+        }
+        // `flatten` walks pest's token queue front to back, without
+        // recursion: every pair under the filter, the groups' included.
+        for pair in part.into_inner().flatten() {
+            if pair.as_rule() != Rule::verb {
+                continue;
+            }
+            terms += 1;
+            if terms > MAX_STATEMENT_TERMS {
+                return Err(Error::new_from_span(
+                    pest::error::ErrorVariant::CustomError {
+                        message: format!(
+                            "too many terms: a statement may hold at most \
+                             {MAX_STATEMENT_TERMS} terms, counted wherever they stand (side by \
+                             side, joined with `or` or `and`, inside `( )`)"
+                        ),
+                    },
+                    pair.as_span(),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub fn parse(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>> {
     parse_inner(ask_code).map_err(name_rules_for_humans)
 }

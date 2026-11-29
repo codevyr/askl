@@ -1148,6 +1148,51 @@ mod tests {
             "{report}"
         );
     }
+
+    /// A STATEMENT TOO LONG IS ANSWERED LIKE ANY PARSE ERROR.  It used to be
+    /// no answer at all (the stack overflowed where its predicates were
+    /// folded into SQL, and the process aborted); now `parse` returns an
+    /// error, which travels to both clients the way every parse error does.
+    #[actix_web::test]
+    async fn a_statement_too_long_is_answered_as_a_parse_error() {
+        let limit = askld::parser::MAX_STATEMENT_TERMS;
+        let long = vec!["\"a\""; limit + 1].join(" or ");
+        let said = format!("too many terms: a statement may hold at most {limit} terms");
+        let refused = || QueryError::Parse(parse(&long).unwrap_err());
+
+        // `/query`: JSON.  The error is the first term past the limit.
+        let response = refused().into_http_response(false);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        let body: ErrorResponse = serde_json::from_slice(&body).unwrap();
+        assert!(body.message.contains(&said), "{}", body.message);
+        let start = "\"a\" or ".len() * limit + 1;
+        assert_eq!(
+            body.line_col,
+            crate::api::types::LineColLocation::Span((1, start), (1, start + 3))
+        );
+
+        // `/query?format=markdown`.
+        let response = refused().into_http_response(true);
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        let body = String::from_utf8(body.to_vec()).unwrap();
+        assert!(
+            body.starts_with("# Error\n```text\n") && body.contains(&said),
+            "{body}"
+        );
+
+        // The MCP `askl_run` tool.
+        let report = refused().to_markdown();
+        assert!(
+            report.starts_with("# Error\n```text\n") && report.contains(&said),
+            "{report}"
+        );
+    }
 }
 
 #[derive(Debug, Deserialize)]
