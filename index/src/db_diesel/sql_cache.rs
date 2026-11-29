@@ -192,7 +192,7 @@ impl CacheWeight for crate::models_diesel::SymbolRef {
         0
     }
 }
-impl CacheWeight for crate::db_diesel::index_impl::ImplicitEdge {
+impl CacheWeight for crate::db_diesel::read::ImplicitEdge {
     fn heap_bytes(&self) -> usize {
         0
     }
@@ -270,7 +270,7 @@ impl RowKey for (Symbol, SymbolInstance, Symbol, SymbolInstance, Object) {
 }
 
 /// find_edges_between rows.
-impl RowKey for crate::db_diesel::index_impl::ImplicitEdge {
+impl RowKey for crate::db_diesel::read::ImplicitEdge {
     type Key = (i64, i64, i64);
     fn row_key(&self) -> Self::Key {
         (self.ref_id, self.from_instance_id, self.to_instance_id)
