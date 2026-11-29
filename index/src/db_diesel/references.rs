@@ -28,7 +28,7 @@ use diesel::sql_types::{Array, BigInt, Int4range, Integer, Nullable, SmallInt, T
 use diesel_async::RunQueryDsl;
 
 use super::attribution::belongs_to;
-use super::index_impl::Index;
+use super::read::Index;
 use super::selection::EphContext;
 use super::sql_trace::{SqlPath, Traced};
 
