@@ -7,6 +7,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 |---|---|---|
 | answers | `answers.py record <label>`, then `answers.py compare <a> <b>` | the full warm answer of 73 queries |
 | plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 29 anchors |
+| generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 
 Standard-library Python 3 only.  **Not part of CI**: both need the kernel
 index on a running server, and the plans check needs its database.
@@ -140,14 +141,65 @@ What it cannot tell:
   `fetch_more`) are explained: the reads inside a layer's populate
   transaction are not (`EXPLAIN ANALYZE` executes its statement, and those
   belong to a transaction that writes).
-- A plan of a prepared statement explained fresh is a custom plan; the
-  server's pooled connections may switch to a generic plan after five
-  executions (roadmap unit N6).
+- A plan of a prepared statement explained fresh is a custom plan.  What a
+  generic plan would be is the generic mode's question (below).
 - The plan of a statement whose binds hold ephemeral layer ids depends on
   those layers still existing (the server's garbage collector drops layers
   idle for an hour).  The tool explains them right after the request.
 - Facts are per index upload and per Postgres configuration; a new upload
   or a changed `random_page_cost` needs a new `record`.
+
+### Generic plans
+
+```sh
+python3 plans.py generic-check                # about 5 minutes, same server setup
+python3 plans.py generic-record --save mylabel
+```
+
+The same anchors, the same statements and bind sets as `check`, each in
+three read-only sessions: `PREPARE`, three `EXPLAIN (ANALYZE, BUFFERS)
+EXECUTE` under the default (what `check` explains), then `SET LOCAL
+plan_cache_mode = force_custom_plan` and three more (the control: the two
+plans' facts must agree); the same under `force_generic_plan`; and `auto` with the statement executed 7 times (its
+rows discarded), then `generic_plans` / `custom_plans` read from
+`pg_prepared_statements`: whether Postgres, left to choose, would switch
+this statement to its generic plan.  Per (anchor, shape)
+`plans.generic.expected.json` holds the generic plan's facts, which facts
+differ from the custom plan's (`differs`, `error` when the generic plan ran
+into the 30 s timeout) and `auto_switches`.  `generic-check` fails when one
+of them changes, on a new or gone shape, and on a control mismatch; a
+custom plan that moved from `plans.expected.json` is printed as DRIFT and
+left to `check`.  The
+warm and planning times of both plans are printed, never compared (a
+generic plan more than 1.5 times and 5 ms slower is marked `SLOWER`).
+
+What the server really does with a statement (diesel-async 0.9.2, checked
+on the fixtures through `pg_prepared_statements` on 2026-11-29):
+
+- A statement diesel calls safe to cache is prepared once per pooled
+  connection and kept: the query builder's statements, including those
+  with the engine's own `OwnedSql` fragments and `relation::With` steps.
+  These are the only ones a generic plan can reach: the own reads, the
+  instance-id reads, the project and root-layer reads, and the
+  edges-between read (`find_edges_between`, "candidates read" with a
+  `targets` step).
+- A statement built with `diesel::sql_query` or holding a
+  `diesel::dsl::sql` fragment is not cached: it is prepared, executed once
+  and closed, and a statement executed once is always planned with its
+  values, whatever `plan_cache_mode` says.  These are most of the reads:
+  parents, containers, contained, children (`referenced`), the
+  containment candidates, probes, asks, fetch more.
+- The server's two pools set `plan_cache_mode = force_custom_plan` when
+  they open a session (`POOL_PLAN_CACHE_MODE`, `setup_pool_session` in
+  `index/src/db_diesel/index_impl.rs`), so the cached ones are planned with
+  their values too.  The generic mode shows that this is still needed: on
+  the 2026-11-29 upload the generic plan of the edges-between read takes
+  680-890 ms where its custom plan takes 22-49 ms (`children-fs.h`,
+  `children-mm`, `children-vfs_read-2`, `parents-func-mutex_lock`), and
+  under `auto` Postgres switches to it after the fifth execution.  (On
+  four other anchors the generic plan is the faster one, 3 ms against
+  118 ms on `ask-amdgpu-kfree`: a custom plan that is not the best one,
+  seen here, not fixed.)
 
 ### Safety
 
@@ -156,7 +208,9 @@ What it cannot tell:
 and whose text is one `SELECT` or `WITH ... SELECT` with no writing keyword
 outside quotes is explained; every psql session is `BEGIN READ ONLY` ...
 `ROLLBACK` with `statement_timeout` 30 s, through `docker compose exec -T db
-psql` (no other service is touched, nothing is recreated).
+psql` (no other service is touched, nothing is recreated).  The `PREPARE`,
+`SET LOCAL plan_cache_mode`, `EXECUTE` around it are written by the tool;
+only the gated statement's text and bind values come from the log.
 
 ## The SQL trace log
 
