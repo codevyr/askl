@@ -242,7 +242,7 @@ The guard is end-to-end on purpose. S4 was correct SQL measured with the wrong
 input size; a hand-copied shape can drift (S1–S13 did). The engine's own log
 line cannot.
 
-## Walk and test (`Index::probe_between`)
+## Walk and test (`Index::drive`, formerly `probe_between`)
 
 A statement between two resolved neighbours used to bind each as a role and
 intersect them, so each role had to fit the budget alone.  It now walks from

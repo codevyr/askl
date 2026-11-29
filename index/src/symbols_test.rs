@@ -16,6 +16,25 @@ fn iids(raw: &[i64]) -> Vec<SymbolInstanceId> {
 }
 
 /// A whole set of instances, in the order written.
+/// The probe between neighbours: `driver` walked, `tested` tested.
+fn between(
+    predicate: &NodePredicate,
+    driver: &crate::db_diesel::ProbeNeighbour,
+    tested: &[crate::db_diesel::ProbeNeighbour],
+    cap: usize,
+) -> crate::db_diesel::Drive {
+    crate::db_diesel::Drive::between(
+        predicate.clone(),
+        driver.clone(),
+        tested
+            .iter()
+            .cloned()
+            .map(crate::db_diesel::Test::Exists)
+            .collect(),
+        cap,
+    )
+}
+
 fn whole(raw: &[i64]) -> Set<SymbolInstanceId, Whole> {
     Set::as_given(iids(raw))
 }
@@ -1505,7 +1524,7 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
     // Walk from lock, test against modx.
     assert_eq!(
         index
-            .probe_between(&any, &lock_refs, &[modx_holds.clone()], 1, &eph)
+            .drive(&between(&any, &lock_refs, &[modx_holds.clone()], 1), &eph)
             .await?,
         ProbeOutcome::Resolved(whole(&[1001]))
     );
@@ -1516,14 +1535,20 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
     let three_targets = ProbeNeighbour::child(whole(&[3000, 3001, 4101]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
-            .probe_between(&any, &three_targets, &[modx_holds.clone()], 1, &eph)
+            .drive(
+                &between(&any, &three_targets, &[modx_holds.clone()], 1),
+                &eph
+            )
             .await?,
         ProbeOutcome::Capped
     );
     // With room for them, the same walk resolves.
     assert_eq!(
         index
-            .probe_between(&any, &three_targets, &[modx_holds.clone()], 3, &eph)
+            .drive(
+                &between(&any, &three_targets, &[modx_holds.clone()], 3),
+                &eph
+            )
             .await?,
         ProbeOutcome::Resolved(whole(&[1001]))
     );
@@ -1531,7 +1556,9 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
     // A result past the cap is "too many" as well: modx holds ten functions
     // and nothing narrows them.
     assert_eq!(
-        index.probe_between(&any, &modx_holds, &[], 5, &eph).await?,
+        index
+            .drive(&between(&any, &modx_holds, &[], 5), &eph)
+            .await?,
         ProbeOutcome::Capped
     );
     Ok(())
@@ -1594,7 +1621,7 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
     let mut alone: Vec<Vec<i64>> = Vec::new();
     for (what, neighbour) in &neighbours {
         match index
-            .probe_between(&any, neighbour, &[], 1000, &eph)
+            .drive(&between(&any, neighbour, &[], 1000), &eph)
             .await?
         {
             ProbeOutcome::Resolved(ids) => {
@@ -1626,7 +1653,7 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
             some_shared += shared.len();
             assert_eq!(
                 index
-                    .probe_between(&any, a, std::slice::from_ref(b), 1000, &eph)
+                    .drive(&between(&any, a, std::slice::from_ref(b), 1000), &eph)
                     .await?,
                 ProbeOutcome::Resolved(whole(&shared)),
                 "walking from {what_i}, tested against {what_j}"
@@ -2364,7 +2391,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     let in_file = ProbeNeighbour::parent(whole(&[510]), Edge::HAS);
     assert_eq!(
         index
-            .probe_between(&any, &walk_my_read, &[in_file.clone()], 100, &eph)
+            .drive(&between(&any, &walk_my_read, &[in_file.clone()], 100), &eph)
             .await?,
         ProbeOutcome::Resolved(whole(&[20]))
     );
@@ -2373,14 +2400,14 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     let refers_to_my_read = ProbeNeighbour::child(whole(&[30]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
-            .probe_between(&any, &in_file, &[refers_to_my_read], 100, &eph)
+            .drive(&between(&any, &in_file, &[refers_to_my_read], 100), &eph)
             .await?,
         ProbeOutcome::Resolved(whole(&[20]))
     );
     let ops_refers = ProbeNeighbour::parent(whole(&[10]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
-            .probe_between(&any, &in_file, &[ops_refers], 100, &eph)
+            .drive(&between(&any, &in_file, &[ops_refers], 100), &eph)
             .await?,
         ProbeOutcome::Resolved(whole(&[40]))
     );
@@ -3163,7 +3190,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         let walked = ProbeNeighbour::child(whole(&[target]), edge);
         assert_eq!(
             index
-                .probe_between(&any, &walked, &[in_file.clone()], 100, &eph)
+                .drive(&between(&any, &walked, &[in_file.clone()], 100), &eph)
                 .await?,
             ProbeOutcome::Resolved(whole(&expected)),
             "walking from {target} along {edge:?}"
@@ -3171,7 +3198,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         // Testing against the same neighbour is the same relation.
         assert_eq!(
             index
-                .probe_between(&any, &in_file, &[walked], 100, &eph)
+                .drive(&between(&any, &in_file, &[walked], 100), &eph)
                 .await?,
             ProbeOutcome::Resolved(whole(&expected)),
             "testing against {target} along {edge:?}"
@@ -3189,14 +3216,14 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         let walked = ProbeNeighbour::parent(whole(&[source]), edge);
         assert_eq!(
             index
-                .probe_between(&any, &walked, &[in_file.clone()], 100, &eph)
+                .drive(&between(&any, &walked, &[in_file.clone()], 100), &eph)
                 .await?,
             ProbeOutcome::Resolved(whole(&expected)),
             "walking from {source} along {edge:?}"
         );
         assert_eq!(
             index
-                .probe_between(&any, &in_file, &[walked], 100, &eph)
+                .drive(&between(&any, &in_file, &[walked], 100), &eph)
                 .await?,
             ProbeOutcome::Resolved(whole(&expected)),
             "testing against {source} along {edge:?}"

@@ -330,14 +330,16 @@ impl StatementReads<'_> {
             tracing::info_span!("select_current", eph_count = self.eph_count).entered();
         let t0 = std::time::Instant::now();
 
+        // Driven by the index, testing nothing: the statement's rows.
+        let drive = Drive::own_read(self.filter.clone(), self.limit);
         let rows: Vec<CurrentRow> = self
             .index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
-                let mut q = build_current_query(vis);
-                if let Some(expr) = self.filter.compose_current(vis) {
-                    q = q.filter(expr);
+                match drive.render(vis) {
+                    Rendered::Rows(q) => q,
+                    // `own_read` makes the index the driver.
+                    Rendered::Ids(_) => unreachable!("the index drives an own read"),
                 }
-                q.filter(vis.guard()).limit(self.limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
