@@ -12,9 +12,9 @@ impl Index {
     /// a reason to flag a selection or warn.
     pub async fn find_edges_between(
         &self,
-        instance_ids: &[i64],
+        instance_ids: &[SymbolInstanceId],
         eph: &EphContext,
-    ) -> Result<(Vec<ImplicitEdge>, Vec<i64>)> {
+    ) -> Result<(Vec<ImplicitEdge>, Vec<SymbolInstanceId>)> {
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
         if instance_ids.is_empty() {
@@ -29,9 +29,7 @@ impl Index {
         // order-insensitive, but the rendered binds are part of the cache
         // key — a caller iterating a HashSet would otherwise re-key this
         // (expensive) query on every request.
-        let mut instance_ids = instance_ids.to_vec();
-        instance_ids.sort_unstable();
-        instance_ids.dedup();
+        let instance_ids = canonical_ids(instance_ids.iter().copied());
         let instance_ids = &instance_ids[..];
 
         let _span = tracing::info_span!(
@@ -111,7 +109,7 @@ impl Index {
         // (from_instance_id, ref_id, to_instance_id), so each node's edges are
         // a contiguous run; keep the first `edge_cap` by ref_id, drop the rest,
         // and note the node as paginable.  No selection flag, no warning.
-        let mut truncated: Vec<i64> = Vec::new();
+        let mut truncated: Vec<SymbolInstanceId> = Vec::new();
         if let Some(edge_limit) = edge_limit {
             let mut kept: Vec<ImplicitEdge> = Vec::with_capacity(results.len());
             let mut i = 0;
@@ -122,7 +120,7 @@ impl Index {
                     j += 1;
                 }
                 if edge_limit.is_cut(j - i) {
-                    truncated.push(from);
+                    truncated.push(SymbolInstanceId::of_column(from));
                     kept.extend_from_slice(&results[i..i + edge_cap]);
                 } else {
                     kept.extend_from_slice(&results[i..j]);
@@ -159,7 +157,7 @@ impl Index {
     /// gets its edge.
     pub async fn find_has_edges_between(
         &self,
-        instance_ids: &[i64],
+        instance_ids: &[SymbolInstanceId],
         eph: &EphContext,
     ) -> Result<Vec<ContainmentEdge>> {
         let visible_ids = eph.visible_ids();
@@ -171,11 +169,7 @@ impl Index {
         // are part of the SQL-cache key (same reason as `find_edges_between`).
         // Callers already pass `canonical_ids` output; re-doing it here keeps
         // the cache key correct for any caller that does not.
-        let mut instance_ids = instance_ids.to_vec();
-        if !instance_ids.is_sorted() {
-            instance_ids.sort_unstable();
-        }
-        instance_ids.dedup();
+        let instance_ids = canonical_ids(instance_ids.iter().copied());
 
         let _span = tracing::info_span!(
             "find_has_edges_between",

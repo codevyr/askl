@@ -1,8 +1,9 @@
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
-use index::db_diesel::{CompositeFilter, NodePredicate, ScopeContext, Selection};
+use index::db_diesel::{CompositeFilter, NodePredicate, Operand, ScopeContext, Selection};
 use index::db_diesel::{FamilyDemand, FamilyDemands, TraversalMode};
 use index::edge::Edge;
+use index::symbols::SymbolInstanceId;
 
 use super::Statement;
 
@@ -81,6 +82,17 @@ fn rows_are_whole_side(neighbour: &Selection) -> bool {
     !neighbour.cut()
 }
 
+/// The ids a neighbour is bound into a scope by: its rows, in their order.
+/// A cut neighbour's are bound as well ([`rows_are_whole_side`] says the
+/// scope then covers part of its side), which is why both scope builders
+/// take them from here.
+fn bound_rows(neighbour: &Selection) -> Vec<SymbolInstanceId> {
+    match neighbour.instance_ids() {
+        Operand::Whole(rows) => rows.into_ids(),
+        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+    }
+}
+
 /// Build scope context for the parent side of a statement's parent query.
 /// If the parent already has a selection, use its instance IDs (the whole
 /// side unless the parent is cut, see [`rows_are_whole_side`]).
@@ -92,7 +104,7 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
             if parent.is_computed(ctx) {
                 match parent.get_selection(ctx) {
                     Some(sel) => ScopeContext::Scope {
-                        ids: sel.get_instance_ids(),
+                        ids: bound_rows(&sel),
                         filter: None,
                         whole_side: rows_are_whole_side(&sel),
                     },
@@ -110,7 +122,7 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
                     .get(&crate::execution_context::statement_key(&parent))
                 {
                     return ScopeContext::Scope {
-                        ids: ids.clone(),
+                        ids: ids.ids().to_vec(),
                         filter: None,
                         whole_side: true,
                     };
@@ -168,7 +180,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
     // part of its rows (it is cut, see [`rows_are_whole_side`]): the family
     // read against the scope then says nothing about the rest.
     let mut any_left_out = false;
-    let mut selected_ids: Vec<i64> = Vec::new();
+    let mut selected_ids: Vec<SymbolInstanceId> = Vec::new();
     let mut unselected_filters: Vec<CompositeFilter> = Vec::new();
 
     for child in statement.children() {
@@ -177,7 +189,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
             match child.get_selection(ctx) {
                 Some(sel) => {
                     any_left_out |= !rows_are_whole_side(&sel);
-                    selected_ids.extend(sel.get_instance_ids());
+                    selected_ids.extend(bound_rows(&sel));
                 }
                 None => {
                     any_transparent = true;
@@ -198,7 +210,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
                 .get(&crate::execution_context::statement_key(&child))
             {
                 any_probe_resolved = true;
-                selected_ids.extend(ids.iter().copied());
+                selected_ids.extend(ids.ids().iter().copied());
             } else if let Some(f) = child.predicate().scope_condition() {
                 unselected_filters.push(f.filter().clone());
             } else {

@@ -419,13 +419,18 @@ impl<ST: 'static + Send + diesel::sql_types::SingleValue, GB> ValidGrouping<GB> 
 // ============================================================================
 
 /// One piece of an [`EphSqlFragment`].  The fragment serialises by emitting
-/// each part in order: `Sql` text is pushed as-is, `BindI64Array` is sent as
-/// a single `Array<BigInt>` bind parameter — Diesel assigns positional
-/// `$N` placeholders.
+/// each part in order: `Sql` text is pushed as-is, each bind is sent as a
+/// single `Array<BigInt>` bind parameter — Diesel assigns positional `$N`
+/// placeholders.
 #[derive(Debug, Clone)]
 enum EphSqlPart {
     Sql(String),
-    BindI64Array(Vec<i64>),
+    /// The visible layers.
+    BindLayerIds(Vec<i64>),
+    /// Instances, bound as the integers they are (see [`RowId`]).
+    ///
+    /// [`RowId`]: crate::symbols::RowId
+    BindInstanceIds(Vec<SymbolInstanceId>),
 }
 
 /// SQL builder that allows interleaving `push_sql` with one or more
@@ -476,9 +481,10 @@ impl<ST> EphSqlBuilder<ST> {
         self
     }
 
-    /// Bind an `Array<BigInt>` parameter at this position in the SQL.
-    pub(crate) fn bind(mut self, ids: Vec<i64>) -> Self {
-        self.parts.push(EphSqlPart::BindI64Array(ids));
+    /// Bind instance ids as an `Array<BigInt>` parameter at this position in
+    /// the SQL, in the order given.
+    pub(crate) fn bind(mut self, ids: Vec<SymbolInstanceId>) -> Self {
+        self.parts.push(EphSqlPart::BindInstanceIds(ids));
         self
     }
 
@@ -498,7 +504,7 @@ impl<ST> EphSqlBuilder<ST> {
             Some(EphSqlPart::Sql(buf)) => buf.push_str(&sql),
             _ => self.parts.push(EphSqlPart::Sql(sql)),
         }
-        self.parts.push(EphSqlPart::BindI64Array(visible.to_vec()));
+        self.parts.push(EphSqlPart::BindLayerIds(visible.to_vec()));
         self.parts.push(EphSqlPart::Sql(")".to_string()));
         self
     }
@@ -677,7 +683,10 @@ impl<ST: 'static + Send> QueryFragment<Pg> for EphSqlFragment<ST> {
         for part in &self.parts {
             match part {
                 EphSqlPart::Sql(s) => pass.push_sql(s),
-                EphSqlPart::BindI64Array(arr) => {
+                EphSqlPart::BindLayerIds(arr) => {
+                    pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
+                }
+                EphSqlPart::BindInstanceIds(arr) => {
                     pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
                 }
             }
@@ -1609,7 +1618,7 @@ impl FilterLeaf for ExactNameMixin {
 
 #[derive(Debug, Clone)]
 pub struct SymbolInstanceIdMixin {
-    instance_ids: Vec<i64>,
+    instance_ids: Vec<SymbolInstanceId>,
 }
 
 impl SymbolInstanceIdMixin {
@@ -1619,10 +1628,9 @@ impl SymbolInstanceIdMixin {
         // SQL cache keys on rendered binds, so a non-canonical list turns
         // every re-read into a cache miss.  IN-list order is semantically
         // irrelevant; canonicalising here covers every caller.
-        let mut instance_ids: Vec<i64> = ids.iter().map(|id| Into::<i64>::into(*id)).collect();
-        instance_ids.sort_unstable();
-        instance_ids.dedup();
-        Self { instance_ids }
+        Self {
+            instance_ids: crate::db_diesel::canonical_ids(ids.iter().copied()),
+        }
     }
 }
 
@@ -1637,7 +1645,7 @@ impl FilterLeaf for SymbolInstanceIdMixin {
         h.update(b"SymbolInstanceId");
         h.update((self.instance_ids.len() as u32).to_le_bytes());
         for id in &self.instance_ids {
-            h.update(id.to_le_bytes());
+            h.update(id.get().to_le_bytes());
         }
     }
 }

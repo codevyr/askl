@@ -190,6 +190,11 @@ pub(super) fn extents(name: &str, set: &InstanceSet, vis: &EphVisibility) -> Rel
     )
 }
 
+/// Instance ids, as a test writes them.
+pub(super) fn iids(raw: &[i64]) -> Vec<crate::symbols::SymbolInstanceId> {
+    crate::symbols::SymbolInstanceId::all(raw.iter().copied())
+}
+
 /// Ids as a sorted set.
 pub(super) fn set<I: IntoIterator<Item = i64>>(ids: I) -> BTreeSet<i64> {
     ids.into_iter().collect()

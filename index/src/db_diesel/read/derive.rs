@@ -3,13 +3,25 @@
 
 use super::*;
 
-/// An id list as an [`InstanceSet`], sorted and deduplicated: the binds are
-/// part of the SQL-cache key, so the same set must render the same way.
-fn canonical_instance_set(ids: &[i64]) -> InstanceSet {
-    let mut ids = ids.to_vec();
-    ids.sort_unstable();
-    ids.dedup();
-    InstanceSet::Ids(ids)
+/// What a probe found for the statement being derived, as an
+/// [`InstanceSet`], sorted and deduplicated: the binds are part of the
+/// SQL-cache key, so the same set must render the same way.
+fn canonical_instance_set(within: &Set<SymbolInstanceId, Whole>) -> InstanceSet {
+    InstanceSet::Ids(canonical_ids(within.iter()))
+}
+
+/// The ids a derive reads from, sorted and deduplicated (the binds are part
+/// of the SQL-cache key; callers pass selection-order ids).
+///
+/// A cut neighbour is derived from as it is: what it holds or refers to is
+/// read for the rows it has, and the derive's own limit says whether the
+/// result is all of what those rows lead to.
+fn derive_sources(from: &Operand<SymbolInstanceId>) -> Vec<SymbolInstanceId> {
+    let ids = match from {
+        Operand::Whole(set) => set.ids(),
+        Operand::Cut(set) => set.legacy_cut_ids(),
+    };
+    canonical_ids(ids.iter().copied())
 }
 
 impl Index {
@@ -27,37 +39,34 @@ impl Index {
     /// and the references that pass its test.  `traversal` is how the read
     /// walks from the parents (what a listing shows, or what it left out);
     /// `filter` is the derived statement's own predicate, on the children.
+    ///
+    /// The ids come back sorted, each once, and cut when a read hit its
+    /// limit.
     pub async fn find_child_instance_ids(
         &self,
-        parent_ids: &[i64],
+        parents: &Operand<SymbolInstanceId>,
         edge: Edge,
         traversal: &Traversal,
         filter: &NodePredicate,
-        within: Option<&[i64]>,
+        within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
-    ) -> Result<(Vec<crate::symbols::SymbolInstanceId>, bool)> {
+    ) -> Result<Operand<SymbolInstanceId>> {
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
         // Canonical binds: callers pass selection-order ids; the SQL cache
-        // keys on rendered binds, so sort+dedup for run-stable keys.
-        let mut canonical: Vec<i64> = parent_ids.to_vec();
-        canonical.sort_unstable();
-        canonical.dedup();
-        let parent_ids: &[i64] = &canonical;
+        // keys on rendered binds, so sort+dedup for run-stable keys (see
+        // find_edges_between).
+        let source_ids = derive_sources(parents);
+        let parent_ids: &[SymbolInstanceId] = &source_ids;
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
         // A node predicate is never chain-dependent; a traversal may be.
         let chain_dependent = traversal.is_chain_dependent();
 
-        // Canonical bind order for cache-key stability (see find_edges_between).
-        let mut source_ids = parent_ids.to_vec();
-        source_ids.sort_unstable();
-        source_ids.dedup();
-
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
         // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
         let read_limit = ReadLimit::of(eph);
-        let mut all_ids: Vec<i64> = Vec::new();
+        let mut all_ids: Vec<SymbolInstanceId> = Vec::new();
         // Discovery-capping signal: if any branch's read hit the safety
         // limit, the id set is truncated.  A downstream filter (applied by
         // `find_symbol_by_instance_id`, which re-reads these ids) can shrink
@@ -131,7 +140,11 @@ impl Index {
                 }
             }
             derive_capped |= read_limit.is_cut(results.len());
-            all_ids.extend(results.iter().map(|(_, _, _, child_inst, _)| child_inst.id));
+            all_ids.extend(
+                results
+                    .iter()
+                    .map(|(_, _, _, child_inst, _)| child_inst.instance_id()),
+            );
         }
 
         if let Some(test) = edge.refs() {
@@ -216,55 +229,42 @@ impl Index {
                 "find_child_instance_ids (refs) completed",
             );
             derive_capped |= overflowed || read_limit.is_cut(results.len());
-            all_ids.extend(results.iter().copied().filter(|id| *id != PROBE_OVERFLOW));
+            all_ids.extend(SymbolInstanceId::all(
+                results.iter().copied().filter(|id| *id != PROBE_OVERFLOW),
+            ));
         }
 
-        all_ids.sort_unstable();
-        all_ids.dedup();
-        Ok((
-            all_ids
-                .into_iter()
-                .map(crate::symbols::SymbolInstanceId::new)
-                .collect(),
-            derive_capped,
-        ))
+        Ok(Operand::canonical(all_ids, derive_capped))
     }
 
     /// Query parent instance IDs directly from DB given child instance IDs;
     /// `traversal` and `filter` as in [`Self::find_child_instance_ids`].
     pub async fn find_parent_instance_ids(
         &self,
-        child_ids: &[i64],
+        children: &Operand<SymbolInstanceId>,
         edge: Edge,
         traversal: &Traversal,
         filter: &NodePredicate,
-        within: Option<&[i64]>,
+        within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
-    ) -> Result<(Vec<crate::symbols::SymbolInstanceId>, bool)> {
+    ) -> Result<Operand<SymbolInstanceId>> {
         // See `find_child_instance_ids`: what a probe found for the statement
         // being derived, when one did.
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
         // Canonical binds: callers pass selection-order ids; the SQL cache
         // keys on rendered binds, so sort+dedup for run-stable keys.
-        let mut canonical: Vec<i64> = child_ids.to_vec();
-        canonical.sort_unstable();
-        canonical.dedup();
-        let child_ids: &[i64] = &canonical;
+        let source_ids = derive_sources(children);
+        let child_ids: &[SymbolInstanceId] = &source_ids;
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
         // A node predicate is never chain-dependent; a traversal may be.
         let chain_dependent = traversal.is_chain_dependent();
 
-        // Canonical bind order for cache-key stability (see find_edges_between).
-        let mut source_ids = child_ids.to_vec();
-        source_ids.sort_unstable();
-        source_ids.dedup();
-
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
         // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
         let read_limit = ReadLimit::of(eph);
-        let mut all_ids: Vec<i64> = Vec::new();
+        let mut all_ids: Vec<SymbolInstanceId> = Vec::new();
         // See `find_child_instance_ids`: carry the truncation signal out because
         // a downstream filter can hide it from the by-id re-read.
         let mut derive_capped = false;
@@ -311,7 +311,11 @@ impl Index {
                 }
             }
             derive_capped |= read_limit.is_cut(results.len());
-            all_ids.extend(results.iter().map(|(_, parent_inst)| parent_inst.id));
+            all_ids.extend(
+                results
+                    .iter()
+                    .map(|(_, parent_inst)| parent_inst.instance_id()),
+            );
         }
 
         if edge.has() {
@@ -360,18 +364,10 @@ impl Index {
             all_ids.extend(
                 results
                     .iter()
-                    .map(|(_, _, _, container_inst)| container_inst.id),
+                    .map(|(_, _, _, container_inst)| container_inst.instance_id()),
             );
         }
 
-        all_ids.sort_unstable();
-        all_ids.dedup();
-        Ok((
-            all_ids
-                .into_iter()
-                .map(crate::symbols::SymbolInstanceId::new)
-                .collect(),
-            derive_capped,
-        ))
+        Ok(Operand::canonical(all_ids, derive_capped))
     }
 }

@@ -13,6 +13,13 @@ pub struct MatchedInstance {
     pub project: i32,
 }
 
+impl MatchedInstance {
+    /// The instance matched.
+    pub fn instance_id(&self) -> SymbolInstanceId {
+        SymbolInstanceId::of_column(self.instance)
+    }
+}
+
 /// What the index of one project was observed to state when it was uploaded
 /// ([`Index::what_projects_state`]).
 ///

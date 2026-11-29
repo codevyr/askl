@@ -7,6 +7,29 @@ use diesel::Connection;
 use testcontainers::{clients, core::WaitFor, Container, GenericImage};
 use tokio::time::{sleep, Duration};
 
+use crate::db_diesel::{Operand, Set, Whole};
+use crate::symbols::SymbolInstanceId;
+
+/// Instance ids, as a test writes them.
+fn iids(raw: &[i64]) -> Vec<SymbolInstanceId> {
+    SymbolInstanceId::all(raw.iter().copied())
+}
+
+/// A whole set of instances, in the order written.
+fn whole(raw: &[i64]) -> Set<SymbolInstanceId, Whole> {
+    Set::as_given(iids(raw))
+}
+
+/// Instances a read is given, whole, in the order written.
+fn op(raw: &[i64]) -> Operand<SymbolInstanceId> {
+    Operand::Whole(whole(raw))
+}
+
+/// What a derive found, and whether it was cut.
+fn derived(derived: Operand<SymbolInstanceId>) -> (Vec<SymbolInstanceId>, bool) {
+    (derived.iter().collect(), derived.is_cut())
+}
+
 #[test]
 fn test_partial_name_matcher() {
     let test_cases = vec![
@@ -395,7 +418,7 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     // Selective predicate, below cap: the probe IS the exact result.
     let name_a = NodePredicate::leaf(CompoundNameMixin::new("a"));
     let outcome = index.probe_instance_ids(&name_a, vec![], 10, &eph).await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(vec![91]));
+    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91])));
 
     // Unconstrained predicate: exact cap boundary.  11 rows exist.
     let unconstrained = NodePredicate::and(vec![]);
@@ -421,7 +444,7 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     let outcome = index
         .probe_instance_ids(
             &unconstrained,
-            vec![ProbeRole::RefsParentsOf(vec![92], RefTest::EVERY)],
+            vec![ProbeRole::RefsParentsOf(whole(&[92]), RefTest::EVERY)],
             100,
             &eph,
         )
@@ -429,18 +452,21 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     // Instance-level: the directory's instance in this file (1003) encloses
     // the sites; its other instance (1002) encloses none and is not a
     // caller, as narrowing agrees (`constrain_by_child`).
-    assert_eq!(outcome, ProbeOutcome::Resolved(vec![91, 942, 1001, 1003]));
+    assert_eq!(
+        outcome,
+        ProbeOutcome::Resolved(whole(&[91, 942, 1001, 1003]))
+    );
 
     // RefsChildrenOf: callees referenced from within main(942).
     let outcome = index
         .probe_instance_ids(
             &unconstrained,
-            vec![ProbeRole::RefsChildrenOf(vec![942], RefTest::EVERY)],
+            vec![ProbeRole::RefsChildrenOf(whole(&[942]), RefTest::EVERY)],
             100,
             &eph,
         )
         .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(vec![91, 92]));
+    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91, 92])));
 
     // HasParentsOf: containers of a(91) — file 1001 (level 3 >= 2) and
     // directory 1003 (level 5 >= 2).  Instance-level: the directory's other
@@ -449,49 +475,49 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     let outcome = index
         .probe_instance_ids(
             &unconstrained,
-            vec![ProbeRole::HasParentsOf(vec![91])],
+            vec![ProbeRole::HasParentsOf(whole(&[91]))],
             100,
             &eph,
         )
         .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(vec![1001, 1003]));
+    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[1001, 1003])));
 
     // HasChildrenOf: rows contained in file 1001 — the eight function
     // instances (directory 1003 is excluded by the level rule).
     let outcome = index
         .probe_instance_ids(
             &unconstrained,
-            vec![ProbeRole::HasChildrenOf(vec![1001])],
+            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
             100,
             &eph,
         )
         .await?;
     assert_eq!(
         outcome,
-        ProbeOutcome::Resolved(vec![91, 92, 93, 94, 95, 96, 97, 942])
+        ProbeOutcome::Resolved(whole(&[91, 92, 93, 94, 95, 96, 97, 942]))
     );
 
     // Predicate ∧ containment role compose.
     let outcome = index
         .probe_instance_ids(
             &name_a,
-            vec![ProbeRole::HasChildrenOf(vec![1001])],
+            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
             100,
             &eph,
         )
         .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(vec![91]));
+    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91])));
 
     // Repeat probe: identical result through the cache path.
     let again = index
         .probe_instance_ids(
             &name_a,
-            vec![ProbeRole::HasChildrenOf(vec![1001])],
+            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
             100,
             &eph,
         )
         .await?;
-    assert_eq!(again, ProbeOutcome::Resolved(vec![91]));
+    assert_eq!(again, ProbeOutcome::Resolved(whole(&[91])));
 
     Ok(())
 }
@@ -519,7 +545,7 @@ async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
 
     // `genmod` (instance 10) contains 42 instances; one of them is `wide`.
     let wide = NodePredicate::leaf(CompoundNameMixin::new("wide"));
-    let inside_genmod = || vec![ProbeRole::HasChildrenOf(vec![10])];
+    let inside_genmod = || vec![ProbeRole::HasChildrenOf(whole(&[10]))];
     let within = 42usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
 
     // The role fits the budget: the answer is exact.
@@ -527,7 +553,7 @@ async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
         index
             .probe_instance_ids(&wide, inside_genmod(), within, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![40])
+        ProbeOutcome::Resolved(whole(&[40]))
     );
     // It does not: the probe stops there.  One instance matches, and the
     // answer is still Capped -- the probe did not look far enough to know.
@@ -540,13 +566,13 @@ async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
 
     // The same for references: `wide` (instance 40) refers to twelve symbols.
     let vis_1 = NodePredicate::leaf(CompoundNameMixin::new("vis_1"));
-    let called_by_wide = || vec![ProbeRole::RefsChildrenOf(vec![40], RefTest::EVERY)];
+    let called_by_wide = || vec![ProbeRole::RefsChildrenOf(whole(&[40]), RefTest::EVERY)];
     let within = 12usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
     assert_eq!(
         index
             .probe_instance_ids(&vis_1, called_by_wide(), within, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![2001])
+        ProbeOutcome::Resolved(whole(&[2001]))
     );
     if within > 1 {
         assert_eq!(
@@ -588,24 +614,24 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
         index
             .probe_instance_ids(
                 &main,
-                vec![ProbeRole::RefsParentsOf(vec![30], RefTest::EVERY)],
+                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
                 10,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![10]),
+        ProbeOutcome::Resolved(whole(&[10])),
         "the main that calls print_version"
     );
     assert_eq!(
         index
             .probe_instance_ids(
                 &main,
-                vec![ProbeRole::RefsParentsOf(vec![40], RefTest::EVERY)],
+                vec![ProbeRole::RefsParentsOf(whole(&[40]), RefTest::EVERY)],
                 10,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![20]),
+        ProbeOutcome::Resolved(whole(&[20])),
         "the main that calls helper"
     );
 
@@ -615,12 +641,12 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
         index
             .probe_instance_ids(
                 &anything,
-                vec![ProbeRole::RefsParentsOf(vec![30], RefTest::EVERY)],
+                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
                 10,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![10, 1001])
+        ProbeOutcome::Resolved(whole(&[10, 1001]))
     );
 
     // What is referred to stays a symbol: both mains reach their callees.
@@ -628,12 +654,12 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
         index
             .probe_instance_ids(
                 &anything,
-                vec![ProbeRole::RefsChildrenOf(vec![10, 20], RefTest::EVERY)],
+                vec![ProbeRole::RefsChildrenOf(whole(&[10, 20]), RefTest::EVERY)],
                 10,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![30, 40])
+        ProbeOutcome::Resolved(whole(&[30, 40]))
     );
 
     Ok(())
@@ -674,12 +700,12 @@ async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::
         index
             .probe_instance_ids(
                 &init_module,
-                vec![ProbeRole::HasChildrenOf(vec![103])],
+                vec![ProbeRole::HasChildrenOf(whole(&[103]))],
                 5,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![203])
+        ProbeOutcome::Resolved(whole(&[203]))
     );
 
     // The mirror.  The module `drivers` has an instance in every file; the
@@ -691,9 +717,14 @@ async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::
     );
     assert_eq!(
         index
-            .probe_instance_ids(&drivers, vec![ProbeRole::HasParentsOf(vec![303])], 5, &eph)
+            .probe_instance_ids(
+                &drivers,
+                vec![ProbeRole::HasParentsOf(whole(&[303]))],
+                5,
+                &eph
+            )
             .await?,
-        ProbeOutcome::Resolved(vec![503])
+        ProbeOutcome::Resolved(whole(&[503]))
     );
 
     Ok(())
@@ -737,14 +768,14 @@ async fn a_reference_is_one_role_row_however_many_instances_its_target_has() -> 
     let outcome = index
         .probe_instance_ids(
             &unconstrained,
-            vec![ProbeRole::RefsParentsOf(all_b, RefTest::EVERY)],
+            vec![ProbeRole::RefsParentsOf(whole(&all_b), RefTest::EVERY)],
             cap,
             &eph,
         )
         .await?;
     assert_eq!(
         outcome,
-        ProbeOutcome::Resolved(vec![91, 942, 1001, 1003]),
+        ProbeOutcome::Resolved(whole(&[91, 942, 1001, 1003])),
         "41 instances of the target, {} role rows allowed",
         cap * PROBE_ROLE_ROWS_PER_CAP
     );
@@ -811,7 +842,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
             &user,
             ScopeContext::Unscoped,
             ScopeContext::Scope {
-                ids: vec![21, 22, 30],
+                ids: iids(&[21, 22, 30]),
                 filter: None,
                 whole_side: false,
             },
@@ -833,7 +864,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
             &user,
             ScopeContext::Unscoped,
             ScopeContext::Scope {
-                ids: vec![22],
+                ids: iids(&[22]),
                 filter: None,
                 whole_side: false,
             },
@@ -884,7 +915,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
             &NodePredicate::leaf(SymbolInstanceIdMixin::new(&ids(&parents))),
             ScopeContext::Unscoped,
             ScopeContext::Scope {
-                ids: children.clone(),
+                ids: iids(&children),
                 filter: None,
                 whole_side: true,
             },
@@ -921,23 +952,31 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
 
     let ask = |want: AskSide, edge: Edge| {
         let (index, eph, parents, children) = (&index, &eph, &parents, &children);
-        async move { index.which_relate(parents, children, want, edge, eph).await }
+        async move {
+            index
+                .which_relate(&op(parents), &op(children), want, edge, eph)
+                .await
+        }
     };
 
     // a: the parents that refer to a child.
     let a = ask(AskSide::Parents, Edge::EVERY_REFERENCE).await?;
     assert!(a.whole);
-    assert_eq!(a.ids, referring);
+    assert_eq!(a.ids, iids(&referring));
     // b: the parents that hold one.
     let b = ask(AskSide::Parents, Edge::HAS).await?;
     assert!(b.whole);
-    assert_eq!(b.ids, holding);
+    assert_eq!(b.ids, iids(&holding));
     // c: the children a parent refers to -- every instance of a symbol
     // referred to, the folded one included: what a listing leaves out is
     // decided by the rows it is asked about, not by the ask.
     let c = ask(AskSide::Children, Edge::EVERY_REFERENCE).await?;
     assert!(c.whole);
-    assert_eq!(c.ids, vec![110, 120, 140, 150], "nothing refers to spare");
+    assert_eq!(
+        c.ids,
+        iids(&[110, 120, 140, 150]),
+        "nothing refers to spare"
+    );
     let expected: Vec<i64> = sorted(
         whole
             .children
@@ -946,18 +985,28 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
             .map(|c| c.symbol_instance.id)
             .collect(),
     );
-    assert_eq!(c.ids, expected);
+    assert_eq!(c.ids, iids(&expected));
     // d: the children a parent holds.
     let d = ask(AskSide::Children, Edge::HAS).await?;
     assert!(d.whole);
-    assert_eq!(d.ids, held);
+    assert_eq!(d.ids, iids(&held));
 
     // Only the rows asked about count: `quiet` refers to `knob` and `only_q`,
     // and to neither `dial` nor `spare`.
     let narrow = index
-        .which_relate(&[10, 20], &[120, 130], AskSide::Parents, Edge::ALL, &eph)
+        .which_relate(
+            &op(&[10, 20]),
+            &op(&[120, 130]),
+            AskSide::Parents,
+            Edge::ALL,
+            &eph,
+        )
         .await?;
-    assert_eq!(narrow.ids, vec![10], "flood refers to dial; quiet does not");
+    assert_eq!(
+        narrow.ids,
+        iids(&[10]),
+        "flood refers to dial; quiet does not"
+    );
     assert!(narrow.whole);
 
     Ok(())
@@ -987,7 +1036,13 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
     // `brook` (1,700 references, none to knob) against `knob` (1,951
     // references to it): neither side fits.
     let unknown = index
-        .which_relate(&[40], &[110], AskSide::Parents, Edge::EVERY_REFERENCE, &eph)
+        .which_relate(
+            &op(&[40]),
+            &op(&[110]),
+            AskSide::Parents,
+            Edge::EVERY_REFERENCE,
+            &eph,
+        )
         .await?;
     assert!(!unknown.whole, "neither side could be read");
     assert!(unknown.ids.is_empty());
@@ -995,25 +1050,43 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
     // `quiet` makes two references: read from its side, the answer is whole
     // although the references to `knob` are not.
     let from_parent = index
-        .which_relate(&[20], &[110], AskSide::Parents, Edge::EVERY_REFERENCE, &eph)
+        .which_relate(
+            &op(&[20]),
+            &op(&[110]),
+            AskSide::Parents,
+            Edge::EVERY_REFERENCE,
+            &eph,
+        )
         .await?;
     assert!(from_parent.whole);
-    assert_eq!(from_parent.ids, vec![20]);
+    assert_eq!(from_parent.ids, iids(&[20]));
 
     // `only_q` has one reference to it: read from its side, whole although
     // `brook` is not.
     let from_child = index
-        .which_relate(&[40], &[140], AskSide::Parents, Edge::EVERY_REFERENCE, &eph)
+        .which_relate(
+            &op(&[40]),
+            &op(&[140]),
+            AskSide::Parents,
+            Edge::EVERY_REFERENCE,
+            &eph,
+        )
         .await?;
     assert!(from_child.whole);
     assert!(from_child.ids.is_empty(), "brook does not refer to only_q");
 
     // Containment needs no reading of references and is always whole.
     let held = index
-        .which_relate(&[510], &[110, 130], AskSide::Children, Edge::HAS, &eph)
+        .which_relate(
+            &op(&[510]),
+            &op(&[110, 130]),
+            AskSide::Children,
+            Edge::HAS,
+            &eph,
+        )
         .await?;
     assert!(held.whole);
-    assert_eq!(held.ids, vec![110, 130]);
+    assert_eq!(held.ids, iids(&[110, 130]));
 
     Ok(())
 }
@@ -1049,14 +1122,15 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     eph.set_read_cap(5);
     let (found, capped) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![20, 21, 22, 30]);
     assert!(!capped, "four instances fit a cap of five");
 
@@ -1064,14 +1138,15 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     eph.set_read_cap(4);
     let (found, capped) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![20, 21, 22, 30]);
     assert!(!capped, "four instances fit a cap of four");
 
@@ -1079,28 +1154,30 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     eph.set_read_cap(3);
     let (_, capped) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert!(capped, "four instances do not fit a cap of three");
 
     // The statement's own predicate is applied before anything is counted.
     let solo = NodePredicate::leaf(crate::db_diesel::ExactNameMixin::new("solo"));
     let (found, capped) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &solo,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![30]);
     assert!(!capped);
 
@@ -1129,7 +1206,7 @@ async fn recursive_edge_survives_when_the_lowest_target_is_the_caller() -> anyho
         .await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
 
-    let edges = index.find_edges_between(&[10, 20], &eph).await?.0;
+    let edges = index.find_edges_between(&iids(&[10, 20]), &eph).await?.0;
 
     assert_eq!(
         edges.len(),
@@ -1298,14 +1375,15 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
     // What DERIVE would produce from the same sources.
     let (derived_ids, _capped) = index
         .find_child_instance_ids(
-            &source_ids,
+            &op(&source_ids),
             Edge::ALL,
             &Traversal::default(),
             &identity,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     let mut from_derive: Vec<i64> = derived_ids.into_iter().map(Into::into).collect();
     from_derive.sort_unstable();
     from_derive.dedup();
@@ -1340,14 +1418,15 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     // `lock` (symbol 2) is defined at instance 3000 and has ten callers.
     let (uncapped, uncapped_flag) = index
         .find_parent_instance_ids(
-            &[3000],
+            &op(&[3000]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert!(
         uncapped.len() >= 10,
         "premise: lock has >= 10 callers uncapped, got {}",
@@ -1361,14 +1440,15 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     eph.set_read_cap(3);
     let (capped, capped_flag) = index
         .find_parent_instance_ids(
-            &[3000],
+            &op(&[3000]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert!(
         capped.len() <= 4,
         "read_cap = 3 must bound the read to cap + 1 = 4 rows, got {}",
@@ -1403,17 +1483,17 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
     let eph = EphContext::rooted(index.load_root_layers().await?);
     let any = NodePredicate::and(vec![]);
 
-    let lock_refs = ProbeNeighbour::child(vec![3000], Edge::EVERY_REFERENCE);
-    let modx_holds = ProbeNeighbour::parent(vec![10], Edge::HAS);
+    let lock_refs = ProbeNeighbour::child(whole(&[3000]), Edge::EVERY_REFERENCE);
+    let modx_holds = ProbeNeighbour::parent(whole(&[10]), Edge::HAS);
 
     // Premise: as roles, at a cap of one, each neighbour alone is too many
     // and so are the two together.
     for roles in [
-        vec![ProbeRole::RefsParentsOf(vec![3000], RefTest::EVERY)],
-        vec![ProbeRole::HasChildrenOf(vec![10])],
+        vec![ProbeRole::RefsParentsOf(whole(&[3000]), RefTest::EVERY)],
+        vec![ProbeRole::HasChildrenOf(whole(&[10]))],
         vec![
-            ProbeRole::RefsParentsOf(vec![3000], RefTest::EVERY),
-            ProbeRole::HasChildrenOf(vec![10]),
+            ProbeRole::RefsParentsOf(whole(&[3000]), RefTest::EVERY),
+            ProbeRole::HasChildrenOf(whole(&[10])),
         ],
     ] {
         assert_eq!(
@@ -1427,13 +1507,13 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
         index
             .probe_between(&any, &lock_refs, &[modx_holds.clone()], 1, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![1001])
+        ProbeOutcome::Resolved(whole(&[1001]))
     );
 
     // The walk is what is budgeted.  `lock`, `hot` and `t_1` are referred to
     // 21 times between them, past the budget of ten: "too many", although
     // one row would pass the test, and never a partial set.
-    let three_targets = ProbeNeighbour::child(vec![3000, 3001, 4101], Edge::EVERY_REFERENCE);
+    let three_targets = ProbeNeighbour::child(whole(&[3000, 3001, 4101]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
             .probe_between(&any, &three_targets, &[modx_holds.clone()], 1, &eph)
@@ -1445,7 +1525,7 @@ async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Resu
         index
             .probe_between(&any, &three_targets, &[modx_holds.clone()], 3, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![1001])
+        ProbeOutcome::Resolved(whole(&[1001]))
     );
 
     // A result past the cap is "too many" as well: modx holds ten functions
@@ -1479,35 +1559,35 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
     let neighbours = [
         (
             "what refers to lock",
-            ProbeNeighbour::child(vec![3000], Edge::EVERY_REFERENCE),
+            ProbeNeighbour::child(whole(&[3000]), Edge::EVERY_REFERENCE),
         ),
         (
             "what holds in_1",
-            ProbeNeighbour::child(vec![1001], Edge::HAS),
+            ProbeNeighbour::child(whole(&[1001]), Edge::HAS),
         ),
         (
             "what refers to or holds in_1",
-            ProbeNeighbour::child(vec![1001], Edge::ALL),
+            ProbeNeighbour::child(whole(&[1001]), Edge::ALL),
         ),
         (
             "what modx holds",
-            ProbeNeighbour::parent(vec![10], Edge::HAS),
+            ProbeNeighbour::parent(whole(&[10]), Edge::HAS),
         ),
         (
             "what modx refers to",
-            ProbeNeighbour::parent(vec![10], Edge::EVERY_REFERENCE),
+            ProbeNeighbour::parent(whole(&[10]), Edge::EVERY_REFERENCE),
         ),
         (
             "what modx holds or refers to",
-            ProbeNeighbour::parent(vec![10], Edge::ALL),
+            ProbeNeighbour::parent(whole(&[10]), Edge::ALL),
         ),
         (
             "what hub and in_1 refer to",
-            ProbeNeighbour::parent(vec![4001, 1001], Edge::EVERY_REFERENCE),
+            ProbeNeighbour::parent(whole(&[4001, 1001]), Edge::EVERY_REFERENCE),
         ),
         (
             "what refers to t_1",
-            ProbeNeighbour::child(vec![4101], Edge::EVERY_REFERENCE),
+            ProbeNeighbour::child(whole(&[4101]), Edge::EVERY_REFERENCE),
         ),
     ];
 
@@ -1517,7 +1597,9 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
             .probe_between(&any, neighbour, &[], 1000, &eph)
             .await?
         {
-            ProbeOutcome::Resolved(ids) => alone.push(ids),
+            ProbeOutcome::Resolved(ids) => {
+                alone.push(ids.iter().map(SymbolInstanceId::get).collect())
+            }
             ProbeOutcome::Capped => panic!("premise: {what} fits"),
         }
     }
@@ -1546,7 +1628,7 @@ async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Resu
                 index
                     .probe_between(&any, a, std::slice::from_ref(b), 1000, &eph)
                     .await?,
-                ProbeOutcome::Resolved(shared),
+                ProbeOutcome::Resolved(whole(&shared)),
                 "walking from {what_i}, tested against {what_j}"
             );
         }
@@ -1580,56 +1662,60 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     // Callers of `lock` (instance 3000), by reference.
     let (found, cut) = index
         .find_parent_instance_ids(
-            &[3000],
+            &op(&[3000]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
-            Some(&[1001]),
+            Some(&whole(&[1001])),
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![1001]);
     assert!(!cut, "one caller among the one instance asked about");
 
     // What `modx` (instance 10) holds, by containment.
     let (found, cut) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::HAS,
             &Traversal::default(),
             &identity,
-            Some(&[1001, 1002]),
+            Some(&whole(&[1001, 1002])),
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![1001, 1002]);
     assert!(!cut);
 
     // What `in_1` (instance 1001) refers to, among `lock` and a stranger.
     let (found, cut) = index
         .find_child_instance_ids(
-            &[1001],
+            &op(&[1001]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
-            Some(&[3000, 2001]),
+            Some(&whole(&[3000, 2001])),
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert_eq!(ids(found), vec![3000], "in_1 calls lock, not out_1");
     assert!(!cut);
 
     // An instance the neighbour does not relate to is not found.
     let (found, _) = index
         .find_parent_instance_ids(
-            &[3000],
+            &op(&[3000]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
-            Some(&[1002]),
+            Some(&whole(&[1002])),
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     assert!(ids(found).is_empty(), "in_2 does not call lock");
     Ok(())
 }
@@ -1726,7 +1812,10 @@ async fn target_pruning_keeps_the_lowest_instances() -> anyhow::Result<()> {
         .await?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
 
-    let edges = index.find_edges_between(&[10, 20, 30, 40], &eph).await?.0;
+    let edges = index
+        .find_edges_between(&iids(&[10, 20, 30, 40]), &eph)
+        .await?
+        .0;
 
     let from_caller: Vec<i64> = edges
         .iter()
@@ -1949,7 +2038,7 @@ async fn a_per_node_edge_cap_bounds_out_edges_and_records_truncation() -> anyhow
 
     // Disabled (the default): hub keeps all four out-edges, spoke its one,
     // nothing truncated.
-    let (full, trunc_off) = index.find_edges_between(&candidates, &eph).await?;
+    let (full, trunc_off) = index.find_edges_between(&iids(&candidates), &eph).await?;
     assert_eq!(out_edges(&full, 4001), 4, "hub has four out-edges uncapped");
     assert_eq!(out_edges(&full, 4002), 1, "spoke has one");
     assert!(trunc_off.is_empty(), "cap disabled => nothing truncated");
@@ -1957,15 +2046,15 @@ async fn a_per_node_edge_cap_bounds_out_edges_and_records_truncation() -> anyhow
     // Cap at two: hub keeps exactly two and is recorded truncated; spoke is
     // under the cap and is not.
     eph.set_edge_cap(2);
-    let (capped, mut trunc) = index.find_edges_between(&candidates, &eph).await?;
+    let (capped, mut trunc) = index.find_edges_between(&iids(&candidates), &eph).await?;
     assert_eq!(out_edges(&capped, 4001), 2, "hub bounded to edge_cap = 2");
     assert_eq!(out_edges(&capped, 4002), 1, "spoke kept (under the cap)");
     trunc.sort_unstable();
-    assert_eq!(trunc, vec![4001], "only hub hit the cap");
+    assert_eq!(trunc, iids(&[4001]), "only hub hit the cap");
 
     // Deterministic: the same two edges survive on a second run (ORDER BY
     // ref_id under the window), so pagination is stable.
-    let (capped2, _) = index.find_edges_between(&candidates, &eph).await?;
+    let (capped2, _) = index.find_edges_between(&iids(&candidates), &eph).await?;
     let kept = |edges: &[ImplicitEdge], from: i64| -> Vec<i64> {
         let mut v: Vec<i64> = edges
             .iter()
@@ -2165,7 +2254,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
 
     // The edges among a set of instances.
     let (edges, _) = index
-        .find_edges_between(&[500, 510, 10, 20, 30, 40, 60, 70], &eph)
+        .find_edges_between(&iids(&[500, 510, 10, 20, 30, 40, 60, 70]), &eph)
         .await?;
     let from = |to: i64| -> Vec<i64> {
         let mut from: Vec<i64> = edges
@@ -2219,26 +2308,28 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     // The derive reads.
     let (children, _) = index
         .find_child_instance_ids(
-            &[10],
+            &op(&[10]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     let children: Vec<i64> = children.into_iter().map(Into::into).collect();
     assert_eq!(children, vec![40], "what ops refers to");
     let (parents, _) = index
         .find_parent_instance_ids(
-            &[30],
+            &op(&[30]),
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
             None,
             &eph,
         )
-        .await?;
+        .await
+        .map(derived)?;
     let mut parents: Vec<i64> = parents.into_iter().map(Into::into).collect();
     parents.sort_unstable();
     assert_eq!(parents, vec![20], "who refers to my_read");
@@ -2248,74 +2339,74 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
         index
             .probe_instance_ids(
                 &any,
-                vec![ProbeRole::RefsParentsOf(vec![30], RefTest::EVERY)],
+                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
                 100,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![20])
+        ProbeOutcome::Resolved(whole(&[20]))
     );
     assert_eq!(
         index
             .probe_instance_ids(
                 &any,
-                vec![ProbeRole::RefsChildrenOf(vec![10], RefTest::EVERY)],
+                vec![ProbeRole::RefsChildrenOf(whole(&[10]), RefTest::EVERY)],
                 100,
                 &eph
             )
             .await?,
-        ProbeOutcome::Resolved(vec![40])
+        ProbeOutcome::Resolved(whole(&[40]))
     );
 
     // The probe that walks from one neighbour and tests another: what refers
     // to my_read (walked) and is held by the file (tested) ...
-    let walk_my_read = ProbeNeighbour::child(vec![30], Edge::EVERY_REFERENCE);
-    let in_file = ProbeNeighbour::parent(vec![510], Edge::HAS);
+    let walk_my_read = ProbeNeighbour::child(whole(&[30]), Edge::EVERY_REFERENCE);
+    let in_file = ProbeNeighbour::parent(whole(&[510]), Edge::HAS);
     assert_eq!(
         index
             .probe_between(&any, &walk_my_read, &[in_file.clone()], 100, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![20])
+        ProbeOutcome::Resolved(whole(&[20]))
     );
     // ... and with the reference as the TEST: what the file holds (walked)
     // that refers to my_read, and what it holds that ops refers to.
-    let refers_to_my_read = ProbeNeighbour::child(vec![30], Edge::EVERY_REFERENCE);
+    let refers_to_my_read = ProbeNeighbour::child(whole(&[30]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
             .probe_between(&any, &in_file, &[refers_to_my_read], 100, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![20])
+        ProbeOutcome::Resolved(whole(&[20]))
     );
-    let ops_refers = ProbeNeighbour::parent(vec![10], Edge::EVERY_REFERENCE);
+    let ops_refers = ProbeNeighbour::parent(whole(&[10]), Edge::EVERY_REFERENCE);
     assert_eq!(
         index
             .probe_between(&any, &in_file, &[ops_refers], 100, &eph)
             .await?,
-        ProbeOutcome::Resolved(vec![40])
+        ProbeOutcome::Resolved(whole(&[40]))
     );
 
     // The ask: of ops and slot, which refers to my_read; of my_read and
     // plain, which ops refers to.
     let asked = index
         .which_relate(
-            &[10, 20],
-            &[30],
+            &op(&[10, 20]),
+            &op(&[30]),
             AskSide::Parents,
             Edge::EVERY_REFERENCE,
             &eph,
         )
         .await?;
-    assert_eq!((asked.ids, asked.whole), (vec![20], true));
+    assert_eq!((asked.ids, asked.whole), (iids(&[20]), true));
     let asked = index
         .which_relate(
-            &[10],
-            &[30, 40],
+            &op(&[10]),
+            &op(&[30, 40]),
             AskSide::Children,
             Edge::EVERY_REFERENCE,
             &eph,
         )
         .await?;
-    assert_eq!((asked.ids, asked.whole), (vec![40], true));
+    assert_eq!((asked.ids, asked.whole), (iids(&[40]), true));
 
     // The listings: everything ops refers to, how many, and the occurrences
     // of one pair.
@@ -2477,7 +2568,7 @@ async fn a_reference_keeps_what_it_says() -> anyhow::Result<()> {
 
     // The edges among the answer's instances.
     let (edges, _) = index
-        .find_edges_between(&[10, 20, 30, 40, 50], &eph)
+        .find_edges_between(&iids(&[10, 20, 30, 40, 50]), &eph)
         .await?;
     let between = |from: i64, to: i64| -> Vec<(i16, i16)> {
         said(
@@ -2903,12 +2994,15 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         assert_eq!(rows, expected, "what caller refers to under {test:?}");
         // The read says what it was read for, and is whole for that.
         assert_eq!(caller.families.children.test(), test);
-        assert!(caller.families.children.proves_absence_for(&[HOOK], test));
+        assert!(caller
+            .families
+            .children
+            .proves_absence_for(&iids(&[HOOK]), test));
         assert_eq!(
             caller
                 .families
                 .children
-                .proves_absence_for(&[HOOK], RefTest::EVERY),
+                .proves_absence_for(&iids(&[HOOK]), RefTest::EVERY),
             test == RefTest::EVERY,
             "a read under {test:?} is whole for every reference only if it read them all"
         );
@@ -2961,8 +3055,9 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (OPS, Edge::references(calls) | Edge::HAS, vec![SLOT]),
     ] {
         let (found, cut) = index
-            .find_child_instance_ids(&[from], edge, &Traversal::default(), &any, None, &eph)
-            .await?;
+            .find_child_instance_ids(&op(&[from]), edge, &Traversal::default(), &any, None, &eph)
+            .await
+            .map(derived)?;
         assert_eq!(ids(found), expected, "children of {from} along {edge:?}");
         assert!(!cut);
     }
@@ -2974,34 +3069,47 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (PLAIN, Edge::references(RefTest::ORDINARY), vec![CALLER]),
     ] {
         let (found, cut) = index
-            .find_parent_instance_ids(&[to], edge, &Traversal::default(), &any, None, &eph)
-            .await?;
+            .find_parent_instance_ids(&op(&[to]), edge, &Traversal::default(), &any, None, &eph)
+            .await
+            .map(derived)?;
         assert_eq!(ids(found), expected, "parents of {to} along {edge:?}");
         assert!(!cut);
     }
 
     // The probe's roles.
     for (role, expected) in [
-        (ProbeRole::RefsChildrenOf(vec![CALLER], calls), vec![HOOK]),
         (
-            ProbeRole::RefsChildrenOf(vec![CALLER], RefTest::ORDINARY),
+            ProbeRole::RefsChildrenOf(whole(&[CALLER]), calls),
+            vec![HOOK],
+        ),
+        (
+            ProbeRole::RefsChildrenOf(whole(&[CALLER]), RefTest::ORDINARY),
             vec![HOOK, PLAIN],
         ),
-        (ProbeRole::RefsChildrenOf(vec![CALLER], holds), vec![]),
-        (ProbeRole::RefsChildrenOf(vec![SLOT], holds), vec![MY_READ]),
-        (ProbeRole::RefsParentsOf(vec![MY_READ], holds), vec![SLOT]),
+        (ProbeRole::RefsChildrenOf(whole(&[CALLER]), holds), vec![]),
         (
-            ProbeRole::RefsParentsOf(vec![MY_READ], RefTest::ORDINARY),
+            ProbeRole::RefsChildrenOf(whole(&[SLOT]), holds),
+            vec![MY_READ],
+        ),
+        (
+            ProbeRole::RefsParentsOf(whole(&[MY_READ]), holds),
+            vec![SLOT],
+        ),
+        (
+            ProbeRole::RefsParentsOf(whole(&[MY_READ]), RefTest::ORDINARY),
             vec![],
         ),
-        (ProbeRole::RefsParentsOf(vec![PLAIN], calls), vec![]),
-        (ProbeRole::RefsParentsOf(vec![HOOK], calls), vec![CALLER]),
+        (ProbeRole::RefsParentsOf(whole(&[PLAIN]), calls), vec![]),
+        (
+            ProbeRole::RefsParentsOf(whole(&[HOOK]), calls),
+            vec![CALLER],
+        ),
     ] {
         assert_eq!(
             index
                 .probe_instance_ids(&any, vec![role.clone()], 100, &eph)
                 .await?,
-            ProbeOutcome::Resolved(sorted(expected)),
+            ProbeOutcome::Resolved(whole(&sorted(expected))),
             "{role:?}"
         );
     }
@@ -3040,7 +3148,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
     let holds = Edge::references(RefTest::relation(Relation::Holds));
     let declares = Edge::references(RefTest::relation(Relation::Declares));
     let ordinary = Edge::references(RefTest::ORDINARY);
-    let in_file = ProbeNeighbour::parent(vec![FILE], Edge::HAS);
+    let in_file = ProbeNeighbour::parent(whole(&[FILE]), Edge::HAS);
 
     // Walking from a child: what refers to it, by the edge's test, among
     // what the file holds.
@@ -3052,12 +3160,12 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         (PLAIN, holds, vec![]),
         (LOCK, declares, vec![DEFINE_X]),
     ] {
-        let walked = ProbeNeighbour::child(vec![target], edge);
+        let walked = ProbeNeighbour::child(whole(&[target]), edge);
         assert_eq!(
             index
                 .probe_between(&any, &walked, &[in_file.clone()], 100, &eph)
                 .await?,
-            ProbeOutcome::Resolved(expected.clone()),
+            ProbeOutcome::Resolved(whole(&expected)),
             "walking from {target} along {edge:?}"
         );
         // Testing against the same neighbour is the same relation.
@@ -3065,7 +3173,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
             index
                 .probe_between(&any, &in_file, &[walked], 100, &eph)
                 .await?,
-            ProbeOutcome::Resolved(expected),
+            ProbeOutcome::Resolved(whole(&expected)),
             "testing against {target} along {edge:?}"
         );
     }
@@ -3078,19 +3186,19 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         (DEFINE_X, ordinary, vec![PLAIN]),
         (DEFINE_X, holds, vec![]),
     ] {
-        let walked = ProbeNeighbour::parent(vec![source], edge);
+        let walked = ProbeNeighbour::parent(whole(&[source]), edge);
         assert_eq!(
             index
                 .probe_between(&any, &walked, &[in_file.clone()], 100, &eph)
                 .await?,
-            ProbeOutcome::Resolved(expected.clone()),
+            ProbeOutcome::Resolved(whole(&expected)),
             "walking from {source} along {edge:?}"
         );
         assert_eq!(
             index
                 .probe_between(&any, &in_file, &[walked], 100, &eph)
                 .await?,
-            ProbeOutcome::Resolved(expected),
+            ProbeOutcome::Resolved(whole(&expected)),
             "testing against {source} along {edge:?}"
         );
     }
@@ -3175,11 +3283,11 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         ),
     ] {
         let asked = index
-            .which_relate(parents, children, want, edge, &eph)
+            .which_relate(&op(parents), &op(children), want, edge, &eph)
             .await?;
         assert_eq!(
             (asked.ids, asked.whole),
-            (expected, true),
+            (iids(&expected), true),
             "{parents:?} / {children:?}, {want:?}, along {edge:?}"
         );
     }

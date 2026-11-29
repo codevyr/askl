@@ -185,9 +185,100 @@ pub trait Symbols {
     fn into_vec(&self) -> Vec<SymbolId>;
 }
 
+/// The id of a row of one of the four row types the reads pass between
+/// them: [`SymbolId`], [`SymbolInstanceId`], [`FileId`] (an object) and
+/// [`ReferenceId`].
+///
+/// AN ID IS BOUND AS THE INTEGER IT WRAPS.  Each is `repr(transparent)` over
+/// the column's integer, is sent with that column's type (`int8`, or `int4`
+/// for an object; `int8[]` / `int4[]` as an array) and the same bytes, and
+/// prints as that integer: `debug_query`, which renders the binds, and the
+/// SQL-cache key, which hashes that rendering, cannot tell it from the raw
+/// integer.  One kind of id never becomes another by a cast: an instance's
+/// symbol or a reference's target is read from its row, by a function named
+/// for it (`SymbolInstance::symbol_id`, `SymbolRef::target`).
+pub trait RowId: Copy + Ord + std::hash::Hash + fmt::Debug + private::Sealed {
+    /// The integer the column holds.
+    type Raw;
+
+    /// The id held in a column of this row type.
+    fn of_column(raw: Self::Raw) -> Self;
+
+    /// The integer the id is bound as.
+    fn get(self) -> Self::Raw;
+}
+
+mod private {
+    pub trait Sealed {}
+}
+
+/// The row-id half of each id type: [`RowId`], its integer `Debug`, and its
+/// `ToSql` for the column's type.
+macro_rules! row_id {
+    ($id:ident, $raw:ty, $sql:ty) => {
+        impl private::Sealed for $id {}
+
+        impl RowId for $id {
+            type Raw = $raw;
+
+            fn of_column(raw: $raw) -> Self {
+                Self(raw)
+            }
+
+            fn get(self) -> $raw {
+                self.0
+            }
+        }
+
+        impl $id {
+            /// The integer the id is bound as.
+            pub fn get(self) -> $raw {
+                self.0
+            }
+
+            /// Ids held in a column of this row type, in the order given.
+            pub fn all(raw: impl IntoIterator<Item = $raw>) -> Vec<Self> {
+                raw.into_iter().map(Self).collect()
+            }
+        }
+
+        /// The integer: what the binds of a query print as.
+        impl fmt::Debug for $id {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                fmt::Debug::fmt(&self.0, f)
+            }
+        }
+
+        impl diesel::serialize::ToSql<$sql, diesel::pg::Pg> for $id {
+            fn to_sql<'b>(
+                &'b self,
+                out: &mut diesel::serialize::Output<'b, '_, diesel::pg::Pg>,
+            ) -> diesel::serialize::Result {
+                <$raw as diesel::serialize::ToSql<$sql, diesel::pg::Pg>>::to_sql(&self.0, out)
+            }
+        }
+    };
+}
+
+/// The id of a Symbol row (`symbols.id`): a name.  See [`RowId`].
+///
+/// Its field is public for the wire and the result graph, which build and
+/// print it by hand; the reads take and give it whole.
 #[derive(
-    Debug, Default, Serialize, Deserialize, Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord,
+    Default,
+    Serialize,
+    Deserialize,
+    Copy,
+    Clone,
+    Eq,
+    PartialEq,
+    Hash,
+    PartialOrd,
+    Ord,
+    diesel::expression::AsExpression,
 )]
+#[diesel(sql_type = diesel::sql_types::BigInt)]
+#[repr(transparent)]
 pub struct SymbolId(pub i64);
 
 impl SymbolId {
@@ -195,6 +286,8 @@ impl SymbolId {
         Self(id)
     }
 }
+
+row_id!(SymbolId, i64, diesel::sql_types::BigInt);
 
 impl From<clang_ast::Id> for SymbolId {
     fn from(string: clang_ast::Id) -> Self {
@@ -314,7 +407,13 @@ impl serde::Serialize for ModuleId {
     }
 }
 
-#[derive(Debug, Deserialize, Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord)]
+/// The id of an Object row (`objects.id`, an `int4`): a file, or the
+/// sentinel object of a directory.  See [`RowId`].
+#[derive(
+    Deserialize, Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord, diesel::expression::AsExpression,
+)]
+#[diesel(sql_type = diesel::sql_types::Integer)]
+#[repr(transparent)]
 pub struct FileId(i32);
 
 impl FileId {
@@ -322,6 +421,8 @@ impl FileId {
         Self(id)
     }
 }
+
+row_id!(FileId, i32, diesel::sql_types::Integer);
 
 impl From<i32> for FileId {
     fn from(value: i32) -> Self {
@@ -356,7 +457,22 @@ impl serde::Serialize for FileId {
     }
 }
 
-#[derive(Debug, Default, Deserialize, Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord)]
+/// The id of an Instance row (`symbol_instances.id`): one definition,
+/// declaration or other occurrence of a symbol.  See [`RowId`].
+#[derive(
+    Default,
+    Deserialize,
+    Copy,
+    Clone,
+    Eq,
+    PartialEq,
+    Hash,
+    PartialOrd,
+    Ord,
+    diesel::expression::AsExpression,
+)]
+#[diesel(sql_type = diesel::sql_types::BigInt)]
+#[repr(transparent)]
 pub struct SymbolInstanceId(i64);
 
 impl SymbolInstanceId {
@@ -366,6 +482,36 @@ impl SymbolInstanceId {
 
     pub fn new(id: i64) -> Self {
         Self(id)
+    }
+}
+
+row_id!(SymbolInstanceId, i64, diesel::sql_types::BigInt);
+
+/// The id of a body.  A body is today an instance: what a symbol's
+/// definition or declaration spans, read as [`SymbolInstanceId`].  The name
+/// says which instances a value means where that matters (unit B2 of the
+/// roadmap gives bodies their own reads); it is the same type, and converts
+/// to and from nothing.
+pub type BodyId = SymbolInstanceId;
+
+/// The id of a Reference row (`symbol_refs.id`): one token that refers to a
+/// symbol.  See [`RowId`].
+#[derive(Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord, diesel::expression::AsExpression)]
+#[diesel(sql_type = diesel::sql_types::BigInt)]
+#[repr(transparent)]
+pub struct ReferenceId(i64);
+
+impl ReferenceId {
+    pub fn new(id: i64) -> Self {
+        Self(id)
+    }
+}
+
+row_id!(ReferenceId, i64, diesel::sql_types::BigInt);
+
+impl fmt::Display for ReferenceId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
     }
 }
 

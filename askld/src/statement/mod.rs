@@ -17,7 +17,9 @@ use crate::verb::{
 };
 use anyhow::Result;
 use core::fmt::Debug;
-use index::db_diesel::{EphContext, NodePredicate, ScopeContext, Selection, TraversalMode};
+use index::db_diesel::{
+    EphContext, NodePredicate, Operand, ScopeContext, Selection, Set, TraversalMode, Whole,
+};
 use index::edge::Edge;
 use index::roles::Stated;
 use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
@@ -307,7 +309,13 @@ fn prepare_materialise(ctx: &ExecutionContext, statement: &Rc<Statement>) -> Pre
         .collect();
     for (dep_stmt, label) in label_deps {
         if let Some(sel) = dep_stmt.get_selection(ctx) {
-            let ids = canonical_ids(sel.nodes.iter().map(|n| n.symbol.id));
+            // A cut label resolves to the symbols it has: the layer is made
+            // of those.
+            let symbols = match sel.symbol_ids() {
+                Operand::Whole(symbols) => symbols.into_ids(),
+                Operand::Cut(symbols) => symbols.legacy_cut_ids().to_vec(),
+            };
+            let ids = canonical_ids(symbols.into_iter().map(SymbolId::get));
             if ids.is_empty() {
                 tracing::warn!(
                     label = %label,
@@ -791,11 +799,13 @@ impl Statement {
                 for key in order {
                     let (stmt, branch_outcomes) = groups.remove(&key).unwrap();
                     let statement_text = stmt.command().span().as_pest_span().as_str().to_string();
-                    let mut ids: Vec<i64> = Vec::new();
+                    let mut ids: Vec<SymbolInstanceId> = Vec::new();
                     let mut capped = false;
                     for outcome in branch_outcomes {
                         match outcome {
-                            index::db_diesel::ProbeOutcome::Resolved(branch) => ids.extend(branch),
+                            index::db_diesel::ProbeOutcome::Resolved(branch) => {
+                                ids.extend(branch.into_ids())
+                            }
                             index::db_diesel::ProbeOutcome::Capped => capped = true,
                         }
                     }
@@ -806,8 +816,7 @@ impl Statement {
                             round,
                         });
                     } else {
-                        ids.sort_unstable();
-                        ids.dedup();
+                        let ids = Set::canonical(ids);
                         ctx.probe_activations.push(ProbeActivation {
                             query_statement: statement_text,
                             resolved: Some(ids.len()),
@@ -915,8 +924,10 @@ impl Statement {
                         between: ProbeNeighbour,
                     }
                     let mut neighbours: Vec<Resolved> = Vec::new();
+                    // A resolved neighbour is all of its statement.
+                    type Rows = Set<SymbolInstanceId, Whole>;
                     let mut consider =
-                        |statement: usize, ids: &Vec<i64>, rel: Edge, parent_side: bool| {
+                        |statement: usize, ids: &Rows, rel: Edge, parent_side: bool| {
                             // The probe reads the references the edge's
                             // test admits, as the side reads will.
                             let mut roles = Vec::new();
@@ -1589,7 +1600,7 @@ impl Statement {
         // Canonical order: all_nodes is a HashSet with random iteration
         // order, and these ids become rendered binds in the SQL-cache key
         // for find_edges_between.
-        let all_ids = canonical_ids(all_nodes.iter().map(|id| Into::<i64>::into(*id)));
+        let all_ids = index::db_diesel::canonical_ids(all_nodes.iter().copied());
         // E1/F2: `truncated_instances` names the source instances whose
         // out-edge list hit the per-node cap.  Mapped to SYMBOLS below (the
         // client's fetch-more request is symbol-keyed) and surfaced on the
@@ -1607,7 +1618,7 @@ impl Statement {
             }
             Ok((implicit_edges, truncated_instances)) => {
                 for inst_id in truncated_instances {
-                    if let Some((sym, _)) = instance_to_node.get(&inst_id) {
+                    if let Some((sym, _)) = instance_to_node.get(&inst_id.get()) {
                         edges_truncated.push(sym.clone());
                     }
                 }
@@ -1679,7 +1690,7 @@ impl Statement {
 
         // Canonical order: `all_nodes` is a HashSet with random iteration
         // order, and these ids become rendered binds in the SQL-cache key.
-        let all_ids = canonical_ids(all_nodes.iter().map(|id| Into::<i64>::into(*id)));
+        let all_ids = index::db_diesel::canonical_ids(all_nodes.iter().copied());
         // Propagated, not swallowed: this call is where a layer-isolation
         // breach bails, and returning an empty list there would hand back a
         // plausible answer that merely has no containment in it.
@@ -1936,12 +1947,16 @@ impl Statement {
             // It bounds the neighbourhood PREFETCH, not the semantics: the
             // gate is the per-child constrain below.  Intersecting it would
             // drop the edges to the siblings the parent is displayed with.
-            let mut scope_ids: Vec<i64> = selections
-                .iter()
-                .flat_map(|(_, _, sel)| sel.get_instance_ids())
-                .collect();
-            scope_ids.sort_unstable();
-            scope_ids.dedup();
+            //
+            // A participant that is cut is bound by the rows it has: the
+            // scope says it holds only part of its side either way.
+            let scope_ids =
+                index::db_diesel::canonical_ids(selections.iter().flat_map(|(_, _, sel)| {
+                    match sel.instance_ids() {
+                        Operand::Whole(rows) => rows.into_ids(),
+                        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+                    }
+                }));
             // Only the participants are in it; a sibling that has not
             // spoken yet is not, so the families read here speak for these
             // ids and no further.
@@ -1959,7 +1974,7 @@ impl Statement {
 
             // What a probe found for the parent, if one resolved it: a
             // derive stays within it (see `NotificationContext::within`).
-            let within: Option<Vec<i64>> = ctx
+            let within: Option<Set<SymbolInstanceId, Whole>> = ctx
                 .probe_resolved
                 .get(&statement_key(&dependent.statement))
                 .cloned();
@@ -1988,7 +2003,7 @@ impl Statement {
                         children_scope.clone(),
                         demands,
                         bound,
-                        within.as_deref(),
+                        within.as_ref(),
                     )
                     .await?;
 

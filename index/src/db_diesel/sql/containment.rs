@@ -55,9 +55,10 @@ use super::mixins::{
 use super::relation::{InstanceSet, Relation, RelationName};
 use super::AskSide;
 use crate::models_diesel::{Object, Symbol, SymbolInstance};
+use crate::symbols::SymbolInstanceId;
 
 pub(crate) fn build_has_parents_query(
-    source_ids: Vec<i64>,
+    source_ids: Vec<SymbolInstanceId>,
     vis: &EphVisibility,
 ) -> HasParentsQuery<'static> {
     use crate::schema_diesel::*;
@@ -178,7 +179,10 @@ pub(crate) fn build_has_children_query(
 /// The source instances of a `has_children` read as a step of their own:
 /// the visible ones among `source_ids`, by id.  Typed Diesel so the binds
 /// (`source_ids`, `eph_ids`) are emitted via the normal DSL mechanism.
-pub(crate) fn has_children_candidates(source_ids: Vec<i64>, vis: &EphVisibility) -> Relation {
+pub(crate) fn has_children_candidates(
+    source_ids: Vec<SymbolInstanceId>,
+    vis: &EphVisibility,
+) -> Relation {
     use crate::schema_diesel::symbol_instances;
     Relation::new(
         "candidates",
@@ -397,7 +401,7 @@ pub(crate) fn contained_count_sql() -> String {
 /// their domains overlap.
 #[cfg(test)]
 mod agreement {
-    use super::super::agreement::{database, extents, set, with, Fixture};
+    use super::super::agreement::{database, extents, iids, set, with, Fixture};
     use super::super::relation::With;
     use super::*;
     use crate::db_diesel::selection::EphContext;
@@ -441,13 +445,13 @@ mod agreement {
             // The reference: what every visible instance contains.
             let pairs = pairs_of_children(
                 &f.rows(build_has_children_query(
-                    &InstanceSet::Ids(all.clone()),
+                    &InstanceSet::Ids(iids(&all)),
                     &vis,
                 ))
                 .await,
             );
             assert!(pairs.len() > 20, "the fixture nests: {pairs:?}");
-            let has_parents: HasParents = f.rows(build_has_parents_query(all.clone(), &vis)).await;
+            let has_parents: HasParents = f.rows(build_has_parents_query(iids(&all), &vis)).await;
             let parents_pairs: BTreeSet<(i64, i64)> = has_parents
                 .iter()
                 .map(|(_, x, _, c)| (c.id, x.id))
@@ -475,7 +479,7 @@ mod agreement {
         at: &str,
     ) -> usize {
         let vis = EphVisibility::combined(eph);
-        let seed_set = InstanceSet::Ids(seed.to_vec());
+        let seed_set = InstanceSet::Ids(iids(seed));
         let seed_ids = set(seed.iter().copied());
         let held_by_seed: BTreeSet<(i64, i64)> = pairs
             .iter()
@@ -496,7 +500,7 @@ mod agreement {
             held_by_seed,
             "has-children by ids, {at}"
         );
-        let candidates = has_children_candidates(seed.to_vec(), &vis);
+        let candidates = has_children_candidates(iids(seed), &vis);
         let source = InstanceSet::Of(candidates.name().clone());
         let stepped: HasChildren = f
             .rows(With::new(
@@ -511,7 +515,7 @@ mod agreement {
         );
 
         // The has-parents read.
-        let up: HasParents = f.rows(build_has_parents_query(seed.to_vec(), &vis)).await;
+        let up: HasParents = f.rows(build_has_parents_query(iids(seed), &vis)).await;
         let up: BTreeSet<(i64, i64)> = up.iter().map(|(_, x, _, c)| (c.id, x.id)).collect();
         assert_eq!(up, holding_seed, "has-parents, {at}");
         compared += 3;
@@ -545,7 +549,7 @@ mod agreement {
         for candidates in [all.to_vec(), vec![610, 620, -620, 600, 40, 20]] {
             let candidate_ids = set(candidates.iter().copied());
             for parent_side in [true, false] {
-                let cands = extents("cands", &InstanceSet::Ids(candidates.clone()), &vis);
+                let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
                 let ext = extents("ext", &seed_set, &vis);
                 let held = Relation::new("held", held_test(cands.name(), ext.name(), parent_side));
                 let tested: Vec<i64> = f
@@ -571,7 +575,7 @@ mod agreement {
             let parent_ids = set(parents.iter().copied());
             for want in [AskSide::Parents, AskSide::Children] {
                 let relations = vec![
-                    extents("ask_parents", &InstanceSet::Ids(parents.clone()), &vis),
+                    extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis),
                     extents("ask_children", &seed_set, &vis),
                 ];
                 let asked: Vec<i64> = f.rows(with::<BigInt>(relations, &ask_answer(want))).await;
@@ -591,7 +595,11 @@ mod agreement {
             .copied()
             .chain(held_by_seed.iter().map(|p| p.1))
             .collect();
-        let edges = f.index.find_has_edges_between(&ids, eph).await.unwrap();
+        let edges = f
+            .index
+            .find_has_edges_between(&iids(&ids), eph)
+            .await
+            .unwrap();
         let found = edges
             .iter()
             .map(|e| (e.parent_instance, e.child_instance))

@@ -23,6 +23,7 @@ use diesel::query_builder::{AstPass, Query, QueryFragment, QueryId};
 use diesel::sql_types::Bool;
 
 use super::mixins::EphSqlFragment;
+use crate::symbols::SymbolInstanceId;
 
 /// The name of a [`Relation`], as the rest of its statement refers to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,8 +108,10 @@ impl Relation {
 /// The instances a fragment is written against.
 #[derive(Debug, Clone)]
 pub(crate) enum InstanceSet {
-    /// Instances already resolved: their ids, bound as one array.
-    Ids(Vec<i64>),
+    /// Instances already resolved: their ids, bound as one array in the
+    /// order given.  Whole or cut is the caller's to know: this is the
+    /// binding, not the value (see [`super::id_set`]).
+    Ids(Vec<SymbolInstanceId>),
     /// The rows of a relation of the same statement, by its `id` column.
     Of(RelationName),
 }
@@ -299,7 +302,7 @@ mod tests {
 
     #[test]
     fn an_instance_set_binds_ids_or_reads_a_relation() {
-        let held = InstanceSet::Ids(vec![3, 5]);
+        let held = InstanceSet::Ids(SymbolInstanceId::all([3, 5]));
         assert_eq!(
             rendered(&held.holds("pd.id")),
             "pd.id = ANY($1) -- binds: [[3, 5]]"

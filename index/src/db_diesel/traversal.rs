@@ -22,6 +22,7 @@ use super::mixins::{
     fold_and, ChildrenBoolExpr, EphSqlFragment, EphVisibility, HasChildrenBoolExpr,
     HasParentsBoolExpr, ParentsBoolExpr, TraversalMode,
 };
+use crate::symbols::SymbolInstanceId;
 use diesel::sql_types::Bool;
 
 /// The traversal settings of one read: a conjunction, so a struct.  The
@@ -37,7 +38,7 @@ pub struct Traversal {
     folded_only: bool,
     /// Leaves out the nested parent instances of a references read; `None`
     /// when there are no parents to leave out (never an empty list).
-    outer_parent: Option<Vec<i64>>,
+    outer_parent: Option<Vec<SymbolInstanceId>>,
 }
 
 fn fragment(sql: &'static str) -> EphSqlFragment<Bool> {
@@ -71,7 +72,7 @@ impl Traversal {
 
     /// Leave out the references whose enclosing instance sits inside one of
     /// `parent_ids`.  No parents, nothing to leave out.
-    pub fn outer_parent(mut self, parent_ids: &[i64]) -> Self {
+    pub fn outer_parent(mut self, parent_ids: &[SymbolInstanceId]) -> Self {
         self.outer_parent = (!parent_ids.is_empty()).then(|| parent_ids.to_vec());
         self
     }
