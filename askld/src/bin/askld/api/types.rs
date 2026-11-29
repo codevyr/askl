@@ -16,6 +16,9 @@ pub struct AsklData {
     /// out-edges per node (0 = disabled). Overridable per
     /// request (`?listing=`) and per command (`limits(listing=N)`).
     pub listing_cap: usize,
+    /// The SQL trace log (`ASKL_SQL_TRACE_LOG`), decided at start-up;
+    /// `None` is off and costs nothing per request (`sql_trace_log.rs`).
+    pub sql_trace_log: Option<crate::sql_trace_log::SqlTraceLog>,
 }
 
 fn symbolid_as_string<S>(x: &SymbolId, s: S) -> Result<S::Ok, S::Error>

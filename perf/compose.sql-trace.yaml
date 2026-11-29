@@ -1,0 +1,17 @@
+# Overlay for the kernel plan corpus (perf/plans.py): the askld service logs
+# every statement of each /query and "load more" request, with its binds
+# (ASKL_SQL_TRACE_LOG; the binds are the requests' data).  Used only on dev,
+# and only for the askld service:
+#
+#   cd ../compose                    (the compose checkout beside this repository)
+#   docker compose -f compose.yaml -f compose.dev.yaml \
+#     -f ../askl/perf/compose.sql-trace.yaml \
+#     up -d --no-deps askld
+#
+# and back without it:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --no-deps askld
+services:
+  askld:
+    environment:
+      - ASKL_SQL_TRACE_LOG=1

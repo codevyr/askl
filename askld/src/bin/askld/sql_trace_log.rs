@@ -1,0 +1,334 @@
+//! The server's SQL trace log (`ASKL_SQL_TRACE_LOG`, off by default).
+//!
+//! With the switch on, every request to `/query` and to the three "load
+//! more" endpoints runs under the SQL trace of
+//! [`index::db_diesel::sql_trace`], and when it is done the statements it
+//! issued are written to standard error, which is the server's log.  It is
+//! how the kernel plan corpus (`perf/plans.py`) learns, on a deployed
+//! server, which statements a query sends and with which binds.
+//!
+//! ## The lines
+//!
+//! One request is written as one block of lines, all at once (concurrent
+//! requests never interleave inside a block), each line [`LINE_TAG`]
+//! followed by one JSON object:
+//!
+//! ```text
+//! ASKL_SQL_TRACE {"request":7,"endpoint":"/query","text":"project(\"linux\") \"kfree\" { }","elapsed_ms":41.2,"statements":2}
+//! ASKL_SQL_TRACE {"request":7,"seq":0,"path":"cached_read","branch":"plain","outcome":"miss","sent":true,"sql":"SELECT …","binds":[{"type":"int8[]","value":"ARRAY[449]"}]}
+//! ASKL_SQL_TRACE {"request":7,"seq":1,…}
+//! ```
+//!
+//! The first line of a block is the request: a number counted from 0 since
+//! start-up, the endpoint, the request text (the body of a `/query`, the
+//! path and query string of a GET), the time the traced part took, and how
+//! many statement lines follow.  Then one line per statement in the order
+//! they were issued: its path (`cached_read`, `direct_load`,
+//! `layer_populate`, `fetch_more`), for a cached read its branch and whether
+//! the result cache answered it (`sent` is false only for a hit), the SQL
+//! text with `$n` placeholders, and the binds in placeholder order with
+//! their Postgres types and their values as SQL literals.
+//!
+//! The binds are the request's data: names, ids, path patterns.  The log is
+//! not for a deployment whose queries are private.
+//!
+//! ## Off
+//!
+//! The switch is read once, at start-up, into [`crate::api::types::AsklData`]
+//! as an `Option<SqlTraceLog>`.  With `None`, [`traced`] is the request's
+//! future itself: no trace scope is installed, nothing is rendered, nothing
+//! is written, and the sites that record statements find no collector (one
+//! task-local lookup each, as without this module).
+
+use std::future::Future;
+use std::io::Write;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use index::db_diesel::sql_trace::{CacheBranch, CacheOutcome, SqlPath, SqlRecord, SqlTrace};
+use serde_json::{json, Value};
+
+/// What every line of the log starts with.
+pub const LINE_TAG: &str = "ASKL_SQL_TRACE ";
+
+/// Where the traced requests are written, and their count.
+pub struct SqlTraceLog {
+    next_request: AtomicU64,
+    sink: Mutex<Box<dyn Write + Send>>,
+}
+
+impl SqlTraceLog {
+    /// A log that writes to `sink`.
+    pub fn new(sink: Box<dyn Write + Send>) -> Self {
+        Self {
+            next_request: AtomicU64::new(0),
+            sink: Mutex::new(sink),
+        }
+    }
+
+    /// The server's log: standard error.
+    pub fn stderr() -> Self {
+        Self::new(Box::new(std::io::stderr()))
+    }
+
+    async fn run<F: Future>(&self, endpoint: &str, text: &str, fut: F) -> F::Output {
+        let trace = SqlTrace::new();
+        let started = Instant::now();
+        let out = trace.scope(fut).await;
+        let elapsed = started.elapsed();
+        let request = self.next_request.fetch_add(1, Ordering::Relaxed);
+        let block = lines(request, endpoint, text, elapsed, &trace.records());
+        let mut sink = self.sink.lock().unwrap_or_else(|e| e.into_inner());
+        // A log that cannot be written must not fail the request.
+        let _ = sink.write_all(block.as_bytes());
+        let _ = sink.flush();
+        out
+    }
+}
+
+/// Run one request's future, under the SQL trace and logged when `log` is
+/// `Some`, as itself when it is `None`.
+/// `text` names the request in the log; it is only called when the log is
+/// on.
+pub async fn traced<F: Future>(
+    log: Option<&SqlTraceLog>,
+    endpoint: &str,
+    text: impl FnOnce() -> String,
+    fut: F,
+) -> F::Output {
+    match log {
+        None => fut.await,
+        Some(log) => log.run(endpoint, &text(), fut).await,
+    }
+}
+
+fn path_name(path: SqlPath) -> &'static str {
+    match path {
+        SqlPath::CachedRead => "cached_read",
+        SqlPath::DirectLoad => "direct_load",
+        SqlPath::LayerPopulate => "layer_populate",
+        SqlPath::FetchMore => "fetch_more",
+    }
+}
+
+fn branch_name(branch: CacheBranch) -> &'static str {
+    match branch {
+        CacheBranch::Plain => "plain",
+        CacheBranch::Combined => "combined",
+        CacheBranch::Persistent => "persistent",
+        CacheBranch::Ephemeral => "ephemeral",
+    }
+}
+
+fn outcome_name(outcome: CacheOutcome) -> &'static str {
+    match outcome {
+        CacheOutcome::Hit => "hit",
+        CacheOutcome::Miss => "miss",
+    }
+}
+
+fn line(object: Value) -> String {
+    format!("{LINE_TAG}{object}\n")
+}
+
+/// The block of lines one request is logged as (see the module's
+/// documentation).  Every line ends with a newline.
+pub fn lines(
+    request: u64,
+    endpoint: &str,
+    text: &str,
+    elapsed: Duration,
+    records: &[SqlRecord],
+) -> String {
+    let mut out = line(json!({
+        "request": request,
+        "endpoint": endpoint,
+        "text": text,
+        "elapsed_ms": elapsed.as_secs_f64() * 1000.0,
+        "statements": records.len(),
+    }));
+    for (seq, record) in records.iter().enumerate() {
+        let binds: Vec<Value> = record
+            .binds
+            .iter()
+            .map(|b| json!({ "type": b.sql_type, "value": b.value }))
+            .collect();
+        out.push_str(&line(json!({
+            "request": request,
+            "seq": seq,
+            "path": path_name(record.path),
+            "branch": record.cache.map(|c| branch_name(c.branch)),
+            "outcome": record.cache.map(|c| outcome_name(c.outcome)),
+            "sent": record.was_sent(),
+            "sql": record.sql,
+            "binds": binds,
+        })));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use index::db_diesel::sql_trace::{is_on, CacheUse, SqlBind};
+    use std::sync::Arc;
+
+    /// A sink the test can read back.
+    #[derive(Clone, Default)]
+    struct Buffer(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Buffer {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    impl Buffer {
+        fn text(&self) -> String {
+            String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+        }
+    }
+
+    fn record(
+        path: SqlPath,
+        cache: Option<CacheUse>,
+        sql: &str,
+        binds: &[(&str, &str)],
+    ) -> SqlRecord {
+        SqlRecord {
+            path,
+            cache,
+            sql: sql.to_string(),
+            binds: binds
+                .iter()
+                .map(|(t, v)| SqlBind {
+                    sql_type: t.to_string(),
+                    value: v.to_string(),
+                })
+                .collect(),
+            rendered: String::new(),
+        }
+    }
+
+    fn parse(block: &str) -> Vec<Value> {
+        block
+            .lines()
+            .map(|l| {
+                let json = l
+                    .strip_prefix(LINE_TAG)
+                    .unwrap_or_else(|| panic!("a line without the tag: {l}"));
+                serde_json::from_str(json).unwrap()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_request_is_one_header_line_then_one_line_per_statement() {
+        let records = vec![
+            record(
+                SqlPath::CachedRead,
+                Some(CacheUse {
+                    branch: CacheBranch::Persistent,
+                    outcome: CacheOutcome::Hit,
+                }),
+                "SELECT $1, $2",
+                &[("int8[]", "ARRAY[1,2]"), ("text", "'it''s'")],
+            ),
+            record(SqlPath::LayerPopulate, None, "BEGIN", &[]),
+        ];
+        let block = lines(
+            7,
+            "/query",
+            "project(\"linux\")\n\"kfree\" { }",
+            Duration::from_millis(41),
+            &records,
+        );
+        assert!(block.ends_with('\n'));
+        let lines = parse(&block);
+        assert_eq!(lines.len(), 3, "{block}");
+        assert_eq!(
+            lines[0],
+            json!({
+                "request": 7,
+                "endpoint": "/query",
+                "text": "project(\"linux\")\n\"kfree\" { }",
+                "elapsed_ms": 41.0,
+                "statements": 2,
+            })
+        );
+        assert_eq!(
+            lines[1],
+            json!({
+                "request": 7,
+                "seq": 0,
+                "path": "cached_read",
+                "branch": "persistent",
+                "outcome": "hit",
+                "sent": false,
+                "sql": "SELECT $1, $2",
+                "binds": [
+                    {"type": "int8[]", "value": "ARRAY[1,2]"},
+                    {"type": "text", "value": "'it''s'"},
+                ],
+            })
+        );
+        assert_eq!(
+            lines[2],
+            json!({
+                "request": 7,
+                "seq": 1,
+                "path": "layer_populate",
+                "branch": null,
+                "outcome": null,
+                "sent": true,
+                "sql": "BEGIN",
+                "binds": [],
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn on_the_request_runs_under_a_trace_and_is_written_once_done() {
+        let buffer = Buffer::default();
+        let log = SqlTraceLog::new(Box::new(buffer.clone()));
+        let query = diesel::sql_query("SELECT 1");
+        for _ in 0..2 {
+            let seen_on = traced(Some(&log), "/query", || "\"kfree\"".to_string(), async {
+                index::db_diesel::sql_trace::record(SqlPath::DirectLoad, &query);
+                assert!(buffer.text().is_empty() || buffer.text().lines().count() == 2);
+                is_on()
+            })
+            .await;
+            assert!(seen_on);
+        }
+        let lines = parse(&buffer.text());
+        assert_eq!(lines.len(), 4);
+        assert_eq!(lines[0]["request"], 0);
+        assert_eq!(lines[1]["sql"], "SELECT 1");
+        assert_eq!(lines[1]["path"], "direct_load");
+        assert_eq!(lines[2]["request"], 1);
+    }
+
+    /// Off is `None`, decided at start-up: the request is its own future,
+    /// with no trace in scope, and nothing is written, whatever the
+    /// environment says by the time the request comes.
+    #[tokio::test]
+    async fn off_no_trace_is_in_scope_and_nothing_is_written() {
+        let buffer = Buffer::default();
+        let _unused = SqlTraceLog::new(Box::new(buffer.clone()));
+        let seen_on = traced(
+            None,
+            "/query",
+            || panic!("the request is not named when the log is off"),
+            async { is_on() },
+        )
+        .await;
+        assert!(!seen_on);
+        assert!(buffer.text().is_empty());
+    }
+}

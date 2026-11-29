@@ -10,7 +10,7 @@
 //! for a hub node would be the unbounded scan the bounded-reads work
 //! eliminated.
 
-use actix_web::{get, web, HttpResponse, Responder};
+use actix_web::{get, web, HttpRequest, HttpResponse};
 use index::db_diesel::{EdgeOccurrenceRow, SymbolReferenceRow};
 use index::offset_range::range_bounds_to_offsets;
 use index::roles::{RefKind, Stated};
@@ -158,10 +158,28 @@ fn clamp_limit(limit: Option<usize>) -> usize {
 
 #[get("/v1/symbol/{symbol_id}/references")]
 pub async fn symbol_references(
+    req: HttpRequest,
     data: web::Data<AsklData>,
     path: web::Path<i64>,
     opts: web::Query<ReferencesOpts>,
-) -> impl Responder {
+) -> HttpResponse {
+    let log = data.sql_trace_log.as_ref();
+    let text = || req.uri().to_string();
+    let endpoint = "/v1/symbol/{symbol_id}/references";
+    crate::sql_trace_log::traced(
+        log,
+        endpoint,
+        text,
+        answer_symbol_references(&data, path, opts),
+    )
+    .await
+}
+
+async fn answer_symbol_references(
+    data: &AsklData,
+    path: web::Path<i64>,
+    opts: web::Query<ReferencesOpts>,
+) -> HttpResponse {
     let symbol_id = path.into_inner();
     let kind = opts.kind.as_deref().unwrap_or("refs");
     if kind != "refs" && kind != "has" {
@@ -310,10 +328,28 @@ pub struct InstancesResponse {
 /// the client's concern (it re-sorts by path/offset anyway).
 #[get("/v1/symbol/{symbol_id}/instances")]
 pub async fn symbol_instances(
+    req: HttpRequest,
     data: web::Data<AsklData>,
     path: web::Path<i64>,
     opts: web::Query<InstancesOpts>,
-) -> impl Responder {
+) -> HttpResponse {
+    let log = data.sql_trace_log.as_ref();
+    let text = || req.uri().to_string();
+    let endpoint = "/v1/symbol/{symbol_id}/instances";
+    crate::sql_trace_log::traced(
+        log,
+        endpoint,
+        text,
+        answer_symbol_instances(&data, path, opts),
+    )
+    .await
+}
+
+async fn answer_symbol_instances(
+    data: &AsklData,
+    path: web::Path<i64>,
+    opts: web::Query<InstancesOpts>,
+) -> HttpResponse {
     let symbol_id = path.into_inner();
     let limit = clamp_limit(opts.limit);
 
@@ -475,10 +511,28 @@ pub struct EdgeOccurrencesResponse {
 /// the call sites here when it opens the edge.
 #[get("/v1/edge/{from_symbol}/{to_symbol}/occurrences")]
 pub async fn edge_occurrences(
+    req: HttpRequest,
     data: web::Data<AsklData>,
     path: web::Path<(i64, i64)>,
     opts: web::Query<EdgeOccurrencesOpts>,
-) -> impl Responder {
+) -> HttpResponse {
+    let log = data.sql_trace_log.as_ref();
+    let text = || req.uri().to_string();
+    let endpoint = "/v1/edge/{from_symbol}/{to_symbol}/occurrences";
+    crate::sql_trace_log::traced(
+        log,
+        endpoint,
+        text,
+        answer_edge_occurrences(&data, path, opts),
+    )
+    .await
+}
+
+async fn answer_edge_occurrences(
+    data: &AsklData,
+    path: web::Path<(i64, i64)>,
+    opts: web::Query<EdgeOccurrencesOpts>,
+) -> HttpResponse {
     let (from_symbol, to_symbol) = path.into_inner();
     let limit = clamp_limit(opts.limit);
 

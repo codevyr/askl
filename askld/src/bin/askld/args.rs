@@ -85,6 +85,15 @@ pub struct ServeArgs {
     /// stops happening on exactly the deployments that need it most.
     #[clap(long, default_value = "300", env = "ASKL_BOOT_ANALYZE_TIMEOUT")]
     pub boot_analyze_timeout: u64,
+
+    /// Write every statement each `/query` and "load more" request issues
+    /// to the log (standard error), one JSON line per statement with its
+    /// SQL, bind types and bind VALUES (names, ids, paths: the request's
+    /// data) after a line naming the request.  Off by default; read once at
+    /// start-up.  For the kernel plan corpus (`perf/README.md`); the format
+    /// is described in `sql_trace_log.rs`.
+    #[clap(long, env = "ASKL_SQL_TRACE_LOG")]
+    pub sql_trace_log: bool,
 }
 
 /// CLI mirror of [`index::db_diesel::BootAnalyze`].  Kept here so the `index`
@@ -239,6 +248,38 @@ impl IndexCommand {
             IndexCommand::ListProjects { .. } => "Failed to list projects",
             IndexCommand::GetProject { .. } => "Failed to get project",
             IndexCommand::DeleteProject { .. } => "Failed to delete project",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn serve(argv: &[&str]) -> ServeArgs {
+        let mut full = vec!["askld", "serve", "--database-url", "postgres://unused"];
+        full.extend_from_slice(argv);
+        match Args::try_parse_from(full).unwrap().command {
+            Command::Serve(serve) => serve,
+            other => panic!("not serve: {other:?}"),
+        }
+    }
+
+    /// The SQL trace log is decided when the arguments are parsed, once, at
+    /// start-up: by `--sql-trace-log` or `ASKL_SQL_TRACE_LOG`.  Off unless
+    /// asked for; `0` and `false` say off.  This is the only test that sets
+    /// the variable.
+    #[test]
+    fn the_sql_trace_log_is_off_unless_asked_for() {
+        const VAR: &str = "ASKL_SQL_TRACE_LOG";
+        std::env::remove_var(VAR);
+        assert!(!serve(&[]).sql_trace_log);
+        assert!(serve(&["--sql-trace-log"]).sql_trace_log);
+        for (value, on) in [("1", true), ("true", true), ("0", false), ("false", false)] {
+            std::env::set_var(VAR, value);
+            let parsed = serve(&[]).sql_trace_log;
+            std::env::remove_var(VAR);
+            assert_eq!(parsed, on, "{VAR}={value}");
         }
     }
 }

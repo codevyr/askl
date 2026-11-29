@@ -1,0 +1,44 @@
+# The 40-query set, verbatim from the scratchpad's ab.sh with its $B
+# expanded (each was sent as `project("linux") <query>`; the tools prefix
+# `project("<project>") ` the same way).  One query per line; blank lines and
+# lines starting with '#' are ignored.
+file("/linux/drivers/char/ipmi/bt-bmc.c") { }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { func }
+file("/linux/drivers/char/ipmi/bt-bmc.c") has { }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { { "kfree" } }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { func { } }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { "init_module" }
+file("/linux/drivers/char/ipmi/bt-bmc.c") has { func("init_module") }
+file("/linux/drivers/char/ipmi/bt-bmc.c") has { "cleanup_module" "init_module" }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { macro }
+file("/linux/drivers/char/ipmi/bt-bmc.c") { type }
+file("/linux/kernel/sched/core.c") { }
+file("/linux/kernel/sched/core.c") { func }
+file("/linux/kernel/sched/core.c") has { func { "schedule" } }
+file("/linux/kernel/sched/core.c") { "schedule" { } }
+file("/linux/include/linux/sched.h") { type("task_struct") { field } }
+file("/linux/include/linux/sched.h") { }
+mod("amdgpu") { func { "drm_dev_enter" } }
+mod("amdgpu") { { "spinlock_t" } }
+mod("amdgpu") has { func("amdgpu_device_init") }
+mod("amdgpu") { func }
+mod("bt-bmc") { }
+mod("bt-bmc") { func }
+"bt_bmc_probe" { }
+{ "bt_bmc_probe" }
+{ { "bt_bmc_probe" } }
+file { "bt_bmc_probe" }
+dir { "bt_bmc_probe" }
+mod { "bt_bmc_probe" }
+dir("/linux/drivers/char/ipmi") { func("bt_bmc_probe") }
+dir("/linux/drivers/char/ipmi") { file }
+dir("/linux/drivers/char/ipmi") has { file has { func("init_module") } }
+type("task_struct") { }
+type("task_struct") has { "pid" }
+type("file_operations") has { field("open") { func } }
+func { type("bt_bmc") }
+file has { type("bt_bmc") }
+file { macro("DEVICE_NAME") }
+file has { "init_module" }
+"x64_sys_call" { func }
+macro("module_platform_driver") { }

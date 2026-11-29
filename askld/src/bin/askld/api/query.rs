@@ -119,7 +119,13 @@ pub async fn query(
     data: web::Data<AsklData>,
     opts: web::Query<QueryOpts>,
     req_body: String,
-) -> impl Responder {
+) -> HttpResponse {
+    let log = data.sql_trace_log.as_ref();
+    let text = || req_body.clone();
+    crate::sql_trace_log::traced(log, "/query", text, answer(&data, &opts, &req_body)).await
+}
+
+async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpResponse {
     let _query = tracing::info_span!("query").entered();
 
     // Output-shape options are parsed up front so a bad value fails fast,
@@ -164,13 +170,13 @@ pub async fn query(
     // the wire.
     let listing = if want_skeleton { Some(0) } else { opts.listing };
     let mut result_graph =
-        match build_result_graph(&data, &req_body, opts.limit, &projects, listing).await {
+        match build_result_graph(data, req_body, opts.limit, &projects, listing).await {
             Ok(graph) => graph,
             Err(err) => return err.into_http_response(want_markdown),
         };
 
     if want_markdown {
-        let md = render_graph_markdown(&data, &req_body, &result_graph, projection).await;
+        let md = render_graph_markdown(data, req_body, &result_graph, projection).await;
         return HttpResponse::Ok()
             .content_type("text/markdown; charset=utf-8")
             .body(md);
@@ -179,7 +185,7 @@ pub async fn query(
     let json_graph = if want_skeleton {
         serde_json::to_string(&crate::api::skeleton::to_skeleton(result_graph)).unwrap()
     } else {
-        let sources = fetch_sources(&data, &result_graph).await;
+        let sources = fetch_sources(data, &result_graph).await;
         say_lines(&mut result_graph, &sources);
         serde_json::to_string_pretty(&result_graph).unwrap()
     };
