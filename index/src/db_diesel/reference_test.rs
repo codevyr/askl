@@ -82,6 +82,21 @@ pub(crate) fn and_passes(reference: &str, test: RefTest) -> String {
         .unwrap_or_default()
 }
 
+/// A boxed read of `symbol_refs`, narrowed to the references `test` admits:
+/// the read itself when every row passes (see `reference_test`).
+pub(crate) fn under_test<'a, Q>(query: Q, test: RefTest) -> Q
+where
+    Q: diesel::query_dsl::methods::FilterDsl<
+        diesel::expression::SqlLiteral<diesel::sql_types::Bool>,
+        Output = Q,
+    >,
+{
+    match passes("symbol_refs", test) {
+        Some(sql) => query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&sql)),
+        None => query,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{and_passes, passes};

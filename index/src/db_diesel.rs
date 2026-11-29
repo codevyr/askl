@@ -4,7 +4,6 @@ use diesel_migrations::{embed_migrations, EmbeddedMigrations};
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("../migrations");
 
 mod attribution;
-mod cte;
 mod fragments;
 pub(crate) mod mixins;
 mod read;
@@ -13,6 +12,7 @@ pub(crate) mod reference_test;
 mod references;
 mod relation;
 mod selection;
+mod sql;
 mod sql_cache;
 pub mod sql_trace;
 pub mod stats;

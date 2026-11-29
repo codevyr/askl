@@ -218,6 +218,11 @@ impl<Outer: QueryFragment<Pg>> QueryFragment<Pg> for With<Outer> {
     }
 }
 
+/// The id a probe returns when one of its roles overflowed its budget.
+/// Persistent ids are positive and ephemeral ones negative, so no instance
+/// has it.
+pub(crate) const PROBE_OVERFLOW: i64 = 0;
+
 // `diesel_async` provides a blanket `impl<T, Conn> RunQueryDsl<Conn> for T`,
 // so no explicit `RunQueryDsl` impl is needed here.
 

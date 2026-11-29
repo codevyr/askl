@@ -131,7 +131,7 @@ impl Index {
         }
 
         if let Some(test) = edge.refs() {
-            use super::cte::PROBE_OVERFLOW;
+            use super::relation::PROBE_OVERFLOW;
 
             let _span = tracing::info_span!(
                 "find_child_instance_ids_refs",

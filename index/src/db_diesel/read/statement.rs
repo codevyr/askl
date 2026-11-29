@@ -122,62 +122,6 @@ enum ScopeRole {
     Parents(Vec<i64>),
 }
 
-/// REFS semi-join: rows whose instance is a CHILD (callee) of any of the
-/// given parent instances.  Used by scope resolution.
-///
-/// What it yields is a SCOPE, a pre-filter for a side read that attributes
-/// each reference itself: a looser test here could widen that scope and not
-/// change an answer, which is why no test fails if this site alone forgets
-/// the relation rule.  It reads the shared definition all the same, so there
-/// is one.
-fn refs_children_of_expr(
-    parents: &InstanceSet,
-    vis: &EphVisibility,
-) -> EphSqlFragment<diesel::sql_types::Bool> {
-    EphSqlFragment::<diesel::sql_types::Bool>::builder()
-        .sql(format!(
-            "symbol_instances.id IN (\
-                SELECT si.id FROM index.symbol_refs sr \
-                JOIN index.symbol_instances si ON si.symbol = sr.to_symbol {} WHERE ",
-            enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
-        ))
-        .eph_visibility("sr.layer", vis)
-        .sql(" AND ")
-        .eph_visibility("si.layer", vis)
-        .sql(" AND ")
-        .eph_visibility("pd.layer", vis)
-        .sql(" AND ")
-        .in_set("pd.id", parents)
-        .sql(")")
-        .build()
-}
-
-/// REFS semi-join: rows whose instance is a PARENT (caller) of any of the
-/// given child instances.  Used by scope resolution; a pre-filter, as
-/// [`refs_children_of_expr`] is.
-fn refs_parents_of_expr(
-    children: &InstanceSet,
-    vis: &EphVisibility,
-) -> EphSqlFragment<diesel::sql_types::Bool> {
-    EphSqlFragment::<diesel::sql_types::Bool>::builder()
-        .sql(format!(
-            "symbol_instances.id IN (\
-                SELECT pd.id FROM index.symbol_refs sr {} \
-                JOIN index.symbol_instances si ON si.symbol = sr.to_symbol \
-                WHERE ",
-            enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
-        ))
-        .eph_visibility("sr.layer", vis)
-        .sql(" AND ")
-        .eph_visibility("si.layer", vis)
-        .sql(" AND ")
-        .eph_visibility("pd.layer", vis)
-        .sql(" AND ")
-        .in_set("si.id", children)
-        .sql(")")
-        .build()
-}
-
 /// Resolve a CompositeFilter to instance IDs by running a CurrentQuery.
 ///
 /// Runs in Combined (legacy-visibility) mode through the SQL cache: the
