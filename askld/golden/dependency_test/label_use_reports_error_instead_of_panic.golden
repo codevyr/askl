@@ -1,0 +1,22 @@
+# golden answers of dependency_test::label_use_reports_error_instead_of_panic; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact dependency_test::label_use_reports_error_instead_of_panic ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    
+            label("A") "main" {
+            };
+            {use("a")}
+        
+error:
+     --> 4:10
+      |
+    4 |         {use("a")}
+      |          ^------^
+      |
+      = Label 'a' not found for user selector
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

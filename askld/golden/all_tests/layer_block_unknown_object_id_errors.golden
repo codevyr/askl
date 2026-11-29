@@ -1,0 +1,20 @@
+# golden answers of all_tests::layer_block_unknown_object_id_errors; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::layer_block_unknown_object_id_errors ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
+error:
+     --> 1:1
+      |
+    1 | layer { ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
+      | ^------------------------------------------------------------------------------------------^
+      |
+      = layer block references unknown object_id 99999
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[99999]
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

@@ -1,0 +1,15 @@
+# golden answers of all_tests::forced_query; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::forced_query ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    !"a"
+answer:
+warnings:
+layers:
+probes:
+sql:
+    1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

@@ -1,0 +1,18 @@
+# golden answers of all_tests::generic_filter_type_filter_alone_is_weak; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::generic_filter_type_filter_alone_is_weak ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    filter("type", "func")
+error:
+     --> 1:1
+      |
+    1 | filter("type", "func")
+      | ^--------------------^
+      |
+      = this component selects nothing: no statement in it has a selecting predicate.  Add an anchor — a name ("foo", g"pat*", func("foo")), a name filter, search(...), loc(...) — or use `select` for an explicit budget-bounded enumeration
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

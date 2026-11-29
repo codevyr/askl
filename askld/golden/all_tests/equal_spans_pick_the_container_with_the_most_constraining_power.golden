@@ -1,0 +1,37 @@
+# golden answers of all_tests::equal_spans_pick_the_container_with_the_most_constraining_power; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::equal_spans_pick_the_container_with_the_most_constraining_power ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "testmodule" ; file("/main.go") ; "testmodule.foo"
+answer:
+    has 1/10 > 51/510
+    has 51/510 > 2/20
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "\"testmodule\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..50 "\"testmodule.foo\"" sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..32 "file(\"/main.go\") " sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"testmodule\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") "
+    round=0 resolved=Some(1) "\"testmodule.foo\""
+sql:
+    1x cached/Persistent #3f1b692df41c2b59 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8[] ARRAY[510]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #5b2f116024a9c2e3 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8 1001
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,510]
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'testmodule'; int8[] ARRAY[10]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'testmodule'; int8 1001
+    1x cached/Plain #dbc7da9e28213e13 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8 1001
+    1x cached/Plain #fcc1065a3a485614 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001

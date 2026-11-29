@@ -1,0 +1,39 @@
+# golden answers of all_tests::canary_not_reachable_via_run_query; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::canary_not_reachable_via_run_query ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "__canary__"
+answer:
+warnings:
+    NoMatch at 0..12 "\"__canary__\"": "`\"__canary__\"` matched no symbols" token=Some("__canary__") suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "\"__canary__\""
+sql:
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text '__canary__'; int8 1
+    1x cached/Persistent #0f3bc31c7a818b4d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text '__canary__'; int8 1
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8[] ARRAY[]; int8 1001
+    1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8 1
+    1x cached/Plain #2f3a408803c28b18 "\n            SELECT name, MAX(score)::float8 AS score,\n     "
+        binds: text '__canary__'; int4[] ARRAY[1]; int8[] ARRAY[1000001]; int4 5
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8 1001

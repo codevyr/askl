@@ -1,0 +1,29 @@
+# golden answers of all_tests::a_layer_materialising_command_never_derives_its_selection; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_layer_materialising_command_never_derives_its_selection ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    macro("COEXT_ATTR") { search("nosuchtext") }
+answer:
+warnings:
+    NoMatch at 22..42 "search(\"nosuchtext\")": "`search(\"nosuchtext\")` matched no symbols" token=None suggestions=[] name_exists=false
+layers:
+    Root root=1000001 truncated=false L:e0f75d95171d
+    Root root=1000002 truncated=false L:6ec8f4c74f97
+probes:
+    round=0 resolved=Some(1) "macro(\"COEXT_ATTR\") { search(\"nosuchtext\") }"
+sql:
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:6ec8f4c74f97,L:e0f75d95171d]
+    1x cached/Ephemeral #756ae81e172c3eb0 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[116]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8 1001
+    1x cached/Ephemeral #8236ad8902c0f17d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int4 7; text 'COEXT_ATTR'; int8[] ARRAY[116]; int8 1001
+    1x cached/Persistent #50008bd0c2c1c92c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 7; text 'COEXT_ATTR'; int8[] ARRAY[116]; int8 1001
+    1x cached/Persistent #c9abfa5db5048278 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[116]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Plain #b923c5f730feb3b9 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int8[] ARRAY[1000001,1000002,L:6ec8f4c74f97,L:e0f75d95171d]; int4 7; text 'COEXT_ATTR'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

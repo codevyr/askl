@@ -1,0 +1,18 @@
+# golden answers of all_tests::regex_string_prefix_is_reserved; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::regex_string_prefix_is_reserved ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    re"foo.*"
+error:
+     --> 1:1
+      |
+    1 | re"foo.*"
+      | ^-------^
+      |
+      = regex strings (re"...") are reserved but not supported yet
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

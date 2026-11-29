@@ -1,0 +1,34 @@
+# golden answers of all_tests::ephemeral_symbol_ref_discriminates_by_type; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::ephemeral_symbol_ref_discriminates_by_type ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id="1", object_id=1, start=60700, end=60800, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id="1", object_id=1, start=60700, end=60800, instance_type=1) }
+      |         ^----------------^
+      |
+      = Failed to create a generic verb: 'symbol_id' expects a symbol id or a label reference, found the string "1" — write an id unquoted (symbol_id=1), or reference a label as "@name"
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id="@", object_id=1, start=60700, end=60800, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id="@", object_id=1, start=60700, end=60800, instance_type=1) }
+      |         ^----------------^
+      |
+      = Failed to create a generic verb: 'symbol_id' label reference must not be empty
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

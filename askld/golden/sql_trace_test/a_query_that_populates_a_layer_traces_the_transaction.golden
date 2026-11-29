@@ -1,0 +1,76 @@
+# golden answers of sql_trace_test::a_query_that_populates_a_layer_traces_the_transaction; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact sql_trace_test::a_query_that_populates_a_layer_traces_the_transaction ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    search("foo", whole_word=true, limit=7919)
+answer:
+    node I:0fca2ac936 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:14d0a26c4c of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=5 "/p2/README.md" range=[22,25) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:19d309ccf4 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:21c2846a8d of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:89def00f6a of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:d960a3bdbb of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:e10cfddd43 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:eaba19c961 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:eeadb356ed of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:f1077e75ca of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:61906d39b994
+    Root root=1000002 truncated=false L:944fab3963b2
+probes:
+sql:
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:61906d39b994,L:944fab3963b2]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    search("foo", whole_word=true, limit=7919)
+answer:
+    node I:0fca2ac936 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:14d0a26c4c of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=5 "/p2/README.md" range=[22,25) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:19d309ccf4 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:21c2846a8d of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:89def00f6a of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:d960a3bdbb of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:e10cfddd43 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:eaba19c961 of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:eeadb356ed of S[L:61906d39b994 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:61906d39b994 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+    node I:f1077e75ca of S[L:944fab3963b2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:944fab3963b2 | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..42 "search(\"foo\", whole_word=true, limit=7919)" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:61906d39b994
+    Root root=1000002 truncated=false L:944fab3963b2
+probes:
+sql:
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:61906d39b994,L:944fab3963b2]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[1000001,1000002,L:61906d39b994,L:944fab3963b2]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:0fca2ac936,I:14d0a26c4c,I:19d309ccf4,I:21c2846a8d,I:89def00f6a,I:d960a3bdbb,I:e10cfddd43,I:eaba19c961,I:eeadb356ed,I:f1077e75ca]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

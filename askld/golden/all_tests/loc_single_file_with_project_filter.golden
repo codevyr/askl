@@ -1,0 +1,30 @@
+# golden answers of all_tests::loc_single_file_with_project_filter; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::loc_single_file_with_project_filter ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    loc("main.c", 1, project="test_project_2")
+answer:
+    node I:cb7a1d62bb of S[L:de96075ffa79 loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:de96075ffa79 | itype=1 obj=3 "/src/main.c" range=[0,15) nest=1 dfs=- name=- sig=- content=- | project=2 "test_project_2" root=1000002 | [0..42 "loc(\"main.c\", 1, project=\"test_project_2\")" sym_lim=None list_lim=None]
+warnings:
+layers:
+    Root root=1000001 truncated=false L:bc948b0e6c2e
+    Root root=1000002 truncated=false L:de96075ffa79
+probes:
+sql:
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:bc948b0e6c2e,L:de96075ffa79]
+    1x cached/Ephemeral #5880a700926b2066 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:cb7a1d62bb]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]
+    1x cached/Ephemeral #5d1a99a42b857af6 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[I:cb7a1d62bb]; int8 1001
+    1x cached/Ephemeral #9b5976a3b27c6914 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:cb7a1d62bb]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[1000001,1000002,L:bc948b0e6c2e,L:de96075ffa79]; int8[] ARRAY[I:cb7a1d62bb]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:cb7a1d62bb]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[I:cb7a1d62bb]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:cb7a1d62bb]
+    1x cached/Persistent #a06d632b2d9772b1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:cb7a1d62bb]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

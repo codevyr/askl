@@ -1,0 +1,25 @@
+# golden answers of type_filter_test::any_takes_globs_like_the_rest_of_the_family; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact type_filter_test::any_takes_globs_like_the_rest_of_the_family ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    any(g"data_*")
+answer:
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "any(g\"data_*\")" sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(3) "any(g\"data_*\")"
+sql:
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[106,107,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[106,107,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[106,107,109]
+    1x cached/Persistent #8c24b650bbf9827a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'data\_%'; int8[] ARRAY[106,107,109]; int8 1001
+    1x cached/Plain #6b715a259b5b50d3 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'data\_%'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

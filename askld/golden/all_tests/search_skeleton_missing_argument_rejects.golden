@@ -1,0 +1,18 @@
+# golden answers of all_tests::search_skeleton_missing_argument_rejects; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::search_skeleton_missing_argument_rejects ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    search()
+error:
+     --> 1:8
+      |
+    1 | search()
+      |        ^---
+      |
+      = expected a verb name, a positional argument, verb, not_kw, or group
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

@@ -1,0 +1,18 @@
+# golden answers of all_tests::loc_missing_args_errors; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::loc_missing_args_errors ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    loc("main.c")
+error:
+     --> 1:1
+      |
+    1 | loc("main.c")
+      | ^-^
+      |
+      = Failed to create a generic verb: loc requires two positional arguments: file path and line number
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

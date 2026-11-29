@@ -1,0 +1,166 @@
+# golden answers of all_tests::an_absence_the_lists_cannot_prove_is_asked_for; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::an_absence_the_lists_cannot_prove_is_asked_for ) </dev/null
+=== query 1
+funnel: roots=all read_cap=0
+query:
+    "busy" { "lockf" }
+answer:
+    edge 40/400 -> 11/201 at file 1 10010..10015
+    edge 40/400 -> 11/201 at file 1 10020..10025
+    edge 40/400 -> 11/201 at file 1 10030..10035
+    edge 40/400 -> 11/201 at file 1 10040..10045
+    edge 40/400 -> 11/201 at file 1 10050..10055
+    edge 40/400 -> 11/201 at file 1 10060..10065
+    edge 40/400 -> 11/201 at file 1 10070..10075
+    edge 40/400 -> 11/201 at file 1 10080..10085
+    edge 40/400 -> 11/201 at file 1 10090..10095
+    edge 40/400 -> 11/201 at file 1 10100..10105
+    edge 40/400 -> 11/201 at file 1 10110..10115
+    edge 40/400 -> 11/201 at file 1 10120..10125
+    edge 40/400 -> 11/201 at file 1 10130..10135
+    edge 40/400 -> 11/201 at file 1 10140..10145
+    edge 40/400 -> 11/201 at file 1 10150..10155
+    edge 40/400 -> 11/201 at file 1 10160..10165
+    edge 40/400 -> 11/201 at file 1 10170..10175
+    edge 40/400 -> 11/201 at file 1 10180..10185
+    edge 40/400 -> 11/201 at file 1 10190..10195
+    edge 40/400 -> 11/201 at file 1 10200..10205
+    edge 40/400 -> 11/201 at file 1 10210..10215
+    edge 40/400 -> 11/201 at file 1 10220..10225
+    edge 40/400 -> 11/201 at file 1 10230..10235
+    edge 40/400 -> 11/201 at file 1 10240..10245
+    edge 40/400 -> 11/201 at file 1 10250..10255
+    edge 40/400 -> 11/201 at file 1 10260..10265
+    edge 40/400 -> 11/201 at file 1 10270..10275
+    edge 40/400 -> 11/201 at file 1 10280..10285
+    edge 40/400 -> 11/201 at file 1 10290..10295
+    edge 40/400 -> 11/201 at file 1 10300..10305
+    edge 40/400 -> 11/201 at file 1 10310..10315
+    edge 40/400 -> 11/201 at file 1 10320..10325
+    edge 40/400 -> 11/201 at file 1 10330..10335
+    edge 40/400 -> 11/201 at file 1 10340..10345
+    edge 40/400 -> 11/201 at file 1 10350..10355
+    edge 40/400 -> 11/201 at file 1 10360..10365
+    edge 40/400 -> 11/201 at file 1 10370..10375
+    edge 40/400 -> 11/201 at file 1 10380..10385
+    edge 40/400 -> 11/201 at file 1 10390..10395
+    edge 40/400 -> 11/201 at file 1 10400..10405
+    edge 40/400 -> 11/201 at file 1 10410..10415
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"lockf\" " sym_lim=None list_lim=None]
+    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"busy\" " sym_lim=None list_lim=None]
+    stated 40 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=None "\"busy\" { \"lockf\" }"
+    round=0 resolved=None "\"lockf\" "
+sql:
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,400]
+    1x cached/Persistent #a4ac93eaec52b653 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 9223372036854775807
+    1x cached/Persistent #b177f8d890d1b9d8 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201]; int8 9223372036854775807
+    1x cached/Persistent #c9abfa5db5048278 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
+    1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'busy'; int8 9223372036854775807
+    1x cached/Persistent #d903ac5cef46008f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 9223372036854775807
+    1x cached/Persistent #e53e30bd109724d8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
+    1x cached/Plain #398ea476e0d905da "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 9223372036854775807
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[201]; int4 1
+    1x cached/Plain #825e67ecbce02250 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'busy'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9223372036854775807
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'busy'; int8 1
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 1
+=== query 2
+funnel: roots=all read_cap=8
+query:
+    "busy" { "lockf" }
+answer:
+    edge 40/400 -> 11/201 at file 1 10010..10015
+    edge 40/400 -> 11/201 at file 1 10020..10025
+    edge 40/400 -> 11/201 at file 1 10030..10035
+    edge 40/400 -> 11/201 at file 1 10040..10045
+    edge 40/400 -> 11/201 at file 1 10050..10055
+    edge 40/400 -> 11/201 at file 1 10060..10065
+    edge 40/400 -> 11/201 at file 1 10070..10075
+    edge 40/400 -> 11/201 at file 1 10080..10085
+    edge 40/400 -> 11/201 at file 1 10090..10095
+    edge 40/400 -> 11/201 at file 1 10100..10105
+    edge 40/400 -> 11/201 at file 1 10110..10115
+    edge 40/400 -> 11/201 at file 1 10120..10125
+    edge 40/400 -> 11/201 at file 1 10130..10135
+    edge 40/400 -> 11/201 at file 1 10140..10145
+    edge 40/400 -> 11/201 at file 1 10150..10155
+    edge 40/400 -> 11/201 at file 1 10160..10165
+    edge 40/400 -> 11/201 at file 1 10170..10175
+    edge 40/400 -> 11/201 at file 1 10180..10185
+    edge 40/400 -> 11/201 at file 1 10190..10195
+    edge 40/400 -> 11/201 at file 1 10200..10205
+    edge 40/400 -> 11/201 at file 1 10210..10215
+    edge 40/400 -> 11/201 at file 1 10220..10225
+    edge 40/400 -> 11/201 at file 1 10230..10235
+    edge 40/400 -> 11/201 at file 1 10240..10245
+    edge 40/400 -> 11/201 at file 1 10250..10255
+    edge 40/400 -> 11/201 at file 1 10260..10265
+    edge 40/400 -> 11/201 at file 1 10270..10275
+    edge 40/400 -> 11/201 at file 1 10280..10285
+    edge 40/400 -> 11/201 at file 1 10290..10295
+    edge 40/400 -> 11/201 at file 1 10300..10305
+    edge 40/400 -> 11/201 at file 1 10310..10315
+    edge 40/400 -> 11/201 at file 1 10320..10325
+    edge 40/400 -> 11/201 at file 1 10330..10335
+    edge 40/400 -> 11/201 at file 1 10340..10345
+    edge 40/400 -> 11/201 at file 1 10350..10355
+    edge 40/400 -> 11/201 at file 1 10360..10365
+    edge 40/400 -> 11/201 at file 1 10370..10375
+    edge 40/400 -> 11/201 at file 1 10380..10385
+    edge 40/400 -> 11/201 at file 1 10390..10395
+    edge 40/400 -> 11/201 at file 1 10400..10405
+    edge 40/400 -> 11/201 at file 1 10410..10415
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"lockf\" " sym_lim=None list_lim=None]
+    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"busy\" " sym_lim=None list_lim=None]
+    stated 40 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"busy\" { \"lockf\" }"
+    round=0 resolved=Some(8) "\"lockf\" "
+sql:
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #63a7047165e06195 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[201,400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,400]
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'busy'; int8[] ARRAY[400]; int8 9
+    1x cached/Persistent #65c4980b510bdc5a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Persistent #89151171668669e9 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Persistent #8fd6551346050c1d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 9
+    1x cached/Persistent #a4ac93eaec52b653 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 9
+    1x cached/Persistent #b177f8d890d1b9d8 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8 9
+    1x cached/Plain #302c1a44f28809f8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[202,203,204,205,206,207,208]; int8[] ARRAY[1000001]
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208]; int4 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'busy'; int8 9
+    1x cached/Plain #c0331e2274e10b48 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lockf'; int8 9

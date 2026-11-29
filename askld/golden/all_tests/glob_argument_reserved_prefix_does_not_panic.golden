@@ -1,0 +1,34 @@
+# golden answers of all_tests::glob_argument_reserved_prefix_does_not_panic; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::glob_argument_reserved_prefix_does_not_panic ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func(re"foo")
+error:
+     --> 1:6
+      |
+    1 | func(re"foo")
+      |      ^-----^
+      |
+      = regex strings (re"...") are reserved but not supported yet
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    func(x"foo")
+error:
+     --> 1:6
+      |
+    1 | func(x"foo")
+      |      ^----^
+      |
+      = unknown string prefix 'x' (supported: g"..." for glob patterns)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
