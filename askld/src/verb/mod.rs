@@ -9,10 +9,12 @@ use crate::span::Span;
 use crate::statement::{Statement, StatementPredicate};
 use anyhow::Result;
 use async_trait::async_trait;
+use index::db_diesel::Operand;
 use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReadBound, ReferenceRead, Related};
 use index::db_diesel::{
     CompositeFilter, EphContext, EphScopedFut, EphTransaction, Index, NodePredicate, RootLayer,
-    RootShardRef, ScopeContext, Selection, SymbolInstanceIdMixin, Traversal, TraversalMode,
+    RootShardRef, ScopeContext, Selection, SelectionNode, Set, SymbolInstanceIdMixin, Traversal,
+    TraversalMode, Whole,
 };
 use index::edge::{Edge, RefTest};
 
@@ -501,7 +503,7 @@ pub struct NotificationContext {
     /// statement with no predicate of its own is derived from a neighbour,
     /// and derives WITHIN this, so it is bounded by what it is and not by
     /// how much one neighbour reaches.
-    pub within: Option<Vec<i64>>,
+    pub within: Option<Set<SymbolInstanceId, Whole>>,
 }
 
 /// What kind of anchor a verb contributes (see [`Verb::anchor_kind`]).
@@ -781,7 +783,7 @@ impl SelectorState {
     /// constraint.  Both sets are ≤ `read_cap` since M1, so the sort is cheap.
     pub fn set_selection_reporting_change(&mut self, new: Option<Selection>) -> bool {
         let key = |s: &Selection| {
-            let mut v = s.get_instance_ids();
+            let mut v: Vec<SymbolInstanceId> = s.instance_ids().iter().collect();
             v.sort_unstable();
             v
         };
@@ -877,7 +879,7 @@ impl SelectorState {
         };
         // What an ask names is a true row whether or not it knew them all.
         if let Some(asked) = asked {
-            evidenced.extend(asked.ids.iter().copied());
+            evidenced.extend(asked.ids.iter().map(|id| id.get()));
         }
         self.selection_mut()
             .nodes
@@ -921,11 +923,11 @@ impl SelectorState {
             rel_type.refs().filter(|_| !refs_proven),
         )?;
         let evidenced = evidenced(own, dependency, role, rel_type)?;
-        let lacking: Vec<i64> = own
+        let lacking: Vec<SymbolInstanceId> = own
             .nodes
             .iter()
-            .map(|n| n.symbol_instance.id)
-            .filter(|id| !evidenced.contains(id))
+            .map(SelectionNode::instance_id)
+            .filter(|id| !evidenced.contains(&id.get()))
             .collect();
         if lacking.is_empty() {
             return None;
@@ -1170,8 +1172,8 @@ pub(crate) struct Unproven {
     /// reference lists were not read to their end (or were read for
     /// something narrower), containment when the containment lists were not.
     pub edge: Edge,
-    /// The rows no list ties to the neighbour.
-    pub lacking: Vec<i64>,
+    /// The rows no list ties to the neighbour, in the statement's order.
+    pub lacking: Vec<SymbolInstanceId>,
 }
 
 /// Put what the lists leave open to the index: which of the rows that lack
@@ -1183,12 +1185,17 @@ pub(crate) async fn ask_which_relate(
     role: &DependencyRole,
     eph: &EphContext,
 ) -> Result<Related> {
-    let neighbour = dependency.get_instance_ids();
+    // Asked only between two statements neither of which is cut
+    // (`SelectorState::unproven`): the rows asked about are all of the ones
+    // that lack evidence, and the neighbour is all of its side.
+    let neighbour = dependency.instance_ids();
+    debug_assert!(!neighbour.is_cut(), "asked about a whole neighbour only");
+    let lacking = Operand::as_given(unproven.lacking.clone(), false);
     let (parents, children, want) = match role {
         // We are the parent: which of our rows refer to, or hold, a row of
         // the child.
-        DependencyRole::Parent => (&unproven.lacking, &neighbour, AskSide::Parents),
-        _ => (&neighbour, &unproven.lacking, AskSide::Children),
+        DependencyRole::Parent => (&lacking, &neighbour, AskSide::Parents),
+        _ => (&neighbour, &lacking, AskSide::Children),
     };
     index
         .which_relate(parents, children, want, unproven.edge, eph)
@@ -1246,8 +1253,8 @@ fn absence_by_kind(
     role: &DependencyRole,
     rel_type: Edge,
 ) -> Option<(bool, bool)> {
-    let own_ids = own.get_instance_ids();
-    let dependency_ids = dependency.get_instance_ids();
+    let own_ids: Vec<SymbolInstanceId> = own.instance_ids().iter().collect();
+    let dependency_ids: Vec<SymbolInstanceId> = dependency.instance_ids().iter().collect();
     let either = |ours: &FamilyRead, theirs: &FamilyRead| {
         ours.proves_absence_for(&dependency_ids) || theirs.proves_absence_for(&own_ids)
     };
@@ -1544,30 +1551,43 @@ pub trait Selector: std::fmt::Debug + Verb {
             Some(selection) => selection,
             None => return Ok(None),
         };
-        let parent_ids = parent_sel.get_instance_ids();
+        let parent_rows = parent_sel.instance_ids();
+        // A cut parent is derived from by the rows it has, and those bound
+        // its listing; what is derived from it is cut (below).
+        let parent_ids: &[SymbolInstanceId] = match &parent_rows {
+            Operand::Whole(rows) => rows.ids(),
+            Operand::Cut(rows) => rows.legacy_cut_ids(),
+        };
         let eph = &ctx.eph;
         let traversal = match notif_ctx.mode {
             TraversalMode::Unnest => Traversal::default(),
             mode => Traversal::default()
                 .direct_only(mode)
-                .outer_parent(&parent_ids),
+                .outer_parent(parent_ids),
         };
         // M4: carry the receiver's own predicate into the derive read so it
         // fetches only matching children.  `find_child_instance_ids` reads it
         // through the dedicated `compose_derive_*` channel — NOT the
         // traversal's family channels, which relate a node to its displayed
         // family and must stay type-agnostic.
-        let (decl_ids, derive_capped) = index
+        let derived = index
             .find_child_instance_ids(
-                &parent_ids,
+                &parent_rows,
                 notif_ctx.rel_type,
                 &traversal,
                 predicate.conjunction(),
-                notif_ctx.within.as_deref(),
+                notif_ctx.within.as_ref(),
                 eph,
             )
             .await
             .map_err(|e| anyhow::anyhow!("Failed to find child instance IDs: {}", e))?;
+        // A derive cut by its limit is read back by the rows it found all
+        // the same; the selection is marked cut below.
+        let derive_capped = derived.is_cut();
+        let decl_ids = match derived {
+            Operand::Whole(rows) => rows.into_ids(),
+            Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+        };
 
         let mut selection = find_symbol_by_instance_id(
             index,
@@ -1624,18 +1644,23 @@ pub trait Selector: std::fmt::Debug + Verb {
         if self.has_layer_spec() || notif_ctx.mode != TraversalMode::Unfolded {
             return Ok(None);
         }
-        let parent_ids = match parent.get_selection(&ctx) {
-            Some(selection) => selection.get_instance_ids(),
+        let parent_rows = match parent.get_selection(&ctx) {
+            Some(selection) => selection.instance_ids(),
             None => return Ok(None),
+        };
+        // As in the derive it is the complement of: a cut parent's rows.
+        let parent_ids: &[SymbolInstanceId] = match &parent_rows {
+            Operand::Whole(rows) => rows.ids(),
+            Operand::Cut(rows) => rows.legacy_cut_ids(),
         };
         let eph = &ctx.eph;
         let found = index
             .find_child_instance_ids(
-                &parent_ids,
+                &parent_rows,
                 notif_ctx.rel_type,
-                &Traversal::default().folded_only().outer_parent(&parent_ids),
+                &Traversal::default().folded_only().outer_parent(parent_ids),
                 predicate.conjunction(),
-                notif_ctx.within.as_deref(),
+                notif_ctx.within.as_ref(),
                 eph,
             )
             .await
@@ -1672,13 +1697,18 @@ impl LeftOut {
     /// instances is one thing left out, so this counts names, not rows.
     pub(crate) async fn named(
         index: &Index,
-        (instances, capped): (Vec<SymbolInstanceId>, bool),
+        found: Operand<SymbolInstanceId>,
         eph: &EphContext,
     ) -> Result<Option<LeftOut>> {
+        // A cut read's rows are named as well: there are then more.
+        let (instances, capped) = match &found {
+            Operand::Whole(rows) => (rows.ids(), false),
+            Operand::Cut(rows) => (rows.legacy_cut_ids(), true),
+        };
         if instances.is_empty() {
             return Ok(None);
         }
-        let filter = NodePredicate::leaf(SymbolInstanceIdMixin::new(&instances));
+        let filter = NodePredicate::leaf(SymbolInstanceIdMixin::new(instances));
         let names = index.symbol_names_matching(&filter, eph).await?;
         if names.is_empty() {
             return Ok(None);

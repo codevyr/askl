@@ -1,3 +1,4 @@
+use super::id_set::Operand;
 use super::read_limit::ReadLimit;
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Project, Symbol, SymbolInstance, SymbolRef};
@@ -347,6 +348,18 @@ pub struct SelectionNode {
     pub query_statements: Vec<QueryStatementRange>,
 }
 
+impl SelectionNode {
+    /// The node's instance.
+    pub fn instance_id(&self) -> SymbolInstanceId {
+        self.symbol_instance.instance_id()
+    }
+
+    /// The node's symbol.
+    pub fn symbol_id(&self) -> SymbolId {
+        self.symbol.symbol_id()
+    }
+}
+
 impl Hash for SelectionNode {
     fn hash<H: Hasher>(&self, state: &mut H) {
         self.symbol.hash(state);
@@ -414,8 +427,8 @@ pub enum Within {
     /// Every neighbour statement on that side: the read had no scope, or its
     /// scope held all of them (`ScopeContext::Scope::whole_side`).
     Everything,
-    /// The neighbours with these instance ids (sorted).
-    Ids(Vec<i64>),
+    /// The neighbours with these instance ids (sorted, each once).
+    Ids(Vec<SymbolInstanceId>),
 }
 
 /// How far one neighbourhood family of a [`Selection`] was read.
@@ -454,11 +467,12 @@ impl FamilyRead {
 
     /// Whether a row this family does NOT hold is thereby shown not to relate
     /// to any of `neighbours`.
-    pub fn proves_absence_for(&self, neighbours: &[i64]) -> bool {
+    pub fn proves_absence_for(&self, neighbours: &[SymbolInstanceId]) -> bool {
         match self {
             FamilyRead::Unread | FamilyRead::Cut => false,
             FamilyRead::Whole(Within::Everything) => true,
             FamilyRead::Whole(Within::Ids(ids)) => {
+                debug_assert!(super::id_set::is_canonical(ids), "searched: sorted");
                 neighbours.iter().all(|id| ids.binary_search(id).is_ok())
             }
         }
@@ -476,6 +490,7 @@ impl FamilyRead {
             (FamilyRead::Whole(Within::Ids(a)), FamilyRead::Whole(Within::Ids(b))) => {
                 // Only what BOTH reads were made against is covered for every
                 // row of the union.
+                debug_assert!(super::id_set::is_canonical(&b), "searched: sorted");
                 FamilyRead::Whole(Within::Ids(
                     a.into_iter()
                         .filter(|id| b.binary_search(id).is_ok())
@@ -543,7 +558,7 @@ impl ReferenceRead {
 
     /// Whether a row this family does NOT hold is thereby shown to have no
     /// reference to any of `neighbours` that `test` admits.
-    pub fn proves_absence_for(&self, neighbours: &[i64], test: RefTest) -> bool {
+    pub fn proves_absence_for(&self, neighbours: &[SymbolInstanceId], test: RefTest) -> bool {
         test.within(self.under) && self.read.proves_absence_for(neighbours)
     }
 
@@ -718,11 +733,23 @@ impl Selection {
         self.nodes.is_empty()
     }
 
-    pub fn get_instance_ids(&self) -> Vec<i64> {
-        self.nodes
-            .iter()
-            .map(|node| node.symbol_instance.id)
-            .collect()
+    /// The symbols of the nodes, in their order, one per node (a symbol
+    /// with two instances in the selection is there twice), with the mode
+    /// of the selection.
+    pub fn symbol_ids(&self) -> Operand<SymbolId> {
+        Operand::as_given(
+            self.nodes.iter().map(SelectionNode::symbol_id).collect(),
+            self.cut(),
+        )
+    }
+
+    /// The instances of the nodes, in their order, with the mode of the
+    /// selection: cut when it is ([`Selection::cut`]).
+    pub fn instance_ids(&self) -> Operand<SymbolInstanceId> {
+        Operand::as_given(
+            self.nodes.iter().map(SelectionNode::instance_id).collect(),
+            self.cut(),
+        )
     }
 }
 
@@ -806,6 +833,10 @@ mod tests {
     use super::*;
     use crate::models_diesel::{Object, Project, Symbol, SymbolInstance};
     use std::collections::Bound;
+
+    fn ids(raw: &[i64]) -> Vec<SymbolInstanceId> {
+        SymbolInstanceId::all(raw.iter().copied())
+    }
 
     /// Root layer id used by the test fixtures below.
     const TEST_ROOT: i64 = 1000001;
@@ -1150,12 +1181,12 @@ mod tests {
     /// one read to its end proves it for the neighbours it was read against.
     #[test]
     fn silence_is_proof_only_of_what_was_read_to_the_end() {
-        assert!(!FamilyRead::Unread.proves_absence_for(&[1]));
-        assert!(!FamilyRead::Cut.proves_absence_for(&[1]));
-        assert!(FamilyRead::whole().proves_absence_for(&[1, 2]));
-        let within = FamilyRead::Whole(Within::Ids(vec![1, 3]));
-        assert!(within.proves_absence_for(&[1, 3]));
-        assert!(!within.proves_absence_for(&[1, 2]));
+        assert!(!FamilyRead::Unread.proves_absence_for(&ids(&[1])));
+        assert!(!FamilyRead::Cut.proves_absence_for(&ids(&[1])));
+        assert!(FamilyRead::whole().proves_absence_for(&ids(&[1, 2])));
+        let within = FamilyRead::Whole(Within::Ids(ids(&[1, 3])));
+        assert!(within.proves_absence_for(&ids(&[1, 3])));
+        assert!(!within.proves_absence_for(&ids(&[1, 2])));
         // Under its limit: whole.  At its limit: cut.
         assert_eq!(
             FamilyRead::of_read(3, ReadLimit::rows(4), Within::Everything),
@@ -1173,18 +1204,18 @@ mod tests {
     fn extend_keeps_what_both_families_were_read_against() {
         let mut empty = Selection::new();
         let mut read = selection_with_node(1, 1);
-        read.families.parents = FamilyRead::Whole(Within::Ids(vec![1, 2])).into();
+        read.families.parents = FamilyRead::Whole(Within::Ids(ids(&[1, 2]))).into();
         empty.extend(read.clone());
         assert_eq!(empty.families.parents, read.families.parents);
 
         let mut other = selection_with_node(1, 1);
         other.nodes[0].symbol_instance.id += 1;
-        other.families.parents = FamilyRead::Whole(Within::Ids(vec![2, 3])).into();
+        other.families.parents = FamilyRead::Whole(Within::Ids(ids(&[2, 3]))).into();
         let mut both = read.clone();
         both.extend(other);
         assert_eq!(
             both.families.parents,
-            FamilyRead::Whole(Within::Ids(vec![2])).into()
+            FamilyRead::Whole(Within::Ids(ids(&[2]))).into()
         );
 
         let mut cut = selection_with_node(1, 1);
@@ -1206,25 +1237,27 @@ mod tests {
         // Read for every reference: whole for any test.
         let every = ReferenceRead::whole();
         for test in [RefTest::EVERY, RefTest::ORDINARY, calls, holds] {
-            assert!(every.proves_absence_for(&[1], test), "{test:?}");
+            assert!(every.proves_absence_for(&ids(&[1]), test), "{test:?}");
         }
 
         // Read for calls or writes: whole for those, and for calls alone.
         let narrow = ReferenceRead::under(FamilyRead::whole(), calls_or_writes);
-        assert!(narrow.proves_absence_for(&[1], calls_or_writes));
-        assert!(narrow.proves_absence_for(&[1], calls));
+        assert!(narrow.proves_absence_for(&ids(&[1]), calls_or_writes));
+        assert!(narrow.proves_absence_for(&ids(&[1]), calls));
         // Not for anything it did not look for.
-        assert!(!narrow.proves_absence_for(&[1], RefTest::ORDINARY));
-        assert!(!narrow.proves_absence_for(&[1], RefTest::EVERY));
-        assert!(!narrow.proves_absence_for(&[1], holds));
-        assert!(!narrow.proves_absence_for(&[1], calls.or(holds)));
+        assert!(!narrow.proves_absence_for(&ids(&[1]), RefTest::ORDINARY));
+        assert!(!narrow.proves_absence_for(&ids(&[1]), RefTest::EVERY));
+        assert!(!narrow.proves_absence_for(&ids(&[1]), holds));
+        assert!(!narrow.proves_absence_for(&ids(&[1]), calls.or(holds)));
 
         // The test adds to what the read must be, it replaces none of it.
-        let scoped = ReferenceRead::under(FamilyRead::Whole(Within::Ids(vec![1])), calls);
-        assert!(scoped.proves_absence_for(&[1], calls));
-        assert!(!scoped.proves_absence_for(&[2], calls));
-        assert!(!ReferenceRead::under(FamilyRead::Cut, calls).proves_absence_for(&[1], calls));
-        assert!(!ReferenceRead::under(FamilyRead::Unread, calls).proves_absence_for(&[1], calls));
+        let scoped = ReferenceRead::under(FamilyRead::Whole(Within::Ids(ids(&[1]))), calls);
+        assert!(scoped.proves_absence_for(&ids(&[1]), calls));
+        assert!(!scoped.proves_absence_for(&ids(&[2]), calls));
+        assert!(!ReferenceRead::under(FamilyRead::Cut, calls).proves_absence_for(&ids(&[1]), calls));
+        assert!(
+            !ReferenceRead::under(FamilyRead::Unread, calls).proves_absence_for(&ids(&[1]), calls)
+        );
     }
 
     /// Two reads under one test are one read; under two tests their union is
@@ -1251,8 +1284,8 @@ mod tests {
         other.nodes[0].symbol_instance.id += 2;
         other.families.children = ReferenceRead::under(FamilyRead::whole(), holds);
         both.extend(other);
-        assert!(!both.families.children.proves_absence_for(&[1], calls));
-        assert!(!both.families.children.proves_absence_for(&[1], holds));
+        assert!(!both.families.children.proves_absence_for(&ids(&[1]), calls));
+        assert!(!both.families.children.proves_absence_for(&ids(&[1]), holds));
         assert_eq!(both.families.children.read(), &FamilyRead::Unread);
     }
 

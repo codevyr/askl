@@ -22,7 +22,7 @@ use diesel_async::{AsyncPgConnection, RunQueryDsl};
 use diesel_migrations::MigrationHarness;
 
 use crate::models_diesel::{ContentRow, Object, Project, Symbol, SymbolInstance, SymbolRef};
-use crate::symbols::FileId;
+use crate::symbols::{FileId, RowId, SymbolId, SymbolInstanceId};
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
@@ -50,6 +50,7 @@ use super::sql::references_to::{build_parents_query, refs_parents_of_expr};
 use super::sql::{containment, references_in, references_to};
 use super::traversal::Traversal;
 
+use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
 use super::read_limit::{ReadBound, ReadLimit};
 use super::relation::{InstanceSet, Relation, RelationName, With};

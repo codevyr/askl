@@ -162,6 +162,7 @@ mod tests {
     use super::*;
     use crate::db_diesel::mixins::EphSqlFragment;
     use crate::db_diesel::selection::{EphContext, RootLayer};
+    use crate::symbols::SymbolInstanceId;
 
     #[test]
     fn contains_is_the_strict_interval_of_the_outer_instance() {
@@ -217,7 +218,13 @@ mod tests {
         let vis = EphVisibility::combined(&eph);
         let render = |hint: Hint| {
             let fragment = EphSqlFragment::<diesel::sql_types::Bool>::builder()
-                .targets_symbols_of("sr", "si", &InstanceSet::Ids(vec![3, 4]), &vis, hint)
+                .targets_symbols_of(
+                    "sr",
+                    "si",
+                    &InstanceSet::Ids(SymbolInstanceId::all([3, 4])),
+                    &vis,
+                    hint,
+                )
                 .build();
             diesel::debug_query::<diesel::pg::Pg, _>(&fragment).to_string()
         };

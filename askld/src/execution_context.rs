@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use index::db_diesel::{EphContext, Selection};
+use index::db_diesel::{EphContext, Selection, Set, Whole};
+use index::symbols::SymbolInstanceId;
 
 use crate::span::Span;
 use crate::verb::{Selector, SelectorId, SelectorState};
@@ -243,7 +244,7 @@ pub struct ExecutionContext {
     /// exact only *in composition* (predicate ∧ neighbour roles) — always a
     /// superset of the statement's final selection, which is what both
     /// consumers require.
-    pub probe_resolved: HashMap<usize, Vec<i64>>,
+    pub probe_resolved: HashMap<usize, Set<SymbolInstanceId, Whole>>,
     /// For each probe-resolved statement, the neighbours its resolving
     /// probe was bound by: none for one that wave 0 resolved on its own
     /// words, else the statements whose rows were its roles or tests.

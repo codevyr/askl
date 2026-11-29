@@ -236,12 +236,10 @@ impl Selector for SearchSelector {
                     }
                     None => hasher.update(b"-"),
                 }
-                let mut sorted = ids.clone();
-                sorted.sort_unstable();
-                sorted.dedup();
+                let sorted = index::db_diesel::canonical_ids(ids.iter().copied());
                 hasher.update((sorted.len() as u64).to_le_bytes());
                 for id in &sorted {
-                    hasher.update(id.to_le_bytes());
+                    hasher.update(id.get().to_le_bytes());
                 }
             }
         }

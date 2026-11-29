@@ -3,6 +3,8 @@ use diesel::prelude::*;
 use diesel::QueryableByName;
 use std::collections::Bound;
 
+use crate::symbols::{FileId, ReferenceId, RowId, SymbolId, SymbolInstanceId};
+
 #[derive(Clone, Queryable, Selectable, Identifiable, Debug, PartialEq, Eq, Hash)]
 #[diesel(table_name = crate::schema_diesel::symbol_types)]
 #[diesel(check_for_backend(diesel::pg::Pg))]
@@ -41,6 +43,23 @@ pub struct SymbolInstance {
     pub name_range: Option<(Bound<i32>, Bound<i32>)>,
     pub signature_range: Option<(Bound<i32>, Bound<i32>)>,
     pub content_range: Option<(Bound<i32>, Bound<i32>)>,
+}
+
+impl SymbolInstance {
+    /// This instance.
+    pub fn instance_id(&self) -> SymbolInstanceId {
+        SymbolInstanceId::of_column(self.id)
+    }
+
+    /// The symbol this is an instance of: an instance's symbol.
+    pub fn symbol_id(&self) -> SymbolId {
+        SymbolId::of_column(self.symbol)
+    }
+
+    /// The object (file) the instance is in.
+    pub fn object_id(&self) -> FileId {
+        FileId::of_column(self.object_id)
+    }
 }
 
 #[derive(Clone, Queryable, Selectable, Identifiable, Associations, Debug, PartialEq, Eq, Hash)]
@@ -99,6 +118,13 @@ pub struct Symbol {
     pub folded: bool,
 }
 
+impl Symbol {
+    /// This symbol.
+    pub fn symbol_id(&self) -> SymbolId {
+        SymbolId::of_column(self.id)
+    }
+}
+
 #[derive(Debug, QueryableByName)]
 pub struct ContentRow {
     #[diesel(sql_type = diesel::sql_types::Binary)]
@@ -129,6 +155,18 @@ pub struct SymbolRef {
     /// Zero for a reference; otherwise the fact between two symbols this row
     /// is (see [`crate::roles::Relation`]).
     pub relation: i16,
+}
+
+impl SymbolRef {
+    /// This reference.
+    pub fn reference_id(&self) -> ReferenceId {
+        ReferenceId::of_column(self.id)
+    }
+
+    /// The symbol the reference names: a reference's target.
+    pub fn target(&self) -> SymbolId {
+        SymbolId::of_column(self.to_symbol)
+    }
 }
 
 #[derive(Clone, Queryable, Selectable, Identifiable, Debug, PartialEq)]

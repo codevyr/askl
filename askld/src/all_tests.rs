@@ -11343,7 +11343,7 @@ fn edges_pick_min_instance_across_branches() {
         // (92), and the eph instance of foo.bar.  Two persistent refs run
         // foo -> foo.bar.
         let edges = index
-            .find_edges_between(&[91, 92, eph_inst], &eph)
+            .find_edges_between(&SymbolInstanceId::all([91, 92, eph_inst]), &eph)
             .await
             .unwrap()
             .0;

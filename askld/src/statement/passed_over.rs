@@ -96,9 +96,9 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, EphContext, NodePredicate, ProjectStates,
-    SymbolInstanceIdMixin, SymbolTypeMixin, Traversal, TraversalMode, SYMBOL_TYPE_DATA,
-    SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO,
+    AskSide, CompositeFilter, DefaultSymbolTypeMixin, EphContext, NodePredicate, Operand,
+    ProjectStates, Set, SymbolInstanceIdMixin, SymbolTypeMixin, Traversal, TraversalMode, Whole,
+    SYMBOL_TYPE_DATA, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO,
 };
 use index::edge::{Edge, RefTest, Relations};
 use index::roles::{Relation, Roles};
@@ -133,16 +133,30 @@ fn source_of(relation: Relation) -> (i32, &'static str) {
 
 /// The rows a statement can still be asked about: what it ended as, or, when
 /// narrowing emptied it, what its probe had resolved before.
-fn rows(statement: &Rc<Statement>, ctx: &ExecutionContext) -> Option<Vec<i64>> {
+fn rows(statement: &Rc<Statement>, ctx: &ExecutionContext) -> Option<Operand<SymbolInstanceId>> {
     if let Some(selection) = statement.get_selection(ctx) {
         if !selection.is_empty() {
-            return Some(selection.get_instance_ids());
+            return Some(selection.instance_ids());
         }
     }
     ctx.probe_resolved
         .get(&statement_key(statement))
         .filter(|ids| !ids.is_empty())
         .cloned()
+        .map(Operand::Whole)
+}
+
+/// The ids of `rows` a notice binds, whatever its mode.
+///
+/// A notice explains an answer from the rows its statements have, cut or
+/// not, and says "at least" where a read it made was cut; a cut statement's
+/// rows are bound as they are.  Every read of this module binds rows of a
+/// mode only known at run time through here.
+fn bound(rows: &Operand<SymbolInstanceId>) -> &[SymbolInstanceId] {
+    match rows {
+        Operand::Whole(rows) => rows.ids(),
+        Operand::Cut(rows) => rows.legacy_cut_ids(),
+    }
 }
 
 /// The statement's answer is empty, and is all of what it means.
@@ -330,19 +344,21 @@ fn what_it_lists(asked: &Relationship) -> String {
 async fn related(
     asked: Asked,
     asked_statement: &Rc<Statement>,
-    from: &[i64],
+    from: &Operand<SymbolInstanceId>,
     edge: Edge,
     parts: Vec<CompositeFilter>,
     eph: &EphContext,
     cfg: &ControlFlowGraph,
-) -> anyhow::Result<(Vec<SymbolInstanceId>, bool)> {
+) -> anyhow::Result<Operand<SymbolInstanceId>> {
     let mode = asked_statement.traversal_mode();
     let lists = is_listing(asked_statement) && mode != TraversalMode::Unnest;
     let filter = NodePredicate::and(parts);
     match asked {
         Asked::Child => {
             let traversal = match lists {
-                true => Traversal::default().direct_only(mode).outer_parent(from),
+                true => Traversal::default()
+                    .direct_only(mode)
+                    .outer_parent(bound(from)),
                 false => Traversal::default(),
             };
             cfg.index
@@ -361,12 +377,8 @@ async fn related(
     }
 }
 
-fn ids_leaf(ids: &[i64]) -> CompositeFilter {
-    CompositeFilter::leaf(SymbolInstanceIdMixin::new(
-        &ids.iter()
-            .map(|id| SymbolInstanceId::new(*id))
-            .collect::<Vec<_>>(),
-    ))
+fn ids_leaf(ids: &[SymbolInstanceId]) -> CompositeFilter {
+    CompositeFilter::leaf(SymbolInstanceIdMixin::new(ids))
 }
 
 /// Notice 1: the relation rows an edge that asked for `refs` passed over.
@@ -412,7 +424,7 @@ async fn passed_over_relations(
             continue;
         }
         let edge = Edge::references(RefTest::relation(relation));
-        let (instances, cut) = related(
+        let instances = related(
             asked,
             asked_statement,
             &from,
@@ -422,15 +434,13 @@ async fn passed_over_relations(
             cfg,
         )
         .await?;
+        let cut = instances.is_cut();
         if instances.is_empty() {
             continue;
         }
         // The read applies what of the predicate its channel carries (types,
         // exact names); the names are those the whole predicate matches.
-        let matching = NodePredicate::and(vec![
-            own.filter().clone(),
-            CompositeFilter::leaf(SymbolInstanceIdMixin::new(&instances)),
-        ]);
+        let matching = NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&instances))]);
         let names = cfg.index.symbol_names_matching(&matching, &ctx.eph).await?;
         if !names.is_empty() {
             found.push(Found {
@@ -536,12 +546,7 @@ async fn not_a_source(
     for (_, relation) in relation_words {
         let (source_type, only) = source_of(*relation);
         let of_the_kind = NodePredicate::and(vec![
-            CompositeFilter::leaf(SymbolInstanceIdMixin::new(
-                &parent_rows
-                    .iter()
-                    .map(|id| SymbolInstanceId::new(*id))
-                    .collect::<Vec<_>>(),
-            )),
+            ids_leaf(bound(&parent_rows)),
             CompositeFilter::leaf(SymbolTypeMixin::new(source_type)),
         ]);
         if cfg
@@ -603,7 +608,7 @@ fn rows_not_read_through(
     statement: &Rc<Statement>,
     across: &Rc<Statement>,
     ctx: &ExecutionContext,
-) -> Option<Vec<i64>> {
+) -> Option<Set<SymbolInstanceId, Whole>> {
     let key = statement_key(statement);
     let bound_by = ctx.probe_through.get(&key)?;
     if bound_by.contains(&statement_key(across)) {
@@ -622,12 +627,12 @@ fn settled_rows(
     statement: &Rc<Statement>,
     asked_statement: &Rc<Statement>,
     ctx: &ExecutionContext,
-) -> Option<Vec<i64>> {
+) -> Option<Set<SymbolInstanceId, Whole>> {
     rows_not_read_through(statement, asked_statement, ctx).or_else(|| {
         statement
             .get_selection(ctx)
-            .filter(|selection| !selection.is_empty() && !selection.cut())
-            .map(|selection| selection.get_instance_ids())
+            .filter(|selection| !selection.is_empty())
+            .and_then(|selection| selection.instance_ids().into_whole())
     })
 }
 
@@ -676,7 +681,7 @@ async fn undecided_from(
     child: &Rc<Statement>,
     parent: &Rc<Statement>,
     asked_for: &Relationship,
-    from: Vec<i64>,
+    from: Set<SymbolInstanceId, Whole>,
     asked: Asked,
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -697,10 +702,11 @@ async fn undecided_from(
     // The rows to read from, by project: what an index states is a fact
     // about one upload.
     let states = cfg.index.what_projects_state().await?;
-    let mut by_project: BTreeMap<String, (ProjectStates, Vec<(i64, i32)>)> = BTreeMap::new();
+    let mut by_project: BTreeMap<String, (ProjectStates, Vec<(SymbolInstanceId, i32)>)> =
+        BTreeMap::new();
     for row in cfg
         .index
-        .instances_matching(&NodePredicate::new(ids_leaf(&from)), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(from.ids())), &ctx.eph)
         .await?
     {
         let Some(state) = states.iter().find(|s| s.project == row.project) else {
@@ -710,7 +716,7 @@ async fn undecided_from(
             .entry(state.name.clone())
             .or_insert_with(|| (state.clone(), Vec::new()))
             .1
-            .push((row.instance, row.symbol_type));
+            .push((row.instance_id(), row.symbol_type));
     }
 
     let words = role_words(asked_for);
@@ -721,10 +727,12 @@ async fn undecided_from(
             // Nothing in this index states a role, so the word cannot match
             // there whatever the code does.  One row is enough to know the
             // word ran into it.
-            let from: Vec<i64> = rows.iter().map(|(instance, _)| *instance).collect();
+            // The rows of a whole set that are in this project: all of them.
+            let from =
+                Operand::as_given(rows.iter().map(|(instance, _)| *instance).collect(), false);
             let mut one = ctx.eph.clone();
             one.set_read_cap(1);
-            let (instances, ran_out) = related(
+            let instances = related(
                 asked,
                 asked_statement,
                 &from,
@@ -736,7 +744,7 @@ async fn undecided_from(
             .await?;
             // A read that ran past its budget of references returns none of
             // them and says so: there were more than enough.
-            if !instances.is_empty() || ran_out {
+            if !instances.is_empty() || instances.is_cut() {
                 said.push(format!(
                     "the `{project}` index states no roles; `{}` cannot match there. \
                      `refs {{ … }}` lists its references",
@@ -749,7 +757,7 @@ async fn undecided_from(
         // The target of a reference is the child's row: only a target that
         // can be called, written or taken is counted.
         let mut parts = vec![own.filter().clone()];
-        let from: Vec<i64> = match asked {
+        let from: Vec<SymbolInstanceId> = match asked {
             Asked::Child => {
                 parts.push(CompositeFilter::leaf(DefaultSymbolTypeMixin::new(
                     CAN_STATE_A_ROLE.to_vec(),
@@ -765,7 +773,9 @@ async fn undecided_from(
         if from.is_empty() {
             continue;
         }
-        let (instances, cut) = related(
+        // As above: this project's rows of a whole set.
+        let from = Operand::as_given(from, false);
+        let instances = related(
             asked,
             asked_statement,
             &from,
@@ -775,6 +785,7 @@ async fn undecided_from(
             cfg,
         )
         .await?;
+        let cut = instances.is_cut();
         if instances.is_empty() {
             if cut {
                 // More unstated references than the read's budget: none came
@@ -794,7 +805,7 @@ async fn undecided_from(
         // edge reaches some other way it asks for) was found, not passed
         // over.  (Not "less what the answer shows": a statement somebody
         // named shows its rows whether or not the word found them.)
-        let (found, found_cut) = related(
+        let found = related(
             asked,
             asked_statement,
             &from,
@@ -804,26 +815,22 @@ async fn undecided_from(
             cfg,
         )
         .await?;
-        if found_cut {
+        if found.is_cut() {
             // Which rows the word found is not all known, so which it passed
             // over is not either: no count would be true.  (The statement
             // asked about is then cut as well, and says it is incomplete.)
             continue;
         }
-        let as_ids = |instances: &[SymbolInstanceId]| -> Vec<i64> {
-            instances.iter().map(|id| Into::<i64>::into(*id)).collect()
-        };
         let found: HashSet<i64> = cfg
             .index
-            .instances_matching(&NodePredicate::new(ids_leaf(&as_ids(&found))), &ctx.eph)
+            .instances_matching(&NodePredicate::new(ids_leaf(bound(&found))), &ctx.eph)
             .await?
             .into_iter()
             .map(|row| row.symbol)
             .collect();
         // The read applies what of the predicate its channel carries; the
         // rows are those the whole predicate matches.
-        let matching =
-            NodePredicate::and(vec![own.filter().clone(), ids_leaf(&as_ids(&instances))]);
+        let matching = NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&instances))]);
         let candidates: Vec<_> = cfg
             .index
             .instances_matching(&matching, &ctx.eph)
@@ -836,16 +843,20 @@ async fn undecided_from(
         }
         // "Passed over" means `refs` in this one place would have listed
         // them: the statement's other edges must keep them too.
-        let candidate_rows: Vec<i64> = candidates.iter().map(|row| row.instance).collect();
+        // Of the rows the unstated read found, in its mode.
+        let candidate_rows = Operand::as_given(
+            candidates.iter().map(|row| row.instance_id()).collect(),
+            instances.is_cut(),
+        );
         let Some(kept) =
             kept_by_other_edges(asked_statement, child, asked, candidate_rows, ctx, cfg).await?
         else {
             continue;
         };
-        let kept: HashSet<i64> = kept.into_iter().collect();
+        let kept: HashSet<SymbolInstanceId> = kept.iter().collect();
         let names: std::collections::BTreeSet<String> = candidates
             .into_iter()
-            .filter(|row| kept.contains(&row.instance))
+            .filter(|row| kept.contains(&row.instance_id()))
             .map(|row| row.name)
             .collect();
         if names.is_empty() {
@@ -871,10 +882,10 @@ async fn kept_by_other_edges(
     asked_statement: &Rc<Statement>,
     child: &Rc<Statement>,
     asked: Asked,
-    mut candidates: Vec<i64>,
+    mut candidates: Operand<SymbolInstanceId>,
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
-) -> anyhow::Result<Option<Vec<i64>>> {
+) -> anyhow::Result<Option<Operand<SymbolInstanceId>>> {
     // (neighbour, the edge between them, the side the CANDIDATES are on)
     let mut others: Vec<(Rc<Statement>, Edge, AskSide)> = Vec::new();
     if asked == Asked::Parent {
@@ -900,6 +911,7 @@ async fn kept_by_other_edges(
         let Some(theirs) = settled_rows(&neighbour, asked_statement, ctx) else {
             return Ok(None);
         };
+        let theirs = Operand::Whole(theirs);
         let related = match side {
             AskSide::Parents => {
                 cfg.index
@@ -915,7 +927,8 @@ async fn kept_by_other_edges(
         if !related.whole {
             return Ok(None);
         }
-        candidates = related.ids;
+        // Those of the candidates that relate, in the candidates' mode.
+        candidates = Operand::as_given(related.ids, candidates.is_cut());
     }
     Ok(Some(candidates))
 }
@@ -1043,7 +1056,7 @@ async fn held_by_a_slot(
     }
     // What holds the target: relation rows belong to their source only, so
     // this reads the slots and nothing around them.
-    let (slots, cut) = cfg
+    let slots = cfg
         .index
         .find_parent_instance_ids(
             &targets,
@@ -1057,10 +1070,10 @@ async fn held_by_a_slot(
     if slots.is_empty() {
         return Ok(None);
     }
-    let slots: Vec<i64> = slots.iter().map(|id| Into::<i64>::into(*id)).collect();
+    let cut = slots.is_cut();
     let names = cfg
         .index
-        .symbol_names_matching(&NodePredicate::new(ids_leaf(&slots)), &ctx.eph)
+        .symbol_names_matching(&NodePredicate::new(ids_leaf(bound(&slots))), &ctx.eph)
         .await?;
     if names.is_empty() {
         return Ok(None);
@@ -1142,7 +1155,7 @@ async fn no_such_rows(
     let states = cfg.index.what_projects_state().await?;
     let projects: std::collections::BTreeSet<i32> = cfg
         .index
-        .instances_matching(&NodePredicate::new(ids_leaf(&from)), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&from))), &ctx.eph)
         .await?
         .into_iter()
         .map(|row| row.project)
@@ -1252,9 +1265,9 @@ async fn slots_passed_over(
     let Some(parent_rows) = rows(parent, ctx) else {
         return Ok(None);
     };
-    let callers: Vec<i64> = cfg
+    let callers: Vec<SymbolInstanceId> = cfg
         .index
-        .instances_matching(&NodePredicate::new(ids_leaf(&parent_rows)), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&parent_rows))), &ctx.eph)
         .await?
         .into_iter()
         .filter(|row| {
@@ -1262,18 +1275,17 @@ async fn slots_passed_over(
                 .iter()
                 .any(|state| state.project == row.project && follows(state))
         })
-        .map(|row| row.instance)
+        .map(|row| row.instance_id())
         .collect();
     if callers.is_empty() {
         return Ok(None);
     }
-    let as_ids = |instances: &[SymbolInstanceId]| -> Vec<i64> {
-        instances.iter().map(|id| Into::<i64>::into(*id)).collect()
-    };
+    // The parent's rows in the projects that follow, in the parent's mode.
+    let callers = Operand::as_given(callers, parent_rows.is_cut());
 
     // The fields the parent calls through ...
     let call = RefTest::stating(Roles::CALL).expect("a role is asked for");
-    let (called, called_cut) = cfg
+    let called = cfg
         .index
         .find_child_instance_ids(
             &callers,
@@ -1287,12 +1299,13 @@ async fn slots_passed_over(
     if called.is_empty() {
         return Ok(None);
     }
+    let called_cut = called.is_cut();
     // ... that the listing left out.
     let slots = cfg
         .index
         .instances_matching(
             &NodePredicate::and(vec![
-                ids_leaf(&as_ids(&called)),
+                ids_leaf(bound(&called)),
                 CompositeFilter::leaf(SymbolTypeMixin::new(SYMBOL_TYPE_FIELD)),
                 CompositeFilter::not(own.filter().clone()),
             ]),
@@ -1302,12 +1315,16 @@ async fn slots_passed_over(
     if slots.is_empty() {
         return Ok(None);
     }
-    let slot_rows: Vec<i64> = slots.iter().map(|row| row.instance).collect();
+    // Of the fields called, in that read's mode.
+    let slot_rows = Operand::as_given(
+        slots.iter().map(|row| row.instance_id()).collect(),
+        called_cut,
+    );
 
     // What they hold that the listing asked for: the derive's own read, as
     // `field holds { … }` would make it.
     let holds = Edge::references(RefTest::relation(Relation::Holds));
-    let (held, held_cut) = related(
+    let held = related(
         Asked::Child,
         child,
         &slot_rows,
@@ -1320,8 +1337,9 @@ async fn slots_passed_over(
     if held.is_empty() {
         return Ok(None);
     }
+    let held_cut = held.is_cut();
     // Less what the edge finds from the parent itself.
-    let (found, found_cut) = related(
+    let found = related(
         Asked::Child,
         child,
         &callers,
@@ -1331,29 +1349,31 @@ async fn slots_passed_over(
         cfg,
     )
     .await?;
-    if found_cut {
+    if found.is_cut() {
         return Ok(None);
     }
     let found: HashSet<i64> = cfg
         .index
-        .instances_matching(&NodePredicate::new(ids_leaf(&as_ids(&found))), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&found))), &ctx.eph)
         .await?
         .into_iter()
         .map(|row| row.symbol)
         .collect();
     // The read applies what of the predicate its channel carries; the rows
     // are those the whole predicate matches.
-    let behind: Vec<i64> = cfg
+    let behind: Vec<SymbolInstanceId> = cfg
         .index
         .instances_matching(
-            &NodePredicate::and(vec![own.filter().clone(), ids_leaf(&as_ids(&held))]),
+            &NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&held))]),
             &ctx.eph,
         )
         .await?
         .into_iter()
         .filter(|row| !found.contains(&row.symbol))
-        .map(|row| row.instance)
+        .map(|row| row.instance_id())
         .collect();
+    // Of what the slots hold, in that read's mode.
+    let behind = Operand::as_given(behind, held_cut);
     let Some((behind, subset)) = kept_below(child, behind, ctx, cfg).await? else {
         return Ok(None);
     };
@@ -1367,7 +1387,7 @@ async fn slots_passed_over(
         .await?;
     let names: std::collections::BTreeSet<String> = slots
         .into_iter()
-        .filter(|row| holding.ids.contains(&row.instance))
+        .filter(|row| holding.ids.contains(&row.instance_id()))
         .map(|row| row.name)
         .collect();
     if names.is_empty() {
@@ -1406,10 +1426,10 @@ async fn slots_passed_over(
 /// the derive's own read, and asked about its own braces in turn.
 fn kept_below<'a>(
     statement: &'a Rc<Statement>,
-    mut rows: Vec<i64>,
+    mut rows: Operand<SymbolInstanceId>,
     ctx: &'a ExecutionContext,
     cfg: &'a ControlFlowGraph,
-) -> Pin<Box<dyn Future<Output = anyhow::Result<Option<(Vec<i64>, bool)>>> + 'a>> {
+) -> Pin<Box<dyn Future<Output = anyhow::Result<Option<(Operand<SymbolInstanceId>, bool)>>> + 'a>> {
     Box::pin(async move {
         let mut subset = false;
         for below in statement.children() {
@@ -1423,12 +1443,12 @@ fn kept_below<'a>(
             }
             let edge = below.get_relationship_type();
             let theirs = match rows_not_read_through(&below, statement, ctx) {
-                Some(theirs) => theirs,
+                Some(theirs) => Operand::Whole(theirs),
                 None => {
                     let Some(own) = predicate(&below) else {
                         return Ok(None);
                     };
-                    let (instances, cut) = related(
+                    let instances = related(
                         Asked::Child,
                         &below,
                         &rows,
@@ -1438,25 +1458,25 @@ fn kept_below<'a>(
                         cfg,
                     )
                     .await?;
-                    subset |= cut;
-                    let instances: Vec<i64> =
-                        instances.iter().map(|id| Into::<i64>::into(*id)).collect();
-                    let matching: Vec<i64> = if instances.is_empty() {
+                    subset |= instances.is_cut();
+                    let matching: Vec<SymbolInstanceId> = if instances.is_empty() {
                         vec![]
                     } else {
                         cfg.index
                             .instances_matching(
                                 &NodePredicate::and(vec![
                                     own.filter().clone(),
-                                    ids_leaf(&instances),
+                                    ids_leaf(bound(&instances)),
                                 ]),
                                 &ctx.eph,
                             )
                             .await?
                             .into_iter()
-                            .map(|row| row.instance)
+                            .map(|row| row.instance_id())
                             .collect()
                     };
+                    // Of what the derive found, in its mode.
+                    let matching = Operand::as_given(matching, instances.is_cut());
                     let Some((kept, some)) = kept_below(&below, matching, ctx, cfg).await? else {
                         return Ok(None);
                     };
@@ -1469,7 +1489,8 @@ fn kept_below<'a>(
                 .which_relate(&rows, &theirs, AskSide::Parents, edge, &ctx.eph)
                 .await?;
             subset |= !related.whole;
-            rows = related.ids;
+            // Those of the rows that relate, in the rows' mode.
+            rows = Operand::as_given(related.ids, rows.is_cut());
         }
         Ok(Some((rows, subset)))
     })

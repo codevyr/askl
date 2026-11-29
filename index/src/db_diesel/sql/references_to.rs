@@ -42,9 +42,10 @@ use super::relation::{InstanceSet, Relation, RelationName};
 use super::AskSide;
 use crate::edge::RefTest;
 use crate::models_diesel::SymbolRef;
+use crate::symbols::SymbolInstanceId;
 
 pub(crate) fn build_parents_query(
-    source_ids: Vec<i64>,
+    source_ids: Vec<SymbolInstanceId>,
     test: RefTest,
     vis: &EphVisibility,
 ) -> ParentsQuery<'static> {
@@ -295,7 +296,8 @@ mod tests {
         eph.push_materialisation(&[(424242, -7)]);
 
         let evis = EphVisibility::eph_touching(&eph);
-        let eq = build_parents_query(vec![1, 2], RefTest::EVERY, &evis).filter(evis.guard());
+        let eq = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, &evis)
+            .filter(evis.guard());
         let esql = format!("{:?}", diesel::debug_query::<Pg, _>(&eq));
         // Three tables, because the query no longer joins the referenced
         // symbol's own rows — `si2` inside the `to_symbol` probe resolves that
@@ -322,7 +324,8 @@ mod tests {
         );
 
         let pvis = EphVisibility::root_only(&eph);
-        let pq = build_parents_query(vec![1, 2], RefTest::EVERY, &pvis).filter(pvis.guard());
+        let pq = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, &pvis)
+            .filter(pvis.guard());
         let psql = format!("{:?}", diesel::debug_query::<Pg, _>(&pq));
         assert!(
             psql.contains("parent_symbols.layer = ANY("),
@@ -353,7 +356,7 @@ mod tests {
 /// reference.
 #[cfg(test)]
 mod agreement {
-    use super::super::agreement::{database, extents, set, with, Fixture};
+    use super::super::agreement::{database, extents, iids, set, with, Fixture};
     use super::*;
     use crate::db_diesel::selection::EphContext;
     use crate::models_diesel::SymbolInstance;
@@ -415,12 +418,12 @@ mod agreement {
         at: &str,
     ) -> usize {
         let vis = EphVisibility::combined(eph);
-        let seed_set = InstanceSet::Ids(seed.to_vec());
+        let seed_set = InstanceSet::Ids(iids(seed));
         let mut compared = 0;
 
         // The family read: (reference, declaration it sits in).
         let family: Vec<(SymbolRef, SymbolInstance)> =
-            f.rows(build_parents_query(seed.to_vec(), test, &vis)).await;
+            f.rows(build_parents_query(iids(seed), test, &vis)).await;
         let declarations = set(family.iter().map(|(_, pd)| pd.id));
         // What each declaration refers to among the seed's symbols.
         let referred_from: BTreeSet<(i64, i64)> = family
@@ -456,7 +459,7 @@ mod agreement {
 
         // The lateral test, against every candidate and against a few.
         for candidates in [all.to_vec(), vec![610, 600, 20, 10, 60, 620, -620, 510]] {
-            let cands = extents("cands", &InstanceSet::Ids(candidates.clone()), &vis);
+            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
             let ext = extents("ext", &seed_set, &vis);
             let hit = Relation::new("hit", lateral_test(cands.name(), ext.name(), test, &vis));
             let tested: Vec<i64> = f
@@ -475,7 +478,7 @@ mod agreement {
             let parent_set = set(parents.iter().copied());
             for want in [AskSide::Parents, AskSide::Children] {
                 let relations = vec![
-                    extents("ask_parents", &InstanceSet::Ids(parents.clone()), &vis),
+                    extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis),
                     extents("ask_children", &seed_set, &vis),
                     Relation::new("ask_points", ask_points(test, &vis)),
                 ];

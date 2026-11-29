@@ -15,7 +15,9 @@ pub enum ScopeContext {
     /// - filter only (unselected, fallback) → resolve to IDs via CurrentQuery
     /// - both (partial selection) → resolve filter + union with known IDs
     Scope {
-        ids: Vec<i64>,
+        /// Bound as given: each scope builder says, per neighbour, whether
+        /// it binds a whole set or a cut one (`legacy_cut_ids`).
+        ids: Vec<SymbolInstanceId>,
         filter: Option<NodePredicate>,
         /// Every neighbour statement on this side is in the scope, by its
         /// rows (`ids`) or by its predicate (`filter`).  A family read to its
@@ -118,9 +120,9 @@ pub struct FamilyDemands {
 /// Constrains scope resolution to instances reachable via references.
 enum ScopeRole {
     /// Resolved instances must be children of these parent IDs.
-    Children(Vec<i64>),
+    Children(Vec<SymbolInstanceId>),
     /// Resolved instances must be parents of these child IDs.
-    Parents(Vec<i64>),
+    Parents(Vec<SymbolInstanceId>),
 }
 
 /// Resolve a node predicate to instance IDs by running a CurrentQuery.
@@ -135,7 +137,7 @@ impl Index {
         filter: &NodePredicate,
         role: Option<&ScopeRole>,
         eph: &EphContext,
-    ) -> Result<(Vec<i64>, bool)> {
+    ) -> Result<Operand<SymbolInstanceId>> {
         let _span =
             tracing::info_span!("resolve_filter_to_ids", has_chain = eph.has_chain()).entered();
         let t0 = std::time::Instant::now();
@@ -178,31 +180,29 @@ impl Index {
             result_bytes = super::sql_cache::vec_weight(results.as_ref()),
             "resolve_filter_to_ids completed",
         );
-        let mut ids: Vec<i64> = results.iter().map(|(_, inst, _, _)| inst.id).collect();
-        ids.sort_unstable();
-        ids.dedup();
-        Ok((ids, cut))
+        Ok(Operand::canonical(
+            results.iter().map(|(_, inst, _, _)| inst.instance_id()),
+            cut,
+        ))
     }
 
-    /// Resolve a Scope's fields into a set of instance IDs for filtering, and
-    /// whether the resolution was cut by the read limit.
+    /// Resolve a Scope's fields into a set of instance IDs for filtering:
+    /// cut when the resolution of its predicate was cut by the read limit.
     async fn resolve_scope_ids(
         &self,
-        ids: &[i64],
+        ids: &[SymbolInstanceId],
         filter: &Option<NodePredicate>,
         role: Option<&ScopeRole>,
         eph: &EphContext,
-    ) -> Result<(Vec<i64>, bool)> {
+    ) -> Result<Operand<SymbolInstanceId>> {
         let mut all_ids = ids.to_vec();
         let mut cut = false;
         if let Some(ref f) = filter {
-            let (resolved, resolved_cut) = self.resolve_filter_to_ids(f, role, eph).await?;
-            cut = resolved_cut;
-            all_ids.extend(resolved);
+            let resolved = self.resolve_filter_to_ids(f, role, eph).await?;
+            cut = resolved.is_cut();
+            all_ids.extend(resolved.iter());
         }
-        all_ids.sort_unstable();
-        all_ids.dedup();
-        Ok((all_ids, cut))
+        Ok(Operand::canonical(all_ids, cut))
     }
 }
 
@@ -255,7 +255,7 @@ struct ChildrenRows {
     /// Whether the family's scope was itself cut.
     scope_cut: bool,
     /// The instance each of the references ends on.
-    targets: HashMap<i64, SymbolInstance>,
+    targets: HashMap<SymbolId, SymbolInstance>,
 }
 
 /// The ids of an ids-only neighbour scope (the probe-resolved /
@@ -266,7 +266,7 @@ struct ChildrenRows {
 /// `Deferred`/`Unscoped` keep the unconstrained behaviour: the refs-deferral
 /// contract does not extend to containment, because the deferring side
 /// cannot know the neighbour will produce the same containment rows.
-fn ids_only_scope(scope: &ScopeContext) -> Option<&[i64]> {
+fn ids_only_scope(scope: &ScopeContext) -> Option<&[SymbolInstanceId]> {
     match scope {
         ScopeContext::Scope {
             ids, filter: None, ..
@@ -309,7 +309,7 @@ fn reads_containment(demanded: bool, scope: &ScopeContext) -> bool {
 /// Keep only the containment rows whose contained instance is in `scope`.
 fn contained_in(
     q: super::mixins::HasChildrenQuery<'static>,
-    scope: Option<&[i64]>,
+    scope: Option<&[SymbolInstanceId]>,
 ) -> super::mixins::HasChildrenQuery<'static> {
     use crate::schema_diesel::symbol_instances;
     let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
@@ -354,7 +354,7 @@ impl StatementReads<'_> {
     /// neighbour that does not defer; with what it was read against.
     async fn parents_family(
         &self,
-        current_ids: &[i64],
+        current_ids: &[SymbolInstanceId],
         demand: Option<RefTest>,
         scope: &ScopeContext,
     ) -> Result<(Vec<ParentRow>, Option<(Within, bool)>)> {
@@ -383,23 +383,30 @@ impl StatementReads<'_> {
                 whole_side,
             } => {
                 let role = ScopeRole::Parents(current_ids.to_vec());
-                let (scope_ids, scope_cut) = self
+                let scope = self
                     .index
                     .resolve_scope_ids(ids, scope_filter, Some(&role), self.eph)
                     .await?;
+                // A scope whose predicate filled the read limit is some of
+                // the neighbour.  It is bound all the same; the family read
+                // against it is recorded cut (`family_reads`).
+                let scope_ids: &[SymbolInstanceId] = match &scope {
+                    Operand::Whole(set) => set.ids(),
+                    Operand::Cut(set) => set.legacy_cut_ids(),
+                };
                 let within = (
                     if *whole_side {
                         Within::Everything
                     } else {
-                        Within::Ids(scope_ids.clone())
+                        Within::Ids(scope_ids.to_vec())
                     },
-                    scope_cut,
+                    scope.is_cut(),
                 );
                 // Always apply scope filter. When scope_ids is empty,
                 // eq_any([]) correctly returns zero rows (scope
                 // specified but matched nothing).
                 let rows = self
-                    .select_parents(current_ids, test, Some(&scope_ids))
+                    .select_parents(current_ids, test, Some(scope_ids))
                     .await?;
                 (rows, within)
             }
@@ -421,9 +428,9 @@ impl StatementReads<'_> {
     /// instances in `scope` when there is one.
     async fn select_parents(
         &self,
-        current_ids: &[i64],
+        current_ids: &[SymbolInstanceId],
         test: RefTest,
-        scope: Option<&[i64]>,
+        scope: Option<&[SymbolInstanceId]>,
     ) -> Result<Vec<ParentRow>> {
         use crate::schema_diesel::symbol_instances;
         self.index
@@ -448,7 +455,7 @@ impl StatementReads<'_> {
     /// then the instance each of them ends on.
     async fn children_family(
         &self,
-        current_ids: &[i64],
+        current_ids: &[SymbolInstanceId],
         demand: Option<RefTest>,
         scope: &ScopeContext,
         listing: Option<&Traversal>,
@@ -463,11 +470,9 @@ impl StatementReads<'_> {
         };
 
         // The instance each of those references ends on.
-        let targets: HashMap<i64, SymbolInstance> = match &within {
+        let targets: HashMap<SymbolId, SymbolInstance> = match &within {
             Some(within) if !rows.is_empty() => {
-                let mut referred: Vec<i64> = rows.iter().map(|(_, sym, ..)| sym.id).collect();
-                referred.sort_unstable();
-                referred.dedup();
+                let referred = canonical_ids(rows.iter().map(|(_, sym, ..)| sym.symbol_id()));
                 self.index
                     .reference_targets(referred, within.as_ref(), self.eph)
                     .await?
@@ -486,7 +491,7 @@ impl StatementReads<'_> {
     /// whether that resolution was cut; see [`ChildrenRows::within`].
     async fn children_within(
         &self,
-        current_ids: &[i64],
+        current_ids: &[SymbolInstanceId],
         demand: Option<RefTest>,
         scope: &ScopeContext,
     ) -> Result<(Option<Option<InstanceSet>>, bool)> {
@@ -500,10 +505,17 @@ impl StatementReads<'_> {
                 ..
             } => {
                 let role = ScopeRole::Children(current_ids.to_vec());
-                let (scope_ids, scope_cut) = self
+                let scope = self
                     .index
                     .resolve_scope_ids(ids, scope_filter, Some(&role), self.eph)
                     .await?;
+                // As on the parents side: a cut scope is bound, and the
+                // family read against it is recorded cut.
+                let scope_cut = scope.is_cut();
+                let scope_ids = match scope {
+                    Operand::Whole(set) => set.into_ids(),
+                    Operand::Cut(set) => set.legacy_cut_ids().to_vec(),
+                };
                 (Some(Some(InstanceSet::Ids(scope_ids))), scope_cut)
             }
         })
@@ -515,7 +527,7 @@ impl StatementReads<'_> {
     /// symbols referred to happen to have.
     async fn select_children(
         &self,
-        current_ids: &[i64],
+        current_ids: &[SymbolInstanceId],
         test: RefTest,
         within: Option<&InstanceSet>,
         listing: Option<&Traversal>,
@@ -563,8 +575,8 @@ impl StatementReads<'_> {
     /// `scope` when there is one.
     async fn select_has_parents(
         &self,
-        current_ids: &[i64],
-        scope: Option<&[i64]>,
+        current_ids: &[SymbolInstanceId],
+        scope: Option<&[SymbolInstanceId]>,
     ) -> Result<Vec<HasParentRow>> {
         use crate::schema_diesel::symbol_instances;
         let _has_parents_span: tracing::span::EnteredSpan = tracing::info_span!(
@@ -605,8 +617,8 @@ impl StatementReads<'_> {
     /// them, through the candidates otherwise.
     async fn select_has_children(
         &self,
-        current_ids: &[i64],
-        scope: Option<&[i64]>,
+        current_ids: &[SymbolInstanceId],
+        scope: Option<&[SymbolInstanceId]>,
         listing: Option<&Traversal>,
     ) -> Result<Vec<HasChildRow>> {
         let source_count = current_ids.len();
@@ -636,8 +648,8 @@ impl StatementReads<'_> {
     /// The contained instances under the listing.
     async fn has_children_filtered(
         &self,
-        current_ids: &[i64],
-        scope: Option<&[i64]>,
+        current_ids: &[SymbolInstanceId],
+        scope: Option<&[SymbolInstanceId]>,
         listing: Option<&Traversal>,
     ) -> Result<Vec<HasChildRow>> {
         self.index
@@ -657,8 +669,8 @@ impl StatementReads<'_> {
     /// Fast path: CTE-materialised source set (planner-hint fix).
     async fn has_children_via_candidates(
         &self,
-        current_ids: &[i64],
-        scope: Option<&[i64]>,
+        current_ids: &[SymbolInstanceId],
+        scope: Option<&[SymbolInstanceId]>,
     ) -> Result<Vec<HasChildRow>> {
         self.index
             .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
@@ -686,17 +698,13 @@ fn family_reads(
     demands: FamilyDemands,
     limit: ReadLimit,
 ) -> FamilyReads {
-    let sorted = |mut ids: Vec<i64>| {
-        ids.sort_unstable();
-        ids.dedup();
-        ids
-    };
+    let sorted = |ids: Vec<SymbolInstanceId>| canonical_ids(ids);
     let read_of = |rows: usize, within: Option<(Within, bool)>| match within {
         None => FamilyRead::Unread,
         Some((_, true)) => FamilyRead::Cut,
         Some((within, false)) => FamilyRead::of_read(rows, limit, within),
     };
-    let has_within = |read: bool, scope_ids: Option<&[i64]>, whole_side: bool| {
+    let has_within = |read: bool, scope_ids: Option<&[SymbolInstanceId]>, whole_side: bool| {
         read.then(|| match scope_ids {
             Some(ids) if !whole_side => (Within::Ids(sorted(ids.to_vec())), false),
             _ => (Within::Everything, false),
@@ -765,10 +773,10 @@ fn family_reads(
 /// definition, then the lowest id, so the same query draws the
 /// same edge twice running; the old join left it to whichever row
 /// the planner happened to return first.
-fn targets_in_current(current: &[CurrentRow]) -> HashMap<i64, (Symbol, SymbolInstance)> {
-    let mut target: HashMap<i64, (Symbol, SymbolInstance)> = HashMap::new();
+fn targets_in_current(current: &[CurrentRow]) -> HashMap<SymbolId, (Symbol, SymbolInstance)> {
+    let mut target: HashMap<SymbolId, (Symbol, SymbolInstance)> = HashMap::new();
     for (sym, inst, _, _) in current {
-        match target.entry(sym.id) {
+        match target.entry(sym.symbol_id()) {
             std::collections::hash_map::Entry::Vacant(slot) => {
                 slot.insert((sym.clone(), inst.clone()));
             }
@@ -844,7 +852,7 @@ fn assemble_selection(
         .parents
         .into_iter()
         .filter_map(|(symbol_ref, from_instance)| {
-            let (to_symbol, to_instance) = target.get(&symbol_ref.to_symbol)?;
+            let (to_symbol, to_instance) = target.get(&symbol_ref.target())?;
             Some(ParentReference {
                 symbol_ref,
                 to_symbol: to_symbol.clone(),
@@ -875,7 +883,7 @@ fn assemble_selection(
         .into_iter()
         .filter_map(
             |(parent_symbol, sym, from_instance, sym_ref, from_object)| {
-                let symbol_instance = child_targets.get(&sym.id)?.clone();
+                let symbol_instance = child_targets.get(&sym.symbol_id())?.clone();
                 Some(ChildReference {
                     parent_symbol,
                     symbol: sym,
@@ -936,10 +944,10 @@ impl Index {
         // Use the IDs that survived current's filters (type, name, etc.)
         // so that parents/children queries don't process instances that
         // current excluded.  Sorted: SQL result order is plan-dependent and
-        // these ids become rendered binds in downstream cache keys.
-        let mut current_ids: Vec<i64> = current.iter().map(|(_, inst, _, _)| inst.id).collect();
-        current_ids.sort_unstable();
-        current_ids.dedup();
+        // these ids become rendered binds in downstream cache keys.  They
+        // are the statement's own rows, cut or not: each family is read for
+        // the rows the selection holds, which is what it is used for.
+        let current_ids = canonical_ids(current.iter().map(|(_, inst, _, _)| inst.instance_id()));
 
         let (parents, parents_within) = reads
             .parents_family(&current_ids, demands.parent.refs, &parent_scope)
@@ -1039,10 +1047,10 @@ impl Index {
     /// One row per symbol comes back, however many instances it has.
     async fn reference_targets(
         &self,
-        symbols: Vec<i64>,
+        symbols: Vec<SymbolId>,
         within: Option<&InstanceSet>,
         eph: &EphContext,
-    ) -> Result<HashMap<i64, SymbolInstance>> {
+    ) -> Result<HashMap<SymbolId, SymbolInstance>> {
         use crate::schema_diesel::symbol_instances;
 
         let _span = tracing::info_span!("reference_targets", symbols = symbols.len()).entered();
@@ -1078,7 +1086,7 @@ impl Index {
         );
         Ok(rows
             .iter()
-            .map(|instance| (instance.symbol, instance.clone()))
+            .map(|instance| (instance.symbol_id(), instance.clone()))
             .collect())
     }
 }

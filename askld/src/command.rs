@@ -18,7 +18,7 @@ use index::db_diesel::{
     CompositeFilter, EphContext, Index, NodePredicate, ScopeContext, Selection,
     SymbolInstanceIdMixin, Traversal, TraversalMode,
 };
-use index::db_diesel::{FamilyDemands, ReadBound};
+use index::db_diesel::{FamilyDemands, Operand, ReadBound, Set, Whole};
 use index::edge::Edge;
 use index::symbols::SymbolInstanceId;
 use sha2::{Digest, Sha256};
@@ -672,7 +672,7 @@ impl Command {
         children_scope: ScopeContext,
         demands: FamilyDemands,
         bound: ReadBound,
-        within: Option<&[i64]>,
+        within: Option<&Set<SymbolInstanceId, Whole>>,
     ) -> Result<NotificationResult, pest::error::Error<Rule>> {
         let mut changed = false;
         let mut warnings = vec![];
@@ -738,7 +738,7 @@ impl Command {
             }
 
             if derivation_ids.is_none() {
-                let child_ids = dependency.get_instance_ids();
+                let child_ids = dependency.instance_ids();
                 let traversal = match mode {
                     TraversalMode::Unnest => Traversal::default(),
                     mode => Traversal::default().innermost_only(mode),
@@ -766,12 +766,19 @@ impl Command {
                         })?,
                 );
             }
-            let (decl_ids, derive_capped) = derivation_ids.as_ref().unwrap();
+            let derived: &Operand<SymbolInstanceId> = derivation_ids.as_ref().unwrap();
+            // A derive cut by its limit is read back by the rows it found
+            // all the same; the selection is marked cut below.
+            let derive_capped = derived.is_cut();
+            let decl_ids: Vec<SymbolInstanceId> = match derived {
+                Operand::Whole(rows) => rows.ids().to_vec(),
+                Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+            };
 
             let selection = find_symbol_by_instance_id(
                 index,
                 predicate,
-                decl_ids,
+                &decl_ids,
                 parent_scope.clone(),
                 children_scope.clone(),
                 demands,
@@ -797,7 +804,7 @@ impl Command {
             // And what is derived from a cut statement is cut: these are the
             // parents of the rows the child happens to hold.
             let mut selection = selection;
-            if *derive_capped || dependency.cut() {
+            if derive_capped || dependency.cut() {
                 selection.mark_cut();
             }
             // The Phase-R emission sites cannot warn for a derived selection —
@@ -827,7 +834,7 @@ impl Command {
                 };
                 let found = index
                     .find_parent_instance_ids(
-                        &dependency.get_instance_ids(),
+                        &dependency.instance_ids(),
                         rel_type,
                         &Traversal::default().folded_only(),
                         predicate.conjunction(),
@@ -1188,7 +1195,7 @@ impl Command {
         eph: &EphContext,
         layer_ids: &[i64],
         phase1_warnings: Vec<Diagnostic>,
-        probe_ids: Option<Vec<i64>>,
+        probe_ids: Option<Set<SymbolInstanceId, Whole>>,
     ) -> Result<ComputeResult, pest::error::Error<Rule>> {
         let selectors: Vec<&dyn Selector> = self.selectors().collect();
 
@@ -1378,11 +1385,9 @@ impl Command {
                 .expect("a statement with emitting selectors has a fused predicate")
                 .clone();
             if let Some(ids) = &probe_ids {
-                let ids: Vec<SymbolInstanceId> =
-                    ids.iter().map(|id| SymbolInstanceId::new(*id)).collect();
                 filter = NodePredicate::and(vec![
                     filter.filter().clone(),
-                    CompositeFilter::leaf(SymbolInstanceIdMixin::new(&ids)),
+                    CompositeFilter::leaf(SymbolInstanceIdMixin::new(ids.ids())),
                 ]);
             }
             let _fused_span = tracing::debug_span!("select_fused", n = fused.len()).entered();

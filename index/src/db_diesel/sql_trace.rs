@@ -877,6 +877,102 @@ mod tests {
         );
     }
 
+    /// AN ID IS BOUND AS THE INTEGER IT WRAPS.  For each of the four row
+    /// ids, a statement that binds it (alone, as an array, and through
+    /// `eq_any`) renders the same text, the same binds with the same types
+    /// and values, the same `debug_query` text and the same SQL-cache key as
+    /// the statement that binds the integer.  No database.
+    #[test]
+    fn each_row_id_binds_as_the_integer_it_wraps() {
+        use crate::db_diesel::CacheKey;
+        use crate::schema_diesel::{objects, symbol_instances, symbol_refs, symbols};
+        use crate::symbols::{FileId, ReferenceId, SymbolId, SymbolInstanceId};
+        use diesel::{ExpressionMethods, QueryDsl};
+
+        fn same<A: QueryFragment<Pg>, B: QueryFragment<Pg>>(typed: &A, raw: &B) -> SqlRecord {
+            let (typed_record, raw_record) = (
+                render(SqlPath::DirectLoad, None, typed, None),
+                render(SqlPath::DirectLoad, None, raw, None),
+            );
+            assert_eq!(typed_record, raw_record);
+            assert_eq!(
+                CacheKey::for_query::<(), _>(typed),
+                CacheKey::for_query::<(), _>(raw)
+            );
+            typed_record
+        }
+
+        // An int8 id: alone, as an array, and as the `eq_any` of its column.
+        macro_rules! int8_id {
+            ($id:ident, $table:ident) => {{
+                let one = same(
+                    &diesel::sql_query("SELECT $1").bind::<BigInt, _>($id::new(-7)),
+                    &diesel::sql_query("SELECT $1").bind::<BigInt, _>(-7i64),
+                );
+                assert_eq!(one.binds, vec![bind("int8", "-7")]);
+                let many = same(
+                    &diesel::sql_query("SELECT $1").bind::<Array<BigInt>, _>(vec![
+                        $id::new(3),
+                        $id::new(-5),
+                        $id::new(3),
+                    ]),
+                    &diesel::sql_query("SELECT $1").bind::<Array<BigInt>, _>(vec![3i64, -5, 3]),
+                );
+                assert_eq!(many.binds, vec![bind("int8[]", "ARRAY[3,-5,3]")]);
+                assert!(
+                    many.rendered.ends_with("-- binds: [[3, -5, 3]]"),
+                    "{}",
+                    many.rendered
+                );
+                let column = same(
+                    &$table::table
+                        .filter($table::id.eq_any(vec![$id::new(2), $id::new(1)]))
+                        .select($table::id),
+                    &$table::table
+                        .filter($table::id.eq_any(vec![2i64, 1]))
+                        .select($table::id),
+                );
+                assert_eq!(column.binds, vec![bind("int8[]", "ARRAY[2,1]")]);
+            }};
+        }
+        int8_id!(SymbolId, symbols);
+        int8_id!(SymbolInstanceId, symbol_instances);
+        int8_id!(ReferenceId, symbol_refs);
+
+        // An object id is an int4.
+        let one = same(
+            &diesel::sql_query("SELECT $1").bind::<Integer, _>(FileId::new(9)),
+            &diesel::sql_query("SELECT $1").bind::<Integer, _>(9i32),
+        );
+        assert_eq!(one.binds, vec![bind("int4", "9")]);
+        let column = same(
+            &objects::table
+                .filter(objects::id.eq_any(vec![FileId::new(4), FileId::new(4)]))
+                .select(objects::id),
+            &objects::table
+                .filter(objects::id.eq_any(vec![4i32, 4]))
+                .select(objects::id),
+        );
+        assert_eq!(column.binds, vec![bind("int4[]", "ARRAY[4,4]")]);
+
+        // The fragments' own bind of instance ids, beside a layer bind.
+        use crate::db_diesel::mixins::EphSqlFragment;
+        let fragment = EphSqlFragment::<Bool>::builder()
+            .sql("x.id = ANY(")
+            .bind(SymbolInstanceId::all([8, 6]))
+            .sql(")")
+            .build();
+        let raw = diesel::sql_query("x.id = ANY($1)").bind::<Array<BigInt>, _>(vec![8i64, 6]);
+        assert_eq!(
+            render(SqlPath::DirectLoad, None, &fragment, None).binds,
+            render(SqlPath::DirectLoad, None, &raw, None).binds
+        );
+        assert_eq!(
+            diesel::debug_query::<Pg, _>(&fragment).to_string(),
+            diesel::debug_query::<Pg, _>(&raw).to_string()
+        );
+    }
+
     #[tokio::test]
     async fn a_type_postgres_numbers_per_database_is_named() {
         use crate::ltree::Ltree;

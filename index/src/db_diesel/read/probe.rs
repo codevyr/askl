@@ -117,10 +117,7 @@ impl Index {
         let outcome = if limit.is_cut(rows.len()) || rows.contains(&PROBE_OVERFLOW) {
             ProbeOutcome::Capped
         } else {
-            let mut ids = rows.as_ref().clone();
-            ids.sort_unstable();
-            ids.dedup();
-            ProbeOutcome::Resolved(ids)
+            ProbeOutcome::Resolved(Set::canonical(SymbolInstanceId::all(rows.iter().copied())))
         };
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
@@ -230,10 +227,7 @@ impl Index {
         let outcome = if limit.is_cut(rows.len()) || rows.contains(&PROBE_OVERFLOW) {
             ProbeOutcome::Capped
         } else {
-            let mut ids = rows.as_ref().clone();
-            ids.sort_unstable();
-            ids.dedup();
-            ProbeOutcome::Resolved(ids)
+            ProbeOutcome::Resolved(Set::canonical(SymbolInstanceId::all(rows.iter().copied())))
         };
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
@@ -274,21 +268,28 @@ impl Index {
     ///
     /// `edge` is what "relate" means here: containment if it accepts it, and
     /// the references that pass its test, read under that test.
+    ///
+    /// Either side may be cut: the rows asked about are then some of their
+    /// statement's, and what relates is found among those.
     pub async fn which_relate(
         &self,
-        parents: &[i64],
-        children: &[i64],
+        parents: &Operand<SymbolInstanceId>,
+        children: &Operand<SymbolInstanceId>,
         want: AskSide,
         edge: Edge,
         eph: &EphContext,
     ) -> Result<Related> {
         use super::relation::PROBE_OVERFLOW;
 
-        let canonical = |ids: &[i64]| {
-            let mut ids = ids.to_vec();
-            ids.sort_unstable();
-            ids.dedup();
-            ids
+        let canonical = |ids: &Operand<SymbolInstanceId>| {
+            canonical_ids(
+                match ids {
+                    Operand::Whole(set) => set.ids(),
+                    Operand::Cut(set) => set.legacy_cut_ids(),
+                }
+                .iter()
+                .copied(),
+            )
         };
         let (parents, children) = (canonical(parents), canonical(children));
         if parents.is_empty() || children.is_empty() {
@@ -359,8 +360,7 @@ impl Index {
                 break;
             }
         }
-        ids.sort_unstable();
-        ids.dedup();
+        let ids = canonical_ids(SymbolInstanceId::all(ids));
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
             rows = ids.len(),
@@ -405,7 +405,7 @@ fn instance_member_sql(role: &RelationName) -> String {
 /// on, and the kinds of relation the edge between them accepts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProbeNeighbour {
-    ids: Vec<i64>,
+    ids: Vec<SymbolInstanceId>,
     /// The neighbour is the statement's parent: the statement's rows are what
     /// it holds or refers to.  Otherwise it is a child: the statement's rows
     /// are what holds it or refers to it.
@@ -417,22 +417,21 @@ pub struct ProbeNeighbour {
 }
 
 impl ProbeNeighbour {
-    /// The statement's parent, related along `edge`.
-    pub fn parent(ids: Vec<i64>, edge: Edge) -> Self {
+    /// The statement's parent, related along `edge`.  Its ids are all of
+    /// it: the probe walks from them and tests against them.
+    pub fn parent(ids: Set<SymbolInstanceId, Whole>, edge: Edge) -> Self {
         Self::new(ids, true, edge)
     }
 
-    /// One of the statement's children.
-    pub fn child(ids: Vec<i64>, edge: Edge) -> Self {
+    /// One of the statement's children; its ids all of it, as for a parent.
+    pub fn child(ids: Set<SymbolInstanceId, Whole>, edge: Edge) -> Self {
         Self::new(ids, false, edge)
     }
 
-    fn new(mut ids: Vec<i64>, parent_side: bool, edge: Edge) -> Self {
-        // The binds are part of the SQL-cache key.
-        ids.sort_unstable();
-        ids.dedup();
+    fn new(ids: Set<SymbolInstanceId, Whole>, parent_side: bool, edge: Edge) -> Self {
         Self {
-            ids,
+            // The binds are part of the SQL-cache key.
+            ids: canonical_ids(ids.into_ids()),
             parent_side,
             edge,
         }
@@ -595,16 +594,16 @@ pub enum ProbeRole {
     /// What a reference names is a symbol, so this role matches at SYMBOL
     /// level, as narrowing does: every instance of a symbol referred to is
     /// kept.  The references are those the test admits, here and below.
-    RefsChildrenOf(Vec<i64>, RefTest),
+    RefsChildrenOf(Set<SymbolInstanceId, Whole>, RefTest),
     /// Probe rows must enclose a reference to one of these instances'
     /// symbols.  What refers is the instance around the reference, so this
     /// role matches at INSTANCE level (see `instance_member_sql`).
-    RefsParentsOf(Vec<i64>, RefTest),
+    RefsParentsOf(Set<SymbolInstanceId, Whole>, RefTest),
     /// Probe rows must be contained in these instances.  Containment is
     /// between instances, so the HAS roles match at INSTANCE level too.
-    HasChildrenOf(Vec<i64>),
+    HasChildrenOf(Set<SymbolInstanceId, Whole>),
     /// Probe rows must contain these instances.
-    HasParentsOf(Vec<i64>),
+    HasParentsOf(Set<SymbolInstanceId, Whole>),
 }
 
 impl ProbeRole {
@@ -613,7 +612,7 @@ impl ProbeRole {
         &self,
         vis: &EphVisibility,
     ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-        let ids = |ids: &Vec<i64>| InstanceSet::Ids(ids.clone());
+        let ids = |ids: &Set<SymbolInstanceId, Whole>| InstanceSet::Ids(ids.ids().to_vec());
         match self {
             ProbeRole::RefsChildrenOf(seed, test) => {
                 refs_role_cte_body(&ids(seed), false, *test, vis)
@@ -667,7 +666,7 @@ pub enum AskSide {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Related {
     /// Rows that relate (sorted).  Every one is true whatever `whole` says.
-    pub ids: Vec<i64>,
+    pub ids: Vec<SymbolInstanceId>,
     /// These are all of them.  False when the references could not be read
     /// within the budget from either side: the rest is not known.
     pub whole: bool,
@@ -706,8 +705,8 @@ enum AskStep {
 /// own, the one bounded read driven from an index (`to_symbol`, or
 /// `(from_object, dfs_enter)`), and a plain join after it.
 fn ask_statement(
-    parents: &[i64],
-    children: &[i64],
+    parents: &[SymbolInstanceId],
+    children: &[SymbolInstanceId],
     want: AskSide,
     step: AskStep,
     test: RefTest,
@@ -785,7 +784,7 @@ fn ask_statement(
 pub enum ProbeOutcome {
     /// At most `cap` rows exist; these are ALL of them (sorted, deduped) —
     /// the probe result IS the statement's exact current-instance set.
-    Resolved(Vec<i64>),
+    Resolved(Set<SymbolInstanceId, Whole>),
     /// More than `cap` rows exist, or a role ran past its budget before the
     /// probe could tell; the fetched sample was discarded.
     Capped,
@@ -818,7 +817,7 @@ mod tests {
             hash: vec![0x42; 32],
         }]);
         let vis = EphVisibility::combined(&eph);
-        let seed = InstanceSet::Ids(vec![1, 2]);
+        let seed = InstanceSet::Ids(SymbolInstanceId::all([1, 2]));
         let candidates = Relation::new(
             "probe_candidates",
             EphSqlFragment::<diesel::sql_types::BigInt>::builder()
@@ -849,8 +848,8 @@ mod tests {
             };
             let ask = |step: AskStep| {
                 text(&ask_statement(
-                    &[1],
-                    &[2],
+                    &SymbolInstanceId::all([1]),
+                    &SymbolInstanceId::all([2]),
                     AskSide::Parents,
                     step,
                     test,
@@ -862,7 +861,11 @@ mod tests {
             vec![
                 (
                     "the parents family and the derive of parents",
-                    text(&build_parents_query(vec![1, 2], test, &vis)),
+                    text(&build_parents_query(
+                        SymbolInstanceId::all([1, 2]),
+                        test,
+                        &vis,
+                    )),
                 ),
                 (
                     "the children family and the derive of children",
@@ -872,19 +875,31 @@ mod tests {
                 ("the role of what refers", role(true)),
                 (
                     "the walk from a parent",
-                    walk(ProbeNeighbour::parent(vec![1, 2], edge)),
+                    walk(ProbeNeighbour::parent(
+                        Set::as_given(SymbolInstanceId::all([1, 2])),
+                        edge,
+                    )),
                 ),
                 (
                     "the walk from a child",
-                    walk(ProbeNeighbour::child(vec![1, 2], edge)),
+                    walk(ProbeNeighbour::child(
+                        Set::as_given(SymbolInstanceId::all([1, 2])),
+                        edge,
+                    )),
                 ),
                 (
                     "the test against a parent",
-                    tested(ProbeNeighbour::parent(vec![1, 2], edge)),
+                    tested(ProbeNeighbour::parent(
+                        Set::as_given(SymbolInstanceId::all([1, 2])),
+                        edge,
+                    )),
                 ),
                 (
                     "the test against a child",
-                    tested(ProbeNeighbour::child(vec![1, 2], edge)),
+                    tested(ProbeNeighbour::child(
+                        Set::as_given(SymbolInstanceId::all([1, 2])),
+                        edge,
+                    )),
                 ),
                 (
                     "the ask from the children",

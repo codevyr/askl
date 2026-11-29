@@ -43,6 +43,7 @@ use super::relation::{InstanceSet, Relation, RelationName};
 use super::AskSide;
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Symbol, SymbolRef};
+use crate::symbols::SymbolInstanceId;
 
 /// What the `parents` instances refer to: one row per reference and enclosing
 /// declaration (see `ChildSelectionTuple`).  Both readers of the relation go
@@ -161,7 +162,10 @@ use diesel::sql_types::{BigInt, Int4range, Integer, SmallInt};
 /// DFS interval) of the given instances with the ephemeral-visibility
 /// predicate applied, and `targets`, the instances an edge may end on (see
 /// [`EdgeTargets`]).  The candidates' binds are typed Diesel.
-pub(crate) fn find_edges_relations(source_ids: Vec<i64>, vis: &EphVisibility) -> Vec<Relation> {
+pub(crate) fn find_edges_relations(
+    source_ids: Vec<SymbolInstanceId>,
+    vis: &EphVisibility,
+) -> Vec<Relation> {
     vec![
         Relation::new("candidates", find_edges_candidates(source_ids, vis)),
         Relation::new("targets", EdgeTargets),
@@ -169,7 +173,7 @@ pub(crate) fn find_edges_relations(source_ids: Vec<i64>, vis: &EphVisibility) ->
 }
 
 fn find_edges_candidates(
-    source_ids: Vec<i64>,
+    source_ids: Vec<SymbolInstanceId>,
     vis: &EphVisibility,
 ) -> BoxedSelectStatement<
     'static,
@@ -590,7 +594,7 @@ pub(crate) fn edge_occurrences_page_sql() -> String {
 /// every reference.
 #[cfg(test)]
 mod agreement {
-    use super::super::agreement::{database, extents, set, with, Fixture};
+    use super::super::agreement::{database, extents, iids, set, with, Fixture};
     use super::*;
     use crate::db_diesel::selection::EphContext;
     use crate::models_diesel::SymbolInstance;
@@ -648,8 +652,11 @@ mod agreement {
         // `caller` refers to (the ephemeral reference to `kept` only on the
         // chain), and a relation row belonging to `helper` alone.
         let named = |eph: &EphContext, seed: Vec<i64>, test: RefTest| {
-            let query =
-                build_children_query(&InstanceSet::Ids(seed), test, &EphVisibility::combined(eph));
+            let query = build_children_query(
+                &InstanceSet::Ids(iids(&seed)),
+                test,
+                &EphVisibility::combined(eph),
+            );
             async {
                 let rows: Family = f.rows(query).await;
                 set(rows.iter().map(|(_, sym, ..)| sym.id))
@@ -694,7 +701,7 @@ mod agreement {
         at: &str,
     ) -> usize {
         let vis = EphVisibility::combined(eph);
-        let seed_set = InstanceSet::Ids(seed.to_vec());
+        let seed_set = InstanceSet::Ids(iids(seed));
         let mut compared = 0;
 
         // The family read: (declaration, reference, symbol named).
@@ -722,7 +729,7 @@ mod agreement {
             let scoped: Family = f
                 .rows(
                     build_children_query(&seed_set, test, &vis)
-                        .filter(children_in_scope(&InstanceSet::Ids(scope.clone()), &vis)),
+                        .filter(children_in_scope(&InstanceSet::Ids(iids(&scope)), &vis)),
                 )
                 .await;
             let scoped: BTreeSet<(i64, i64, i64)> = scoped
@@ -740,7 +747,7 @@ mod agreement {
 
         // The lateral test, against every candidate and against a few.
         for candidates in [all.to_vec(), vec![40, 41, 30, 70, 110, 120]] {
-            let cands = extents("cands", &InstanceSet::Ids(candidates.clone()), &vis);
+            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
             let ext = extents("ext", &seed_set, &vis);
             let hit = Relation::new("hit", lateral_test(cands.name(), ext.name(), test, &vis));
             let tested: Vec<i64> = f
@@ -762,7 +769,7 @@ mod agreement {
             for want in [AskSide::Parents, AskSide::Children] {
                 let relations = vec![
                     extents("ask_parents", &seed_set, &vis),
-                    extents("ask_children", &InstanceSet::Ids(children.clone()), &vis),
+                    extents("ask_children", &InstanceSet::Ids(iids(&children)), &vis),
                     Relation::new("ask_inside", ask_inside(test, &vis)),
                 ];
                 let asked: Vec<i64> = f
@@ -817,7 +824,7 @@ mod agreement {
     ) -> usize {
         let family = |ids: Vec<i64>| {
             let query = build_children_query(
-                &InstanceSet::Ids(ids),
+                &InstanceSet::Ids(iids(&ids)),
                 RefTest::EVERY,
                 &EphVisibility::combined(eph),
             );
@@ -839,7 +846,7 @@ mod agreement {
                 .into_iter()
                 .filter(|i| symbol_of.contains_key(i))
                 .collect();
-            let (edges, _) = f.index.find_edges_between(&ids, eph).await.unwrap();
+            let (edges, _) = f.index.find_edges_between(&iids(&ids), eph).await.unwrap();
             let found: BTreeSet<(i64, i64, i64)> = edges
                 .iter()
                 .map(|e| (e.from_instance_id, e.ref_id, e.to_instance_id))

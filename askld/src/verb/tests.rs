@@ -521,9 +521,10 @@ mod absence {
     use crate::verb::absence_is_proven;
     use index::db_diesel::{FamilyRead, Selection, Within};
     use index::edge::{Edge, RefTest};
+    use index::symbols::SymbolInstanceId;
 
     fn whole_within(ids: &[i64]) -> FamilyRead {
-        FamilyRead::Whole(Within::Ids(ids.to_vec()))
+        FamilyRead::Whole(Within::Ids(SymbolInstanceId::all(ids.iter().copied())))
     }
 
     #[test]
@@ -557,12 +558,18 @@ mod absence {
         // `"a"` (instance 7).  They are whole, and silent about instance 9.
         let mut x = Selection::new();
         x.families.children = whole_within(&[7]).into();
-        assert!(x.families.children.proves_absence_for(&[7], RefTest::EVERY));
-        assert!(!x.families.children.proves_absence_for(&[9], RefTest::EVERY));
+        assert!(x
+            .families
+            .children
+            .proves_absence_for(&SymbolInstanceId::all([7]), RefTest::EVERY));
         assert!(!x
             .families
             .children
-            .proves_absence_for(&[7, 9], RefTest::EVERY));
+            .proves_absence_for(&SymbolInstanceId::all([9]), RefTest::EVERY));
+        assert!(!x
+            .families
+            .children
+            .proves_absence_for(&SymbolInstanceId::all([7, 9]), RefTest::EVERY));
     }
 
     #[test]

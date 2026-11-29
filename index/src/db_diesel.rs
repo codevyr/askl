@@ -5,6 +5,7 @@ pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("../migrations");
 
 mod attribution;
 mod fragments;
+mod id_set;
 pub(crate) mod mixins;
 mod read;
 mod read_limit;
@@ -18,6 +19,7 @@ pub mod sql_trace;
 pub mod stats;
 mod traversal;
 
+pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
     FilterLeaf, FullNameGlobMixin, GlobNameMixin, GlobPiece, LeafNameMixin, NodePredicate,
