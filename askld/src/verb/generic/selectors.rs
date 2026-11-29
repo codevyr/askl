@@ -80,20 +80,13 @@ impl Verb for NameSelector {
 
 #[async_trait(?Send)]
 impl Selector for NameSelector {
-    fn build_composite_filter(
-        &self,
-        command: &crate::command::Command,
-        eph: &EphContext,
-    ) -> Option<CompositeFilter> {
-        let mut parts: Vec<CompositeFilter> = command
-            .filters()
-            .filter_map(|f| f.get_composite_filter(eph))
-            .collect();
+    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
+        let mut parts: Vec<CompositeFilter> = filters.to_vec();
         parts.push(name_filter(&self.pattern));
         Some(CompositeFilter::and(parts))
     }
 
-    fn own_predicate(&self, _eph: &EphContext) -> OwnPredicate {
+    fn own_predicate(&self) -> OwnPredicate {
         OwnPredicate::Filter(Some(name_filter(&self.pattern)))
     }
 
@@ -178,22 +171,15 @@ impl Verb for ForcedVerb {
 
 #[async_trait(?Send)]
 impl Selector for ForcedVerb {
-    fn build_composite_filter(
-        &self,
-        command: &crate::command::Command,
-        eph: &EphContext,
-    ) -> Option<CompositeFilter> {
-        let mut parts: Vec<CompositeFilter> = command
-            .filters()
-            .filter_map(|f| f.get_composite_filter(eph))
-            .collect();
+    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
+        let mut parts: Vec<CompositeFilter> = filters.to_vec();
         parts.push(name_filter(&self.pattern));
         Some(CompositeFilter::and(parts))
     }
 
     /// Predicate-expressible (feeds scope narrowing), but NOT fusable: the
     /// forced emission path caches its match set and returns `None`.
-    fn own_predicate(&self, _eph: &EphContext) -> OwnPredicate {
+    fn own_predicate(&self) -> OwnPredicate {
         OwnPredicate::Filter(Some(name_filter(&self.pattern)))
     }
 
@@ -239,6 +225,7 @@ impl Selector for ForcedVerb {
         &self,
         _ctx: &mut ExecutionContext,
         _index: &Index,
+        _predicate: &crate::statement::StatementPredicate,
         _selector_filters: &[&dyn Filter],
         _parent: &Statement,
         _notif_ctx: &super::super::NotificationContext,
@@ -250,6 +237,7 @@ impl Selector for ForcedVerb {
         &self,
         ctx: &mut ExecutionContext,
         _index: &Index,
+        _predicate: &crate::statement::StatementPredicate,
         _selector_filters: &[&dyn Filter],
         parent: &Statement,
         _notif_ctx: &super::super::NotificationContext,
@@ -766,7 +754,7 @@ impl Verb for TypeSelector {
 }
 
 impl Filter for TypeSelector {
-    fn get_composite_filter(&self, _eph: &EphContext) -> Option<CompositeFilter> {
+    fn get_composite_filter(&self) -> Option<CompositeFilter> {
         // Uniform: type ∧ name.  The old namespace mode (name-only predicate
         // under `filter="true"`) went with the `filter=` toggle; namespace
         // scoping is composition (`mod("x") has { … }`) or
@@ -785,16 +773,9 @@ impl Filter for TypeSelector {
 
 #[async_trait(?Send)]
 impl Selector for TypeSelector {
-    fn build_composite_filter(
-        &self,
-        command: &crate::command::Command,
-        eph: &EphContext,
-    ) -> Option<CompositeFilter> {
+    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
         // The statement's filters, and this branch's own type and name.
-        let mut parts: Vec<CompositeFilter> = command
-            .filters()
-            .filter_map(|f| f.get_composite_filter(eph))
-            .collect();
+        let mut parts: Vec<CompositeFilter> = filters.to_vec();
         parts.extend(self.build_filter_parts());
         if parts.is_empty() {
             None
@@ -806,7 +787,7 @@ impl Selector for TypeSelector {
     /// The branch: this selector's type and name.  (A bare type word is no
     /// selector at all, so only a named one gets here; `any("x")` has no
     /// type part and is its name alone.)
-    fn own_predicate(&self, _eph: &EphContext) -> OwnPredicate {
+    fn own_predicate(&self) -> OwnPredicate {
         let parts = self.build_filter_parts();
         if parts.is_empty() {
             OwnPredicate::Filter(None)
@@ -917,15 +898,8 @@ impl Verb for GenericSelector {
 
 #[async_trait(?Send)]
 impl Selector for GenericSelector {
-    fn build_composite_filter(
-        &self,
-        command: &crate::command::Command,
-        eph: &EphContext,
-    ) -> Option<CompositeFilter> {
-        let parts: Vec<CompositeFilter> = command
-            .filters()
-            .filter_map(|f| f.get_composite_filter(eph))
-            .collect();
+    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
+        let parts: Vec<CompositeFilter> = filters.to_vec();
         if parts.is_empty() {
             None
         } else {
@@ -935,7 +909,7 @@ impl Selector for GenericSelector {
 
     /// No constraint of its own: `select` emits whatever the command's
     /// filters allow.
-    fn own_predicate(&self, _eph: &EphContext) -> OwnPredicate {
+    fn own_predicate(&self) -> OwnPredicate {
         OwnPredicate::Filter(None)
     }
 

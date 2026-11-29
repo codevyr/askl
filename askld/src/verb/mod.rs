@@ -1,4 +1,5 @@
 use crate::cfg::ControlFlowGraph;
+use crate::command::old_filter_parts;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::{selector_state_with, ExecutionContext, SelectorRegistry};
 use crate::execution_state::{DependencyKind, DependencyRole};
@@ -6,7 +7,8 @@ use crate::parser::{Rule, Value};
 use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
 use crate::span::Span;
-use crate::statement::Statement;
+use crate::statement::predicate::same_parts;
+use crate::statement::{Statement, StatementPredicate};
 use anyhow::Result;
 use async_trait::async_trait;
 use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReadBound, ReferenceRead, Related};
@@ -724,7 +726,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
 /// it, and every call site was a no-op walking the filter list.  All filtering
 /// happens in SQL, and this trait's shape now says so.
 pub trait Filter: std::fmt::Debug + Display + Verb {
-    fn get_composite_filter(&self, _eph: &EphContext) -> Option<CompositeFilter> {
+    fn get_composite_filter(&self) -> Option<CompositeFilter> {
         None
     }
 }
@@ -1327,7 +1329,7 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// This selector's own predicate beyond the command's filters.  Keep
     /// consistent with [`Selector::build_composite_filter`]: expressible
     /// selectors must derive both from the same predicate.
-    fn own_predicate(&self, _eph: &EphContext) -> OwnPredicate {
+    fn own_predicate(&self) -> OwnPredicate {
         OwnPredicate::Opaque
     }
 
@@ -1344,11 +1346,10 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// Used by scope builders to construct ScopeContext for parent/children scoping.
     /// Default: `None` (no scope filter — scope is unscoped). Override in selectors
     /// that should contribute to scope narrowing.
-    fn build_composite_filter(
-        &self,
-        _command: &crate::command::Command,
-        _eph: &EphContext,
-    ) -> Option<CompositeFilter> {
+    ///
+    /// `filters` is the statement's filter terms, folded once
+    /// ([`crate::statement::StatementPredicate::filter_parts`]).
+    fn build_composite_filter(&self, _filters: &[CompositeFilter]) -> Option<CompositeFilter> {
         None
     }
 
@@ -1505,6 +1506,7 @@ pub trait Selector: std::fmt::Debug + Verb {
         &self,
         ctx: &mut ExecutionContext,
         index: &Index,
+        predicate: &StatementPredicate,
         selector_filters: &[&dyn Filter],
         parent: &Statement,
         notif_ctx: &NotificationContext,
@@ -1550,11 +1552,14 @@ pub trait Selector: std::fmt::Debug + Verb {
         // it through the dedicated `compose_derive_*` channel — NOT the shared
         // `compose_children`/`compose_has_children`, which relate a node to its
         // displayed family and must stay type-agnostic.
-        find_parts.extend(
-            selector_filters
-                .iter()
-                .filter_map(|f| f.get_composite_filter(eph)),
+        debug_assert!(
+            same_parts(
+                predicate.filter_parts(),
+                &old_filter_parts(selector_filters.iter().copied())
+            ),
+            "statement record disagrees with the old fold (downward derive)"
         );
+        find_parts.extend(predicate.filter_parts().iter().cloned());
         let find_filter = CompositeFilter::and(find_parts);
         let (decl_ids, derive_capped) = index
             .find_child_instance_ids(
@@ -1569,6 +1574,7 @@ pub trait Selector: std::fmt::Debug + Verb {
 
         let mut selection = find_symbol_by_instance_id(
             index,
+            predicate,
             selector_filters,
             &decl_ids,
             parent_scope,
@@ -1615,6 +1621,7 @@ pub trait Selector: std::fmt::Debug + Verb {
         &self,
         ctx: &mut ExecutionContext,
         index: &Index,
+        predicate: &StatementPredicate,
         selector_filters: &[&dyn Filter],
         parent: &Statement,
         notif_ctx: &NotificationContext,
@@ -1631,11 +1638,14 @@ pub trait Selector: std::fmt::Debug + Verb {
             CompositeFilter::leaf(FoldedOnlyMixin::new()),
             CompositeFilter::leaf(OuterParentFilterMixin::new(&parent_ids)),
         ];
-        find_parts.extend(
-            selector_filters
-                .iter()
-                .filter_map(|f| f.get_composite_filter(eph)),
+        debug_assert!(
+            same_parts(
+                predicate.filter_parts(),
+                &old_filter_parts(selector_filters.iter().copied())
+            ),
+            "statement record disagrees with the old fold (downward left-out read)"
         );
+        find_parts.extend(predicate.filter_parts().iter().cloned());
         let found = index
             .find_child_instance_ids(
                 &parent_ids,
@@ -1699,6 +1709,7 @@ impl LeftOut {
 
 pub(crate) async fn find_symbol_by_instance_id(
     index: &Index,
+    predicate: &StatementPredicate,
     selector_filters: &[&dyn Filter],
     instances: &Vec<SymbolInstanceId>,
     parent_scope: ScopeContext,
@@ -1707,10 +1718,14 @@ pub(crate) async fn find_symbol_by_instance_id(
     bound: ReadBound,
     eph: &EphContext,
 ) -> Result<Selection> {
-    let mut parts: Vec<CompositeFilter> = selector_filters
-        .iter()
-        .filter_map(|f| f.get_composite_filter(eph))
-        .collect();
+    debug_assert!(
+        same_parts(
+            predicate.filter_parts(),
+            &old_filter_parts(selector_filters.iter().copied())
+        ),
+        "statement record disagrees with the old fold (by-id re-read)"
+    );
+    let mut parts: Vec<CompositeFilter> = predicate.filter_parts().to_vec();
     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(instances)));
     let filter = CompositeFilter::and(parts);
     Ok(index

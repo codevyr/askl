@@ -31,11 +31,14 @@ use std::rc::{Rc, Weak};
 mod anchor;
 mod parse;
 mod passed_over;
+pub(crate) mod predicate;
 mod scope_helpers;
 mod weakness;
 
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
+pub use self::predicate::StatementPredicate;
 
+use self::predicate::same_opt;
 use self::scope_helpers::{
     build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
 };
@@ -243,8 +246,8 @@ fn stage_read(
                 .iter()
                 .any(|d| edge_consumes_rows(&d.dependency_role, &d.statement))
     };
-    let parent_scope = build_parent_scope(statement, ctx, &eph);
-    let children_scope = build_children_scope(statement, ctx, &eph);
+    let parent_scope = build_parent_scope(statement, ctx);
+    let children_scope = build_children_scope(statement, ctx);
     let demands = build_family_demands(statement);
     let bare = !rows_consumed && !either_side_scoped(&parent_scope, &children_scope);
     let bound = ReadBound::of(&eph, bare);
@@ -282,11 +285,7 @@ struct PreparedMaterialise {
 /// a tree-mate's materialisation could change.  That independence is
 /// what lets the executor prepare ALL of a tree's substatements before
 /// fanning their materialisations out concurrently.
-fn prepare_materialise(
-    ctx: &ExecutionContext,
-    statement: &Rc<Statement>,
-    pre_tree_eph: &EphContext,
-) -> PreparedMaterialise {
+fn prepare_materialise(ctx: &ExecutionContext, statement: &Rc<Statement>) -> PreparedMaterialise {
     let mut resolved = LabelResolutions::new();
     let label_deps: Vec<(Rc<Statement>, Rc<str>)> = statement
         .get_state()
@@ -321,7 +320,7 @@ fn prepare_materialise(
 
     // Condition-based by construction: nothing in this tree has a
     // selection yet, so the fused scope is the parent's filter.
-    let parent_scope = build_parent_scope(statement, ctx, pre_tree_eph);
+    let parent_scope = build_parent_scope(statement, ctx);
     PreparedMaterialise {
         statement: statement.clone(),
         resolved,
@@ -354,9 +353,32 @@ fn refinable(command: &Command) -> bool {
         .all(|s| s.fusable() || s.is_non_constraining_selector())
 }
 
+/// The old fold of what a refinement round probes, kept for the
+/// `debug_assert` beside [`StatementPredicate::refinement`].
+fn old_refinement_predicate(command: &Command) -> Option<CompositeFilter> {
+    let all_non_constraining = command
+        .selectors()
+        .all(|s| s.is_non_constraining_selector());
+    let pp = command.probe_predicate();
+    let sc = command.get_selector_composite_filter();
+    let cp = if all_non_constraining {
+        Some(
+            command
+                .constraint_predicate()
+                .unwrap_or_else(|| CompositeFilter::and(vec![])),
+        )
+    } else {
+        None
+    };
+    pp.or(sc).or(cp)
+}
+
 #[derive(Debug)]
 pub struct Statement {
     pub command: Command,
+    /// The predicate `command` says, folded once when the statement is made:
+    /// the command is final by then.
+    predicate: StatementPredicate,
     pub scope: Rc<dyn Scope>,
     pub parent: RefCell<Option<Weak<Statement>>>,
     pub execution_state: RefCell<ExecutionState>,
@@ -394,8 +416,13 @@ impl Statement {
         relationship: Relationship,
         mode: TraversalMode,
     ) -> Rc<Statement> {
+        // Every statement is made here, from a command the parser has
+        // finished (inherited terms cloned or skipped, the cascade applied),
+        // so this is the one place its predicate is folded.
+        let predicate = StatementPredicate::of(&command);
         Rc::new(Statement {
             command,
+            predicate,
             scope,
             parent: RefCell::new(None),
             execution_state: RefCell::new(ExecutionState::new()),
@@ -422,6 +449,11 @@ impl Statement {
 
     pub fn command(&self) -> &Command {
         &self.command
+    }
+
+    /// The predicate this statement's command says, folded once.
+    pub fn predicate(&self) -> &StatementPredicate {
+        &self.predicate
     }
 
     pub fn scope(&self) -> Rc<dyn Scope> {
@@ -632,10 +664,11 @@ impl Statement {
             let pre_tree_eph = ctx.eph.clone();
             let prepared: Vec<PreparedMaterialise> = tree
                 .iter()
-                .map(|statement| prepare_materialise(ctx, statement, &pre_tree_eph))
+                .map(|statement| prepare_materialise(ctx, statement))
                 .collect();
             let futs = prepared.iter().map(|p| {
                 p.statement.command().materialise_layers(
+                    p.statement.predicate(),
                     cfg,
                     &pre_tree_eph,
                     &p.resolved,
@@ -800,7 +833,12 @@ impl Statement {
             // Wave 0.
             let mut wave: Vec<(Rc<Statement>, CompositeFilter, ProbePlan)> = Vec::new();
             for m in &staged {
-                let Some(predicate) = m.statement.command().probe_predicate(&ctx.eph) else {
+                let predicate = m.statement.predicate().probe();
+                debug_assert!(
+                    same_opt(predicate, m.statement.command().probe_predicate().as_ref()),
+                    "statement record disagrees with the old fold (wave-0 probe)"
+                );
+                let Some(predicate) = predicate.cloned() else {
                     continue;
                 };
                 wave.push((m.statement.clone(), predicate, ProbePlan::Roles(vec![])));
@@ -875,28 +913,19 @@ impl Statement {
                     // e.g. `func { }`, whose bare type selector is not even a
                     // selector once inherit applies) — the filter conjunction
                     // the derive path itself applies.
-                    let all_non_constraining = stmt
-                        .command()
-                        .selectors()
-                        .all(|s| s.is_non_constraining_selector());
-                    let pp = stmt.command().probe_predicate(&ctx.eph);
-                    let sc = stmt.command().get_selector_composite_filter(&ctx.eph);
+                    //
                     // A statement with no predicate at all (a bare `{ }` with
                     // no filter in force) admits everything, and is probed
                     // with exactly that: its neighbours' roles are the whole
                     // question.  It used to be skipped, so whether the middle
                     // of `A { { C } }` was ever probed depended on a
                     // `project(...)` having been written somewhere above it.
-                    let cp = if all_non_constraining {
-                        Some(
-                            stmt.command()
-                                .constraint_predicate(&ctx.eph)
-                                .unwrap_or_else(|| CompositeFilter::and(vec![])),
-                        )
-                    } else {
-                        None
-                    };
-                    let Some(predicate) = pp.or(sc).or(cp) else {
+                    let predicate = stmt.predicate().refinement();
+                    debug_assert!(
+                        same_opt(predicate, old_refinement_predicate(stmt.command()).as_ref()),
+                        "statement record disagrees with the old fold (refinement probe)"
+                    );
+                    let Some(predicate) = predicate.cloned() else {
                         continue;
                     };
                     use index::db_diesel::{ProbeNeighbour, ProbeRole};
@@ -1043,6 +1072,7 @@ impl Statement {
                     future: Box::pin(async move {
                         stmt.command()
                             .compute_selection(
+                                stmt.predicate(),
                                 cfg,
                                 parent_scope,
                                 children_scope,
@@ -1920,7 +1950,7 @@ impl Statement {
             let rel_type = self.get_relationship_type();
 
             let mode = dependent.statement.traversal_mode();
-            let parent_scope = build_parent_scope(&dependent.statement, ctx, &ctx.eph);
+            let parent_scope = build_parent_scope(&dependent.statement, ctx);
             let demands = build_family_demands(&dependent.statement);
             // The children scope stays the UNION of the participants' ids.
             // It bounds the neighbourhood PREFETCH, not the semantics: the
@@ -1965,6 +1995,7 @@ impl Statement {
                     .statement
                     .command()
                     .notify_from_selection(
+                        dependent.statement.predicate(),
                         ctx,
                         &cfg.index,
                         selection,
@@ -2014,8 +2045,8 @@ impl Statement {
                 .get(&statement_key(&dependent.statement))
                 .cloned(),
         };
-        let parent_scope = build_parent_scope(&dependent.statement, ctx, &ctx.eph);
-        let children_scope = build_children_scope(&dependent.statement, ctx, &ctx.eph);
+        let parent_scope = build_parent_scope(&dependent.statement, ctx);
+        let children_scope = build_children_scope(&dependent.statement, ctx);
         let demands = build_family_demands(&dependent.statement);
         // Only the second budget gate applies to a notification's read.
         let bound = ReadBound::of(
@@ -2026,6 +2057,7 @@ impl Statement {
             .statement
             .command()
             .accept_notification(
+                dependent.statement.predicate(),
                 ctx,
                 &cfg.index,
                 self,
