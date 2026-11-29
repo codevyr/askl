@@ -412,3 +412,43 @@ pub fn run_query_probe_traced(
         (res, ctx.probe_activations)
     })
 }
+
+// --- The SQL trace ---
+
+/// An `Index` on a shared fixture whose connections carry a
+/// [`index::db_diesel::sql_trace::WireTap`]: every statement a connection
+/// starts is reported to the SQL trace in scope, beside what the engine
+/// recorded itself.  The pool is otherwise the one `Index::connect` builds.
+pub async fn get_wiretapped_index(
+    fixture: &str,
+    sql_cache: std::sync::Arc<index::db_diesel::SqlResultCache>,
+) -> Index {
+    let mut config = index::db_diesel::eph_pool_manager_config();
+    config.custom_setup = Box::new(|url| {
+        async move {
+            let mut conn = AsyncPgConnection::establish(url).await?;
+            index::db_diesel::setup_pool_session(&mut conn).await?;
+            conn.set_instrumentation(index::db_diesel::sql_trace::WireTap);
+            Ok(conn)
+        }
+        .boxed()
+    });
+    let manager = AsyncDieselConnectionManager::new_with_config(get_shared_db_url(fixture), config);
+    let pool: AsyncPool<AsyncPgConnection> = AsyncPool::builder()
+        .test_on_check_out(false)
+        .build(manager)
+        .await
+        .expect("Failed to build wiretapped pool");
+    Index::from_pool_with_cache(pool, sql_cache)
+}
+
+/// Run one query as [`run_query_traced_on`] does, root resolution included,
+/// under a fresh SQL trace, and hand the trace back.
+pub async fn run_query_sql_traced_on(
+    index: Index,
+    askl_query: &str,
+) -> Result<(ExecutionResult, index::db_diesel::sql_trace::SqlTrace)> {
+    let trace = index::db_diesel::sql_trace::SqlTrace::new();
+    let (res, _activations) = trace.scope(run_query_traced_on(index, askl_query)).await?;
+    Ok((res, trace))
+}

@@ -205,6 +205,7 @@ use super::attribution::belongs_to;
 use super::mixins::EphSqlFragment;
 use super::reference_test::{and_passes, passes};
 use super::relation::{InstanceSet, Relation, RelationName, With};
+use super::sql_trace::{CacheBranch, SqlPath, Traced};
 use crate::edge::{Edge, RefTest};
 
 /// REFS semi-join: rows whose instance is a CHILD (callee) of any of the
@@ -840,6 +841,7 @@ impl Index {
         }
         let rows: Vec<(i32, (std::ops::Bound<i32>, std::ops::Bound<i32>))> = query
             .limit(SCOPE_FUSION_MAX_RANGES + 1)
+            .traced(SqlPath::DirectLoad)
             .load(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve scope object ranges: {}", e))?;
@@ -2416,11 +2418,31 @@ impl Index {
             + 'static,
         T: Clone + Send + Sync + super::sql_cache::CacheWeight + 'static,
     {
+        self.cached_load_as(CacheBranch::Plain, query).await
+    }
+
+    /// [`Index::cached_load`], told which instantiation of a partitioned
+    /// read the query is.  The branch goes to the SQL trace and nowhere
+    /// else.
+    async fn cached_load_as<Q, T>(
+        &self,
+        branch: CacheBranch,
+        query: Q,
+    ) -> Result<std::sync::Arc<Vec<T>>>
+    where
+        Q: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T>
+            + diesel::query_builder::QueryFragment<Pg>
+            + 'static,
+        T: Clone + Send + Sync + super::sql_cache::CacheWeight + 'static,
+    {
         use super::sql_cache::{vec_weight, CacheKey};
 
+        // Before the lookup: a hit is traced like a miss.
+        let traced = super::sql_trace::record_cached(branch, &query);
         let key = CacheKey::for_query::<T, _>(&query);
         if let Some(k) = &key {
             if let Some(hit) = self.sql_cache.get::<T>(k) {
+                super::sql_trace::mark_cache_hit(traced);
                 return Ok(hit);
             }
         }
@@ -2504,7 +2526,9 @@ impl Index {
     {
         if chain_dependent {
             let vis = EphVisibility::combined(eph);
-            let rows = self.cached_load(build(&vis)).await?;
+            let rows = self
+                .cached_load_as(CacheBranch::Combined, build(&vis))
+                .await?;
             return Ok(rows.as_ref().clone());
         }
 
@@ -2517,7 +2541,10 @@ impl Index {
         // the dead cache entry it would store.
         if !eph.has_chain() {
             let persistent = self
-                .cached_load(build(&EphVisibility::root_only(eph)))
+                .cached_load_as(
+                    CacheBranch::Persistent,
+                    build(&EphVisibility::root_only(eph)),
+                )
                 .await?;
             return Ok(persistent.as_ref().clone());
         }
@@ -2531,8 +2558,11 @@ impl Index {
         // The branches are independent (separate pool connections on
         // misses); run them concurrently.
         let (persistent, ephemeral) = tokio::try_join!(
-            self.cached_load(build(&EphVisibility::root_only(eph))),
-            self.cached_load(eph_query),
+            self.cached_load_as(
+                CacheBranch::Persistent,
+                build(&EphVisibility::root_only(eph))
+            ),
+            self.cached_load_as(CacheBranch::Ephemeral, eph_query),
         )?;
 
         let mut seen = std::collections::HashSet::with_capacity(persistent.len() + ephemeral.len());
@@ -2600,6 +2630,7 @@ impl Index {
         let rows: Vec<(i32, i32)> = objects::table
             .filter(objects::id.eq_any(object_ids))
             .select((objects::id, objects::project_id))
+            .traced(SqlPath::DirectLoad)
             .load(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load object projects: {}", e))?;
@@ -3025,6 +3056,7 @@ impl Index {
             "#,
         )
         .bind::<diesel::sql_types::Integer, _>(object_id)
+        .traced(SqlPath::DirectLoad)
         .get_result::<ContentRow>(&mut *connection)
         .await
         .optional()
@@ -4525,6 +4557,7 @@ impl Index {
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
         diesel::sql_query("BEGIN")
+            .traced(SqlPath::LayerPopulate)
             .execute(&mut *conn)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to BEGIN transaction: {}", e))?;
@@ -4560,12 +4593,16 @@ impl Index {
                 layers::populated,
                 layers::truncated,
             ))
+            .traced(SqlPath::LayerPopulate)
             .get_result::<(i64, bool, bool, bool)>(&mut *conn)
             .await;
         let (id, created, populated, truncated_on_open) = match upsert_result {
             Ok(row) => row,
             Err(e) => {
-                let _ = diesel::sql_query("ROLLBACK").execute(&mut *conn).await;
+                let _ = diesel::sql_query("ROLLBACK")
+                    .traced(SqlPath::LayerPopulate)
+                    .execute(&mut *conn)
+                    .await;
                 // A parent/root-shard FK violation here means the referenced
                 // layer was purged between this statement's earlier
                 // materialization steps and this insert (e.g. `purge_eph_cache`
@@ -4598,7 +4635,10 @@ impl Index {
         // invariant violation we'd rather see than silently feed callers
         // half-built state.
         if !created && !populated {
-            let _ = diesel::sql_query("ROLLBACK").execute(&mut *conn).await;
+            let _ = diesel::sql_query("ROLLBACK")
+                .traced(SqlPath::LayerPopulate)
+                .execute(&mut *conn)
+                .await;
             anyhow::bail!(
                 "layers row id={} found with populated=false on cache hit; \
                  a previous writer committed without running the populate batch \
@@ -4674,7 +4714,7 @@ impl Index {
             });
         }
 
-        match body(&mut txn).await {
+        match super::sql_trace::in_layer_populate(body(&mut txn)).await {
             Ok(truncated) => {
                 // 2-PC: record `truncated` and `populated` in the same
                 // transaction as the populate batch so the flag and the rows
@@ -4724,6 +4764,7 @@ impl Index {
             .select((objects::project_id, objects::layer))
             .distinct()
             .order((objects::project_id.asc(), objects::layer.asc()))
+            .traced(SqlPath::DirectLoad)
             .load::<(i32, i64)>(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to enumerate eph content layers: {}", e))?;
@@ -4962,6 +5003,7 @@ impl Index {
         let ids = symbol_instances::table
             .filter(symbol_instances::layer.eq_any(layer_ids))
             .select(symbol_instances::id)
+            .traced(SqlPath::DirectLoad)
             .load::<i64>(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get eph instance IDs: {}", e))?;
@@ -5145,6 +5187,7 @@ impl Index {
             diesel::dsl::sql::<Bool>("last_used < now() - interval '1 hour'"),
         ))
         .set(layers::last_used.eq(diesel::dsl::now))
+        .traced(SqlPath::DirectLoad)
         .execute(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to touch eph layers: {}", e))?;
@@ -5224,6 +5267,7 @@ impl Index {
         }
 
         let results = query
+            .traced(SqlPath::DirectLoad)
             .load::<(i32, i32)>(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to find objects by path: {}", e))?;
@@ -5554,6 +5598,7 @@ impl Index {
                     .filter(expr)
                     .filter(objects::project_id.eq(project_id)),
             ))
+            .traced(SqlPath::DirectLoad)
             .get_result::<bool>(&mut *connection)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to probe project visibility for search: {}", e))?,
@@ -5583,6 +5628,7 @@ impl Index {
                     .bind::<Text, _>(pat)
                     .bind::<Array<Integer>, _>(&project_ids)
                     .bind::<Array<BigInt>, _>(visible_layers)
+                    .traced(SqlPath::DirectLoad)
                     .load::<SearchMatchRow>(&mut *connection)
                     .await
             }
@@ -5592,6 +5638,7 @@ impl Index {
                     .bind::<Integer, _>(limit_plus_one)
                     .bind::<Array<Integer>, _>(&project_ids)
                     .bind::<Array<BigInt>, _>(visible_layers)
+                    .traced(SqlPath::DirectLoad)
                     .load::<SearchMatchRow>(&mut *connection)
                     .await
             }
@@ -5756,6 +5803,7 @@ impl<'a> EphTransaction<'a> {
             .bind::<Array<Text>, _>(&leaf_names)
             .bind::<BigInt, _>(layer_id)
             .bind::<Integer, _>(project_id)
+            .traced(SqlPath::LayerPopulate)
             .get_results(conn)
             .await
             .map_err(|e| explain_eph_insert_err("Failed to batch insert eph symbols", e))?;
@@ -5926,6 +5974,7 @@ impl<'a> EphTransaction<'a> {
             .bind::<Array<Integer>, _>(&instance_types)
             .bind::<BigInt, _>(layer_id)
             .bind::<Integer, _>(project_id)
+            .traced(SqlPath::LayerPopulate)
             .execute(conn)
             .await
             .map_err(|e| explain_eph_insert_err("Failed to batch insert eph instances", e))?;
@@ -5971,6 +6020,7 @@ impl<'a> EphTransaction<'a> {
         .bind::<Array<Integer>, _>(&ends)
         .bind::<BigInt, _>(layer_id)
         .bind::<Integer, _>(project_id)
+        .traced(SqlPath::LayerPopulate)
         .execute(conn)
         .await
         .map_err(|e| explain_eph_insert_err("Failed to batch insert eph refs", e))?;
@@ -5985,6 +6035,7 @@ impl<'a> EphTransaction<'a> {
         use crate::schema_diesel::layers;
         diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
             .set(layers::populated.eq(true))
+            .traced(SqlPath::LayerPopulate)
             .execute(&mut *self.conn)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to mark eph layer populated: {}", e))?;
@@ -5999,6 +6050,7 @@ impl<'a> EphTransaction<'a> {
         use crate::schema_diesel::layers;
         diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
             .set(layers::truncated.eq(truncated))
+            .traced(SqlPath::LayerPopulate)
             .execute(&mut *self.conn)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to mark eph layer truncated: {}", e))?;
@@ -6008,6 +6060,7 @@ impl<'a> EphTransaction<'a> {
     /// COMMIT the transaction. Consumes self, returns the connection to the pool.
     pub async fn commit(mut self) -> Result<()> {
         diesel::sql_query("COMMIT")
+            .traced(SqlPath::LayerPopulate)
             .execute(&mut *self.conn)
             .await
             .map_err(|e| anyhow::anyhow!("Failed to COMMIT eph transaction: {}", e))?;
@@ -6017,7 +6070,10 @@ impl<'a> EphTransaction<'a> {
 
     /// ROLLBACK the transaction. Consumes self.
     pub async fn rollback(mut self) -> Result<()> {
-        let _ = diesel::sql_query("ROLLBACK").execute(&mut *self.conn).await;
+        let _ = diesel::sql_query("ROLLBACK")
+            .traced(SqlPath::LayerPopulate)
+            .execute(&mut *self.conn)
+            .await;
         self.finished = true;
         Ok(())
     }
