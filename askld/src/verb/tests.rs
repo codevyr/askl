@@ -28,6 +28,7 @@ async fn test_select_matching_name() {
         let args = Args::of("_name_select").with_named("name", Value::plain(name));
         let selector = NameSelector::new(fake_span, &args).unwrap();
 
+        let eph = index::db_diesel::EphContext::rooted(cfg.index.load_root_layers().await.unwrap());
         let result = selector
             .as_selector()
             .unwrap()
@@ -37,7 +38,8 @@ async fn test_select_matching_name() {
                 index::db_diesel::ScopeContext::Absent,
                 index::db_diesel::ScopeContext::Absent,
                 index::db_diesel::FamilyDemands::default(),
-                &index::db_diesel::EphContext::rooted(cfg.index.load_root_layers().await.unwrap()),
+                index::db_diesel::ReadBound::of(&eph, true),
+                &eph,
             )
             .await
             .unwrap();
@@ -607,8 +609,8 @@ mod under_a_test {
         get_shared_index, TEST_INPUT_REFERENCE_ROLES, TEST_INPUT_RELATION_ROWS,
     };
     use index::db_diesel::{
-        CompositeFilter, EphContext, FamilyDemand, FamilyDemands, Index, ScopeContext, Selection,
-        SymbolInstanceIdMixin,
+        CompositeFilter, EphContext, FamilyDemand, FamilyDemands, Index, ReadBound, ScopeContext,
+        Selection, SymbolInstanceIdMixin,
     };
     use index::edge::{Edge, RefTest};
     use index::roles::{Relation, Roles};
@@ -637,6 +639,7 @@ mod under_a_test {
                     parent: demand,
                     children: demand,
                 },
+                ReadBound::of(&eph, true),
                 &eph,
             )
             .await

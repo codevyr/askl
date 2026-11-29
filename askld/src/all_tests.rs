@@ -6,7 +6,7 @@ use crate::test_util::{
     TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH, TEST_INPUT_STRUCT_FIELDS,
     TEST_INPUT_TREE_BROWSER, VERB_TEST,
 };
-use index::db_diesel::FamilyDemands;
+use index::db_diesel::{FamilyDemands, ReadBound};
 use index::symbols::{SymbolId, SymbolInstanceId};
 use sha2::Digest;
 
@@ -5091,13 +5091,15 @@ fn canary_filtered_by_find_symbol() {
 
         // Call find_symbol with no ephemeral layers visible (roots only).
         let roots = index.load_root_layers().await.unwrap();
+        let eph = EphContext::rooted(roots.clone());
         let result = index
             .find_symbol(
                 &filter,
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
-                &EphContext::rooted(roots.clone()),
+                ReadBound::of(&eph, true),
+                &eph,
             )
             .await
             .expect("find_symbol should succeed (canary must be filtered out)")
@@ -5128,6 +5130,7 @@ fn canary_filtered_by_find_symbol() {
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
+                ReadBound::of(&canary_eph, true),
                 &canary_eph,
             )
             .await
@@ -6042,7 +6045,7 @@ fn a_data_originating_child_costs_the_budget() {
     // its own selection, the parent's rows feed `constrain_*` and the
     // truncation warning must not appear.
     //
-    // In THIS shape `find_symbol`'s scope rule is what enforces it — the
+    // In THIS shape gate 2 (a `Scope` on either side) enforces it — the
     // child is conditioned and uncomputed, so `build_children_scope` hands
     // the parent a `Scope` and the leaf limit drops there.  The case only
     // Gate 1 covers is
@@ -8347,14 +8350,15 @@ fn a_family_nobody_reads_is_not_an_incomplete_answer() {
 
 #[test]
 fn a_composed_child_keeps_its_rows_complete_under_a_budget() {
-    // Gate 1's own case — the one `find_symbol`'s scope rule does NOT cover.
+    // Gate 1's own case — the one gate 2 (a `Scope` on either side) does
+    // NOT cover.
     //
     // The wrapper `{ … }` is a unit with no name of its own, so
     // `build_parent_scope` finds no parent filter to scope by; the child IS
     // conditioned and the wrapper originates data (it has a non-weak
     // descendant), so the parent side DEFERS — `Skip`.  The child has no
-    // children, so that side is `Skip` too.  Neither is a `Scope`, so nothing
-    // inside `find_symbol` objects to bounding the child — yet the wrapper
+    // children, so that side is `Skip` too.  Neither is a `Scope`, so gate 2
+    // does not object to bounding the child — yet the wrapper
     // then takes those rows through `constrain_by_child`.
     //
     // `g"test.*"` matches 8 symbols over 9 instances (`test.f` has two), and

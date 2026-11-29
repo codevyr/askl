@@ -205,178 +205,757 @@ impl Index {
     }
 }
 
-impl Index {
-    pub async fn find_symbol(
+/// A row of the statement's own read: what becomes its answer.
+type CurrentRow = (Symbol, SymbolInstance, Object, Project);
+/// A reference to one of `current`'s symbols, and the instance it is in.
+type ParentRow = (SymbolRef, SymbolInstance);
+/// One row per reference out of `current` (see `ChildSelectionTuple`).
+type ChildRow = (Symbol, Symbol, SymbolInstance, SymbolRef, Object);
+/// A container of one of `current`'s instances.
+type HasParentRow = (Symbol, SymbolInstance, Symbol, SymbolInstance);
+/// An instance contained in one of `current`'s instances.
+type HasChildRow = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
+
+/// What every read of one [`Index::find_symbol`] shares.
+struct StatementReads<'a> {
+    index: &'a Index,
+    filter: &'a CompositeFilter,
+    /// One chain-dependence decision for the whole statement's filter
+    /// tree (conservative: any chain-dependent leaf demotes every
+    /// sub-query to the Combined fallback — correctness-neutral, minor
+    /// sharing loss, simple plumbing).
+    chain_dependent: bool,
+    /// The limit every read is written with: the caller's
+    /// [`ReadBound::limit`].
+    limit: ReadLimit,
+    eph: &'a EphContext,
+    /// How many layers are visible, for the spans.
+    eph_count: usize,
+}
+
+/// The neighbour families of one statement, as read.
+struct FamilyRows {
+    parents: Vec<ParentRow>,
+    /// What the parents family was read against, and whether that scope was
+    /// itself cut; `None` for a family nobody read.
+    parents_within: Option<(Within, bool)>,
+    children: ChildrenRows,
+    has_parents: Vec<HasParentRow>,
+    has_children: Vec<HasChildRow>,
+}
+
+/// The children family of one statement, as read.
+struct ChildrenRows {
+    rows: Vec<ChildRow>,
+    /// The neighbour the family is read against: `None` when no one reads
+    /// the family, `Some(None)` for every neighbour there is,
+    /// `Some(Some(_))` for the instances a neighbour statement holds.
+    within: Option<Option<InstanceSet>>,
+    /// Whether the family's scope was itself cut.
+    scope_cut: bool,
+    /// The instance each of the references ends on.
+    targets: HashMap<i64, SymbolInstance>,
+}
+
+/// The ids of an ids-only neighbour scope (the probe-resolved /
+/// computed-selection case), which is what scopes the containment families.
+/// This is what keeps a broad container's has-family from materialising its
+/// entire containment neighbourhood (measured 214k rows / 142MB) when the
+/// neighbour is already known to a small id set.  Predicate scopes and
+/// `Deferred`/`Unscoped` keep the unconstrained behaviour: the refs-deferral
+/// contract does not extend to containment, because the deferring side
+/// cannot know the neighbour will produce the same containment rows.
+fn ids_only_scope(scope: &ScopeContext) -> Option<&[i64]> {
+    match scope {
+        ScopeContext::Scope {
+            ids, filter: None, ..
+        } => Some(ids),
+        _ => None,
+    }
+}
+
+/// Whether a scope holds every neighbour statement on its side.
+fn is_whole_side(scope: &ScopeContext) -> bool {
+    matches!(
+        scope,
+        ScopeContext::Scope {
+            whole_side: true,
+            ..
+        }
+    )
+}
+
+/// Whether a containment family is read on a side.
+///
+/// A containment family is read by exactly two things: `constrain_by_*`,
+/// which needs a neighbour statement to constrain against, and -- until
+/// `find_has_edges_between` -- the display path.  Now that the graph's
+/// containment comes from asking about the answer's own nodes, a side
+/// with NO neighbour statement has no reader at all, so the query is
+/// not worth issuing: bare `mod("amdgpu")` spent 2.5 s fetching 178,807
+/// rows for a family nobody looked at.
+///
+/// `Deferred` is deliberately NOT included.  It means a neighbour
+/// exists and will compute the relationship from its side, which is
+/// sound for references because `constrain_by_*` accepts either end's
+/// evidence -- but the deferring side cannot know the neighbour
+/// produces the same CONTAINMENT rows, so containment still
+/// materialises there.
+fn reads_containment(demanded: bool, scope: &ScopeContext) -> bool {
+    demanded && !matches!(scope, ScopeContext::Absent)
+}
+
+/// Keep only the containment rows whose contained instance is in `scope`.
+fn contained_in(
+    q: super::mixins::HasChildrenQuery<'static>,
+    scope: Option<&[i64]>,
+) -> super::mixins::HasChildrenQuery<'static> {
+    use crate::schema_diesel::symbol_instances;
+    let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
+    match scope {
+        Some(scope_ids) => q.filter(
+            contained_instance
+                .field(symbol_instances::dsl::id)
+                .eq_any(scope_ids.to_vec()),
+        ),
+        None => q,
+    }
+}
+
+impl StatementReads<'_> {
+    /// The statement's own rows.
+    async fn select_current(&self) -> Result<Vec<CurrentRow>> {
+        let _select_current: tracing::span::EnteredSpan =
+            tracing::info_span!("select_current", eph_count = self.eph_count).entered();
+        let t0 = std::time::Instant::now();
+
+        let rows: Vec<CurrentRow> = self
+            .index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let mut q = build_current_query(vis);
+                if let Some(expr) = self.filter.compose_current(vis) {
+                    q = q.filter(expr);
+                }
+                q.filter(vis.guard()).limit(self.limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
+        tracing::info!(
+            elapsed_ms = t0.elapsed().as_millis() as u64,
+            result_rows = rows.len(),
+            result_bytes = super::sql_cache::vec_weight(&rows),
+            "select_current completed",
+        );
+        Ok(rows)
+    }
+
+    /// The parents family, read when its side demands references and has a
+    /// neighbour that does not defer; with what it was read against.
+    async fn parents_family(
         &self,
-        filter: &CompositeFilter,
-        parent_scope: ScopeContext,
-        children_scope: ScopeContext,
-        demands: FamilyDemands,
-        eph: &EphContext,
-    ) -> Result<super::selection::Checked<Selection>> {
-        let visible_ids = eph.visible_ids();
-        let eph_ids: &[i64] = &visible_ids;
-        use crate::schema_diesel::*;
-
-        // One chain-dependence decision for the whole statement's filter
-        // tree (conservative: any chain-dependent leaf demotes every
-        // sub-query to the Combined fallback — correctness-neutral, minor
-        // sharing loss, simple plumbing).
-        let chain_dependent = filter.is_chain_dependent();
-
-        // Two independent bounds, combined into one effective limit:
-        //
-        //  * `leaf_limit` — the RESULT BUDGET (cap × 8 rows, from the request
-        //    limit).  Shapes the answer and drives the "result budget"
-        //    truncation warning via `budget_bounded`.  Suppressed for a composed
-        //    statement (a `Scope` on either side): its rows feed a Rust-side
-        //    intersection, and truncating BELOW the resolved set would drop
-        //    valid results.  Unchanged from before this work.
-        //
-        //  * `safety_limit` = `read_cap + 1` — the SAFETY cap (P1: no read
-        //    returns too much data, at any level).  ALWAYS applied, composed
-        //    reads included, because a resolved set is ≤ `read_cap` by
-        //    construction, so the safety cap never truncates a legitimate
-        //    constraint — only a read the intersection could not have used
-        //    soundly anyway.  `read_cap == 0` disables it (matches probe cap 0
-        //    and ResultBudget 0 = unlimited).
-        //
-        // The effective limit is the tighter of the two: `leaf_limit` for a bare
-        // statement, the safety cap for a composed one.
-        let leaf_limit = if parent_scope.is_scope() || children_scope.is_scope() {
-            None
-        } else {
-            eph.result_budget().leaf_limit()
+        current_ids: &[i64],
+        demand: Option<RefTest>,
+        scope: &ScopeContext,
+    ) -> Result<(Vec<ParentRow>, Option<(Within, bool)>)> {
+        let test = match (demand, scope) {
+            (None, _) => return Ok((vec![], None)),
+            (_, ScopeContext::Absent | ScopeContext::Deferred) => return Ok((vec![], None)),
+            (Some(test), _) => test,
         };
-        let safety_limit = ReadLimit::of(eph);
-        let read_limit = leaf_limit.map_or(safety_limit, |b| b.min(safety_limit));
+        let _parents_span: tracing::span::EnteredSpan = tracing::info_span!(
+            "select_parents",
+            scope = if scope.is_scope() {
+                "scoped"
+            } else {
+                "unscoped"
+            },
+            source_count = current_ids.len(),
+            eph_count = self.eph_count,
+        )
+        .entered();
+        let t0 = std::time::Instant::now();
 
-        let current = {
-            let _select_current: tracing::span::EnteredSpan =
-                tracing::info_span!("select_current", eph_count = eph_ids.len()).entered();
-            let t0 = std::time::Instant::now();
-
-            let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                    let mut q = build_current_query(vis);
-                    if let Some(expr) = filter.compose_current(vis) {
-                        q = q.filter(expr);
-                    }
-                    q.filter(vis.guard()).limit(read_limit.get())
-                })
-                .await
-                .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
-            tracing::info!(
-                elapsed_ms = t0.elapsed().as_millis() as u64,
-                result_rows = rows.len(),
-                result_bytes = super::sql_cache::vec_weight(&rows),
-                "select_current completed",
-            );
-            rows
-        };
-
-        // Use the IDs that survived current's filters (type, name, etc.)
-        // so that parents/children queries don't process instances that
-        // current excluded.  Sorted: SQL result order is plan-dependent and
-        // these ids become rendered binds in downstream cache keys.
-        let mut current_instance_ids: Vec<i64> =
-            current.iter().map(|(_, inst, _, _)| inst.id).collect();
-        current_instance_ids.sort_unstable();
-        current_instance_ids.dedup();
-
-        // What each family was read against, and whether that scope was
-        // itself cut; `None` for a family nobody read.  Turned into the
-        // selection's `FamilyReads` once the row counts are known.
-        let mut parents_within: Option<(Within, bool)> = None;
-        let parents = match (demands.parent.refs, &parent_scope) {
-            (None, _) => vec![],
-            (_, ScopeContext::Absent | ScopeContext::Deferred) => vec![],
-            (Some(test), ScopeContext::Unscoped) => {
-                let _parents_span: tracing::span::EnteredSpan = tracing::info_span!(
-                    "select_parents",
-                    scope = "unscoped",
-                    source_count = current_instance_ids.len(),
-                    eph_count = eph_ids.len(),
-                )
-                .entered();
-                let t0 = std::time::Instant::now();
-                let rows: Vec<(SymbolRef, SymbolInstance)> = self
-                    .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                        let mut q = build_parents_query(current_instance_ids.clone(), test, vis);
-                        if let Some(expr) = filter.compose_parents(vis) {
-                            q = q.filter(expr);
-                        }
-                        q.filter(vis.guard()).limit(read_limit.get())
-                    })
-                    .await
-                    .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
-                tracing::info!(
-                    elapsed_ms = t0.elapsed().as_millis() as u64,
-                    result_rows = rows.len(),
-                    result_bytes = super::sql_cache::vec_weight(&rows),
-                    "select_parents completed",
-                );
-                parents_within = Some((Within::Everything, false));
-                rows
-            }
-            (
-                Some(test),
-                ScopeContext::Scope {
-                    ids,
-                    filter: scope_filter,
-                    whole_side,
-                },
-            ) => {
-                let _parents_span: tracing::span::EnteredSpan = tracing::info_span!(
-                    "select_parents",
-                    scope = "scoped",
-                    source_count = current_instance_ids.len(),
-                    eph_count = eph_ids.len(),
-                )
-                .entered();
-                let t0 = std::time::Instant::now();
-
-                let role = ScopeRole::Parents(current_instance_ids.clone());
+        let (rows, within) = match scope {
+            ScopeContext::Scope {
+                ids,
+                filter: scope_filter,
+                whole_side,
+            } => {
+                let role = ScopeRole::Parents(current_ids.to_vec());
                 let (scope_ids, scope_cut) = self
-                    .resolve_scope_ids(ids, scope_filter, Some(&role), eph)
+                    .index
+                    .resolve_scope_ids(ids, scope_filter, Some(&role), self.eph)
                     .await?;
-                parents_within = Some((
+                let within = (
                     if *whole_side {
                         Within::Everything
                     } else {
                         Within::Ids(scope_ids.clone())
                     },
                     scope_cut,
-                ));
-
-                let rows: Vec<(SymbolRef, SymbolInstance)> = self
-                    .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                        let mut q = build_parents_query(current_instance_ids.clone(), test, vis);
-                        if let Some(expr) = filter.compose_parents(vis) {
-                            q = q.filter(expr);
-                        }
-                        // Always apply scope filter. When scope_ids is empty,
-                        // eq_any([]) correctly returns zero rows (scope
-                        // specified but matched nothing).
-                        let parent_decls = PARENT_DECLS_ALIAS;
-                        q = q.filter(
-                            parent_decls
-                                .field(symbol_instances::dsl::id)
-                                .eq_any(scope_ids.clone()),
-                        );
-                        q.filter(vis.guard()).limit(read_limit.get())
-                    })
-                    .await
-                    .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
-                tracing::info!(
-                    elapsed_ms = t0.elapsed().as_millis() as u64,
-                    result_rows = rows.len(),
-                    result_bytes = super::sql_cache::vec_weight(&rows),
-                    "select_parents completed",
                 );
-                rows
+                // Always apply scope filter. When scope_ids is empty,
+                // eq_any([]) correctly returns zero rows (scope
+                // specified but matched nothing).
+                let rows = self
+                    .select_parents(current_ids, test, Some(&scope_ids))
+                    .await?;
+                (rows, within)
+            }
+            _ => (
+                self.select_parents(current_ids, test, None).await?,
+                (Within::Everything, false),
+            ),
+        };
+        tracing::info!(
+            elapsed_ms = t0.elapsed().as_millis() as u64,
+            result_rows = rows.len(),
+            result_bytes = super::sql_cache::vec_weight(&rows),
+            "select_parents completed",
+        );
+        Ok((rows, Some(within)))
+    }
+
+    /// The references to `current`'s symbols that pass `test`, from the
+    /// instances in `scope` when there is one.
+    async fn select_parents(
+        &self,
+        current_ids: &[i64],
+        test: RefTest,
+        scope: Option<&[i64]>,
+    ) -> Result<Vec<ParentRow>> {
+        use crate::schema_diesel::symbol_instances;
+        self.index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let mut q = build_parents_query(current_ids.to_vec(), test, vis);
+                if let Some(expr) = self.filter.compose_parents(vis) {
+                    q = q.filter(expr);
+                }
+                if let Some(scope_ids) = scope {
+                    let parent_decls = PARENT_DECLS_ALIAS;
+                    q = q.filter(
+                        parent_decls
+                            .field(symbol_instances::dsl::id)
+                            .eq_any(scope_ids.to_vec()),
+                    );
+                }
+                q.filter(vis.guard()).limit(self.limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))
+    }
+
+    /// The children family, read when its side demands references and has a
+    /// neighbour that does not defer: its scope resolved, the references,
+    /// then the instance each of them ends on.
+    async fn children_family(
+        &self,
+        current_ids: &[i64],
+        demand: Option<RefTest>,
+        scope: &ScopeContext,
+        listing: Option<&CompositeFilter>,
+    ) -> Result<ChildrenRows> {
+        let (within, scope_cut) = self.children_within(current_ids, demand, scope).await?;
+        let rows = match (&within, demand) {
+            (None, _) | (_, None) => vec![],
+            (Some(within), Some(test)) => {
+                self.select_children(current_ids, test, within.as_ref(), listing)
+                    .await?
             }
         };
+
+        // The instance each of those references ends on.
+        let targets: HashMap<i64, SymbolInstance> = match &within {
+            Some(within) if !rows.is_empty() => {
+                let mut referred: Vec<i64> = rows.iter().map(|(_, sym, ..)| sym.id).collect();
+                referred.sort_unstable();
+                referred.dedup();
+                self.index
+                    .reference_targets(referred, within.as_ref(), self.eph)
+                    .await?
+            }
+            _ => HashMap::new(),
+        };
+        Ok(ChildrenRows {
+            rows,
+            within,
+            scope_cut,
+            targets,
+        })
+    }
+
+    /// The neighbour the children family is read against, resolved, and
+    /// whether that resolution was cut; see [`ChildrenRows::within`].
+    async fn children_within(
+        &self,
+        current_ids: &[i64],
+        demand: Option<RefTest>,
+        scope: &ScopeContext,
+    ) -> Result<(Option<Option<InstanceSet>>, bool)> {
+        Ok(match scope {
+            _ if demand.is_none() => (None, false),
+            ScopeContext::Absent | ScopeContext::Deferred => (None, false),
+            ScopeContext::Unscoped => (Some(None), false),
+            ScopeContext::Scope {
+                ids,
+                filter: scope_filter,
+                ..
+            } => {
+                let role = ScopeRole::Children(current_ids.to_vec());
+                let (scope_ids, scope_cut) = self
+                    .index
+                    .resolve_scope_ids(ids, scope_filter, Some(&role), self.eph)
+                    .await?;
+                (Some(Some(InstanceSet::Ids(scope_ids))), scope_cut)
+            }
+        })
+    }
+
+    /// The references out of `current` that pass `test`, ending in `within`
+    /// when it is a neighbour's instances; one row per reference, so the
+    /// limit counts what `current` refers to and not how many instances the
+    /// symbols referred to happen to have.
+    async fn select_children(
+        &self,
+        current_ids: &[i64],
+        test: RefTest,
+        within: Option<&InstanceSet>,
+        listing: Option<&CompositeFilter>,
+    ) -> Result<Vec<ChildRow>> {
+        let _select_children: tracing::span::EnteredSpan = tracing::info_span!(
+            "select_children",
+            scope = if within.is_some() {
+                "scoped"
+            } else {
+                "unscoped"
+            },
+            source_count = current_ids.len(),
+            eph_count = self.eph_count,
+        )
+        .entered();
+        let t0 = std::time::Instant::now();
+        let sources = InstanceSet::Ids(current_ids.to_vec());
+        let rows = self
+            .index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let mut q = build_children_query(&sources, test, vis);
+                if let Some(expr) = self.filter.compose_children(vis) {
+                    q = q.filter(expr);
+                }
+                if let Some(expr) = listing.and_then(|l| l.compose_children(vis)) {
+                    q = q.filter(expr);
+                }
+                // A scope is always applied: an empty one
+                // correctly returns zero rows (specified, and it
+                // matched nothing).
+                if let Some(scope) = within {
+                    q = q.filter(children_in_scope(scope, vis));
+                }
+                q.filter(vis.guard()).limit(self.limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
+        tracing::info!(
+            elapsed_ms = t0.elapsed().as_millis() as u64,
+            result_rows = rows.len(),
+            result_bytes = super::sql_cache::vec_weight(&rows),
+            "select_children completed",
+        );
+        Ok(rows)
+    }
+
+    /// The containers of `current`'s instances, among the instances in
+    /// `scope` when there is one.
+    async fn select_has_parents(
+        &self,
+        current_ids: &[i64],
+        scope: Option<&[i64]>,
+    ) -> Result<Vec<HasParentRow>> {
+        use crate::schema_diesel::symbol_instances;
+        let _has_parents_span: tracing::span::EnteredSpan = tracing::info_span!(
+            "select_has_parents",
+            source_count = current_ids.len(),
+            eph_count = self.eph_count,
+        )
+        .entered();
+        let t0 = std::time::Instant::now();
+
+        let rows: Vec<HasParentRow> = self
+            .index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let mut q = build_has_parents_query(current_ids.to_vec(), vis);
+                if let Some(expr) = self.filter.compose_has_parents(vis) {
+                    q = q.filter(expr);
+                }
+                if let Some(scope_ids) = scope {
+                    let container_instance = CONTAINER_INSTANCE_ALIAS;
+                    q = q.filter(
+                        container_instance
+                            .field(symbol_instances::dsl::id)
+                            .eq_any(scope_ids.to_vec()),
+                    );
+                }
+                q.filter(vis.guard()).limit(self.limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load containment parents: {}", e))?;
+        tracing::info!(
+            elapsed_ms = t0.elapsed().as_millis() as u64,
+            result_rows = rows.len(),
+            result_bytes = super::sql_cache::vec_weight(&rows),
+            "select_has_parents completed",
+        );
+        Ok(rows)
+    }
+
+    /// The instances contained in `current`'s instances, among the instances
+    /// in `scope` when there is one: filtered when the statement or the
+    /// listing constrains them, through the candidates otherwise.
+    async fn select_has_children(
+        &self,
+        current_ids: &[i64],
+        scope: Option<&[i64]>,
+        listing: Option<&CompositeFilter>,
+    ) -> Result<Vec<HasChildRow>> {
+        let source_count = current_ids.len();
+        let _has_children_span: tracing::span::EnteredSpan = tracing::info_span!(
+            "select_has_children",
+            source_count = source_count,
+            eph_count = self.eph_count,
+        )
+        .entered();
+        let t0 = std::time::Instant::now();
+
+        let rows = if self.filter.constrains_has_children() || listing.is_some() {
+            self.has_children_filtered(current_ids, scope, listing)
+                .await?
+        } else {
+            self.has_children_via_candidates(current_ids, scope).await?
+        };
+        tracing::info!(
+            elapsed_ms = t0.elapsed().as_millis() as u64,
+            result_rows = rows.len(),
+            result_bytes = super::sql_cache::vec_weight(&rows),
+            "select_has_children completed",
+        );
+        Ok(rows)
+    }
+
+    /// The contained instances under the statement's and the listing's
+    /// filters.
+    async fn has_children_filtered(
+        &self,
+        current_ids: &[i64],
+        scope: Option<&[i64]>,
+        listing: Option<&CompositeFilter>,
+    ) -> Result<Vec<HasChildRow>> {
+        self.index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let mut q = build_has_children_query(&InstanceSet::Ids(current_ids.to_vec()), vis);
+                if let Some(expr) = self.filter.compose_has_children(vis) {
+                    q = q.filter(expr);
+                }
+                if let Some(expr) = listing.and_then(|l| l.compose_has_children(vis)) {
+                    q = q.filter(expr);
+                }
+                contained_in(q, scope)
+                    .filter(vis.guard())
+                    .limit(self.limit.get())
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))
+    }
+
+    /// Fast path: CTE-materialised source set (planner-hint fix).
+    async fn has_children_via_candidates(
+        &self,
+        current_ids: &[i64],
+        scope: Option<&[i64]>,
+    ) -> Result<Vec<HasChildRow>> {
+        self.index
+            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+                let candidates = has_children_candidates(current_ids.to_vec(), vis);
+                let children =
+                    build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis);
+                With::new(
+                    vec![candidates],
+                    contained_in(children, scope)
+                        .filter(vis.guard())
+                        .limit(self.limit.get()),
+                )
+            })
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))
+    }
+}
+
+/// How far each family was read, from what it was read against and how
+/// many rows it returned under `limit`.
+fn family_reads(
+    rows: &FamilyRows,
+    parent_scope: &ScopeContext,
+    children_scope: &ScopeContext,
+    demands: FamilyDemands,
+    limit: ReadLimit,
+) -> FamilyReads {
+    let sorted = |mut ids: Vec<i64>| {
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    };
+    let read_of = |rows: usize, within: Option<(Within, bool)>| match within {
+        None => FamilyRead::Unread,
+        Some((_, true)) => FamilyRead::Cut,
+        Some((within, false)) => FamilyRead::of_read(rows, limit, within),
+    };
+    let has_within = |read: bool, scope_ids: Option<&[i64]>, whole_side: bool| {
+        read.then(|| match scope_ids {
+            Some(ids) if !whole_side => (Within::Ids(sorted(ids.to_vec())), false),
+            _ => (Within::Everything, false),
+        })
+    };
+    // A reference family is whole for the test it was read under and no
+    // other; one nobody read has no test and says nothing.
+    let read_under = |read: FamilyRead, test: Option<RefTest>| match test {
+        Some(test) => ReferenceRead::under(read, test),
+        None => read.into(),
+    };
+    let children_whole_side = is_whole_side(children_scope);
+    FamilyReads {
+        parents: read_under(
+            read_of(
+                rows.parents.len(),
+                rows.parents_within
+                    .clone()
+                    .map(|(within, cut)| match within {
+                        Within::Ids(ids) => (Within::Ids(sorted(ids)), cut),
+                        everything => (everything, cut),
+                    }),
+            ),
+            demands.parent.refs,
+        ),
+        children: read_under(
+            read_of(
+                rows.children.rows.len(),
+                rows.children.within.as_ref().map(|within| match within {
+                    Some(InstanceSet::Ids(ids)) if !children_whole_side => {
+                        (Within::Ids(sorted(ids.clone())), rows.children.scope_cut)
+                    }
+                    _ => (Within::Everything, rows.children.scope_cut),
+                }),
+            ),
+            demands.children.refs,
+        ),
+        has_parents: read_of(
+            rows.has_parents.len(),
+            has_within(
+                reads_containment(demands.parent.has, parent_scope),
+                ids_only_scope(parent_scope),
+                is_whole_side(parent_scope),
+            ),
+        ),
+        has_children: read_of(
+            rows.has_children.len(),
+            has_within(
+                reads_containment(demands.children.has, children_scope),
+                ids_only_scope(children_scope),
+                children_whole_side,
+            ),
+        ),
+    }
+}
+
+/// The instance a reference to each of `current`'s symbols ends on.
+///
+/// The parents query is filtered by `to_symbol ∈ symbols(source_ids)`,
+/// and `source_ids` are `current`'s instances, so every referenced
+/// symbol is one we already hold — no query, no fan-out.
+///
+/// Which instance a reference terminates on is a genuine choice
+/// (a symbol declared in five headers has five), and every
+/// candidate is in the result by construction.  Prefer the
+/// definition, then the lowest id, so the same query draws the
+/// same edge twice running; the old join left it to whichever row
+/// the planner happened to return first.
+fn targets_in_current(current: &[CurrentRow]) -> HashMap<i64, (Symbol, SymbolInstance)> {
+    let mut target: HashMap<i64, (Symbol, SymbolInstance)> = HashMap::new();
+    for (sym, inst, _, _) in current {
+        match target.entry(sym.id) {
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert((sym.clone(), inst.clone()));
+            }
+            std::collections::hash_map::Entry::Occupied(mut slot) => {
+                let best = &slot.get().1;
+                let better = (
+                    inst.instance_type == INSTANCE_TYPE_DEFINITION,
+                    std::cmp::Reverse(inst.id),
+                ) > (
+                    best.instance_type == INSTANCE_TYPE_DEFINITION,
+                    std::cmp::Reverse(best.id),
+                );
+                if better {
+                    slot.insert((sym.clone(), inst.clone()));
+                }
+            }
+        }
+    }
+    target
+}
+
+/// The containment rows as references, the contained ones in a stable
+/// order.
+fn containment_references(
+    has_parents: Vec<HasParentRow>,
+    has_children: Vec<HasChildRow>,
+) -> (Vec<HasParentReference>, Vec<HasChildReference>) {
+    let has_parents: Vec<_> = has_parents
+        .into_iter()
+        .map(
+            |(child_symbol, child_instance, parent_symbol, parent_instance)| HasParentReference {
+                child_symbol,
+                child_instance,
+                parent_symbol,
+                parent_instance,
+            },
+        )
+        .collect();
+
+    let mut has_children: Vec<_> = has_children
+        .into_iter()
+        .map(
+            |(parent_symbol, parent_instance, child_symbol, child_instance, parent_object)| {
+                HasChildReference {
+                    parent_symbol,
+                    parent_instance,
+                    child_symbol,
+                    child_instance,
+                    parent_object,
+                }
+            },
+        )
+        .collect();
+
+    has_children.sort_by_key(|child| (child.parent_instance.id, child.child_instance.id));
+    (has_parents, has_children)
+}
+
+/// The selection: `current` as its nodes, and the families as the
+/// references between them and their neighbours.
+fn assemble_selection(
+    current: Vec<CurrentRow>,
+    rows: FamilyRows,
+    budget_bounded: bool,
+    capped: bool,
+    families: FamilyReads,
+) -> Selection {
+    let _collect_span: tracing::span::EnteredSpan = tracing::debug_span!("collect").entered();
+
+    // Rebuild the target side of each reference from `current`.
+    let target = targets_in_current(&current);
+    let parents: Vec<_> = rows
+        .parents
+        .into_iter()
+        .filter_map(|(symbol_ref, from_instance)| {
+            let (to_symbol, to_instance) = target.get(&symbol_ref.to_symbol)?;
+            Some(ParentReference {
+                symbol_ref,
+                to_symbol: to_symbol.clone(),
+                to_instance: to_instance.clone(),
+                from_instance,
+            })
+        })
+        .collect();
+
+    let nodes: Vec<_> = current
+        .into_iter()
+        .map(|(sym, instance, object, project)| SelectionNode {
+            symbol: sym,
+            symbol_instance: instance,
+            object,
+            project,
+            query_statements: vec![],
+        })
+        .collect();
+
+    // A reference whose symbol has no instance to end on (none
+    // visible, or none the neighbour holds) is not in the family, as
+    // it was not when the read joined the instances itself.
+    let child_targets = rows.children.targets;
+    let mut children: Vec<_> = rows
+        .children
+        .rows
+        .into_iter()
+        .filter_map(
+            |(parent_symbol, sym, from_instance, sym_ref, from_object)| {
+                let symbol_instance = child_targets.get(&sym.id)?.clone();
+                Some(ChildReference {
+                    parent_symbol,
+                    symbol: sym,
+                    symbol_instance,
+                    from_instance,
+                    symbol_ref: sym_ref,
+                    from_object,
+                })
+            },
+        )
+        .collect();
+
+    children.sort_by_key(|child| (child.from_instance.id, child.symbol_instance.id));
+
+    let (has_parents, has_children) = containment_references(rows.has_parents, rows.has_children);
+
+    Selection {
+        nodes,
+        parents,
+        children,
+        has_parents,
+        has_children,
+        budget_bounded,
+        capped,
+        families,
+    }
+}
+
+impl Index {
+    /// A statement's own read: its rows (`current`) and the neighbour
+    /// families its sides demand, under the bound its caller decided.
+    ///
+    /// The reads are issued one after another, in this order: `current`;
+    /// the parents (after resolving their scope); the children's scope, the
+    /// children and the instances they end on; the containers; the
+    /// contained.  Each family is read against `current`'s instances, so
+    /// none can start before `current` has returned.
+    pub async fn find_symbol(
+        &self,
+        filter: &CompositeFilter,
+        parent_scope: ScopeContext,
+        children_scope: ScopeContext,
+        demands: FamilyDemands,
+        bound: ReadBound,
+        eph: &EphContext,
+    ) -> Result<super::selection::Checked<Selection>> {
+        let reads = StatementReads {
+            index: self,
+            filter,
+            chain_dependent: filter.is_chain_dependent(),
+            limit: bound.limit(),
+            eph,
+            eph_count: eph.visible_ids().len(),
+        };
+
+        let current = reads.select_current().await?;
+
+        // Use the IDs that survived current's filters (type, name, etc.)
+        // so that parents/children queries don't process instances that
+        // current excluded.  Sorted: SQL result order is plan-dependent and
+        // these ids become rendered binds in downstream cache keys.
+        let mut current_ids: Vec<i64> = current.iter().map(|(_, inst, _, _)| inst.id).collect();
+        current_ids.sort_unstable();
+        current_ids.dedup();
+
+        let (parents, parents_within) = reads
+            .parents_family(&current_ids, demands.parent.refs, &parent_scope)
+            .await?;
 
         // What the readers of the children families list; see `FamilyDemand`.
         let children_listing: Option<CompositeFilter> = demands
@@ -384,254 +963,32 @@ impl Index {
             .listing
             .map(|mode| CompositeFilter::leaf(DirectOnlyMixin::new(mode)));
 
-        // The neighbour the children family is read against: `None` when no
-        // one reads the family, `Some(None)` for every neighbour there is,
-        // `Some(Some(_))` for the instances a neighbour statement holds.
-        let mut children_scope_cut = false;
-        let children_whole_side = matches!(
-            children_scope,
-            ScopeContext::Scope {
-                whole_side: true,
-                ..
-            }
-        );
-        let children_within: Option<Option<InstanceSet>> = match &children_scope {
-            _ if demands.children.refs.is_none() => None,
-            ScopeContext::Absent | ScopeContext::Deferred => None,
-            ScopeContext::Unscoped => Some(None),
-            ScopeContext::Scope {
-                ids,
-                filter: scope_filter,
-                ..
-            } => {
-                let role = ScopeRole::Children(current_instance_ids.clone());
-                let (scope_ids, scope_cut) = self
-                    .resolve_scope_ids(ids, scope_filter, Some(&role), eph)
-                    .await?;
-                children_scope_cut = scope_cut;
-                Some(Some(InstanceSet::Ids(scope_ids)))
-            }
-        };
-
-        // One row per reference (see `ChildSelectionTuple`), so the limit
-        // counts what `current` refers to and not how many instances the
-        // symbols referred to happen to have.
-        let children: Vec<(Symbol, Symbol, SymbolInstance, SymbolRef, Object)> =
-            match (&children_within, demands.children.refs) {
-                (None, _) | (_, None) => vec![],
-                (Some(within), Some(test)) => {
-                    let _select_children: tracing::span::EnteredSpan = tracing::info_span!(
-                        "select_children",
-                        scope = if within.is_some() {
-                            "scoped"
-                        } else {
-                            "unscoped"
-                        },
-                        source_count = current_instance_ids.len(),
-                        eph_count = eph_ids.len(),
-                    )
-                    .entered();
-                    let t0 = std::time::Instant::now();
-                    let sources = InstanceSet::Ids(current_instance_ids.clone());
-                    let rows = self
-                        .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                            let mut q = build_children_query(&sources, test, vis);
-                            if let Some(expr) = filter.compose_children(vis) {
-                                q = q.filter(expr);
-                            }
-                            if let Some(expr) = children_listing
-                                .as_ref()
-                                .and_then(|l| l.compose_children(vis))
-                            {
-                                q = q.filter(expr);
-                            }
-                            // A scope is always applied: an empty one
-                            // correctly returns zero rows (specified, and it
-                            // matched nothing).
-                            if let Some(scope) = within {
-                                q = q.filter(children_in_scope(scope, vis));
-                            }
-                            q.filter(vis.guard()).limit(read_limit.get())
-                        })
-                        .await
-                        .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
-                    tracing::info!(
-                        elapsed_ms = t0.elapsed().as_millis() as u64,
-                        result_rows = rows.len(),
-                        result_bytes = super::sql_cache::vec_weight(&rows),
-                        "select_children completed",
-                    );
-                    rows
-                }
-            };
-
-        // The instance each of those references ends on.
-        let child_targets: HashMap<i64, SymbolInstance> = match &children_within {
-            Some(within) if !children.is_empty() => {
-                let mut referred: Vec<i64> = children.iter().map(|(_, sym, ..)| sym.id).collect();
-                referred.sort_unstable();
-                referred.dedup();
-                self.reference_targets(referred, within.as_ref(), eph)
-                    .await?
-            }
-            _ => HashMap::new(),
-        };
-
-        // Scope the containment families by an ids-only neighbour scope —
-        // the probe-resolved / computed-selection case.  This is what keeps
-        // a broad container's has-family from materialising its entire
-        // containment neighbourhood (measured 214k rows / 142MB) when the
-        // neighbour is already known to a small id set.  Predicate scopes
-        // and `Deferred`/`Unscoped` keep the unconstrained behaviour: the
-        // refs-deferral contract does not extend to containment, because the
-        // deferring side cannot know the neighbour will produce the same
-        // containment rows.
-        let has_parent_scope_ids: Option<Vec<i64>> = match &parent_scope {
-            ScopeContext::Scope {
-                ids, filter: None, ..
-            } => Some(ids.clone()),
-            _ => None,
-        };
-        let has_children_scope_ids: Option<Vec<i64>> = match &children_scope {
-            ScopeContext::Scope {
-                ids, filter: None, ..
-            } => Some(ids.clone()),
-            _ => None,
-        };
-        let parent_whole_side = matches!(
-            parent_scope,
-            ScopeContext::Scope {
-                whole_side: true,
-                ..
-            }
-        );
-
-        // A containment family is read by exactly two things: `constrain_by_*`,
-        // which needs a neighbour statement to constrain against, and -- until
-        // `find_has_edges_between` -- the display path.  Now that the graph's
-        // containment comes from asking about the answer's own nodes, a side
-        // with NO neighbour statement has no reader at all, so the query is
-        // not worth issuing: bare `mod("amdgpu")` spent 2.5 s fetching 178,807
-        // rows for a family nobody looked at.
-        //
-        // `Deferred` is deliberately NOT included.  It means a neighbour
-        // exists and will compute the relationship from its side, which is
-        // sound for references because `constrain_by_*` accepts either end's
-        // evidence -- but the deferring side cannot know the neighbour
-        // produces the same CONTAINMENT rows, so containment still
-        // materialises there.
-        let has_parents = if !demands.parent.has || matches!(parent_scope, ScopeContext::Absent) {
-            vec![]
-        } else {
-            let _has_parents_span: tracing::span::EnteredSpan = tracing::info_span!(
-                "select_has_parents",
-                source_count = current_instance_ids.len(),
-                eph_count = eph_ids.len(),
+        let children = reads
+            .children_family(
+                &current_ids,
+                demands.children.refs,
+                &children_scope,
+                children_listing.as_ref(),
             )
-            .entered();
-            let t0 = std::time::Instant::now();
+            .await?;
 
-            let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                    let mut q = build_has_parents_query(current_instance_ids.clone(), vis);
-                    if let Some(expr) = filter.compose_has_parents(vis) {
-                        q = q.filter(expr);
-                    }
-                    if let Some(scope_ids) = &has_parent_scope_ids {
-                        let container_instance = CONTAINER_INSTANCE_ALIAS;
-                        q = q.filter(
-                            container_instance
-                                .field(symbol_instances::dsl::id)
-                                .eq_any(scope_ids.clone()),
-                        );
-                    }
-                    q.filter(vis.guard()).limit(read_limit.get())
-                })
-                .await
-                .map_err(|e| anyhow::anyhow!("Failed to load containment parents: {}", e))?;
-            tracing::info!(
-                elapsed_ms = t0.elapsed().as_millis() as u64,
-                result_rows = rows.len(),
-                result_bytes = super::sql_cache::vec_weight(&rows),
-                "select_has_parents completed",
-            );
-            rows
-        };
-
-        let has_children = if !demands.children.has
-            || matches!(children_scope, ScopeContext::Absent)
-        {
-            vec![]
+        let has_parents = if reads_containment(demands.parent.has, &parent_scope) {
+            reads
+                .select_has_parents(&current_ids, ids_only_scope(&parent_scope))
+                .await?
         } else {
-            let source_count = current_instance_ids.len();
-            let _has_children_span: tracing::span::EnteredSpan = tracing::info_span!(
-                "select_has_children",
-                source_count = source_count,
-                eph_count = eph_ids.len(),
-            )
-            .entered();
-            let t0 = std::time::Instant::now();
-
-            let has_children_filtered =
-                filter.constrains_has_children() || children_listing.is_some();
-            let contained_scope = |q: super::mixins::HasChildrenQuery<'static>| {
-                let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
-                match &has_children_scope_ids {
-                    Some(scope_ids) => q.filter(
-                        contained_instance
-                            .field(symbol_instances::dsl::id)
-                            .eq_any(scope_ids.clone()),
-                    ),
-                    None => q,
-                }
-            };
-            let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
-                if has_children_filtered {
-                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                        let mut q = build_has_children_query(
-                            &InstanceSet::Ids(current_instance_ids.clone()),
-                            vis,
-                        );
-                        if let Some(expr) = filter.compose_has_children(vis) {
-                            q = q.filter(expr);
-                        }
-                        if let Some(expr) = children_listing
-                            .as_ref()
-                            .and_then(|l| l.compose_has_children(vis))
-                        {
-                            q = q.filter(expr);
-                        }
-                        contained_scope(q)
-                            .filter(vis.guard())
-                            .limit(read_limit.get())
-                    })
-                    .await
-                    .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))?
-                } else {
-                    // Fast path: CTE-materialised source set (planner-hint fix).
-                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
-                        let candidates = has_children_candidates(current_instance_ids.clone(), vis);
-                        let children = build_has_children_query(
-                            &InstanceSet::Of(candidates.name().clone()),
-                            vis,
-                        );
-                        With::new(
-                            vec![candidates],
-                            contained_scope(children)
-                                .filter(vis.guard())
-                                .limit(read_limit.get()),
-                        )
-                    })
-                    .await
-                    .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))?
-                };
-            tracing::info!(
-                elapsed_ms = t0.elapsed().as_millis() as u64,
-                result_rows = rows.len(),
-                result_bytes = super::sql_cache::vec_weight(&rows),
-                "select_has_children completed",
-            );
-            rows
+            vec![]
+        };
+        let has_children = if reads_containment(demands.children.has, &children_scope) {
+            reads
+                .select_has_children(
+                    &current_ids,
+                    ids_only_scope(&children_scope),
+                    children_listing.as_ref(),
+                )
+                .await?
+        } else {
+            vec![]
         };
 
         // `current` is what becomes the answer, so a `current` that filled its
@@ -641,7 +998,7 @@ impl Index {
         //
         // The neighbourhood families are deliberately NOT consulted, though
         // they carry the same LIMIT.  They are bounded only for a statement
-        // nobody composes with (`stage_read` clears the budget otherwise), so
+        // nobody composes with (the caller drops the budget otherwise), so
         // their rows reach the user in exactly one way: an edge between two
         // nodes that are BOTH in the result, which `collect_ref_edges` also
         // discovers independently through the unbounded `find_edges_between`.
@@ -649,15 +1006,15 @@ impl Index {
         // complete — `"i915_ggtt"` returns one symbol while its parents family
         // runs to 2540 rows — which is how a truncation warning gets trained
         // out of a user's attention.
-        let budget_bounded = leaf_limit.is_some_and(|l| l.is_cut(current.len()));
+        let budget_bounded = bound.budget_bounded(current.len());
 
         // A LIMIT THAT CUT A READ DISQUALIFIES THAT READ AND NOTHING ELSE.
         //
         // `capped` says this statement's OWN rows were cut, and nothing more:
         // the selection is then a subset of what the statement means, so it
         // must not narrow a neighbour (see `SelectorState::constrain_selection`).
-        // It uses `read_limit`, the bound actually applied, so it fires for the
-        // safety cap (composed reads) and for the budget (bare reads) alike.
+        // It uses the bound actually applied, so it fires for the safety cap
+        // (composed reads) and for the budget (bare reads) alike.
         //
         // A family that filled its limit is evidence that stops short.  It can
         // still keep a row (a row it holds is a true row), but it can no
@@ -665,205 +1022,20 @@ impl Index {
         // recorded `Cut` and the statement stays whole.  It used to make the
         // statement capped, which reported a fully read name as "too many
         // results" and left it un-narrowed.
-        let capped = read_limit.is_cut(current.len());
+        let capped = bound.capped(current.len());
 
-        let sorted = |mut ids: Vec<i64>| {
-            ids.sort_unstable();
-            ids.dedup();
-            ids
+        let rows = FamilyRows {
+            parents,
+            parents_within,
+            children,
+            has_parents,
+            has_children,
         };
-        let read_of = |rows: usize, within: Option<(Within, bool)>| match within {
-            None => FamilyRead::Unread,
-            Some((_, true)) => FamilyRead::Cut,
-            Some((within, false)) => FamilyRead::of_read(rows, read_limit, within),
-        };
-        let has_within = |read: bool, scope_ids: &Option<Vec<i64>>, whole_side: bool| {
-            read.then(|| match scope_ids {
-                Some(ids) if !whole_side => (Within::Ids(sorted(ids.clone())), false),
-                _ => (Within::Everything, false),
-            })
-        };
-        // A reference family is whole for the test it was read under and no
-        // other; one nobody read has no test and says nothing.
-        let read_under = |read: FamilyRead, test: Option<RefTest>| match test {
-            Some(test) => ReferenceRead::under(read, test),
-            None => read.into(),
-        };
-        let families = FamilyReads {
-            parents: read_under(
-                read_of(
-                    parents.len(),
-                    parents_within.map(|(within, cut)| match within {
-                        Within::Ids(ids) => (Within::Ids(sorted(ids)), cut),
-                        everything => (everything, cut),
-                    }),
-                ),
-                demands.parent.refs,
-            ),
-            children: read_under(
-                read_of(
-                    children.len(),
-                    children_within.as_ref().map(|within| match within {
-                        Some(InstanceSet::Ids(ids)) if !children_whole_side => {
-                            (Within::Ids(sorted(ids.clone())), children_scope_cut)
-                        }
-                        _ => (Within::Everything, children_scope_cut),
-                    }),
-                ),
-                demands.children.refs,
-            ),
-            has_parents: read_of(
-                has_parents.len(),
-                has_within(
-                    demands.parent.has && !matches!(parent_scope, ScopeContext::Absent),
-                    &has_parent_scope_ids,
-                    parent_whole_side,
-                ),
-            ),
-            has_children: read_of(
-                has_children.len(),
-                has_within(
-                    demands.children.has && !matches!(children_scope, ScopeContext::Absent),
-                    &has_children_scope_ids,
-                    children_whole_side,
-                ),
-            ),
-        };
-
-        let selection: Result<Selection> = {
-            let _collect_span: tracing::span::EnteredSpan =
-                tracing::debug_span!("collect").entered();
-
-            // Rebuild the target side of each reference from `current`.  The
-            // parents query is filtered by `to_symbol ∈ symbols(source_ids)`,
-            // and `source_ids` are `current`'s instances, so every referenced
-            // symbol is one we already hold — no query, no fan-out.
-            //
-            // Which instance a reference terminates on is a genuine choice
-            // (a symbol declared in five headers has five), and every
-            // candidate is in the result by construction.  Prefer the
-            // definition, then the lowest id, so the same query draws the
-            // same edge twice running; the old join left it to whichever row
-            // the planner happened to return first.
-            let mut target: HashMap<i64, (Symbol, SymbolInstance)> = HashMap::new();
-            for (sym, inst, _, _) in &current {
-                match target.entry(sym.id) {
-                    std::collections::hash_map::Entry::Vacant(slot) => {
-                        slot.insert((sym.clone(), inst.clone()));
-                    }
-                    std::collections::hash_map::Entry::Occupied(mut slot) => {
-                        let best = &slot.get().1;
-                        let better = (
-                            inst.instance_type == INSTANCE_TYPE_DEFINITION,
-                            std::cmp::Reverse(inst.id),
-                        ) > (
-                            best.instance_type == INSTANCE_TYPE_DEFINITION,
-                            std::cmp::Reverse(best.id),
-                        );
-                        if better {
-                            slot.insert((sym.clone(), inst.clone()));
-                        }
-                    }
-                }
-            }
-
-            let parents: Vec<_> = parents
-                .into_iter()
-                .filter_map(|(symbol_ref, from_instance)| {
-                    let (to_symbol, to_instance) = target.get(&symbol_ref.to_symbol)?;
-                    Some(ParentReference {
-                        symbol_ref,
-                        to_symbol: to_symbol.clone(),
-                        to_instance: to_instance.clone(),
-                        from_instance,
-                    })
-                })
-                .collect();
-
-            let nodes: Vec<_> = current
-                .into_iter()
-                .map(|(sym, instance, object, project)| SelectionNode {
-                    symbol: sym,
-                    symbol_instance: instance,
-                    object,
-                    project,
-                    query_statements: vec![],
-                })
-                .collect();
-
-            // A reference whose symbol has no instance to end on (none
-            // visible, or none the neighbour holds) is not in the family, as
-            // it was not when the read joined the instances itself.
-            let mut children: Vec<_> = children
-                .into_iter()
-                .filter_map(
-                    |(parent_symbol, sym, from_instance, sym_ref, from_object)| {
-                        let symbol_instance = child_targets.get(&sym.id)?.clone();
-                        Some(ChildReference {
-                            parent_symbol,
-                            symbol: sym,
-                            symbol_instance,
-                            from_instance,
-                            symbol_ref: sym_ref,
-                            from_object,
-                        })
-                    },
-                )
-                .collect();
-
-            children.sort_by_key(|child| (child.from_instance.id, child.symbol_instance.id));
-
-            let has_parents: Vec<_> = has_parents
-                .into_iter()
-                .map(
-                    |(child_symbol, child_instance, parent_symbol, parent_instance)| {
-                        HasParentReference {
-                            child_symbol,
-                            child_instance,
-                            parent_symbol,
-                            parent_instance,
-                        }
-                    },
-                )
-                .collect();
-
-            let mut has_children: Vec<_> = has_children
-                .into_iter()
-                .map(
-                    |(
-                        parent_symbol,
-                        parent_instance,
-                        child_symbol,
-                        child_instance,
-                        parent_object,
-                    )| {
-                        HasChildReference {
-                            parent_symbol,
-                            parent_instance,
-                            child_symbol,
-                            child_instance,
-                            parent_object,
-                        }
-                    },
-                )
-                .collect();
-
-            has_children.sort_by_key(|child| (child.parent_instance.id, child.child_instance.id));
-
-            Ok(Selection {
-                nodes,
-                parents,
-                children,
-                has_parents,
-                has_children,
-                budget_bounded,
-                capped,
-                families,
-            })
-        };
+        let families = family_reads(&rows, &parent_scope, &children_scope, demands, reads.limit);
+        let selection = assemble_selection(current, rows, budget_bounded, capped, families);
 
         // Checked::new runs has_eph_leak; bails with a uniform error on leak.
-        super::selection::Checked::new(selection?, eph)
+        super::selection::Checked::new(selection, eph)
     }
 
     /// The instance a reference to each of `symbols` ends on: one per symbol.

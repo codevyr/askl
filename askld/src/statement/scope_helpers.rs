@@ -49,6 +49,20 @@ pub(super) fn originates_data(stmt: &Statement) -> bool {
     !is_echo(stmt)
 }
 
+/// The second budget gate: a `Scope` on either side drops the budget.
+///
+/// A composition-driven scope (`A { B }`) means the statement's own
+/// neighbourhood rows feed a Rust-side intersection, and truncating below
+/// the resolved set would drop valid results (see
+/// [`ScopeContext::is_scope`]).  `Absent`, `Deferred` and `Unscoped` are
+/// display-only neighbourhoods, safe to bound.
+pub(super) fn either_side_scoped(
+    parent_scope: &ScopeContext,
+    children_scope: &ScopeContext,
+) -> bool {
+    parent_scope.is_scope() || children_scope.is_scope()
+}
+
 fn all_descendants_weak(stmt: &Statement) -> bool {
     stmt.children()
         .all(|child| child.get_state().weak && all_descendants_weak(&child))

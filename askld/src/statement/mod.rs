@@ -37,9 +37,9 @@ mod weakness;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 
 use self::scope_helpers::{
-    build_children_scope, build_family_demands, build_parent_scope, is_echo,
+    build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
 };
-use index::db_diesel::FamilyDemands;
+use index::db_diesel::{FamilyDemands, ReadBound};
 
 pub struct ExecutionResult {
     pub nodes: NodeList,
@@ -208,39 +208,47 @@ fn edge_consumes_rows(role: &DependencyRole, neighbour: &Rc<Statement>) -> bool 
     }
 }
 
-/// Budget gate + scope construction for a statement's READ phase (Phase R).
+/// Budget gates + scope construction for a statement's READ phase (Phase R).
 ///
-/// Budget-pushdown safety gate: only a statement whose rows nobody consumes
-/// may bound its leaves.  [`edge_consumes_rows`] answers that per edge; if any
-/// edge says yes, the budget goes.
+/// Budget-pushdown safety: only a BARE statement may bound its read by the
+/// result budget, and two gates decide whether it is bare.  Both must hold;
+/// neither subsumes the other.
 ///
-/// This gate is the coarse one.  `find_symbol` applies a second, finer rule
-/// (a `Scope` on either side also drops the bound) — it catches the case where
-/// this statement's own neighbourhood rows feed a Rust-side intersection,
-/// which is invisible from here.  Both must hold; neither subsumes the other.
+///  1. No edge consumes its rows.  [`edge_consumes_rows`] answers that per
+///     edge; if any edge says yes, the budget goes.
+///  2. No `Scope` on either side ([`either_side_scoped`]).  It catches the
+///     case where this statement's own neighbourhood rows feed a Rust-side
+///     intersection, which gate 1 cannot see from the edges.
+///
+/// The [`ReadBound`] carries the decision to `find_symbol`, which only
+/// applies it.
 fn stage_read(
     ctx: &ExecutionContext,
     statement: &Rc<Statement>,
-) -> (EphContext, ScopeContext, ScopeContext, FamilyDemands) {
-    let mut eph = ctx.eph.clone();
-    {
+) -> (
+    EphContext,
+    ScopeContext,
+    ScopeContext,
+    FamilyDemands,
+    ReadBound,
+) {
+    let eph = ctx.eph.clone();
+    let rows_consumed = {
         let st = statement.get_state();
-        let composed = st
-            .dependencies
+        st.dependencies
             .iter()
             .any(|d| edge_consumes_rows(&d.dependency_role, &d.dependency))
             || st
                 .dependents
                 .iter()
-                .any(|d| edge_consumes_rows(&d.dependency_role, &d.statement));
-        if composed {
-            eph.set_result_budget(index::db_diesel::ResultBudget::UNLIMITED);
-        }
-    }
+                .any(|d| edge_consumes_rows(&d.dependency_role, &d.statement))
+    };
     let parent_scope = build_parent_scope(statement, ctx, &eph);
     let children_scope = build_children_scope(statement, ctx, &eph);
     let demands = build_family_demands(statement);
-    (eph, parent_scope, children_scope, demands)
+    let bare = !rows_consumed && !either_side_scoped(&parent_scope, &children_scope);
+    let bound = ReadBound::of(&eph, bare);
+    (eph, parent_scope, children_scope, demands, bound)
 }
 
 /// Phase-M handoff to the Phase-R batch: one substatement's
@@ -1023,7 +1031,8 @@ impl Statement {
             let mut pending: Vec<PendingRead<'_>> = Vec::new();
             for m in staged {
                 let (layer_ids, warnings) = (m.layer_ids, m.warnings);
-                let (eph, parent_scope, children_scope, demands) = stage_read(ctx, &m.statement);
+                let (eph, parent_scope, children_scope, demands, bound) =
+                    stage_read(ctx, &m.statement);
                 let probe_ids = ctx
                     .probe_resolved
                     .get(&statement_key(&m.statement))
@@ -1038,6 +1047,7 @@ impl Statement {
                                 parent_scope,
                                 children_scope,
                                 demands,
+                                bound,
                                 &eph,
                                 &layer_ids,
                                 warnings,
@@ -1930,6 +1940,12 @@ impl Statement {
                 filter: None,
                 whole_side: false,
             };
+            // Only the second budget gate applies here; the children scope
+            // above is a `Scope`, so the budget goes.
+            let bound = ReadBound::of(
+                &ctx.eph,
+                !either_side_scoped(&parent_scope, &children_scope),
+            );
 
             // What a probe found for the parent, if one resolved it: a
             // derive stays within it (see `NotificationContext::within`).
@@ -1960,6 +1976,7 @@ impl Statement {
                         parent_scope.clone(),
                         children_scope.clone(),
                         demands,
+                        bound,
                         within.as_deref(),
                     )
                     .await?;
@@ -2000,6 +2017,11 @@ impl Statement {
         let parent_scope = build_parent_scope(&dependent.statement, ctx, &ctx.eph);
         let children_scope = build_children_scope(&dependent.statement, ctx, &ctx.eph);
         let demands = build_family_demands(&dependent.statement);
+        // Only the second budget gate applies to a notification's read.
+        let bound = ReadBound::of(
+            &ctx.eph,
+            !either_side_scoped(&parent_scope, &children_scope),
+        );
         let res = dependent
             .statement
             .command()
@@ -2011,6 +2033,7 @@ impl Statement {
                 parent_scope,
                 children_scope,
                 demands,
+                bound,
             )
             .await?;
 

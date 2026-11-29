@@ -50,7 +50,7 @@ use super::sql::references_to::{build_parents_query, refs_parents_of_expr};
 use super::sql::{containment, references_in, references_to};
 
 use super::mixins::EphSqlFragment;
-use super::read_limit::ReadLimit;
+use super::read_limit::{ReadBound, ReadLimit};
 use super::relation::{InstanceSet, Relation, RelationName, With};
 use super::sql_trace::{CacheBranch, SqlPath, Traced};
 use crate::edge::{Edge, RefTest};

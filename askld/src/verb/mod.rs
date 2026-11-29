@@ -9,7 +9,7 @@ use crate::span::Span;
 use crate::statement::Statement;
 use anyhow::Result;
 use async_trait::async_trait;
-use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReferenceRead, Related};
+use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReadBound, ReferenceRead, Related};
 use index::db_diesel::{
     CompositeFilter, DirectOnlyMixin, EphContext, EphScopedFut, EphTransaction, FoldedOnlyMixin,
     Index, OuterParentFilterMixin, RootLayer, RootShardRef, ScopeContext, Selection,
@@ -1491,11 +1491,12 @@ pub trait Selector: std::fmt::Debug + Verb {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
     ) -> Result<Option<Selection>> {
         let selection = cfg
             .index
-            .find_symbol(&filter, parent_scope, children_scope, demands, eph)
+            .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
             .await?;
         Ok(Some(selection.into_inner()))
     }
@@ -1510,6 +1511,7 @@ pub trait Selector: std::fmt::Debug + Verb {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
     ) -> Result<Option<Selection>> {
         // A layer-materialising command's selection comes from ITS OWN LAYER,
         // never from a neighbour.  Its predicate is not expressible as SQL --
@@ -1572,6 +1574,7 @@ pub trait Selector: std::fmt::Debug + Verb {
             parent_scope,
             children_scope,
             demands,
+            bound,
             eph,
         )
         .await?;
@@ -1701,6 +1704,7 @@ pub(crate) async fn find_symbol_by_instance_id(
     parent_scope: ScopeContext,
     children_scope: ScopeContext,
     demands: FamilyDemands,
+    bound: ReadBound,
     eph: &EphContext,
 ) -> Result<Selection> {
     let mut parts: Vec<CompositeFilter> = selector_filters
@@ -1710,7 +1714,7 @@ pub(crate) async fn find_symbol_by_instance_id(
     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(instances)));
     let filter = CompositeFilter::and(parts);
     Ok(index
-        .find_symbol(&filter, parent_scope, children_scope, demands, eph)
+        .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
         .await?
         .into_inner())
 }

@@ -12,11 +12,11 @@ use crate::verb::{
 };
 use anyhow::Result;
 use core::fmt::Debug;
-use index::db_diesel::FamilyDemands;
 use index::db_diesel::{
     CompositeFilter, EphContext, FoldedOnlyMixin, Index, InnermostOnlyMixin, ScopeContext,
     Selection, SymbolInstanceIdMixin, TraversalMode,
 };
+use index::db_diesel::{FamilyDemands, ReadBound};
 use index::edge::Edge;
 use index::symbols::SymbolInstanceId;
 use sha2::{Digest, Sha256};
@@ -720,6 +720,7 @@ impl Command {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         within: Option<&[i64]>,
     ) -> Result<NotificationResult, pest::error::Error<Rule>> {
         let mut changed = false;
@@ -829,6 +830,7 @@ impl Command {
                 parent_scope.clone(),
                 children_scope.clone(),
                 demands,
+                bound,
                 &ctx.eph,
             )
             .await
@@ -923,6 +925,7 @@ impl Command {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
     ) -> Result<NotificationResult, pest::error::Error<Rule>> {
         if !notifier.command().has_selectors() {
             return Ok(NotificationResult::new(false, vec![]));
@@ -1019,6 +1022,7 @@ impl Command {
                             parent_scope.clone(),
                             children_scope.clone(),
                             demands,
+                            bound,
                         )
                         .await
                 }
@@ -1246,6 +1250,7 @@ impl Command {
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
+        bound: ReadBound,
         eph: &EphContext,
         layer_ids: &[i64],
         phase1_warnings: Vec<Diagnostic>,
@@ -1364,6 +1369,7 @@ impl Command {
                                 parent_scope.clone(),
                                 children_scope.clone(),
                                 demands,
+                                bound,
                                 eph,
                             )
                             .await
@@ -1385,6 +1391,7 @@ impl Command {
                         parent_scope.clone(),
                         children_scope.clone(),
                         demands,
+                        bound,
                         eph,
                     )
                     .await
@@ -1398,7 +1405,7 @@ impl Command {
                 // selector that produced the bounded selection.
                 if selection.budget_bounded && !selection.capped && !budget_warned {
                     budget_warned = true;
-                    let bound = eph.result_budget().leaf_limit().map_or(0, |l| l.get());
+                    let bound = bound.budget().map_or(0, |l| l.get());
                     warnings.push(Diagnostic::truncation(
                         Span::from_pest(selector.span(), self.span().input()),
                         format!(
@@ -1454,6 +1461,7 @@ impl Command {
                     parent_scope.clone(),
                     children_scope.clone(),
                     demands,
+                    bound,
                     eph,
                 )
                 .await
@@ -1461,7 +1469,7 @@ impl Command {
                 .into_inner();
 
             if selection.budget_bounded && !selection.capped && !budget_warned {
-                let bound = eph.result_budget().leaf_limit().map_or(0, |l| l.get());
+                let bound = bound.budget().map_or(0, |l| l.get());
                 warnings.push(Diagnostic::truncation(
                     Span::from_pest(fused[0].span(), self.span().input()),
                     format!(
