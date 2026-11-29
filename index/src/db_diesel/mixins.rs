@@ -893,24 +893,53 @@ impl CompositeFilter {
 }
 
 // Fold helpers — compose N boxed bool expressions with AND or OR.
+//
+// THE FOLD IS BALANCED: neighbours are joined in pairs, then the pairs, until
+// one expression is left, so n terms nest ceil(log2 n) deep.  Joined one at a
+// time (`((a OR b) OR c) OR d`, each term wrapping all before it) they nested
+// n deep, and diesel walks an expression by recursion -- to write its SQL,
+// to collect its binds, to drop it -- three frames a level.  On the 2 MiB
+// stack of an actix worker the walk overflowed at 2 898 terms in a debug
+// build and at 11 881 in a release build (the drop at 16 333 and 43 584),
+// and a stack overflow aborts the process.  A statement holds at most
+// `MAX_STATEMENT_TERMS` (askld), but the list folded here is longer than
+// one statement's: an exclusion is carried into every scope below, so the
+// innermost statement of the deepest nest conjoins the exclusions of all 64.
+// Balanced, 200 000 terms are 18 levels.
+//
+// The terms keep their order, and so do their binds; only parentheses move,
+// and from four terms on (`(a OR b) OR (c OR d)`): one, two and three terms
+// are the text they were.  An `AND` or an `OR` means the same however it is
+// parenthesised, and Postgres flattens either into one list before planning.
+fn fold_balanced<T>(mut terms: Vec<T>, join: impl Fn(T, T) -> T) -> Option<T> {
+    while terms.len() > 1 {
+        let mut pairs = Vec::with_capacity(terms.len().div_ceil(2));
+        let mut rest = terms.into_iter();
+        while let Some(left) = rest.next() {
+            pairs.push(match rest.next() {
+                Some(right) => join(left, right),
+                None => left,
+            });
+        }
+        terms = pairs;
+    }
+    terms.pop()
+}
+
 fn fold_and<QS: 'static>(
     exprs: Vec<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>>,
 ) -> Option<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>> {
-    let mut iter = exprs.into_iter();
-    let first = iter.next()?;
-    Some(iter.fold(first, |acc, e| {
-        Box::new(acc.and(e)) as Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>
-    }))
+    fold_balanced(exprs, |left, right| {
+        Box::new(left.and(right)) as Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>
+    })
 }
 
 fn fold_or<QS: 'static>(
     exprs: Vec<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>>,
 ) -> Option<Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>> {
-    let mut iter = exprs.into_iter();
-    let first = iter.next()?;
-    Some(iter.fold(first, |acc, e| {
-        Box::new(acc.or(e)) as Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>
-    }))
+    fold_balanced(exprs, |left, right| {
+        Box::new(left.or(right)) as Box<dyn BoxableExpression<QS, Pg, SqlType = Bool>>
+    })
 }
 
 // Composition methods — produce a single Diesel expression from the filter tree.
@@ -2296,5 +2325,116 @@ mod tests {
         let mixin = CompoundNameMixin::new("-*-");
         assert!(mixin.tokens.is_empty());
         assert!(mixin.lquery.is_none());
+    }
+
+    // === Folding a list of predicates ===
+
+    type AnyBool = CurrentBoolExpr;
+
+    /// `n` predicates `p1 … pn`: raw SQL, so the folded text shows nothing
+    /// but the fold.
+    fn predicates(n: usize) -> Vec<AnyBool> {
+        (1..=n)
+            .map(|i| Box::new(OwnedSql::<Bool>::new(format!("p{i}"))) as AnyBool)
+            .collect()
+    }
+
+    fn folded(n: usize, fold: fn(Vec<AnyBool>) -> Option<AnyBool>) -> String {
+        let expr = fold(predicates(n)).expect("a fold of one or more is an expression");
+        sql_of(&expr)
+    }
+
+    /// The SQL text alone; these predicates bind nothing.
+    fn sql_of(expr: &AnyBool) -> String {
+        let text = diesel::debug_query::<Pg, _>(expr).to_string();
+        text.strip_suffix(" -- binds: []").unwrap().to_string()
+    }
+
+    /// The fold as it was: each term wraps everything before it, so the
+    /// expression is as deep as the list is long.
+    fn left_deep(n: usize, or: bool) -> String {
+        let mut terms = predicates(n).into_iter();
+        let first = terms.next().unwrap();
+        let expr = terms.fold(first, |so_far, term| {
+            if or {
+                Box::new(so_far.or(term)) as AnyBool
+            } else {
+                Box::new(so_far.and(term)) as AnyBool
+            }
+        });
+        sql_of(&expr)
+    }
+
+    #[test]
+    fn a_fold_is_balanced() {
+        // One, two and three terms are the text they always were; from four
+        // on the parentheses pair the terms up instead of nesting them.
+        for (n, or, and) in [
+            (1, "p1", "p1"),
+            (2, "(p1 OR p2)", "(p1 AND p2)"),
+            (3, "((p1 OR p2) OR p3)", "((p1 AND p2) AND p3)"),
+            (
+                4,
+                "((p1 OR p2) OR (p3 OR p4))",
+                "((p1 AND p2) AND (p3 AND p4))",
+            ),
+            (
+                5,
+                "(((p1 OR p2) OR (p3 OR p4)) OR p5)",
+                "(((p1 AND p2) AND (p3 AND p4)) AND p5)",
+            ),
+        ] {
+            assert_eq!(folded(n, fold_or), or, "{n} terms");
+            assert_eq!(folded(n, fold_and), and, "{n} terms");
+        }
+        assert!(fold_or(predicates(0)).is_none());
+        assert!(fold_and(predicates(0)).is_none());
+    }
+
+    #[test]
+    fn a_balanced_fold_moves_parentheses_and_nothing_else() {
+        // The same terms, in the same order, joined by the same operator: a
+        // conjunction or a disjunction means the same however it is
+        // parenthesised, so that is all a fold may change.  Up to three terms
+        // it changes nothing at all.
+        let bare = |text: String| text.replace(['(', ')'], "");
+        for n in 1..=70 {
+            for (fold, or) in [
+                (fold_or as fn(Vec<AnyBool>) -> Option<AnyBool>, true),
+                (fold_and, false),
+            ] {
+                let (now, before) = (folded(n, fold), left_deep(n, or));
+                if n <= 3 {
+                    assert_eq!(now, before, "{n} terms");
+                }
+                assert_eq!(bare(now.clone()), bare(before), "{n} terms");
+                // As deep as the list is long, before; its logarithm, now.
+                let depth = now.chars().take_while(|c| *c == '(').count();
+                assert_eq!(depth, n.next_power_of_two().trailing_zeros() as usize);
+            }
+        }
+    }
+
+    #[test]
+    fn a_fold_of_a_long_list_is_shallow() {
+        // 200 000 predicates: more than a request can carry (its body is at
+        // most 262 144 bytes).  Folded one inside the other, the walk that
+        // writes the SQL overflowed a 2 MiB stack at 2 898 of them in a debug
+        // build and at 11 881 in a release build, and dropping the expression
+        // at 16 333 and at 43 584: a stack overflow aborts the process, so
+        // this test killed the test binary.  The thread has the stack of an
+        // actix worker.
+        std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(|| {
+                for fold in [fold_or as fn(Vec<AnyBool>) -> Option<AnyBool>, fold_and] {
+                    let expr = fold(predicates(200_000)).unwrap();
+                    assert!(sql_of(&expr).contains("p200000"));
+                    drop(expr);
+                }
+            })
+            .unwrap()
+            .join()
+            .unwrap();
     }
 }

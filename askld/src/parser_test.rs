@@ -786,3 +786,183 @@ fn an_error_under_many_levels_is_reported_at_once() {
         assert!(!message.contains("nested too deeply"), "{message}");
     }
 }
+
+// === Statement length ===
+//
+// A statement holds at most `MAX_STATEMENT_TERMS` terms; the next one is a
+// parse error.  Before the limit a long flat statement was parsed and built
+// without complaint (nothing here recursed) and then overflowed the stack
+// where its predicates were folded into SQL, which aborts the process: see
+// `a_statement_at_the_term_limit_runs` and `a_fold_of_a_long_list_is_shallow`.
+
+use crate::parser::MAX_STATEMENT_TERMS;
+
+/// `term` written `count` times, `joiner` between them.
+fn terms(term: &str, joiner: &str, count: usize) -> String {
+    vec![term; count].join(joiner)
+}
+
+/// The error of a statement that must be refused for its length.
+fn length_error(query: &str) -> pest::error::Error<crate::parser::Rule> {
+    let shown: String = query.chars().take(40).collect();
+    let err = match parse(query) {
+        Ok(_) => panic!("must be refused for its length: {shown}..."),
+        Err(err) => err,
+    };
+    let message = err.variant.message().to_string();
+    assert!(
+        message.contains("too many terms")
+            && message.contains(&format!("at most {MAX_STATEMENT_TERMS} terms")),
+        "must say the limit, for {shown}...: {message}"
+    );
+    err
+}
+
+/// Every way a statement grows by one term: `(term, joiner)`.
+const WAYS_TO_ADD_A_TERM: [(&str, &str); 9] = [
+    ("\"a\"", " or "),
+    ("\"a\"", " and "),
+    ("\"a\"", " "),
+    // Side by side needs no space at all: three bytes a term.
+    ("\"a\"", ""),
+    ("not \"a\"", " "),
+    ("(\"a\")", " or "),
+    ("func(\"a\")", " or "),
+    ("calls", " or "),
+    ("@l", " "),
+];
+
+#[test]
+fn a_statement_holds_the_limit_and_not_one_term_more() {
+    for (term, joiner) in WAYS_TO_ADD_A_TERM {
+        let at_the_limit = terms(term, joiner, MAX_STATEMENT_TERMS);
+        if let Err(err) = parse(&at_the_limit) {
+            panic!(
+                "{MAX_STATEMENT_TERMS} terms of `{term}{joiner}` must parse: {}",
+                err.variant.message()
+            );
+        }
+        length_error(&terms(term, joiner, MAX_STATEMENT_TERMS + 1));
+    }
+}
+
+#[test]
+fn terms_are_counted_wherever_they_stand() {
+    // Half the limit joined with `or` inside one group, the other half side
+    // by side behind it: one statement, one count.
+    let half = MAX_STATEMENT_TERMS / 2;
+    let statement = |side_by_side: usize| {
+        format!(
+            "({}) {}",
+            terms("\"a\"", " or ", half),
+            terms("not \"b\"", " ", side_by_side)
+        )
+    };
+    assert!(parse(&statement(MAX_STATEMENT_TERMS - half)).is_ok());
+    length_error(&statement(MAX_STATEMENT_TERMS - half + 1));
+
+    // Groups in groups, a term a level.
+    let levels = MAX_NESTING_DEPTH;
+    let nested = |outside: usize| {
+        format!(
+            "{}\"a\"{} or {}",
+            "(\"a\" or ".repeat(levels),
+            ")".repeat(levels),
+            terms("\"a\"", " or ", outside)
+        )
+    };
+    assert!(parse(&nested(MAX_STATEMENT_TERMS - levels - 1)).is_ok());
+    length_error(&nested(MAX_STATEMENT_TERMS - levels));
+}
+
+#[test]
+fn terms_are_counted_per_statement() {
+    // The statements in the braces, and the statements behind a `;`, each
+    // have their own count: a query of many full statements is not long.
+    let full = terms("\"a\"", " or ", MAX_STATEMENT_TERMS);
+    for query in [
+        format!("{full}; {full}; {full}"),
+        format!("{full}\n{full}"),
+        format!("{full} {{ {full} {{ {full} }}; {full} }}"),
+    ] {
+        if let Err(err) = parse(&query) {
+            panic!("full statements must parse: {}", err.variant.message());
+        }
+    }
+    // And the one too long is found wherever it is.
+    let long = terms("\"a\"", " or ", MAX_STATEMENT_TERMS + 1);
+    length_error(&format!("{full}; {long}"));
+    length_error(&format!("{full} {{ {full}; {long} }}"));
+}
+
+#[test]
+fn what_is_not_a_term_is_not_counted() {
+    // An argument, a `not`, an operator, a word inside a string or a comment.
+    let wordy = "a or b and not c ( d ) ".repeat(100);
+    for term in [
+        "func(match=\"a\")".to_string(),
+        "filter(\"compound_name\", \"a\", inherit=true)".to_string(),
+        format!("\"{wordy}\""),
+        format!("\"a\" /* {wordy} */"),
+    ] {
+        let query = terms(&term, " or ", MAX_STATEMENT_TERMS);
+        if let Err(err) = parse(&query) {
+            panic!("must parse: {:.40}...: {}", term, err.variant.message());
+        }
+    }
+}
+
+#[test]
+fn the_refusal_points_at_the_term_past_the_limit() {
+    let query = terms("\"a\"", " or ", MAX_STATEMENT_TERMS + 5);
+    let err = length_error(&query);
+    // `"a" or ` is seven bytes; the first term the statement may not hold
+    // starts behind `MAX_STATEMENT_TERMS` of them.
+    let start = 7 * MAX_STATEMENT_TERMS + 1;
+    assert_eq!(
+        err.line_col,
+        pest::error::LineColLocation::Span((1, start), (1, start + 3))
+    );
+}
+
+#[test]
+fn a_huge_statement_of_any_kind_is_refused_not_a_crash() {
+    // 30 000 terms: every one of these fits the 262 144 bytes a request body
+    // may have, and is far past where the fold of its predicates overflowed
+    // a 2 MiB stack (2 331 terms in a debug build, 11 881 in a release one).
+    const HUGE: usize = 30_000;
+    for (term, joiner) in WAYS_TO_ADD_A_TERM {
+        length_error(&terms(term, joiner, HUGE));
+    }
+    // In a scope, where the statement is built on the way down.
+    length_error(&format!("\"a\" {{ {} }}", terms("\"b\"", " or ", HUGE)));
+}
+
+#[test]
+fn a_huge_argument_list_is_refused_by_its_verb() {
+    // An argument list is a list the query controls too, but no verb keeps
+    // one: each declares how many arguments it takes (`Args::accepts`), so a
+    // long list is the error it always was and never reaches a fold.
+    const HUGE: usize = 30_000;
+    for (query, said) in [
+        (
+            format!("func({})", terms("\"a\"", ", ", HUGE)),
+            "takes at most 1 positional arguments",
+        ),
+        (
+            format!("ignore({})", terms("\"a\"", ", ", HUGE)),
+            "takes at most 1 positional arguments",
+        ),
+        (
+            format!("func(\"a\", {})", terms("bogus=\"a\"", ", ", HUGE)),
+            "unknown argument 'bogus'",
+        ),
+        (
+            format!("func inherit({}) {{ }}", terms("type", ", ", HUGE)),
+            "`inherit` carries one kind",
+        ),
+    ] {
+        let msg = format!("{}", parse(&query).unwrap_err().variant.message());
+        assert!(msg.contains(said), "got: {msg:.300}");
+    }
+}

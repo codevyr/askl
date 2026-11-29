@@ -14233,3 +14233,89 @@ fn a_query_at_the_nesting_limit_runs() {
     );
     assert!(run_query_err(TEST_INPUT_A, &both).is_ok());
 }
+
+/// Run `work` on a thread with the stack of an actix worker (2 MiB), which is
+/// where a query runs in the server, and give back what it returns.
+fn on_a_worker_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(work)
+        .unwrap()
+        .join()
+        .unwrap()
+}
+
+/// A STATEMENT AT THE TERM LIMIT RUNS.  `MAX_STATEMENT_TERMS` bounds every
+/// list a statement hands to the passes behind the parser; the statements
+/// below are the longest they are ever handed, in each way a statement can be
+/// long.  Parse to result, in a debug build, whose frames are the largest.
+#[test]
+fn a_statement_at_the_term_limit_runs() {
+    let limit = crate::parser::MAX_STATEMENT_TERMS;
+    let terms = |term: &str, joiner: &str, count: usize| vec![term; count].join(joiner);
+    let exclusions: Vec<String> = (1..limit).map(|i| format!("not \"zz{i}\"")).collect();
+    for query in [
+        terms("\"a\"", " or ", limit),
+        terms("\"a\"", " and ", limit),
+        terms("\"a\"", " ", limit),
+        terms("(\"a\")", " or ", limit),
+        terms("func(\"a\")", " or ", limit),
+        format!("\"a\" {}", terms("func", " or ", limit - 1)),
+        format!("\"a\" {}", exclusions.join(" ")),
+        format!("\"a\" and {}", exclusions.join(" and ")),
+    ] {
+        let res = on_a_worker_stack(move || {
+            let res = run_query(TEST_INPUT_A, &query);
+            (query, res.nodes.as_vec())
+        });
+        assert!(
+            res.1.contains(&SymbolInstanceId::new(91)),
+            "`a` must be found by {:.32}...: {:?}",
+            res.0,
+            res.1
+        );
+    }
+}
+
+/// WHAT A STATEMENT INHERITS IS NOT COUNTED, AND RUNS.  The term limit is on
+/// what a statement writes.  It also carries what it inherits: an exclusion
+/// (`not "x"`) goes into every scope below, so here the sixteenth statement
+/// conjoins its own exclusions with those of the fifteen around it, 4 095
+/// in one `AND`, and no statement is over the limit.  Folded one inside the
+/// other, 2 426 predicates overflowed the stack in a debug build (this test
+/// aborted the test binary); the fold is balanced now.
+///
+/// The deepest nest, 64 statements of 255 exclusions each and 16 320 in the
+/// innermost `AND`, runs too: measured by hand, 41 s in a debug build and
+/// 10 s in a release build, too slow for the suite.  Before, that was a crash
+/// in a release build as well, once the innermost statement named a symbol.
+#[test]
+fn the_exclusions_a_statement_inherits_run() {
+    const DEPTH: usize = 16;
+    let limit = crate::parser::MAX_STATEMENT_TERMS;
+    let mut query = String::from("\"a\" ");
+    for level in 0..DEPTH {
+        // The outermost statement names `a` and so writes one exclusion less.
+        let named = if level == 0 { 1 } else { 0 };
+        for i in 0..limit - named {
+            query.push_str(&format!("not \"zz{level}x{i}\" "));
+        }
+        query.push_str(if level + 1 < DEPTH { "{ " } else { "" });
+    }
+    query.push_str(&"}".repeat(DEPTH - 1));
+
+    // Not `run_query`: it prints the statement tree, and every one of these
+    // statements prints all it inherited.
+    let nodes = on_a_worker_stack(move || {
+        let mut rt = tokio::runtime::Runtime::new().unwrap();
+        tokio::task::LocalSet::new().block_on(&mut rt, async {
+            let index = get_shared_index(TEST_INPUT_A).await;
+            let roots = index.load_root_layers().await.unwrap();
+            let cfg = crate::cfg::ControlFlowGraph::from_symbols(index);
+            let ast = crate::parser::parse(&query).unwrap();
+            let mut ctx = crate::execution_context::ExecutionContext::new(roots);
+            ast.execute(&mut ctx, &cfg).await.unwrap().nodes.as_vec()
+        })
+    });
+    assert!(nodes.contains(&SymbolInstanceId::new(91)), "{nodes:?}");
+}

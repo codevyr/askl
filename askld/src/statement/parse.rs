@@ -20,6 +20,7 @@ pub fn build_statement<'a>(
     ctx: Rc<ParserContext>,
     pair: pest::iterators::Pair<Rule>,
 ) -> Result<Rc<Statement>, Error<Rule>> {
+    crate::parser::refuse_too_many_terms(&pair)?;
     let statement_span = Span::from_pest(pair.as_span(), ctx.source());
     let mut iter = pair.into_inner();
     let sub_ctx = ParserContext::derive(ctx, statement_span.clone());
