@@ -1,7 +1,7 @@
 use crate::cfg::{ControlFlowGraph, EdgeList, HasEdge, HasEdgeList, NodeList, SymbolNodeId};
 use crate::command::{Command, ComputeResult, LabeledStatements};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
-use crate::execution_context::{statement_key, ExecutionContext, ProbeActivation};
+use crate::execution_context::{statement_key, ExecutionContext, ProbeActivation, TieBreak};
 use crate::execution_state::{
     DependencyRole, ExecutionState, StatementDependency, StatementDependent,
 };
@@ -943,6 +943,9 @@ impl Statement {
                     if neighbours.is_empty() {
                         continue;
                     }
+                    // Tightest first; neighbours with as many rows as each
+                    // other in the tie order (the sort is stable).
+                    ctx.tie_break.arrange(&mut neighbours);
                     neighbours.sort_by_key(|n| n.between.len());
 
                     // The first attempt not made yet, in the order above.
@@ -1208,6 +1211,8 @@ impl Statement {
         }
 
         while let Some(current_statement) = worklist.pop_next(ctx) {
+            ctx.worklist_taken
+                .push(current_statement.command().span().start());
             // Let each selector refresh its own state before it propagates
             // (`UserVerb` adopts its forced selection here).  Filtering is
             // NOT re-applied: a command's filters are part of the predicate
@@ -1237,7 +1242,9 @@ impl Statement {
             tokio::task::yield_now().await;
 
             // Notify dependents; reschedule those whose selection changed.
-            let dependents = current_statement.get_state().dependents.clone();
+            // They are all ready at once; the tie order says in which order.
+            let mut dependents = current_statement.get_state().dependents.clone();
+            ctx.tie_break.arrange(&mut dependents);
             for dependent in dependents {
                 let result = current_statement.notify(ctx, cfg, &dependent).await?;
                 if result.changed {
@@ -2031,19 +2038,24 @@ impl Worklist {
         }
     }
 
-    /// Remove and return the statement with the lowest propagation_priority.
-    fn pop_next(&mut self, ctx: &ExecutionContext) -> Option<Rc<Statement>> {
-        if self.0.is_empty() {
-            return None;
-        }
-        let idx = self
-            .0
-            .iter()
-            .enumerate()
-            .min_by_key(|(_, s)| s.propagation_priority(ctx))
-            .map(|(i, _)| i)?;
+    /// Remove and return the statement with the lowest propagation_priority;
+    /// among equals, the one the execution's tie order picks.
+    fn pop_next(&mut self, ctx: &mut ExecutionContext) -> Option<Rc<Statement>> {
+        let priorities: Vec<usize> = self.0.iter().map(|s| s.propagation_priority(ctx)).collect();
+        let idx = choose_ready(&priorities, &mut ctx.tie_break)?;
         Some(self.0.swap_remove(idx))
     }
+}
+
+/// The position of the item to take next: one of the lowest `priorities`,
+/// chosen among equals by `tie`, in the order they are held.  Under the
+/// default tie order this is the first of them, as `min_by_key` takes.
+fn choose_ready(priorities: &[usize], tie: &mut TieBreak) -> Option<usize> {
+    let least = *priorities.iter().min()?;
+    let tied: Vec<usize> = (0..priorities.len())
+        .filter(|&i| priorities[i] == least)
+        .collect();
+    Some(tied[tie.pick(tied.len())])
 }
 
 /// Canonicalize resolved symbol ids for label resolution: sorted, deduped.
@@ -2075,5 +2087,40 @@ impl Hierarchy for Statement {
 
     fn children(&self) -> StatementIter {
         self.scope().statements()
+    }
+}
+
+#[cfg(test)]
+mod worklist_tests {
+    use super::choose_ready;
+    use crate::execution_context::{TieBreak, TieOrder};
+
+    #[test]
+    fn the_worklist_takes_the_least_selected_and_the_seed_breaks_ties() {
+        // Positions 1, 3 and 4 are equally ready.
+        let priorities = [3, 1, 2, 1, 1];
+        let take = |order: TieOrder| choose_ready(&priorities, &mut TieBreak::new(order));
+        assert_eq!(
+            take(TieOrder::AsWritten),
+            Some(1),
+            "today's order: the first"
+        );
+        assert_eq!(take(TieOrder::Reversed), Some(4), "the last");
+        let shuffled: std::collections::BTreeSet<_> = (0..32)
+            .map(|seed| take(TieOrder::Shuffled(seed)).unwrap())
+            .collect();
+        assert_eq!(
+            shuffled,
+            [1, 3, 4].into(),
+            "only tied items, each for some seed"
+        );
+        assert_eq!(
+            choose_ready(&[], &mut TieBreak::new(TieOrder::Reversed)),
+            None
+        );
+        assert_eq!(
+            choose_ready(&[5], &mut TieBreak::new(TieOrder::Reversed)),
+            Some(0)
+        );
     }
 }
