@@ -499,7 +499,7 @@ pub struct NotificationContext {
     /// notifier's rows relate to and originates nothing of its own.
     pub receiver_is_echo: bool,
     /// What a probe found for the receiving statement, when one resolved it
-    /// (`ExecutionContext::probe_resolved`): every instance it can have.  A
+    /// (`ProbeFacts::resolved`): every instance it can have.  A
     /// statement with no predicate of its own is derived from a neighbour,
     /// and derives WITHIN this, so it is bounded by what it is and not by
     /// how much one neighbour reaches.

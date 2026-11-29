@@ -345,7 +345,7 @@ async fn execute_in_funnel(
                 Err(_) => Err(error.unwrap_or_default()),
             },
             layers: ctx.as_ref().map_or(&[], |c| &c.layer_activations[..]),
-            probes: ctx.as_ref().map_or(&[], |c| &c.probe_activations[..]),
+            probes: ctx.as_ref().map_or(&[], |c| c.probes.activations()),
             records: trace.records(),
         },
     )
@@ -503,7 +503,7 @@ pub fn run_query_probe_traced(
         ..Knobs::default()
     };
     let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);
-    (res, ctx.probe_activations)
+    (res, ctx.probes.into_activations())
 }
 
 pub async fn create_index_with_timeout(url: &str, timeout_ms: u64) -> Index {

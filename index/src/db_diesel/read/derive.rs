@@ -28,7 +28,7 @@ impl Index {
     /// Query child instance IDs directly from DB given parent instance IDs.
     ///
     /// `within` is what a probe already found for the statement being derived
-    /// (see `ExecutionContext::probe_resolved`): every instance the statement
+    /// (see `ProbeFacts::resolved`): every instance the statement
     /// can have, at most the cap of them.  The derive then answers "which of
     /// THESE do the parents hold or refer to", in SQL, so it is bounded by
     /// what the statement is and not by what one neighbour reaches.  `None`

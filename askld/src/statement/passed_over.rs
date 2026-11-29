@@ -80,7 +80,7 @@
 //!
 //! For the empty-answer notices the neighbour's rows are taken from where
 //! they still are: its final selection, or what its probe resolved before
-//! the narrowing emptied it (`ExecutionContext::probe_resolved`).  Nothing
+//! the narrowing emptied it (`ProbeFacts::resolved`).  Nothing
 //! is read for them unless an answer came out empty: not cut (that answer is
 //! said to be incomplete), and not empty because its own words match nothing
 //! anywhere (that one is told so).
@@ -139,8 +139,8 @@ fn rows(statement: &Rc<Statement>, ctx: &ExecutionContext) -> Option<Operand<Sym
             return Some(selection.instance_ids());
         }
     }
-    ctx.probe_resolved
-        .get(&statement_key(statement))
+    ctx.probes
+        .resolved(statement_key(statement))
         .filter(|ids| !ids.is_empty())
         .cloned()
         .map(Operand::Whole)
@@ -599,7 +599,7 @@ fn role_words(asked: &Relationship) -> RoleWords {
 
 /// The rows a statement has whatever the edge to `across` asks: what its
 /// probe resolved without being bound by that neighbour
-/// (`ExecutionContext::probe_through`).
+/// (`ProbeFacts::through`).
 ///
 /// Where to read from when asking what the word on that edge passed over.
 /// What the statement ended as will not do, and neither will rows a probe
@@ -611,12 +611,12 @@ fn rows_not_read_through(
     ctx: &ExecutionContext,
 ) -> Option<Set<SymbolInstanceId, Whole>> {
     let key = statement_key(statement);
-    let bound_by = ctx.probe_through.get(&key)?;
+    let bound_by = ctx.probes.through(key)?;
     if bound_by.contains(&statement_key(across)) {
         return None;
     }
-    ctx.probe_resolved
-        .get(&key)
+    ctx.probes
+        .resolved(key)
         .filter(|ids| !ids.is_empty())
         .cloned()
 }
