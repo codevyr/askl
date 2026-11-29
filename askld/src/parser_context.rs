@@ -3,6 +3,7 @@ use crate::{
     relationship::Relationship,
     scope::{DefaultScope, Scope},
     span::Span,
+    statement::context::{BlockContext, BlockRelationship, Setting},
     statement::Statement,
     verb::{EphemeralOps, UnitVerb, Verb},
 };
@@ -47,21 +48,16 @@ pub struct ParserContext {
     alternative_context: RefCell<Option<Weak<ParserContext>>>,
     scope_factory: Option<ScopeFactory>,
     command: RefCell<Command>,
-    /// The relationship of statements created in this context to their
-    /// parent: the edge, and the words that asked for it.  Set by a
-    /// relationship word or an expression of them.
-    relationship_type: RefCell<Relationship>,
-    /// Whether a relationship modifier (@has or @refs) was explicitly used in this context.
-    /// Used to distinguish inherited @has from explicit @has in nested scopes.
-    has_relationship_modifier: RefCell<bool>,
-    /// Whether the relationship modifier should be inherited by all descendants.
-    /// When true, derive() copies both has_relationship_modifier and inherit_relationship_modifier
-    /// to child contexts, so the relationship type propagates to all descendants.
-    inherit_relationship_modifier: RefCell<bool>,
-    /// `inherit(relationship)` was written on THIS statement.  Kept apart
-    /// from the flag above, which is also true where a relationship is only
-    /// passing through: a word written here must know whether its own
-    /// statement asked for it to be carried, whichever of the two came first.
+    /// The record of the block this context's statement is written in: what
+    /// it inherits, its relationship to its parent among it.  Made once, by
+    /// [`Self::derive`], and never changed: what the statement writes is
+    /// its own, and reaches the record of its braces.
+    context: BlockContext,
+    /// The relationship this statement writes for its braces, by a word or
+    /// an expression of them, and where.
+    relationship: RefCell<Option<Setting<Relationship>>>,
+    /// `inherit(relationship)` was written on THIS statement, before the
+    /// word it carries or after it.
     carries_relationship: Cell<bool>,
     /// `inherit(type)` was written on THIS statement.
     carries_type: Cell<bool>,
@@ -80,9 +76,8 @@ impl ParserContext {
             alternative_context: RefCell::new(None),
             command: RefCell::new(command),
             scope_factory: Some(scope_factory),
-            relationship_type: RefCell::new(Relationship::unwritten(Edge::EVERY_REFERENCE)),
-            has_relationship_modifier: RefCell::new(false),
-            inherit_relationship_modifier: RefCell::new(false),
+            context: BlockContext::top_level(),
+            relationship: RefCell::new(None),
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
             eph_ops: RefCell::new(None),
@@ -90,21 +85,24 @@ impl ParserContext {
     }
 
     pub fn derive(from: Rc<Self>, span: Span) -> Rc<Self> {
+        // The record of the block is filled where its terms are cloned or
+        // skipped, with the relationship `from` gives its braces.
+        let mut context = BlockContext::new(from.braces_relationship());
+        let command = from.command.borrow().derive(span, &mut context);
+        debug_assert_eq!(
+            context.describes(&command),
+            Ok(0),
+            "the record of a block describes exactly what its statements inherit"
+        );
         Rc::new(Self {
             source: from.source.clone(),
             prev: Some(Rc::downgrade(&from)),
             alternative_context: RefCell::new(from.alternative_context.borrow().clone()),
-            command: RefCell::new(from.command.borrow().derive(span)),
+            command: RefCell::new(command),
             scope_factory: None,
-            // Inherit relationship type from parent context
-            relationship_type: RefCell::new(from.get_relationship_type()),
-            // Don't inherit - each context tracks its own modifiers
-            // UNLESS inherit_relationship_modifier is set, in which case propagate both flags
-            has_relationship_modifier: RefCell::new(*from.inherit_relationship_modifier.borrow()),
-            inherit_relationship_modifier: RefCell::new(
-                *from.inherit_relationship_modifier.borrow(),
-            ),
+            context,
             // What a statement says of itself is not said of the next one.
+            relationship: RefCell::new(None),
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
             eph_ops: RefCell::new(from.get_eph_ops()),
@@ -173,7 +171,34 @@ impl ParserContext {
         self.prev.is_none()
     }
 
-    /// Finalize this context into the command of the statement being built.
+    /// The relationship this context's statement gives its braces, by
+    /// today's rules: the word it wrote; else the one carried to it, which
+    /// carries on; else the bare scope.  It reaches the blocks below if this
+    /// statement says `inherit(relationship)`, before the word or after it,
+    /// or is a preamble ([`Self::is_global`]); with no word, also if it was
+    /// carried here.
+    fn braces_relationship(&self) -> BlockRelationship {
+        let carries = self.carries_relationship.get();
+        if let Some(written) = self.relationship.borrow().as_ref() {
+            return BlockRelationship::written(written.clone(), carries || self.is_global());
+        }
+        if self.context.relationship().carries() {
+            return self.context.relationship().carried();
+        }
+        // The bare braces ask for every relationship, so that parent and
+        // child relate whether the edge is containment or a reference.  The
+        // top level, which a preamble writes for, is no braces: a top-level
+        // statement relates to nothing.
+        let bare = if self.is_global() {
+            Edge::EVERY_REFERENCE
+        } else {
+            Edge::ALL
+        };
+        BlockRelationship::bare(bare, carries)
+    }
+
+    /// Finalize this context into the command of the statement being built,
+    /// with the record of its block.
     ///
     /// A context that redirects to global belongs to a preamble directive
     /// (or to a statement inside a `preamble { … }` scope).  Its verbs were
@@ -184,17 +209,17 @@ impl ParserContext {
     /// construction" true rather than merely intended: a directive is not a
     /// statement and must never be held to the anchor rule
     /// (see [`Command::demands_anchoring`]).
-    pub fn command(&self, span: Span) -> Command {
+    pub fn command(&self, span: Span) -> (Command, BlockContext) {
         let inherited = self.command.take();
-        let mut command = if self.redirects_to_global() {
-            Command::new(span.clone())
+        let (mut command, context) = if self.redirects_to_global() {
+            (Command::new(span.clone()), self.context.without_terms())
         } else {
-            inherited
+            (inherited, self.context.clone())
         };
         if command.selectors().count() == 0 {
             command.extend(UnitVerb::new(span.clone()));
         }
-        command
+        (command, context)
     }
 
     pub fn extend_verb(&self, verb: Arc<dyn Verb>) {
@@ -223,41 +248,17 @@ impl ParserContext {
         self.source.clone()
     }
 
-    /// Set the relationship type explicitly from a verb (@has or @refs).
-    /// Marks that a relationship modifier was used, affecting child scope behavior.
-    pub fn set_relationship_type_explicit(&self, rel_type: Relationship) {
-        *self.relationship_type.borrow_mut() = rel_type;
-        *self.has_relationship_modifier.borrow_mut() = true;
-    }
-
-    /// Set the relationship type as a default/inherited value.
-    /// Does NOT mark as explicit modifier - used for scope transitions and inheritance.
-    pub fn set_relationship_type_default(&self, rel_type: Relationship) {
-        *self.relationship_type.borrow_mut() = rel_type;
-    }
-
-    /// Get the relationship type for statements created in this context.
-    pub fn get_relationship_type(&self) -> Relationship {
-        self.relationship_type.borrow().clone()
-    }
-
-    /// Check if a relationship modifier (@has or @refs) was explicitly used.
-    pub fn has_relationship_modifier(&self) -> bool {
-        *self.has_relationship_modifier.borrow()
-    }
-
     /// A relationship written on this statement, by a word or an expression
-    /// of them.
+    /// of them, at `place`.  (In a preamble, the last one written holds.)
     ///
     /// A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN.  It describes the edge
     /// into this statement's braces, and it ends whatever an enclosing
     /// statement was carrying down here.  It reaches the scopes below only if
     /// this statement also says `inherit(relationship)`, before the word or
     /// after it -- or if it is written in a preamble ([`Self::is_global`]).
-    pub fn write_relationship(&self, rel_type: Relationship) {
-        self.set_relationship_type_explicit(rel_type);
-        *self.inherit_relationship_modifier.borrow_mut() =
-            self.carries_relationship.get() || self.is_global();
+    /// See [`Self::braces_relationship`].
+    pub fn write_relationship(&self, relationship: Relationship, place: Span) {
+        *self.relationship.borrow_mut() = Some(Setting::relationship(relationship, place));
     }
 
     /// `inherit(relationship)`: the relationship in force for this
@@ -267,7 +268,6 @@ impl ParserContext {
     /// to come ([`Self::write_relationship`]).
     pub fn carry_relationship(&self) {
         self.carries_relationship.set(true);
-        *self.inherit_relationship_modifier.borrow_mut() = true;
     }
 
     /// `inherit(type)`: the type this statement writes is carried into every

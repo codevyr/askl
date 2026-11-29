@@ -4,6 +4,7 @@ use crate::execution_context::{selector_state_with, ExecutionContext};
 use crate::execution_state::DependencyRole;
 use crate::parser::Rule;
 use crate::span::Span;
+use crate::statement::context::BlockContext;
 use crate::statement::predicate::StatementPredicate;
 use crate::statement::Statement;
 use crate::verb::{
@@ -139,14 +140,23 @@ pub struct Command {
     said_twice: Option<((usize, usize), (usize, usize))>,
 }
 
-fn derive_aspect(verbs: &[Arc<dyn Verb>]) -> Vec<Arc<dyn Verb>> {
+/// The clone-or-skip: what a statement of the braces inherits of `verbs`.
+/// Every term it clones is also handed to `context`, the record of the
+/// block, so the record holds exactly what is carried.
+fn derive_aspect(
+    verbs: &[Arc<dyn Verb>],
+    source: &Arc<String>,
+    context: &mut BlockContext,
+) -> Vec<Arc<dyn Verb>> {
     let mut derived = vec![];
     for verb in verbs.iter() {
         match verb.derive_method() {
             DeriveMethod::Clone => {
                 // Use derive_new_instance if available to create an independent
                 // copy, avoiding shared registry state between parent and child.
-                derived.push(verb.derive_new_instance().unwrap_or_else(|| verb.clone()));
+                let carried = verb.derive_new_instance().unwrap_or_else(|| verb.clone());
+                context.carry(&carried, source);
+                derived.push(carried);
             }
             DeriveMethod::Skip => {}
         }
@@ -162,14 +172,18 @@ impl Command {
         }
     }
 
-    pub fn derive(&self, span: Span) -> Self {
-        let predicate = derive_aspect(&self.predicate);
+    /// The command a statement of this command's braces starts from: the
+    /// terms it inherits, cloned or skipped.  `context` is the record of
+    /// that block, and receives every term carried into it.
+    pub fn derive(&self, span: Span, context: &mut BlockContext) -> Self {
+        let source = span.input();
+        let predicate = derive_aspect(&self.predicate, &source, context);
         Self {
             inherited: predicate.len(),
             predicate,
-            relationship: derive_aspect(&self.relationship),
-            bindings: derive_aspect(&self.bindings),
-            env: derive_aspect(&self.env),
+            relationship: derive_aspect(&self.relationship, &source, context),
+            bindings: derive_aspect(&self.bindings, &source, context),
+            env: derive_aspect(&self.env, &source, context),
             span: Some(span),
             verb_span: None,
             said_twice: None,
@@ -222,6 +236,27 @@ impl Command {
 
     pub fn span(&self) -> &Span {
         self.span.as_ref().unwrap()
+    }
+
+    /// The predicate terms this command still holds from the enclosing
+    /// scopes: those the cascade did not replace, first, in order.
+    pub(crate) fn inherited_predicate(&self) -> &[Arc<dyn Verb>] {
+        &self.predicate[..self.inherited]
+    }
+
+    /// The traversal markers, inherited first.
+    pub(crate) fn relationship_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.relationship
+    }
+
+    /// The label terms, inherited first.
+    pub(crate) fn binding_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.bindings
+    }
+
+    /// The environment terms (limits), inherited first.
+    pub(crate) fn env_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.env
     }
 
     /// The words this statement wrote to say WHAT it selects, as query text:

@@ -397,7 +397,8 @@ fn parse_inner(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>
     }
 
     let whole_span: Span = Span::entire(source.clone());
-    let statement = Statement::new(ctx.command(whole_span), scope.clone());
+    let (command, context) = ctx.command(whole_span);
+    let statement = Statement::new(command, context, scope.clone());
     scope.set_parent(Rc::downgrade(&statement));
 
     Ok(statement)

@@ -5,11 +5,9 @@ use crate::execution_state::{
 use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 use crate::parser_context::ParserContext;
-use crate::relationship::Relationship;
 use crate::scope::{build_scope, EmptyScope, Scope};
 use crate::span::Span;
 use crate::verb::{build_compound_filter, Term};
-use index::edge::Edge;
 use pest::error::Error;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -25,8 +23,6 @@ pub fn build_statement<'a>(
     let mut iter = pair.into_inner();
     let sub_ctx = ParserContext::derive(ctx, statement_span.clone());
     let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
-    // Track relationship type BEFORE any verbs run
-    let inherited_rel_type = sub_ctx.get_relationship_type();
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
@@ -65,13 +61,9 @@ pub fn build_statement<'a>(
             }
             Rule::scope => {
                 scope_has_real_children = pair.clone().into_inner().next().is_some();
-
-                if !sub_ctx.has_relationship_modifier() {
-                    // No explicit has/refs — default to both so parent-child
-                    // works regardless of whether the edge is containment or reference.
-                    sub_ctx.set_relationship_type_default(Relationship::unwritten(Edge::ALL));
-                }
-
+                // The statements of the braces relate to this one as this
+                // statement says, or as was carried to it
+                // (`ParserContext::braces_relationship`).
                 scope = build_scope(sub_ctx.clone(), pair)?;
                 // Discard ghost children from layer scope — ops already collected
                 if sub_ctx.get_eph_ops().is_some() {
@@ -88,11 +80,6 @@ pub fn build_statement<'a>(
             ))?,
         }
     }
-
-    // Restore this statement's own relationship_type (how it relates to its parent).
-    // This is the INHERITED value, not the value after verbs (like has/func) modified it.
-    // The verb modifications only affect children (via the scope built above).
-    sub_ctx.set_relationship_type_default(inherited_rel_type);
 
     if let Some(pair) = iter.next() {
         return Err(Error::new_from_span(
@@ -129,15 +116,16 @@ pub fn build_statement<'a>(
         }
     }
 
-    let mut command = sub_ctx.command(statement_span.clone());
+    // The statement's relationship to its parent is its block's, in the
+    // record beside the command.
+    let (mut command, context) = sub_ctx.command(statement_span.clone());
     if scope_has_real_children {
         if let Some(end) = last_verb_end {
             command.set_verb_span(statement_span.sub_span(statement_span.start(), end));
         }
     }
-    let relationship_type = sub_ctx.get_relationship_type();
     let mode = command.traversal_mode();
-    let statement = Statement::new_full(command, scope.clone(), relationship_type, mode);
+    let statement = Statement::new_full(command, context, scope.clone(), mode);
     scope.set_parent(Rc::downgrade(&statement));
 
     Ok(statement)
@@ -146,14 +134,10 @@ pub fn build_statement<'a>(
 pub fn build_empty_statement(ctx: Rc<ParserContext>, span: Span) -> Rc<Statement> {
     let scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
     let sub_ctx = ParserContext::derive(ctx.clone(), span.clone());
-    // Keep the inherited relationship type (Has or Refs).
-    // For has {}, we want to use Has relationship (containment).
-    // For {} without has, the parent context already reset to Refs.
-    // The relationship type is correctly set by build_statement before calling build_scope.
-
-    let command = sub_ctx.command(span);
-    let relationship_type = sub_ctx.get_relationship_type();
-    let statement = Statement::new_with_relationship(command, scope.clone(), relationship_type);
+    // The empty braces' one statement relates to their owner as the owner
+    // said (`has { }` is containment), in the record of its block.
+    let (command, context) = sub_ctx.command(span);
+    let statement = Statement::new(command, context, scope.clone());
     scope.set_parent(Rc::downgrade(&statement));
     return statement;
 }

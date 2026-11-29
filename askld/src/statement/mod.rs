@@ -29,12 +29,14 @@ use std::pin::Pin;
 use std::rc::{Rc, Weak};
 
 mod anchor;
+pub(crate) mod context;
 mod parse;
 mod passed_over;
 pub(crate) mod predicate;
 mod scope_helpers;
 mod weakness;
 
+pub use self::context::BlockContext;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub use self::predicate::StatementPredicate;
 
@@ -369,9 +371,9 @@ pub struct Statement {
     pub scope: Rc<dyn Scope>,
     pub parent: RefCell<Option<Weak<Statement>>>,
     pub execution_state: RefCell<ExecutionState>,
-    /// This statement's relationship to its parent: the edge the engine
-    /// reads, and the words of the query that asked for it.
-    relationship: Relationship,
+    /// The record of the block the statement is written in: what it
+    /// inherits, beside its own command, and its relationship to its parent.
+    context: BlockContext,
     /// How far this statement's scope reaches into the containment tree.
     /// By default every descendant whose symbol is not folded, at any depth.
     /// `nested` narrows it to one structural level, `unnest` widens it to
@@ -380,32 +382,28 @@ pub struct Statement {
 }
 
 impl Statement {
-    pub fn new(command: Command, scope: Rc<dyn Scope>) -> Rc<Statement> {
-        Statement::new_full(
-            command,
-            scope,
-            Relationship::unwritten(Edge::EVERY_REFERENCE),
-            TraversalMode::Unfolded,
-        )
-    }
-
-    pub fn new_with_relationship(
-        command: Command,
-        scope: Rc<dyn Scope>,
-        relationship: Relationship,
-    ) -> Rc<Statement> {
-        Statement::new_full(command, scope, relationship, TraversalMode::Unfolded)
+    pub fn new(command: Command, context: BlockContext, scope: Rc<dyn Scope>) -> Rc<Statement> {
+        Statement::new_full(command, context, scope, TraversalMode::Unfolded)
     }
 
     pub fn new_full(
         command: Command,
+        context: BlockContext,
         scope: Rc<dyn Scope>,
-        relationship: Relationship,
         mode: TraversalMode,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
         // finished (inherited terms cloned or skipped, the cascade applied),
-        // so this is the one place its predicate is folded.
+        // so this is the one place its predicate is folded, and the one
+        // place its record is held to its command.
+        if cfg!(debug_assertions) {
+            if let Err(mismatch) = context.describes(&command) {
+                panic!(
+                    "the record of `{}` does not describe its command: {mismatch}",
+                    command.span().as_str()
+                );
+            }
+        }
         let predicate = StatementPredicate::of(&command);
         Rc::new(Statement {
             command,
@@ -413,9 +411,14 @@ impl Statement {
             scope,
             parent: RefCell::new(None),
             execution_state: RefCell::new(ExecutionState::new()),
-            relationship,
+            context,
             mode,
         })
+    }
+
+    /// The record of the block this statement is written in.
+    pub fn context(&self) -> &BlockContext {
+        &self.context
     }
 
     pub fn traversal_mode(&self) -> TraversalMode {
@@ -425,13 +428,13 @@ impl Statement {
     /// The edge between this statement and its parent: what the engine
     /// reads.
     pub fn get_relationship_type(&self) -> Edge {
-        self.relationship.edge()
+        self.relationship().edge()
     }
 
     /// The same with the words that asked for it, for an answer that quotes
     /// them.
     pub fn relationship(&self) -> &Relationship {
-        &self.relationship
+        self.context.relationship().relationship()
     }
 
     pub fn command(&self) -> &Command {
