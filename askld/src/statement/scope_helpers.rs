@@ -5,40 +5,44 @@ use index::db_diesel::{FamilyDemand, FamilyDemands, TraversalMode};
 use index::edge::Edge;
 use index::symbols::SymbolInstanceId;
 
-use super::Statement;
+use super::{Role, Statement};
 
 /// An **echo**: a substatement that can never originate selection data of its
 /// own, only display what a neighbour already found.  Structurally that is a
-/// weak unit verb (`{}`, `{{…}}`) whose whole subtree is weak, so no
+/// listing unit verb (`{}`, `{{…}}`) whose whole subtree is listings, so no
 /// descendant could have originated data either.
 ///
-/// A bare `{}` (weak UnitVerb) can acquire a selection in two ways:
+/// A bare `{}` (a listing UnitVerb) can acquire a selection in two ways:
 ///
-/// 1. **Top-down echo** — a strong ancestor above derived data downward
-///    through weak intermediaries.  Including this in the parent merge would
-///    feed the parent's own data back to it, diluting constraints.
+/// 1. **Top-down echo** — an ancestor in the core above derived data
+///    downward through listing intermediaries.  Including this in the parent
+///    merge would feed the parent's own data back to it, diluting
+///    constraints.
 ///
-/// 2. **Bottom-up signal** — a non-weak descendant (e.g. a NameSelector)
-///    originated data that propagated upward through weak intermediaries.
+/// 2. **Bottom-up signal** — a descendant in the core (e.g. a NameSelector)
+///    originated data that propagated upward through listing intermediaries.
 ///    This is real constraining data that the parent needs.
 ///
-/// We distinguish the two structurally: if every descendant is weak, no node
-/// below could have originated data, so any selection is necessarily a
-/// top-down echo (case 1).  If a non-weak descendant exists, real data could
-/// have flowed up (case 2) — not an echo.
+/// We distinguish the two structurally: if every descendant is a listing, no
+/// node below could have originated data, so any selection is necessarily a
+/// top-down echo (case 1).  If a descendant in the core exists, real data
+/// could have flowed up (case 2) — not an echo.
 ///
-/// A direct-children check (`child.children().all(weak)`) is insufficient
-/// because `mark_weak_statements` propagates weakness downward via the
-/// `parent_weak` rule: a statement can be weak (from its parent) while having
-/// a non-weak child of its own.  So a weak grandchild may still carry data
-/// from a non-weak great-grandchild.  We therefore recurse the full subtree.
+/// A direct-children check (`child.children().all(listing)`) is insufficient
+/// because the core is not closed downward: a statement can be a listing
+/// while having a child in the core of its own (`func { "b" }`: one name, so
+/// `func` bridges nothing).  So a listing grandchild may still carry data
+/// from a great-grandchild in the core.  We therefore recurse the full
+/// subtree.
 ///
 /// Three rules turn on this one predicate and must agree: exclusion from the
 /// bottom-up parent merge, whether a scope builder may defer its eager
 /// neighbourhood query, and — see `stage_read` — whether a neighbour may be
 /// handed budget-truncated rows.
 pub(super) fn is_echo(stmt: &Statement) -> bool {
-    stmt.get_state().weak && stmt.command().is_unit() && all_descendants_weak(stmt)
+    stmt.get_state().role == Role::Listing
+        && stmt.command().is_unit()
+        && all_descendants_listings(stmt)
 }
 
 /// A statement that will originate selection data of its own — a non-unit
@@ -64,9 +68,9 @@ pub(super) fn either_side_scoped(
     parent_scope.is_scope() || children_scope.is_scope()
 }
 
-fn all_descendants_weak(stmt: &Statement) -> bool {
+fn all_descendants_listings(stmt: &Statement) -> bool {
     stmt.children()
-        .all(|child| child.get_state().weak && all_descendants_weak(&child))
+        .all(|child| child.get_state().role == Role::Listing && all_descendants_listings(&child))
 }
 
 /// Whether a neighbour bound into a scope by its rows is ALL of its side.
@@ -231,7 +235,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
 
     if selected_ids.is_empty() && combined_filter.is_none() && !any_probe_resolved {
         if any_transparent || any_display_uncomputed {
-            // A weak/unit child ("show my children") or a computed-transparent
+            // A listing/unit child ("show my children") or a computed-transparent
             // one contributes no selection of its own — the eager unscoped
             // neighbourhood query is what materialises the display edges.
             ScopeContext::Unscoped

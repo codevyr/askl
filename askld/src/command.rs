@@ -6,9 +6,9 @@ use crate::parser::Rule;
 use crate::span::Span;
 use crate::statement::context::BlockContext;
 use crate::statement::predicate::StatementPredicate;
-use crate::statement::Statement;
+use crate::statement::{Role, Statement};
 use crate::verb::{
-    find_symbol_by_instance_id, weak_notifier_blocks, ConstraintAction, DeriveMethod, Dimension,
+    find_symbol_by_instance_id, listing_notifier_blocks, ConstraintAction, DeriveMethod, Dimension,
     Filter, LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, NotificationContext,
     RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
 };
@@ -433,8 +433,8 @@ impl Command {
         self.selectors().all(|verb| verb.is_unit())
     }
 
-    /// Whether this command constrains nothing of its own — the weakness
-    /// candidate test (see `Statement::mark_weak_statements`).  Two
+    /// Whether this command constrains nothing of its own — the listing
+    /// candidate test (see `Statement::mark_roles`).  Two
     /// conditions, because a constraint can arrive as either kind of verb:
     /// every selector is non-constraining (units, bare type selectors), AND
     /// no verb carries a name constraint.
@@ -442,16 +442,16 @@ impl Command {
     /// The second clause is what a selector-only scan missed: a filter-only
     /// command (`filter("exact_name","foo") { … }`) has no selector but the
     /// parser's `UnitVerb`, so it used to come out non-constraining — and
-    /// therefore weak — while `is_anchored` reported it as anchored on the
-    /// very same name.  A weak statement "does not constrain the selection
-    /// of its dependencies", yet the probe path binds a resolved
-    /// neighbour's role regardless of weakness, so the two disagreed about
-    /// one query.  Requiring "no name constraint" makes `anchored ⇒ not
-    /// weak` hold by construction: every other [`crate::verb::AnchorKind`]
+    /// therefore a listing — while `is_anchored` reported it as anchored on
+    /// the very same name.  A listing "does not constrain the selection of
+    /// its dependencies", yet the probe path binds a resolved neighbour's
+    /// role whether or not the statement is a listing, so the two disagreed
+    /// about one query.  Requiring "no name constraint" makes `anchored ⇒ in the
+    /// core` hold by construction: every other [`crate::verb::AnchorKind`]
     /// belongs to a verb that is already a constraining selector.
     ///
     /// Type predicates stay structural — bare `func` and `filter("type", …)`
-    /// carry no name constraint and remain weakness candidates, so a caller
+    /// carry no name constraint and remain listing candidates, so a caller
     /// chain typed from the top still derives instead of pruning itself.
     pub fn is_non_constraining(&self) -> bool {
         self.selectors()
@@ -652,11 +652,11 @@ impl Command {
     /// `notifier` is the notifying child's command text, which names it in
     /// the warning when its conjunct empties this selection.
     ///
-    /// `notifier_weak` is the notifying child's weakness, which gates the
+    /// `notifier_role` is the notifying child's role, which gates the
     /// constrain half exactly as it does on the parent→child edge — see
-    /// [`weak_notifier_blocks`].  The derivation half below is deliberately
-    /// left open to weak children: supplying a selection is not narrowing
-    /// one.
+    /// [`listing_notifier_blocks`].  The derivation half below is
+    /// deliberately left open to listing children: supplying a selection is
+    /// not narrowing one.
     pub async fn notify_from_selection(
         &self,
         predicate: &StatementPredicate,
@@ -664,7 +664,7 @@ impl Command {
         index: &Index,
         dependency: &Selection,
         notifier: &Span,
-        notifier_weak: bool,
+        notifier_role: Role,
         role: DependencyRole,
         rel_type: Edge,
         mode: TraversalMode,
@@ -680,14 +680,14 @@ impl Command {
         let mut left_out_said = false;
         let mut derivation_ids = None;
         for selector in self.selectors() {
-            // A weak child may seed a selector that has nothing (the
+            // A listing child may seed a selector that has nothing (the
             // derivation below), but must not narrow one that has already
             // resolved — the same rule the parent→child edge applies in
             // `Selector::try_constrain_notification`.
             let has_selection = selector_state_with(&mut ctx.registry, selector, |state| {
                 state.selection.is_some()
             });
-            if weak_notifier_blocks(notifier_weak, has_selection) {
+            if listing_notifier_blocks(notifier_role, has_selection) {
                 continue;
             }
 
@@ -906,12 +906,12 @@ impl Command {
             }
 
             // Rows the lists would drop without proving anything: ask.  Only
-            // where the notification will narrow at all (a weak notifier
+            // where the notification will narrow at all (a listing notifier
             // narrows nothing that has rows), and never for an echo following
             // a cut parent down, which is a subset whatever the answer.
             let unproven = selector_state_with(&mut ctx.registry, selector, |state| {
-                if crate::verb::weak_notifier_blocks(
-                    notifier.get_state().weak,
+                if crate::verb::listing_notifier_blocks(
+                    notifier.get_state().role,
                     state.selection.is_some(),
                 ) {
                     return None;

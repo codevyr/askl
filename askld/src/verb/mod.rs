@@ -6,7 +6,7 @@ use crate::parser::{Rule, Value};
 use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
 use crate::span::Span;
-use crate::statement::{Statement, StatementPredicate};
+use crate::statement::{Role, Statement, StatementPredicate};
 use anyhow::Result;
 use async_trait::async_trait;
 use index::db_diesel::Operand;
@@ -705,11 +705,11 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// "compound_name", …)`, which is a *filter* yet names a set as tightly
     /// as `"foo"` does.  It is the same condition
     /// [`Verb::anchor_kind`] reports as [`AnchorKind::Name`], which is what
-    /// makes `anchored ⇒ not weak` hold by construction (see
+    /// makes `anchored ⇒ in the core` hold by construction (see
     /// [`crate::command::Command::is_non_constraining`]).
     ///
     /// Type predicates are structural, not naming: bare `func` and
-    /// `filter("type", …)` stay `false`, so they remain weakness candidates
+    /// `filter("type", …)` stay `false`, so they remain listing candidates
     /// and go on deriving their selection from their neighbours.
     fn has_name_constraint(&self) -> bool {
         false
@@ -1283,28 +1283,28 @@ fn absence_by_kind(
 
 pub type SelectorId = usize;
 
-/// The weakness rule, in one place.
+/// The listing rule, in one place.
 ///
-/// A weak substatement is a display echo, so it must never *narrow* a
-/// neighbour that has already resolved — but it may still *supply* a
-/// selection to one that has none.  That second half is not a loophole: it
-/// is how a chain propagates through weak intermediaries (`{{"a"}}`, or
-/// `data inherit(type) {{{"channels_a"}}}`), where every middle scope is
-/// weak and the only data comes from the ends.
+/// A listing ([`Role::Listing`]) is a display echo, so it must never
+/// *narrow* a neighbour that has already resolved — but it may still
+/// *supply* a selection to one that has none.  That second half is not a
+/// loophole: it is how a chain propagates through listing intermediaries
+/// (`{{"a"}}`, or `data inherit(type) {{{"channels_a"}}}`), where every
+/// middle scope is a listing and the only data comes from the ends.
 ///
 /// Both notification edges ask this question and must answer it the same
 /// way: the parent→child edge in [`Selector::try_constrain_notification`],
 /// and the child→parent edge in `Command::notify_from_selection`.  They
 /// disagreed until the child→parent edge got this call, which let an empty
-/// weak child empty its parent while an empty weak parent left its child
-/// alone.
-pub fn weak_notifier_blocks(notifier_weak: bool, receiver_has_selection: bool) -> bool {
-    notifier_weak && receiver_has_selection
+/// listing child empty its parent while an empty listing parent left its
+/// child alone.
+pub fn listing_notifier_blocks(notifier: Role, receiver_has_selection: bool) -> bool {
+    notifier == Role::Listing && receiver_has_selection
 }
 
 /// Result of per-selector constraint logic in `try_constrain_notification`.
 pub enum ConstraintAction {
-    /// Selector should be skipped (e.g., weak statement already has selection).
+    /// Selector should be skipped (e.g., a listing notifier and a selector that already has a selection).
     Skip,
     /// Selection was constrained. Contains (changed, warnings).
     Constrained(bool, Vec<Diagnostic>),
@@ -1392,10 +1392,10 @@ pub trait Selector: std::fmt::Debug + Verb {
         own: &Span,
         asked: Option<&Related>,
     ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // A weak notifier may seed an empty selector below, never narrow a
-        // resolved one — see [`weak_notifier_blocks`].
+        // A listing notifier may seed an empty selector below, never narrow
+        // a resolved one — see [`listing_notifier_blocks`].
         let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if weak_notifier_blocks(notifier.get_state().weak, has_selection) {
+        if listing_notifier_blocks(notifier.get_state().role, has_selection) {
             return Ok(ConstraintAction::Skip);
         }
 

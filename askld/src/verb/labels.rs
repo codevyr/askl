@@ -21,8 +21,8 @@ use std::sync::OnceLock;
 use crate::{cfg::ControlFlowGraph, execution_context::ExecutionContext, statement::Statement};
 
 use super::{
-    weak_notifier_blocks, ConstraintAction, DeriveMethod, Labeler, NotificationContext, Selector,
-    SelectorState, Verb, VerbClass,
+    listing_notifier_blocks, ConstraintAction, DeriveMethod, Labeler, NotificationContext,
+    Selector, SelectorState, Verb, VerbClass,
 };
 
 #[derive(Debug)]
@@ -300,12 +300,12 @@ impl Selector for UserVerb {
         _own: &Span,
         _asked: Option<&index::db_diesel::Related>,
     ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // The weakness rule holds here as well: a weak provider or parent may
-        // seed this selector, but must not narrow one that has already
+        // The listing rule holds here as well: a listing provider or parent
+        // may seed this selector, but must not narrow one that has already
         // resolved.  This override used to ignore the notifier entirely and
         // so escaped the rule the default implementation applies.
         let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if weak_notifier_blocks(notifier.get_state().weak, has_selection) {
+        if listing_notifier_blocks(notifier.get_state().role, has_selection) {
             return Ok(ConstraintAction::Skip);
         }
 

@@ -1,0 +1,398 @@
+//! Notice 6: a listing left out a slot its parent calls through, and what the
+//! slot holds is what the listing asked for.
+
+use std::collections::HashSet;
+use std::future::Future;
+use std::pin::Pin;
+use std::rc::Rc;
+
+use index::db_diesel::{
+    AskSide, CompositeFilter, DefaultSymbolTypeMixin, NodePredicate, Operand, ProjectStates,
+    SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
+};
+use index::edge::{Edge, RefTest};
+use index::roles::{Relation, Roles};
+use index::symbols::SymbolInstanceId;
+
+use super::{bound, ids_leaf, is_listing, predicate, related, rows, rows_not_read_through, Asked};
+use crate::cfg::ControlFlowGraph;
+use crate::diagnostic::Diagnostic;
+use crate::execution_context::ExecutionContext;
+use crate::hierarchy::Hierarchy;
+use crate::relationship::Word;
+use crate::statement::{Role, Statement};
+
+/// Notice 6: a listing left out a slot its parent calls through, and what the
+/// slot holds is what the listing asked for.
+///
+/// `calls` IS LITERAL: `ops->read(...)` is a call of the slot, a field.  So
+/// `"vfs_read" { func { func } }` loses the hop without a word: the field is
+/// not a function, and the functions it dispatches to are one relationship
+/// further, behind `holds`.  Any filter leaves things out and that is its
+/// job; this is said because what stands behind the slot is what the filter
+/// ASKED for.
+///
+/// It is said of a statement, once, when all of these hold:
+///
+///  - it is a LISTING (it names nothing itself) with a filter, and its
+///    answer is not cut (a cut answer is already said to be incomplete);
+///  - the edge from its parent admits a call (the caller checks: a bare
+///    scope, `refs`, `calls`, an expression with one of them);
+///  - the parent's rows are in a project whose index states roles and has
+///    `holds` rows.  Elsewhere no reference is a known call or nothing is
+///    recorded behind a slot, and NOTHING IS READ: on such an index the
+///    notice costs one look at what the projects state, once per query (and
+///    that one is answered from the SQL cache where there is one);
+///  - the parent refers, STATING A CALL, to fields the listing's own
+///    predicate does not match (a slot it lists was not passed over);
+///  - those fields hold rows the predicate does match, which the edge does
+///    not find by itself (a function called by name as well is listed
+///    already) and which the statements in the listing's braces would keep
+///    ([`kept_below`]).
+///
+/// So it is said exactly when the query it offers, with the hop written
+/// (`"vfs_read" calls { field holds { func } }`), lists something this
+/// answer lacks.  A called field that holds nothing is not counted: there is
+/// nothing to follow.  Neither is a field the parent only names: a
+/// reference that states no role is not a known call.
+///
+/// Counted and named are the slots (distinct names, as the other notices
+/// name symbols: three, then "and N more"); "at least" where a read was cut.
+pub(super) async fn slots_passed_over(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    states: &mut Option<Vec<ProjectStates>>,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    if !is_listing(child) {
+        return Ok(None);
+    }
+    // No filter, nothing left out.
+    let Some(own) = child.predicate().filters_for_notice().cloned() else {
+        return Ok(None);
+    };
+    if child
+        .get_selection(ctx)
+        .is_some_and(|selection| selection.cut())
+    {
+        return Ok(None);
+    }
+    // AN INDEX THAT STATES NO ROLES HAS NO KNOWN CALL, and one without
+    // `holds` rows has nothing behind a slot.  Decided before any row is
+    // read.
+    let follows = |state: &ProjectStates| state.states_roles && state.has_holds;
+    let states: &[ProjectStates] = match states {
+        Some(states) => states,
+        None => states.insert(cfg.index.what_projects_state().await?),
+    };
+    if !states.iter().any(follows) {
+        return Ok(None);
+    }
+    let Some(parent_rows) = rows(parent, ctx) else {
+        return Ok(None);
+    };
+    let callers: Vec<SymbolInstanceId> = cfg
+        .index
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&parent_rows))), &ctx.eph)
+        .await?
+        .into_iter()
+        .filter(|row| {
+            states
+                .iter()
+                .any(|state| state.project == row.project && follows(state))
+        })
+        .map(|row| row.instance_id())
+        .collect();
+    if callers.is_empty() {
+        return Ok(None);
+    }
+    // The parent's rows in the projects that follow, in the parent's mode.
+    let callers = Operand::as_given(callers, parent_rows.is_cut());
+
+    // The fields the parent calls through ...
+    let call = RefTest::stating(Roles::CALL).expect("a role is asked for");
+    let called = cfg
+        .index
+        .find_child_instance_ids(
+            &callers,
+            Edge::references(call),
+            &Traversal::default(),
+            &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
+            None,
+            &ctx.eph,
+        )
+        .await?;
+    if called.is_empty() {
+        return Ok(None);
+    }
+    let called_cut = called.is_cut();
+    // ... that the listing left out.
+    let slots = cfg
+        .index
+        .instances_matching(
+            &NodePredicate::and(vec![
+                ids_leaf(bound(&called)),
+                CompositeFilter::leaf(SymbolTypeMixin::new(SYMBOL_TYPE_FIELD)),
+                CompositeFilter::not(own.filter().clone()),
+            ]),
+            &ctx.eph,
+        )
+        .await?;
+    if slots.is_empty() {
+        return Ok(None);
+    }
+    // Of the fields called, in that read's mode.
+    let slot_rows = Operand::as_given(
+        slots.iter().map(|row| row.instance_id()).collect(),
+        called_cut,
+    );
+
+    // What they hold that the listing asked for: the derive's own read, as
+    // `field holds { … }` would make it.
+    let holds = Edge::references(RefTest::relation(Relation::Holds));
+    let held = related(
+        Asked::Child,
+        child,
+        &slot_rows,
+        holds,
+        vec![own.filter().clone()],
+        &ctx.eph,
+        cfg,
+    )
+    .await?;
+    if held.is_empty() {
+        return Ok(None);
+    }
+    let held_cut = held.is_cut();
+    // Less what the edge finds from the parent itself.
+    let found = related(
+        Asked::Child,
+        child,
+        &callers,
+        child.edge_expr().row_test(),
+        vec![own.filter().clone()],
+        &ctx.eph,
+        cfg,
+    )
+    .await?;
+    if found.is_cut() {
+        return Ok(None);
+    }
+    let found: HashSet<i64> = cfg
+        .index
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&found))), &ctx.eph)
+        .await?
+        .into_iter()
+        .map(|row| row.symbol)
+        .collect();
+    // The read applies what of the predicate its channel carries; the rows
+    // are those the whole predicate matches.
+    let behind: Vec<SymbolInstanceId> = cfg
+        .index
+        .instances_matching(
+            &NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&held))]),
+            &ctx.eph,
+        )
+        .await?
+        .into_iter()
+        .filter(|row| !found.contains(&row.symbol))
+        .map(|row| row.instance_id())
+        .collect();
+    // Of what the slots hold, in that read's mode.
+    let behind = Operand::as_given(behind, held_cut);
+    let Some((behind, subset)) = kept_below(child, behind, ctx, cfg).await? else {
+        return Ok(None);
+    };
+    if behind.is_empty() {
+        return Ok(None);
+    }
+    // The slots that hold one of them.
+    let holding = cfg
+        .index
+        .which_relate(&slot_rows, &behind, AskSide::Parents, holds, &ctx.eph)
+        .await?;
+    let names: std::collections::BTreeSet<String> = slots
+        .into_iter()
+        .filter(|row| holding.ids.contains(&row.instance_id()))
+        .map(|row| row.name)
+        .collect();
+    if names.is_empty() {
+        return Ok(None);
+    }
+    let parent_cut = parent
+        .get_selection(ctx)
+        .is_some_and(|selection| selection.cut());
+    let at_least = called_cut || held_cut || subset || !holding.whole || parent_cut;
+    // The listing as the query wrote it.  (One that wrote nothing at all, a
+    // bare `{ }` under a carried filter, has the braces it stands in for a
+    // span, and is quoted as the nothing it wrote.)
+    let wrote_nothing = child.command().own_words().is_none() && child.children().next().is_none();
+    let listing = if wrote_nothing {
+        String::new()
+    } else {
+        child.command().span().as_str().to_string()
+    };
+    Ok(Some(slots_message(
+        &names.into_iter().collect::<Vec<_>>(),
+        at_least,
+        parent.command().own_words().as_deref(),
+        child.command().own_words().as_deref(),
+        &listing,
+    )))
+}
+
+/// Which of `rows` -- rows `statement` would have -- the statements in its
+/// braces would keep, and whether that is only some of them (a read was cut;
+/// every row returned is true).  `None` when it cannot be decided.
+///
+/// Only a statement in the core narrows.  One that resolved on its own (its probe was not bound by
+/// `statement`) is asked as it stands.  One that takes its rows from
+/// `statement` has, in what it ended as, only what `statement`'s rows led
+/// to, and `rows` are not among those: it is derived from `rows` here, by
+/// the derive's own read, and asked about its own braces in turn.
+fn kept_below<'a>(
+    statement: &'a Rc<Statement>,
+    mut rows: Operand<SymbolInstanceId>,
+    ctx: &'a ExecutionContext,
+    cfg: &'a ControlFlowGraph,
+) -> Pin<Box<dyn Future<Output = anyhow::Result<Option<(Operand<SymbolInstanceId>, bool)>>> + 'a>> {
+    Box::pin(async move {
+        let mut subset = false;
+        for below in statement.children() {
+            if rows.is_empty() {
+                break;
+            }
+            // A listing narrows nobody (`core`): it only lists
+            // what its neighbour leads to, and so does everything past it.
+            if below.get_state().role == Role::Listing {
+                continue;
+            }
+            let edge = below.edge_expr().row_test();
+            let theirs = match rows_not_read_through(&below, statement, ctx) {
+                Some(theirs) => Operand::Whole(theirs),
+                None => {
+                    let Some(own) = predicate(&below) else {
+                        return Ok(None);
+                    };
+                    let instances = related(
+                        Asked::Child,
+                        &below,
+                        &rows,
+                        edge,
+                        vec![own.filter().clone()],
+                        &ctx.eph,
+                        cfg,
+                    )
+                    .await?;
+                    subset |= instances.is_cut();
+                    let matching: Vec<SymbolInstanceId> = if instances.is_empty() {
+                        vec![]
+                    } else {
+                        cfg.index
+                            .instances_matching(
+                                &NodePredicate::and(vec![
+                                    own.filter().clone(),
+                                    ids_leaf(bound(&instances)),
+                                ]),
+                                &ctx.eph,
+                            )
+                            .await?
+                            .into_iter()
+                            .map(|row| row.instance_id())
+                            .collect()
+                    };
+                    // Of what the derive found, in its mode.
+                    let matching = Operand::as_given(matching, instances.is_cut());
+                    let Some((kept, some)) = kept_below(&below, matching, ctx, cfg).await? else {
+                        return Ok(None);
+                    };
+                    subset |= some;
+                    kept
+                }
+            };
+            let related = cfg
+                .index
+                .which_relate(&rows, &theirs, AskSide::Parents, edge, &ctx.eph)
+                .await?;
+            subset |= !related.whole;
+            // Those of the rows that relate, in the rows' mode.
+            rows = Operand::as_given(related.ids, rows.is_cut());
+        }
+        Ok(Some((rows, subset)))
+    })
+}
+
+/// "`func` passed over 3 slots that `"vfs_read"` calls through: `a`, `b`,
+/// `c`; follow them: `"vfs_read" calls { field holds { func } }`".
+///
+/// What it offers is the parent's own words, the hop, and the listing as the
+/// query wrote it, braces and all: a query that runs.  Two things it cannot
+/// spell that way are left as the shape to fill in: a parent that wrote no
+/// words of its own, or whose words stand around a relationship word (the
+/// statement would then say its relationship twice), and a listing too long
+/// to quote.
+fn slots_message(
+    names: &[String],
+    at_least: bool,
+    parent: Option<&str>,
+    child: Option<&str>,
+    listing: &str,
+) -> String {
+    const SHOWN: usize = 3;
+    // A listing is quoted whole up to this many characters.
+    const WHOLE: usize = 60;
+    let count = names.len();
+    let one = count == 1 && !at_least;
+    let mut listed = names
+        .iter()
+        .take(SHOWN)
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    if count > SHOWN {
+        if at_least {
+            listed.push_str(" and more");
+        } else {
+            listed.push_str(&format!(" and {} more", count - SHOWN));
+        }
+    }
+    let how_many = format!(
+        "{}{} slot{}",
+        if at_least { "at least " } else { "" },
+        count,
+        if one { "" } else { "s" },
+    );
+    let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
+    let filter = child
+        .map(quoted)
+        .unwrap_or_else(|| "the filter carried into this scope".to_string());
+    let caller = parent
+        .map(quoted)
+        .unwrap_or_else(|| "the statement above".to_string());
+    let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let listing = one_line(listing);
+    let inner = if listing.chars().count() <= WHOLE {
+        listing
+    } else {
+        format!("{} {{ … }}", child.map(one_line).unwrap_or_default())
+    };
+    let says_a_relationship = |words: &str| {
+        words
+            .split_whitespace()
+            .any(|token| Word::named(token.trim_matches(|c| c == '(' || c == ')')).is_some())
+    };
+    let source = match parent {
+        Some(words) if !says_a_relationship(words) => format!("{} ", one_line(words)),
+        _ => String::new(),
+    };
+    let held = match inner.trim() {
+        "" => "{ }".to_string(),
+        inner => format!("{{ {inner} }}"),
+    };
+    format!(
+        "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
+         `{source}calls {{ field holds {held} }}`",
+        if one { "it" } else { "them" },
+    )
+}

@@ -1,33 +1,113 @@
-//! Which non-constraining substatements are strong.
+//! The core of a statement, and its listings.
+//!
+//! Law 8: **every name in a query is matched together; everything else is
+//! listed around the match.**  The *core* of a component is the smallest
+//! subtree of statements that contains every statement naming what to start
+//! from (a name, a label, `search`, `loc`) or marked `some`.  Every line
+//! inside the core narrows both of its ends.  A statement
+//! outside the core is a *listing*: it shows what its neighbour relates to
+//! and never removes it.  Each statement therefore has one [`Role`]:
+//! [`Role::Core`] or [`Role::Listing`].
 //!
 //! The query graph of one top-level statement has a vertex per substatement
 //! and an undirected edge per scope nesting and per label use inside that
-//! statement.  Constraining substatements (the *terminals*) are always
-//! strong.  The rule for the rest:
+//! statement.  A statement that names what to start from (a *terminal*: it
+//! constrains on its own, [`crate::command::Command::is_non_constraining`]
+//! is false; `some` is not in the language yet) is in the core.  The rule
+//! for the rest:
 //!
-//! > A non-constraining vertex is strong iff it reaches two different
-//! > terminals along two routes that share no vertex except itself.
+//! > A vertex that names nothing is in the core iff it reaches two
+//! > different terminals along two routes that share no vertex except
+//! > itself.
 //!
 //! Joined at the vertex, two such routes are a simple path between two
-//! terminals through it, so the strong vertices are exactly the union of
-//! all simple terminal-to-terminal paths: the strong part of a statement is
-//! one connected component.  (A *minimum* Steiner tree would be NP-hard and
-//! not unique; this union is unique and order-independent.)
+//! terminals through it, so the core is exactly the union of all simple
+//! terminal-to-terminal paths: the core of a statement is one connected
+//! component.  On a tree (a statement without label uses) there is one
+//! simple path between two vertices, so the rule says what law 8 says: a
+//! statement is in the core iff it lies on the path between two anchors,
+//! and the union of those paths is the smallest subtree holding every
+//! anchor.  The routes are what keep the rule well defined once a label use
+//! closes a cycle.  (A *minimum* Steiner tree would be NP-hard and not
+//! unique; this union is unique and order-independent.)
 //!
 //! Plain reachability is not enough: in `"a" { func ; "b" }` both routes from
-//! `func` leave through `"a"`, so `func` bridges nothing and stays weak.
+//! `func` leave through `"a"`, so `func` bridges nothing and is a listing.
 //!
 //! Per candidate the check is a vertex-capacitated max-flow from the
-//! candidate to the terminal set, stopped at 2.  Promoting a vertex never
-//! changes another vertex's answer — a promoted vertex already lies on a
+//! candidate to the terminal set, stopped at 2.  Adding a vertex to the core
+//! never changes another vertex's answer — such a vertex already lies on a
 //! path between two terminals, so a route ending at it extends to one of
 //! them — so one pass over the candidates decides all of them.
 
 use std::collections::VecDeque;
 
-/// For each vertex, whether it is strong.  `terminal[v]` marks the
-/// constraining vertices (always strong); `edges` are undirected.
-pub(crate) fn strong_vertices(terminal: &[bool], edges: &[(usize, usize)]) -> Vec<bool> {
+/// A statement's part in its component (law 8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    /// Matched together with every name: it narrows both ends of each of
+    /// its lines.
+    Core,
+    /// Listed around the match: it shows what its neighbour relates to and
+    /// never removes it.
+    Listing,
+}
+
+/// What law 8 reads of one statement: whether it names what to start from,
+/// and its lines to the other statements of the list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CoreRecord {
+    /// The statement constrains on its own: it names what to start from.
+    pub(crate) constraining: bool,
+    /// The position of its parent in the list, when the parent is one of the
+    /// query's statements (the query's own root wraps every top-level
+    /// statement and is not).
+    pub(crate) parent: Option<usize>,
+    /// The positions of the statements whose labels it uses.
+    pub(crate) uses: Vec<usize>,
+}
+
+/// Each statement's role, in the order of `records`.
+///
+/// The graph is the scope nesting plus the label uses whose provider is in
+/// the same top-level statement; a provider in an earlier statement is an
+/// evaluated input, not a neighbour.
+pub(crate) fn core_roles(records: &[CoreRecord]) -> Vec<Role> {
+    // The top-level statement each statement belongs to: the last parent
+    // that is in the list.
+    let root_of = |mut i: usize| {
+        while let Some(p) = records[i].parent {
+            i = p;
+        }
+        i
+    };
+    let roots: Vec<usize> = (0..records.len()).map(root_of).collect();
+
+    let terminal: Vec<bool> = records.iter().map(|r| r.constraining).collect();
+    let mut edges = Vec::new();
+    for (i, record) in records.iter().enumerate() {
+        if let Some(j) = record.parent {
+            edges.push((i, j));
+        }
+        for &j in &record.uses {
+            if roots[i] == roots[j] {
+                edges.push((i, j));
+            }
+        }
+    }
+
+    in_core(&terminal, &edges)
+        .into_iter()
+        .map(|in_the_core| match in_the_core {
+            true => Role::Core,
+            false => Role::Listing,
+        })
+        .collect()
+}
+
+/// For each vertex, whether it is in the core.  `terminal[v]` marks the
+/// constraining vertices (always in the core); `edges` are undirected.
+fn in_core(terminal: &[bool], edges: &[(usize, usize)]) -> Vec<bool> {
     let n = terminal.len();
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
     for &(a, b) in edges {
@@ -136,61 +216,62 @@ fn has_two_disjoint_routes(v: usize, terminal: &[bool], adj: &[Vec<usize>]) -> b
 
 #[cfg(test)]
 mod tests {
-    use super::strong_vertices;
+    use super::{core_roles, in_core, CoreRecord, Role};
 
-    /// `t` lists the terminals; the result lists the strong NON-terminals.
-    fn strong(n: usize, t: &[usize], edges: &[(usize, usize)]) -> Vec<usize> {
+    /// `t` lists the terminals; the result lists the NON-terminals in the
+    /// core.
+    fn core(n: usize, t: &[usize], edges: &[(usize, usize)]) -> Vec<usize> {
         let mut terminal = vec![false; n];
         for &x in t {
             terminal[x] = true;
         }
-        let s = strong_vertices(&terminal, edges);
+        let s = in_core(&terminal, edges);
         (0..n).filter(|&v| s[v] && !terminal[v]).collect()
     }
 
     #[test]
-    fn terminals_are_always_strong_and_nothing_else_without_a_pair() {
-        assert!(strong_vertices(&[true], &[]) == vec![true]);
-        assert_eq!(strong(3, &[], &[(0, 1), (1, 2)]), Vec::<usize>::new());
-        assert_eq!(strong(3, &[0], &[(0, 1), (1, 2)]), Vec::<usize>::new());
-        let s = strong_vertices(&[false, true, false], &[(0, 1), (1, 2)]);
+    fn terminals_are_always_in_the_core_and_nothing_else_without_a_pair() {
+        assert!(in_core(&[true], &[]) == vec![true]);
+        assert_eq!(core(3, &[], &[(0, 1), (1, 2)]), Vec::<usize>::new());
+        assert_eq!(core(3, &[0], &[(0, 1), (1, 2)]), Vec::<usize>::new());
+        let s = in_core(&[false, true, false], &[(0, 1), (1, 2)]);
         assert_eq!(s, vec![false, true, false]);
     }
 
     #[test]
-    fn a_path_between_two_terminals_is_strong() {
+    fn a_path_between_two_terminals_is_in_the_core() {
         // s - v - t
-        assert_eq!(strong(3, &[0, 2], &[(0, 1), (1, 2)]), vec![1]);
+        assert_eq!(core(3, &[0, 2], &[(0, 1), (1, 2)]), vec![1]);
         // s - v - w - t
-        assert_eq!(strong(4, &[0, 3], &[(0, 1), (1, 2), (2, 3)]), vec![1, 2]);
+        assert_eq!(core(4, &[0, 3], &[(0, 1), (1, 2), (2, 3)]), vec![1, 2]);
     }
 
     #[test]
     fn a_star_bridges_only_two_terminal_leaves() {
         // centre 0; leaves 1..=3
         let star = [(0, 1), (0, 2), (0, 3)];
-        assert_eq!(strong(4, &[1, 2], &star), vec![0]);
-        assert_eq!(strong(4, &[1], &star), Vec::<usize>::new());
+        assert_eq!(core(4, &[1, 2], &star), vec![0]);
+        assert_eq!(core(4, &[1], &star), Vec::<usize>::new());
     }
 
     #[test]
-    fn a_pendant_off_a_terminal_cut_vertex_stays_weak() {
+    fn a_pendant_off_a_terminal_cut_vertex_is_a_listing() {
         // `"a" { func ; "b" }`: a=0, func=1, b=2
-        assert_eq!(strong(3, &[0, 2], &[(0, 1), (0, 2)]), Vec::<usize>::new());
+        assert_eq!(core(3, &[0, 2], &[(0, 1), (0, 2)]), Vec::<usize>::new());
     }
 
     #[test]
-    fn a_pendant_chain_off_a_strong_bridge_stays_weak() {
+    fn a_pendant_chain_off_a_core_bridge_is_a_listing() {
         // s - v - t, with v - w - x hanging off v
         let edges = [(0, 1), (1, 2), (1, 3), (3, 4)];
-        assert_eq!(strong(5, &[0, 2], &edges), vec![1]);
+        assert_eq!(core(5, &[0, 2], &edges), vec![1]);
     }
 
     #[test]
-    fn a_cycle_through_two_terminals_is_strong_but_its_pendant_is_not() {
+    fn a_cycle_through_two_terminals_is_in_the_core_but_its_pendant_is_not() {
         // cycle 0-1-2-3-0, terminals 0 and 2, pendant 4 off 1
         let edges = [(0, 1), (1, 2), (2, 3), (3, 0), (1, 4)];
-        assert_eq!(strong(5, &[0, 2], &edges), vec![1, 3]);
+        assert_eq!(core(5, &[0, 2], &edges), vec![1, 3]);
     }
 
     #[test]
@@ -199,24 +280,24 @@ mod tests {
         // via 3.  Every cycle vertex is on some simple 0..4 path: 0-2-3-4
         // and 0-1-2-3-4.
         let edges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4)];
-        assert_eq!(strong(5, &[0, 4], &edges), vec![1, 2, 3]);
+        assert_eq!(core(5, &[0, 4], &edges), vec![1, 2, 3]);
     }
 
     #[test]
-    fn a_second_cycle_without_terminals_stays_weak() {
+    fn a_second_cycle_without_terminals_is_a_listing() {
         // cycles 0-1-2-0 and 2-3-4-2 share cut vertex 2; terminals 0, 1
         let edges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 2)];
-        assert_eq!(strong(5, &[0, 1], &edges), vec![2]);
+        assert_eq!(core(5, &[0, 1], &edges), vec![2]);
     }
 
     #[test]
     fn a_terminal_cut_vertex_does_not_bridge_for_others() {
         // s - v - t - w - u, terminals s, t, u: v and w each bridge a pair
         let edges = [(0, 1), (1, 2), (2, 3), (3, 4)];
-        assert_eq!(strong(5, &[0, 2, 4], &edges), vec![1, 3]);
-        // v hanging off terminal t between two other terminals stays weak
+        assert_eq!(core(5, &[0, 2, 4], &edges), vec![1, 3]);
+        // v hanging off terminal t between two other terminals is a listing
         let edges = [(0, 2), (2, 4), (2, 1)];
-        assert_eq!(strong(5, &[0, 2, 4], &edges), Vec::<usize>::new());
+        assert_eq!(core(5, &[0, 2, 4], &edges), Vec::<usize>::new());
     }
 
     #[test]
@@ -224,13 +305,69 @@ mod tests {
         // `func { "a" { @c } ; "b" { #c } }`
         // func=0, "a"=1, @c=2, "b"=3, #c=4; label edge @c - #c.
         let edges = [(0, 1), (1, 2), (0, 3), (3, 4), (4, 2)];
-        assert_eq!(strong(5, &[1, 3, 4], &edges), vec![0, 2]);
+        assert_eq!(core(5, &[1, 3, 4], &edges), vec![0, 2]);
+    }
+
+    fn record(constraining: bool, parent: Option<usize>, uses: &[usize]) -> CoreRecord {
+        CoreRecord {
+            constraining,
+            parent,
+            uses: uses.to_vec(),
+        }
+    }
+
+    #[test]
+    fn core_roles_reads_the_nesting_of_the_records() {
+        // `"a" { func ; "b" }`: func hangs off "a", one route, a listing.
+        let records = [
+            record(true, None, &[]),
+            record(false, Some(0), &[]),
+            record(true, Some(0), &[]),
+        ];
+        assert_eq!(
+            core_roles(&records),
+            vec![Role::Core, Role::Listing, Role::Core]
+        );
+        // `func { "a" ; "b" }`: func bridges the two names.
+        let records = [
+            record(false, None, &[]),
+            record(true, Some(0), &[]),
+            record(true, Some(0), &[]),
+        ];
+        assert_eq!(core_roles(&records), vec![Role::Core; 3]);
+    }
+
+    #[test]
+    fn core_roles_draws_a_label_use_only_inside_one_top_level_statement() {
+        // 0: `@c "x"`; 1: `func { 2: <uses #c> ; 3: "b" }`.  The use of a
+        // label from an earlier statement is an input, not a line: 2 hangs
+        // off func, one route, a listing.
+        let records = [
+            record(true, None, &[]),
+            record(false, None, &[]),
+            record(false, Some(1), &[0]),
+            record(true, Some(1), &[]),
+        ];
+        assert_eq!(
+            core_roles(&records),
+            vec![Role::Core, Role::Listing, Role::Listing, Role::Core]
+        );
+        // The same use inside one statement closes a cycle through the
+        // names: `func { "a" { @c } ; "b" { 4: <uses @c> } }`.
+        let records = [
+            record(false, None, &[]),
+            record(true, Some(0), &[]),
+            record(false, Some(1), &[]),
+            record(true, Some(0), &[]),
+            record(false, Some(3), &[2]),
+        ];
+        assert_eq!(core_roles(&records), vec![Role::Core; 5]);
     }
 
     // ---- oracle -----------------------------------------------------------
 
-    /// Brute force: v is strong iff some simple path between two different
-    /// terminals passes through v.
+    /// Brute force: v is in the core iff some simple path between two
+    /// different terminals passes through v.
     fn oracle(terminal: &[bool], edges: &[(usize, usize)]) -> Vec<bool> {
         let n = terminal.len();
         let mut adj = vec![Vec::new(); n];
@@ -302,7 +439,7 @@ mod tests {
                 for term_mask in 0u32..(1 << n) {
                     let terminal: Vec<bool> = (0..n).map(|v| term_mask & (1 << v) != 0).collect();
                     assert_eq!(
-                        strong_vertices(&terminal, &edges),
+                        in_core(&terminal, &edges),
                         oracle(&terminal, &edges),
                         "n={n} edges={edges:?} terminals={terminal:?}"
                     );
@@ -326,7 +463,7 @@ mod tests {
             let pairs = all_pairs(n);
             let edges: Vec<_> = pairs.into_iter().filter(|_| next(100) < 35).collect();
             let terminal: Vec<bool> = (0..n).map(|_| next(100) < 35).collect();
-            let got = strong_vertices(&terminal, &edges);
+            let got = in_core(&terminal, &edges);
             assert_eq!(
                 got,
                 oracle(&terminal, &edges),
@@ -341,7 +478,7 @@ mod tests {
             for v in 0..n {
                 terminal2[rel(v)] = terminal[v];
             }
-            let got2 = strong_vertices(&terminal2, &edges2);
+            let got2 = in_core(&terminal2, &edges2);
             for v in 0..n {
                 assert_eq!(got[v], got2[rel(v)]);
             }

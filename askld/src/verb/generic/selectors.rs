@@ -419,7 +419,7 @@ pub(in crate::verb) struct TypeSelector {
     /// The symbol type this verb constrains to, or `None` for `any` — the
     /// member of the family that constrains no type at all.  `any` is not a
     /// separate kind of verb: it selects, anchors, globs, strips inherited
-    /// type filters and weakens exactly like its typed siblings, and differs
+    /// type filters and lists exactly like its typed siblings, and differs
     /// only in contributing no type predicate.
     symbol_type_id: Option<i32>,
     name_pattern: Option<NamePattern>,
@@ -878,7 +878,7 @@ impl Verb for GenericSelector {
     }
 
     /// `select` is the bindness verb: it declares the tree binding ("I
-    /// want instances"), makes its own command strong, and carries the All
+    /// want instances"), puts its own command in the core, and carries the All
     /// anchor — an unanchored command with `select` enumerates everything
     /// its filters allow, budget-bounded with a truncation warning.
     fn anchor_kind(&self) -> Option<AnchorKind> {

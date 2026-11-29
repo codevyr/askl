@@ -70,7 +70,7 @@ resolved neighbour. It cannot be hurt by a bound and cannot hide one.
 So the law is now: **truncated rows may only travel where they cannot narrow an
 independent selection.** `edge_consumes_rows` in `askld/src/statement/mod.rs`
 decides it per edge; `Statement::notify` fences it, asking
-`weak_notifier_blocks` rather than restating the weakness rule.
+`listing_notifier_blocks` rather than restating the listing rule.
 `PreSeedLabel` still always clears the budget — label resolution needs an
 exact, order-stable id set for layer hashing, and that requirement does not go
 away.

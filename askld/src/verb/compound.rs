@@ -196,7 +196,7 @@ impl PredicateExpr {
         dims
     }
 
-    /// Whether a positive atom constrains by name (weakness accounting).
+    /// Whether a positive atom constrains by name (core accounting).
     fn has_positive_name(&self) -> bool {
         let mut has = false;
         self.for_each_atom(true, &mut |v, positive| {
