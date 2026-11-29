@@ -30,6 +30,7 @@ use diesel_async::RunQueryDsl;
 use super::attribution::belongs_to;
 use super::index_impl::Index;
 use super::selection::EphContext;
+use super::sql_trace::{SqlPath, Traced};
 
 /// One reference out of the queried symbol: the engine's `(from_instance,
 /// ref)` unit plus what a client needs to render and open the call site.
@@ -317,6 +318,7 @@ impl Index {
         .bind::<BigInt, _>(af)
         .bind::<BigInt, _>(ar)
         .bind::<BigInt, _>(fetch)
+        .traced(SqlPath::FetchMore)
         .get_results(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to page symbol references: {}", e))?;
@@ -385,6 +387,7 @@ impl Index {
         .bind::<BigInt, _>(af)
         .bind::<BigInt, _>(ac)
         .bind::<BigInt, _>(fetch)
+        .traced(SqlPath::FetchMore)
         .get_results(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to page contained instances: {}", e))?;
@@ -439,6 +442,7 @@ impl Index {
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
         .bind::<BigInt, _>(cap as i64 + 1)
+        .traced(SqlPath::FetchMore)
         .get_result(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to count symbol references: {}", e))?;
@@ -487,6 +491,7 @@ impl Index {
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
         .bind::<BigInt, _>(fetch)
+        .traced(SqlPath::FetchMore)
         .get_results(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to page symbol instances: {}", e))?;
@@ -544,6 +549,7 @@ impl Index {
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
         .bind::<BigInt, _>(fetch)
+        .traced(SqlPath::FetchMore)
         .get_results(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to page scoped instances: {}", e))?;
@@ -638,6 +644,7 @@ impl Index {
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
         .bind::<BigInt, _>(fetch)
+        .traced(SqlPath::FetchMore)
         .get_results(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to page edge occurrences: {}", e))?;
@@ -664,6 +671,7 @@ impl Index {
         )
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
+        .traced(SqlPath::FetchMore)
         .get_result(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to count symbol instances: {}", e))?;
@@ -711,6 +719,7 @@ impl Index {
         .bind::<BigInt, _>(symbol_id)
         .bind::<Array<BigInt>, _>(&vis)
         .bind::<BigInt, _>(cap as i64 + 1)
+        .traced(SqlPath::FetchMore)
         .get_result(&mut *connection)
         .await
         .map_err(|e| anyhow::anyhow!("Failed to count contained instances: {}", e))?;

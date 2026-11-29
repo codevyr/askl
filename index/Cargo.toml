@@ -27,7 +27,9 @@ rand = {workspace = true}
 dotenv = "0.15.0"
 async-trait = "0.1.80"
 serde_stacker.workspace = true
-diesel = { workspace = true, features = ["postgres", "r2d2", "chrono"] }
+# The last feature opens the bind collector's fields, which the SQL trace
+# reads (`db_diesel/sql_trace.rs`).  diesel-async already turns it on.
+diesel = { workspace = true, features = ["postgres", "r2d2", "chrono", "i-implement-a-third-party-backend-and-opt-into-breaking-changes"] }
 chrono = "0.4"
 diesel-async = { workspace = true }
 tempfile = "3.21.0"

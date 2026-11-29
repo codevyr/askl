@@ -32,6 +32,8 @@ mod eph_placement_test;
 #[cfg(test)]
 mod parser_test;
 #[cfg(test)]
+mod sql_trace_test;
+#[cfg(test)]
 mod test_util;
 #[cfg(test)]
 mod timeout_test;

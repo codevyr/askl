@@ -12,6 +12,7 @@ mod references;
 mod relation;
 mod selection;
 mod sql_cache;
+pub mod sql_trace;
 pub mod stats;
 
 pub use index_impl::{
