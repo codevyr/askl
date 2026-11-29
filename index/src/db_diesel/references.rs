@@ -27,10 +27,10 @@ use anyhow::Result;
 use diesel::sql_types::{Array, BigInt, Int4range, Integer, Nullable, SmallInt, Text};
 use diesel_async::RunQueryDsl;
 
-use super::fragments::{contains, sits_in};
 use super::read::Index;
 use super::read_limit::ReadLimit;
 use super::selection::EphContext;
+use super::sql::{containment, references_in};
 use super::sql_trace::{SqlPath, Traced};
 
 /// One reference out of the queried symbol: the engine's `(from_instance,
@@ -272,52 +272,12 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT page.ref_id, page.from_instance_id, page.to_symbol, \
-                    ts.name AS to_symbol_name, ti.id AS to_instance_id, \
-                    page.from_object, o.filesystem_path AS path, \
-                    o.project_id::text AS project_id, page.from_offset_range, \
-                    page.roles, page.relation, ts.symbol_type AS to_symbol_type \
-             FROM ( \
-               SELECT sr.id AS ref_id, sr.to_symbol, sr.from_object, \
-                      sr.from_offset_range, from_inst.id AS from_instance_id, \
-                      sr.roles, sr.relation \
-               FROM ( \
-                 SELECT si.id, si.object_id, si.offset_range, si.dfs_enter, si.dfs_exit, \
-                        si.nesting_level \
-                 FROM index.symbol_instances si \
-                 WHERE si.symbol = $1 AND si.layer = ANY($2) AND si.id >= $3 \
-                 ORDER BY si.id \
-               ) from_inst \
-               CROSS JOIN LATERAL ( \
-                 SELECT min(sr.id) AS id, sr.to_symbol, sr.from_object, sr.from_offset_range, \
-                        bit_or(sr.roles) AS roles, max(sr.relation) AS relation \
-                 FROM index.symbol_refs sr \
-                 WHERE {inside} \
-                   AND sr.layer = ANY($2) \
-                 GROUP BY sr.to_symbol, sr.from_object, sr.from_offset_range \
-                 HAVING from_inst.id > $3 OR min(sr.id) > $4 \
-                 ORDER BY min(sr.id) \
-               ) sr \
-               ORDER BY from_inst.id, sr.id \
-               LIMIT $5 \
-             ) page \
-             LEFT JOIN LATERAL ( \
-               SELECT ti.id FROM index.symbol_instances ti \
-               WHERE ti.symbol = page.to_symbol AND ti.layer = ANY($2) \
-                 AND ti.id != page.from_instance_id \
-               ORDER BY ti.id LIMIT 1 \
-             ) ti ON true \
-             JOIN index.symbols ts ON ts.id = page.to_symbol AND ts.layer = ANY($2) \
-             JOIN index.objects o ON o.id = page.from_object \
-             ORDER BY page.from_instance_id, page.ref_id",
-            inside = sits_in("sr", "from_inst"),
-        ))
-        .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(af)
-        .bind::<BigInt, _>(ar)
-        .bind::<BigInt, _>(fetch.get());
+        let query = diesel::sql_query(references_in::occurrences_page_sql())
+            .bind::<BigInt, _>(symbol_id)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(af)
+            .bind::<BigInt, _>(ar)
+            .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolReferenceRow> = query
             .get_results(&mut *connection)
@@ -352,43 +312,12 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT page.parent_instance_id, page.child_instance_id, \
-                    page.child_symbol, cs.name AS child_symbol_name, \
-                    page.object_id, o.filesystem_path AS path, \
-                    o.project_id::text AS project_id, page.offset_range \
-             FROM ( \
-               SELECT from_inst.id AS parent_instance_id, ci.id AS child_instance_id, \
-                      ci.symbol AS child_symbol, ci.object_id, ci.offset_range \
-               FROM ( \
-                 SELECT si.id, si.object_id, si.offset_range, si.dfs_enter, si.dfs_exit \
-                 FROM index.symbol_instances si \
-                 WHERE si.symbol = $1 AND si.layer = ANY($2) AND si.id >= $3 \
-                 ORDER BY si.id \
-               ) from_inst \
-               CROSS JOIN LATERAL ( \
-                 SELECT ci.id, ci.symbol, ci.object_id, ci.offset_range, ci.dfs_enter \
-                 FROM index.symbol_instances ci \
-                 JOIN index.symbols cs ON ci.symbol = cs.id \
-                 WHERE ci.object_id = from_inst.object_id \
-                   AND {held} \
-                   AND ci.layer = ANY($2) AND cs.layer = ANY($2) \
-                   AND (from_inst.id > $3 OR ci.id > $4) \
-                 ORDER BY ci.id \
-               ) ci \
-               ORDER BY from_inst.id, ci.id \
-               LIMIT $5 \
-             ) page \
-             JOIN index.symbols cs ON cs.id = page.child_symbol AND cs.layer = ANY($2) \
-             JOIN index.objects o ON o.id = page.object_id \
-             ORDER BY page.parent_instance_id, page.child_instance_id",
-            held = contains("from_inst", "ci"),
-        ))
-        .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(af)
-        .bind::<BigInt, _>(ac)
-        .bind::<BigInt, _>(fetch.get());
+        let query = diesel::sql_query(containment::contained_page_sql())
+            .bind::<BigInt, _>(symbol_id)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(af)
+            .bind::<BigInt, _>(ac)
+            .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<ContainedInstanceRow> = query
             .get_results(&mut *connection)
@@ -423,29 +352,10 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT count(*) AS n FROM ( \
-               SELECT 1 \
-               FROM ( \
-                 SELECT si.id, si.object_id, si.offset_range, si.dfs_enter, si.dfs_exit, \
-                        si.nesting_level \
-                 FROM index.symbol_instances si \
-                 WHERE si.symbol = $1 AND si.layer = ANY($2) \
-                 ORDER BY si.id \
-               ) from_inst \
-               CROSS JOIN LATERAL ( \
-                 SELECT DISTINCT sr.to_symbol, sr.from_offset_range \
-                 FROM index.symbol_refs sr \
-                 WHERE {inside} \
-                   AND sr.layer = ANY($2) \
-               ) sr \
-               LIMIT $3 \
-             ) c",
-            inside = sits_in("sr", "from_inst"),
-        ))
-        .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(limit.get());
+        let query = diesel::sql_query(references_in::occurrences_count_sql())
+            .bind::<BigInt, _>(symbol_id)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(limit.get());
         // The count is what was read under the limit: as many as the limit
         // is a cut.
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);
@@ -534,31 +444,14 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT si.id AS instance_id, si.instance_type, si.object_id, \
-                    o.filesystem_path AS path, o.project_id::text AS project_id, \
-                    si.offset_range \
-             FROM index.symbol_instances si \
-             JOIN index.objects o ON o.id = si.object_id \
-             WHERE si.symbol = $1 AND si.layer = ANY($2) \
-               AND (si.object_id, lower(si.offset_range), si.id) > ($4, $5, $6) \
-               AND EXISTS ( \
-                 SELECT 1 FROM index.symbol_instances pi \
-                 WHERE pi.symbol = $3 AND pi.layer = ANY($2) \
-                   AND pi.object_id = si.object_id \
-                   AND {held} \
-               ) \
-             ORDER BY si.object_id, lower(si.offset_range), si.id \
-             LIMIT $7",
-            held = contains("pi", "si"),
-        ))
-        .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(parent_symbol)
-        .bind::<Integer, _>(a_obj)
-        .bind::<Integer, _>(a_off)
-        .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch.get());
+        let query = diesel::sql_query(containment::instances_under_page_sql())
+            .bind::<BigInt, _>(symbol_id)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(parent_symbol)
+            .bind::<Integer, _>(a_obj)
+            .bind::<Integer, _>(a_off)
+            .bind::<BigInt, _>(a_id)
+            .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = query
             .get_results(&mut *connection)
@@ -605,56 +498,14 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT occ.ref_id, occ.from_instance_id, \
-                    occ.from_object, o.filesystem_path AS path, \
-                    o.project_id::text AS project_id, occ.from_offset_range, \
-                    occ.roles, occ.relation, target.symbol_type AS to_symbol_type, \
-                    witness.object AS witness_object, witness.path AS witness_path, \
-                    occ.witness_range, occ.witness_sites \
-             FROM ( \
-               SELECT DISTINCT ON (sr.from_object, sr.from_offset_range) \
-                      sr.id AS ref_id, from_inst.id AS from_instance_id, \
-                      sr.from_object, sr.from_offset_range, sr.roles, sr.relation, \
-                      sr.witness_object_local_id, sr.witness_range, sr.witness_sites \
-               FROM ( \
-                 SELECT si.id, si.object_id, si.offset_range, si.dfs_enter, si.dfs_exit, \
-                        si.nesting_level \
-                 FROM index.symbol_instances si \
-                 WHERE si.symbol = $1 AND si.layer = ANY($2) \
-               ) from_inst \
-               CROSS JOIN LATERAL ( \
-                 SELECT sr.id, sr.from_object, sr.from_offset_range, sr.roles, sr.relation, \
-                        sr.witness_object_local_id, sr.witness_range, sr.witness_sites \
-                 FROM index.symbol_refs sr \
-                 WHERE {inside} \
-                   AND sr.layer = ANY($2) \
-                   AND sr.to_symbol = $3 \
-               ) sr \
-               ORDER BY sr.from_object, sr.from_offset_range, sr.id \
-             ) occ \
-             JOIN index.objects o ON o.id = occ.from_object \
-             JOIN index.symbols target ON target.id = $3 \
-             LEFT JOIN LATERAL ( \
-               SELECT wo.id AS object, wo.filesystem_path AS path \
-               FROM index.objects wo \
-               WHERE wo.project_id = o.project_id \
-                 AND wo.local_id = occ.witness_object_local_id \
-               ORDER BY wo.id \
-               LIMIT 1 \
-             ) witness ON TRUE \
-             WHERE (occ.from_object, lower(occ.from_offset_range), occ.ref_id) > ($4, $5, $6) \
-             ORDER BY occ.from_object, lower(occ.from_offset_range), occ.ref_id \
-             LIMIT $7",
-            inside = sits_in("sr", "from_inst"),
-        ))
-        .bind::<BigInt, _>(from_symbol)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(to_symbol)
-        .bind::<Integer, _>(a_obj)
-        .bind::<Integer, _>(a_off)
-        .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch.get());
+        let query = diesel::sql_query(references_in::edge_occurrences_page_sql())
+            .bind::<BigInt, _>(from_symbol)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(to_symbol)
+            .bind::<Integer, _>(a_obj)
+            .bind::<Integer, _>(a_off)
+            .bind::<BigInt, _>(a_id)
+            .bind::<BigInt, _>(fetch.get());
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<EdgeOccurrenceRow> = query
             .get_results(&mut *connection)
@@ -709,30 +560,10 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let query = diesel::sql_query(format!(
-            "SELECT count(*) AS n FROM ( \
-               SELECT 1 \
-               FROM ( \
-                 SELECT si.id, si.object_id, si.offset_range, si.dfs_enter, si.dfs_exit \
-                 FROM index.symbol_instances si \
-                 WHERE si.symbol = $1 AND si.layer = ANY($2) \
-                 ORDER BY si.id \
-               ) from_inst \
-               CROSS JOIN LATERAL ( \
-                 SELECT ci.id FROM index.symbol_instances ci \
-                 JOIN index.symbols cs ON ci.symbol = cs.id \
-                 WHERE ci.object_id = from_inst.object_id \
-                   AND {held} \
-                   AND ci.layer = ANY($2) AND cs.layer = ANY($2) \
-                 ORDER BY ci.id \
-               ) ci \
-               LIMIT $3 \
-             ) c",
-            held = contains("from_inst", "ci"),
-        ))
-        .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .bind::<BigInt, _>(limit.get());
+        let query = diesel::sql_query(containment::contained_count_sql())
+            .bind::<BigInt, _>(symbol_id)
+            .bind::<Array<BigInt>, _>(&vis)
+            .bind::<BigInt, _>(limit.get());
         // The count is what was read under the limit: as many as the limit
         // is a cut.
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);

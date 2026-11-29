@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 """Split `index/src/db_diesel/index_impl.rs` into `index/src/db_diesel/read/`.
 
+THE LAYOUT HAS MOVED ON SINCE R1.  The table PLACE below is the layout of
+the split itself (commit `f1e6997`).  Later units moved items it lists out of
+`read/`: the family builders, the scope semi-joins, the role and walk bodies
+and the asks' reads now live in `db_diesel/sql/{references_to,references_in,
+containment}.rs`, and `under_test` in `db_diesel/reference_test.rs`.  The
+script still reproduces the split from the `index_impl.rs` it was made from;
+it does not describe the tree as it is now.
+
 Moves only: every item of `index_impl.rs` lands, byte for byte (its doc
 comments and attributes with it), in the module the table PLACE below names.
 What the script writes besides the moved items is glue:

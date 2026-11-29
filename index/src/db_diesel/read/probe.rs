@@ -36,42 +36,10 @@ fn refs_role_cte_body(
     test: RefTest,
     vis: &EphVisibility,
 ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-    let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
     if parents {
-        // The referenced symbols are a semi-join, not a join: a symbol with
-        // sixty instances is still one thing referred to, and joining its
-        // instances repeated every reference sixty times (`struct
-        // task_struct`).  `build_parents_query` binds the same way, for the
-        // same reason.
-        Box::new(
-            builder
-                .sql(format!(
-                    "SELECT pd.symbol AS symbol, pd.id AS id FROM index.symbol_refs sr {} WHERE ",
-                    enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
-                ))
-                .eph_visibility("sr.layer", vis)
-                .sql(" AND ")
-                .eph_visibility("pd.layer", vis)
-                .sql(" AND ")
-                .targets_symbols_of("sr", "si", seed, vis, Hint::Index)
-                .sql(and_passes("sr", test))
-                .build(),
-        )
+        references_to::role_body(seed, test, vis)
     } else {
-        Box::new(
-            builder
-                .sql(format!(
-                    "SELECT sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE ",
-                    enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
-                ))
-                .eph_visibility("sr.layer", vis)
-                .sql(" AND ")
-                .eph_visibility("pd.layer", vis)
-                .sql(" AND ")
-                .in_set("pd.id", seed)
-                .sql(and_passes("sr", test))
-                .build(),
-        )
+        references_in::role_body(seed, test, vis)
     }
 }
 
@@ -104,7 +72,7 @@ impl Index {
         cap: usize,
         eph: &EphContext,
     ) -> Result<ProbeOutcome> {
-        use super::cte::PROBE_OVERFLOW;
+        use super::relation::PROBE_OVERFLOW;
 
         let _span = tracing::info_span!("probe_instance_ids", cap, roles = roles.len()).entered();
         let t0 = std::time::Instant::now();
@@ -190,7 +158,7 @@ impl Index {
         cap: usize,
         eph: &EphContext,
     ) -> Result<ProbeOutcome> {
-        use super::cte::PROBE_OVERFLOW;
+        use super::relation::PROBE_OVERFLOW;
 
         let _span = tracing::info_span!(
             "probe_between",
@@ -314,7 +282,7 @@ impl Index {
         edge: Edge,
         eph: &EphContext,
     ) -> Result<Related> {
-        use super::cte::PROBE_OVERFLOW;
+        use super::relation::PROBE_OVERFLOW;
 
         let canonical = |ids: &[i64]| {
             let mut ids = ids.to_vec();
@@ -401,78 +369,6 @@ impl Index {
             "which_relate completed",
         );
         Ok(Related { ids, whole })
-    }
-}
-
-/// Containment join tree shared by the probe-role CTE bodies: canonical
-/// `symbol_instances`/`symbols`/`symbol_types` is the CONTAINED side, the
-/// `container_*` aliases the containing side (same object, container's
-/// offset range covers the row's, container's type level ≥ the row's).
-/// `seed_container` picks which side the bound ids constrain; the returned
-/// query selects the OTHER side's instances, as `(symbol, id)` (see
-/// `instance_member_sql`).  Emitted only inside a
-/// materialised relation (see `Relation`) — as a plain IN-subquery the planner
-/// mis-drives this shape (perf/PROBE_BASELINE.md, S6/S7).
-fn has_role_cte_body(
-    seed: &InstanceSet,
-    seed_container: bool,
-    vis: &EphVisibility,
-) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-    use crate::schema_diesel::*;
-
-    let container_instance = CONTAINER_INSTANCE_ALIAS;
-    let container_symbol = CONTAINER_SYMBOL_ALIAS;
-    let container_type = CONTAINER_TYPE_ALIAS;
-
-    let base = symbol_instances::dsl::symbol_instances
-        .inner_join(symbols::dsl::symbols.on(symbol_instances::dsl::symbol.eq(symbols::dsl::id)))
-        .inner_join(
-            symbol_types::dsl::symbol_types.on(symbols::dsl::symbol_type.eq(symbol_types::dsl::id)),
-        )
-        .inner_join(
-            container_instance.on(container_instance
-                .field(symbol_instances::dsl::object_id)
-                .eq(symbol_instances::dsl::object_id)),
-        )
-        .inner_join(
-            container_symbol.on(container_symbol
-                .field(symbols::dsl::id)
-                .eq(container_instance.field(symbol_instances::dsl::symbol))),
-        )
-        .inner_join(
-            container_type.on(container_type
-                .field(symbol_types::dsl::id)
-                .eq(container_symbol.field(symbols::dsl::symbol_type))),
-        )
-        // Descendants by DFS interval.  The strict `<` on both sides excludes
-        // the instance itself, so the old id inequality is redundant, and the
-        // symbol_types.level comparison is gone entirely -- depth is carried
-        // per instance now, not inferred from what kind of symbol it is.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
-            "container_instances",
-            "symbol_instances",
-        )))
-        // Subquery position: candidate-set membership, not selected rows.
-        .filter(vis.subquery_pred("symbol_instances.layer"))
-        .filter(vis.subquery_pred("container_instances.layer"));
-
-    if seed_container {
-        // HasChildrenOf: containers are bound, the contained INSTANCES come out.
-        Box::new(
-            base.filter(seed.holds("container_instances.id"))
-                .select((symbol_instances::dsl::symbol, symbol_instances::dsl::id))
-                .into_boxed::<Pg>(),
-        )
-    } else {
-        // HasParentsOf: contained rows are bound, the container INSTANCES come out.
-        Box::new(
-            base.filter(seed.holds("symbol_instances.id"))
-                .select((
-                    container_instance.field(symbol_instances::dsl::symbol),
-                    container_instance.field(symbol_instances::dsl::id),
-                ))
-                .into_boxed::<Pg>(),
-        )
     }
 }
 
@@ -575,34 +471,12 @@ impl ProbeNeighbour {
         if let (Some(test), false) = (refs, self.parent_side) {
             let points = Relation::new(
                 "probe_walk_points",
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(
-                        "SELECT sr.from_object AS object_id, sr.dfs_enter AS dfs_enter, \
-                                sr.relation AS relation, sr.nesting_level AS nesting_level \
-                         FROM index.symbol_refs sr WHERE ",
-                    )
-                    .eph_visibility("sr.layer", vis)
-                    .sql(" AND ")
-                    .targets_symbols_of("sr", "si", &seed, vis, Hint::Index)
-                    .sql(and_passes("sr", test))
-                    .build(),
+                references_to::walk_points(&seed, test, vis),
             )
             .bounded(budget);
             let around = Relation::new(
                 "probe_walk_referring",
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(format!(
-                        "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt {around} WHERE ",
-                        points = points.name(),
-                        around =
-                            enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
-                    ))
-                    .eph_visibility("pd.layer", vis)
-                    .sql(format!(
-                        " AND {}",
-                        points.complete_sql().expect("the walk is bounded")
-                    ))
-                    .build(),
+                references_to::walk_referring(&points, vis),
             );
             let admits = instance_member_sql(around.name());
             kinds.push((vec![points, around], admits));
@@ -660,69 +534,26 @@ impl ProbeNeighbour {
         relations.push(extents);
 
         if self.edge.has() {
-            // Containment either way is a join of two sets of extents on the
-            // object they are in.
-            let (outer, inner) = if self.parent_side {
-                ("n", "c")
-            } else {
-                ("c", "n")
-            };
             let held = Relation::new(
                 format!("probe_test_{k}_has"),
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(format!(
-                        "SELECT c.id AS id FROM {candidates} c JOIN {extents_name} n \
-                           ON n.object_id = c.object_id \
-                          AND {held}",
-                        held = contains(outer, inner)
-                    ))
-                    .build(),
+                containment::held_test(candidates, &extents_name, self.parent_side),
             );
             tests.push(held.name().holds("c.id", "id"));
             relations.push(held);
         }
         let refs = self.edge.refs();
         if let (Some(test), true) = (refs, self.parent_side) {
-            // The neighbour refers to the candidate's SYMBOL: asked once per
-            // symbol, from the symbol (the one indexed way in).
             let referred = Relation::new(
                 format!("probe_test_{k}_refs"),
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(format!(
-                        "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {candidates}) d \
-                         CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr {around} WHERE ",
-                        around =
-                            enclosing_join(RefRow::stored("sr"), &extents_name.to_string(), "n")
-                    ))
-                    .eph_visibility("sr.layer", vis)
-                    .sql(format!(
-                        " AND sr.to_symbol = d.symbol{} LIMIT 1) hit",
-                        and_passes("sr", test)
-                    ))
-                    .build(),
+                references_in::lateral_test(candidates, &extents_name, test, vis),
             );
             tests.push(referred.name().holds("c.symbol", "symbol"));
             relations.push(referred);
         }
         if let (Some(test), false) = (refs, self.parent_side) {
-            // The candidate INSTANCE encloses a reference to one of the
-            // neighbour's symbols: asked per candidate and symbol, which is
-            // one probe of the references' unique index.
             let refers = Relation::new(
                 format!("probe_test_{k}_refs"),
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(format!(
-                        "SELECT c.id AS id FROM {candidates} c \
-                         CROSS JOIN (SELECT DISTINCT symbol FROM {extents_name}) n \
-                         CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr WHERE "
-                    ))
-                    .eph_visibility("sr.layer", vis)
-                    .sql(format!(
-                        " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit",
-                        sits_in("sr", "c"),
-                        and_passes("sr", test)
-                    ))
-                    .build(),
+                references_to::lateral_test(candidates, &extents_name, test, vis),
             );
             tests.push(refers.name().holds("c.id", "id"));
             relations.push(refers);
@@ -918,82 +749,35 @@ fn ask_statement(
                 .build(),
         ),
     ];
-    // A child inside a parent: containment between two instances.
-    let held = format!("p.object_id = t.object_id AND {}", contains("p", "t"));
-    // The parents a reference belongs to.
-    let referred = enclosing_join(RefRow::projected("t"), "ask_parents", "p");
     let sql = match step {
-        AskStep::Containment => {
-            let wanted = match want {
-                AskSide::Parents => "p.id",
-                AskSide::Children => "t.id",
-            };
-            format!("SELECT DISTINCT {wanted} FROM ask_parents p JOIN ask_children t ON {held}")
-        }
+        AskStep::Containment => containment::ask_answer(want),
         AskStep::ReferencesToChildren => {
             let points = bounded(Relation::new(
                 "ask_points",
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(
-                        "SELECT sr.from_object AS object_id, sr.dfs_enter AS dfs_enter, \
-                                sr.to_symbol AS symbol, sr.relation AS relation, \
-                                sr.nesting_level AS nesting_level \
-                         FROM index.symbol_refs sr WHERE ",
-                    )
-                    .eph_visibility("sr.layer", vis)
-                    .sql(format!(
-                        " AND sr.to_symbol IN (SELECT DISTINCT symbol FROM ask_children){}",
-                        and_passes("sr", test)
-                    ))
-                    .build(),
+                references_to::ask_points(test, vis),
             ));
             let complete = points
                 .complete_sql()
                 .map(|sql| format!(" AND {sql}"))
                 .unwrap_or_default();
             relations.push(points);
-            match want {
-                AskSide::Parents => format!(
-                    "SELECT DISTINCT p.id FROM ask_points t {referred} WHERE TRUE{complete}"
-                ),
-                AskSide::Children => format!(
-                    "SELECT y.id FROM ask_children y WHERE y.symbol IN \
-                       (SELECT t.symbol FROM ask_points t {referred}){complete}"
-                ),
-            }
+            references_to::ask_answer(want, &complete)
         }
         AskStep::ReferencesInParents => {
             let inside = bounded(Relation::new(
                 "ask_inside",
-                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                    .sql(format!(
-                        "SELECT p.id AS id, t.to_symbol AS symbol \
-                         FROM ask_parents p JOIN index.symbol_refs t ON {} WHERE ",
-                        sits_in("t", "p")
-                    ))
-                    .eph_visibility("t.layer", vis)
-                    .sql(and_passes("t", test))
-                    .build(),
+                references_in::ask_inside(test, vis),
             ));
             let complete = inside
                 .complete_sql()
                 .map(|sql| format!(" AND {sql}"))
                 .unwrap_or_default();
             relations.push(inside);
-            match want {
-                AskSide::Parents => format!(
-                    "SELECT DISTINCT i.id FROM ask_inside i WHERE i.symbol IN \
-                       (SELECT symbol FROM ask_children){complete}"
-                ),
-                AskSide::Children => format!(
-                    "SELECT y.id FROM ask_children y WHERE y.symbol IN \
-                       (SELECT symbol FROM ask_inside){complete}"
-                ),
-            }
+            references_in::ask_answer(want, &complete)
         }
     };
     With::new(relations, ProbeSurvivors { sql })
-        .or_overflow_row(format!("{}::bigint", super::cte::PROBE_OVERFLOW))
+        .or_overflow_row(format!("{}::bigint", super::relation::PROBE_OVERFLOW))
 }
 
 /// What a capped cardinality probe learned.
@@ -1010,6 +794,7 @@ pub enum ProbeOutcome {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db_diesel::reference_test::passes;
 
     /// A READ FOR ANY REFERENCE IS THE STATEMENT IT WAS.  Every read that
     /// takes a reference test renders `RefTest::EVERY` as nothing at all, and
