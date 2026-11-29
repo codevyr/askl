@@ -42,7 +42,8 @@ pub enum ScopeContext {
 impl ScopeContext {
     /// True for a composition-driven scope (`A { B }`), where the query's rows
     /// feed a Rust-side intersection and so must NOT be budget-bounded.
-    /// `Skip`/`Unscoped` are display-only neighbourhoods, safe to bound.
+    /// `Absent`, `Deferred` and `Unscoped` are display-only neighbourhoods,
+    /// safe to bound.
     pub fn is_scope(&self) -> bool {
         matches!(self, ScopeContext::Scope { .. })
     }

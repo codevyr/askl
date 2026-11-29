@@ -1,6 +1,6 @@
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
-use index::db_diesel::{CompositeFilter, NodePredicate, ScopeContext};
+use index::db_diesel::{CompositeFilter, NodePredicate, ScopeContext, Selection};
 use index::db_diesel::{FamilyDemand, FamilyDemands, TraversalMode};
 use index::edge::Edge;
 
@@ -68,9 +68,23 @@ fn all_descendants_weak(stmt: &Statement) -> bool {
         .all(|child| child.get_state().weak && all_descendants_weak(&child))
 }
 
+/// Whether a neighbour bound into a scope by its rows is ALL of its side.
+///
+/// A CUT NEIGHBOUR'S ROWS ARE PART OF ITS SIDE.  They are some of the rows
+/// the neighbour means, so a family read against them is silent about the
+/// rest, and the scope says so (`whole_side: false`): the family then speaks
+/// for the ids bound and no further.  The ids are still bound.  This is what
+/// `Statement::notify` already does on the child-to-parent edge, whose scope
+/// is the participants of one notification, cut or not, with `whole_side:
+/// false`.  Both scope builders ask this one question.
+fn rows_are_whole_side(neighbour: &Selection) -> bool {
+    !neighbour.cut()
+}
+
 /// Build scope context for the parent side of a statement's parent query.
-/// If the parent already has a selection, use its instance IDs.
-/// If no parent exists, return Skip.
+/// If the parent already has a selection, use its instance IDs (the whole
+/// side unless the parent is cut, see [`rows_are_whole_side`]).
+/// If no parent exists, return `Absent`.
 /// If the parent hasn't been selected yet, fall back to mixin-based scoping.
 pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     match statement.parent().and_then(|p| p.upgrade()) {
@@ -80,7 +94,7 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
                     Some(sel) => ScopeContext::Scope {
                         ids: sel.get_instance_ids(),
                         filter: None,
-                        whole_side: true,
+                        whole_side: rows_are_whole_side(&sel),
                     },
                     // None = parent has no opinion (filter-only, unit, or no selectors).
                     // Run unscoped — the parent is transparent.
@@ -144,14 +158,15 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
 
 /// Build scope context for the children side of a statement's children query.
 /// Collects instance IDs from already-selected children + filters from unselected children.
-/// If no children exist, return Skip.
+/// If no children exist, return `Absent`.
 pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     let mut has_children = false;
     let mut any_transparent = false;
     let mut any_display_uncomputed = false;
     let mut any_probe_resolved = false;
-    // A child that puts neither rows nor a predicate into the scope: the
-    // family read against the scope then says nothing about it.
+    // A child that puts neither rows nor a predicate into the scope, or only
+    // part of its rows (it is cut, see [`rows_are_whole_side`]): the family
+    // read against the scope then says nothing about the rest.
     let mut any_left_out = false;
     let mut selected_ids: Vec<i64> = Vec::new();
     let mut unselected_filters: Vec<CompositeFilter> = Vec::new();
@@ -160,7 +175,10 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
         has_children = true;
         if child.is_computed(ctx) {
             match child.get_selection(ctx) {
-                Some(sel) => selected_ids.extend(sel.get_instance_ids()),
+                Some(sel) => {
+                    any_left_out |= !rows_are_whole_side(&sel);
+                    selected_ids.extend(sel.get_instance_ids());
+                }
                 None => {
                     any_transparent = true;
                     any_left_out = true;
@@ -208,12 +226,12 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
         } else {
             // Every filter-less child (if any) is a data-originating statement
             // that will compute its own selection and relationship edges —
-            // DEFER (Skip) the eager neighbourhood; constraints accept either
+            // DEFER the eager neighbourhood; constraints accept either
             // side's edge evidence and the graph renders the relationship from
             // the computed side.  This is what stops a broad container
             // (`mod("x") { func { … } }`) from materialising millions of edge
             // rows it then throws away.  (No children at all was returned as
-            // Skip above.)
+            // `Absent` above.)
             ScopeContext::Deferred
         }
     } else {
@@ -279,4 +297,93 @@ pub(super) fn build_family_demands(statement: &Statement) -> FamilyDemands {
         None => FamilyDemand::both(),
     };
     FamilyDemands { parent, children }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{build_children_scope, build_parent_scope};
+    use crate::execution_context::ExecutionContext;
+    use crate::hierarchy::Hierarchy;
+    use crate::statement::Statement;
+    use crate::test_util::{get_shared_index, TEST_INPUT_ESCALATION};
+    use index::db_diesel::ScopeContext;
+    use std::rc::Rc;
+
+    /// The statement whose text (with its block) is `text`.
+    fn find(stmt: &Rc<Statement>, text: &str) -> Option<Rc<Statement>> {
+        for child in stmt.children() {
+            if child.command().span().as_pest_span().as_str().trim() == text {
+                return Some(child);
+            }
+            if let Some(found) = find(&child, text) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    /// `None` when the scope binds nothing (the neighbour's ids are not in it).
+    fn whole_side(scope: &ScopeContext) -> Option<bool> {
+        match scope {
+            ScopeContext::Scope { whole_side, .. } => Some(*whole_side),
+            _ => None,
+        }
+    }
+
+    /// Runs `mod("modx") { func { <leaf> } }` at `read_cap` (0 disables it)
+    /// and returns, once the query has settled: whether `func` is cut,
+    /// whether the leaf is cut, `func`'s children scope (the leaf bound) and
+    /// the leaf's parent scope (`func` bound).
+    ///
+    /// Not a `run_query*` funnel: the scopes are asked of the statement tree
+    /// and the context the funnels do not hand back.
+    fn settled_scopes(leaf: &str, read_cap: usize) -> (bool, bool, ScopeContext, ScopeContext) {
+        let middle_text = format!("func {{ {leaf} }}");
+        let query = format!("mod(\"modx\") {{ {middle_text} }}");
+        let mut rt = tokio::runtime::Runtime::new().unwrap();
+        tokio::task::LocalSet::new().block_on(&mut rt, async {
+            let index = get_shared_index(TEST_INPUT_ESCALATION).await;
+            let roots = index.load_root_layers().await.unwrap();
+            let cfg = crate::cfg::ControlFlowGraph::from_symbols(index);
+            let ast = crate::parser::parse(&query).unwrap();
+            let mut ctx = ExecutionContext::new(roots);
+            ctx.probe_cap = read_cap;
+            ctx.eph.set_read_cap(read_cap);
+            ast.execute(&mut ctx, &cfg).await.unwrap();
+            let middle = find(&ast, &middle_text).expect("func");
+            let leaf = find(&ast, leaf).expect("leaf");
+            let cut = |s: &Rc<Statement>| s.get_selection(&ctx).expect("a selection").cut();
+            (
+                cut(&middle),
+                cut(&leaf),
+                build_children_scope(&middle, &ctx),
+                build_parent_scope(&leaf, &ctx),
+            )
+        })
+    }
+
+    /// A CUT NEIGHBOUR'S IDS ARE BOUND AS PART OF ITS SIDE.  They are some of
+    /// the rows the neighbour means, so a family read against them is silent
+    /// about the rest; the scope says so (`whole_side: false`), on the parent
+    /// side and on the children side alike.  A whole neighbour's ids are its
+    /// side.
+    ///
+    /// At a cap of 3, `func` (what modx holds or refers to) and `g"in_*"` (ten
+    /// functions) are both cut.  Uncapped, `func { g"lo*" }` settles whole and
+    /// not empty (`in_1` calls `lock`), so both are bound by their rows.
+    #[test]
+    fn a_cut_neighbour_is_bound_as_part_of_its_side() {
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3);
+        assert!(
+            middle_cut && leaf_cut,
+            "premise: both are cut at a cap of 3"
+        );
+        assert_eq!(whole_side(&children), Some(false), "a cut child");
+        assert_eq!(whole_side(&parent), Some(false), "a cut parent");
+
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"lo*""#, 0);
+        assert!(!middle_cut && !leaf_cut, "premise: nothing is cut uncapped");
+        assert_eq!(whole_side(&children), Some(true), "a whole child");
+        assert_eq!(whole_side(&parent), Some(true), "a whole parent");
+    }
 }
