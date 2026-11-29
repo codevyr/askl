@@ -1,10 +1,10 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use index::db_diesel::{EphContext, Selection, Set, Whole};
-use index::symbols::SymbolInstanceId;
+use index::db_diesel::{EphContext, Selection};
 
 use crate::span::Span;
+use crate::statement::probe::ProbeFacts;
 use crate::verb::{Selector, SelectorId, SelectorState};
 
 pub struct SelectorRegistry(HashMap<SelectorId, SelectorState>);
@@ -232,29 +232,10 @@ pub struct ExecutionContext {
     pub layer_activations: Vec<crate::command::LayerActivation>,
     /// Cardinality-probe cap for this request (see [`DEFAULT_PROBE_CAP`]).
     pub probe_cap: usize,
-    /// Every cardinality probe made while executing this request, in
-    /// statement order.
-    pub probe_activations: Vec<ProbeActivation>,
-    /// Probe-resolved statements: statement identity (its `Rc` pointer as
-    /// `usize`) → the exact instance-id set its probe resolved to.
-    /// Written by the probe phase (wave 0 and refinement rounds), read by
-    /// the Phase-R emission (by-id fetch) and by the scope builders (a
-    /// resolved neighbour contributes its ids instead of a condition the
-    /// index would have to materialise).  Refinement-resolved sets are
-    /// exact only *in composition* (predicate ∧ neighbour roles) — always a
-    /// superset of the statement's final selection, which is what both
-    /// consumers require.
-    pub probe_resolved: HashMap<usize, Set<SymbolInstanceId, Whole>>,
-    /// For each probe-resolved statement, the neighbours its resolving
-    /// probe was bound by: none for one that wave 0 resolved on its own
-    /// words, else the statements whose rows were its roles or tests.
-    ///
-    /// A statement's rows in `probe_resolved` were READ THROUGH the edges to
-    /// these neighbours, so they already lack what the words on those edges
-    /// passed over.  Through any other edge they are every row the statement
-    /// can have, which is what `statement::passed_over` needs to read from
-    /// when it asks what an edge's word passed over.
-    pub probe_through: HashMap<usize, Vec<usize>>,
+    /// What the cardinality probes of this request found, what they tried,
+    /// and every probe made, in statement order.  Written by the probe phase
+    /// only ([`crate::statement::probe`]).
+    pub probes: ProbeFacts,
     /// The order equally ready items are taken in (see [`TieOrder`]); the
     /// default is the order they are held in.
     pub tie_break: TieBreak,
@@ -264,8 +245,7 @@ pub struct ExecutionContext {
     pub worklist_taken: Vec<usize>,
 }
 
-/// Key for [`ExecutionContext::probe_resolved`]: statement identity by
-/// `Rc` pointer.
+/// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
 pub fn statement_key<T>(statement: &std::rc::Rc<T>) -> usize {
     std::rc::Rc::as_ptr(statement) as usize
 }
@@ -281,9 +261,7 @@ impl ExecutionContext {
             eph: EphContext::rooted(roots),
             layer_activations: Vec::new(),
             probe_cap: DEFAULT_PROBE_CAP,
-            probe_activations: Vec::new(),
-            probe_resolved: HashMap::new(),
-            probe_through: HashMap::new(),
+            probes: ProbeFacts::default(),
             tie_break: TieBreak::new(TieOrder::default()),
             worklist_taken: Vec::new(),
         }

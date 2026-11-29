@@ -118,8 +118,8 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
                 // by ids, skipping the condition the index would otherwise
                 // have to materialise.
                 if let Some(ids) = ctx
-                    .probe_resolved
-                    .get(&crate::execution_context::statement_key(&parent))
+                    .probes
+                    .resolved(crate::execution_context::statement_key(&parent))
                 {
                     return ScopeContext::Scope {
                         ids: ids.ids().to_vec(),
@@ -206,8 +206,8 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
             // means "this child matches nothing", exactly like its
             // condition resolving to an empty scope, never Unscoped.
             if let Some(ids) = ctx
-                .probe_resolved
-                .get(&crate::execution_context::statement_key(&child))
+                .probes
+                .resolved(crate::execution_context::statement_key(&child))
             {
                 any_probe_resolved = true;
                 selected_ids.extend(ids.ids().iter().copied());

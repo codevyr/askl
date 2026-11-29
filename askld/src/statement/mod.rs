@@ -1,7 +1,7 @@
 use crate::cfg::{ControlFlowGraph, EdgeList, HasEdge, HasEdgeList, NodeList, SymbolNodeId};
 use crate::command::{Command, ComputeResult, LabeledStatements};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
-use crate::execution_context::{statement_key, ExecutionContext, ProbeActivation, TieBreak};
+use crate::execution_context::{statement_key, ExecutionContext, TieBreak};
 use crate::execution_state::{
     DependencyRole, ExecutionState, StatementDependency, StatementDependent,
 };
@@ -20,7 +20,7 @@ use core::fmt::Debug;
 use index::db_diesel::{
     EphContext, NodePredicate, Operand, ScopeContext, Selection, Set, TraversalMode, Whole,
 };
-use index::edge::{Edge, EdgeExpr};
+use index::edge::EdgeExpr;
 use index::roles::Stated;
 use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
 use std::cell::{Ref, RefCell, RefMut};
@@ -35,6 +35,7 @@ pub(crate) mod context;
 mod parse;
 mod passed_over;
 pub(crate) mod predicate;
+pub(crate) mod probe;
 mod scope_helpers;
 mod weakness;
 
@@ -345,31 +346,6 @@ fn prepare_materialise(ctx: &ExecutionContext, statement: &Rc<Statement>) -> Pre
     }
 }
 
-/// How one probe of a statement is asked (see the refinement rounds in
-/// `compute_roots`).
-enum ProbePlan {
-    /// The statement's predicate, alone or with one neighbour bound in as a
-    /// role.
-    Roles(Vec<index::db_diesel::ProbeRole>),
-    /// Between several resolved neighbours: one is walked, the others are
-    /// tested per row.
-    Between {
-        driver: index::db_diesel::ProbeNeighbour,
-        tested: Vec<index::db_diesel::ProbeNeighbour>,
-    },
-}
-
-/// True when a statement may re-probe in a refinement round: every
-/// selector is either fusable (its emission is the shared statement
-/// query) or non-constraining (unit verbs, bare filter-only type
-/// selectors — pure derive-path statements).  Layer-backed, forced, and
-/// label statements have their own read semantics and never refine.
-fn refinable(command: &Command) -> bool {
-    command
-        .selectors()
-        .all(|s| s.fusable() || s.is_non_constraining_selector())
-}
-
 #[derive(Debug)]
 pub struct Statement {
     pub command: Command,
@@ -597,8 +573,8 @@ impl Statement {
     ///   nothing completion-order-dependent feeds it.  A single-selection-
     ///   shard tree parents and tips exactly like the old chained model.
     /// - **Phase P (probe, concurrent):** cardinality probes + refinement
-    ///   rounds under the tree-complete visibility — see the inline block
-    ///   below for the full contract.
+    ///   rounds under the tree-complete visibility — see [`probe`] for the
+    ///   full contract.
     /// - **Phase R (read, concurrent):** every statement's selection +
     ///   neighbourhood queries run via [`Command::compute_selection`] under
     ///   the tree-complete visibility, overlapped with `join_all` and applied
@@ -706,339 +682,10 @@ impl Statement {
             }
 
             // ---- Phase P: cardinality probes, concurrent, under
-            // tree-complete visibility.
-            //
-            // Wave 0: every eligible statement (anchored, all selectors
-            // fusable, not read early) probes its fused predicate with the
-            // request's cap.  Resolved outcomes hold the statement's EXACT
-            // current-instance set.
-            //
-            // Refinement rounds: statements still unresolved re-probe under
-            // semi-join roles built from neighbours resolved in earlier
-            // rounds.  A neighbour related by BOTH refs and has (the `{ }`
-            // default: either edge kind counts) contributes one probe per
-            // relationship BRANCH, and the statement resolves iff every
-            // branch combination resolves — the union of the combination
-            // results is then exact under the either-edge semantics.
-            //
-            // Sound by monotonicity: a role is at least as permissive as
-            // the edge-evidence relation the worklist later narrows by, and
-            // a neighbour's resolved set is a superset of its final
-            // selection — so a refinement-resolved set is a superset of the
-            // statement's final selection, exact in composition.
-            //
-            // Consumers: Phase-R emission (fused statements fetch by id)
-            // and the scope builders (a resolved neighbour contributes ids
-            // instead of a condition the index would have to materialise —
-            // this is what keeps a broad container from resolving a bare
-            // type predicate to millions of ids).
-            let run_probe_wave = |entries: Vec<(Rc<Statement>, NodePredicate, ProbePlan)>,
-                                  cap: usize,
-                                  eph: EphContext| {
-                async move {
-                    let mut futs = Vec::new();
-                    let mut probed = Vec::new();
-                    for (stmt, predicate, plan) in entries {
-                        let eph = eph.clone();
-                        let index = &cfg.index;
-                        probed.push(stmt);
-                        futs.push(async move {
-                            match plan {
-                                ProbePlan::Roles(roles) => {
-                                    index.probe_instance_ids(&predicate, roles, cap, &eph).await
-                                }
-                                ProbePlan::Between { driver, tested } => {
-                                    index
-                                        .probe_between(&predicate, &driver, &tested, cap, &eph)
-                                        .await
-                                }
-                            }
-                        });
-                    }
-                    let results = futures::future::join_all(futs).await;
-                    let mut outcomes = Vec::new();
-                    for (stmt, outcome) in probed.into_iter().zip(results) {
-                        let outcome = outcome.map_err(|e| {
-                            pest::error::Error::new_from_span(
-                                pest::error::ErrorVariant::CustomError {
-                                    message: format!("cardinality probe failed: {e}"),
-                                },
-                                stmt.command().span().as_pest_span(),
-                            )
-                        })?;
-                        outcomes.push((stmt, outcome));
-                    }
-                    Ok::<_, pest::error::Error<Rule>>(outcomes)
-                }
-            };
-
-            // Group per-branch outcomes by statement: resolved iff EVERY
-            // branch resolved (ids unioned), else capped.  Records one
-            // activation per statement per round.
-            let settle = |outcomes: Vec<(Rc<Statement>, index::db_diesel::ProbeOutcome)>,
-                          ctx: &mut ExecutionContext,
-                          round: usize|
-             -> bool {
-                let mut order: Vec<usize> = Vec::new();
-                let mut groups: HashMap<
-                    usize,
-                    (Rc<Statement>, Vec<index::db_diesel::ProbeOutcome>),
-                > = HashMap::new();
-                for (stmt, outcome) in outcomes {
-                    let key = statement_key(&stmt);
-                    groups
-                        .entry(key)
-                        .or_insert_with(|| {
-                            order.push(key);
-                            (stmt, Vec::new())
-                        })
-                        .1
-                        .push(outcome);
-                }
-                let mut any_resolved = false;
-                for key in order {
-                    let (stmt, branch_outcomes) = groups.remove(&key).unwrap();
-                    let statement_text = stmt.command().span().as_pest_span().as_str().to_string();
-                    let mut ids: Vec<SymbolInstanceId> = Vec::new();
-                    let mut capped = false;
-                    for outcome in branch_outcomes {
-                        match outcome {
-                            index::db_diesel::ProbeOutcome::Resolved(branch) => {
-                                ids.extend(branch.into_ids())
-                            }
-                            index::db_diesel::ProbeOutcome::Capped => capped = true,
-                        }
-                    }
-                    if capped {
-                        ctx.probe_activations.push(ProbeActivation {
-                            query_statement: statement_text,
-                            resolved: None,
-                            round,
-                        });
-                    } else {
-                        let ids = Set::canonical(ids);
-                        ctx.probe_activations.push(ProbeActivation {
-                            query_statement: statement_text,
-                            resolved: Some(ids.len()),
-                            round,
-                        });
-                        ctx.probe_resolved.insert(key, ids);
-                        any_resolved = true;
-                    }
-                }
-                any_resolved
-            };
-
-            // Wave 0.
-            let mut wave: Vec<(Rc<Statement>, NodePredicate, ProbePlan)> = Vec::new();
-            for m in &staged {
-                let Some(predicate) = m.statement.predicate().probe().cloned() else {
-                    continue;
-                };
-                wave.push((m.statement.clone(), predicate, ProbePlan::Roles(vec![])));
-            }
-            let alone: Vec<usize> = wave.iter().map(|(stmt, ..)| statement_key(stmt)).collect();
-            let outcomes = run_probe_wave(wave, ctx.probe_cap, ctx.eph.clone()).await?;
-            settle(outcomes, ctx, 0);
-            // Resolved on its own words: bound by no neighbour.
-            for key in alone {
-                if ctx.probe_resolved.contains_key(&key) {
-                    ctx.probe_through.insert(key, Vec::new());
-                }
-            }
-
-            // Refinement rounds, to fixpoint.
-            //
-            // A statement still unresolved is probed again with resolved
-            // neighbours, tightest first, and widened only after an attempt
-            // has actually capped:
-            //
-            //   1. the tightest neighbour alone, bound as a role (one probe
-            //      per kind of relation the edge accepts).  This is the
-            //      common case, and one neighbour is usually enough;
-            //   2. the two tightest: one is walked, the other tested per row
-            //      (`Index::probe_between`), then the other way round;
-            //   3. the three tightest, each walking in turn; and so on.
-            //
-            // Composition is on demand because it only pays when one
-            // neighbour cannot bound the statement: `mod("x") { { "spinlock_t" } }`
-            // has too many children one way and too many parents the other.
-            // It used to bind every neighbour as a role and intersect them,
-            // which needed EACH role to fit its budget alone -- so exactly
-            // that query stayed unresolved (amdgpu holds 46,500 instances,
-            // 15,000 declarations use spinlock_t, 134 are both).  An
-            // intersection needs one side enumerated; the others are tests,
-            // and a test of any size cannot make the answer "too many".
-            //
-            // Sound for the same reason as before: a role or a test is at
-            // least as permissive as the evidence the worklist later narrows
-            // by, and a neighbour's resolved set is a superset of its final
-            // selection, so what a probe resolves is a superset of the
-            // statement's final rows.  A capped neighbour is absent by
-            // construction: it is not in `probe_resolved`.
-            //
-            // `tried` memoises each attempt by its INPUT (which neighbours,
-            // how many rows each, who walked), so an attempt is repeated only
-            // when a neighbour it did not have has resolved since.
-            let mut tried: HashSet<(usize, String)> = HashSet::new();
-            for round in 1..=(staged.len() * 8 + 8) {
-                let mut wave: Vec<(Rc<Statement>, NodePredicate, ProbePlan)> = Vec::new();
-                // The neighbours each attempt of this round is bound by
-                // (`ExecutionContext::probe_through`).
-                let mut through: Vec<(usize, Vec<usize>)> = Vec::new();
-                for m in &staged {
-                    let stmt = &m.statement;
-                    let key = statement_key(stmt);
-                    if ctx.probe_resolved.contains_key(&key) {
-                        continue;
-                    }
-                    if !refinable(stmt.command()) {
-                        continue;
-                    }
-                    // Fused statements re-probe their wave-0 predicate
-                    // (unconstrained selectors like `all` fold to TRUE there,
-                    // which the honest-OR scope condition cannot express);
-                    // derive-path statements re-probe their scope condition.
-                    // Fused statements re-probe their wave-0 predicate
-                    // (unconstrained selectors like `all` fold to TRUE there,
-                    // which the honest-OR scope condition cannot express);
-                    // otherwise the scope condition; otherwise — for pure
-                    // derive-path statements (all selectors non-constraining,
-                    // e.g. `func { }`, whose bare type selector is not even a
-                    // selector once inherit applies) — the filter conjunction
-                    // the derive path itself applies.
-                    //
-                    // A statement with no predicate at all (a bare `{ }` with
-                    // no filter in force) admits everything, and is probed
-                    // with exactly that: its neighbours' roles are the whole
-                    // question.  It used to be skipped, so whether the middle
-                    // of `A { { C } }` was ever probed depended on a
-                    // `project(...)` having been written somewhere above it.
-                    let Some(predicate) = stmt.predicate().refinement().cloned() else {
-                        continue;
-                    };
-                    use index::db_diesel::{ProbeNeighbour, ProbeRole};
-                    struct Resolved {
-                        statement: usize,
-                        roles: Vec<ProbeRole>,
-                        between: ProbeNeighbour,
-                    }
-                    let mut neighbours: Vec<Resolved> = Vec::new();
-                    // A resolved neighbour is all of its statement.
-                    type Rows = Set<SymbolInstanceId, Whole>;
-                    let mut consider =
-                        |statement: usize, ids: &Rows, rel: Edge, parent_side: bool| {
-                            // The probe reads the references the edge's
-                            // test admits, as the side reads will.
-                            let mut roles = Vec::new();
-                            if let Some(test) = rel.refs() {
-                                roles.push(if parent_side {
-                                    ProbeRole::RefsChildrenOf(ids.clone(), test)
-                                } else {
-                                    ProbeRole::RefsParentsOf(ids.clone(), test)
-                                });
-                            }
-                            if rel.has() {
-                                roles.push(if parent_side {
-                                    ProbeRole::HasChildrenOf(ids.clone())
-                                } else {
-                                    ProbeRole::HasParentsOf(ids.clone())
-                                });
-                            }
-                            let between = if parent_side {
-                                ProbeNeighbour::parent(ids.clone(), rel)
-                            } else {
-                                ProbeNeighbour::child(ids.clone(), rel)
-                            };
-                            neighbours.push(Resolved {
-                                statement,
-                                roles,
-                                between,
-                            });
-                        };
-                    if let Some(parent) = stmt.parent().and_then(|p| p.upgrade()) {
-                        let neighbour = statement_key(&parent);
-                        if let Some(ids) = ctx.probe_resolved.get(&neighbour) {
-                            consider(neighbour, ids, stmt.edge_expr().row_test(), true);
-                        }
-                    }
-                    for child in stmt.children() {
-                        let neighbour = statement_key(&child);
-                        if let Some(ids) = ctx.probe_resolved.get(&neighbour) {
-                            consider(neighbour, ids, child.edge_expr().row_test(), false);
-                        }
-                    }
-                    if neighbours.is_empty() {
-                        continue;
-                    }
-                    // Tightest first; neighbours with as many rows as each
-                    // other in the tie order (the sort is stable).
-                    ctx.tie_break.arrange(&mut neighbours);
-                    neighbours.sort_by_key(|n| n.between.len());
-
-                    // The first attempt not made yet, in the order above.
-                    let mut next: Option<(usize, usize, String)> = None;
-                    'attempts: for level in 1..=neighbours.len() {
-                        let inputs: Vec<(usize, usize)> = neighbours[..level]
-                            .iter()
-                            .map(|n| (n.statement, n.between.len()))
-                            .collect();
-                        let walkers = if level == 1 { 1 } else { level };
-                        for walker in 0..walkers {
-                            let attempt = format!("{walker} of {inputs:?}");
-                            if !tried.contains(&(key, attempt.clone())) {
-                                next = Some((level, walker, attempt));
-                                break 'attempts;
-                            }
-                        }
-                    }
-                    let Some((level, walker, attempt)) = next else {
-                        continue;
-                    };
-                    tried.insert((key, attempt));
-
-                    through.push((
-                        key,
-                        neighbours[..level].iter().map(|n| n.statement).collect(),
-                    ));
-                    if level == 1 {
-                        // One neighbour, one probe per kind: the statement
-                        // resolves iff every kind does, and the union of the
-                        // results is exact under the either-edge semantics.
-                        for role in neighbours.swap_remove(0).roles {
-                            wave.push((
-                                stmt.clone(),
-                                predicate.clone(),
-                                ProbePlan::Roles(vec![role]),
-                            ));
-                        }
-                    } else {
-                        neighbours.truncate(level);
-                        let driver = neighbours.remove(walker).between;
-                        let tested = neighbours.into_iter().map(|n| n.between).collect();
-                        wave.push((
-                            stmt.clone(),
-                            predicate.clone(),
-                            ProbePlan::Between { driver, tested },
-                        ));
-                    }
-                }
-                if wave.is_empty() {
-                    break;
-                }
-                let outcomes = run_probe_wave(wave, ctx.probe_cap, ctx.eph.clone()).await?;
-                // Deliberately NOT `if !settle(..) { break }`.  A round that
-                // resolves nothing is exactly when the next attempt is worth
-                // making.  Emptiness of the next wave is the real fixpoint:
-                // no attempt is repeated on the same inputs, and there are
-                // finitely many, so the loop ends.
-                settle(outcomes, ctx, round);
-                for (key, bound_by) in through {
-                    if ctx.probe_resolved.contains_key(&key) {
-                        ctx.probe_through.entry(key).or_insert(bound_by);
-                    }
-                }
-            }
+            // tree-complete visibility (see `probe`). ----
+            let statements: Vec<Rc<Statement>> =
+                staged.iter().map(|s| s.statement.clone()).collect();
+            probe::run(ctx, cfg, &statements).await?;
 
             // ---- Phase R: concurrent reads under tree-complete
             // visibility. ----
@@ -1053,10 +700,7 @@ impl Statement {
                 let (layer_ids, warnings) = (m.layer_ids, m.warnings);
                 let (eph, parent_scope, children_scope, demands, bound) =
                     stage_read(ctx, &m.statement);
-                let probe_ids = ctx
-                    .probe_resolved
-                    .get(&statement_key(&m.statement))
-                    .cloned();
+                let probe_ids = ctx.probes.resolved(statement_key(&m.statement)).cloned();
                 let stmt = m.statement.clone();
                 pending.push(PendingRead {
                     statement: m.statement,
@@ -1975,8 +1619,8 @@ impl Statement {
             // What a probe found for the parent, if one resolved it: a
             // derive stays within it (see `NotificationContext::within`).
             let within: Option<Set<SymbolInstanceId, Whole>> = ctx
-                .probe_resolved
-                .get(&statement_key(&dependent.statement))
+                .probes
+                .resolved(statement_key(&dependent.statement))
                 .cloned();
 
             // One constrain per participant.  The FIRST call may find the
@@ -2036,8 +1680,8 @@ impl Statement {
             mode: dependent.statement.traversal_mode(),
             receiver_is_echo: is_echo(&dependent.statement),
             within: ctx
-                .probe_resolved
-                .get(&statement_key(&dependent.statement))
+                .probes
+                .resolved(statement_key(&dependent.statement))
                 .cloned(),
         };
         let parent_scope = build_parent_scope(&dependent.statement, ctx);
