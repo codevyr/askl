@@ -16,6 +16,11 @@
 //! (`direct_only` or `innermost_only`), its complement (`folded_only`), then
 //! the outer-parent bound.  Every place that builds a traversal wrote its
 //! settings in that order, so the SQL is the text the tree rendered.
+//!
+//! The outer-parent bound is not a [`Traversal`] setting but the second half
+//! of a [`ChildTraversal`], the type only the combined references read of a
+//! children derive takes: every partitioned read takes a `Traversal`, so a
+//! partitioned read under the bound does not compile.
 
 use super::mixins::{
     fold_and, ChildrenBoolExpr, EphSqlFragment, EphVisibility, HasChildrenBoolExpr,
@@ -43,8 +48,8 @@ use diesel::sql_types::Bool;
 ///
 /// each a column of a table the channel's read joins.  (They used to
 /// consult other rows: a correlated NOT EXISTS, then fold depths.)  The
-/// outer-parent bound is the one setting that is not
-/// ([`Self::outer_parent`]).
+/// outer-parent bound is the one test that is not, and it is not here: it
+/// is a [`ChildTraversal`] ([`Self::outer_parent`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Traversal {
     /// Bounds children and has-children to one scope's reach.
@@ -54,9 +59,76 @@ pub struct Traversal {
     /// The complement of the default listing: what `direct_only` and
     /// `innermost_only` leave out in [`TraversalMode::Unfolded`].
     folded_only: bool,
+}
+
+/// The traversal of a children derive (`Index::find_child_instance_ids`):
+/// a [`Traversal`], and the outer-parent bound its references read is under.
+///
+/// Only that read takes it, and it reads with Combined visibility; a
+/// partitioned read takes a `Traversal` and cannot be given one of these
+/// (the `compile_fail` example at [`Traversal::outer_parent`]).  Should one
+/// still be rendered under a partitioned visibility, [`Self::compose_children`]
+/// refuses with an error, in release too.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChildTraversal {
+    traversal: Traversal,
     /// Leaves out the nested parent instances of a references read; `None`
     /// when there are no parents to leave out (never an empty list).
     outer_parent: Option<Vec<SymbolInstanceId>>,
+}
+
+impl From<Traversal> for ChildTraversal {
+    /// The traversal with no outer-parent bound.
+    fn from(traversal: Traversal) -> Self {
+        Self {
+            traversal,
+            outer_parent: None,
+        }
+    }
+}
+
+impl ChildTraversal {
+    /// The traversal the partitioned reads of the derive take: everything
+    /// but the outer-parent bound.
+    pub fn traversal(&self) -> &Traversal {
+        &self.traversal
+    }
+
+    /// The children channel: the traversal's conjuncts, then the
+    /// outer-parent bound, folded as one conjunction (the SQL a single
+    /// traversal holding all of them rendered).  An error when the bound is
+    /// set and `vis` is not Combined: the bound decides a reference by an
+    /// instance row the read does not join, so it cannot be split by layers.
+    pub fn compose_children(
+        &self,
+        vis: &EphVisibility,
+    ) -> anyhow::Result<Option<ChildrenBoolExpr>> {
+        let mut exprs = self.traversal.children_conjuncts();
+        if let Some(parent_ids) = &self.outer_parent {
+            anyhow::ensure!(
+                vis.is_combined(),
+                "internal error: the outer-parent bound is not a test on the rows a read \
+                 joins, and a read under it is never partitioned"
+            );
+            exprs.push(Box::new(
+                EphSqlFragment::<Bool>::builder()
+                    .sql(
+                        "NOT EXISTS (\
+                            SELECT 1 FROM index.symbol_instances op \
+                            WHERE op.id = ANY(",
+                    )
+                    .bind(parent_ids.clone())
+                    .sql(format!(
+                        ") AND op.object_id = parent_decls.object_id AND {} AND ",
+                        super::fragments::contains("op", "parent_decls")
+                    ))
+                    .eph_visibility("op.layer", vis)
+                    .sql(")")
+                    .build(),
+            ));
+        }
+        Ok(fold_and(exprs))
+    }
 }
 
 fn fragment(sql: &'static str) -> EphSqlFragment<Bool> {
@@ -100,9 +172,21 @@ impl Traversal {
     /// roots and chain leaves out.  It renders on the children channel only,
     /// and its one reader, the references read of
     /// `Index::find_child_instance_ids`, reads with Combined visibility.
-    pub fn outer_parent(mut self, parent_ids: &[SymbolInstanceId]) -> Self {
-        self.outer_parent = (!parent_ids.is_empty()).then(|| parent_ids.to_vec());
-        self
+    ///
+    /// A partitioned read takes a [`Traversal`]; a traversal under the
+    /// outer-parent bound is not one, so it cannot reach a partitioned read:
+    ///
+    /// ```compile_fail,E0308
+    /// use index::db_diesel::Traversal;
+    /// fn partitioned_read(_listing: Option<&Traversal>) {}
+    /// let bounded = Traversal::default().outer_parent(&[]);
+    /// partitioned_read(Some(&bounded));
+    /// ```
+    pub fn outer_parent(self, parent_ids: &[SymbolInstanceId]) -> ChildTraversal {
+        ChildTraversal {
+            traversal: self,
+            outer_parent: (!parent_ids.is_empty()).then(|| parent_ids.to_vec()),
+        }
     }
 
     /// Whether [`Self::compose_has_children`] returns `Some`: the shape of
@@ -148,7 +232,12 @@ impl Traversal {
         fold_and(exprs)
     }
 
-    pub fn compose_children(&self, vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+    pub fn compose_children(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        fold_and(self.children_conjuncts())
+    }
+
+    /// The children channel's conjuncts, in their order, not yet folded.
+    fn children_conjuncts(&self) -> Vec<ChildrenBoolExpr> {
         let mut exprs: Vec<ChildrenBoolExpr> = Vec::new();
         if let Some(mode) = self.direct_only {
             // Same rule as the has-children side, for references instead of
@@ -165,30 +254,7 @@ impl Traversal {
         if self.folded_only {
             exprs.push(Box::new(fragment("symbols.folded")));
         }
-        if let Some(parent_ids) = &self.outer_parent {
-            debug_assert!(
-                vis.is_combined(),
-                "the outer-parent bound is not a test on the rows a read joins: \
-                 a read under it is never partitioned"
-            );
-            exprs.push(Box::new(
-                EphSqlFragment::<Bool>::builder()
-                    .sql(
-                        "NOT EXISTS (\
-                            SELECT 1 FROM index.symbol_instances op \
-                            WHERE op.id = ANY(",
-                    )
-                    .bind(parent_ids.clone())
-                    .sql(format!(
-                        ") AND op.object_id = parent_decls.object_id AND {} AND ",
-                        super::fragments::contains("op", "parent_decls")
-                    ))
-                    .eph_visibility("op.layer", vis)
-                    .sql(")")
-                    .build(),
-            ));
-        }
-        fold_and(exprs)
+        exprs
     }
 
     pub fn compose_has_parents(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
@@ -240,5 +306,55 @@ impl Traversal {
             exprs.push(Box::new(fragment("parent_symbols.folded")));
         }
         fold_and(exprs)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db_diesel::{EphContext, RootLayer};
+
+    fn eph() -> EphContext {
+        let mut eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 7,
+            name: "p".to_string(),
+            hash: vec![0; 32],
+        }]);
+        eph.push_materialisation(&[(7, -3)]);
+        eph
+    }
+
+    /// THE OUTER-PARENT BOUND IS NEVER RENDERED UNDER A PARTITIONED
+    /// VISIBILITY, in release too: an error, not a wrong row from a cache
+    /// shared across chains.  Combined renders it; without the bound every
+    /// visibility renders the listing.
+    #[test]
+    fn the_outer_parent_bound_refuses_a_partitioned_visibility() {
+        let eph = eph();
+        let bounded = Traversal::default()
+            .direct_only(TraversalMode::Unfolded)
+            .outer_parent(&SymbolInstanceId::all([3]));
+        let unbounded =
+            ChildTraversal::from(Traversal::default().direct_only(TraversalMode::Unfolded));
+        for vis in [EphVisibility::root_only(&eph), EphVisibility::arm(&eph, 0)] {
+            let err = bounded.compose_children(&vis).err().expect("refused");
+            assert!(err.to_string().contains("never partitioned"), "{err}");
+            assert!(unbounded.compose_children(&vis).unwrap().is_some());
+        }
+        assert!(bounded
+            .compose_children(&EphVisibility::combined(&eph))
+            .unwrap()
+            .is_some());
+    }
+
+    /// An empty parent list is no bound: the plain traversal.
+    #[test]
+    fn no_parents_is_no_bound() {
+        let listing = Traversal::default().folded_only();
+        assert_eq!(
+            listing.clone().outer_parent(&[]),
+            ChildTraversal::from(listing)
+        );
     }
 }

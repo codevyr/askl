@@ -117,7 +117,7 @@ pub(super) async fn slots_passed_over(
         .find_child_instance_ids(
             &callers,
             Edge::references(call),
-            &Traversal::default(),
+            &Traversal::default().into(),
             &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
             None,
             &ctx.eph,

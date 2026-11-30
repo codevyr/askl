@@ -1560,7 +1560,7 @@ pub trait Selector: std::fmt::Debug + Verb {
         };
         let eph = &ctx.eph;
         let traversal = match notif_ctx.mode {
-            TraversalMode::Unnest => Traversal::default(),
+            TraversalMode::Unnest => Traversal::default().into(),
             mode => Traversal::default()
                 .direct_only(mode)
                 .outer_parent(parent_ids),

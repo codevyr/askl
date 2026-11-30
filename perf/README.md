@@ -21,6 +21,7 @@ defaults:
 | `--server` | `ASKL_PERF_SERVER` | `http://localhost:3002` |
 | `--compose-dir` | `ASKL_PERF_COMPOSE` | `../compose` beside this repository |
 | `--project` | `ASKL_PERF_PROJECT` | `linux` |
+| `--db-user` | `ASKL_PERF_DB_USER` | `postgres` (use a read-only role: see "Safety" below) |
 | `--runs-dir` (answers) | `ASKL_PERF_RUNS` | `../docs/consortium-query-algebra/perf-runs` beside this repository |
 
 Every query is sent as `project("<project>") <query>`, as the old scripts
@@ -256,14 +257,61 @@ on the fixtures through `pg_prepared_statements` on 2026-11-29):
 
 ### Safety
 
-`EXPLAIN ANALYZE` executes its statement, so the tool enforces, in
-`plans.py` and `askl_perf.py`: only a statement whose trace path is a read
-and whose text is one `SELECT` or `WITH ... SELECT` with no writing keyword
-outside quotes is explained; every psql session is `BEGIN READ ONLY` ...
-`ROLLBACK` with `statement_timeout` 30 s, through `docker compose exec -T db
-psql` (no other service is touched, nothing is recreated).  The `PREPARE`,
-`SET LOCAL plan_cache_mode`, `EXECUTE` around it are written by the tool;
-only the gated statement's text and bind values come from the log.
+`EXPLAIN ANALYZE` executes its statement, and the statements come from the
+server's log, which a client can write to.  So the tools trust the log as
+little as they can and run psql with as little power as they can:
+
+- **What is a trace line** (`askl_perf.py`, `trace_record`): a line that
+  starts with `ASKL_SQL_TRACE ` (the trace module writes straight to
+  standard error, so its lines have no logger prefix) and whose JSON has
+  exactly the keys and value types `sql_trace_log.rs` writes; a statement
+  line counts only as the next `seq` of the request line before it.  The tag
+  anywhere else in a line (inside another module's message) is ignored.
+- **What is explained** (`plans.py`, `refuse_reason`): a statement whose
+  trace path is a read and whose text is one `SELECT` or `WITH ... SELECT`.
+  Outside quoted literals and names the text holds no backslash (a psql
+  meta-command), comment (`--`, `/*`), dollar quote, semicolon, colon other
+  than `::` (a psql variable), prefixed literal (`E'...'`, `U&'...'`), writing
+  keyword, function with side effects (`pg_terminate_backend`,
+  `pg_cancel_backend`, `pg_reload_conf`, `lo_*`, `dblink*`, `set_config`,
+  `nextval`, `setval`, `pg_advisory*`, `pg_sleep`, `pg_read_*`, `pg_ls_*`,
+  `copy`, the `*_to_xml` functions that run a query given as text, ...),
+  or row lock (`FOR UPDATE`, `FOR SHARE`, ...).  Every bind value is exactly
+  one literal of its type's grammar, as the trace renders it: integers and
+  integer arrays digits and a sign, text one single-quoted literal with
+  doubled quotes, bytea `'\x<hex>'`, floats, booleans, `NULL`; any other
+  type is refused.  Such a value cannot end the `CAST(<value> AS <type>)` it
+  is pasted into.  (Passing the values as psql variables instead would still
+  need the rendered literals parsed back into raw values, the same grammar
+  with one more step; the grammar alone is the smaller thing to get right.)
+- **How psql runs** (`askl_perf.py`, `psql_session`): through `docker compose
+  exec -T db psql` (no other service is touched, nothing is recreated), one
+  session per call, `BEGIN READ ONLY` ... `ROLLBACK` with `statement_timeout`
+  30 s and `standard_conforming_strings` on, with `ON_ERROR_STOP`, so the
+  first error ends psql, the session and the transaction.  The `PREPARE`,
+  `SET LOCAL plan_cache_mode`, `EXECUTE` around a statement are written by
+  the tool; only the gated statement's text and bind values come from the
+  log.
+- **As whom**: `--db-user` / `ASKL_PERF_DB_USER`, default `postgres`, a
+  superuser, for which the tools print a warning.  **Run them as a role that
+  cannot write.**  Created once by whoever owns the database (the tools never
+  create roles):
+
+  ```sql
+  CREATE ROLE askl_perf_reader LOGIN;
+  GRANT pg_read_all_data TO askl_perf_reader;  -- SELECT on every table (and pg_stats rows)
+  ALTER ROLE askl_perf_reader SET default_transaction_read_only = on;
+  ```
+
+  ```sh
+  export ASKL_PERF_DB_USER=askl_perf_reader
+  ```
+
+  `pg_read_all_data` reads every table and nothing else; with
+  `default_transaction_read_only` a statement that slipped through the gate
+  still cannot write, and the role holds none of the superuser functions.
+  psql connects inside the `db` container, where the image's `pg_hba.conf`
+  decides whether the role needs a password.
 
 ## The SQL trace log
 

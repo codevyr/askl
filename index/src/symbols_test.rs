@@ -1143,7 +1143,7 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         .find_child_instance_ids(
             &op(&[10]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &any,
             None,
             &eph,
@@ -1159,7 +1159,7 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         .find_child_instance_ids(
             &op(&[10]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &any,
             None,
             &eph,
@@ -1175,7 +1175,7 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         .find_child_instance_ids(
             &op(&[10]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &any,
             None,
             &eph,
@@ -1190,7 +1190,7 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         .find_child_instance_ids(
             &op(&[10]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &solo,
             None,
             &eph,
@@ -1396,7 +1396,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
         .find_child_instance_ids(
             &op(&source_ids),
             Edge::ALL,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &identity,
             None,
             &eph,
@@ -1706,7 +1706,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
         .find_child_instance_ids(
             &op(&[10]),
             Edge::HAS,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &identity,
             Some(&whole(&[1001, 1002])),
             &eph,
@@ -1721,7 +1721,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
         .find_child_instance_ids(
             &op(&[1001]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &identity,
             Some(&whole(&[3000, 2001])),
             &eph,
@@ -2337,7 +2337,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
         .find_child_instance_ids(
             &op(&[10]),
             Edge::EVERY_REFERENCE,
-            &Traversal::default(),
+            &Traversal::default().into(),
             &any,
             None,
             &eph,
@@ -3082,7 +3082,14 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (OPS, Edge::references(calls) | Edge::HAS, vec![SLOT]),
     ] {
         let (found, cut) = index
-            .find_child_instance_ids(&op(&[from]), edge, &Traversal::default(), &any, None, &eph)
+            .find_child_instance_ids(
+                &op(&[from]),
+                edge,
+                &Traversal::default().into(),
+                &any,
+                None,
+                &eph,
+            )
             .await
             .map(derived)?;
         assert_eq!(ids(found), expected, "children of {from} along {edge:?}");

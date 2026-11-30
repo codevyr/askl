@@ -60,6 +60,6 @@ pub use stats::{
     analyze_index_schema, ensure_planner_stats, index_table_names, index_table_stats_health,
     log_report, AnalyzeReport, BootAnalyze, StatsStaleness, TableStatsHealth,
 };
-pub use traversal::Traversal;
+pub use traversal::{ChildTraversal, Traversal};
 
 pub type Connection = AsyncPgConnection;

@@ -323,7 +323,7 @@ async fn related(
                 true => Traversal::default()
                     .direct_only(mode)
                     .outer_parent(bound(from)),
-                false => Traversal::default(),
+                false => Traversal::default().into(),
             };
             cfg.index
                 .find_child_instance_ids(from, edge, &traversal, &filter, None, eph)

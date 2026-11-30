@@ -18,6 +18,7 @@ use actix_web::{web, HttpResponse, Responder};
 use log::{debug, info, warn};
 use serde_json::{json, Value};
 
+use super::client_text::ClientText;
 use super::types::AsklData;
 use askld::index_store::IndexStore;
 use protocol::{jsonrpc_error_value, jsonrpc_result_value, RpcError, MCP_JSONRPC_VERSION};
@@ -159,9 +160,9 @@ async fn handle_message(
 }
 
 async fn handle_notification(method: &str) {
-    debug!("MCP notification: {}", method);
+    debug!("MCP notification: {}", ClientText::name(method));
     if method != "notifications/initialized" {
-        warn!("MCP unknown notification: {}", method);
+        warn!("MCP unknown notification: {}", ClientText::name(method));
     }
 }
 
@@ -171,7 +172,7 @@ async fn dispatch_method(
     method: &str,
     params: Option<Value>,
 ) -> Result<Value, RpcError> {
-    info!("MCP request: {}", method);
+    info!("MCP request: {}", ClientText::name(method));
     match method {
         "initialize" => protocol::initialize(params),
         "tools/list" => tools::list(),

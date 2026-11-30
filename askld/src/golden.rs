@@ -301,27 +301,61 @@ fn golden_files() -> Vec<PathBuf> {
     out
 }
 
-/// Whether this process runs the whole suite: no name filter, no `--skip`,
-/// no `--ignored`, not `--list`.
+/// Whether this process runs the whole suite (see [`runs_whole_suite`]).
 fn unfiltered_run() -> bool {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    runs_whole_suite(args.iter().map(String::as_str))
+}
+
+/// Whether a test binary given `args` (its arguments after the program
+/// name) runs every test: only then may a record delete the golden files no
+/// test wrote, and a check call them stale.
+///
+/// Whole only when every argument is one of libtest's that changes how
+/// tests run or report and not which run (the list below, from `--help` of
+/// the toolchain's libtest), a value given with `--opt=value` or as the
+/// next argument.  Anything else leaves a test out or may: a name filter,
+/// `--skip`, `--exact`, `--ignored`, `--include-ignored`,
+/// `--exclude-should-panic`, `--bench`, `--list`, `--help`, `--fail-fast`
+/// (stops at a failure), and any argument this does not know.
+fn runs_whole_suite<'a>(args: impl IntoIterator<Item = &'a str>) -> bool {
+    const FLAGS: &[&str] = &[
+        "--test",
+        "--force-run-in-process",
+        "--nocapture",
+        "--no-capture",
+        "--show-output",
+        "-q",
+        "--quiet",
+        "--report-time",
+        "--ensure-time",
+        "--shuffle",
+    ];
     const WITH_VALUE: &[&str] = &[
         "--test-threads",
-        "--format",
         "--color",
+        "--format",
         "--logfile",
         "--shuffle-seed",
         "-Z",
-        "--report-time",
     ];
-    let mut args = std::env::args().skip(1);
+    let mut args = args.into_iter();
     while let Some(arg) = args.next() {
-        if WITH_VALUE.contains(&arg.as_str()) {
-            args.next();
-        } else if arg == "--skip" || arg == "--ignored" || arg == "--list" {
-            return false;
-        } else if !arg.starts_with('-') {
-            return false;
+        let name = arg.split_once('=').map_or(arg, |(name, _)| name);
+        if FLAGS.contains(&arg) {
+            continue;
         }
+        if WITH_VALUE.contains(&name) {
+            if name == arg {
+                args.next();
+            }
+            continue;
+        }
+        // `-Zunstable-options`: a short option with its value attached.
+        if arg.len() > 2 && arg.starts_with("-Z") {
+            continue;
+        }
+        return false;
     }
     true
 }
@@ -1409,5 +1443,63 @@ mod tests {
             canon.bind(&int8_array("ARRAY[-5]"), None),
             "ARRAY[S:shared]"
         );
+    }
+
+    /// WHICH LIBTEST ARGUMENTS LEAVE A TEST OUT.  A record of a run that
+    /// skipped a test would delete its golden file, so every argument that
+    /// selects, skips or does not run tests counts as filtered, in both of
+    /// libtest's spellings (`--opt value`, `--opt=value`), and so does an
+    /// argument this does not know.
+    #[test]
+    fn a_run_is_whole_only_without_an_argument_that_leaves_a_test_out() {
+        let whole: &[&[&str]] = &[
+            &[],
+            &["--nocapture"],
+            &["--no-capture"],
+            &["--show-output"],
+            &["-q"],
+            &["--quiet"],
+            &["--test"],
+            &["--force-run-in-process"],
+            &["--report-time"],
+            &["--ensure-time"],
+            &["--shuffle"],
+            &["--test-threads", "1"],
+            &["--test-threads=1"],
+            &["--format", "terse"],
+            &["--format=json", "-Z", "unstable-options"],
+            &["-Zunstable-options"],
+            &["--color", "never"],
+            &["--color=always"],
+            &["--logfile", "out.log"],
+            &["--shuffle-seed", "7"],
+            &["--shuffle-seed=7"],
+            &["--test-threads", "1", "--nocapture", "--report-time"],
+        ];
+        let filtered: &[&[&str]] = &[
+            &["all_tests::kfree"],
+            &["--exact", "all_tests::kfree"],
+            &["--exact"],
+            &["--skip", "kfree"],
+            &["--skip=kfree"],
+            &["--test-threads", "1", "--skip=kfree"],
+            &["--ignored"],
+            &["--include-ignored"],
+            &["--list"],
+            &["--exclude-should-panic"],
+            &["--bench"],
+            &["--fail-fast"],
+            &["--help"],
+            &["-h"],
+            &["--report-time", "kfree"],
+            &["--", "kfree"],
+            &["--some-flag-of-a-later-libtest"],
+        ];
+        for args in whole {
+            assert!(runs_whole_suite(args.iter().copied()), "{args:?}");
+        }
+        for args in filtered {
+            assert!(!runs_whole_suite(args.iter().copied()), "{args:?}");
+        }
     }
 }
