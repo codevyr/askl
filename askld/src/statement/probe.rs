@@ -31,6 +31,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use index::db_diesel::sql_trace::{issued_for, Issuer, Step};
 use index::db_diesel::{
     Drive, NodePredicate, ProbeNeighbour, ProbeOutcome, ProbeRole, Set, Test, Whole,
 };
@@ -40,7 +41,9 @@ use index::symbols::SymbolInstanceId;
 use super::Statement;
 use crate::cfg::ControlFlowGraph;
 use crate::command::Command;
-use crate::execution_context::{statement_key, ExecutionContext, ProbeActivation, TieBreak};
+use crate::execution_context::{
+    statement_key, Asked, BoundNeighbour, ExecutionContext, ProbeActivation, RoleKind, TieBreak,
+};
 use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 
@@ -140,6 +143,8 @@ impl ProbeFacts {
                     query_statement: answer.statement_text,
                     resolved: None,
                     round,
+                    statement,
+                    asked: answer.asked,
                 });
             } else {
                 let ids = Set::canonical(ids);
@@ -147,6 +152,8 @@ impl ProbeFacts {
                     query_statement: answer.statement_text,
                     resolved: Some(ids.len()),
                     round,
+                    statement,
+                    asked: answer.asked,
                 });
                 self.resolved.insert(statement, ids);
                 self.through.entry(statement).or_insert(answer.through);
@@ -243,7 +250,49 @@ struct Answered {
     key: AttemptKey,
     through: Vec<usize>,
     statement_text: String,
+    asked: Asked,
     outcomes: Vec<ProbeOutcome>,
+}
+
+impl Attempt {
+    /// How this attempt is asked, by its input ([`AttemptKey`]): the
+    /// neighbours tightest first and who walks, in the order
+    /// [`next_probes`] built its probes from them.
+    fn asked(&self) -> Asked {
+        let bound = |&(statement, rows): &(usize, usize)| BoundNeighbour { statement, rows };
+        let inputs = &self.key.inputs;
+        match inputs.len() {
+            0 => Asked::Alone,
+            1 => Asked::Role {
+                neighbour: bound(&inputs[0]),
+                kinds: self
+                    .probes
+                    .iter()
+                    .flat_map(|plan| match plan {
+                        ProbePlan::Roles(roles) => roles.as_slice(),
+                        ProbePlan::Between { .. } => &[],
+                    })
+                    .map(|role| match role {
+                        ProbeRole::RefsChildrenOf(..) | ProbeRole::RefsParentsOf(..) => {
+                            RoleKind::References
+                        }
+                        ProbeRole::HasChildrenOf(..) | ProbeRole::HasParentsOf(..) => {
+                            RoleKind::Containment
+                        }
+                    })
+                    .collect(),
+            },
+            _ => Asked::Walk {
+                driver: bound(&inputs[self.key.walker]),
+                tested: inputs
+                    .iter()
+                    .enumerate()
+                    .filter(|(at, _)| *at != self.key.walker)
+                    .map(|(_, input)| bound(input))
+                    .collect(),
+            },
+        }
+    }
 }
 
 /// True when a statement may re-probe in a refinement round: every
@@ -431,25 +480,33 @@ struct Probed {
 
 /// Ask one round's attempts concurrently.  Outcomes come back in attempt
 /// order, each attempt's branches in their order; the first failure, in
-/// that order, is the error.
+/// that order, is the error.  `settled` is how many probes the request has
+/// settled before this round: the attempts' positions among them follow,
+/// in attempt order, and are what their SQL is issued for.
 async fn ask(
     cfg: &ControlFlowGraph,
     probed: &[Probed],
     attempts: Vec<Attempt>,
     cap: usize,
     eph: &index::db_diesel::EphContext,
+    settled: usize,
 ) -> Result<Vec<Answered>, pest::error::Error<Rule>> {
     let index = &cfg.index;
     let mut futs = Vec::new();
     let mut pending = Vec::new();
-    for attempt in attempts {
+    for (position, attempt) in attempts.into_iter().enumerate() {
         let Probed {
             statement,
             predicate,
         } = &probed[attempt.candidate];
+        let asked = attempt.asked();
         let branches = attempt.probes.len();
+        let issuer = Issuer {
+            statement: Some(statement_key(statement)),
+            step: Step::Probe(settled + position),
+        };
         for plan in attempt.probes {
-            futs.push(async move {
+            futs.push(issued_for(issuer, async move {
                 match plan {
                     ProbePlan::Roles(roles) => {
                         index.probe_instance_ids(predicate, roles, cap, eph).await
@@ -464,13 +521,13 @@ async fn ask(
                         index.drive(&drive, eph).await
                     }
                 }
-            });
+            }));
         }
-        pending.push((statement, attempt.key, attempt.through, branches));
+        pending.push((statement, attempt.key, attempt.through, asked, branches));
     }
     let mut results = futures::future::join_all(futs).await.into_iter();
     let mut answered = Vec::with_capacity(pending.len());
-    for (statement, key, through, branches) in pending {
+    for (statement, key, through, asked, branches) in pending {
         let mut outcomes = Vec::with_capacity(branches);
         for outcome in results.by_ref().take(branches) {
             outcomes.push(outcome.map_err(|e| {
@@ -491,6 +548,7 @@ async fn ask(
                 .as_pest_span()
                 .as_str()
                 .to_string(),
+            asked,
             outcomes,
         });
     }
@@ -515,7 +573,15 @@ pub(super) async fn run(
         })
         .collect();
     let keys: Vec<usize> = alone.iter().map(|p| statement_key(&p.statement)).collect();
-    let answered = ask(cfg, &alone, first_probes(&keys), ctx.probe_cap, &ctx.eph).await?;
+    let answered = ask(
+        cfg,
+        &alone,
+        first_probes(&keys),
+        ctx.probe_cap,
+        &ctx.eph,
+        ctx.probes.activations().len(),
+    )
+    .await?;
     ctx.probes.settle(0, answered);
 
     // Refinement rounds, to fixpoint.  Who may refine, its predicate and its
@@ -553,7 +619,15 @@ pub(super) async fn run(
         if attempts.is_empty() {
             break;
         }
-        let answered = ask(cfg, &refining, attempts, ctx.probe_cap, &ctx.eph).await?;
+        let answered = ask(
+            cfg,
+            &refining,
+            attempts,
+            ctx.probe_cap,
+            &ctx.eph,
+            ctx.probes.activations().len(),
+        )
+        .await?;
         // Deliberately no stop when a round resolves nothing.  A round that
         // resolves nothing is exactly when the next attempt is worth making.
         // Emptiness of the next round is the real fixpoint: no attempt is
@@ -584,6 +658,7 @@ mod tests {
             },
             through: Vec::new(),
             statement_text: format!("s{statement}"),
+            asked: Asked::Alone,
             outcomes: vec![ProbeOutcome::Resolved(ids(n, from))],
         };
         facts.settle(0, vec![answered]);
@@ -594,10 +669,11 @@ mod tests {
         let answered = attempts
             .into_iter()
             .map(|a| Answered {
+                asked: a.asked(),
+                outcomes: a.probes.iter().map(|_| ProbeOutcome::Capped).collect(),
                 key: a.key,
                 through: a.through,
                 statement_text: String::new(),
-                outcomes: a.probes.iter().map(|_| ProbeOutcome::Capped).collect(),
             })
             .collect();
         facts.settle(round, answered);
@@ -769,6 +845,82 @@ mod tests {
         );
     }
 
+    /// What an attempt says it was asked with names the neighbours its
+    /// probes were built from, the walked one as the driver, the others as
+    /// the tests, in the order of its plan.
+    #[test]
+    fn an_attempt_says_how_it_was_asked() {
+        let mut facts = ProbeFacts::default();
+        resolve(&mut facts, 2, 3, 200);
+        resolve(&mut facts, 3, 1, 300);
+        resolve(&mut facts, 4, 2, 400);
+        let candidates = [candidate(
+            1,
+            vec![
+                parent(2, Edge::ALL),
+                child(3, Edge::ALL),
+                child(4, Edge::HAS),
+            ],
+        )];
+        let bound = |statement, rows| BoundNeighbour { statement, rows };
+        let mut tie = as_written();
+        let mut said = Vec::new();
+        for round in 1..=10 {
+            let attempts = next_probes(&candidates, &facts, &mut tie);
+            if attempts.is_empty() {
+                break;
+            }
+            for attempt in &attempts {
+                // A walk's plan and what it says agree on who walks.
+                if let (
+                    [ProbePlan::Between { driver, tested }],
+                    Asked::Walk {
+                        driver: says,
+                        tested: say,
+                    },
+                ) = (attempt.probes.as_slice(), attempt.asked())
+                {
+                    assert_eq!(driver.len(), says.rows);
+                    let lens: Vec<usize> = tested.iter().map(|t| t.len()).collect();
+                    let rows: Vec<usize> = say.iter().map(|t| t.rows).collect();
+                    assert_eq!(lens, rows);
+                }
+                said.push(attempt.asked());
+            }
+            cap_all(&mut facts, round, attempts);
+        }
+        assert_eq!(
+            said,
+            vec![
+                Asked::Role {
+                    neighbour: bound(3, 1),
+                    kinds: vec![RoleKind::References, RoleKind::Containment],
+                },
+                Asked::Walk {
+                    driver: bound(3, 1),
+                    tested: vec![bound(4, 2)],
+                },
+                Asked::Walk {
+                    driver: bound(4, 2),
+                    tested: vec![bound(3, 1)],
+                },
+                Asked::Walk {
+                    driver: bound(3, 1),
+                    tested: vec![bound(4, 2), bound(2, 3)],
+                },
+                Asked::Walk {
+                    driver: bound(4, 2),
+                    tested: vec![bound(3, 1), bound(2, 3)],
+                },
+                Asked::Walk {
+                    driver: bound(2, 3),
+                    tested: vec![bound(3, 1), bound(4, 2)],
+                },
+            ]
+        );
+        assert_eq!(first_probes(&[7])[0].asked(), Asked::Alone);
+    }
+
     #[test]
     fn an_attempt_that_resolves_stops_the_widening() {
         let mut facts = ProbeFacts::default();
@@ -782,6 +934,7 @@ mod tests {
         assert_eq!(attempts.len(), 1);
         let attempt = attempts.into_iter().next().unwrap();
         let answered = Answered {
+            asked: attempt.asked(),
             key: attempt.key,
             through: attempt.through,
             statement_text: "s1".to_string(),
@@ -934,6 +1087,7 @@ mod tests {
                     key: key(1),
                     through: vec![9],
                     statement_text: "a".to_string(),
+                    asked: Asked::Alone,
                     outcomes: vec![
                         ProbeOutcome::Resolved(ids(2, 10)),
                         ProbeOutcome::Resolved(ids(2, 11)),
@@ -943,6 +1097,7 @@ mod tests {
                     key: key(2),
                     through: vec![9],
                     statement_text: "b".to_string(),
+                    asked: Asked::Alone,
                     outcomes: vec![ProbeOutcome::Resolved(ids(2, 10)), ProbeOutcome::Capped],
                 },
             ],

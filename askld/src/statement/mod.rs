@@ -48,6 +48,7 @@ pub use self::predicate::StatementPredicate;
 use self::scope_helpers::{
     build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
 };
+use index::db_diesel::sql_trace::{issued_for, Issuer, Step};
 use index::db_diesel::{FamilyDemands, ReadBound};
 
 pub struct ExecutionResult {
@@ -643,12 +644,18 @@ impl Statement {
                 .map(|statement| prepare_materialise(ctx, statement))
                 .collect();
             let futs = prepared.iter().map(|p| {
-                p.statement.command().materialise_layers(
-                    p.statement.predicate(),
-                    cfg,
-                    &pre_tree_eph,
-                    &p.resolved,
-                    &p.parent_scope,
+                issued_for(
+                    Issuer {
+                        statement: Some(statement_key(&p.statement)),
+                        step: Step::Materialise,
+                    },
+                    p.statement.command().materialise_layers(
+                        p.statement.predicate(),
+                        cfg,
+                        &pre_tree_eph,
+                        &p.resolved,
+                        &p.parent_scope,
+                    ),
                 )
             });
             let results = futures::future::join_all(futs).await;
@@ -704,9 +711,13 @@ impl Statement {
                     stage_read(ctx, &m.statement);
                 let probe_ids = ctx.probes.resolved(statement_key(&m.statement)).cloned();
                 let stmt = m.statement.clone();
+                let issuer = Issuer {
+                    statement: Some(statement_key(&stmt)),
+                    step: Step::Read,
+                };
                 pending.push(PendingRead {
                     statement: m.statement,
-                    future: Box::pin(async move {
+                    future: Box::pin(issued_for(issuer, async move {
                         stmt.command()
                             .compute_selection(
                                 stmt.predicate(),
@@ -721,7 +732,7 @@ impl Statement {
                                 probe_ids,
                             )
                             .await
-                    }),
+                    })),
                 });
             }
             let (stmts, futs): (Vec<_>, Vec<_>) =
@@ -875,7 +886,12 @@ impl Statement {
             let mut dependents = current_statement.get_state().dependents.clone();
             ctx.tie_break.arrange(&mut dependents);
             for dependent in dependents {
-                let result = current_statement.notify(ctx, cfg, &dependent).await?;
+                let issuer = Issuer {
+                    statement: Some(statement_key(&dependent.statement)),
+                    step: Step::Notify(statement_key(&current_statement)),
+                };
+                let result =
+                    issued_for(issuer, current_statement.notify(ctx, cfg, &dependent)).await?;
                 if result.changed {
                     worklist.schedule(dependent.statement.clone());
                 }
@@ -1240,8 +1256,16 @@ impl Statement {
         let statements = self.compute_nodes(ctx, cfg).await?;
 
         let mut warnings = self.gather_warnings(&statements);
-        enrich_no_match_suggestions(&mut warnings, ctx, cfg).await;
-        warnings.extend(notices::notices(&statements, ctx, cfg).await);
+        let for_notices = Issuer {
+            statement: None,
+            step: Step::Notices,
+        };
+        issued_for(
+            for_notices,
+            enrich_no_match_suggestions(&mut warnings, ctx, cfg),
+        )
+        .await;
+        warnings.extend(issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await);
 
         let _collect_results = tracing::debug_span!("collect_results").entered();
         let mut node_map: HashMap<i64, index::db_diesel::SelectionNode> = HashMap::new();
@@ -1278,19 +1302,29 @@ impl Statement {
             node_map.keys().map(|id| SymbolInstanceId::new(*id)),
         );
 
-        let (ref_edges, edges_truncated, edge_warnings) =
-            Self::collect_ref_edges(&statements, ctx, &all_nodes, &cfg.index).await;
+        let for_answer = Issuer {
+            statement: None,
+            step: Step::Answer,
+        };
+        let (ref_edges, edges_truncated, edge_warnings) = issued_for(
+            for_answer,
+            Self::collect_ref_edges(&statements, ctx, &all_nodes, &cfg.index),
+        )
+        .await;
         warnings.extend(edge_warnings);
-        let has_edges = Self::collect_has_edges(ctx, &all_nodes, &cfg.index)
-            .await
-            .map_err(|e| {
-                pest::error::Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: e.to_string(),
-                    },
-                    self.command.query_statement_span().as_pest_span(),
-                )
-            })?;
+        let has_edges = issued_for(
+            for_answer,
+            Self::collect_has_edges(ctx, &all_nodes, &cfg.index),
+        )
+        .await
+        .map_err(|e| {
+            pest::error::Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: e.to_string(),
+                },
+                self.command.query_statement_span().as_pest_span(),
+            )
+        })?;
 
         Ok(ExecutionResult::new(
             NodeList(node_map.into_values().collect()),

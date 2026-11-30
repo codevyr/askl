@@ -1,0 +1,45 @@
+askl explain
+limits: read cap 3, probe cap 3, edge cap 0
+query:
+   1 | { "lock" }
+
+statements:
+%1 = statement `{ "lock" }` line 1 : Set<Instance, cut> 4 (4 symbols)
+     in       top level
+     role     listing
+     own      nothing
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %1
+     role     core
+     own      "lock"
+     relates  has or refs (bare)
+     context  nothing carried
+
+probes:
+%3 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%4 = probe of %1, attempt 1, round 1: role %2 (1 instance) through refs, has -> capped at 3 : Set<Instance, cut>
+
+reads:
+%5 = read for %1, probe %4: cached_read plain #b8834e777f1b3d02 limit 4 rows 0 : whole
+%6 = read for %1, probe %4: cached_read plain #e039185c0366f68b limit 4 rows 4 : cut unordered
+%7 = read for %1, notified by %2: cached_read combined #0b8474085627a78f limit 4 rows 4 : cut unordered
+%8 = read for %1, notified by %2: cached_read combined #642ae2dba8e5d19f limit 4 rows 0 : whole
+%9 = read for %1, notified by %2: cached_read persistent #89151171668669e9 limit 4 rows 0 : whole
+%10 = read for %1, notified by %2: cached_read persistent #a06d632b2d9772b1 limit 4 rows 4 : cut unordered
+%11 = read for %1, notified by %2: cached_read persistent #b177f8d890d1b9d8 limit 4 rows 4 : cut unordered
+%12 = read for %1, notified by %2: cached_read plain #455f43fc0dc60017 no limit
+%13 = read for %2, probe %3: cached_read plain #c0331e2274e10b48 limit 4 rows 1 : whole
+%14 = read for %2, own read: cached_read persistent #65c4980b510bdc5a limit 4 rows 1 : whole
+%15 = read for %2, own read: cached_read persistent #e53e30bd109724d8 limit 4 rows 0 : whole
+
+not for one statement:
+%16 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%17 = read for the answer: cached_read persistent #63a7047165e06195 no limit
+%18 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     5 instances of 5 symbols, 4 references drawn as 4 edges, 1 containment edge
+warnings:
+     Truncation line 1 `{ "lock" }`: too many results in `{ "lock" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops

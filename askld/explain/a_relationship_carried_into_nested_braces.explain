@@ -1,0 +1,55 @@
+askl explain
+limits: read cap 1000, probe cap 1000, edge cap 0
+query:
+   1 | "main" refs inherit(relationship) { "a" { } }
+
+statements:
+%1 = statement `"main" refs inherit(relationship) { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core
+     own      "main"
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `"a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %1
+     role     core
+     own      "a"
+     relates  refs, line 1, carried
+     context  nothing carried
+%3 = statement `{ }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %2
+     role     listing
+     own      nothing
+     relates  refs, line 1, carried
+     context  nothing carried
+
+probes:
+%4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%5 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%6 = probe of %3, attempt 1, round 1: role %2 (1 instance) through refs -> resolved : Set<Instance, whole> 1
+
+reads:
+%7 = read for %1, probe %4: cached_read plain #c0331e2274e10b48 limit 1001 rows 1 : whole
+%8 = read for %1, own read: cached_read persistent #013a6e4544b5a979 limit 1001 rows 1 : whole
+%9 = read for %1, own read: cached_read persistent #65c4980b510bdc5a limit 1001 rows 1 : whole
+%10 = read for %1, own read: cached_read plain #455f43fc0dc60017 no limit
+%11 = read for %2, probe %5: cached_read plain #c0331e2274e10b48 limit 1001 rows 1 : whole
+%12 = read for %2, own read: cached_read persistent #65c4980b510bdc5a limit 1001 rows 1 : whole
+%13 = read for %2, own read: cached_read persistent #7102bdafb1b2383f limit 1001 rows 1 : whole
+%14 = read for %2, own read: cached_read persistent #c3ad1706f99e4987 limit 1001 rows 2 : whole
+%15 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
+%16 = read for %3, probe %6: cached_read plain #d0a7bbf76e4a743c limit 1001 rows 1 : whole
+%17 = read for %3, notified by %2: cached_read persistent #7102bdafb1b2383f limit 1001 rows 2 : whole
+%18 = read for %3, notified by %2: cached_read persistent #a06d632b2d9772b1 limit 1001 rows 1 : whole
+%19 = read for %3, notified by %2: cached_read plain #6583c9095b63500f limit 1001 rows 1 : whole
+%20 = read for %3, notified by %2: cached_read plain #e39e5c5ef001e652 limit 1001 rows 0 : whole
+
+not for one statement:
+%21 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%22 = read for the answer: cached_read persistent #63a7047165e06195 no limit
+%23 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     3 instances of 3 symbols, 4 references drawn as 3 edges, 0 containment edges
+warnings:
+     none

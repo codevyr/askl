@@ -244,6 +244,27 @@ impl Command {
         &self.predicate[..self.inherited]
     }
 
+    /// The terms this statement wrote itself, aspect by aspect (predicate,
+    /// traversal markers, labels, limits), each in source order: every term
+    /// not carried from an enclosing scope, and not the unit the parser
+    /// gives a statement that wrote no selector (it spans the statement).
+    pub(crate) fn own_terms(&self) -> impl Iterator<Item = &Arc<dyn Verb>> + '_ {
+        let whole = self.span();
+        let written_here = move |term: &&Arc<dyn Verb>| {
+            let span = term.span();
+            let inside = span.start() >= whole.start() && span.end() <= whole.end();
+            let given =
+                term.is_unit() && (span.start(), span.end()) == (whole.start(), whole.end());
+            inside && !given
+        };
+        self.predicate[self.inherited..]
+            .iter()
+            .chain(self.relationship.iter())
+            .chain(self.bindings.iter())
+            .chain(self.env.iter())
+            .filter(written_here)
+    }
+
     /// The traversal markers, inherited first.
     pub(crate) fn relationship_terms(&self) -> &[Arc<dyn Verb>] {
         &self.relationship

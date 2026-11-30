@@ -126,6 +126,43 @@ pub struct ProbeActivation {
     /// probe, `n > 0` = the n-th semi-join refinement round (the probe ran
     /// under roles from neighbours resolved in earlier rounds).
     pub round: usize,
+    /// The probed statement, by identity ([`statement_key`]).
+    pub statement: usize,
+    /// How it was asked: the attempt's input, as it was memoised.
+    pub asked: Asked,
+}
+
+/// How one probe attempt was asked: what it was bound by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Asked {
+    /// On the statement's own words, bound by no neighbour (wave 0).
+    Alone,
+    /// One resolved neighbour bound in as a role: one probe per kind of
+    /// relation the edge accepts, the attempt resolving iff each does.
+    Role {
+        neighbour: BoundNeighbour,
+        kinds: Vec<RoleKind>,
+    },
+    /// Several resolved neighbours: one walked, the others tested per row.
+    Walk {
+        driver: BoundNeighbour,
+        tested: Vec<BoundNeighbour>,
+    },
+}
+
+/// A resolved neighbour a probe was bound by: its statement, by identity,
+/// and how many instances it had resolved to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BoundNeighbour {
+    pub statement: usize,
+    pub rows: usize,
+}
+
+/// Which relation a role reads through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoleKind {
+    References,
+    Containment,
 }
 
 /// How the executor orders items that are equally ready: statements the
