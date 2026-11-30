@@ -132,16 +132,83 @@ async fn the_cache_branch_taken_is_reported() {
         branches(&chained)
     );
 
-    // A chain-dependent filter (the unfolding of a child statement) demotes
-    // its read to one combined query, chain or no chain.
-    let combined = traced(TEST_INPUT_A, &fresh_cache(), r#""a" { }"#)
+    // A listing (the unfolding of a child statement) is a test on the rows
+    // its read joins, so its read is partitioned too: with no chain, its
+    // persistent half only.  (Its references read, whose outer-parent bound
+    // consults the chain, reads with combined visibility through the plain
+    // load.)
+    let listing = traced(TEST_INPUT_A, &fresh_cache(), r#""a" { }"#)
         .await
         .records();
-    assert!(
-        branches(&combined).contains(&CacheBranch::Combined),
-        "{:?}",
-        branches(&combined)
+    assert_eq!(
+        branches(&listing),
+        vec![CacheBranch::Plain, CacheBranch::Persistent]
     );
+}
+
+/// The reads a listing walks under: those whose SQL holds a traversal's
+/// test on a neighbour's `folded` (the listing, `NOT … .folded`, and its
+/// complement), on the three channels a partitioned read renders.
+fn listing_reads(records: &[SqlRecord]) -> Vec<&SqlRecord> {
+    const CHANNELS: [&str; 3] = [
+        "contained_symbols.folded",
+        "container_symbols.folded",
+        "parent_symbols.folded",
+    ];
+    records
+        .iter()
+        .filter(|r| CHANNELS.iter().any(|c| r.sql.contains(c)))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain() {
+    // A derive under a listing: `{ func }` read as what the module contains,
+    // and a bare `{ }` read as the containers of, and the references to,
+    // `bar`.  Two chains that differ (one ephemeral instance of the root
+    // directory in its own object, two extents), and that no statement
+    // selects, so every bind but the layers is the same under both: each
+    // listing read is loaded in two halves, and the persistent half, which
+    // holds no chain, is the same read under both.
+    let under = |start: u32, end: u32, query: &str| {
+        format!(
+            "layer {{ ephemeral_instance(symbol_id=50, object_id=2, \
+             start={start}, end={end}, instance_type=4) }}; {query}"
+        )
+    };
+    for query in [r#"mod("testmodule") { func }"#, r#"{ "bar" }"#] {
+        let cache = fresh_cache();
+        let first = traced(TEST_INPUT_CONTAINMENT, &cache, &under(10, 20, query))
+            .await
+            .records();
+        let second = traced(TEST_INPUT_CONTAINMENT, &cache, &under(30, 40, query))
+            .await
+            .records();
+
+        let reads = listing_reads(&first);
+        assert!(!reads.is_empty(), "{query}: a listing read is issued");
+        assert_eq!(
+            branches(&reads.iter().map(|r| (*r).clone()).collect::<Vec<_>>()),
+            vec![CacheBranch::Persistent, CacheBranch::Ephemeral],
+            "{query}: a listing read under a chain is loaded partitioned: {:#?}",
+            reads.iter().map(|r| &r.sql).collect::<Vec<_>>()
+        );
+
+        let persistent: Vec<&SqlRecord> = listing_reads(&second)
+            .into_iter()
+            .filter(|r| r.cache.unwrap().branch == CacheBranch::Persistent)
+            .collect();
+        assert!(!persistent.is_empty(), "{query}: a persistent half is read");
+        for read in persistent {
+            assert_eq!(
+                read.cache.unwrap().outcome,
+                CacheOutcome::Hit,
+                "{query}: the persistent half under another chain is the \
+                 first chain's: {}",
+                read.sql
+            );
+        }
+    }
 }
 
 #[tokio::test]

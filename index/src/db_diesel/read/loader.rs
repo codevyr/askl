@@ -101,22 +101,24 @@ impl Index {
     /// Instantiates the query template `build` per half via the
     /// [`EphVisibility`] capability token:
     ///
-    /// - `chain_dependent = false`: a PERSISTENT instantiation (every member
-    ///   at the roots: its cache key carries the root-id binds, deliberately
-    ///   root-scoped, but stays chain-free, so the expensive half is shared
-    ///   across all upstream ephemeral contexts under the same visible root
-    ///   set) plus the EPHEMERAL half, chain-keyed: one arm per member of
-    ///   the read, `UNION ALL`, at most `limit` rows.  Arm `d` has member
-    ///   `d` on the chain, the members before it at the roots and the rest
-    ///   anywhere visible, so the arms are disjoint, the half is exactly the
-    ///   rows with some member on the chain, and each arm is driven from
-    ///   the chain's own rows (see [`EphVisibility`]).  The halves are
-    ///   disjoint too; the merge still dedups by row identity, which node
-    ///   consumers need of any union.
-    /// - `chain_dependent = true` (the read's traversal consults the chain
-    ///   in a subquery, [`crate::db_diesel::Traversal::is_chain_dependent`]): the
-    ///   partition union would not equal the legacy result, so ONE Combined
-    ///   legacy-visibility query runs instead — still cached, chain-keyed.
+    /// - a PERSISTENT instantiation (every member at the roots: its cache key
+    ///   carries the root-id binds, deliberately root-scoped, but stays
+    ///   chain-free, so the expensive half is shared across all upstream
+    ///   ephemeral contexts under the same visible root set);
+    /// - the EPHEMERAL half, chain-keyed: one arm per member of the read,
+    ///   `UNION ALL`, at most `limit` rows.  Arm `d` has member `d` on the
+    ///   chain, the members before it at the roots and the rest anywhere
+    ///   visible, so the arms are disjoint, the half is exactly the rows with
+    ///   some member on the chain, and each arm is driven from the chain's
+    ///   own rows (see [`EphVisibility`]).
+    ///
+    /// The halves are disjoint too; the merge still dedups by row identity,
+    /// which node consumers need of any union.  The split is exact only for
+    /// a read whose every test is on the rows it joins: every partitioned
+    /// read is (`sql/partition.rs` proves it per shape), and a test that
+    /// decides a row by a row the read does not join (the outer-parent bound,
+    /// [`crate::db_diesel::Traversal::outer_parent`]) is read with Combined
+    /// visibility outside this load.
     ///
     /// The builder cannot skip the split or leak the chain: tokens are only
     /// minted here, and the layer ids live inside the token.  It is called
@@ -140,15 +142,9 @@ impl Index {
     ///   do not share across chains — cross-chain sharing applies to
     ///   selections whose inputs are chain-free (typically the first
     ///   statement of a pipeline).
-    /// - **Combined fallback**: direct/innermost/outer-parent filters are
-    ///   chain-dependent and demote to one Combined query.  With an empty
-    ///   chain those keys are still stable and shared; only cross-chain
-    ///   sharing for eph workloads is lost.  Partitioning those
-    ///   subqueries is a possible follow-up.
     pub(crate) async fn cached_load_partitioned<Q, T, F>(
         &self,
         eph: &EphContext,
-        chain_dependent: bool,
         limit: Option<ReadLimit>,
         build: F,
     ) -> Result<Vec<T>>
@@ -163,14 +159,6 @@ impl Index {
             + 'static,
         T: Clone + Send + Sync + super::sql_cache::CacheWeight + super::sql_cache::RowKey + 'static,
     {
-        if chain_dependent {
-            let vis = EphVisibility::combined(eph);
-            let rows = self
-                .cached_load_as(CacheBranch::Combined, limit, build(&vis))
-                .await?;
-            return Ok(rows.as_ref().clone());
-        }
-
         // Loader-level algebraic short-circuit: with an EMPTY chain every
         // arm's driver is `layer = ANY('{}')`, so the ephemeral half
         // provably returns zero rows.  This is a uniform rule of the cache

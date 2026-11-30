@@ -60,9 +60,6 @@ impl Index {
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
-        // A node predicate is never chain-dependent; a traversal may be.
-        let chain_dependent = traversal.is_chain_dependent();
-
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
         // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
         let read_limit = ReadLimit::of(eph);
@@ -86,7 +83,7 @@ impl Index {
                 traversal.constrains_has_children() || filter.constrains_derive_has_children();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
                 if has_children_filtered {
-                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
+                    self.cached_load_partitioned(eph, Some(read_limit), |vis| {
                         let mut q =
                             build_has_children_query(&InstanceSet::Ids(source_ids.clone()), vis);
                         if let Some(expr) = traversal.compose_has_children(vis) {
@@ -106,7 +103,7 @@ impl Index {
                     .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
                 } else {
                     // Fast path: CTE-materialised source set (planner-hint fix).
-                    self.cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
+                    self.cached_load_partitioned(eph, Some(read_limit), |vis| {
                         let candidates = has_children_candidates(source_ids.clone(), vis);
                         let mut children = build_has_children_query(
                             &InstanceSet::Of(candidates.name().clone()),
@@ -173,7 +170,10 @@ impl Index {
             // bounded the way a probe role is: the references read have a
             // budget, and a read that ran past it says "capped" without
             // looking further.  Combined visibility for the same reason as
-            // there: the two steps consult chain-visible rows.
+            // there: the two steps consult chain-visible rows (the second
+            // reads instances the references do not join, and a listing's
+            // outer-parent bound consults instances too,
+            // [`Traversal::outer_parent`]).
             let vis = EphVisibility::combined(eph);
             let mut references =
                 build_children_query(&InstanceSet::Ids(source_ids.clone()), test, &vis);
@@ -255,9 +255,6 @@ impl Index {
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
-        // A node predicate is never chain-dependent; a traversal may be.
-        let chain_dependent = traversal.is_chain_dependent();
-
         // `read_cap == 0` disables the safety cap (matches probe cap 0 and
         // ResultBudget 0 = unlimited); see `ReadLimit::safety`.
         let read_limit = ReadLimit::of(eph);
@@ -275,7 +272,7 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
             let results: Vec<(SymbolRef, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
+                .cached_load_partitioned(eph, Some(read_limit), |vis| {
                     let mut q = build_parents_query(source_ids.clone(), test, vis);
                     if let Some(expr) = traversal.compose_parents(vis) {
                         q = q.filter(expr);
@@ -324,7 +321,7 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
-                .cached_load_partitioned(eph, chain_dependent, Some(read_limit), |vis| {
+                .cached_load_partitioned(eph, Some(read_limit), |vis| {
                     let mut q = build_has_parents_query(source_ids.clone(), vis);
                     if let Some(expr) = traversal.compose_has_parents(vis) {
                         q = q.filter(expr);

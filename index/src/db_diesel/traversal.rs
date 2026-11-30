@@ -10,8 +10,7 @@
 //! were only ever written by the engine, always as top-level conjuncts, so
 //! they are a struct of settings and not leaves of a tree: what used to be
 //! asked of a tree's shape ("is a traversal leaf in it?") is a field read
-//! here ([`Traversal::is_chain_dependent`],
-//! [`Traversal::constrains_has_children`]).
+//! here ([`Traversal::constrains_has_children`]).
 //!
 //! A channel's conjuncts are rendered in one order: the listing
 //! (`direct_only` or `innermost_only`), its complement (`folded_only`), then
@@ -27,6 +26,25 @@ use diesel::sql_types::Bool;
 
 /// The traversal settings of one read: a conjunction, so a struct.  The
 /// default walks everything the edge reaches.
+///
+/// A READ UNDER A LISTING IS PARTITIONED.  `Index::cached_load_partitioned`
+/// splits the rows a read JOINS by their layers (all of them root rows, or
+/// not), so a test on the joined rows alone is answered the same in either
+/// half and in one read over roots and chain (`sql/partition.rs` checks it
+/// per shape).  Every listing and complement test is such a test, in every
+/// mode:
+///
+/// | Channel | default (`Unfolded`, `Unnest`) | `Nested` | complement |
+/// |---|---|---|---|
+/// | has-children | `NOT contained_symbols.folded` | `contained_instances.nesting_level = symbol_instances.nesting_level + 1` | `contained_symbols.folded` |
+/// | children | `NOT symbols.folded` | `symbol_refs.nesting_level = parent_decls.nesting_level + 1` | `symbols.folded` |
+/// | has-parents | `NOT container_symbols.folded` | `symbol_instances.nesting_level = container_instances.nesting_level + 1` | `container_symbols.folded` |
+/// | parents | `NOT parent_symbols.folded` | `symbol_refs.nesting_level = parent_decls.nesting_level + 1` | `parent_symbols.folded` |
+///
+/// each a column of a table the channel's read joins.  (They used to
+/// consult other rows: a correlated NOT EXISTS, then fold depths.)  The
+/// outer-parent bound is the one setting that is not
+/// ([`Self::outer_parent`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Traversal {
     /// Bounds children and has-children to one scope's reach.
@@ -72,26 +90,19 @@ impl Traversal {
 
     /// Leave out the references whose enclosing instance sits inside one of
     /// `parent_ids`.  No parents, nothing to leave out.
+    ///
+    /// NOT A TEST ON THE ROWS A READ JOINS, so a read under it is never
+    /// partitioned: `NOT EXISTS (SELECT 1 FROM index.symbol_instances op
+    /// WHERE op.id = ANY(..) AND .. AND op.layer = ANY(..))` decides a
+    /// reference by an instance row the read does not join, which can be an
+    /// ephemeral one while every joined row is a root row; a persistent half,
+    /// which sees root rows only, would keep the reference that one read over
+    /// roots and chain leaves out.  It renders on the children channel only,
+    /// and its one reader, the references read of
+    /// `Index::find_child_instance_ids`, reads with Combined visibility.
     pub fn outer_parent(mut self, parent_ids: &[SymbolInstanceId]) -> Self {
         self.outer_parent = (!parent_ids.is_empty()).then(|| parent_ids.to_vec());
         self
-    }
-
-    /// Whether a read under this traversal consults chain-visible rows
-    /// beyond the selected row's own visibility columns: the loader then
-    /// runs one Combined query instead of the persistent/eph partition.
-    ///
-    /// The listing and its complement are kept chain-dependent as they were
-    /// when they consulted other rows of the chain (a correlated NOT EXISTS,
-    /// then fold depths on two instance rows).  The default mode is now a
-    /// predicate on one joined symbol row and could be partitioned; that is
-    /// a caching change of its own and is not made here.  The outer-parent
-    /// bound is a NOT EXISTS over the chain.
-    pub fn is_chain_dependent(&self) -> bool {
-        self.direct_only.is_some()
-            || self.innermost_only.is_some()
-            || self.folded_only
-            || self.outer_parent.is_some()
     }
 
     /// Whether [`Self::compose_has_children`] returns `Some`: the shape of
@@ -155,6 +166,11 @@ impl Traversal {
             exprs.push(Box::new(fragment("symbols.folded")));
         }
         if let Some(parent_ids) = &self.outer_parent {
+            debug_assert!(
+                vis.is_combined(),
+                "the outer-parent bound is not a test on the rows a read joins: \
+                 a read under it is never partitioned"
+            );
             exprs.push(Box::new(
                 EphSqlFragment::<Bool>::builder()
                     .sql(

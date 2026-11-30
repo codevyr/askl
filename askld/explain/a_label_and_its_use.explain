@@ -29,9 +29,9 @@ probes:
 reads:
 %5 = read for %1, probe %4: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
 %6 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
-%7 = read for %3, notified by %2: cached_read combined #9241c2706d7bf773 limit 1001 rows 0 : whole
-%8 = read for %3, notified by %2: cached_read combined #c48cfce6f4842c1c limit 1001 rows 0 : whole
-%9 = read for %3, notified by %2: cached_read persistent #b692a1069906e51b limit 1001 rows 2 : whole
+%7 = read for %3, notified by %2: cached_read persistent #9241c2706d7bf773 limit 1001 rows 0 : whole
+%8 = read for %3, notified by %2: cached_read persistent #b692a1069906e51b limit 1001 rows 2 : whole
+%9 = read for %3, notified by %2: cached_read persistent #c48cfce6f4842c1c limit 1001 rows 0 : whole
 %10 = read for %3, notified by %2: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
 %11 = read for %3, notified by %2: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
 %12 = read for %3, notified by %2: cached_read plain #231708285212c6db limit 1001 rows 1 : whole

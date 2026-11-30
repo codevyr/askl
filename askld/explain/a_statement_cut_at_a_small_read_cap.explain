@@ -24,10 +24,10 @@ probes:
 reads:
 %5 = read for %1, probe %4: cached_read plain #8e2f51a82fa35e46 limit 4 rows 0 : whole
 %6 = read for %1, probe %4: cached_read plain #c80eee01c6e82ae7 limit 4 rows 4 : cut unordered
-%7 = read for %1, notified by %2: cached_read combined #b04d2662df8088ae limit 4 rows 0 : whole
-%8 = read for %1, notified by %2: cached_read combined #ebce33470b3f8cc9 limit 4 rows 4 : cut unordered
-%9 = read for %1, notified by %2: cached_read persistent #17adc25f033687c1 limit 4 rows 4 : cut unordered
-%10 = read for %1, notified by %2: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
+%7 = read for %1, notified by %2: cached_read persistent #17adc25f033687c1 limit 4 rows 4 : cut unordered
+%8 = read for %1, notified by %2: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
+%9 = read for %1, notified by %2: cached_read persistent #b04d2662df8088ae limit 4 rows 0 : whole
+%10 = read for %1, notified by %2: cached_read persistent #ebce33470b3f8cc9 limit 4 rows 4 : cut unordered
 %11 = read for %1, notified by %2: cached_read persistent #f943556e336374ce limit 4 rows 4 : cut unordered
 %12 = read for %1, notified by %2: cached_read plain #455f43fc0dc60017 no limit
 %13 = read for %2, probe %3: cached_read plain #ae555f65db1549f2 limit 4 rows 1 : whole
