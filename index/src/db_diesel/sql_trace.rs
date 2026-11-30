@@ -130,9 +130,6 @@ pub enum CacheBranch {
     /// `cached_load` called directly: the read has no ephemeral visibility
     /// to partition.
     Plain,
-    /// `cached_load_partitioned` with a chain-dependent filter: one query
-    /// over roots and chain together.
-    Combined,
     /// The persistent half of a partitioned read (root layers only).  It is
     /// the only half issued when the chain is empty.
     Persistent,
@@ -234,7 +231,6 @@ impl CacheBranch {
     pub fn word(self) -> &'static str {
         match self {
             CacheBranch::Plain => "plain",
-            CacheBranch::Combined => "combined",
             CacheBranch::Persistent => "persistent",
             CacheBranch::Ephemeral => "ephemeral",
         }
@@ -1148,7 +1144,7 @@ mod tests {
     #[tokio::test]
     async fn a_cached_read_is_a_miss_until_marked_a_hit() {
         let ((), records) = collect(async {
-            let first = record_cached(CacheBranch::Combined, &sample(), None);
+            let first = record_cached(CacheBranch::Ephemeral, &sample(), None);
             let second = record_cached(CacheBranch::Persistent, &sample(), None);
             mark_cache_hit(second);
             assert_eq!((first, second), (Some(0), Some(1)));
@@ -1159,7 +1155,7 @@ mod tests {
             cache,
             vec![
                 CacheUse {
-                    branch: CacheBranch::Combined,
+                    branch: CacheBranch::Ephemeral,
                     outcome: CacheOutcome::Miss
                 },
                 CacheUse {

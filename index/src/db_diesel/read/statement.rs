@@ -221,11 +221,6 @@ type HasChildRow = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
 struct StatementReads<'a> {
     index: &'a Index,
     filter: &'a NodePredicate,
-    /// One chain-dependence decision for the whole statement: false.  The
-    /// statement's predicate is a node predicate, and no node leaf consults
-    /// other rows of the chain; the listing's traversal is not consulted
-    /// for it, and never was (see [`NodePredicate`]).
-    chain_dependent: bool,
     /// The limit every read is written with: the caller's
     /// [`ReadBound::limit`].
     limit: ReadLimit,
@@ -334,7 +329,7 @@ impl StatementReads<'_> {
         let drive = Drive::own_read(self.filter.clone(), self.limit);
         let rows: Vec<CurrentRow> = self
             .index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 match drive.render(vis) {
                     Rendered::Rows(q) => q,
                     // `own_read` makes the index the driver.
@@ -436,7 +431,7 @@ impl StatementReads<'_> {
     ) -> Result<Vec<ParentRow>> {
         use crate::schema_diesel::symbol_instances;
         self.index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 let mut q = build_parents_query(current_ids.to_vec(), test, vis);
                 if let Some(scope_ids) = scope {
                     let parent_decls = PARENT_DECLS_ALIAS;
@@ -549,7 +544,7 @@ impl StatementReads<'_> {
         let sources = InstanceSet::Ids(current_ids.to_vec());
         let rows = self
             .index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 let mut q = build_children_query(&sources, test, vis);
                 if let Some(expr) = listing.and_then(|l| l.compose_children(vis)) {
                     q = q.filter(expr);
@@ -591,7 +586,7 @@ impl StatementReads<'_> {
 
         let rows: Vec<HasParentRow> = self
             .index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 let mut q = build_has_parents_query(current_ids.to_vec(), vis);
                 if let Some(scope_ids) = scope {
                     let container_instance = CONTAINER_INSTANCE_ALIAS;
@@ -655,7 +650,7 @@ impl StatementReads<'_> {
         listing: Option<&Traversal>,
     ) -> Result<Vec<HasChildRow>> {
         self.index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 let mut q = build_has_children_query(&InstanceSet::Ids(current_ids.to_vec()), vis);
                 if let Some(expr) = listing.and_then(|l| l.compose_has_children(vis)) {
                     q = q.filter(expr);
@@ -673,7 +668,7 @@ impl StatementReads<'_> {
         scope: Option<&[SymbolInstanceId]>,
     ) -> Result<Vec<HasChildRow>> {
         self.index
-            .cached_load_partitioned(self.eph, self.chain_dependent, Some(self.limit), |vis| {
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
                 let candidates = has_children_candidates(current_ids.to_vec(), vis);
                 let children =
                     build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis);
@@ -931,7 +926,6 @@ impl Index {
         let reads = StatementReads {
             index: self,
             filter,
-            chain_dependent: false,
             limit: bound.limit(),
             eph,
             eph_count: eph.visible_ids().len(),

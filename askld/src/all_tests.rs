@@ -11098,9 +11098,12 @@ fn sql_cache_persistent_branch_shared_across_chains() {
     // ephemeral prefixes must then HIT those entries (its select_current
     // persistent branch renders identical SQL — the statement's inputs
     // are chain-free).  NOT asserted here, by design: statements whose
-    // inputs embed chain-derived ids (downstream of an eph selection) and
-    // chain-dependent (direct/innermost) filters do not share across
-    // chains — see cached_load_partitioned's documented limitations.
+    // inputs embed chain-derived ids (downstream of an eph selection) do
+    // not share across chains — see cached_load_partitioned's documented
+    // limitations — and a read under the outer-parent bound is not
+    // partitioned at all (`Traversal::outer_parent`).
+    // A listing read does share (`sql_trace_test`,
+    // `a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain`).
     use crate::test_util::run_query_traced_on;
     const BARE: &str = r#""fn_basic""#;
     const Q_A: &str = concat!(
@@ -11190,8 +11193,8 @@ fn sql_cache_eph_rows_visible_cold_and_warm() {
 
 #[test]
 fn sql_cache_containment_correct_under_prefixes() {
-    // Containment queries involve the chain-dependent direct/innermost
-    // machinery (the Combined fallback): results must stay correct across
+    // Containment queries under a listing are partitioned, their persistent
+    // half shared across chains: results must stay correct across
     // differing prefixes and cache temperatures.
     use crate::test_util::run_query_traced_on;
     const Q_A: &str = concat!(
@@ -12336,14 +12339,13 @@ fn finalize_project_clears_ram_cache() {
 }
 
 #[test]
-fn combined_fallback_consults_eph_rows() {
-    // Pins is_chain_dependent semantics for the direct-only machinery: an
-    // eph mid-instance nested between a container and a child must demote
-    // the child from the DIRECT has-children of the container.  Runs both
-    // variants on ONE Index: if the direct-only query were wrongly
-    // partitioned (chain-independent persistent key), the layered run
-    // would cache-hit the bare run's result and keep foo — this test
-    // fails in exactly that case.
+fn a_listing_under_a_chain_reads_the_chain_rows() {
+    // A listing read is partitioned: its persistent half is keyed without
+    // the chain, so the layered run below finds the bare run's half in the
+    // cache, and only its ephemeral half reads the chain.  Runs both
+    // variants on ONE Index: if the ephemeral half were left out, or served
+    // from the bare run's entry, the layered run would return exactly the
+    // bare result -- this test fails in exactly that case.
     use crate::test_util::run_query_traced_on;
     const BARE: &str = r#"mod("testmodule") has { func }"#;
     const LAYERED: &str = concat!(
@@ -12371,16 +12373,16 @@ fn combined_fallback_consults_eph_rows() {
         let (layered, _) = run_query_traced_on(index.clone(), LAYERED).await.unwrap();
         let layered_nodes = layered.nodes.as_vec();
 
-        // The subject is that a chain-dependent query consults eph rows rather
-        // than serving a chain-free cache entry.  It used to be shown by the
+        // The subject is that the listing read under a chain consults eph rows
+        // rather than serving only a chain-free cache entry.  It used to be shown by the
         // mid DEMOTING foo from the module's direct children.  That is no
         // longer possible: containment is a position in the object's precomputed
         // DFS order, so an ephemeral row cannot re-parent a persistent one, and
         // under the default nothing is left out unless its symbol is folded.
         //
         // Shown instead by what the eph row ADDS.  If the layered query were
-        // served from a chain-free entry it would return exactly the bare
-        // result; instead it returns that plus the ephemeral instance itself.
+        // served from the chain-free entry alone it would return exactly the
+        // bare result; instead it returns that plus the ephemeral instance.
         assert!(
             bare_nodes.iter().all(|n| layered_nodes.contains(n)),
             "the layered result keeps everything the bare one had, got {:?}",
@@ -12389,8 +12391,8 @@ fn combined_fallback_consults_eph_rows() {
         assert_eq!(
             layered_nodes.len(),
             bare_nodes.len() + 1,
-            "exactly the eph mid is added — proof the chain-dependent query \
-             consulted eph rows rather than a chain-free cache entry, \
+            "exactly the eph mid is added — proof the listing read \
+             consulted eph rows and not only a chain-free cache entry, \
              bare {:?} vs layered {:?}",
             bare_nodes,
             layered_nodes,

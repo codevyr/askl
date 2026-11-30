@@ -38,10 +38,10 @@ reads:
 %10 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
 %11 = read for %3, probe %5: cached_read plain #96e2b21e2fa07b62 limit 1001 rows 0 : whole
 %12 = read for %3, probe %5: cached_read plain #d469ac6444dd34c7 limit 1001 rows 2 : whole
-%13 = read for %3, notified by %2: cached_read combined #ad3d96afb188a157 limit 1001 rows 0 : whole
-%14 = read for %3, notified by %2: cached_read combined #ec9c47d27c1e4aee limit 1001 rows 0 : whole
-%15 = read for %3, notified by %2: cached_read persistent #0144aabe1e390ccb limit 1001 rows 2 : whole
-%16 = read for %3, notified by %2: cached_read persistent #b692a1069906e51b limit 1001 rows 2 : whole
+%13 = read for %3, notified by %2: cached_read persistent #0144aabe1e390ccb limit 1001 rows 2 : whole
+%14 = read for %3, notified by %2: cached_read persistent #ad3d96afb188a157 limit 1001 rows 0 : whole
+%15 = read for %3, notified by %2: cached_read persistent #b692a1069906e51b limit 1001 rows 2 : whole
+%16 = read for %3, notified by %2: cached_read persistent #ec9c47d27c1e4aee limit 1001 rows 0 : whole
 %17 = read for %3, notified by %2: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
 %18 = read for %3, notified by %2: cached_read plain #d5fd4830752386ae limit 1001 rows 2 : whole
 %19 = read for %3, notified by %2: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole

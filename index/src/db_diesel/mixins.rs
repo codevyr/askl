@@ -642,6 +642,12 @@ impl EphVisibility {
         }
     }
 
+    /// Whether this is the whole read, roots and chain together: no half of
+    /// a partition.
+    pub(crate) fn is_combined(&self) -> bool {
+        matches!(self.spec, VisibilitySpec::Combined { .. })
+    }
+
     /// The members rendered so far: the arms a partitioned read has.
     pub(crate) fn members(&self) -> usize {
         self.members.get()
@@ -1244,9 +1250,9 @@ impl CompositeFilter {
 /// ```
 ///
 /// No node leaf consults rows of the ephemeral chain beyond the selected
-/// row's own visibility, so a read under a node predicate alone is never
-/// chain-dependent (only a traversal's settings are,
-/// [`super::Traversal::is_chain_dependent`]).
+/// row's own visibility, so a read under a node predicate is partitioned
+/// exactly (only a traversal's outer-parent bound consults other rows,
+/// [`super::Traversal::outer_parent`]).
 #[derive(Clone, Debug)]
 pub struct NodePredicate(CompositeFilter);
 

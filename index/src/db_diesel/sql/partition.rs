@@ -11,6 +11,10 @@
 //! ephemeral layer, so such a row is no half's and not the Combined read's
 //! either: the condition on an object names the roots).
 //!
+//! Each family read is also checked under every traversal a read can carry
+//! there: the listing in each mode and its complement (`Traversal`'s table),
+//! so a test on a folded symbol is seen deciding a row of either half.
+//!
 //! The rows added here (to this test's database only) are written to put a
 //! single member on the chain, which the engine would not always write (a
 //! persistent reference inside an ephemeral declaration, a persistent
@@ -22,17 +26,20 @@
 //!     caller (610)
 //!       -1007            an ephemeral reference to `kept`   (only the reference)
 //!       1010             a reference to `ephemeral` (-63)   (only the symbol)
-//!       ephemeral (630)  an instance of the ephemeral symbol -63
+//!       ephemeral (630)  an instance of the ephemeral symbol -63, folded
 //!         1011           a reference to `plain`             (only the declaration's symbol)
+//!         plain (660)    an instance of `plain`             (only its container's symbol)
 //!     helper (-620, eph)
 //!       1009             a reference to `plain`             (only the declaration)
+//!     hidden (670)       a persistent instance of a folded symbol, and in it
+//!       plain (680)      an instance of `plain`             (a persistent folded container)
 //!     plain (-41, eph)   an ephemeral instance of `plain`   (only the semi-join's instance)
 //!   /c.c (object -3, in the ephemeral layer)                (only the object)
 //!     outside (640)      a persistent instance, and in it
 //!       1012             a reference to `plain`
 //! ```
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 
 use diesel::pg::Pg;
@@ -71,12 +78,15 @@ fn single_member_rows() -> String {
         "SET search_path TO index, public;
          INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash, layer)
          VALUES (-3, 1, 'c.c', '/c.c', 'cc', 'hc', {EPH_LAYER});
-         INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer)
-         VALUES (-63, 'ephemeral', 1, 1, 1, {EPH_LAYER}),
-                (64, 'outside', 1, 1, 1, {ROOT_LAYER});
+         INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer, folded)
+         VALUES (-63, 'ephemeral', 1, 1, 1, {EPH_LAYER}, TRUE),
+                (64, 'outside', 1, 1, 1, {ROOT_LAYER}, FALSE);
          INSERT INTO symbol_instances
              (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
          VALUES (630, -63, 2, int4range(130, 140), 1, {ROOT_LAYER}, 2, 2060, 2070),
+                (660, 4, 2, int4range(134, 136), 1, {ROOT_LAYER}, 3, 2062, 2063),
+                (670, 11, 2, int4range(460, 490), 1, {ROOT_LAYER}, 2, 7000, 7100),
+                (680, 4, 2, int4range(470, 475), 1, {ROOT_LAYER}, 3, 7010, 7011),
                 (640, 64, -3, int4range(0, 100), 1, {ROOT_LAYER}, 0, 1024, 2048);
          INSERT INTO symbol_refs
              (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)
@@ -156,7 +166,7 @@ where
 fn everything() -> Vec<i64> {
     vec![
         10, 20, 30, 40, 60, 70, 80, 90, 100, 110, 120, 130, 140, 500, 510, 600, 610, 620, -620, 41,
-        31, -41, 630, 640,
+        31, -41, 630, 660, 670, 680, 640,
     ]
 }
 
@@ -169,6 +179,7 @@ fn seeds() -> Vec<Vec<i64>> {
         vec![610],
         vec![600],
         vec![-620, 630],
+        vec![660],
         vec![640],
         vec![],
     ]
@@ -184,7 +195,31 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
         diesel::pg::PgConnection::establish(&url)?.batch_execute(&single_member_rows())?;
     }
     let limit = 10_000i64;
-    let listing = Traversal::default().direct_only(TraversalMode::Unfolded);
+    // The traversals a family read carries, by the side it walks to: the
+    // listing in each mode (`Unnest` renders as `Unfolded`) and the
+    // complement.
+    let downward = [
+        (
+            "listed",
+            Traversal::default().direct_only(TraversalMode::Unfolded),
+        ),
+        (
+            "listed nested",
+            Traversal::default().direct_only(TraversalMode::Nested),
+        ),
+        ("complement", Traversal::default().folded_only()),
+    ];
+    let upward = [
+        (
+            "listed",
+            Traversal::default().innermost_only(TraversalMode::Unfolded),
+        ),
+        (
+            "listed nested",
+            Traversal::default().innermost_only(TraversalMode::Nested),
+        ),
+        ("complement", Traversal::default().folded_only()),
+    ];
     let mut seen = Seen::default();
 
     for (context, eph) in f.contexts() {
@@ -212,6 +247,18 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
                 .await;
                 seen.rows += h.rows();
                 seen.parents.extend(h.ephemeral);
+                for (name, traversal) in &upward {
+                    let h =
+                        halves::<_, Parent, _>(&f, eph, &at(&format!("parents, {name}")), |vis| {
+                            let mut q = build_parents_query(ids.clone(), test, vis);
+                            if let Some(expr) = traversal.compose_parents(vis) {
+                                q = q.filter(expr);
+                            }
+                            q.limit(limit)
+                        })
+                        .await;
+                    seen.traversed(format!("parents, {name}"), h);
+                }
                 let h = halves::<_, Parent, _>(&f, eph, &at("parents, scoped"), |vis| {
                     use crate::schema_diesel::symbol_instances;
                     build_parents_query(ids.clone(), test, vis)
@@ -237,15 +284,18 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
                 .await;
                 seen.rows += h.rows();
                 seen.children.extend(h.ephemeral);
-                seen.rows += halves::<_, Child, _>(&f, eph, &at("children, listed"), |vis| {
-                    let mut q = build_children_query(&sources, test, vis);
-                    if let Some(expr) = listing.compose_children(vis) {
-                        q = q.filter(expr);
-                    }
-                    q.limit(limit)
-                })
-                .await
-                .rows();
+                for (name, traversal) in &downward {
+                    let h =
+                        halves::<_, Child, _>(&f, eph, &at(&format!("children, {name}")), |vis| {
+                            let mut q = build_children_query(&sources, test, vis);
+                            if let Some(expr) = traversal.compose_children(vis) {
+                                q = q.filter(expr);
+                            }
+                            q.limit(limit)
+                        })
+                        .await;
+                    seen.traversed(format!("children, {name}"), h);
+                }
                 let scope = InstanceSet::Ids(iids(&[-41, 30, 630]));
                 let h = halves::<_, Child, _>(&f, eph, &at("children, scoped"), |vis| {
                     build_children_query(&sources, test, vis)
@@ -264,21 +314,44 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
             .await;
             seen.rows += h.rows();
             seen.has_parents.extend(h.ephemeral);
+            for (name, traversal) in &upward {
+                let h = halves::<_, HasParent, _>(
+                    &f,
+                    eph,
+                    &at(&format!("has-parents, {name}")),
+                    |vis| {
+                        let mut q = build_has_parents_query(ids.clone(), vis);
+                        if let Some(expr) = traversal.compose_has_parents(vis) {
+                            q = q.filter(expr);
+                        }
+                        q.limit(limit)
+                    },
+                )
+                .await;
+                seen.traversed(format!("has-parents, {name}"), h);
+            }
             let h = halves::<_, HasChild, _>(&f, eph, &at("has-children"), |vis| {
                 build_has_children_query(&InstanceSet::Ids(ids.clone()), vis).limit(limit)
             })
             .await;
             seen.rows += h.rows();
             seen.has_children.extend(h.ephemeral);
-            seen.rows += halves::<_, HasChild, _>(&f, eph, &at("has-children, listed"), |vis| {
-                let mut q = build_has_children_query(&InstanceSet::Ids(ids.clone()), vis);
-                if let Some(expr) = listing.compose_has_children(vis) {
-                    q = q.filter(expr);
-                }
-                q.limit(limit)
-            })
-            .await
-            .rows();
+            for (name, traversal) in &downward {
+                let h = halves::<_, HasChild, _>(
+                    &f,
+                    eph,
+                    &at(&format!("has-children, {name}")),
+                    |vis| {
+                        let mut q = build_has_children_query(&InstanceSet::Ids(ids.clone()), vis);
+                        if let Some(expr) = traversal.compose_has_children(vis) {
+                            q = q.filter(expr);
+                        }
+                        q.limit(limit)
+                    },
+                )
+                .await;
+                seen.traversed(format!("has-children, {name}"), h);
+            }
             seen.rows +=
                 halves::<_, HasChild, _>(&f, eph, &at("has-children, candidates"), |vis| {
                     let candidates = has_children_candidates(ids.clone(), vis);
@@ -351,6 +424,51 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
         seen.current.contains(&-41),
         "the own read of an ephemeral instance"
     );
+    // Every traversal of every channel reads rows of both halves.
+    for channel in ["children", "has-children", "parents", "has-parents"] {
+        for name in ["listed", "listed nested", "complement"] {
+            let read = format!("{channel}, {name}");
+            let (persistent, ephemeral) = seen
+                .traversals
+                .get(&read)
+                .map(|(p, e)| (*p, e.len()))
+                .unwrap_or_default();
+            assert!(
+                persistent > 0 && ephemeral > 0,
+                "{read}: {persistent} persistent rows, {ephemeral} ephemeral"
+            );
+        }
+    }
+    // A folded symbol on the chain decides a row of the ephemeral half by
+    // itself: the complement keeps it, the listing passes over it.
+    for (read, row, what) in [
+        ("children", (1010, 610), "a reference to the folded symbol"),
+        (
+            "has-children",
+            (610, 630),
+            "an instance of the folded symbol",
+        ),
+        (
+            "parents",
+            (1011, 630),
+            "a reference in the folded declaration",
+        ),
+        (
+            "has-parents",
+            (660, 630),
+            "an instance in the folded declaration",
+        ),
+    ] {
+        let rows = |name: &str| &seen.traversals[&format!("{read}, {name}")].1;
+        assert!(
+            rows("complement").contains(&row),
+            "{read}, complement: {what} {row:?}"
+        );
+        assert!(
+            !rows("listed").contains(&row),
+            "{read}, listed: {what} {row:?}"
+        );
+    }
     // Only the object: no half holds what is in the ephemeral object, and
     // the Combined read does not either (checked by `halves`).
     assert!(
@@ -364,12 +482,25 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
 #[derive(Default)]
 struct Seen {
     rows: usize,
+    /// Per family read under a traversal: how many rows its persistent half
+    /// held, and its ephemeral half's rows.
+    traversals: BTreeMap<String, (usize, BTreeSet<(i64, i64)>)>,
     current: BTreeSet<i64>,
     parents: BTreeSet<(i64, i64)>,
     children: BTreeSet<(i64, i64)>,
     children_scoped: BTreeSet<(i64, i64)>,
     has_parents: BTreeSet<(i64, i64)>,
     has_children: BTreeSet<(i64, i64)>,
+}
+
+impl Seen {
+    /// Keep what a family read under a traversal held.
+    fn traversed(&mut self, read: String, h: Halves<(i64, i64)>) {
+        self.rows += h.rows();
+        let entry = self.traversals.entry(read).or_default();
+        entry.0 += h.persistent.len();
+        entry.1.extend(h.ephemeral);
+    }
 }
 
 /// The reference edges among the seed (`find_edges_between`).  The read is

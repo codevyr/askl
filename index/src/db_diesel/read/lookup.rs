@@ -266,9 +266,8 @@ impl Index {
         filter: &NodePredicate,
         eph: &EphContext,
     ) -> Result<bool> {
-        // A node predicate is never chain-dependent.
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, false, None, |vis| {
+            .cached_load_partitioned(eph, None, |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
@@ -311,9 +310,8 @@ impl Index {
         eph: &EphContext,
     ) -> Result<Vec<MatchedInstance>> {
         let read_limit = ReadLimit::of(eph);
-        // A node predicate is never chain-dependent.
         let rows: Vec<(Symbol, SymbolInstance, Object, Project)> = self
-            .cached_load_partitioned(eph, false, Some(read_limit), |vis| {
+            .cached_load_partitioned(eph, Some(read_limit), |vis| {
                 let mut q = build_current_query(vis);
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);

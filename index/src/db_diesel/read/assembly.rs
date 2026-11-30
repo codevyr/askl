@@ -59,7 +59,7 @@ impl Index {
         // `push_bind_param` so the final query has only typed binds.
         // No composite filter reaches this query, so it always partitions.
         let mut results: Vec<ImplicitEdge> = self
-            .cached_load_partitioned(eph, false, None, |vis| {
+            .cached_load_partitioned(eph, None, |vis| {
                 With::new(
                     find_edges_relations(instance_ids.to_vec(), vis),
                     EdgesBetween::new(vis, edge_limit.map(ReadLimit::get)),
@@ -176,7 +176,7 @@ impl Index {
 
         let ids = instance_ids;
         let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> = self
-            .cached_load_partitioned(eph, false, None, |vis| {
+            .cached_load_partitioned(eph, None, |vis| {
                 use crate::schema_diesel::symbol_instances;
                 let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
                 let candidates = has_children_candidates(ids.clone(), vis);
