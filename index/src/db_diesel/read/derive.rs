@@ -100,7 +100,7 @@ impl Index {
                         if let Some(within) = &within {
                             q = q.filter(within.holds("contained_instances.id"));
                         }
-                        q.filter(vis.guard()).limit(read_limit.get())
+                        q.limit(read_limit.get())
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
@@ -115,10 +115,7 @@ impl Index {
                         if let Some(within) = &within {
                             children = children.filter(within.holds("contained_instances.id"));
                         }
-                        With::new(
-                            vec![candidates],
-                            children.filter(vis.guard()).limit(read_limit.get()),
-                        )
+                        With::new(vec![candidates], children.limit(read_limit.get()))
                     })
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
@@ -291,7 +288,7 @@ impl Index {
                     if let Some(within) = &within {
                         q = q.filter(within.holds("parent_decls.id"));
                     }
-                    q.filter(vis.guard()).limit(read_limit.get())
+                    q.limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-parent instance IDs: {}", e))?;
@@ -340,7 +337,7 @@ impl Index {
                     if let Some(within) = &within {
                         q = q.filter(within.holds("container_instances.id"));
                     }
-                    q.filter(vis.guard()).limit(read_limit.get())
+                    q.limit(read_limit.get())
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;

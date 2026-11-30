@@ -148,6 +148,46 @@ impl QueryFragment<Pg> for UnionOf {
     }
 }
 
+/// `(a) UNION ALL (b) UNION ALL … [LIMIT $n]`: the rows of several queries
+/// of one row type, as they come, at most `limit` of them.  The ephemeral
+/// half of a partitioned read, one arm per member (see
+/// [`super::mixins::EphVisibility`]): the arms are disjoint, so nothing is
+/// deduplicated, and the executor stops reading at the limit.
+pub(crate) struct UnionAll<Q> {
+    arms: Vec<Q>,
+    limit: Option<i64>,
+}
+
+impl<Q> UnionAll<Q> {
+    pub(crate) fn new(arms: Vec<Q>, limit: Option<i64>) -> Self {
+        Self { arms, limit }
+    }
+}
+
+impl<Q> QueryId for UnionAll<Q> {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl<Q: Query> Query for UnionAll<Q> {
+    type SqlType = Q::SqlType;
+}
+
+impl<Q: QueryFragment<Pg>> QueryFragment<Pg> for UnionAll<Q> {
+    fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> diesel::QueryResult<()> {
+        for (i, arm) in self.arms.iter().enumerate() {
+            out.push_sql(if i == 0 { "(" } else { " UNION ALL (" });
+            arm.walk_ast(out.reborrow())?;
+            out.push_sql(")");
+        }
+        if let Some(limit) = &self.limit {
+            out.push_sql(" LIMIT ");
+            out.push_bind_param::<diesel::sql_types::BigInt, _>(limit)?;
+        }
+        Ok(())
+    }
+}
+
 /// `WITH <relations> <outer>`.
 ///
 /// The relations are written in the order given, so one may read those

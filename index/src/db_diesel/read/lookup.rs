@@ -273,7 +273,7 @@ impl Index {
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
                 }
-                q.filter(vis.guard()).limit(1)
+                q.limit(1)
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to probe symbol existence: {}", e))?;
@@ -318,7 +318,7 @@ impl Index {
                 if let Some(expr) = filter.compose_current(vis) {
                     q = q.filter(expr);
                 }
-                q.filter(vis.guard()).limit(read_limit.get())
+                q.limit(read_limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to read matching instances: {}", e))?;

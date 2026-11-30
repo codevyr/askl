@@ -60,6 +60,7 @@ impl Index {
             .into_boxed::<Pg>();
         query = query.filter(vis.pred("symbols.layer"));
         query = query.filter(vis.pred("symbol_instances.layer"));
+        query = query.filter(vis.object_pred("objects.layer"));
         // The parent is either a not-yet-computed condition (adopt its "ifs")
         // or an already-computed instance-id set — never both, per
         // `build_parent_scope`.  Neither => an empty scope (matched nothing).

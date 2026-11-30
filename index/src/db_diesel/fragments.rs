@@ -26,7 +26,7 @@ use diesel::prelude::*;
 use diesel::sql_types::Bool;
 
 use super::attribution::belongs_to;
-use super::mixins::{EphSqlBuilder, EphVisibility, ParentDeclOn, PARENT_DECLS_ALIAS};
+use super::mixins::{EphSqlBuilder, EphVisibility, ParentDeclOn, Witness, PARENT_DECLS_ALIAS};
 use super::relation::InstanceSet;
 
 /// SQL: the instance `inner` is inside the instance `outer`.
@@ -131,9 +131,20 @@ impl<ST> EphSqlBuilder<ST> {
     /// `vis`.
     ///
     /// `{reference}.to_symbol[ + 0] IN (SELECT {instance}.symbol FROM
-    /// index.symbol_instances {instance} WHERE <visible> AND <in set>)`.  A
+    /// index.symbol_instances {instance} WHERE <layers> AND <in set>)`.  A
     /// semi-join, not a join: a symbol with sixty instances is still one
     /// thing referred to.
+    ///
+    /// The instances are a member of the read's partition
+    /// ([`EphVisibility::witness`]): an ephemeral instance of a persistent
+    /// symbol (`layer { ephemeral_instance(symbol_id=…) }`) makes every
+    /// reference to that symbol a row of the read, persistent as those
+    /// references are, and only the instance says the row is the ephemeral
+    /// half's.  As an arm's driver the instances are on the chain and the
+    /// symbol is one no root instance of the set gives (`AND … NOT IN`):
+    /// those are the persistent half's.  The hint is the read's, for the
+    /// walk it starts elsewhere; an arm driven by these instances starts
+    /// from them, so there they are an index condition (no `+ 0`).
     pub(crate) fn targets_symbols_of(
         self,
         reference: &str,
@@ -146,14 +157,34 @@ impl<ST> EphSqlBuilder<ST> {
             Hint::Index => "",
             Hint::FilterOnly => " + 0",
         };
-        self.sql(format!(
-            "{reference}.to_symbol{hint} IN \
-             (SELECT {instance}.symbol FROM index.symbol_instances {instance} WHERE "
-        ))
-        .eph_visibility(&format!("{instance}.layer"), vis)
-        .sql(" AND ")
-        .in_set(&format!("{instance}.id"), set)
-        .sql(")")
+        let symbols_of = |builder: Self, layers: Vec<i64>| {
+            builder
+                .sql(format!(
+                    "(SELECT {instance}.symbol FROM index.symbol_instances {instance} WHERE "
+                ))
+                .layer_in(&format!("{instance}.layer"), layers)
+                .sql(" AND ")
+                .in_set(&format!("{instance}.id"), set)
+                .sql(")")
+        };
+        match vis.witness() {
+            Witness::Within(layers) => {
+                symbols_of(self.sql(format!("{reference}.to_symbol{hint} IN ")), layers)
+            }
+            // The arm starts from the chain's instances, so their symbols
+            // are an index condition whatever the read's hint: with `+ 0`
+            // the arm had no way in but a scan of every reference, costed
+            // so high that Postgres compiled it (JIT, 733 ms of a 755 ms
+            // read whose rows took 24 ms; `{ "device" }` under a chain).
+            Witness::OnlyChain { chain, roots } => {
+                let on_chain = symbols_of(self.sql(format!("({reference}.to_symbol IN ")), chain);
+                symbols_of(
+                    on_chain.sql(format!(" AND {reference}.to_symbol NOT IN ")),
+                    roots,
+                )
+                .sql(")")
+            }
+        }
     }
 }
 
@@ -238,5 +269,54 @@ mod tests {
             "sr.to_symbol + 0 IN (SELECT si.symbol FROM index.symbol_instances si \
              WHERE si.layer = ANY($1) AND si.id = ANY($2)) -- binds: [[7], [3, 4]]"
         );
+    }
+
+    /// As the driver of an ephemeral arm the instances are on the chain, and
+    /// a symbol a root instance of the set gives is left to the persistent
+    /// half; as any other member of an arm, they are at the roots (before
+    /// the driver) or anywhere visible (after it).
+    #[test]
+    fn targets_symbols_of_drives_an_arm_from_the_chain_alone() {
+        let mut eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 7,
+            name: "p".to_string(),
+            hash: vec![0; 32],
+        }]);
+        eph.push_materialisation(&[(7, -3)]);
+        let render_as = |vis: &EphVisibility, hint: Hint| {
+            let fragment = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                .targets_symbols_of(
+                    "sr",
+                    "si",
+                    &InstanceSet::Ids(SymbolInstanceId::all([3, -4])),
+                    vis,
+                    hint,
+                )
+                .build();
+            diesel::debug_query::<diesel::pg::Pg, _>(&fragment).to_string()
+        };
+        let render = |vis: &EphVisibility| render_as(vis, Hint::Index);
+        // The driver starts from the instances, whatever the read's hint.
+        assert_eq!(
+            render_as(&EphVisibility::arm(&eph, 0), Hint::FilterOnly),
+            render(&EphVisibility::arm(&eph, 0))
+        );
+        assert!(render_as(&EphVisibility::combined(&eph), Hint::FilterOnly).contains(" + 0 IN "));
+        assert_eq!(
+            render(&EphVisibility::arm(&eph, 0)),
+            "(sr.to_symbol IN (SELECT si.symbol FROM index.symbol_instances si \
+             WHERE si.layer = ANY($1) AND si.id = ANY($2)) \
+             AND sr.to_symbol NOT IN (SELECT si.symbol FROM index.symbol_instances si \
+             WHERE si.layer = ANY($3) AND si.id = ANY($4))) \
+             -- binds: [[-3], [3, -4], [7], [3, -4]]"
+        );
+        let before_its_driver = EphVisibility::arm(&eph, 1);
+        assert!(render(&before_its_driver).ends_with("-- binds: [[7], [3, -4]]"));
+        let after_the_driver = EphVisibility::arm(&eph, 0);
+        let _ = after_the_driver.pred("x.layer");
+        assert!(render(&after_the_driver).ends_with("-- binds: [[7, -3], [3, -4]]"));
+        assert!(render(&EphVisibility::root_only(&eph)).ends_with("-- binds: [[7], [3, -4]]"));
+        assert!(render(&EphVisibility::combined(&eph)).ends_with("-- binds: [[7, -3], [3, -4]]"));
     }
 }

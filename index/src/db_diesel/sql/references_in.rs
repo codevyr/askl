@@ -79,12 +79,14 @@ pub(crate) fn build_children_query(
             objects::dsl::objects
                 .on(objects::dsl::id.eq(parent_decls.field(symbol_instances::dsl::object_id))),
         )
-        // Ephemeral visibility — canonical and aliased tables, rendered by
-        // the partition token (records columns for the eph-branch guard).
+        // The layers of every table, rendered by the partition token: the
+        // canonical and aliased tables are its members, the declaration's
+        // object is at the roots.
         .filter(vis.pred("symbol_refs.layer"))
         .filter(vis.pred("symbols.layer"))
         .filter(vis.pred("parent_decls.layer"))
         .filter(vis.pred("parent_symbols.layer"))
+        .filter(vis.object_pred("objects.layer"))
         .select((
             parent_symbols.fields(crate::schema_diesel::symbols::all_columns),
             Symbol::as_select(),
@@ -194,9 +196,9 @@ fn find_edges_candidates(
     symbol_instances::table
         .filter(symbol_instances::id.eq_any(source_ids))
         // Subquery position: the candidate set feeds BOTH edge endpoints.
-        // In the eph branch it must contain persistent AND eph rows (a
-        // mixed edge pairs them); the outer guard makes the branches
-        // disjoint at the edge level, not here.
+        // In an ephemeral arm it must contain persistent AND eph rows (a
+        // mixed edge pairs them); the outer query's member conditions make
+        // the halves disjoint at the edge level, not here.
         .filter(vis.subquery_pred("symbol_instances.layer"))
         .select((
             symbol_instances::id,
@@ -245,10 +247,12 @@ pub(crate) type FindEdgesRowSqlType = (
 ///   * `from_inst.id != to_inst.id` can eliminate at most ONE row
 ///     (`from_inst` is a single row), so the winner is the smallest id or the
 ///     second smallest;
-///   * the eph branch's disjointness guard eliminates only ROOT to_insts, and
-///     root ids are positive while eph ids are negative -- so roots sort
-///     last, and if the two smallest are roots then every later row is a root
-///     as well and is eliminated with them.
+///   * the layer condition on `to_inst` eliminates root to_insts only (the
+///     ephemeral arm whose driver is the target holds it to the chain; every
+///     other instantiation admits all of `candidates`), and root ids are
+///     positive while eph ids are negative -- so roots sort last, and if the
+///     two smallest are roots then every later row is a root as well and is
+///     eliminated with them.
 /// Either way the surviving minimum is within `rn <= 2`.
 struct EdgeTargets;
 
@@ -269,22 +273,41 @@ impl QueryFragment<Pg> for EdgeTargets {
 /// [`find_edges_relations`].
 ///
 /// Raw SQL: no Diesel model matches its projection (DISTINCT ON + custom
-/// column aliases).  Its reference to the eph-IDs array is bound via
-/// `push_bind_param` so all binds in the final query are typed.
+/// column aliases).  Its layer arrays are bound via `push_bind_param` so
+/// all binds in the final query are typed.
 ///
 /// Result loads as `Vec<ImplicitEdge>` via the positional `Queryable` derive
 /// on `ImplicitEdge`; the `SqlType` is [`FindEdgesRowSqlType`].
 pub(crate) struct EdgesBetween {
-    /// Branch snapshot from the partition token (see `EphVisibility`):
-    /// controls the outer `sr.layer` visibility and, for the eph
-    /// branch, the disjointness guard over (sr, from_inst, to_inst).
-    pub vis: super::mixins::VisibilitySpec,
+    /// The layer conditions of an edge's three members, in the order the
+    /// partition counts them (see `EphVisibility`): the reference, the
+    /// instance it sits in, the instance it ends on.  The two instances are
+    /// read from `candidates`, a step that holds them to the visible layers
+    /// already, so their conditions are rendered only where an arm narrows
+    /// them ([`EphVisibility::step_member`]).
+    layers: Vec<EphSqlFragment<diesel::sql_types::Bool>>,
     /// E1 assembly cap: `Some(edge_cap + 1)` bounds out-edges per source node
     /// (the `+1` is the sentinel that lets the caller tell "exactly cap" from
-    /// "more than cap"); `None` disables it entirely — the query is then
-    /// byte-for-byte what it was before E1.  Assembly capping, not soundness:
-    /// hitting it never flags a selection, only records the node as paginable.
-    pub edge_limit: Option<i64>,
+    /// "more than cap"); `None` disables it entirely.  Assembly capping, not
+    /// soundness: hitting it never flags a selection, only records the node
+    /// as paginable.
+    edge_limit: Option<i64>,
+}
+
+impl EdgesBetween {
+    pub(crate) fn new(vis: &EphVisibility, edge_limit: Option<i64>) -> Self {
+        let reference = vis.pred("sr.layer");
+        let instances = [
+            vis.step_member("from_inst.layer"),
+            vis.step_member("to_inst.layer"),
+        ];
+        Self {
+            layers: std::iter::once(reference)
+                .chain(instances.into_iter().flatten())
+                .collect(),
+            edge_limit,
+        }
+    }
 }
 
 impl QueryId for EdgesBetween {
@@ -298,8 +321,6 @@ impl Query for EdgesBetween {
 
 impl QueryFragment<Pg> for EdgesBetween {
     fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> diesel::QueryResult<()> {
-        use super::mixins::VisibilitySpec;
-        use diesel::sql_types::Array;
         // E1: when a per-node edge cap is active, bracket the DISTINCT ON below
         // in an outer row_number() partition so each source node keeps at most
         // `edge_cap + 1` edges.  When disabled the query is unchanged.
@@ -332,33 +353,11 @@ impl QueryFragment<Pg> for EdgesBetween {
             " \
               JOIN targets to_inst \
                   ON to_inst.symbol = sr.to_symbol \
-              WHERE from_inst.id != to_inst.id \
-                AND ",
+              WHERE from_inst.id != to_inst.id",
         );
-        match &self.vis {
-            VisibilitySpec::RootOnly(roots) => {
-                out.push_sql("sr.layer = ANY(");
-                out.push_bind_param::<Array<BigInt>, _>(roots)?;
-                out.push_sql(")");
-            }
-            VisibilitySpec::EphTouching(visible) => {
-                out.push_sql("sr.layer = ANY(");
-                out.push_bind_param::<Array<BigInt>, _>(visible)?;
-                // Disjointness guard: an all-root edge already belongs to
-                // the persistent branch.  Sign form — within the visible
-                // set, roots are exactly the positive ids (see
-                // `EphVisibility::guard` for the equivalence argument).
-                out.push_sql(
-                    ") AND NOT (sr.layer > 0 \
-                         AND from_inst.layer > 0 \
-                         AND to_inst.layer > 0)",
-                );
-            }
-            VisibilitySpec::Combined(visible) => {
-                out.push_sql("sr.layer = ANY(");
-                out.push_bind_param::<Array<BigInt>, _>(visible)?;
-                out.push_sql(")");
-            }
+        for layer in &self.layers {
+            out.push_sql(" AND ");
+            layer.walk_ast(out.reborrow())?;
         }
         out.push_sql(" ORDER BY from_inst.id, sr.id, to_inst.id");
         // Close and filter the E1 wrapper opened above.
@@ -459,9 +458,10 @@ pub(crate) fn ask_answer(want: AskSide, complete: &str) -> String {
 
 /// The page of `Index::find_symbol_references`: the references out of the
 /// instances of one symbol (`$1`), one row per occurrence, strictly after the
-/// cursor `($3, $4)`, at most `$5`, under the visible layers `$2`.  The
-/// source instances are walked in id order and each one's references by a
-/// LATERAL (the streaming shape `references.rs` measures).
+/// cursor `($3, $4)`, at most `$5`, under the visible layers `$2`, the
+/// objects at the visible roots `$6`.  The source instances are walked in id
+/// order and each one's references by a LATERAL (the streaming shape
+/// `references.rs` measures).
 pub(crate) fn occurrences_page_sql() -> String {
     format!(
         "SELECT page.ref_id, page.from_instance_id, page.to_symbol, \
@@ -500,7 +500,7 @@ pub(crate) fn occurrences_page_sql() -> String {
            ORDER BY ti.id LIMIT 1 \
          ) ti ON true \
          JOIN index.symbols ts ON ts.id = page.to_symbol AND ts.layer = ANY($2) \
-         JOIN index.objects o ON o.id = page.from_object \
+         JOIN index.objects o ON o.id = page.from_object AND o.layer = ANY($6) \
          ORDER BY page.from_instance_id, page.ref_id",
         inside = sits_in("sr", "from_inst"),
     )
@@ -535,7 +535,8 @@ pub(crate) fn occurrences_count_sql() -> String {
 /// The page of `Index::find_edge_occurrences`: the references to one symbol
 /// (`$3`) out of the instances of another (`$1`), one row per place in the
 /// text, strictly after the display cursor `($4, $5, $6)`, at most `$7`,
-/// under the visible layers `$2`, each with its witness.
+/// under the visible layers `$2`, the objects at the visible roots `$8`,
+/// each with its witness.
 pub(crate) fn edge_occurrences_page_sql() -> String {
     format!(
         "SELECT occ.ref_id, occ.from_instance_id, \
@@ -565,13 +566,14 @@ pub(crate) fn edge_occurrences_page_sql() -> String {
            ) sr \
            ORDER BY sr.from_object, sr.from_offset_range, sr.id \
          ) occ \
-         JOIN index.objects o ON o.id = occ.from_object \
-         JOIN index.symbols target ON target.id = $3 \
+         JOIN index.objects o ON o.id = occ.from_object AND o.layer = ANY($8) \
+         JOIN index.symbols target ON target.id = $3 AND target.layer = ANY($2) \
          LEFT JOIN LATERAL ( \
            SELECT wo.id AS object, wo.filesystem_path AS path \
            FROM index.objects wo \
            WHERE wo.project_id = o.project_id \
              AND wo.local_id = occ.witness_object_local_id \
+             AND wo.layer = ANY($8) \
            ORDER BY wo.id \
            LIMIT 1 \
          ) witness ON TRUE \

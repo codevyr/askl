@@ -245,10 +245,14 @@ impl EphContext {
     /// checks — the forest flattened; queries never see the structure.
     pub fn visible_ids(&self) -> Vec<i64> {
         let mut ids = self.root_ids();
-        for chain in &self.chains {
-            ids.extend_from_slice(chain);
-        }
+        ids.extend(self.chain_ids());
         ids
+    }
+
+    /// The ephemeral layers alone: each root's chain in root-id order, each
+    /// in materialisation order ([`Self::visible_ids`] without the roots).
+    pub fn chain_ids(&self) -> Vec<i64> {
+        self.chains.iter().flatten().copied().collect()
     }
 }
 
