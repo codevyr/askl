@@ -211,10 +211,10 @@ pub fn vec_weight<T: CacheWeight>(v: &Vec<T>) -> usize {
 // ============================================================================
 
 /// Identity of one result row, used by `cached_load_partitioned` to dedup the
-/// persistent ∪ ephemeral branch merge.  Dedup is mandatory, not defensive:
-/// the node consumers push one output element per row, so a duplicated row
-/// (e.g. an eph branch built without its disjointness guard) would otherwise
-/// corrupt results rather than just waste cache bytes.
+/// persistent ∪ ephemeral branch merge.  The halves are disjoint by
+/// construction (`EphVisibility`), and dedup keeps a union of rows a union
+/// of rows whatever a builder renders: the node consumers push one output
+/// element per row, so a duplicated row would otherwise corrupt results.
 pub trait RowKey {
     type Key: Eq + std::hash::Hash;
     fn row_key(&self) -> Self::Key;

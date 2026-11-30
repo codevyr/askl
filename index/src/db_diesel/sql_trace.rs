@@ -136,8 +136,8 @@ pub enum CacheBranch {
     /// The persistent half of a partitioned read (root layers only).  It is
     /// the only half issued when the chain is empty.
     Persistent,
-    /// The ephemeral half of a partitioned read (roots and chain, guarded to
-    /// be disjoint from the persistent half).
+    /// The ephemeral half of a partitioned read: one arm per member, each
+    /// driven from the chain's rows, disjoint from the persistent half.
     Ephemeral,
 }
 

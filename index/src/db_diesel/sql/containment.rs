@@ -160,12 +160,14 @@ pub(crate) fn build_has_children_query(
             "contained_instances",
         )))
         .filter(symbol_instances::dsl::id.ne(contained_instance.field(symbol_instances::dsl::id)))
-        // Ephemeral visibility — source and aliased (contained) tables,
-        // rendered by the partition token.
+        // The layers of every table, rendered by the partition token: the
+        // source and aliased (contained) tables are its members, the
+        // source's object is at the roots.
         .filter(vis.pred("symbols.layer"))
         .filter(vis.pred("symbol_instances.layer"))
         .filter(vis.pred("contained_symbols.layer"))
         .filter(vis.pred("contained_instances.layer"))
+        .filter(vis.object_pred("objects.layer"))
         .select((
             Symbol::as_select(),
             SymbolInstance::as_select(),
@@ -245,7 +247,9 @@ pub(crate) fn has_role_cte_body(
         )))
         // Subquery position: candidate-set membership, not selected rows.
         .filter(vis.subquery_pred("symbol_instances.layer"))
-        .filter(vis.subquery_pred("container_instances.layer"));
+        .filter(vis.subquery_pred("symbols.layer"))
+        .filter(vis.subquery_pred("container_instances.layer"))
+        .filter(vis.subquery_pred("container_symbols.layer"));
 
     if seed_container {
         // HasChildrenOf: containers are bound, the contained INSTANCES come out.
@@ -304,8 +308,8 @@ pub(crate) fn ask_answer(want: AskSide) -> String {
 
 /// The page of `Index::find_symbol_contained`: the instances inside the
 /// instances of one symbol (`$1`), strictly after the cursor `($3, $4)`, at
-/// most `$5`, under the visible layers `$2`; the streaming shape of the
-/// reference page.
+/// most `$5`, under the visible layers `$2`, the objects at the visible
+/// roots `$6`; the streaming shape of the reference page.
 pub(crate) fn contained_page_sql() -> String {
     format!(
         "SELECT page.parent_instance_id, page.child_instance_id, \
@@ -335,7 +339,7 @@ pub(crate) fn contained_page_sql() -> String {
            LIMIT $5 \
          ) page \
          JOIN index.symbols cs ON cs.id = page.child_symbol AND cs.layer = ANY($2) \
-         JOIN index.objects o ON o.id = page.object_id \
+         JOIN index.objects o ON o.id = page.object_id AND o.layer = ANY($6) \
          ORDER BY page.parent_instance_id, page.child_instance_id",
         held = contains("from_inst", "ci"),
     )
@@ -344,14 +348,14 @@ pub(crate) fn contained_page_sql() -> String {
 /// The page of `Index::list_symbol_instances_under`: the instances of one
 /// symbol (`$1`) inside an instance of another (`$3`), strictly after the
 /// display cursor `($4, $5, $6)`, at most `$7`, under the visible layers
-/// `$2`.
+/// `$2`, the objects at the visible roots `$8`.
 pub(crate) fn instances_under_page_sql() -> String {
     format!(
         "SELECT si.id AS instance_id, si.instance_type, si.object_id, \
                 o.filesystem_path AS path, o.project_id::text AS project_id, \
                 si.offset_range \
          FROM index.symbol_instances si \
-         JOIN index.objects o ON o.id = si.object_id \
+         JOIN index.objects o ON o.id = si.object_id AND o.layer = ANY($8) \
          WHERE si.symbol = $1 AND si.layer = ANY($2) \
            AND (si.object_id, lower(si.offset_range), si.id) > ($4, $5, $6) \
            AND EXISTS ( \

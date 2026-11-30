@@ -37,6 +37,10 @@ pub(crate) mod references_to;
 #[cfg(test)]
 mod agreement;
 #[cfg(test)]
+mod layers_named;
+#[cfg(test)]
+mod partition;
+#[cfg(test)]
 mod spelled_once;
 
 // What the variants are written with, named the way the code moved here from

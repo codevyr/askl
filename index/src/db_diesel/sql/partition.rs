@@ -1,0 +1,418 @@
+//! THE HALVES OF A PARTITIONED READ ARE EXACT.
+//!
+//! For every read `Index::cached_load_partitioned` loads, on the fixture of
+//! [`super::agreement`] with chain rows in every layered table, the
+//! persistent half (every member at the roots) and the ephemeral half (one
+//! arm per member, `UnionAll`) are disjoint, and together they are the rows
+//! of the read with roots and chain at once (Combined), each once.  The
+//! cases are the ones where a row is the ephemeral half's by one table
+//! alone: only the reference, only the declaration, only the symbol, only
+//! the instance a semi-join reads, or only the object (no object is in an
+//! ephemeral layer, so such a row is no half's and not the Combined read's
+//! either: the condition on an object names the roots).
+//!
+//! The rows added here (to this test's database only) are written to put a
+//! single member on the chain, which the engine would not always write (a
+//! persistent reference inside an ephemeral declaration, a persistent
+//! instance of an ephemeral symbol): the partition is an algebra over the
+//! rows, whatever wrote them.
+//!
+//! ```text
+//!   /b.c (file 600), as in `agreement.rs`, and in it
+//!     caller (610)
+//!       -1007            an ephemeral reference to `kept`   (only the reference)
+//!       1010             a reference to `ephemeral` (-63)   (only the symbol)
+//!       ephemeral (630)  an instance of the ephemeral symbol -63
+//!         1011           a reference to `plain`             (only the declaration's symbol)
+//!     helper (-620, eph)
+//!       1009             a reference to `plain`             (only the declaration)
+//!     plain (-41, eph)   an ephemeral instance of `plain`   (only the semi-join's instance)
+//!   /c.c (object -3, in the ephemeral layer)                (only the object)
+//!     outside (640)      a persistent instance, and in it
+//!       1012             a reference to `plain`
+//! ```
+
+use std::collections::BTreeSet;
+use std::fmt::Debug;
+
+use diesel::pg::Pg;
+use diesel::prelude::*;
+use diesel::query_builder::{Query, QueryFragment};
+use diesel_async::AsyncPgConnection;
+
+use super::super::read::{ImplicitEdge, Index};
+use super::super::relation::{InstanceSet, UnionAll, With};
+use super::super::sql_cache::RowKey;
+use super::agreement::{database, iids, Fixture, EPH_LAYER, ROOT_LAYER};
+use super::containment::{
+    build_has_children_query, build_has_parents_query, has_children_candidates,
+};
+use super::mixins::{EphVisibility, CONTAINED_INSTANCE_ALIAS, PARENT_DECLS_ALIAS};
+use super::references_in::{
+    build_children_query, children_in_scope, find_edges_relations, EdgesBetween,
+};
+use super::references_to::build_parents_query;
+use crate::db_diesel::selection::EphContext;
+use crate::db_diesel::{Traversal, TraversalMode};
+use crate::edge::RefTest;
+use crate::models_diesel::{Object, Project, Symbol, SymbolInstance, SymbolRef};
+use crate::roles::Roles;
+
+type Current = (Symbol, SymbolInstance, Object, Project);
+type Parent = (SymbolRef, SymbolInstance);
+type Child = (Symbol, Symbol, SymbolInstance, SymbolRef, Object);
+type HasParent = (Symbol, SymbolInstance, Symbol, SymbolInstance);
+type HasChild = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
+
+/// The rows that put one member at a time on the chain (see the module doc).
+fn single_member_rows() -> String {
+    let call = Roles::CALL.bits();
+    format!(
+        "SET search_path TO index, public;
+         INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash, layer)
+         VALUES (-3, 1, 'c.c', '/c.c', 'cc', 'hc', {EPH_LAYER});
+         INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer)
+         VALUES (-63, 'ephemeral', 1, 1, 1, {EPH_LAYER}),
+                (64, 'outside', 1, 1, 1, {ROOT_LAYER});
+         INSERT INTO symbol_instances
+             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES (630, -63, 2, int4range(130, 140), 1, {ROOT_LAYER}, 2, 2060, 2070),
+                (640, 64, -3, int4range(0, 100), 1, {ROOT_LAYER}, 0, 1024, 2048);
+         INSERT INTO symbol_refs
+             (id, to_symbol, from_object, from_offset_range, layer, nesting_level, dfs_enter, roles, relation)
+         OVERRIDING SYSTEM VALUE
+         VALUES (1009, 4, 2, int4range(405, 406), {ROOT_LAYER}, 3, 5122, {call}, 0),
+                (1010, -63, 2, int4range(120, 121), {ROOT_LAYER}, 2, 2053, {call}, 0),
+                (1011, 4, 2, int4range(132, 133), {ROOT_LAYER}, 3, 2061, {call}, 0),
+                (1012, 4, -3, int4range(10, 11), {ROOT_LAYER}, 1, 1025, {call}, 0);"
+    )
+}
+
+/// The halves of one read, by row key.
+struct Halves<K> {
+    persistent: BTreeSet<K>,
+    ephemeral: BTreeSet<K>,
+}
+
+impl<K> Halves<K> {
+    /// How many rows the halves hold, for the test to say it read some.
+    fn rows(&self) -> usize {
+        self.persistent.len() + self.ephemeral.len()
+    }
+}
+
+/// Read `build` three ways and check the halves are a partition of the
+/// Combined read: no row in both, no row twice in one, none missing, none
+/// extra.
+async fn halves<Q, T, F>(f: &Fixture, eph: &EphContext, at: &str, build: F) -> Halves<T::Key>
+where
+    F: Fn(&EphVisibility) -> Q,
+    Q: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T>
+        + QueryFragment<Pg>
+        + Query
+        + 'static,
+    UnionAll<Q>: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T> + 'static,
+    T: RowKey + Send + 'static,
+    T::Key: Ord + Debug + Clone,
+{
+    let keys = |rows: Vec<T>| -> Vec<T::Key> { rows.iter().map(RowKey::row_key).collect() };
+    let combined = keys(f.rows(build(&EphVisibility::combined(eph))).await);
+    let persistent = keys(f.rows(build(&EphVisibility::root_only(eph))).await);
+    let ephemeral = keys(
+        f.rows(Index::ephemeral_half(eph, None, &build).expect("a partitioned read"))
+            .await,
+    );
+    let set = |keys: &[T::Key]| keys.iter().cloned().collect::<BTreeSet<_>>();
+    let (c, p, e) = (set(&combined), set(&persistent), set(&ephemeral));
+    assert_eq!(
+        c.len(),
+        combined.len(),
+        "the Combined read holds each row once, {at}"
+    );
+    assert_eq!(
+        p.len(),
+        persistent.len(),
+        "the persistent half holds each row once, {at}"
+    );
+    assert_eq!(
+        e.len(),
+        ephemeral.len(),
+        "the ephemeral half holds each row once, {at}"
+    );
+    assert!(
+        p.is_disjoint(&e),
+        "no row in both halves, {at}: {:?}",
+        p.intersection(&e)
+    );
+    let union: BTreeSet<T::Key> = p.union(&e).cloned().collect();
+    assert_eq!(union, c, "the halves are the Combined read, {at}");
+    Halves {
+        persistent: p,
+        ephemeral: e,
+    }
+}
+
+/// Every instance of the fixture, persistent and ephemeral, as sources.
+fn everything() -> Vec<i64> {
+    vec![
+        10, 20, 30, 40, 60, 70, 80, 90, 100, 110, 120, 130, 140, 500, 510, 600, 610, 620, -620, 41,
+        31, -41, 630, 640,
+    ]
+}
+
+fn seeds() -> Vec<Vec<i64>> {
+    vec![
+        everything(),
+        vec![40],
+        vec![-41],
+        vec![41, -41],
+        vec![610],
+        vec![600],
+        vec![-620, 630],
+        vec![640],
+        vec![],
+    ]
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow::Result<()> {
+    let docker = testcontainers::clients::Cli::default();
+    let (_node, url) = database(&docker).await?;
+    let f = Fixture::load(&url).await?;
+    {
+        use diesel::connection::SimpleConnection;
+        diesel::pg::PgConnection::establish(&url)?.batch_execute(&single_member_rows())?;
+    }
+    let limit = 10_000i64;
+    let listing = Traversal::default().direct_only(TraversalMode::Unfolded);
+    let mut seen = Seen::default();
+
+    for (context, eph) in f.contexts() {
+        for seed in seeds() {
+            let at = |read: &str| format!("{read}, {context}, {seed:?}");
+            let ids = iids(&seed);
+
+            // The statement's own read, by its instances.
+            let h = halves::<_, Current, _>(&f, eph, &at("current"), |vis| {
+                use crate::schema_diesel::symbol_instances;
+                super::super::read::build_current_query(vis)
+                    .filter(symbol_instances::id.eq_any(ids.clone()))
+                    .limit(limit)
+            })
+            .await;
+            seen.rows += h.rows();
+            seen.current.extend(h.ephemeral);
+
+            for test in [RefTest::EVERY, RefTest::stating(Roles::CALL).unwrap()] {
+                // The references to the seed's symbols, and the declarations
+                // they sit in; unscoped and scoped to a few declarations.
+                let h = halves::<_, Parent, _>(&f, eph, &at("parents"), |vis| {
+                    build_parents_query(ids.clone(), test, vis).limit(limit)
+                })
+                .await;
+                seen.rows += h.rows();
+                seen.parents.extend(h.ephemeral);
+                let h = halves::<_, Parent, _>(&f, eph, &at("parents, scoped"), |vis| {
+                    use crate::schema_diesel::symbol_instances;
+                    build_parents_query(ids.clone(), test, vis)
+                        .filter(
+                            PARENT_DECLS_ALIAS
+                                .field(symbol_instances::dsl::id)
+                                .eq_any(iids(&[610, -620, 630, 640])),
+                        )
+                        .limit(limit)
+                })
+                .await;
+                assert!(h
+                    .ephemeral
+                    .iter()
+                    .all(|(_, d)| [610, -620, 630, 640].contains(d)));
+
+                // What the seed refers to; unscoped, under the listing, and
+                // in a scope that holds an ephemeral instance.
+                let sources = InstanceSet::Ids(ids.clone());
+                let h = halves::<_, Child, _>(&f, eph, &at("children"), |vis| {
+                    build_children_query(&sources, test, vis).limit(limit)
+                })
+                .await;
+                seen.rows += h.rows();
+                seen.children.extend(h.ephemeral);
+                seen.rows += halves::<_, Child, _>(&f, eph, &at("children, listed"), |vis| {
+                    let mut q = build_children_query(&sources, test, vis);
+                    if let Some(expr) = listing.compose_children(vis) {
+                        q = q.filter(expr);
+                    }
+                    q.limit(limit)
+                })
+                .await
+                .rows();
+                let scope = InstanceSet::Ids(iids(&[-41, 30, 630]));
+                let h = halves::<_, Child, _>(&f, eph, &at("children, scoped"), |vis| {
+                    build_children_query(&sources, test, vis)
+                        .filter(children_in_scope(&scope, vis))
+                        .limit(limit)
+                })
+                .await;
+                seen.rows += h.rows();
+                seen.children_scoped.extend(h.ephemeral);
+            }
+
+            // Containment, both ways, by ids and through the candidates.
+            let h = halves::<_, HasParent, _>(&f, eph, &at("has-parents"), |vis| {
+                build_has_parents_query(ids.clone(), vis).limit(limit)
+            })
+            .await;
+            seen.rows += h.rows();
+            seen.has_parents.extend(h.ephemeral);
+            let h = halves::<_, HasChild, _>(&f, eph, &at("has-children"), |vis| {
+                build_has_children_query(&InstanceSet::Ids(ids.clone()), vis).limit(limit)
+            })
+            .await;
+            seen.rows += h.rows();
+            seen.has_children.extend(h.ephemeral);
+            seen.rows += halves::<_, HasChild, _>(&f, eph, &at("has-children, listed"), |vis| {
+                let mut q = build_has_children_query(&InstanceSet::Ids(ids.clone()), vis);
+                if let Some(expr) = listing.compose_has_children(vis) {
+                    q = q.filter(expr);
+                }
+                q.limit(limit)
+            })
+            .await
+            .rows();
+            seen.rows +=
+                halves::<_, HasChild, _>(&f, eph, &at("has-children, candidates"), |vis| {
+                    let candidates = has_children_candidates(ids.clone(), vis);
+                    let children =
+                        build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis);
+                    With::new(vec![candidates], children.limit(limit))
+                })
+                .await
+                .rows();
+            // The containment edges among the seed (`find_has_edges_between`).
+            seen.rows += halves::<_, HasChild, _>(&f, eph, &at("has-edges"), |vis| {
+                let candidates = has_children_candidates(ids.clone(), vis);
+                let between =
+                    build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis)
+                        .filter(
+                            CONTAINED_INSTANCE_ALIAS
+                                .field(crate::schema_diesel::symbol_instances::dsl::id)
+                                .eq_any(ids.clone()),
+                        );
+                With::new(vec![candidates], between)
+            })
+            .await
+            .rows();
+
+            edges_agree(&f, eph, &seed, &at("edges")).await;
+        }
+    }
+
+    assert!(seen.rows > 500, "the test read too little: {}", seen.rows);
+    // Each case is seen: a row the ephemeral half holds by one table alone.
+    let has = |rows: &BTreeSet<(i64, i64)>, row: (i64, i64), what: &str| {
+        assert!(rows.contains(&row), "{what}: {row:?} not in {rows:?}");
+    };
+    has(&seen.parents, (1009, -620), "only the declaration");
+    has(&seen.parents, (1011, 630), "only the declaration's symbol");
+    has(
+        &seen.parents,
+        (1001, 610),
+        "only the semi-join's instance (`-41`)",
+    );
+    has(
+        &seen.parents,
+        (-1008, -620),
+        "the reference and its declaration",
+    );
+    has(&seen.children, (-1007, 610), "only the reference");
+    has(&seen.children, (1010, 610), "only the symbol referred to");
+    has(
+        &seen.children_scoped,
+        (1001, 610),
+        "only the scope's instance (`-41`)",
+    );
+    has(
+        &seen.has_children,
+        (600, -41),
+        "only the contained instance",
+    );
+    has(&seen.has_children, (610, 630), "only the contained symbol");
+    has(
+        &seen.has_parents,
+        (-41, 600),
+        "only the instance whose containers are read",
+    );
+    has(
+        &seen.has_parents,
+        (630, 610),
+        "only the symbol of the instance whose containers are read",
+    );
+    assert!(
+        seen.current.contains(&-41),
+        "the own read of an ephemeral instance"
+    );
+    // Only the object: no half holds what is in the ephemeral object, and
+    // the Combined read does not either (checked by `halves`).
+    assert!(
+        !seen.children.iter().any(|(_, d)| *d == 640),
+        "{:?}",
+        seen.children
+    );
+    Ok(())
+}
+
+#[derive(Default)]
+struct Seen {
+    rows: usize,
+    current: BTreeSet<i64>,
+    parents: BTreeSet<(i64, i64)>,
+    children: BTreeSet<(i64, i64)>,
+    children_scoped: BTreeSet<(i64, i64)>,
+    has_parents: BTreeSet<(i64, i64)>,
+    has_children: BTreeSet<(i64, i64)>,
+}
+
+/// The reference edges among the seed (`find_edges_between`).  The read is
+/// `DISTINCT ON (from, reference)`, the target the smallest instance id, and
+/// each half takes its own smallest: the halves are disjoint by their rows,
+/// and collapsed by `(from, reference)` to the smallest target, as
+/// `find_edges_between` collapses them, they are the Combined read.
+async fn edges_agree(f: &Fixture, eph: &EphContext, seed: &[i64], at: &str) {
+    let build = |vis: &EphVisibility| {
+        With::new(
+            find_edges_relations(iids(seed), vis),
+            EdgesBetween::new(vis, None),
+        )
+    };
+    let key = |e: &ImplicitEdge| (e.from_instance_id, e.ref_id, e.to_instance_id);
+    let combined: BTreeSet<_> = f
+        .rows::<_, ImplicitEdge>(build(&EphVisibility::combined(eph)))
+        .await
+        .iter()
+        .map(key)
+        .collect();
+    let persistent: BTreeSet<_> = f
+        .rows::<_, ImplicitEdge>(build(&EphVisibility::root_only(eph)))
+        .await
+        .iter()
+        .map(key)
+        .collect();
+    let ephemeral: BTreeSet<_> = f
+        .rows::<_, ImplicitEdge>(Index::ephemeral_half(eph, None, &build).expect("three members"))
+        .await
+        .iter()
+        .map(key)
+        .collect();
+    assert!(
+        persistent.is_disjoint(&ephemeral),
+        "edges, no row in both halves, {at}"
+    );
+    let mut collapsed: Vec<(i64, i64, i64)> = persistent.union(&ephemeral).copied().collect();
+    collapsed.sort_unstable();
+    collapsed.dedup_by_key(|(from, reference, _)| (*from, *reference));
+    assert_eq!(
+        collapsed.into_iter().collect::<BTreeSet<_>>(),
+        combined,
+        "edges, the halves collapsed are the Combined read, {at}"
+    );
+}

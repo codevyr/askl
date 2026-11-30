@@ -84,12 +84,11 @@ pub(crate) fn build_parents_query(
         // the numbering is per object.
         .filter(parent_decls_hold_the_reference())
         .filter(to_symbol_probe)
-        // Ephemeral visibility — canonical and aliased tables, rendered by
-        // the partition token (records columns for the eph-branch guard).
-        // The referenced symbol's own visibility is not checked here because
-        // its rows are not read here: `to_symbol_probe` resolves it through
-        // `source_ids`, whose instances passed this same predicate in
-        // `select_current`.
+        // The layers of the canonical and aliased tables, rendered by the
+        // partition token; each is a member, as is `si2` above.  The
+        // referenced symbol's own rows are not read here: `to_symbol_probe`
+        // resolves it through `source_ids`, whose instances passed this same
+        // predicate in `select_current`.
         .filter(vis.pred("symbol_refs.layer"))
         .filter(vis.pred("parent_decls.layer"))
         .filter(vis.pred("parent_symbols.layer"))
@@ -278,15 +277,15 @@ mod tests {
     use super::*;
     use crate::db_diesel::selection::{EphContext, RootLayer};
 
-    /// Pins the disjointness property of the partition at the SQL level,
-    /// with no database: the eph-branch instantiation must render the
-    /// `NOT (...all recorded columns = ANY($roots)...)` guard over every
-    /// selected-row eph column, and the persistent instantiation must not
-    /// embed the chain ids anywhere (its rendered SQL + binds are the cache
-    /// key — chain-freedom IS the sharing guarantee; root ids in the binds
-    /// are by design, they scope the key to the visible projects).
+    /// Pins the partition at the SQL level, with no database: each arm of
+    /// the ephemeral half holds its driver to the chain, the members before
+    /// it to the roots and those after it to roots ∪ chain, and the
+    /// persistent instantiation does not embed the chain ids anywhere (its
+    /// rendered SQL + binds are the cache key -- chain-freedom IS the
+    /// sharing guarantee; root ids in the binds are by design, they scope
+    /// the key to the visible projects).
     #[test]
-    fn branch_sql_renders_guard_and_stays_chain_free() {
+    fn each_arm_holds_its_driver_to_the_chain_and_the_persistent_half_is_chain_free() {
         let mut eph = EphContext::rooted(vec![RootLayer {
             project_id: 1,
             id: 424242,
@@ -294,39 +293,41 @@ mod tests {
             hash: vec![0x42; 32],
         }]);
         eph.push_materialisation(&[(424242, -7)]);
+        let roots = "[424242]";
+        let chain = "[-7]";
+        let visible = "[424242, -7]";
+        let source = "[1, 2]";
+        let limit_free = |vis: &EphVisibility| {
+            let q = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, vis);
+            format!("{}", diesel::debug_query::<Pg, _>(&q))
+        };
 
-        let evis = EphVisibility::eph_touching(&eph);
-        let eq = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, &evis)
-            .filter(evis.guard());
-        let esql = format!("{:?}", diesel::debug_query::<Pg, _>(&eq));
-        // Three tables, because the query no longer joins the referenced
-        // symbol's own rows — `si2` inside the `to_symbol` probe resolves that
-        // side instead, and carries its own visibility predicate, so the
-        // property is unchanged: every table the query reads is covered.
-        for col in [
-            "symbol_refs.layer",
-            "parent_decls.layer",
-            "parent_symbols.layer",
-            "si2.layer",
-        ] {
-            assert!(
-                esql.contains(&format!("{col} = ANY(")),
-                "eph branch must render visibility for {col}, got: {esql}"
-            );
+        // The members, in the order they are rendered: the source instances
+        // of the target semi-join (`si2`, the first filter), the reference,
+        // the declaration, its symbol.  The binds come in the same order,
+        // `si2`'s with the source ids.
+        let first = EphVisibility::arm(&eph, 0);
+        let sql = limit_free(&first);
+        assert_eq!(first.members(), 4, "{sql}");
+        let binds = |sql: &str| sql.split("-- binds: ").nth(1).unwrap().to_string();
+        let expected = [
+            // The source instances on the chain, giving no symbol a root
+            // instance of the set gives; everything else anywhere visible.
+            format!("[{chain}, {source}, {roots}, {source}, {visible}, {visible}, {visible}"),
+            format!("[{roots}, {source}, {chain}, {visible}, {visible}"),
+            format!("[{roots}, {source}, {roots}, {chain}, {visible}"),
+            format!("[{roots}, {source}, {roots}, {roots}, {chain}"),
+        ];
+        for (driver, expected) in expected.iter().enumerate() {
+            let vis = EphVisibility::arm(&eph, driver);
+            let sql = limit_free(&vis);
+            assert!(binds(&sql).starts_with(expected), "arm {driver}: {sql}");
+            assert_eq!(vis.members(), 4, "arm {driver}: {sql}");
         }
-        assert!(
-            esql.contains(
-                "NOT (symbol_refs.layer > 0 AND parent_decls.layer > 0 AND \
-                 parent_symbols.layer > 0)"
-            ),
-            "eph branch must render the bind-free sign-form disjointness guard \
-             over every recorded column, got: {esql}"
-        );
+        // What the driver's semi-join renders is `fragments.rs`'s test.
 
         let pvis = EphVisibility::root_only(&eph);
-        let pq = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, &pvis)
-            .filter(pvis.guard());
-        let psql = format!("{:?}", diesel::debug_query::<Pg, _>(&pq));
+        let psql = limit_free(&pvis);
         assert!(
             psql.contains("parent_symbols.layer = ANY("),
             "persistent branch pins columns to the root set, got: {psql}"

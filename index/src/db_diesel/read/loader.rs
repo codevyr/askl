@@ -98,26 +98,31 @@ impl Index {
 
     /// The ONLY way to run an eph-visible read on the query hot path.
     ///
-    /// Instantiates the query template `build` per branch via the
+    /// Instantiates the query template `build` per half via the
     /// [`EphVisibility`] capability token:
     ///
-    /// - `chain_dependent = false`: a PERSISTENT instantiation (root-only:
-    ///   every eph column `= ANY($roots)` — its cache key carries the
-    ///   root-id binds, deliberately root-scoped, but stays chain-free, so
-    ///   the expensive branch is shared across all upstream ephemeral
-    ///   contexts under the same visible root set) plus an EPH
-    ///   instantiation (roots ∪ chain visibility + the sign-form
-    ///   disjointness guard, chain-keyed).  Results merge with mandatory
-    ///   row-identity dedup: node consumers are duplicate-sensitive, so
-    ///   dedup is a correctness requirement, which also makes a missing
-    ///   guard benign (wasted cache bytes, never wrong results).
+    /// - `chain_dependent = false`: a PERSISTENT instantiation (every member
+    ///   at the roots: its cache key carries the root-id binds, deliberately
+    ///   root-scoped, but stays chain-free, so the expensive half is shared
+    ///   across all upstream ephemeral contexts under the same visible root
+    ///   set) plus the EPHEMERAL half, chain-keyed: one arm per member of
+    ///   the read, `UNION ALL`, at most `limit` rows.  Arm `d` has member
+    ///   `d` on the chain, the members before it at the roots and the rest
+    ///   anywhere visible, so the arms are disjoint, the half is exactly the
+    ///   rows with some member on the chain, and each arm is driven from
+    ///   the chain's own rows (see [`EphVisibility`]).  The halves are
+    ///   disjoint too; the merge still dedups by row identity, which node
+    ///   consumers need of any union.
     /// - `chain_dependent = true` (the read's traversal consults the chain
     ///   in a subquery, [`crate::db_diesel::Traversal::is_chain_dependent`]): the
     ///   partition union would not equal the legacy result, so ONE Combined
     ///   legacy-visibility query runs instead — still cached, chain-keyed.
     ///
     /// The builder cannot skip the split or leak the chain: tokens are only
-    /// minted here, and the chain ids live inside the token.
+    /// minted here, and the layer ids live inside the token.  It is called
+    /// once per instantiation and must render the same members in the same
+    /// order every time; a read with no member has no ephemeral half to read
+    /// and is refused.
     ///
     /// ## Accepted limitations (documented, by design decision)
     ///
@@ -140,7 +145,7 @@ impl Index {
     ///   chain those keys are still stable and shared; only cross-chain
     ///   sharing for eph workloads is lost.  Partitioning those
     ///   subqueries is a possible follow-up.
-    pub async fn cached_load_partitioned<Q, T, F>(
+    pub(crate) async fn cached_load_partitioned<Q, T, F>(
         &self,
         eph: &EphContext,
         chain_dependent: bool,
@@ -150,6 +155,10 @@ impl Index {
     where
         F: Fn(&EphVisibility) -> Q,
         Q: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T>
+            + diesel::query_builder::QueryFragment<Pg>
+            + diesel::query_builder::Query
+            + 'static,
+        UnionAll<Q>: diesel_async::methods::LoadQuery<'static, AsyncPgConnection, T>
             + diesel::query_builder::QueryFragment<Pg>
             + 'static,
         T: Clone + Send + Sync + super::sql_cache::CacheWeight + super::sql_cache::RowKey + 'static,
@@ -162,11 +171,10 @@ impl Index {
             return Ok(rows.as_ref().clone());
         }
 
-        // Loader-level algebraic short-circuit: with an EMPTY chain the
-        // eph branch is `visibility AND guard` = `col = ANY($roots) AND
-        // NOT(all cols = ANY($roots))` — a contradiction, so it provably
-        // returns zero rows.  This is a uniform rule of the cache layer
-        // (branch algebra), not per-verb overlay peeking; it saves one
+        // Loader-level algebraic short-circuit: with an EMPTY chain every
+        // arm's driver is `layer = ANY('{}')`, so the ephemeral half
+        // provably returns zero rows.  This is a uniform rule of the cache
+        // layer (branch algebra), not per-verb overlay peeking; it saves one
         // guaranteed-empty roundtrip per family on every plain query plus
         // the dead cache entry it would store.
         if !eph.has_chain() {
@@ -180,21 +188,16 @@ impl Index {
             return Ok(persistent.as_ref().clone());
         }
 
-        let evis = EphVisibility::eph_touching(eph);
-        let eph_query = build(&evis);
-        debug_assert!(
-            evis.guard_was_taken(),
-            "eph-branch query built without applying vis.guard()"
-        );
-        // The branches are independent (separate pool connections on
-        // misses); run them concurrently.
+        let ephemeral = Self::ephemeral_half(eph, limit, &build)?;
+        // The halves are independent (separate pool connections on misses);
+        // run them concurrently.
         let (persistent, ephemeral) = tokio::try_join!(
             self.cached_load_as(
                 CacheBranch::Persistent,
                 limit,
                 build(&EphVisibility::root_only(eph))
             ),
-            self.cached_load_as(CacheBranch::Ephemeral, limit, eph_query),
+            self.cached_load_as(CacheBranch::Ephemeral, limit, ephemeral),
         )?;
 
         let mut seen = std::collections::HashSet::with_capacity(persistent.len() + ephemeral.len());
@@ -205,5 +208,35 @@ impl Index {
             }
         }
         Ok(merged)
+    }
+
+    /// The ephemeral half of a partitioned read: one arm per member, the
+    /// first build telling how many members there are.
+    pub(crate) fn ephemeral_half<Q, F>(
+        eph: &EphContext,
+        limit: Option<ReadLimit>,
+        build: &F,
+    ) -> Result<UnionAll<Q>>
+    where
+        F: Fn(&EphVisibility) -> Q,
+    {
+        let first = EphVisibility::arm(eph, 0);
+        let mut arms = vec![build(&first)];
+        let members = first.members();
+        anyhow::ensure!(
+            members > 0,
+            "a partitioned read names no member, so it has no ephemeral half"
+        );
+        for driver in 1..members {
+            let vis = EphVisibility::arm(eph, driver);
+            arms.push(build(&vis));
+            anyhow::ensure!(
+                vis.members() == members,
+                "a partitioned read rendered {} members, then {}",
+                members,
+                vis.members()
+            );
+        }
+        Ok(UnionAll::new(arms, limit.map(ReadLimit::get)))
     }
 }

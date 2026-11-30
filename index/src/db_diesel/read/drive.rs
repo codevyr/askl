@@ -156,7 +156,7 @@ impl Drive {
                 if let Some(expr) = self.predicate.compose_current(vis) {
                     q = q.filter(expr);
                 }
-                Rendered::Rows(q.filter(vis.guard()).limit(self.limit.get()))
+                Rendered::Rows(q.limit(self.limit.get()))
             }
             Driver::Walk(walked) => {
                 use super::relation::PROBE_OVERFLOW;
@@ -515,8 +515,8 @@ mod tests {
         }
     }
 
-    /// `Driver::Index`: the statement's rows, under the predicate, the eph
-    /// guard and the limit; no step, no fence.
+    /// `Driver::Index`: the statement's rows, under the predicate, the layers
+    /// and the limit; no step, no fence.
     #[test]
     fn the_index_drives_a_plain_read_of_the_rows() {
         let eph = eph();
@@ -541,7 +541,11 @@ mod tests {
             binds.contains(", 5]"),
             "the limit is the last bind: {binds}"
         );
-        assert!(vis.guard_was_taken(), "an own read takes the eph guard");
+        assert_eq!(
+            vis.members(),
+            2,
+            "an own read has two members, its symbol and its instance"
+        );
     }
 
     /// `Driver::Walk`: one fenced arm per kind the edge accepts, unioned into

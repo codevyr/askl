@@ -446,7 +446,7 @@ impl StatementReads<'_> {
                             .eq_any(scope_ids.to_vec()),
                     );
                 }
-                q.filter(vis.guard()).limit(self.limit.get())
+                q.limit(self.limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))
@@ -560,7 +560,7 @@ impl StatementReads<'_> {
                 if let Some(scope) = within {
                     q = q.filter(children_in_scope(scope, vis));
                 }
-                q.filter(vis.guard()).limit(self.limit.get())
+                q.limit(self.limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbol references: {}", e))?;
@@ -601,7 +601,7 @@ impl StatementReads<'_> {
                             .eq_any(scope_ids.to_vec()),
                     );
                 }
-                q.filter(vis.guard()).limit(self.limit.get())
+                q.limit(self.limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load containment parents: {}", e))?;
@@ -660,9 +660,7 @@ impl StatementReads<'_> {
                 if let Some(expr) = listing.and_then(|l| l.compose_has_children(vis)) {
                     q = q.filter(expr);
                 }
-                contained_in(q, scope)
-                    .filter(vis.guard())
-                    .limit(self.limit.get())
+                contained_in(q, scope).limit(self.limit.get())
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load containment children: {}", e))
@@ -681,9 +679,7 @@ impl StatementReads<'_> {
                     build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis);
                 With::new(
                     vec![candidates],
-                    contained_in(children, scope)
-                        .filter(vis.guard())
-                        .limit(self.limit.get()),
+                    contained_in(children, scope).limit(self.limit.get()),
                 )
             })
             .await

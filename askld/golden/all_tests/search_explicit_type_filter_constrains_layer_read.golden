@@ -14,9 +14,9 @@ probes:
 sql:
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:38df3aece0e7,L:3e387812a8a9]
-    1x cached/Ephemeral #fdbd2bd239fe096c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002,L:38df3aece0e7,L:3e387812a8a9]; int8[] ARRAY[1000001,1000002,L:38df3aece0e7,L:3e387812a8a9]; int4 1; int8[] ARRAY[I:132a74c730,I:2648f5e970,I:51ef0b5d99,I:56ab294f4b,I:57e4fb025a,I:6dd39849e7,I:7ba02511de,I:848d912048,I:85f147d0d8,I:aa4e83c3a4,I:d832075c4a,I:fec7292aa2]; int8 1001
-    1x cached/Persistent #6bd324b6c0753b6c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:132a74c730,I:2648f5e970,I:51ef0b5d99,I:56ab294f4b,I:57e4fb025a,I:6dd39849e7,I:7ba02511de,I:848d912048,I:85f147d0d8,I:aa4e83c3a4,I:d832075c4a,I:fec7292aa2]; int8 1001
+    1x cached/Ephemeral #13a20cafa2eff534 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
+        binds: int8[] ARRAY[L:38df3aece0e7,L:3e387812a8a9]; int8[] ARRAY[1000001,1000002,L:38df3aece0e7,L:3e387812a8a9]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:132a74c730,I:2648f5e970,I:51ef0b5d99,I:56ab294f4b,I:57e4fb025a,I:6dd39849e7,I:7ba02511de,I:848d912048,I:85f147d0d8,I:aa4e83c3a4,I:d832075c4a,I:fec7292aa2]; int8 1001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:38df3aece0e7,L:3e387812a8a9]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:132a74c730,I:2648f5e970,I:51ef0b5d99,I:56ab294f4b,I:57e4fb025a,I:6dd39849e7,I:7ba02511de,I:848d912048,I:85f147d0d8,I:aa4e83c3a4,I:d832075c4a,I:fec7292aa2]; int8 1001; int8 1001
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:132a74c730,I:2648f5e970,I:51ef0b5d99,I:56ab294f4b,I:57e4fb025a,I:6dd39849e7,I:7ba02511de,I:848d912048,I:85f147d0d8,I:aa4e83c3a4,I:d832075c4a,I:fec7292aa2]; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

@@ -488,23 +488,26 @@ impl<ST> EphSqlBuilder<ST> {
         self
     }
 
-    /// Emit the eph-visibility predicate for `column` according to the
-    /// token's branch (see [`EphVisibility`]).  This is the SUBQUERY
-    /// position: the column is deliberately NOT recorded for the
-    /// eph-branch disjointness guard — subquery columns affect row
-    /// *membership*, not which selected rows are eph-derived.
+    /// The SUBQUERY-position layer condition for `column` under `vis`: the
+    /// roots in the persistent half, roots ∪ chain otherwise (see
+    /// [`EphVisibility::subquery_pred`]).  Not a member of the partition: a
+    /// table here restates rows the read joins under their own members, or
+    /// the read is one Combined query.
     ///
-    /// One uniform shape for every branch: `column = ANY($visible)`.  Every
-    /// row belongs to a layer, so visibility is always membership in an
-    /// explicit set — roots only, or roots ∪ chain.
-    pub(crate) fn eph_visibility(mut self, column: &str, vis: &EphVisibility) -> Self {
-        let visible = vis.branch.visible();
+    /// One uniform shape: `column = ANY($layers)`.  Every row belongs to a
+    /// layer, so visibility is always membership in an explicit set.
+    pub(crate) fn eph_visibility(self, column: &str, vis: &EphVisibility) -> Self {
+        self.layer_in(column, vis.subquery_layers())
+    }
+
+    /// `column = ANY($layers)`, the layers bound as one array.
+    pub(crate) fn layer_in(mut self, column: &str, layers: Vec<i64>) -> Self {
         let sql = format!("{} = ANY(", column);
         match self.parts.last_mut() {
             Some(EphSqlPart::Sql(buf)) => buf.push_str(&sql),
             _ => self.parts.push(EphSqlPart::Sql(sql)),
         }
-        self.parts.push(EphSqlPart::BindLayerIds(visible.to_vec()));
+        self.parts.push(EphSqlPart::BindLayerIds(layers));
         self.parts.push(EphSqlPart::Sql(")".to_string()));
         self
     }
@@ -535,142 +538,279 @@ impl<ST> EphSqlBuilder<ST> {
 // EphVisibility — the capability token that enforces query partitioning
 // ============================================================================
 
-/// Capability token for eph-layer visibility in read queries.
+/// Capability token for layer visibility in read queries: which layers each
+/// table of one read may be in.
 ///
 /// Query builders can only OBTAIN one from `Index::cached_load_partitioned`
-/// (or the Combined constructor used during migration) — the constructors
-/// are `pub(crate)` and the chain ids live inside the token, so a builder
-/// cannot embed the chain into a persistent-branch query, cannot skip the
-/// partition split, and (because keys are rendered from the final SQL)
-/// cannot under-key a cache entry.  What remains conventional: eph-branch
-/// builders should end with `.filter(vis.guard())`; omitting it is benign
-/// for correctness (the branch merge dedups by row identity) but wastes
-/// cache bytes — `guard_was_taken` backs a debug assertion in the loader.
+/// (or the Combined constructor) — the constructors are `pub(crate)` and the
+/// layer ids live inside the token, so a builder cannot embed the chain into
+/// a persistent-half query, cannot skip the partition, and (because keys are
+/// rendered from the final SQL) cannot under-key a cache entry.
+///
+/// EVERY READ NAMES ITS LAYERS.  Every occurrence of a layered table
+/// (`symbols`, `symbol_instances`, `symbol_refs`, `objects`) in a read carries
+/// a condition on its `layer`, rendered by this token, and a test over every
+/// SQL text of the suite (`sql/layers_named.rs`) fails on one that does not.
+/// What the condition admits follows from where a row of the table can be:
+///
+/// | Table | Rendered by | Persistent half | Ephemeral arm `d` | Combined |
+/// |---|---|---|---|---|
+/// | `symbols`, `symbol_instances`, `symbol_refs` joined into the read | [`Self::pred`] (a member) | roots | member `d`: chain; before it: roots; after it: roots ∪ chain | roots ∪ chain |
+/// | an instance a semi-join reads the symbol of (`targets_symbols_of`) | [`Self::witness`] (a member) | roots | as above, and at `d`: a chain row whose symbol no root row gives | roots ∪ chain |
+/// | a table in a step or subquery that restates rows the read joins (the candidates of a read) | [`Self::subquery_pred`] | roots | roots ∪ chain | roots ∪ chain |
+/// | an instance a read takes from such a step (`find_edges_between`'s two ends) | [`Self::step_member`] (a member) | the step's | member `d`: chain; before it: not the chain; after it: the step's | the step's |
+/// | `objects` | [`Self::object_pred`] | roots | roots | roots |
+///
+/// The facts behind it, from the data model:
+///
+/// - Every row has a layer, and `(id > 0) = (layer > 0)` on every layered
+///   table: root layers are positive, ephemeral ones negative.
+/// - A persistent row refers to persistent rows only: it was written before
+///   any ephemeral layer existed (an upload), so its symbol, its object and
+///   the symbol it names are in its own root.  So the persistent half, which
+///   is the read with every table at the roots, is closed: a root row never
+///   reaches a chain row by id.
+/// - An ephemeral row may refer to a persistent row: a `search()` match is an
+///   ephemeral instance of an ephemeral symbol in a persistent object, and
+///   `layer { ephemeral_instance(symbol_id=…) }` makes an ephemeral instance
+///   of a persistent symbol, `ephemeral_ref` an ephemeral reference to one.
+///   It refers to nothing outside its root and its chain: a layer's rows are
+///   written from the rows its parent chain sees.  So a symbol, instance or
+///   reference reached by id from a visible row is at the roots or on the
+///   chain, and an arm admits roots ∪ chain on every member but its driver.
+/// - No object is ever in an ephemeral layer: a layer's populate writes
+///   symbols, instances and references and never an object, and `layer { }`
+///   refuses an object that is not one of a visible project.  (The canary's
+///   object is in the canary layer, which no request sees.)  So the object
+///   of any visible row is at the visible roots, in every half, and a
+///   partitioned read has no object arm.  Copying the reaching row's array
+///   would be wrong: in an arm driven by an instance it would put the
+///   instance's object on the chain, where no object is.  (The layer-shard
+///   scans of `loc` and `search` already ask for ephemeral objects,
+///   `objects.layer < 0`, and find none; a layer that ever holds objects
+///   makes `objects` a member like the other three.)
+///
+/// THE EPHEMERAL HALF IS DRIVEN FROM THE CHAIN.  The rows of a read that
+/// involve a chain row are a union of arms, one per member (a table of the
+/// read that can hold a chain row), in the order the builder renders them:
+/// arm `d` has member `d` on the chain, the members before it at the roots
+/// and those after it anywhere visible.  The arms are disjoint (a row is in
+/// the arm of its first member on the chain) and together they are exactly
+/// the rows with some member on the chain; the persistent half has every
+/// member at the roots.  Each arm starts from a chain-only condition on an
+/// indexed `layer` column, so with a chain that adds nothing every arm reads
+/// nothing, where a guard over the persistent walk read all of it.
 #[derive(Debug)]
 pub struct EphVisibility {
-    branch: VisibilitySpec,
-    /// Selected-row eph columns this token was applied to via [`Self::pred`],
-    /// in application order — the members of the eph-branch guard.
-    /// Interior mutability is single-threaded on purpose (RefCell/Cell):
-    /// the token is created, threaded through a synchronous build closure,
-    /// and consumed within one loader call — it never crosses threads.
-    applied: std::cell::RefCell<Vec<String>>,
-    guard_taken: std::cell::Cell<bool>,
+    spec: VisibilitySpec,
+    /// How many members the builder has rendered so far ([`Self::pred`],
+    /// [`Self::witness`]), in order.  Single-threaded on purpose: the token
+    /// is created, threaded through a synchronous build closure and consumed
+    /// within one loader call.
+    members: std::cell::Cell<usize>,
 }
 
 impl EphVisibility {
-    /// Root-only visibility: the persistent branch — rows of the visible
-    /// projects' root layers, no ephemeral chain.
+    /// The persistent half: every table at the visible roots.
     pub(crate) fn root_only(eph: &EphContext) -> Self {
-        Self::new(VisibilitySpec::RootOnly(eph.root_ids()))
+        Self::new(VisibilitySpec::RootOnly {
+            roots: eph.root_ids(),
+        })
     }
 
-    pub(crate) fn eph_touching(eph: &EphContext) -> Self {
-        Self::new(VisibilitySpec::EphTouching(eph.visible_ids()))
+    /// Arm `driver` of the ephemeral half (see the type's doc).
+    pub(crate) fn arm(eph: &EphContext, driver: usize) -> Self {
+        Self::new(VisibilitySpec::Arm {
+            roots: eph.root_ids(),
+            chain: eph.chain_ids(),
+            driver,
+        })
     }
 
+    /// The whole read, roots and chain together.
     pub(crate) fn combined(eph: &EphContext) -> Self {
-        Self::new(VisibilitySpec::Combined(eph.visible_ids()))
+        Self::new(VisibilitySpec::Combined {
+            roots: eph.root_ids(),
+            chain: eph.chain_ids(),
+        })
     }
 
-    fn new(branch: VisibilitySpec) -> Self {
+    fn new(spec: VisibilitySpec) -> Self {
         Self {
-            branch,
-            applied: std::cell::RefCell::new(Vec::new()),
-            guard_taken: std::cell::Cell::new(false),
+            spec,
+            members: std::cell::Cell::new(0),
         }
     }
 
-    /// Visibility predicate for a SELECTED-ROW eph column (fully qualified
-    /// SQL name, e.g. `"index"."symbols"."layer"` or an alias like
-    /// `"parent_decls"."layer"`).  Records the column as a guard member.
-    /// The returned fragment applies to any Diesel query source (blanket
-    /// `AppearsOnTable`), so DSL and raw-SQL builders use the same call.
+    /// The members rendered so far: the arms a partitioned read has.
+    pub(crate) fn members(&self) -> usize {
+        self.members.get()
+    }
+
+    /// The next member's place, counted.
+    fn next_member(&self) -> Member {
+        let index = self.members.get();
+        self.members.set(index + 1);
+        match &self.spec {
+            VisibilitySpec::RootOnly { .. } => Member::Roots,
+            VisibilitySpec::Combined { .. } => Member::Visible,
+            VisibilitySpec::Arm { driver, .. } => match index.cmp(driver) {
+                std::cmp::Ordering::Less => Member::Roots,
+                std::cmp::Ordering::Equal => Member::Chain,
+                std::cmp::Ordering::Greater => Member::Visible,
+            },
+        }
+    }
+
+    /// The layer ids a member at `place` is bound to.
+    fn layers(&self, place: Member) -> Vec<i64> {
+        match place {
+            Member::Roots => self.spec.roots().to_vec(),
+            Member::Chain => self.spec.chain().to_vec(),
+            Member::Visible => self.spec.visible(),
+        }
+    }
+
+    /// The layer condition of a MEMBER: a symbol, instance or reference the
+    /// read joins (fully qualified SQL name, e.g. `"index"."symbols"."layer"`
+    /// or an alias like `"parent_decls"."layer"`).  The returned fragment
+    /// applies to any Diesel query source (blanket `AppearsOnTable`), so DSL
+    /// and raw-SQL builders use the same call.
     pub(crate) fn pred(&self, column: &str) -> EphSqlFragment<Bool> {
-        self.applied.borrow_mut().push(column.to_string());
+        let layers = self.layers(self.next_member());
         EphSqlFragment::<Bool>::builder()
-            .eph_visibility(column, self)
+            .layer_in(column, layers)
             .build()
     }
 
-    /// Visibility predicate for a SUBQUERY-position eph column: rendered the
-    /// same way as [`Self::pred`] but NOT recorded as a guard member —
-    /// subquery columns affect row membership, not whether a selected row is
-    /// eph-derived.
+    /// The layer condition of a MEMBER whose rows come from a step of the
+    /// same statement that already holds them to [`Self::subquery_pred`]'s
+    /// layers (the instances of `find_edges_between`, read from its
+    /// `candidates`): `None` where the member's layers are the step's (the
+    /// persistent half, the Combined read, the members after an arm's
+    /// driver); `col = ANY($chain)` for an arm's driver; and for a member
+    /// before the driver, which is at the roots, `NOT (col = ANY($chain))`:
+    /// the step holds roots ∪ chain, so that is the same rows.
+    ///
+    /// Both choices are a plan's matter, measured on the kernel.  The
+    /// planner estimates `layer = ANY(…)` on a step's rows at a few percent
+    /// whatever the array.  Rendered where it is redundant, on the edges
+    /// read of `field("ops") { }`, that made it pair every candidate with
+    /// every target (2,962,800 rows, 3.0 s, where the read without it takes
+    /// 55 ms).  Rendered as `= ANY($roots)` before the driver, it made an
+    /// arm walk all of `candidates` and rescan `targets` for each (124 ms);
+    /// as `NOT (… = ANY($chain))` the side held to the chain leads (10 ms).
+    pub(crate) fn step_member(&self, column: &str) -> Option<EphSqlFragment<Bool>> {
+        let place = self.next_member();
+        if self.layers(place) == self.subquery_layers() {
+            return None;
+        }
+        let builder = EphSqlFragment::<Bool>::builder();
+        Some(match place {
+            Member::Roots => builder
+                .sql("NOT (")
+                .layer_in(column, self.spec.chain().to_vec())
+                .sql(")")
+                .build(),
+            Member::Chain | Member::Visible => builder.layer_in(column, self.layers(place)).build(),
+        })
+    }
+
+    /// The layer condition of a table in a step or subquery that restates
+    /// rows the read joins under their own members (the candidates of a
+    /// read): the roots in the persistent half, roots ∪ chain otherwise.
+    /// Not a member: which half a row is in is decided by the joined rows.
     pub(crate) fn subquery_pred(&self, column: &str) -> EphSqlFragment<Bool> {
         EphSqlFragment::<Bool>::builder()
             .eph_visibility(column, self)
             .build()
     }
 
-    /// Eph-branch disjointness guard: `NOT (c1 > 0 AND c2 > 0 ...)` over the
-    /// columns recorded by [`Self::pred`] — a row every one of whose eph
-    /// columns is positive already belongs to the persistent branch.
-    ///
-    /// The sign form is equivalent to root-set membership for guarded
-    /// columns: each is independently constrained to the visible set by its
-    /// own `pred()` conjunct, and within the visible set the positive ids
-    /// are exactly the roots (root ids are structurally positive, ephemeral
-    /// ids structurally negative — sequence direction plus the data tables'
-    /// `(id > 0) = (layer > 0)` CHECK).  Bind-free on purpose: the guard
-    /// SQL is independent of the root set, so cache keys don't grow with
-    /// project count.  Returns a no-op `TRUE` fragment for the other
-    /// branches so builders can apply it unconditionally.
-    pub(crate) fn guard(&self) -> EphSqlFragment<Bool> {
-        self.guard_taken.set(true);
-        match &self.branch {
-            VisibilitySpec::EphTouching(_) => {
-                let applied = self.applied.borrow();
-                if applied.is_empty() {
-                    return EphSqlFragment::<Bool>::builder().sql("TRUE").build();
-                }
-                let clauses: Vec<String> = applied.iter().map(|c| format!("{} > 0", c)).collect();
-                EphSqlFragment::<Bool>::builder()
-                    .sql(format!("NOT ({})", clauses.join(" AND ")))
-                    .build()
-            }
-            _ => EphSqlFragment::<Bool>::builder().sql("TRUE").build(),
+    /// The layer condition of an `objects` row: the visible roots, in every
+    /// half (no object is in an ephemeral layer; see the type's doc).
+    pub(crate) fn object_pred(&self, column: &str) -> EphSqlFragment<Bool> {
+        EphSqlFragment::<Bool>::builder()
+            .layer_in(column, self.spec.roots().to_vec())
+            .build()
+    }
+
+    /// A member that a read tests by a semi-join (`… IN (SELECT …)`): where
+    /// its witnesses may be, for [`EphSqlBuilder::targets_symbols_of`].
+    pub(crate) fn witness(&self) -> Witness {
+        match self.next_member() {
+            Member::Chain => Witness::OnlyChain {
+                chain: self.spec.chain().to_vec(),
+                roots: self.spec.roots().to_vec(),
+            },
+            place => Witness::Within(self.layers(place)),
         }
     }
 
-    pub(crate) fn guard_was_taken(&self) -> bool {
-        self.guard_taken.get()
-    }
-
-    /// Cloneable snapshot for custom `QueryFragment` impls (the CTE
-    /// wrappers) that render visibility inside `walk_ast`.  Taking a
-    /// snapshot TRANSFERS guard responsibility: the consuming `walk_ast`
-    /// must render the eph-branch disjointness guard itself (see
-    /// `EdgesBetween`), so the loader's guard assertion is
-    /// satisfied here.
-    pub(crate) fn snapshot(&self) -> VisibilitySpec {
-        self.guard_taken.set(true);
-        self.branch.clone()
+    /// The layers a SUBQUERY-position condition binds
+    /// ([`EphSqlBuilder::eph_visibility`]).
+    fn subquery_layers(&self) -> Vec<i64> {
+        match &self.spec {
+            VisibilitySpec::RootOnly { roots } => roots.clone(),
+            VisibilitySpec::Arm { .. } | VisibilitySpec::Combined { .. } => self.spec.visible(),
+        }
     }
 }
 
-/// Owned, cloneable form of a token's branch for CTE `walk_ast` rendering.
-/// Only obtainable from a token, so it inherits the capability property.
+/// Where a member is in one instantiation of a read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Member {
+    Roots,
+    Chain,
+    Visible,
+}
+
+/// Where the rows a semi-join member reads may be ([`EphVisibility::witness`]).
+#[derive(Debug, Clone)]
+pub(crate) enum Witness {
+    /// In these layers.
+    Within(Vec<i64>),
+    /// The driver of an arm: on the chain, and only where no root row gives
+    /// the same value, since a value a root row gives is the persistent
+    /// half's (or an earlier arm's) already.
+    OnlyChain { chain: Vec<i64>, roots: Vec<i64> },
+}
+
+/// The layers of one instantiation of a read (see [`EphVisibility`]).
 #[derive(Debug, Clone)]
 pub enum VisibilitySpec {
-    /// Persistent branch: the visible root layers only.
-    RootOnly(Vec<i64>),
-    /// Eph branch: roots ∪ chain visible.  The disjointness guard needs no
-    /// separate root set — within the visible set, roots are exactly the
-    /// positive ids (see [`EphVisibility::guard`]).
-    EphTouching(Vec<i64>),
-    /// Legacy-visibility mode: roots ∪ chain, no guard.
-    Combined(Vec<i64>),
+    /// The persistent half: the visible root layers only.
+    RootOnly { roots: Vec<i64> },
+    /// One arm of the ephemeral half: member `driver` on the chain.
+    Arm {
+        roots: Vec<i64>,
+        chain: Vec<i64>,
+        driver: usize,
+    },
+    /// The whole read: roots and chain, one query.
+    Combined { roots: Vec<i64>, chain: Vec<i64> },
 }
 
 impl VisibilitySpec {
-    /// The layer-id set a visibility predicate binds for this branch.
-    pub(crate) fn visible(&self) -> &[i64] {
+    fn roots(&self) -> &[i64] {
         match self {
-            VisibilitySpec::RootOnly(roots) => roots,
-            VisibilitySpec::EphTouching(visible) => visible,
-            VisibilitySpec::Combined(visible) => visible,
+            VisibilitySpec::RootOnly { roots }
+            | VisibilitySpec::Arm { roots, .. }
+            | VisibilitySpec::Combined { roots, .. } => roots,
         }
+    }
+
+    fn chain(&self) -> &[i64] {
+        match self {
+            VisibilitySpec::RootOnly { .. } => &[],
+            VisibilitySpec::Arm { chain, .. } | VisibilitySpec::Combined { chain, .. } => chain,
+        }
+    }
+
+    /// Roots, then the chain: [`EphContext::visible_ids`].
+    fn visible(&self) -> Vec<i64> {
+        let mut ids = self.roots().to_vec();
+        ids.extend_from_slice(self.chain());
+        ids
     }
 }
 

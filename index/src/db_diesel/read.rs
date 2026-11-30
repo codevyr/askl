@@ -53,7 +53,7 @@ use super::traversal::Traversal;
 use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
 use super::read_limit::{ReadBound, ReadLimit};
-use super::relation::{InstanceSet, Relation, RelationName, With};
+use super::relation::{InstanceSet, Relation, RelationName, UnionAll, With};
 use super::sql_trace::{CacheBranch, SqlPath, Traced};
 use crate::edge::{Edge, RefTest};
 
@@ -84,7 +84,7 @@ pub use statement::*;
 /// Build a base CurrentQuery (symbols ⋈ instances ⋈ projects ⋈ objects).
 /// Applies ephemeral visibility filter: only rows in the visible layer set
 /// and rows belonging to the given ephemeral layers are returned.
-fn build_current_query(vis: &EphVisibility) -> CurrentQuery<'static> {
+pub(crate) fn build_current_query(vis: &EphVisibility) -> CurrentQuery<'static> {
     use crate::schema_diesel::*;
     let mut query = symbols::dsl::symbols
         .inner_join(
@@ -101,10 +101,11 @@ fn build_current_query(vis: &EphVisibility) -> CurrentQuery<'static> {
         ))
         .into_boxed::<Pg>();
 
-    // Ephemeral visibility on the selected-row columns, rendered by the
-    // partition token (records the columns for the eph-branch guard).
+    // The layers of every table, rendered by the partition token: the
+    // symbol and the instance are its members, the object is at the roots.
     query = query.filter(vis.pred("symbols.layer"));
     query = query.filter(vis.pred("symbol_instances.layer"));
+    query = query.filter(vis.object_pred("objects.layer"));
 
     query
 }
@@ -125,6 +126,7 @@ fn build_current_id_query(vis: &EphVisibility) -> CurrentIdQuery<'static> {
 
     query = query.filter(vis.pred("symbols.layer"));
     query = query.filter(vis.pred("symbol_instances.layer"));
+    query = query.filter(vis.object_pred("objects.layer"));
 
     query
 }

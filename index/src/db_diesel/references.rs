@@ -18,10 +18,12 @@
 //! Assembly capping territory: these reads serve pagination of a settled
 //! node's neighbourhood.  Nothing here touches `Selection` or warnings.
 //!
-//! Visibility: one combined query over `eph.visible_ids()`.  The endpoint
-//! context is roots-only, so no eph-branch disjointness guard is needed; a
-//! caller with materialised eph chains would see chain rows without the
-//! partition-cache treatment (acceptable: results are not SQL-cached).
+//! Visibility: one combined query over `eph.visible_ids()`, the objects at
+//! `eph.root_ids()` (no object is in an ephemeral layer, see
+//! `EphVisibility`).  The endpoint context is roots-only, so the read is not
+//! partitioned; a caller with materialised eph chains would see chain rows
+//! without the partition-cache treatment (acceptable: results are not
+//! SQL-cached).
 
 use anyhow::Result;
 use diesel::sql_types::{Array, BigInt, Int4range, Integer, Nullable, SmallInt, Text};
@@ -265,6 +267,9 @@ impl Index {
     ) -> Result<(Vec<SymbolReferenceRow>, bool)> {
         let (af, ar) = cursor_parts(after);
         let vis = eph.visible_ids();
+        // The objects are at the visible roots: no object is in an
+        // ephemeral layer (see `EphVisibility`).
+        let roots = eph.root_ids();
         let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
@@ -277,7 +282,8 @@ impl Index {
             .bind::<Array<BigInt>, _>(&vis)
             .bind::<BigInt, _>(af)
             .bind::<BigInt, _>(ar)
-            .bind::<BigInt, _>(fetch.get());
+            .bind::<BigInt, _>(fetch.get())
+            .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolReferenceRow> = query
             .get_results(&mut *connection)
@@ -305,6 +311,9 @@ impl Index {
     ) -> Result<(Vec<ContainedInstanceRow>, bool)> {
         let (af, ac) = cursor_parts(after);
         let vis = eph.visible_ids();
+        // The objects are at the visible roots: no object is in an
+        // ephemeral layer (see `EphVisibility`).
+        let roots = eph.root_ids();
         let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
@@ -317,7 +326,8 @@ impl Index {
             .bind::<Array<BigInt>, _>(&vis)
             .bind::<BigInt, _>(af)
             .bind::<BigInt, _>(ac)
-            .bind::<BigInt, _>(fetch.get());
+            .bind::<BigInt, _>(fetch.get())
+            .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<ContainedInstanceRow> = query
             .get_results(&mut *connection)
@@ -385,6 +395,9 @@ impl Index {
     ) -> Result<(Vec<SymbolInstancePageRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
+        // The objects are at the visible roots: no object is in an
+        // ephemeral layer (see `EphVisibility`).
+        let roots = eph.root_ids();
         let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
@@ -397,7 +410,7 @@ impl Index {
                     o.filesystem_path AS path, o.project_id::text AS project_id, \
                     si.offset_range \
              FROM index.symbol_instances si \
-             JOIN index.objects o ON o.id = si.object_id \
+             JOIN index.objects o ON o.id = si.object_id AND o.layer = ANY($7) \
              WHERE si.symbol = $1 AND si.layer = ANY($2) \
                AND (si.object_id, lower(si.offset_range), si.id) > ($3, $4, $5) \
              ORDER BY si.object_id, lower(si.offset_range), si.id \
@@ -408,7 +421,8 @@ impl Index {
         .bind::<Integer, _>(a_obj)
         .bind::<Integer, _>(a_off)
         .bind::<BigInt, _>(a_id)
-        .bind::<BigInt, _>(fetch.get());
+        .bind::<BigInt, _>(fetch.get())
+        .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = query
             .get_results(&mut *connection)
@@ -437,6 +451,9 @@ impl Index {
     ) -> Result<(Vec<SymbolInstancePageRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
+        // The objects are at the visible roots: no object is in an
+        // ephemeral layer (see `EphVisibility`).
+        let roots = eph.root_ids();
         let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
@@ -451,7 +468,8 @@ impl Index {
             .bind::<Integer, _>(a_obj)
             .bind::<Integer, _>(a_off)
             .bind::<BigInt, _>(a_id)
-            .bind::<BigInt, _>(fetch.get());
+            .bind::<BigInt, _>(fetch.get())
+            .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<SymbolInstancePageRow> = query
             .get_results(&mut *connection)
@@ -491,6 +509,9 @@ impl Index {
     ) -> Result<(Vec<EdgeOccurrenceRow>, bool)> {
         let (a_obj, a_off, a_id) = after.unwrap_or((i32::MIN, i32::MIN, i64::MIN));
         let vis = eph.visible_ids();
+        // The objects are at the visible roots: no object is in an
+        // ephemeral layer (see `EphVisibility`).
+        let roots = eph.root_ids();
         let fetch = ReadLimit::one_more_than(limit);
         let connection = &mut self
             .pool
@@ -505,7 +526,8 @@ impl Index {
             .bind::<Integer, _>(a_obj)
             .bind::<Integer, _>(a_off)
             .bind::<BigInt, _>(a_id)
-            .bind::<BigInt, _>(fetch.get());
+            .bind::<BigInt, _>(fetch.get())
+            .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
         let mut rows: Vec<EdgeOccurrenceRow> = query
             .get_results(&mut *connection)

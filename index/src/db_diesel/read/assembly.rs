@@ -55,19 +55,14 @@ impl Index {
         // `symbol_instances` schema changes automatically.  The outer
         // SELECT's projection is bespoke (DISTINCT ON + custom column
         // aliases) and stays as raw SQL inside `EdgesBetween`;
-        // its single bind (eph_ids for `sr.layer`) goes through
+        // its binds (the layers of its three members) go through
         // `push_bind_param` so the final query has only typed binds.
         // No composite filter reaches this query, so it always partitions.
-        // The eph branch's guard is rendered inside `EdgesBetween`'s
-        // walk_ast (raw outer SQL) from the token snapshot.
         let mut results: Vec<ImplicitEdge> = self
             .cached_load_partitioned(eph, false, None, |vis| {
                 With::new(
                     find_edges_relations(instance_ids.to_vec(), vis),
-                    EdgesBetween {
-                        vis: vis.snapshot(),
-                        edge_limit: edge_limit.map(ReadLimit::get),
-                    },
+                    EdgesBetween::new(vis, edge_limit.map(ReadLimit::get)),
                 )
             })
             .await
@@ -194,8 +189,7 @@ impl Index {
                             contained_instance
                                 .field(symbol_instances::dsl::id)
                                 .eq_any(ids.clone()),
-                        )
-                        .filter(vis.guard());
+                        );
                 With::new(vec![candidates], between)
             })
             .await
