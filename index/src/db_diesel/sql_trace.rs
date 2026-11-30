@@ -259,12 +259,15 @@ pub struct SqlRecord {
     pub cache: Option<CacheUse>,
     /// The SQL text as sent, with `$n` placeholders.
     pub sql: String,
-    /// The bind parameters in placeholder order.
+    /// The bind parameters in placeholder order; empty when the collector
+    /// renders only what the explanation prints ([`collect_here`] with no
+    /// collector in scope).
     pub binds: Vec<SqlBind>,
     /// Diesel's own rendering of the statement and its binds
     /// (`diesel::debug_query`, `Display`): the text a connection reports to
     /// its instrumentation when it starts the statement, and, in its `Debug`
-    /// form, what the cache key is the hash of.
+    /// form, what the cache key is the hash of.  Blank where `binds` is
+    /// empty for that reason.
     pub rendered: String,
     /// The limit the site declared, for a read that can be cut.
     pub limit: Option<TracedLimit>,
@@ -330,15 +333,39 @@ struct Inner {
     wire: Vec<String>,
 }
 
+/// What a collector renders of each statement it records.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Detail {
+    /// Everything: the binds as literals and diesel's own rendering too
+    /// (the golden files, the operator's trace log).
+    #[default]
+    Full,
+    /// What the explanation prints: the text, path, cache use and limit
+    /// (whether the `LIMIT` is ordered is still read from the bind it names);
+    /// [`SqlRecord::binds`] empty and [`SqlRecord::rendered`] blank.
+    Shapes,
+}
+
 /// The collector of one query execution.  A handle: clones share the list.
 #[derive(Clone, Default)]
 pub struct SqlTrace {
     inner: Arc<Mutex<Inner>>,
+    detail: Detail,
 }
 
 impl SqlTrace {
+    /// A collector that renders everything of each statement.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// A collector that renders only what the explanation prints
+    /// ([`Detail::Shapes`]).
+    fn shapes() -> Self {
+        Self {
+            detail: Detail::Shapes,
+            ..Self::default()
+        }
     }
 
     /// Run `fut` with this collector installed.  Every statement the engine
@@ -371,7 +398,7 @@ impl SqlTrace {
         query: &Q,
         limit: Option<ReadLimit>,
     ) -> usize {
-        let record = render(path, cache, query, limit);
+        let record = render(path, cache, query, limit, self.detail);
         let mut inner = self.lock();
         inner.records.push(record);
         inner.records.len() - 1
@@ -393,7 +420,9 @@ pub async fn collect<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
 
 /// Run `fut` and return what it recorded: under the collector already in
 /// scope when there is one (whoever installed it sees the statements as
-/// well), else under a fresh one, as [`collect`] does.
+/// well, rendered as it renders them), else under a fresh one that renders
+/// only what the explanation prints: no bind, no `debug_query` text
+/// ([`Detail::Shapes`]).
 pub async fn collect_here<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
     match COLLECTOR.try_with(SqlTrace::clone) {
         Ok(trace) => {
@@ -402,7 +431,12 @@ pub async fn collect_here<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
             let records = trace.lock().records[before..].to_vec();
             (out, records)
         }
-        Err(_) => collect(fut).await,
+        Err(_) => {
+            let trace = SqlTrace::shapes();
+            let out = trace.scope(fut).await;
+            let records = trace.records();
+            (out, records)
+        }
     }
 }
 
@@ -608,6 +642,7 @@ fn render<Q: QueryFragment<Pg>>(
     cache: Option<CacheUse>,
     query: &Q,
     limit: Option<ReadLimit>,
+    detail: Detail,
 ) -> SqlRecord {
     use std::fmt::Write;
 
@@ -620,36 +655,50 @@ fn render<Q: QueryFragment<Pg>>(
 
     let mut types = NamedTypes::default();
     let mut collector = RawBytesBindCollector::<Pg>::new();
-    let binds = match query.collect_binds(&mut collector, &mut types, &backend) {
-        Ok(()) => collector
-            .metadata
+    // Each bind's type OID and wire bytes, in placeholder order.
+    let raw: Vec<(u32, Option<&[u8]>)> =
+        match query.collect_binds(&mut collector, &mut types, &backend) {
+            Ok(()) => collector
+                .metadata
+                .iter()
+                .zip(collector.binds.iter())
+                .map(|(metadata, bytes)| (metadata.oid().unwrap_or(0), bytes.as_deref()))
+                .collect(),
+            Err(_) => Vec::new(),
+        };
+    let binds = match detail {
+        Detail::Shapes => Vec::new(),
+        Detail::Full => raw
             .iter()
-            .zip(collector.binds.iter())
-            .map(|(metadata, bytes)| {
-                let oid = metadata.oid().unwrap_or(0);
-                SqlBind {
-                    sql_type: types
-                        .name_of(oid)
-                        .or_else(|| type_name(oid).map(str::to_string))
-                        .unwrap_or_else(|| format!("oid:{oid}")),
-                    value: match bytes {
-                        Some(bytes) => literal(oid, bytes),
-                        None => "NULL".to_string(),
-                    },
-                }
+            .map(|&(oid, bytes)| SqlBind {
+                sql_type: types
+                    .name_of(oid)
+                    .or_else(|| type_name(oid).map(str::to_string))
+                    .unwrap_or_else(|| format!("oid:{oid}")),
+                value: match bytes {
+                    Some(bytes) => literal(oid, bytes),
+                    None => "NULL".to_string(),
+                },
             })
             .collect(),
-        Err(_) => Vec::new(),
     };
 
     let mut rendered = String::new();
-    if write!(&mut rendered, "{}", diesel::debug_query::<Pg, _>(query)).is_err() {
+    if detail == Detail::Full
+        && write!(&mut rendered, "{}", diesel::debug_query::<Pg, _>(query)).is_err()
+    {
         rendered = UNRENDERABLE.to_string();
     }
 
     let issuer = current_issuer();
     let limit = limit.map(|limit| {
-        let ordered = limit_is_ordered(&sql, &binds, limit.get());
+        // The bind a `LIMIT $n` names, as an integer: decoded alone, the
+        // value its literal would hold.
+        let bound = |at: usize| {
+            let &(oid, bytes) = raw.get(at)?;
+            literal(oid, bytes?).parse().ok()
+        };
+        let ordered = limit_is_ordered(&sql, bound, limit.get());
         debug_assert!(
             ordered.is_some(),
             "a read declared with LIMIT {} has no such LIMIT in its text: {sql}",
@@ -697,8 +746,9 @@ fn keyword_at(bytes: &[u8], at: usize, word: &[u8]) -> bool {
         && bytes.get(at + word.len()).is_none_or(|b| !is_word_byte(*b))
 }
 
-/// The value after `LIMIT` at `at`: digits, or `$n` resolved from the binds.
-fn limit_value(bytes: &[u8], mut at: usize, binds: &[SqlBind]) -> Option<i64> {
+/// The value after `LIMIT` at `at`: digits, or `$n` resolved by `bound`
+/// (the integer value of the bind at a 0-based place).
+fn limit_value(bytes: &[u8], mut at: usize, bound: &impl Fn(usize) -> Option<i64>) -> Option<i64> {
     while bytes.get(at) == Some(&b' ') {
         at += 1;
     }
@@ -712,8 +762,7 @@ fn limit_value(bytes: &[u8], mut at: usize, binds: &[SqlBind]) -> Option<i64> {
     }
     let number: i64 = std::str::from_utf8(&bytes[start..at]).ok()?.parse().ok()?;
     if placeholder {
-        let bind = binds.get(usize::try_from(number).ok()?.checked_sub(1)?)?;
-        bind.value.parse().ok()
+        bound(usize::try_from(number).ok()?.checked_sub(1)?)
     } else {
         Some(number)
     }
@@ -734,7 +783,7 @@ fn limit_value(bytes: &[u8], mut at: usize, binds: &[SqlBind]) -> Option<i64> {
 ///
 /// `None` when no `LIMIT` with that value is in the text: the site declared
 /// a limit its statement does not have.
-fn limit_is_ordered(sql: &str, binds: &[SqlBind], limit: i64) -> Option<bool> {
+fn limit_is_ordered(sql: &str, bound: impl Fn(usize) -> Option<i64>, limit: i64) -> Option<bool> {
     let bytes = sql.as_bytes();
     let mut clauses: Vec<(usize, Clause)> = Vec::new();
     let mut groups: Vec<usize> = vec![0];
@@ -769,7 +818,7 @@ fn limit_is_ordered(sql: &str, binds: &[SqlBind], limit: i64) -> Option<bool> {
                 clauses.push((group, Clause::OrderBy))
             }
             _ if keyword_at(bytes, at, b"LIMIT") => {
-                clauses.push((group, Clause::Limit(limit_value(bytes, at + 5, binds))))
+                clauses.push((group, Clause::Limit(limit_value(bytes, at + 5, &bound))))
             }
             _ => {}
         }
@@ -1027,8 +1076,8 @@ mod tests {
 
         fn same<A: QueryFragment<Pg>, B: QueryFragment<Pg>>(typed: &A, raw: &B) -> SqlRecord {
             let (typed_record, raw_record) = (
-                render(SqlPath::DirectLoad, None, typed, None),
-                render(SqlPath::DirectLoad, None, raw, None),
+                render(SqlPath::DirectLoad, None, typed, None, Detail::Full),
+                render(SqlPath::DirectLoad, None, raw, None, Detail::Full),
             );
             assert_eq!(typed_record, raw_record);
             assert_eq!(
@@ -1100,8 +1149,8 @@ mod tests {
             .build();
         let raw = diesel::sql_query("x.id = ANY($1)").bind::<Array<BigInt>, _>(vec![8i64, 6]);
         assert_eq!(
-            render(SqlPath::DirectLoad, None, &fragment, None).binds,
-            render(SqlPath::DirectLoad, None, &raw, None).binds
+            render(SqlPath::DirectLoad, None, &fragment, None, Detail::Full).binds,
+            render(SqlPath::DirectLoad, None, &raw, None, Detail::Full).binds
         );
         assert_eq!(
             diesel::debug_query::<Pg, _>(&fragment).to_string(),
@@ -1265,7 +1314,7 @@ mod tests {
 
     fn ordered_at(sql: &str, binds: &[(&str, &str)], limit: i64) -> Option<bool> {
         let binds: Vec<SqlBind> = binds.iter().map(|(t, v)| bind(t, v)).collect();
-        limit_is_ordered(sql, &binds, limit)
+        limit_is_ordered(sql, |at| binds.get(at)?.value.parse().ok(), limit)
     }
 
     #[test]
@@ -1435,5 +1484,51 @@ mod tests {
         let ((), alone) = collect_here(async { record(SqlPath::DirectLoad, &one) }).await;
         assert_eq!(alone.len(), 1);
         assert!(!is_on());
+    }
+
+    /// THE EXPLANATION'S OWN COLLECTOR RENDERS ONLY WHAT IT PRINTS.  With no
+    /// collector in scope (the operator's trace log off), `collect_here`
+    /// keeps the text, path and limit of each statement, and whether its
+    /// `LIMIT` is ordered (read from the bind it names), but renders no bind
+    /// and no `debug_query` text; under the trace log's collector it keeps
+    /// everything that collector keeps, so the log writes what it wrote.
+    #[tokio::test]
+    async fn a_fresh_collect_here_renders_only_what_the_explanation_prints() {
+        let read = diesel::sql_query("SELECT a FROM t WHERE a = ANY($1) ORDER BY a LIMIT $2")
+            .bind::<Array<BigInt>, _>(vec![1i64, 2, 3])
+            .bind::<BigInt, _>(3i64);
+        let issue = || async {
+            let slot = record_limited(SqlPath::DirectLoad, &read, ReadLimit::rows(3));
+            note_rows(slot, 3);
+        };
+        let ((), explained) = collect_here(issue()).await;
+        assert_eq!(explained.len(), 1);
+        let r = &explained[0];
+        assert_eq!(
+            r.sql,
+            "SELECT a FROM t WHERE a = ANY($1) ORDER BY a LIMIT $2"
+        );
+        assert_eq!(r.path, SqlPath::DirectLoad);
+        assert_eq!(r.binds, Vec::<SqlBind>::new());
+        assert_eq!(r.rendered, "");
+        assert_eq!(r.cut(), Some(Cut::Ordered));
+
+        let logged = SqlTrace::new();
+        let ((), under_log) = logged.scope(collect_here(issue())).await;
+        let full = &under_log[0];
+        assert_eq!(
+            full.binds,
+            vec![bind("int8[]", "ARRAY[1,2,3]"), bind("int8", "3")]
+        );
+        assert!(
+            full.rendered.ends_with("-- binds: [[1, 2, 3], 3]"),
+            "{}",
+            full.rendered
+        );
+        assert_eq!(full.cut(), Some(Cut::Ordered));
+        assert_eq!(logged.records(), under_log);
+        // `collect` (the golden files) keeps everything too.
+        let ((), golden) = collect(issue()).await;
+        assert_eq!(golden, under_log);
     }
 }

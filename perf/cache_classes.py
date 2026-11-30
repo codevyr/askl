@@ -305,6 +305,7 @@ def main() -> int:
     parser.add_argument("label")
     parser.add_argument("--runs-dir", default=DEFAULT_RUNS)
     args = parser.parse_args()
+    ap.use_common_args(args)
     if args.cmd == "run":
         return cmd_run(args)
     if args.cmd == "answers":

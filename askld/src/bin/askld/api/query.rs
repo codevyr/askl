@@ -15,6 +15,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 use tokio::time::timeout;
 
+use super::client_text::ClientText;
 use super::render::{render_markdown, Projection, SourceMap};
 use super::types::{
     AsklData, Edge, ErrorResponse, Graph, GraphObjectEntry, HasEdge, Node, NodeSymbolInstance,
@@ -237,7 +238,7 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
         say_lines(&mut result_graph, &sources);
         serde_json::to_string_pretty(&result_graph).unwrap()
     };
-    if json_graph.len() > MAX_RESPONSE_BYTES {
+    if too_large(&json_graph) {
         return HttpResponse::PayloadTooLarge().body("Response too large");
     }
     HttpResponse::Ok().body(json_graph)
@@ -330,9 +331,10 @@ async fn prepare(
     projects: &[String],
     listing: Option<usize>,
 ) -> Result<Prepared, QueryError> {
-    debug!("Received query: {}", query_text);
+    debug!("Received query: {}", ClientText::query(query_text));
     let ast = parse(query_text).map_err(|err| {
-        info!("Parse error: {}", err);
+        // The error quotes the query's line.
+        info!("Parse error: {}", ClientText::query(&err.to_string()));
         QueryError::Parse(err)
     })?;
     debug!("Global scope: {:#?}", ast);
@@ -733,6 +735,20 @@ async fn explain(
             (status, explanation.render(Style::Live))
         }
     };
+    explanation_response(status, text)
+}
+
+/// Whether a response body is too large to send: json and explain answer
+/// 413 past [`MAX_RESPONSE_BYTES`].
+fn too_large(body: &str) -> bool {
+    body.len() > MAX_RESPONSE_BYTES
+}
+
+/// The explanation as the answer, under the size limit json answers under.
+fn explanation_response(status: StatusCode, text: String) -> HttpResponse {
+    if too_large(&text) {
+        return HttpResponse::PayloadTooLarge().body("Response too large");
+    }
     HttpResponse::build(status)
         .content_type("text/plain; charset=utf-8")
         .body(text)
@@ -918,6 +934,30 @@ fn cap_instances(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `format=explain` is answered under the same size limit as json: 413
+    /// past `MAX_RESPONSE_BYTES`, its own status up to it.
+    #[test]
+    fn an_explanation_past_the_response_limit_is_413() {
+        let at_limit = "x".repeat(MAX_RESPONSE_BYTES);
+        let past = "x".repeat(MAX_RESPONSE_BYTES + 1);
+        assert_eq!(
+            explanation_response(StatusCode::OK, at_limit.clone()).status(),
+            StatusCode::OK
+        );
+        assert_eq!(
+            explanation_response(StatusCode::REQUEST_TIMEOUT, at_limit).status(),
+            StatusCode::REQUEST_TIMEOUT
+        );
+        assert_eq!(
+            explanation_response(StatusCode::OK, past.clone()).status(),
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
+        assert_eq!(
+            explanation_response(StatusCode::REQUEST_TIMEOUT, past).status(),
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
+    }
 
     fn key(path: &str, off: i32) -> (String, i32) {
         (path.to_string(), off)

@@ -37,7 +37,8 @@ impl Index {
     ///
     /// `edge` is the edge being derived along: containment if it accepts it,
     /// and the references that pass its test.  `traversal` is how the read
-    /// walks from the parents (what a listing shows, or what it left out);
+    /// walks from the parents (what a listing shows, or what it left out),
+    /// with the outer-parent bound of its references read;
     /// `filter` is the derived statement's own predicate, on the children.
     ///
     /// The ids come back sorted, each once, and cut when a read hit its
@@ -46,7 +47,7 @@ impl Index {
         &self,
         parents: &Operand<SymbolInstanceId>,
         edge: Edge,
-        traversal: &Traversal,
+        traversal: &ChildTraversal,
         filter: &NodePredicate,
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
@@ -79,14 +80,18 @@ impl Index {
             )
             .entered();
             let t0 = std::time::Instant::now();
+            // The partitioned reads take the traversal without the
+            // outer-parent bound (`ChildTraversal`): it is not a test on the
+            // rows they join.
+            let listing = traversal.traversal();
             let has_children_filtered =
-                traversal.constrains_has_children() || filter.constrains_derive_has_children();
+                listing.constrains_has_children() || filter.constrains_derive_has_children();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> =
                 if has_children_filtered {
                     self.cached_load_partitioned(eph, Some(read_limit), |vis| {
                         let mut q =
                             build_has_children_query(&InstanceSet::Ids(source_ids.clone()), vis);
-                        if let Some(expr) = traversal.compose_has_children(vis) {
+                        if let Some(expr) = listing.compose_has_children(vis) {
                             q = q.filter(expr);
                         }
                         // M4: restrict the derived children to the receiver's
@@ -177,7 +182,7 @@ impl Index {
             let vis = EphVisibility::combined(eph);
             let mut references =
                 build_children_query(&InstanceSet::Ids(source_ids.clone()), test, &vis);
-            if let Some(expr) = traversal.compose_children(&vis) {
+            if let Some(expr) = traversal.compose_children(&vis)? {
                 references = references.filter(expr);
             }
             // M4: restrict the derived (ref) children to the receiver's own

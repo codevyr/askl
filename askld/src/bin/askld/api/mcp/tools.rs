@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use super::protocol::{parse_params, to_value, RpcError};
+use crate::api::client_text::ClientText;
 use crate::api::query::{build_result_graph, render_graph_markdown};
 use crate::api::render::Projection;
 use crate::api::types::AsklData;
@@ -28,7 +29,7 @@ pub(super) async fn call(
     params: Option<Value>,
 ) -> Result<Value, RpcError> {
     let call: ToolsCallParams = parse_params(params)?;
-    debug!("MCP tools/call: {}", call.name);
+    debug!("MCP tools/call: {}", ClientText::name(&call.name));
     let arguments = call.arguments.unwrap_or_else(|| json!({}));
     let output = match call.name.as_str() {
         "askl_run" => tool_askl_run(askl_data, arguments).await,

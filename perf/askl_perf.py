@@ -7,6 +7,7 @@ flag or an environment variable:
     --server       ASKL_PERF_SERVER    http://localhost:3002
     --compose-dir  ASKL_PERF_COMPOSE   ../compose beside this repository
     --project      ASKL_PERF_PROJECT   linux
+    --db-user      ASKL_PERF_DB_USER   postgres (use a read-only role: README)
 """
 
 import argparse
@@ -15,6 +16,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -30,6 +32,10 @@ DEFAULT_SERVER = "http://localhost:3002"
 WORKSPACE = HERE.parent.parent
 DEFAULT_COMPOSE = str(WORKSPACE / "compose")
 DEFAULT_PROJECT = "linux"
+# The role psql runs as.  The default keeps the old behaviour; a role that
+# cannot write (README, "Safety") is what the tools should run as.
+DEFAULT_DB_USER = "postgres"
+DB_USER = os.environ.get("ASKL_PERF_DB_USER", DEFAULT_DB_USER)
 
 # What the server's SQL trace log lines start with (askld
 # `sql_trace_log.rs`, `LINE_TAG`).
@@ -47,6 +53,22 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
                         help="directory of the compose deployment (default %(default)s)")
     parser.add_argument("--project", default=os.environ.get("ASKL_PERF_PROJECT", DEFAULT_PROJECT),
                         help="project every query is prefixed with (default %(default)s)")
+    parser.add_argument("--db-user", default=DB_USER,
+                        help="role psql runs as; use a read-only one, see README "
+                             "(default %(default)s, ASKL_PERF_DB_USER)")
+
+
+def set_db_user(user: str) -> None:
+    """The role every psql session runs as (`--db-user`)."""
+    global DB_USER, _WARNED_SUPERUSER
+    if not user or not all(c.isalnum() or c == "_" for c in user):
+        raise ValueError(f"odd database role {user!r}")
+    DB_USER, _WARNED_SUPERUSER = user, False
+
+
+def use_common_args(args) -> None:
+    """Apply the common arguments that are process state (the role)."""
+    set_db_user(args.db_user)
 
 
 def read_queries(name: str) -> list:
@@ -176,20 +198,36 @@ def index_identity(args) -> dict:
 # ---------------------------------------------------------------------------
 
 STATEMENT_TIMEOUT = "30s"
+_WARNED_SUPERUSER = False
+
+
+def warn_if_superuser() -> None:
+    global _WARNED_SUPERUSER
+    if DB_USER == DEFAULT_DB_USER and not _WARNED_SUPERUSER:
+        _WARNED_SUPERUSER = True
+        print(f"WARNING: psql runs as {DB_USER!r}, a superuser: the read-only transaction is "
+              "the only thing between a statement and the database.  Create a read-only role "
+              "(perf/README.md, \"Safety\") and pass --db-user or ASKL_PERF_DB_USER.",
+              file=sys.stderr, flush=True)
 
 
 def psql_session(compose_dir: str, body: str, timeout: int = 600) -> str:
     """Run `body` in ONE read-only transaction that is rolled back, with a
     statement timeout: the only way this package talks to Postgres.  psql
-    stops at the first error, which ends the session and with it the
-    transaction."""
+    runs as `DB_USER` (`--db-user`) and stops at the first error
+    (ON_ERROR_STOP: psql exits, the session ends and with it the
+    transaction).  `standard_conforming_strings` is set on so a backslash in
+    a quoted literal is a character, for the server and for psql's own
+    lexer alike (psql reads the setting before each line)."""
+    warn_if_superuser()
     script = ("\\set ON_ERROR_STOP 1\n"
               "BEGIN READ ONLY;\n"
+              "SET LOCAL standard_conforming_strings = on;\n"
               f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}';\n"
               f"{body}\n"
               "ROLLBACK;\n")
     out = compose(compose_dir, "exec", "-T", "db", "psql", "-X", "-q", "-A", "-t",
-                  "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "askl",
+                  "-v", "ON_ERROR_STOP=1", "-U", DB_USER, "-d", "askl",
                   stdin=script.encode(), timeout=timeout)
     return out.decode()
 
@@ -204,20 +242,75 @@ def psql_rows(compose_dir: str, select: str) -> list:
 # The server's SQL trace log
 # ---------------------------------------------------------------------------
 
+# The keys of the two kinds of line `sql_trace_log.rs` writes, with the
+# types their values must have (`None`: JSON null allowed).
+NUMBER = (int, float)
+HEAD_KEYS = {"request": int, "endpoint": str, "text": str, "elapsed_ms": NUMBER,
+             "statements": int}
+STATEMENT_KEYS = {"request": int, "seq": int, "path": str, "branch": (str, None),
+                  "outcome": (str, None), "sent": bool, "limit": (int, None),
+                  "ordered": (bool, None), "rows": (int, None), "cut": (str, None),
+                  "sql": str, "binds": list}
+TRACE_PATHS = {"cached_read", "direct_load", "layer_populate", "fetch_more"}
+
+
+def _has_type(value, want) -> bool:
+    wants = want if isinstance(want, tuple) else (want,)
+    for w in wants:
+        if w is None and value is None:
+            return True
+        # JSON true/false are Python bools, which are ints too.
+        if w is not None and isinstance(value, w) and (w is bool or not isinstance(value, bool)):
+            return True
+    return False
+
+
+def _exactly(obj, keys: dict) -> bool:
+    return (isinstance(obj, dict) and set(obj) == set(keys)
+            and all(_has_type(obj[k], t) for k, t in keys.items()))
+
+
+def trace_record(raw: str):
+    """("head" | "statement", object) when the log line IS a line the
+    server's trace module wrote, else None.  That module writes straight to
+    standard error, with no logger prefix (`docker compose logs
+    --no-log-prefix` shows it as is), so its lines START with the tag; a line
+    of another module that holds the tag elsewhere (a client's string in its
+    message) is not one.  The JSON must have exactly the keys and types the
+    module writes."""
+    if not raw.startswith(TRACE_TAG):
+        return None
+    try:
+        obj = json.loads(raw[len(TRACE_TAG):])
+    except ValueError:
+        return None
+    if _exactly(obj, HEAD_KEYS):
+        return "head", obj
+    if (_exactly(obj, STATEMENT_KEYS) and obj["path"] in TRACE_PATHS
+            and all(_exactly(b, {"type": str, "value": str}) for b in obj["binds"])):
+        return "statement", obj
+    return None
+
+
 def trace_blocks(log_text: str) -> list:
     """Every request block in a stretch of the server's log: a list of
-    {"head": {...}, "statements": [...]}, in log order.  A block whose
-    statement lines are not all present is dropped."""
+    {"head": {...}, "statements": [...]}, in log order.  A statement line
+    counts only as the next statement of the block before it (same request,
+    `seq` in order); a block whose statement lines are not all present is
+    dropped.  Lines are split at newlines only, as the log is: a client's
+    text may hold any other line separator (U+2028, NEL ...), and serde_json
+    writes some of them as they are."""
     blocks, current = [], None
-    for raw in log_text.splitlines():
-        at = raw.find(TRACE_TAG)
-        if at < 0:
+    for raw in log_text.split("\n"):
+        record = trace_record(raw)
+        if record is None:
             continue
-        obj = json.loads(raw[at + len(TRACE_TAG):])
-        if "seq" not in obj:
+        kind, obj = record
+        if kind == "head":
             current = {"head": obj, "statements": []}
             blocks.append(current)
-        elif current is not None and obj.get("request") == current["head"]["request"]:
+        elif (current is not None and obj["request"] == current["head"]["request"]
+              and obj["seq"] == len(current["statements"])):
             current["statements"].append(obj)
     return [b for b in blocks if len(b["statements"]) == b["head"]["statements"]]
 

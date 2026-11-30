@@ -268,6 +268,7 @@ def main() -> int:
     cmp_.add_argument("b")
     cmp_.add_argument("-v", "--verbose", action="store_true", help="list identical queries too")
     args = parser.parse_args()
+    ap.use_common_args(args)
     return cmd_record(args) if args.cmd == "record" else cmd_compare(args)
 
 

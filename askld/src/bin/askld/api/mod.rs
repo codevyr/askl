@@ -2,6 +2,7 @@ use actix_web::{get, guard, post, web, HttpResponse, Responder};
 use askld::index_store::IndexStore;
 
 pub mod auth;
+pub mod client_text;
 pub mod index;
 pub mod mcp;
 pub mod query;

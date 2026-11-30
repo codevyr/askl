@@ -66,12 +66,16 @@ generic plan.  `generic-check` fails on a changed generic fact, a changed
 where the custom plan moved from `plans.expected.json` it says so (DRIFT)
 and leaves that to `check`.
 
-Safety, enforced here: only statements whose trace path is a read
-(`cached_read`, `direct_load`, `fetch_more`) and whose text is a single
-SELECT / WITH ... SELECT without a writing keyword are explained; every psql
-session is `BEGIN READ ONLY` ... `ROLLBACK` with `statement_timeout` 30 s.
-The PREPARE / SET LOCAL / EXECUTE wrapper is made by the tool, never taken
-from the log.
+Safety, enforced here (`refuse_reason`): only statements whose trace path is
+a read (`cached_read`, `direct_load`, `fetch_more`) and whose text is a
+single SELECT / WITH ... SELECT are explained; outside quoted literals and
+names the text may hold no backslash, comment, dollar quote, semicolon,
+prefixed literal (`E''`, `U&''`), psql variable, writing keyword, function
+with side effects or row lock; every bind value must be exactly one literal
+of its type's grammar.  Every psql session is `BEGIN READ ONLY` ...
+`ROLLBACK` with `statement_timeout` 30 s and ON_ERROR_STOP, as `--db-user`
+(see README, "Safety", for the read-only role to use).  The PREPARE / SET
+LOCAL / EXECUTE wrapper is made by the tool, never taken from the log.
 """
 
 import argparse
@@ -193,43 +197,236 @@ def traced_statements(args, anchor: dict):
 # ---------------------------------------------------------------------------
 
 
-def words_outside_quotes(sql: str):
-    """The bare words of `sql`, skipping '...' literals and "..." names."""
-    word, quote = [], None
-    for ch in sql + " ":
-        if quote:
-            if ch == quote:
-                quote = None
+# Functions a SELECT can call that act outside the statement (end or signal
+# backends, reload the configuration, touch files or large objects, reach
+# other servers, change settings or sequences, take locks, sleep, run a query
+# given as text), by name or by the prefix of their family.  The read-only
+# transaction and a read-only role (README, "Safety") stop the writes among
+# them; this refuses them all before psql sees them.
+SIDE_EFFECT_FUNCTIONS = {
+    "pg_terminate_backend", "pg_cancel_backend", "pg_reload_conf", "pg_rotate_logfile",
+    "pg_promote", "pg_switch_wal", "pg_create_restore_point", "pg_backup_start",
+    "pg_backup_stop", "pg_log_backend_memory_contexts", "pg_notify", "set_config",
+    "nextval", "setval", "pg_sleep", "pg_sleep_for", "pg_sleep_until", "pg_ls_dir",
+    "pg_file_write", "pg_file_rename", "pg_file_unlink", "loread", "lowrite", "copy",
+    "ts_stat", "ts_rewrite", "txid_current", "pg_current_xact_id",
+    "pg_import_system_collations",
+}
+SIDE_EFFECT_PREFIXES = ("lo_", "dblink", "pg_advisory", "pg_try_advisory", "pg_read_",
+                        "pg_ls_", "pg_stat_reset", "pg_replication_", "pg_drop_replication",
+                        "pg_create_logical", "pg_create_physical", "pg_logical_",
+                        "pg_file_", "query_to_xml", "cursor_to_xml", "table_to_xml",
+                        "schema_to_xml", "database_to_xml")
+# `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`: row locks.
+LOCKING_AFTER_FOR = {"UPDATE", "SHARE", "NO", "KEY"}
+
+
+def is_word_char(ch: str) -> bool:
+    return ch.isalnum() or ch == "_"
+
+
+def quoted_end(sql: str, start: int, quote: str):
+    """The index after the quoted run opened at `start` ('...' literal or
+    "..." name, a doubled quote inside being one quote character), or None
+    when it is not closed."""
+    at = start + 1
+    while True:
+        at = sql.find(quote, at)
+        if at < 0:
+            return None
+        if sql.startswith(quote, at + 1):
+            at += 2
             continue
+        return at + 1
+
+
+def sql_tokens(sql: str):
+    """(tokens, refusal) of one statement's text: tokens are ("word", text)
+    for a bare word, ("name", text) for a quoted name, ("literal", text),
+    ("param", "$n") and ("char", c) for anything else; refusal says why the
+    text is not let through (then tokens are those before it).
+
+    Outside quotes, refused: a backslash (a psql meta-command), a comment
+    (`--`, `/*`, which can hide a quote from a scanner), a dollar quote (a
+    literal this scanner does not delimit), a semicolon (a second
+    statement), a colon not part of `::` (a psql variable), and a quote
+    straight after a word or `&` (`E'...'` escapes, `U&'...'` / `U&"..."`
+    unicode escapes and every other prefixed literal)."""
+    tokens, at, n = [], 0, len(sql)
+    while at < n:
+        ch = sql[at]
         if ch in ("'", '"'):
-            quote = ch
-        if ch.isalnum() or ch == "_":
-            word.append(ch)
-            continue
-        if word:
-            yield "".join(word)
-            word = []
-        if ch == ";":
-            yield ";"
+            if at > 0 and (is_word_char(sql[at - 1]) or sql[at - 1] == "&"):
+                return tokens, "a prefixed string literal (E'', U&'' ...)"
+            end = quoted_end(sql, at, ch)
+            if end is None:
+                return tokens, "an unterminated quoted literal or name"
+            body = sql[at + 1:end - 1].replace(ch + ch, ch)
+            tokens.append(("literal" if ch == "'" else "name", body))
+            at = end
+        elif ch == "\\":
+            return tokens, "a backslash outside quotes"
+        elif sql.startswith("--", at) or sql.startswith("/*", at):
+            return tokens, "a comment"
+        elif ch == "$":
+            end = at + 1
+            while end < n and sql[end] in "0123456789":
+                end += 1
+            if end == at + 1:
+                return tokens, "a dollar quote"
+            tokens.append(("param", sql[at:end]))
+            at = end
+        elif ch == ";":
+            return tokens, "more than one statement"
+        elif ch == ":":
+            if not sql.startswith("::", at):
+                return tokens, "a colon outside quotes (a psql variable)"
+            tokens.append(("char", "::"))
+            at += 2
+        elif is_word_char(ch):
+            end = at + 1
+            # `$` continues an identifier (Postgres), it does not start one.
+            while end < n and (is_word_char(sql[end]) or sql[end] == "$"):
+                end += 1
+            tokens.append(("word", sql[at:end]))
+            at = end
+        else:
+            if not ch.isspace():
+                tokens.append(("char", ch))
+            at += 1
+    return tokens, None
+
+
+def sql_refusal(sql: str):
+    """Why this statement text must not reach psql, or None: it must be one
+    `SELECT` / `WITH ... SELECT` (`sql_tokens`) with no writing keyword, no
+    function with side effects, and no row lock."""
+    if not isinstance(sql, str):
+        return "the text is not a string"
+    tokens, refusal = sql_tokens(sql)
+    if refusal:
+        return refusal
+    words = [t.upper() for kind, t in tokens if kind == "word"]
+    if not words or words[0] not in ("SELECT", "WITH"):
+        return "not a SELECT"
+    writing = sorted(set(words) & WRITING_WORDS)
+    if writing:
+        return f"writing keyword {writing[0]}"
+    for kind, text in tokens:
+        if kind in ("word", "name"):
+            name = text.lower()
+            if name in SIDE_EFFECT_FUNCTIONS or name.startswith(SIDE_EFFECT_PREFIXES):
+                return f"a function with side effects: {text}"
+    for first, second in zip(words, words[1:]):
+        if first == "FOR" and second in LOCKING_AFTER_FOR:
+            return f"a row lock: FOR {second}"
+    return None
+
+
+# What `sql_trace.rs` (`literal`) renders a bind of each type as, by the
+# grammar of its value.  Any other type is refused.
+INTEGER_TYPES = {"int2", "int4", "int8"}
+FLOAT_TYPES = {"float4", "float8"}
+TEXT_TYPES = {"text", "varchar"}
+SCALAR_TYPES = INTEGER_TYPES | FLOAT_TYPES | TEXT_TYPES | {"bool", "bytea"}
+DIGITS = "0123456789"
+HEX_DIGITS = "0123456789abcdef"
+
+
+def scalar_end(sql_type: str, value: str, at: int):
+    """The index after one literal of `sql_type` starting at `at` in
+    `value`, or None when there is none: `NULL`; an integer (an optional
+    minus, then ASCII digits); a float (the same, then optionally a point and
+    digits: Rust's `Display`, which never writes an exponent; NaN and inf are
+    not SQL literals); `true` / `false`; a text literal ('...', a quote inside
+    doubled, no NUL); a bytea literal ('\\x' then hex digits)."""
+    if value.startswith("NULL", at):
+        return at + 4
+    if sql_type in INTEGER_TYPES or sql_type in FLOAT_TYPES:
+        end = at + 1 if value.startswith("-", at) else at
+        digits = end
+        while end < len(value) and value[end] in DIGITS:
+            end += 1
+        if end == digits:
+            return None
+        if sql_type in FLOAT_TYPES and value.startswith(".", end):
+            fraction = end + 1
+            end = fraction
+            while end < len(value) and value[end] in DIGITS:
+                end += 1
+            if end == fraction:
+                return None
+        return end
+    if sql_type == "bool":
+        for word in ("true", "false"):
+            if value.startswith(word, at):
+                return at + len(word)
+        return None
+    if sql_type in TEXT_TYPES:
+        if not value.startswith("'", at):
+            return None
+        end = quoted_end(value, at, "'")
+        if end is None or "\x00" in value[at:end]:
+            return None
+        return end
+    if sql_type == "bytea":
+        if not value.startswith("'\\x", at):
+            return None
+        end = at + 3
+        while end < len(value) and value[end] in HEX_DIGITS:
+            end += 1
+        if not value.startswith("'", end) or (end - at - 3) % 2:
+            return None
+        return end + 1
+    return None
+
+
+def bind_refusal(bind) -> str:
+    """Why this bind cannot be pasted into `CAST(<value> AS <type>)`, or
+    None: its type must be one the engine binds and the trace renders, and
+    its value exactly one literal of that type's grammar (`scalar_end`; an
+    array `ARRAY[e,...]` of such literals), nothing before or after it.  A
+    value of the grammar is one token (or one bracketed list of them) that
+    cannot end the CAST, so nothing in it can reach SQL or psql as code."""
+    if not (isinstance(bind, dict) and set(bind) == {"type", "value"}
+            and isinstance(bind["type"], str) and isinstance(bind["value"], str)):
+        return "a bind that is not {type, value} strings"
+    sql_type, value = bind["type"], bind["value"]
+    element = sql_type[:-2] if sql_type.endswith("[]") else None
+    if (element or sql_type) not in SCALAR_TYPES:
+        return f"a bind of type {sql_type!r} cannot be written as a literal"
+    if element is None or value == "NULL":
+        end = scalar_end(sql_type if element is None else "int8", value, 0)
+    elif value.startswith("ARRAY["):
+        end = len("ARRAY[")
+        if not value.startswith("]", end):
+            while True:
+                end = scalar_end(element, value, end)
+                if end is None or not value.startswith(",", end):
+                    break
+                end += 1
+        end = end + 1 if end is not None and value.startswith("]", end) else None
+    else:
+        end = None
+    if end != len(value):
+        return f"a {sql_type} bind whose value is not one {sql_type} literal: {value[:80]!r}"
+    return None
 
 
 def refuse_reason(stmt: dict):
     """Why this statement must not be run by EXPLAIN ANALYZE, or None."""
     if stmt.get("path") not in READ_PATHS:
         return f"path {stmt.get('path')} is not a read"
-    words = [w.upper() for w in words_outside_quotes(stmt["sql"])]
-    if not words or words[0] not in ("SELECT", "WITH"):
-        return "not a SELECT"
-    if ";" in words:
-        return "more than one statement"
-    writing = sorted(set(words) & WRITING_WORDS)
-    if writing:
-        return f"writing keyword {writing[0]}"
-    for b in stmt["binds"]:
-        if b["type"].startswith("oid:") or b["value"].startswith("<bytes:"):
-            return f"a bind of type {b['type']} cannot be written as a literal"
-        if any(not (c.isalnum() or c in "_[]. ") for c in b["type"]):
-            return f"odd bind type {b['type']!r}"
+    refusal = sql_refusal(stmt.get("sql"))
+    if refusal:
+        return refusal
+    binds = stmt.get("binds")
+    if not isinstance(binds, list):
+        return "binds that are not a list"
+    for b in binds:
+        refusal = bind_refusal(b)
+        if refusal:
+            return refusal
     return None
 
 
@@ -653,12 +850,21 @@ def cmd_record(args, anchors, save_dir) -> int:
         doc["anchors"] = old["anchors"]
         doc["known_violations"] = sorted(
             [v for v in old["known_violations"] if v["anchor"] not in names] + known, key=vkey)
-        if old.get("statistics") != doc["statistics"]:
-            # The anchors kept from before were taken under other statistics:
-            # the file can only name one set, so it names none.
-            print("statistics changed since the kept anchors were recorded: a partial record "
-                  "cannot hold both; record all anchors", file=sys.stderr)
+        # `doc` holds the statistics of the tables these anchors touch only;
+        # the file holds those of every table some anchor touches.  Compare
+        # the tables both name: one whose statistics moved means the kept
+        # anchors were taken under other statistics, and the file can only
+        # name one set.  The other tables keep their stored statistics, which
+        # the kept anchors were taken under.
+        stored = old.get("statistics") or {}
+        moved = sorted(t for t, now in doc["statistics"].items()
+                       if t in stored and stored[t] != now)
+        if moved:
+            print(f"statistics of {', '.join(moved)} changed since the kept anchors were "
+                  "recorded: a partial record cannot hold both; record all anchors",
+                  file=sys.stderr)
             return 2
+        doc["statistics"] = dict(sorted({**stored, **doc["statistics"]}.items()))
     EXPECTED.write_text(json.dumps(doc, indent=1, sort_keys=False) + "\n")
     print_times(collected)
     print(f"\nwrote {EXPECTED}: {sum(len(a['shapes']) for a in doc['anchors'].values())} "
@@ -1156,6 +1362,7 @@ def main() -> int:
                         help=f"keep every statement and its warm plan(s) under {DEFAULT_SAVE_ROOT}/<LABEL>/plans/ "
                              "(generic-*: <LABEL>/generic/)")
     args = parser.parse_args()
+    ap.use_common_args(args)
     if args.cmd == "replay" and not args.label:
         parser.error("replay needs the LABEL of a run saved with --save")
     anchors = read_anchors()

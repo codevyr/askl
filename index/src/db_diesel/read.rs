@@ -48,7 +48,7 @@ use super::sql::references_in::{
 };
 use super::sql::references_to::{build_parents_query, refs_parents_of_expr};
 use super::sql::{containment, references_in, references_to};
-use super::traversal::Traversal;
+use super::traversal::{ChildTraversal, Traversal};
 
 use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
