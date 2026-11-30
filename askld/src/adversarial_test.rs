@@ -1,0 +1,897 @@
+//! The thirty adversarial cases of the query algebra, as tests.
+//!
+//! The cases are Part 2 of `docs/consortium-query-algebra/2-proposal-adversary.md`
+//! (the workspace's `docs/`, not this repository's): a query, what the
+//! semantics says it means, how a naive plan fails, and what a correct
+//! engine must answer.  Each test below is one case, on the fixture
+//! `sql/test_input_adversarial_cases.sql`, whose header says which part of
+//! it serves which case.  The kernel counts of the cases are scaled down to
+//! that fixture: a read cap of [`CAP`] stands for the default of 1000.
+//!
+//! Every query is written in the language as `DECISIONS.md` decided it (the
+//! relationship word on the child, `no` / `some`, `and` / `not` between
+//! relationship words, `context` lines, `quiet`, `minus` / `intersect`),
+//! because that is the language the case will run in once the unit it needs
+//! has landed; the case's own text is kept in the doc comment.  Where the
+//! decided language changed what a case asks, the doc comment says so.
+//!
+//! A case whose unit has not landed is ignored with the unit it needs.  The
+//! two cases that need nothing new (26 and 30) run today.  Case 17 needs
+//! nothing new either, and fails today; it is ignored with what fails.
+//!
+//! Unlike the other ignored tests, case 17 is written in today's spelling
+//! (its claim is about today's engine): unit L1c's mechanical rewrite
+//! (`S W { C }` to `S { W C }`) applies to it, and must leave the other
+//! tests of this file, already in the decided spelling, as they are.
+
+use crate::diagnostic::DiagnosticKind;
+use crate::statement::ExecutionResult;
+use crate::test_util::{run_query, run_query_err, run_query_with_read_cap};
+
+const FIXTURE: &str = crate::test_util::TEST_INPUT_ADVERSARIAL_CASES;
+
+/// The read cap the cut cases run at: the fixture's names with many
+/// referrers, containers with many children and the symbol with many
+/// declarations each exceed it, by the same margin the kernel's exceed the
+/// default of 1000.
+const CAP: usize = 8;
+
+fn run(q: &str) -> ExecutionResult {
+    run_query(FIXTURE, q)
+}
+
+fn run_capped(q: &str) -> ExecutionResult {
+    run_query_with_read_cap(FIXTURE, q, CAP)
+}
+
+/// The refusal of a query: it must not run.
+fn refusal(q: &str) -> String {
+    match run_query_err(FIXTURE, q) {
+        Ok(res) => panic!(
+            "{q}: expected a refusal, it ran and answered {:?}",
+            symbols(&res)
+        ),
+        Err(e) => e.to_string(),
+    }
+}
+
+/// The symbols an answer draws, sorted, each once.
+fn symbols(res: &ExecutionResult) -> Vec<i64> {
+    let mut ids: Vec<i64> = res.nodes.0.iter().map(|n| n.symbol.id.into()).collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// The instances an answer draws, sorted.
+fn instances(res: &ExecutionResult) -> Vec<i64> {
+    res.nodes.as_vec().into_iter().map(Into::into).collect()
+}
+
+/// Whether the answer says it is incomplete ("at least N", "incomplete").
+fn says_incomplete(res: &ExecutionResult) -> bool {
+    res.warnings
+        .iter()
+        .any(|w| w.kind == DiagnosticKind::Truncation)
+}
+
+/// Whether some warning of the answer says `text`.
+fn says(res: &ExecutionResult, text: &str) -> bool {
+    res.warnings.iter().any(|w| w.message.contains(text))
+}
+
+fn messages(res: &ExecutionResult) -> Vec<&str> {
+    res.warnings.iter().map(|w| w.message.as_str()).collect()
+}
+
+// Symbol ids of the fixture (its header has the whole map).
+const VFS_READ: i64 = 1;
+const RET: i64 = 2;
+const RW_VERIFY_AREA: i64 = 3;
+const VFS_WRITE: i64 = 4;
+const VFS_READV: i64 = 5;
+const KSYS_READ: i64 = 6;
+const VFS_FSYNC: i64 = 7;
+const F_POS: i64 = 8;
+const IOV: i64 = 9;
+const FSYNC_DATA: i64 = 12;
+const KFREE: i64 = 13;
+const MUTEX_LOCK: i64 = 14;
+const NULL: i64 = 15;
+const READ_WRITE_C: i64 = 10001;
+/// both_1..both_10: the functions that refer to kfree and to mutex_lock.
+const BOTH: std::ops::RangeInclusive<i64> = 301..=310;
+/// drv1_probe..drv20_probe; drv1..9 refer to kfree, drv10..20 do not.
+const PROBES: std::ops::RangeInclusive<i64> = 401..=420;
+const PROBES_WITHOUT_KFREE: std::ops::RangeInclusive<i64> = 410..=420;
+const DRIVERS: i64 = 9001;
+/// bd_1..bd_3: the data /drivers both contains and refers to.
+const BD: [i64; 3] = [1201, 1202, 1203];
+const MM: i64 = 9002;
+const M1: i64 = 501;
+const M2: i64 = 502;
+const M3: i64 = 503;
+const P_FN: i64 = 601;
+const A_FN: i64 = 602;
+const LINUX_MAIN: i64 = 700;
+const INIT_MODULE: i64 = 800;
+// ucx
+const T1: i64 = 2011;
+const T3: i64 = 2013;
+const T4: i64 = 2014;
+const X: i64 = 2001;
+const X27: i64 = 2101;
+const INNER27: i64 = 2102;
+const DEEPER27: i64 = 2103;
+const OUTER27: i64 = 2104;
+const X28: i64 = 2201;
+const W28: i64 = 2202;
+const W28B: i64 = 2205;
+
+/// The functions an answer draws among `among`, sorted.
+fn drawn_among(res: &ExecutionResult, among: std::ops::RangeInclusive<i64>) -> Vec<i64> {
+    symbols(res)
+        .into_iter()
+        .filter(|s| among.contains(s))
+        .collect()
+}
+
+/// Case 1.  `@a func { "kfree" }; @b func { "mutex_lock" }; #a and #b`:
+/// functions that refer to both.
+///
+/// Decided spelling: `#a and #b` is refused (a logical word never takes a
+/// source), the set word is `intersect`, and the two labelled statements
+/// are `quiet` so that only the intersection is drawn.  THE DECIDED
+/// LANGUAGE CHANGES THE ANSWER: the case asked for a refusal ("`#a` was cut
+/// at 1000; narrow it"); `DECISIONS.md` §1 and §3 (`7-ir.md` §10) fuse a cut
+/// operand of `intersect` into the other side's read as a test and refuse
+/// only where nothing anchors that read.  `#b`'s read is anchored by
+/// `mutex_lock`, so the answer is case 2's: both labels are cut (24 and 13
+/// referrers at a cap of 8), the read fused with the other's test is a
+/// lower bound: only functions that refer to both (both_1..10), at least
+/// one, and the answer says it is incomplete.
+///
+/// Needs A11 (set steps over values; a cut operand fused as a test).
+#[test]
+#[ignore = "needs A11: `quiet`, `intersect`, and a cut operand of `intersect` fused into the other side's read"]
+fn a_cut_label_in_an_intersection_is_fused_into_the_other_read() {
+    let res =
+        run_capped(r#"quiet @a func { "kfree" }; quiet @b func { "mutex_lock" }; #a intersect #b"#);
+    let drawn = symbols(&res);
+    assert!(!drawn.is_empty(), "{:?}", messages(&res));
+    assert!(
+        drawn.iter().all(|s| BOTH.contains(s)),
+        "only functions that refer to both: {drawn:?}"
+    );
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 2.  `func { "kfree" ; "mutex_lock" }`: functions that refer to both.
+///
+/// The decided spelling is the same.  Both children's referrers are cut
+/// (kfree 24, mutex_lock 13, at a cap of 8); intersecting two cut reads is
+/// an arbitrary set presented as an answer.  A correct engine walks the
+/// smaller side and tests the other per row: a lower bound, only true rows
+/// (both_1..10, ten of them, more than the cap), at least one, and the
+/// answer says it is incomplete.  kfree and mutex_lock are drawn.
+///
+/// Needs A6 (the new executor, flag flipped).
+#[test]
+#[ignore = "needs A6: two cut children are tested from the smaller side's walk, not intersected"]
+fn two_cut_children_give_a_lower_bound_of_true_rows() {
+    let res = run_capped(r#"func { "kfree" ; "mutex_lock" }"#);
+    let drawn = symbols(&res);
+    assert!(
+        drawn.contains(&KFREE) && drawn.contains(&MUTEX_LOCK),
+        "{drawn:?}"
+    );
+    let parents: Vec<i64> = drawn
+        .into_iter()
+        .filter(|s| ![KFREE, MUTEX_LOCK].contains(s))
+        .collect();
+    assert!(
+        !parents.is_empty(),
+        "a lower bound of true rows, not an empty one: {:?}",
+        messages(&res)
+    );
+    assert!(
+        parents.iter().all(|s| BOTH.contains(s)),
+        "only functions that refer to both: {parents:?}"
+    );
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 3.  `dir("/linux/drivers") has and refs { data }`: the data the
+/// drivers tree both contains and refers to.
+///
+/// Decided spelling: `dir("/drivers") { has and refs data }`.  /drivers
+/// contains thirteen data and refers to thirteen; the pairs that hold both
+/// are bd_1..3.  Intersecting the two cut listings gives a near-empty set,
+/// possibly called whole.  A correct engine decides the conjunction per
+/// pair inside one bounded read and applies the cap to the conjoined rows.
+/// As on the kernel, the directory itself is cut here (twelve instances,
+/// one per file, over a cap of 8), so the answer is a lower bound: the
+/// directory, only data among bd_1..3, at least one, and it says it is
+/// incomplete.
+///
+/// Needs A9 (`has and refs`, the two-table test).
+#[test]
+#[ignore = "needs A9: `has and refs` decided per pair in one bounded read"]
+fn has_and_refs_is_decided_per_pair_under_a_cut() {
+    let res = run_capped(r#"dir("/drivers") { has and refs data }"#);
+    let drawn = symbols(&res);
+    assert!(drawn.contains(&DRIVERS), "{drawn:?}");
+    let data: Vec<i64> = drawn.iter().copied().filter(|s| *s != DRIVERS).collect();
+    assert!(!data.is_empty(), "{:?}", messages(&res));
+    assert!(
+        data.iter().all(|s| BD.contains(s)),
+        "only data the directory both contains and refers to: {data:?}"
+    );
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 4.  `@all func(g"vfs_*"); @k func { "kfree" }; #all and not #k`:
+/// vfs_ functions that do not refer to kfree.
+///
+/// Decided spelling: `#all and not #k` is refused (`not` never takes a
+/// source); "not in k" is `minus`, and the labelled statements are `quiet`.
+/// THE DECIDED LANGUAGE CHANGES THE ANSWER: the case asked for a refusal
+/// ("`#k` was cut at 1000", law 12); `DECISIONS.md` §3 (`7-ir.md` §10,
+/// amended by the user on 2026-11-30) runs a cut label on the right of
+/// `minus` as a test inside the left side's read, exact wherever the left
+/// side is anchored.  `#all` (seven instances) is whole at a cap of 8, `#k`
+/// (24 referrers) is cut: the answer is exact: vfs_read, vfs_readv and
+/// vfs_fsync (vfs_write refers to kfree), and nothing says incomplete.
+///
+/// Needs A11 (set steps; a cut right side of `minus` fused as a test).
+#[test]
+#[ignore = "needs A11: `quiet`, `minus`, and a cut right side of `minus` fused into the left side's read"]
+fn a_cut_label_subtracted_from_a_whole_one_is_exact() {
+    let res = run_capped(r#"quiet @all func(g"vfs_*"); quiet @k func { "kfree" }; #all minus #k"#);
+    assert_eq!(symbols(&res), vec![VFS_READ, VFS_READV, VFS_FSYNC]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 5.  `func(g"vfs_*") { no "kfree" }`: vfs_ functions that do not
+/// refer to kfree.
+///
+/// The decided spelling is the same.  Enumerating kfree's referrers (24, cut
+/// at 8) and subtracting keeps functions that do refer to kfree.  A correct
+/// engine drives from the parent (seven instances, whole) and tests NOT
+/// EXISTS a reference to kfree per body: exact: vfs_read, vfs_readv,
+/// vfs_fsync; `no` draws nothing, so kfree is not drawn; nothing says
+/// incomplete.
+///
+/// Needs A10 (`no`).
+#[test]
+#[ignore = "needs A10: `no` as an antijoin tested from the parent's rows"]
+fn no_driven_from_a_whole_parent_is_exact() {
+    let res = run_capped(r#"func(g"vfs_*") { no "kfree" }"#);
+    assert_eq!(symbols(&res), vec![VFS_READ, VFS_READV, VFS_FSYNC]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 6.  `file("/linux/fs/read_write.c") has { func { no "kfree" } }`:
+/// the functions of read_write.c that do not refer to kfree.
+///
+/// Decided spelling: `file("/fs/read_write.c") { has func { no "kfree" } }`.
+/// The `no` child has a huge fan-in (24 referrers, cut at 8): materialising
+/// or cutting it gives false keeps.  A correct engine tests the antijoin
+/// from the file's few bodies: exact: the file, vfs_read, rw_verify_area,
+/// vfs_readv, ksys_read and vfs_fsync (not vfs_write, which refers to
+/// kfree; kfree is not drawn); nothing says incomplete.
+///
+/// Needs A10 (`no`).
+#[test]
+#[ignore = "needs A10: the subtrahend of `no` is never enumerated"]
+fn no_under_a_containment_child_is_tested_from_the_file() {
+    let res = run_capped(r#"file("/fs/read_write.c") { has func { no "kfree" } }"#);
+    assert_eq!(
+        symbols(&res),
+        vec![
+            VFS_READ,
+            RW_VERIFY_AREA,
+            VFS_READV,
+            KSYS_READ,
+            VFS_FSYNC,
+            READ_WRITE_C
+        ]
+    );
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 7.  `func { no "kfree" }`: every function that does not refer to
+/// kfree.
+///
+/// The decided spelling is the same.  Taken as the anchor, `no "kfree"`
+/// reads every function.  A correct engine refuses: "`no "kfree"` excludes;
+/// it does not name what to start from" (the `no` statement is not an
+/// anchor of the core).  The test asks for a refusal that says what to
+/// start from.
+///
+/// Needs A10 (the refusal of `no` as the only start).
+#[test]
+#[ignore = "needs A10: `no` as the only start is refused"]
+fn no_alone_is_refused_as_a_start() {
+    let said = refusal(r#"func { no "kfree" }"#);
+    assert!(said.contains("start from"), "{said}");
+}
+
+/// Case 8.  `func(g"*_probe") { no "kfree" }`: the probe functions that do
+/// not refer to kfree.
+///
+/// The decided spelling is the same.  Twenty probe functions, more than the
+/// cap; the first nine (in the order they were written) refer to kfree, the
+/// other eleven do not.  Cutting the parents at the cap and then
+/// subtracting keeps almost nothing and calls it incomplete.  A correct
+/// engine pushes NOT EXISTS into the parent read and cuts the survivors: a
+/// lower bound of at least `CAP` probe functions, every one of them among
+/// drv10..drv20, and the answer says it is incomplete.
+///
+/// Needs A10 (`no`; a cut driver gives a lower bound, decision 12).
+#[test]
+#[ignore = "needs A10: NOT EXISTS pushed into a cut parent read, the cap applied to the survivors"]
+fn no_under_a_cut_parent_gives_a_lower_bound_of_survivors() {
+    let res = run_capped(r#"func(g"*_probe") { no "kfree" }"#);
+    let probes = drawn_among(&res, PROBES);
+    assert!(
+        probes.iter().all(|s| PROBES_WITHOUT_KFREE.contains(s)),
+        "only probes that do not refer to kfree: {probes:?}"
+    );
+    assert!(
+        probes.len() >= CAP,
+        "a lower bound at the cap, not the survivors of a cut read: {probes:?}"
+    );
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 9.  `func("vfs_read") { no "rw_verify_area" }`, and
+/// `func("hyperv_cleanup") { no "hv_set_msr" }`.
+///
+/// The decided spelling is the same.  vfs_read is declared in fs.h and
+/// defined in read_write.c, and its definition refers to rw_verify_area:
+/// the answer is EMPTY.  With instances as nodes the declaration, which
+/// refers to nothing, would keep vfs_read.  `no` ranges over bodies (a
+/// symbol's definitions, or its declarations if it has none).  For
+/// hyperv_cleanup, only the x86 override (201) refers to hv_set_msr: the
+/// answer is the __weak default's body (200) alone.
+///
+/// Needs B2 (bodies) for the reading and A10 for `no`: the roadmap marks
+/// B2, but `no` lands in A10, after B2.
+#[test]
+#[ignore = "needs A10 (and B2): `no` ranges over bodies; a declaration does not keep its symbol"]
+fn no_ranges_over_bodies_not_declarations() {
+    let res = run(r#"func("vfs_read") { no "rw_verify_area" }"#);
+    assert_eq!(symbols(&res), Vec::<i64>::new(), "{:?}", messages(&res));
+
+    let res = run(r#"func("hyperv_cleanup") { no "hv_set_msr" }"#);
+    assert_eq!(instances(&res), vec![200], "the __weak default only");
+}
+
+/// Case 10.  `"vfs_read" calls { no "rw_verify_area" }` on linux, whose
+/// index states no roles.
+///
+/// Decided spelling: `"vfs_read" { no calls "rw_verify_area" }` (the word
+/// moves to the child; `no` tests its own statement's line).  The pair
+/// vfs_read -> rw_verify_area exists and states no role: whether it is a
+/// call is unknown.  Treating unknown as false returns vfs_read "does not
+/// call rw_verify_area".  The case's answer: EMPTY, with the notice that
+/// the linux index states no roles (one pair undecided).
+///
+/// OPEN, not settled by `DECISIONS.md`: the case reads law 9 as "a parent
+/// with an unknown pair is not returned" (its own Part 3, item 1; the
+/// critique's §4.1 proposes the sentence).  Decision 9 ("where no visible
+/// index states roles, a role word issues no read and gives today's
+/// notice"), read literally, would find no call and keep vfs_read.  The
+/// test asserts the case's answer.
+///
+/// Needs A10 (`no`), with A8's undecided-pairs notice.
+#[test]
+#[ignore = "needs A10: `no calls` over a pair whose role is unknown keeps nothing and says so"]
+fn no_calls_over_an_unknown_pair_keeps_nothing() {
+    let res = run(r#""vfs_read" { no calls "rw_verify_area" }"#);
+    assert_eq!(symbols(&res), Vec::<i64>::new(), "{:?}", messages(&res));
+    assert!(
+        says(&res, "the `linux` index states no roles"),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// Case 11.  Fixture R: `"x" refs and (calls or not calls) { }`.
+///
+/// Decided spelling: `"x" { refs and (calls or not calls) }`.  In Kleene
+/// logic calls is T, U, F, T for t1..t4, so `calls or not calls` is T, U, T,
+/// T.  Rewriting `p or not p` to true returns t1..t4.  The answer: x, t1,
+/// t3, t4; t2 is undecided and counted (a notice names it).  t6, which x
+/// only DECLARES, is no reference.
+///
+/// Needs A8 (`and` / `not` on relationship words, three-valued).
+#[test]
+#[ignore = "needs A8: relationship expressions in three-valued logic; `p or not p` is not rewritten to true"]
+fn calls_or_not_calls_is_not_true_of_an_unknown_pair() {
+    let res = run(r#""x" { refs and (calls or not calls) }"#);
+    assert_eq!(symbols(&res), vec![X, T1, T3, T4]);
+    assert!(says(&res, "t2"), "t2 undecided: {:?}", messages(&res));
+}
+
+/// Case 12.  Fixture R: `"x" refs and not (calls and writes) { }` against
+/// `"x" refs and (not calls or not writes) { }`.
+///
+/// Decided spellings: `"x" { refs and not (calls and writes) }` and `"x" {
+/// refs and (not calls or not writes) }`.  De Morgan holds in Kleene logic:
+/// both give x, t1, t3; t2 and t4 are undecided (writes is U for both).
+/// Two-valued complements return t2 and t4 as "not both".  The two
+/// spellings must give the same answer and name the same undecided pairs.
+///
+/// Needs A8.
+#[test]
+#[ignore = "needs A8: `and` / `not` on relationship words, with Kleene complements"]
+fn de_morgan_holds_for_relationship_words_with_unknown_roles() {
+    for q in [
+        r#""x" { refs and not (calls and writes) }"#,
+        r#""x" { refs and (not calls or not writes) }"#,
+    ] {
+        let res = run(q);
+        assert_eq!(symbols(&res), vec![X, T1, T3], "{q}");
+        assert!(
+            says(&res, "t2") && says(&res, "t4"),
+            "{q}: t2 and t4 undecided: {:?}",
+            messages(&res)
+        );
+    }
+}
+
+/// Case 13.  Fixture R: `"x" refs and not calls { }`, and `"x" refs and not
+/// not calls { }`.
+///
+/// Decided spellings: `"x" { refs and not calls }` and `"x" { refs and not
+/// (not calls) }`.  The first: t3 (t1 and t4 call; t2 is unknown, counted).
+/// The second equals `refs and calls`: t1, t4.  `not` as a set difference
+/// from the true set returns t2 for the first, and the double negation
+/// hides it.  Each atom carries a true set and a false set; `not` swaps
+/// them.
+///
+/// The case wrote `not not calls`.  Today's parser refuses `not not` as a
+/// double negation that cancels itself, and no decision changes that; `not
+/// (not calls)` asks the same and is not refused by that rule.
+///
+/// Needs A8.
+#[test]
+#[ignore = "needs A8: `not` on a relationship word swaps its true and false sets"]
+fn not_calls_does_not_take_an_unknown_role_for_no_call() {
+    let res = run(r#""x" { refs and not calls }"#);
+    assert_eq!(symbols(&res), vec![X, T3]);
+    assert!(says(&res, "t2"), "t2 undecided: {:?}", messages(&res));
+
+    let res = run(r#""x" { refs and not (not calls) }"#);
+    assert_eq!(symbols(&res), vec![X, T1, T4]);
+}
+
+/// Case 14.  `func calls and writes { field("platform_driver.probe") }` on
+/// linux.
+///
+/// Decided spelling: `func { calls and writes field("platform_driver.probe")
+/// }`.  drv_register refers to the field, and the linux index states no
+/// roles: every pair is unknown, so no function is kept, and a notice per
+/// project says the index states no roles (decision 9).  The undecided
+/// count, if one is given, is itself a bounded read.  The case also
+/// recommends refusing when no visible index states roles (open in the
+/// case, not decided; here `ucx` states roles, so it would not apply).
+/// Whether the named child's own matches are drawn when its parent keeps
+/// nothing is not asserted.
+///
+/// Needs A8.
+#[test]
+#[ignore = "needs A8: `calls and writes` grouped per pair; nothing kept where no role is stated"]
+fn calls_and_writes_on_an_index_without_roles_keeps_nothing_and_says_why() {
+    let res = run(r#"func { calls and writes field("platform_driver.probe") }"#);
+    assert!(
+        !symbols(&res).contains(&432),
+        "drv_register is not kept: {:?}",
+        symbols(&res)
+    );
+    assert!(
+        says(&res, "the `linux` index states no roles"),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// Case 15.  `"vfs_read" calls and has { }` and `"vfs_read" calls or has {
+/// }` on linux.
+///
+/// Decided spellings: `"vfs_read" { calls and has }` and `"vfs_read" {
+/// calls or has }`.  vfs_read contains `ret` and refers to it, to
+/// rw_verify_area and to f_pos, stating no role.  `and`: U and T is U for
+/// ret, F for the others: nothing listed, and the notice.  `or`: U or T is
+/// T for ret: exact, vfs_read and ret.
+///
+/// Needs A9 (`calls and has`, two tables).
+#[test]
+#[ignore = "needs A9: `calls and has` / `calls or has` over a pair with an unknown role"]
+fn calls_and_has_with_an_unknown_role_lists_nothing_and_or_lists_the_contained() {
+    let res = run(r#""vfs_read" { calls and has }"#);
+    assert_eq!(symbols(&res), vec![VFS_READ], "{:?}", messages(&res));
+    assert!(
+        says(&res, "the `linux` index states no roles"),
+        "{:?}",
+        messages(&res)
+    );
+
+    let res = run(r#""vfs_read" { calls or has }"#);
+    assert_eq!(symbols(&res), vec![VFS_READ, RET]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 16.  `file("/linux/fs/read_write.c") has and not refs { func }`:
+/// the functions the file contains that nothing in the file refers to.
+///
+/// Decided spelling: `file("/fs/read_write.c") { has and not refs func }`.
+/// Exact, and it leaves out every exported function (EXPORT_SYMBOL is a
+/// reference in the file: vfs_fsync), every recursive one (the file
+/// encloses the body: vfs_readv) and every one called in the file
+/// (vfs_read, rw_verify_area).  The answer: the file, vfs_write and
+/// ksys_read; vfs_read is absent.
+///
+/// Needs A9 (`has and not refs`).
+#[test]
+#[ignore = "needs A9: `has and not refs`, the two-table test"]
+fn has_and_not_refs_leaves_out_exported_and_recursive_functions() {
+    let res = run(r#"file("/fs/read_write.c") { has and not refs func }"#);
+    assert_eq!(symbols(&res), vec![VFS_WRITE, KSYS_READ, READ_WRITE_C]);
+}
+
+/// Case 17.  `dir("/linux/mm") has { func { func { func { "kfree" } } } }`:
+/// chains of three functions in mm ending at kfree.
+///
+/// Decided spelling: `dir("/mm") { has func { func { func { "kfree" } } } }`.
+/// This test runs today's spelling, which means the same (see the module
+/// doc): today the decided spelling parses with another meaning (`has` on
+/// the first `func` governs its braces) and answers nothing.
+///
+/// /mm holds twelve functions and kfree has 24 referrers, both over a cap
+/// of 8; the only chain is m1 -> m2 -> m3 -> kfree, and each middle level
+/// fits once it is scoped from both sides.  Re-reading the cut statements
+/// scoped by their resolved neighbours, as many rounds as the depth, gives
+/// the EXACT answer: /mm, m1, m2, m3, kfree, and nothing says incomplete.
+///
+/// Needs no unit of the roadmap (the case is in none of A0's lists).  It
+/// FAILS TODAY at this cap; uncapped, and at a cap of 12 (where /mm's
+/// functions fit), today's answer is exact.
+#[test]
+#[ignore = "fails today: at a cap of 8 the answer holds 19 symbols and three `too many results` warnings; vfs_write, both_1..8 and mm_f1..5 among them lie on no chain; exact uncapped and at a cap of 12"]
+fn a_chain_of_three_cut_levels_is_resolved_by_scoping_from_both_sides() {
+    let res = run_capped(r#"dir("/mm") has { func { func { func { "kfree" } } } }"#);
+    assert_eq!(symbols(&res), vec![KFREE, M1, M2, M3, MM]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 18.  `"p" { "a" ; no "b" { "c" } }`: p if it relates to a, and to
+/// no b that relates to c.
+///
+/// The decided spelling is the same (the fixture's names: p_fn, a_fn, b_fn,
+/// c_fn).  There are two b_fn: the one in p.c refers to c_fn, the one in q.c
+/// does not, and p_fn refers to a_fn and to the b_fn of q.c.  Applying the
+/// antijoin while `b` still holds both b_fn drops p_fn for the b_fn that
+/// does relate to c_fn, and a retain never brings it back.  Stratified: the
+/// `no` subtree is resolved first; p_fn is kept.  The answer: p_fn and
+/// a_fn, the line between them; `no` draws nothing.
+///
+/// Needs A10 (`no`, its subtree resolved first).
+#[test]
+#[ignore = "needs A10: a `no` subtree is resolved to its fixpoint before its antijoin runs"]
+fn a_no_subtree_is_resolved_before_its_antijoin() {
+    let res = run(r#""p_fn" { "a_fn" ; no "b_fn" { "c_fn" } }"#);
+    assert_eq!(symbols(&res), vec![P_FN, A_FN]);
+    assert_eq!(
+        crate::test_util::format_edges(res.edges),
+        vec!["6010-6020".to_string()]
+    );
+}
+
+/// Case 19.  `func("vfs_read") { no "kfree" ; data }` and `func(g"vfs_*")
+/// { no "kfree" ; data }`: the data of the functions that survive.
+///
+/// The decided spellings are the same.  vfs_write, which refers to kfree,
+/// also refers to ten data; read before the antijoin, the listing spends
+/// the cap of 8 on them and calls the survivors' listings truncated.  The
+/// listing runs over the core's result only: exact.  vfs_read: ret and
+/// f_pos.  vfs_*: vfs_read, vfs_readv, vfs_fsync and their data ret, f_pos,
+/// iov, fsync_data.  Nothing says incomplete.
+///
+/// Needs A10.
+#[test]
+#[ignore = "needs A10: a listing runs over the survivors of `no`, after it"]
+fn a_listing_beside_no_lists_only_the_survivors() {
+    let res = run_capped(r#"func("vfs_read") { no "kfree" ; data }"#);
+    assert_eq!(symbols(&res), vec![VFS_READ, RET, F_POS]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+
+    let res = run_capped(r#"func(g"vfs_*") { no "kfree" ; data }"#);
+    assert_eq!(
+        symbols(&res),
+        vec![VFS_READ, RET, VFS_READV, VFS_FSYNC, F_POS, IOV, FSYNC_DATA]
+    );
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 20.  `"vfs_read" { no func { data } }`.
+///
+/// The decided spelling is the same.  `{ data }` inside `no` is a listing,
+/// and `no` draws nothing: the term is inert.  A correct engine refuses: "a
+/// listing inside `no` is never shown; write `some data` to make it a
+/// condition".  The test asks for a refusal that offers `some data`.
+///
+/// Needs A10 (the refusal of a listing inside `no`).
+#[test]
+#[ignore = "needs A10: a listing inside `no` is refused"]
+fn a_listing_inside_no_is_refused() {
+    let said = refusal(r#""vfs_read" { no func { data } }"#);
+    assert!(said.contains("some data"), "{said}");
+}
+
+/// Case 21.  `func { some data }`: no name anywhere.
+///
+/// The decided spelling is the same.  Taken as an anchor, `some` reads every
+/// function.  A correct engine refuses: "`some` makes `data` a condition; it
+/// does not name what to start from" (a top-level statement that starts
+/// from nothing definite is refused, offering `some` and `all where`).  The
+/// test asks for a refusal that says what to start from.
+///
+/// Needs L4.
+#[test]
+#[ignore = "needs L4: `some`; a top-level statement that starts from nothing definite is refused"]
+fn some_alone_is_refused_as_a_start() {
+    let said = refusal(r#"func { some data }"#);
+    assert!(said.contains("start from"), "{said}");
+}
+
+/// Case 22.  `"vfs_read" { some func }` against `"vfs_read" { func }`.
+///
+/// The decided spellings are the same.  The first keeps vfs_read only if it
+/// relates to a function; the second lists the functions it relates to and
+/// keeps it anyway.  The case left open whether `some` children are drawn;
+/// `reference-draft-4.md` §4 (and the critique, §4.2) draw them as a named
+/// child is.  vfs_read relates to rw_verify_area: both give vfs_read and
+/// rw_verify_area.  rw_verify_area relates to no function: `some` gives
+/// nothing, the listing gives rw_verify_area alone.
+///
+/// Needs L4 (`some`).
+#[test]
+#[ignore = "needs L4: `some` makes a listing a condition"]
+fn some_makes_a_listing_a_condition() {
+    assert_eq!(
+        symbols(&run(r#""vfs_read" { some func }"#)),
+        vec![VFS_READ, RW_VERIFY_AREA]
+    );
+    assert_eq!(
+        symbols(&run(r#""vfs_read" { func }"#)),
+        vec![VFS_READ, RW_VERIFY_AREA]
+    );
+    assert_eq!(
+        symbols(&run(r#""rw_verify_area" { some func }"#)),
+        Vec::<i64>::new()
+    );
+    assert_eq!(
+        symbols(&run(r#""rw_verify_area" { func }"#)),
+        vec![RW_VERIFY_AREA]
+    );
+}
+
+/// Case 23.  `@x func("hyperv_cleanup") { "hv_set_msr" }; @y
+/// func("hyperv_cleanup") { "__weak" }; #x and not #y`.
+///
+/// Decided spelling: `quiet @x …; quiet @y …; #x minus #y`.  Over bodies, x
+/// is the hv_init.c body (201) and y the hv_common.c body (200): the answer
+/// is the x86 hyperv_cleanup, instance 201 alone.  Subtracting symbols
+/// gives nothing.
+///
+/// Needs B2 (labels keyed by body) for the reading and A11 for `minus` and
+/// `quiet`: the roadmap marks B2, but the decided spelling needs A11.
+#[test]
+#[ignore = "needs A11 (and B2): `quiet`, `minus`, and labels that hold bodies"]
+fn a_label_subtraction_subtracts_bodies() {
+    let res = run(
+        r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; #x minus #y"#,
+    );
+    assert_eq!(instances(&res), vec![201], "{:?}", messages(&res));
+}
+
+/// Case 24.  `@x project("linux") func("main"); @y project("ucx")
+/// func("main"); #x and not #y`.
+///
+/// Decided spelling: `quiet @x …; quiet @y …; #x minus #y`, and the case's
+/// second question `#x intersect #y`.  Symbols are per project, so the two
+/// `main` share no id: `minus` leaves x whole (linux's main), and
+/// `intersect` is empty with a note that the two labels come from
+/// different projects and share no symbol.
+///
+/// Needs A11.
+#[test]
+#[ignore = "needs A11: `quiet`, `minus`, `intersect` over labels of two projects"]
+fn labels_of_two_projects_share_no_symbol() {
+    let res = run(
+        r#"quiet @x project("linux") func("main"); quiet @y project("ucx") func("main"); #x minus #y"#,
+    );
+    assert_eq!(symbols(&res), vec![LINUX_MAIN]);
+
+    let res = run(
+        r#"quiet @x project("linux") func("main"); quiet @y project("ucx") func("main"); #x intersect #y"#,
+    );
+    assert_eq!(symbols(&res), Vec::<i64>::new());
+    assert!(says(&res, "different projects"), "{:?}", messages(&res));
+}
+
+/// Case 25.  `@m func("init_module"); #m and not #n`, with `@n
+/// file(g"/linux/drivers/char/*") has { func("init_module") }`.
+///
+/// Decided spelling: `quiet @m func("init_module"); quiet
+/// file(g"/drivers/char/*") { has @n func("init_module") }; #m minus #n`.
+/// The case puts `@n` on the file statement, which would subtract files
+/// from functions; the question it asks is about init_module, so the label
+/// stands on the inner statement here.
+///
+/// init_module is one symbol with ten declarations and no definition, more
+/// than the cap of 8.  At symbol granularity `#m` is one row and whole; at
+/// body granularity (its bodies are its declarations) it is cut.  THE
+/// DECIDED LANGUAGE CHANGES THE ANSWER: the case asked for a refusal at
+/// body granularity; `DECISIONS.md` §1 makes `minus` with a cut left side a
+/// lower bound.  So, at body granularity: not refused; only init_module's
+/// bodies outside /drivers/char (instances 80104..80110), and the answer
+/// says it is incomplete.  Which granularity holds is decision 13 (a node
+/// is a body), taken after B1 reports its cost: this test assumes bodies.
+///
+/// Needs B2 (bodies) and A11 (`minus`); the roadmap marks B2.
+#[test]
+#[ignore = "needs A11 (and B2, decision 13): `minus` with a cut left side of bodies is a lower bound"]
+fn a_cut_label_of_bodies_on_the_left_of_minus_is_a_lower_bound() {
+    let res = run_capped(
+        r#"quiet @m func("init_module"); quiet file(g"/drivers/char/*") { has @n func("init_module") }; #m minus #n"#,
+    );
+    let drawn = instances(&res);
+    assert!(!drawn.is_empty(), "{:?}", messages(&res));
+    assert!(
+        drawn.iter().all(|i| (80104..=80110).contains(i)),
+        "only declarations outside /drivers/char: {drawn:?}"
+    );
+    assert_eq!(symbols(&res), vec![INIT_MODULE]);
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 26.  `macro("DRV_NAME") { "KBUILD_MODNAME" ; "PCI_VENDOR_ID_INTEL" }`:
+/// the definition of DRV_NAME that refers to both.
+///
+/// The decided spelling is the same.  DRV_NAME has six definitions, under
+/// the cap of 8, so its read is whole; the one in c1.c refers to both, the
+/// one in c2.c to KBUILD_MODNAME only and the one in n1.c to
+/// PCI_VENDOR_ID_INTEL only.  As symbol nodes, two definitions would answer
+/// together.  Per body: exact, the c1.c definition (81101) and the two
+/// macros it refers to.
+///
+/// Needs no unit: it holds today.
+#[test]
+fn one_definition_of_a_macro_must_meet_every_condition() {
+    let res = run_capped(r#"macro("DRV_NAME") { "KBUILD_MODNAME" ; "PCI_VENDOR_ID_INTEL" }"#);
+    assert_eq!(instances(&res), vec![8110, 8120, 81101]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 27.  `"x" inherit(relationship) calls and has { func { } }`: the
+/// inner braces also require `calls and has` per pair.
+///
+/// Decided spelling: `inherit(relationship)` is removed; what holds for a
+/// block is a `context` line in it: `"x27" { context calls and has; func {
+/// } }` (the fixture's x27).  The carried expression applies whole at each
+/// level; carrying only `calls`, or ANDing the carried expression with an
+/// inner word, are the failures.  x27 contains and calls inner27 (and, by
+/// the reference inner27 makes, deeper27); inner27 contains and calls
+/// deeper27, and calls outer27, which it does not contain.  The answer:
+/// x27, inner27, deeper27; outer27 is not listed at either level.  (The
+/// case's own answer is on linux, where no role is stated: empty at every
+/// level, one notice per level.)
+///
+/// Needs A9 (`calls and has`); `context` lines inside braces come in L2b.
+#[test]
+#[ignore = "needs A9: `calls and has` on a `context` line holds whole at every level"]
+fn a_context_relationship_expression_holds_whole_at_each_level() {
+    let res = run(r#""x27" { context calls and has; func { } }"#);
+    assert_eq!(symbols(&res), vec![X27, INNER27, DEEPER27]);
+    assert!(!symbols(&res).contains(&OUTER27));
+}
+
+/// Case 28.  `"x" inherit(relationship) refs and not calls { func { } }`:
+/// is `not` carried?
+///
+/// Decided spelling: `"x28" { context refs and not calls; func { } }`.  The
+/// case asked for a refusal until decided (law 10's "not stops carrying" vs
+/// a `not` inside an edge expression).  THE DECIDED LANGUAGE MAKES THE
+/// QUESTION MOOT: nothing carries by itself, and a `context` line holds the
+/// whole relationship expression for every statement of its block, the
+/// case's own recommendation.  (`DECISIONS.md` §4 refuses a node `not E` on
+/// a `context` line, offering `hide`; a relationship expression is a
+/// setting.)  x28 TAKEs w28, CALLs c28 and names u28 without a role; w28
+/// TAKEs w28b and CALLs w28c.  The answer: x28, w28, w28b; u28 is
+/// undecided and counted.
+///
+/// Needs A8 (`and` / `not` on relationship words); `context` lines inside
+/// braces come in L2b.
+#[test]
+#[ignore = "needs A8: `refs and not calls` on a `context` line, three-valued, at every level"]
+fn a_context_line_carries_a_negated_relationship_expression_whole() {
+    let res = run(r#""x28" { context refs and not calls; func { } }"#);
+    assert_eq!(symbols(&res), vec![X28, W28, W28B]);
+    assert!(says(&res, "u28"), "u28 undecided: {:?}", messages(&res));
+}
+
+/// Case 29.  `file("/linux/fs/read_write.c") has and refs { nested }` and
+/// `… refs and not has { nested }`.
+///
+/// Decided spellings: `file("/fs/read_write.c") { has and refs nested }` and
+/// `file("/fs/read_write.c") { refs and not has nested }`.  `nested` chooses
+/// what a listing shows (one level) and never what `has` means (L3): `has`
+/// is at any depth everywhere.  The first lists what sits one level inside
+/// the file and is referred to in it: vfs_read, rw_verify_area, vfs_readv,
+/// vfs_fsync (not ret, two levels down).  The second must not list anything
+/// the file contains at any depth (ret above all: with `has` read as one
+/// level it would come back as "not contained").  What `nested` then shows
+/// of what lies outside the file is not settled by the case; the test pins
+/// only what must not be there.
+///
+/// Needs A9 (`has and refs`, `refs and not has`): the roadmap marks L3,
+/// which settles `nested`, but `and` / `not` between relationship words
+/// come in A8 and A9, after L3.
+#[test]
+#[ignore = "needs A9 (and L3): `and` / `not` between `has` and `refs`; `nested` only chooses what is shown"]
+fn nested_does_not_change_what_has_means_under_not() {
+    let res = run(r#"file("/fs/read_write.c") { has and refs nested }"#);
+    assert_eq!(
+        symbols(&res),
+        vec![VFS_READ, RW_VERIFY_AREA, VFS_READV, VFS_FSYNC, READ_WRITE_C]
+    );
+
+    let res = run(r#"file("/fs/read_write.c") { refs and not has nested }"#);
+    let drawn = symbols(&res);
+    assert!(drawn.contains(&READ_WRITE_C), "{drawn:?}");
+    for contained in [
+        VFS_READ,
+        RET,
+        RW_VERIFY_AREA,
+        VFS_WRITE,
+        VFS_READV,
+        KSYS_READ,
+        VFS_FSYNC,
+    ] {
+        assert!(
+            !drawn.contains(&contained),
+            "{contained} is contained in the file: {drawn:?}"
+        );
+    }
+}
+
+/// Case 30.  `"NULL" { }` and `func { "NULL" }`.
+///
+/// The decided spellings are the same.  NULL has two definitions, one
+/// referring to __null_zero and one to __null_cast, and twenty referrers,
+/// over the cap of 8.  The first: exact, the two definitions and what they
+/// refer to (a listing cap is an assembly cap and never says incomplete).
+/// The second: a lower bound at the cap: only functions that refer to NULL
+/// (drv*_probe), at least one, NULL drawn, and it says incomplete.
+///
+/// Needs no unit: it holds today.
+#[test]
+fn a_name_with_many_referrers_lists_exactly_and_is_listed_as_a_lower_bound() {
+    let res = run_capped(r#""NULL" { }"#);
+    assert_eq!(instances(&res), vec![150, 151, 160, 170]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run_capped(r#"func { "NULL" }"#);
+    let referrers: Vec<i64> = symbols(&res).into_iter().filter(|s| *s != NULL).collect();
+    assert!(!referrers.is_empty());
+    assert!(
+        referrers.iter().all(|s| PROBES.contains(s)),
+        "only functions that refer to NULL: {referrers:?}"
+    );
+    assert!(symbols(&res).contains(&NULL));
+    assert!(says_incomplete(&res), "{:?}", messages(&res));
+}

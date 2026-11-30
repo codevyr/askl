@@ -243,5 +243,9 @@ impl Index {
             "test_input_one_name_two_programs.sql",
             include_str!("../../../sql/test_input_one_name_two_programs.sql"),
         ),
+        (
+            "test_input_adversarial_cases.sql",
+            include_str!("../../../sql/test_input_adversarial_cases.sql"),
+        ),
     ];
 }

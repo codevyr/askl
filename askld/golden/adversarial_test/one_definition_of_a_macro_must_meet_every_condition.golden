@@ -1,0 +1,53 @@
+# golden answers of adversarial_test::one_definition_of_a_macro_must_meet_every_condition; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::one_definition_of_a_macro_must_meet_every_condition ) </dev/null
+=== query 1
+funnel: roots=all read_cap=8
+query:
+    macro("DRV_NAME") { "KBUILD_MODNAME" ; "PCI_VENDOR_ID_INTEL" }
+answer:
+    edge 810/81101 -> 811/8110 at file 101 205..208
+    edge 810/81101 -> 812/8120 at file 101 210..213
+    node 8110 of 811 "KBUILD_MODNAME" path=KBUILD_MODNAME type=7 scope=Some(1) leaf="KBUILD_MODNAME" folded=false layer=1000001 | itype=1 obj=6 "/include/compiler.h" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..37 "\"KBUILD_MODNAME\" " sym_lim=None list_lim=None]
+    node 81101 of 810 "DRV_NAME" path=DRV_NAME type=7 scope=Some(1) leaf="DRV_NAME" folded=false layer=1000001 | itype=1 obj=101 "/drivers/char/c1.c" range=[200,220) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "macro(\"DRV_NAME\") " sym_lim=None list_lim=None]
+    node 8120 of 812 "PCI_VENDOR_ID_INTEL" path=PCI_VENDOR_ID_INTEL type=7 scope=Some(1) leaf="PCI_VENDOR_ID_INTEL" folded=false layer=1000001 | itype=1 obj=6 "/include/compiler.h" range=[300,310) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [39..61 "\"PCI_VENDOR_ID_INTEL\" " sym_lim=None list_lim=None]
+    stated 810 -> 811: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 810 -> 812: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(6) "macro(\"DRV_NAME\") { \"KBUILD_MODNAME\" ; \"PCI_VENDOR_ID_INTEL\" }"
+    round=0 resolved=Some(1) "\"KBUILD_MODNAME\" "
+    round=0 resolved=Some(1) "\"PCI_VENDOR_ID_INTEL\" "
+sql:
+    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8110,8120]; int8 9
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8110,8120,81101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8110,8120,81101]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'KBUILD_MODNAME'; int8[] ARRAY[8110]; int8 9
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'PCI_VENDOR_ID_INTEL'; int8[] ARRAY[8120]; int8 9
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8110,8120,81101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 7; text 'DRV_NAME'; int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8 9
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8110,8120]; int8 9
+    1x cached/Persistent #b692a1069906e51b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8 9
+    1x cached/Persistent #b692a1069906e51b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8120]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8 9
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[8110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8 9
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[8120]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[81101,81102,81103,81104,81105,81106]; int8 9
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[811,812]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[8110,8120]; int4 1
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'KBUILD_MODNAME'; int8 9
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'PCI_VENDOR_ID_INTEL'; int8 9
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 7; text 'DRV_NAME'; int8 9

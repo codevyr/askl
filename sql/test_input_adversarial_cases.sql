@@ -1,0 +1,471 @@
+-- The thirty adversarial cases (`2-proposal-adversary.md`, Part 2), on a
+-- project small enough to compute every answer by hand.
+--
+-- Two projects, because a role word answers by what the index it reads
+-- STATES:
+--
+--   `linux` states nothing: no roles, no relations (as the dev kernel index:
+--           "no reference row states a role").  Kernel names, scaled down so
+--           that the cut cases run at a read cap of 8 (`CAP` in the tests):
+--           a name with more referrers than the cap (kfree 24, mutex_lock
+--           13, NULL 20), containers with more children than the cap
+--           (/drivers, /mm), a symbol with more declarations than the cap
+--           (init_module, 10), a macro with several definitions under the
+--           cap (DRV_NAME, 6), a __weak/strong pair (hyperv_cleanup), and
+--           functions declared in a header and defined in a .c file.
+--   `ucx`   states roles (CALL 1, WRITE 2, TAKE 4, and references that state
+--           nothing) and has a `declares` relation row: the adversary's
+--           fixture R and the carried relationship cases.
+--
+-- Symbol types: function 1, file 2, directory 4, type 5, data 6, macro 7,
+-- field 8.  Instance types: definition 1, declaration 2, containment 5 (a
+-- directory over a file), source 6 (a file over itself).
+--
+-- Every file has a file symbol, id 10000 + its object id, instance id the
+-- same.  A code symbol's instance id is its symbol id times ten (plus one,
+-- two, ... for its further instances), except where noted.
+--
+-- ============================================================ linux
+--
+-- /fs/read_write.c (object 1)                      cases 4 5 6 9 10 15 16
+--   vfs_read       1  def 10; declared in fs.h (11)        19 22 29
+--                     refers to rw_verify_area, ret, f_pos; contains ret
+--   ret            2  data, local to vfs_read (20)
+--   rw_verify_area 3  def 30; refers to nothing
+--   vfs_write      4  def 40; declared in fs.h (41); refers to
+--                     rw_verify_area, kfree and ten data wdata_1..10
+--   vfs_readv      5  def 50; refers to itself and iov
+--   ksys_read      6  def 60; refers to vfs_read
+--   vfs_fsync      7  def 70; refers to fsync_data; and EXPORT_SYMBOL
+--                     (vfs_fsync): a declaration (71) that encloses a
+--                     reference to vfs_fsync
+--   What the file contains and nothing in it refers to: vfs_write,
+--   ksys_read (vfs_read: ksys_read; rw_verify_area: vfs_read, vfs_write;
+--   vfs_readv: itself; vfs_fsync: its EXPORT).
+-- /include/fs.h (2)        the declarations of vfs_read and vfs_write
+-- /fs/file_table.c (17)    f_pos 8, iov 9, fsync_data 12, wdata_1..10
+--                          (201..210): data
+--
+-- /drivers/hv/hv_common.c (3)    hyperv_cleanup 20, the __weak default     9 23
+--                                (200), refers to __weak
+-- /arch/x86/hyperv/hv_init.c (4) hyperv_cleanup, the override (201),
+--                                refers to hv_set_msr 21 (210)
+-- /include/hyperv.h (5)          a declaration of hyperv_cleanup (202)
+-- /include/compiler.h (6)        __weak 22, KBUILD_MODNAME 811,
+--                                PCI_VENDOR_ID_INTEL 812: macros
+--
+-- /mm/slab.c (7)          kfree 13 (130)                          1 2 4-8 17
+-- /include/mutex.h (9)    mutex_lock 14 (140), a macro                  19
+-- /lib/users.c (10)       both_1..10 (301..310) refer to kfree and
+--                         mutex_lock; kfree_only_1..3 (311..313) to kfree;
+--                         mutex_only_1..3 (314..316) to mutex_lock
+--   kfree's referrers: vfs_write, both_*, kfree_only_*, drv1..9_probe, m3:
+--   24.  mutex_lock's: both_*, mutex_only_*: 13.  Both: both_1..10.
+--
+-- /mm/chain.c (8)         m1 501 -> m2 502 -> m3 503 -> kfree; and           17
+--                         mm_f1..8 (511..518), which refer to nothing.
+--                         /mm (9002) holds slab.c and chain.c: twelve
+--                         functions.
+--
+-- /drivers/probes.c (11)  drv1_probe..drv20_probe (401..420): all refer   3 8
+--                         to NULL; drv1..9 to kfree; drv10 to bd_1..3;   14 30
+--                         drv11..20 to rd_1..10, one each.
+--                         platform_driver 430 (type) with the field
+--                         platform_driver.probe 431; drv_register 432
+--                         refers to the field.
+-- /include/stddef.h (13)  NULL 15, one definition (150), refers to
+--                         __null_zero 16 (160)
+-- /tools/stddef.h (14)    NULL, another definition (151), refers to
+--                         __null_cast 17 (170)
+-- /lib/p.c (15), /lib/q.c (16)  p_fn 601 refers to a_fn 602 and to the      18
+--                         b_fn of q.c (605); the b_fn of p.c (604) refers
+--                         to c_fn 603; the b_fn of q.c to nothing.
+-- /init/main.c (12)       main 700 (7000)                                24
+-- /lib/data.c (18)        rd_1..10 (1301..1310): data no driver defines   3
+--
+-- Ten driver files, /drivers/char/c1.c..c3.c (objects 101..103) and
+-- /drivers/net/n1.c..n7.c (104..110):
+--   init_module 800: a declaration in each (80000 + object), no         25
+--                    definition: ten instances
+--   DRV_NAME 810:    a definition in c1..c3 and n1..n3 (81000 + object):   26
+--                    the one in c1.c refers to KBUILD_MODNAME and to
+--                    PCI_VENDOR_ID_INTEL, the one in c2.c to KBUILD_MODNAME
+--                    only, the one in n1.c to PCI_VENDOR_ID_INTEL only
+--   hd_k:            data each file defines and no driver refers to      3
+--                    (1000 + object; instance times ten)
+--   bd_1..3:         data c1..c3 define and drv10_probe refers to
+--                    (1201..1203)
+--   /drivers (9001) holds hv_common.c, probes.c and the ten driver files:
+--   the data it both contains and refers to are bd_1..3; it contains
+--   thirteen data (hd_*, bd_*) and refers to thirteen (bd_*, rd_*).
+--
+-- ============================================================ ucx
+--
+-- /ucx/r.c (51)     fixture R.  `x` 2001 (a macro, 20010) refers to       11
+--                   t1 2011 {CALL}, t2 2012 {}, t3 2013 {WRITE},          12
+--                   t4 2014 {CALL} and {}; to t5 2015 not at all; and     13
+--                   its invocation DECLARES t6 2016.  t1..t6 are data.
+--                   As pairs: calls = T, U, F, T, -; writes = F, U, T, U.
+-- /ucx/c27.c (53)   x27 2101 contains inner27 2102, which contains        27
+--                   deeper27 2103.  x27 CALLs inner27; inner27 CALLs
+--                   deeper27 and outer27 2104 (not contained).
+-- /ucx/c28.c (54)   x28 2201 TAKEs w28 2202, CALLs c28 2203, names u28     28
+--                   2204 (nothing stated); w28 TAKEs w28b 2205 and CALLs
+--                   w28c 2206.
+-- /ucx/main.c (52)  main 2700 (27000)                                    24
+
+SET search_path TO index, public;
+
+INSERT INTO layers (id, parent_id, hash, kind, populated)
+OVERRIDING SYSTEM VALUE
+VALUES (1000001, NULL, decode(md5('fixture-root-adversarial-linux'), 'hex'), 'root', TRUE),
+       (1000002, NULL, decode(md5('fixture-root-adversarial-ucx'), 'hex'), 'root', TRUE);
+
+-- What ingest would have observed (`projects.states_roles` and friends are
+-- set by the upload; a fixture is not uploaded, so it says so itself).
+INSERT INTO projects (id, project_name, root_path, root_layer_id, states_roles, has_declares, has_holds)
+VALUES (1, 'linux', '/linux', 1000001, FALSE, FALSE, FALSE),
+       (2, 'ucx',   '/ucx',   1000002, TRUE,  TRUE,  FALSE);
+
+-- ================================================================ linux
+ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE symbol_refs      ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000001;
+
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (1,  1, 'fs/read_write.c',            '/fs/read_write.c',            'cc', 'h1'),
+       (2,  1, 'include/fs.h',               '/include/fs.h',               'cc', 'h2'),
+       (3,  1, 'drivers/hv/hv_common.c',     '/drivers/hv/hv_common.c',     'cc', 'h3'),
+       (4,  1, 'arch/x86/hyperv/hv_init.c',  '/arch/x86/hyperv/hv_init.c',  'cc', 'h4'),
+       (5,  1, 'include/hyperv.h',           '/include/hyperv.h',           'cc', 'h5'),
+       (6,  1, 'include/compiler.h',         '/include/compiler.h',         'cc', 'h6'),
+       (7,  1, 'mm/slab.c',                  '/mm/slab.c',                  'cc', 'h7'),
+       (8,  1, 'mm/chain.c',                 '/mm/chain.c',                 'cc', 'h8'),
+       (9,  1, 'include/mutex.h',            '/include/mutex.h',            'cc', 'h9'),
+       (10, 1, 'lib/users.c',                '/lib/users.c',                'cc', 'h10'),
+       (11, 1, 'drivers/probes.c',           '/drivers/probes.c',           'cc', 'h11'),
+       (12, 1, 'init/main.c',                '/init/main.c',                'cc', 'h12'),
+       (13, 1, 'include/stddef.h',           '/include/stddef.h',           'cc', 'h13'),
+       (14, 1, 'tools/stddef.h',             '/tools/stddef.h',             'cc', 'h14'),
+       (15, 1, 'lib/p.c',                    '/lib/p.c',                    'cc', 'h15'),
+       (16, 1, 'lib/q.c',                    '/lib/q.c',                    'cc', 'h16'),
+       (17, 1, 'fs/file_table.c',            '/fs/file_table.c',            'cc', 'h17'),
+       (18, 1, 'lib/data.c',                 '/lib/data.c',                 'cc', 'h18');
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+SELECT 100 + k, 1, 'drivers/char/c' || k || '.c', '/drivers/char/c' || k || '.c', 'cc', 'hc' || k
+FROM generate_series(1, 3) AS k;
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+SELECT 103 + k, 1, 'drivers/net/n' || k || '.c', '/drivers/net/n' || k || '.c', 'cc', 'hn' || k
+FROM generate_series(1, 7) AS k;
+
+-- Files, and the two directories the cases ask about.
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE project_id = 1;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), 6 FROM objects WHERE project_id = 1;
+
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (9001, '/drivers', 1, 4, NULL),
+       (9002, '/mm',      1, 4, NULL);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 900000 + id, 9001, id, int4range(0, 100000), 5
+FROM objects WHERE id = 3 OR id = 11 OR id BETWEEN 101 AND 110;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 910000 + id, 9002, id, int4range(0, 100000), 5
+FROM objects WHERE id = 7 OR id = 8;
+
+-- ------------------------------------------------ the names many refer to
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (13, 'kfree',      1, 1, 1),
+       (14, 'mutex_lock', 1, 7, 1),
+       (15, 'NULL',       1, 7, 1);
+
+-- ------------------------------------------------ /fs/read_write.c and fs.h
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (1,  'vfs_read',       1, 1, 1),
+       (2,  'ret',            1, 6, 1),
+       (3,  'rw_verify_area', 1, 1, 1),
+       (4,  'vfs_write',      1, 1, 1),
+       (5,  'vfs_readv',      1, 1, 1),
+       (6,  'ksys_read',      1, 1, 1),
+       (7,  'vfs_fsync',      1, 1, 1),
+       (8,  'f_pos',          1, 6, 1),
+       (9,  'iov',            1, 6, 1),
+       (12, 'fsync_data',     1, 6, 1);
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 200 + i, 'wdata_' || i, 1, 6, 1 FROM generate_series(1, 10) AS i;
+
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (10, 1, 1, int4range(100, 300), 1),     -- vfs_read
+       (20, 2, 1, int4range(150, 160), 1),     -- ret, inside vfs_read
+       (30, 3, 1, int4range(400, 500), 1),     -- rw_verify_area
+       (40, 4, 1, int4range(700, 900), 1),     -- vfs_write
+       (50, 5, 1, int4range(1000, 1100), 1),   -- vfs_readv
+       (60, 6, 1, int4range(1200, 1300), 1),   -- ksys_read
+       (70, 7, 1, int4range(1400, 1500), 1),   -- vfs_fsync
+       (71, 7, 1, int4range(1600, 1630), 2),   -- EXPORT_SYMBOL(vfs_fsync)
+       (11, 1, 2, int4range(100, 150), 2),     -- vfs_read, declared in fs.h
+       (41, 4, 2, int4range(200, 250), 2),     -- vfs_write, declared in fs.h
+       (80, 8, 17, int4range(100, 110), 1),    -- f_pos
+       (90, 9, 17, int4range(200, 210), 1),    -- iov
+       (120, 12, 17, int4range(300, 310), 1);  -- fsync_data
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (200 + i) * 10, 200 + i, 17, int4range(1000 + i * 10, 1005 + i * 10), 1
+FROM generate_series(1, 10) AS i;
+
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (3, 1, int4range(110, 115)),    -- vfs_read -> rw_verify_area
+       (2, 1, int4range(170, 175)),    -- vfs_read -> ret
+       (8, 1, int4range(180, 185)),    -- vfs_read -> f_pos
+       (3, 1, int4range(710, 715)),    -- vfs_write -> rw_verify_area
+       (13, 1, int4range(720, 725)),   -- vfs_write -> kfree
+       (5, 1, int4range(1010, 1015)),  -- vfs_readv -> vfs_readv
+       (9, 1, int4range(1020, 1025)),  -- vfs_readv -> iov
+       (1, 1, int4range(1210, 1215)),  -- ksys_read -> vfs_read
+       (12, 1, int4range(1410, 1415)), -- vfs_fsync -> fsync_data
+       (7, 1, int4range(1610, 1620));  -- EXPORT_SYMBOL(vfs_fsync) -> vfs_fsync
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 200 + i, 1, int4range(730 + i * 10, 735 + i * 10)   -- vfs_write -> wdata_i
+FROM generate_series(1, 10) AS i;
+
+-- ------------------------------------------------ hyperv_cleanup
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (20, 'hyperv_cleanup', 1, 1, 1),
+       (21, 'hv_set_msr',     1, 1, 1),
+       (22, '__weak',         1, 7, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (200, 20, 3, int4range(100, 200), 1),   -- the __weak default
+       (201, 20, 4, int4range(100, 200), 1),   -- the x86 override
+       (202, 20, 5, int4range(100, 130), 2),   -- declared in hyperv.h
+       (210, 21, 4, int4range(300, 400), 1),   -- hv_set_msr
+       (220, 22, 6, int4range(100, 110), 1);   -- __weak
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (22, 3, int4range(105, 110)),   -- the default -> __weak
+       (21, 4, int4range(110, 115));   -- the override -> hv_set_msr
+
+-- ------------------------------------------------ kfree, mutex_lock, users
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (130, 13, 7, int4range(100, 200), 1),
+       (140, 14, 9, int4range(100, 150), 1);
+
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 300 + i, 'both_' || i, 1, 1, 1 FROM generate_series(1, 10) AS i;
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 310 + i, 'kfree_only_' || i, 1, 1, 1 FROM generate_series(1, 3) AS i;
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 313 + i, 'mutex_only_' || i, 1, 1, 1 FROM generate_series(1, 3) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (300 + i) * 10, 300 + i, 10, int4range(i * 100, i * 100 + 50), 1
+FROM generate_series(1, 16) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 13, 10, int4range(i * 100 + 10, i * 100 + 15) FROM generate_series(1, 13) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 14, 10, int4range(i * 100 + 20, i * 100 + 25)
+FROM generate_series(1, 16) AS i WHERE i <= 10 OR i >= 14;
+
+-- ------------------------------------------------ /mm/chain.c
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (501, 'm1', 1, 1, 1),
+       (502, 'm2', 1, 1, 1),
+       (503, 'm3', 1, 1, 1);
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 510 + i, 'mm_f' || i, 1, 1, 1 FROM generate_series(1, 8) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (5010, 501, 8, int4range(100, 200), 1),
+       (5020, 502, 8, int4range(300, 400), 1),
+       (5030, 503, 8, int4range(500, 600), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (510 + i) * 10, 510 + i, 8, int4range(1000 + i * 100, 1050 + i * 100), 1
+FROM generate_series(1, 8) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (502, 8, int4range(110, 115)),  -- m1 -> m2
+       (503, 8, int4range(310, 315)),  -- m2 -> m3
+       (13, 8, int4range(510, 515));   -- m3 -> kfree
+
+-- ------------------------------------------------ case 18: p, a, two b, c
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (601, 'p_fn', 1, 1, 1),
+       (602, 'a_fn', 1, 1, 1),
+       (603, 'c_fn', 1, 1, 1),
+       (604, 'b_fn', 1, 1, 1),
+       (605, 'b_fn', 1, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (6010, 601, 15, int4range(100, 200), 1),
+       (6020, 602, 15, int4range(300, 400), 1),
+       (6040, 604, 15, int4range(500, 600), 1),
+       (6030, 603, 15, int4range(700, 800), 1),
+       (6050, 605, 16, int4range(100, 200), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (602, 15, int4range(110, 115)),   -- p_fn -> a_fn
+       (605, 15, int4range(120, 125)),   -- p_fn -> the b_fn of q.c
+       (603, 15, int4range(510, 515));   -- the b_fn of p.c -> c_fn
+
+-- ------------------------------------------------ main
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (700, 'main', 1, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (7000, 700, 12, int4range(100, 200), 1);
+
+-- ------------------------------------------------ the ten driver files
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (800, 'init_module',         1, 1, 1),
+       (810, 'DRV_NAME',            1, 7, 1),
+       (811, 'KBUILD_MODNAME',      1, 7, 1),
+       (812, 'PCI_VENDOR_ID_INTEL', 1, 7, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (8110, 811, 6, int4range(200, 210), 1),
+       (8120, 812, 6, int4range(300, 310), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 80000 + id, 800, id, int4range(100, 120), 2         -- init_module, declared
+FROM objects WHERE id BETWEEN 101 AND 110;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 81000 + id, 810, id, int4range(200, 220), 1         -- DRV_NAME, defined
+FROM objects WHERE id BETWEEN 101 AND 106;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (811, 101, int4range(205, 208)),   -- DRV_NAME of c1.c -> KBUILD_MODNAME
+       (812, 101, int4range(210, 213)),   -- ... and PCI_VENDOR_ID_INTEL
+       (811, 102, int4range(205, 208)),   -- DRV_NAME of c2.c -> KBUILD_MODNAME
+       (812, 104, int4range(210, 213));   -- DRV_NAME of n1.c -> PCI_VENDOR_ID_INTEL
+
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 1000 + id, 'hd_' || (id - 100), 1, 6, 1 FROM objects WHERE id BETWEEN 101 AND 110;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (1000 + id) * 10, 1000 + id, id, int4range(300, 310), 1
+FROM objects WHERE id BETWEEN 101 AND 110;
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 1200 + j, 'bd_' || j, 1, 6, 1 FROM generate_series(1, 3) AS j;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (1200 + j) * 10, 1200 + j, 100 + j, int4range(400, 410), 1
+FROM generate_series(1, 3) AS j;
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 1300 + i, 'rd_' || i, 1, 6, 1 FROM generate_series(1, 10) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (1300 + i) * 10, 1300 + i, 18, int4range(i * 100, i * 100 + 10), 1
+FROM generate_series(1, 10) AS i;
+
+-- ------------------------------------------------ NULL, two definitions
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (16, '__null_zero', 1, 7, 1),
+       (17, '__null_cast', 1, 7, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (150, 15, 13, int4range(100, 120), 1),
+       (151, 15, 14, int4range(100, 120), 1),
+       (160, 16, 13, int4range(200, 210), 1),
+       (170, 17, 14, int4range(200, 210), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (16, 13, int4range(105, 110)),
+       (17, 14, int4range(105, 110));
+
+-- ------------------------------------------------ /drivers/probes.c
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 400 + i, 'drv' || i || '_probe', 1, 1, 1 FROM generate_series(1, 20) AS i;
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (430, 'platform_driver',       1, 5, 1),
+       (431, 'platform_driver.probe', 1, 8, 1),
+       (432, 'drv_register',          1, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (400 + i) * 10, 400 + i, 11, int4range(i * 100, i * 100 + 50), 1
+FROM generate_series(1, 20) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (4300, 430, 11, int4range(3000, 3100), 1),
+       (4310, 431, 11, int4range(3010, 3020), 1),   -- the field, inside its struct
+       (4320, 432, 11, int4range(3200, 3300), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 15, 11, int4range(i * 100 + 20, i * 100 + 25)          -- drv*_probe -> NULL
+FROM generate_series(1, 20) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 13, 11, int4range(i * 100 + 10, i * 100 + 15)          -- drv1..9_probe -> kfree
+FROM generate_series(1, 9) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 1200 + j, 11, int4range(1030 + j * 5, 1033 + j * 5)    -- drv10_probe -> bd_j
+FROM generate_series(1, 3) AS j;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 1300 + i - 10, 11, int4range(i * 100 + 30, i * 100 + 35)  -- drv11..20_probe -> rd_*
+FROM generate_series(11, 20) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (431, 11, int4range(3210, 3215));                       -- drv_register -> the field
+
+-- ================================================================ ucx
+ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE symbol_refs      ALTER COLUMN layer SET DEFAULT 1000002;
+ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000002;
+
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (51, 2, 'r.c',    '/ucx/r.c',    'cc', 'u51'),
+       (52, 2, 'main.c', '/ucx/main.c', 'cc', 'u52'),
+       (53, 2, 'c27.c',  '/ucx/c27.c',  'cc', 'u53'),
+       (54, 2, 'c28.c',  '/ucx/c28.c',  'cc', 'u54');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 10000 + id, filesystem_path, 2, 2, NULL FROM objects WHERE project_id = 2;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), 6 FROM objects WHERE project_id = 2;
+
+-- ------------------------------------------------ fixture R
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (2001, 'x', 2, 7, 1);
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 2010 + i, 't' || i, 2, 6, 1 FROM generate_series(1, 6) AS i;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (20010, 2001, 51, int4range(100, 300), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT (2010 + i) * 10, 2010 + i, 51, int4range(1000 + i * 100, 1010 + i * 100), 1
+FROM generate_series(1, 6) AS i;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)
+VALUES (2011, 51, int4range(110, 112), 1),   -- x -> t1  CALL
+       (2012, 51, int4range(120, 122), 0),   -- x -> t2  nothing stated
+       (2013, 51, int4range(130, 132), 2),   -- x -> t3  WRITE
+       (2014, 51, int4range(140, 142), 1),   -- x -> t4  CALL
+       (2014, 51, int4range(150, 152), 0);   -- x -> t4  nothing stated
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, relation)
+VALUES (2016, 51, int4range(160, 162), 1);   -- x DECLARES t6
+
+-- ------------------------------------------------ main
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (2700, 'main', 2, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (27000, 2700, 52, int4range(100, 200), 1);
+
+-- ------------------------------------------------ case 27
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (2101, 'x27',     2, 1, 1),
+       (2102, 'inner27', 2, 1, 1),
+       (2103, 'deeper27', 2, 1, 1),
+       (2104, 'outer27', 2, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (21010, 2101, 53, int4range(100, 500), 1),
+       (21020, 2102, 53, int4range(200, 400), 1),   -- inside x27
+       (21030, 2103, 53, int4range(300, 350), 1),   -- inside inner27
+       (21040, 2104, 53, int4range(600, 700), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)
+VALUES (2102, 53, int4range(110, 115), 1),   -- x27 -> inner27      CALL
+       (2103, 53, int4range(210, 215), 1),   -- inner27 -> deeper27 CALL
+       (2104, 53, int4range(220, 225), 1);   -- inner27 -> outer27  CALL
+
+-- ------------------------------------------------ case 28
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (2201, 'x28',  2, 1, 1),
+       (2202, 'w28',  2, 1, 1),
+       (2203, 'c28',  2, 1, 1),
+       (2204, 'u28',  2, 1, 1),
+       (2205, 'w28b', 2, 1, 1),
+       (2206, 'w28c', 2, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (22010, 2201, 54, int4range(100, 200), 1),
+       (22020, 2202, 54, int4range(300, 400), 1),
+       (22030, 2203, 54, int4range(500, 550), 1),
+       (22040, 2204, 54, int4range(600, 650), 1),
+       (22050, 2205, 54, int4range(700, 750), 1),
+       (22060, 2206, 54, int4range(800, 850), 1);
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)
+VALUES (2202, 54, int4range(110, 112), 4),   -- x28 -> w28   TAKE
+       (2203, 54, int4range(120, 122), 1),   -- x28 -> c28   CALL
+       (2204, 54, int4range(130, 132), 0),   -- x28 -> u28   nothing stated
+       (2205, 54, int4range(310, 312), 4),   -- w28 -> w28b  TAKE
+       (2206, 54, int4range(320, 322), 1);   -- w28 -> w28c  CALL
+
+ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
+ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;
+ALTER TABLE symbol_refs      ALTER COLUMN layer DROP DEFAULT;
+ALTER TABLE objects          ALTER COLUMN layer DROP DEFAULT;
