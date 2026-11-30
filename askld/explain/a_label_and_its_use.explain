@@ -1,0 +1,48 @@
+askl explain
+limits: read cap 1000, probe cap 1000, edge cap 0
+query:
+   1 | @foo "a"; #foo {}
+
+statements:
+%1 = statement `@foo "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core
+     own      "a", @foo
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `#foo {}` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core
+     own      #foo
+     relates  nothing (top level)
+     context  nothing carried
+%3 = statement `{}` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %2
+     role     listing
+     own      nothing
+     relates  has or refs (bare)
+     context  nothing carried
+
+probes:
+%4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+
+reads:
+%5 = read for %1, probe %4: cached_read plain #c0331e2274e10b48 limit 1001 rows 1 : whole
+%6 = read for %1, own read: cached_read persistent #65c4980b510bdc5a limit 1001 rows 1 : whole
+%7 = read for %3, notified by %2: cached_read combined #2844743c17c60535 limit 1001 rows 0 : whole
+%8 = read for %3, notified by %2: cached_read combined #42e32af64b775d9a limit 1001 rows 0 : whole
+%9 = read for %3, notified by %2: cached_read persistent #8fd6551346050c1d limit 1001 rows 0 : whole
+%10 = read for %3, notified by %2: cached_read persistent #a06d632b2d9772b1 limit 1001 rows 1 : whole
+%11 = read for %3, notified by %2: cached_read persistent #a4ac93eaec52b653 limit 1001 rows 2 : whole
+%12 = read for %3, notified by %2: cached_read plain #4030caae9a71ec54 limit 1001 rows 1 : whole
+%13 = read for %3, notified by %2: cached_read plain #9a3ab50a2473d67f limit 1001 rows 0 : whole
+
+not for one statement:
+%14 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%15 = read for the answer: cached_read persistent #63a7047165e06195 no limit
+%16 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     2 instances of 2 symbols, 2 references drawn as 1 edge, 0 containment edges
+warnings:
+     none

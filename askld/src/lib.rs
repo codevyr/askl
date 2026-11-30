@@ -4,6 +4,7 @@ pub mod command;
 pub mod diagnostic;
 pub mod execution_context;
 pub mod execution_state;
+pub mod explain;
 pub mod group;
 pub mod hierarchy;
 pub mod index_store;
@@ -29,6 +30,8 @@ mod compound_test;
 mod dependency_test;
 #[cfg(test)]
 mod eph_placement_test;
+#[cfg(test)]
+mod explain_test;
 #[cfg(test)]
 mod golden;
 #[cfg(test)]

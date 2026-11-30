@@ -1152,7 +1152,7 @@ impl PendingSql {
         let lines = obs
             .records
             .iter()
-            .filter(|r| r.path != SqlPath::LayerPopulate && !is_layer_touch(r))
+            .filter(|r| r.path != SqlPath::LayerPopulate && !r.is_layer_touch())
             .map(|r| SqlLine {
                 path: {
                     let path = match r.cache {
@@ -1166,7 +1166,7 @@ impl PendingSql {
                         None => path,
                     }
                 },
-                key: short_hash(&r.sql, HASH_LEN),
+                key: r.shape(),
                 sql: r.sql.clone(),
                 binds: r.binds.clone(),
             })
@@ -1244,14 +1244,6 @@ impl PendingSql {
         }
         out
     }
-}
-
-/// The LRU touch of the layers a statement found: issued only when some
-/// layer was found rather than created, which depends on test order.
-fn is_layer_touch(r: &SqlRecord) -> bool {
-    r.sql
-        .starts_with("UPDATE \"index\".\"layers\" SET \"last_used\"")
-        || r.sql.starts_with("UPDATE \"layers\" SET \"last_used\"")
 }
 
 // ============================================================================

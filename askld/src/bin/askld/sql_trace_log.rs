@@ -51,7 +51,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use index::db_diesel::sql_trace::{CacheBranch, CacheOutcome, SqlPath, SqlRecord, SqlTrace};
+use index::db_diesel::sql_trace::{SqlRecord, SqlTrace};
 use serde_json::{json, Value};
 
 /// What every line of the log starts with.
@@ -108,31 +108,6 @@ pub async fn traced<F: Future>(
     }
 }
 
-fn path_name(path: SqlPath) -> &'static str {
-    match path {
-        SqlPath::CachedRead => "cached_read",
-        SqlPath::DirectLoad => "direct_load",
-        SqlPath::LayerPopulate => "layer_populate",
-        SqlPath::FetchMore => "fetch_more",
-    }
-}
-
-fn branch_name(branch: CacheBranch) -> &'static str {
-    match branch {
-        CacheBranch::Plain => "plain",
-        CacheBranch::Combined => "combined",
-        CacheBranch::Persistent => "persistent",
-        CacheBranch::Ephemeral => "ephemeral",
-    }
-}
-
-fn outcome_name(outcome: CacheOutcome) -> &'static str {
-    match outcome {
-        CacheOutcome::Hit => "hit",
-        CacheOutcome::Miss => "miss",
-    }
-}
-
 fn line(object: Value) -> String {
     format!("{LINE_TAG}{object}\n")
 }
@@ -162,9 +137,9 @@ pub fn lines(
         out.push_str(&line(json!({
             "request": request,
             "seq": seq,
-            "path": path_name(record.path),
-            "branch": record.cache.map(|c| branch_name(c.branch)),
-            "outcome": record.cache.map(|c| outcome_name(c.outcome)),
+            "path": record.path.word(),
+            "branch": record.cache.map(|c| c.branch.word()),
+            "outcome": record.cache.map(|c| c.outcome.word()),
             "sent": record.was_sent(),
             "limit": record.limit.map(|l| l.limit.get()),
             "ordered": record.limit.map(|l| l.ordered),
@@ -180,7 +155,9 @@ pub fn lines(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use index::db_diesel::sql_trace::{is_on, CacheUse, ReadLimit, SqlBind, TracedLimit};
+    use index::db_diesel::sql_trace::{
+        is_on, CacheBranch, CacheOutcome, CacheUse, ReadLimit, SqlBind, SqlPath, TracedLimit,
+    };
     use std::sync::Arc;
 
     /// A sink the test can read back.
@@ -222,6 +199,7 @@ mod tests {
                 .collect(),
             rendered: String::new(),
             limit: None,
+            issuer: None,
         }
     }
 

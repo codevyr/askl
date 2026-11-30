@@ -1,14 +1,18 @@
 use actix_web::http::StatusCode;
 use actix_web::{get, post, web, HttpResponse, Responder};
 use askld::execution_context::ExecutionContext;
+use askld::explain::{refused, Explanation, Style};
 use askld::line_index::LineIndex;
 use askld::offset_range::range_bounds_to_offsets;
 use askld::parser::parse;
+use askld::statement::{ExecutionResult, Statement};
+use index::db_diesel::sql_trace::collect_here;
 use index::db_diesel::RootLayer;
 use index::symbols::{FileId, InstanceType, SymbolId, SymbolInstanceId, SymbolType};
 use log::{debug, info, warn};
 use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 use tokio::time::timeout;
 
 use super::render::{render_markdown, Projection, SourceMap};
@@ -76,6 +80,27 @@ pub enum QueryError {
 }
 
 impl QueryError {
+    /// The status `/query` answers this error with, in every format.
+    fn status(&self) -> StatusCode {
+        match self {
+            QueryError::Parse(_) | QueryError::Exec(_) | QueryError::Request(_) => {
+                StatusCode::BAD_REQUEST
+            }
+            QueryError::Timeout(_) => StatusCode::GATEWAY_TIMEOUT,
+            QueryError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+
+    /// The error as plain text, for `format=explain`: what the markdown
+    /// report says, without its fence.
+    fn to_text(&self) -> String {
+        match self {
+            QueryError::Parse(err) | QueryError::Exec(err) => format!("{err}\n\n{SYNTAX_HINT}"),
+            QueryError::Timeout(err) => err.to_string(),
+            QueryError::Storage(msg) | QueryError::Request(msg) => msg.clone(),
+        }
+    }
+
     /// Render as an HTTP response in the caller's requested format, matching the
     /// original `/query` error behavior exactly.
     fn into_http_response(self, want_markdown: bool) -> HttpResponse {
@@ -125,20 +150,40 @@ pub async fn query(
     crate::sql_trace_log::traced(log, "/query", text, answer(&data, &opts, &req_body)).await
 }
 
+/// What `/query` answers with (`format=`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Format {
+    /// The result graph (the default).
+    Json,
+    /// The rendered report (`render.rs`).
+    Markdown,
+    /// What the engine decided and read ([`askld::explain`]).
+    Explain,
+}
+
+impl Format {
+    fn from_name(name: Option<&str>) -> Result<Format, String> {
+        match name {
+            None | Some("json") => Ok(Format::Json),
+            Some("markdown") | Some("md") => Ok(Format::Markdown),
+            Some("explain") => Ok(Format::Explain),
+            Some(other) => Err(format!(
+                "unknown format '{other}'; expected 'json', 'markdown' or 'explain'"
+            )),
+        }
+    }
+}
+
 async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpResponse {
     let _query = tracing::info_span!("query").entered();
 
     // Output-shape options are parsed up front so a bad value fails fast,
     // before we run the query. `format=json` (default) is unchanged.
-    let want_markdown = match opts.format.as_deref() {
-        None | Some("json") => false,
-        Some("markdown") | Some("md") => true,
-        Some(other) => {
-            return HttpResponse::BadRequest().body(format!(
-                "unknown format '{other}'; expected 'json' or 'markdown'"
-            ));
-        }
+    let format = match Format::from_name(opts.format.as_deref()) {
+        Ok(format) => format,
+        Err(message) => return HttpResponse::BadRequest().body(message),
     };
+    let want_markdown = format == Format::Markdown;
     let projection = match opts.projection.as_deref() {
         None => Projection::default(),
         Some(name) => match Projection::from_name(name) {
@@ -169,6 +214,9 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
     // assembles uncapped — it ships no instances, so this costs nothing on
     // the wire.
     let listing = if want_skeleton { Some(0) } else { opts.listing };
+    if format == Format::Explain {
+        return explain(data, req_body, opts.limit, &projects, listing).await;
+    }
     let mut result_graph =
         match build_result_graph(data, req_body, opts.limit, &projects, listing).await {
             Ok(graph) => graph,
@@ -245,6 +293,17 @@ pub(crate) fn narrow_roots(
         .collect())
 }
 
+/// A query parsed and set up to run as a request asks: its root statement,
+/// and the execution context with the request's visible roots and caps.
+struct Prepared {
+    root: Rc<Statement>,
+    ctx: ExecutionContext,
+    /// The per-statement symbol cap the response is assembled with.
+    symbols_default: usize,
+    /// The per-node listing cap the response is assembled with.
+    listing_default: usize,
+}
+
 /// Parse, execute, and assemble the capped result graph for `query_text`. Shared
 /// by the `/query` HTTP handler and the MCP `askl_run` tool so both produce the
 /// same graph (and thus the same markdown). `limit` overrides the server's
@@ -257,6 +316,20 @@ pub async fn build_result_graph(
     projects: &[String],
     listing: Option<usize>,
 ) -> Result<Graph, QueryError> {
+    let mut prepared = prepare(data, query_text, limit, projects, listing).await?;
+    let res = run(data, &mut prepared, query_text).await?;
+    Ok(assemble(data, &prepared, res).await)
+}
+
+/// Parse `query_text` and set up its execution: the visible roots, narrowed
+/// to `projects`, and the request's caps on the context.
+async fn prepare(
+    data: &AsklData,
+    query_text: &str,
+    limit: Option<usize>,
+    projects: &[String],
+    listing: Option<usize>,
+) -> Result<Prepared, QueryError> {
     debug!("Received query: {}", query_text);
     let ast = parse(query_text).map_err(|err| {
         info!("Parse error: {}", err);
@@ -302,43 +375,66 @@ pub async fn build_result_graph(
         .set_result_budget(index::db_diesel::ResultBudget::symbols(
             limit.unwrap_or(data.max_result_symbols),
         ));
+    Ok(Prepared {
+        root: ast,
+        ctx,
+        symbols_default,
+        listing_default,
+    })
+}
 
-    let res = {
-        let _query_execute = tracing::info_span!("query_execute").entered();
-        let execute_future = ast.execute(&mut ctx, &data.cfg);
-        match timeout(data.query_timeout, execute_future).await {
-            Ok(Err(err)) => {
-                if is_statement_timeout(&err) {
-                    warn!("Query timed out (PG statement_timeout)");
-                    return Err(QueryError::Timeout(err));
-                }
-                // A usage error (unknown verb, bad params …).
-                return Err(QueryError::Exec(err));
-            }
-            Ok(Ok(res)) => res,
-            Err(_) => {
-                warn!(
-                    "Query timed out (tokio timeout after {:?})",
-                    data.query_timeout
-                );
-                let span = ctx
-                    .current_statement_span
-                    .clone()
-                    .unwrap_or_else(|| askld::span::Span::synthetic(query_text));
-                let err = pest::error::Error::<askld::parser::Rule>::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!(
-                            "Query exceeded the {:?} time limit while executing this statement",
-                            data.query_timeout
-                        ),
-                    },
-                    span.as_pest_span(),
-                );
+/// Execute a prepared query within the server's time limit.
+async fn run(
+    data: &AsklData,
+    prepared: &mut Prepared,
+    query_text: &str,
+) -> Result<ExecutionResult, QueryError> {
+    let Prepared { root: ast, ctx, .. } = prepared;
+    let _query_execute = tracing::info_span!("query_execute").entered();
+    let execute_future = ast.execute(ctx, &data.cfg);
+    match timeout(data.query_timeout, execute_future).await {
+        Ok(Err(err)) => {
+            if is_statement_timeout(&err) {
+                warn!("Query timed out (PG statement_timeout)");
                 return Err(QueryError::Timeout(err));
             }
+            // A usage error (unknown verb, bad params …).
+            Err(QueryError::Exec(err))
         }
-    };
+        Ok(Ok(res)) => Ok(res),
+        Err(_) => {
+            warn!(
+                "Query timed out (tokio timeout after {:?})",
+                data.query_timeout
+            );
+            let span = ctx
+                .current_statement_span
+                .clone()
+                .unwrap_or_else(|| askld::span::Span::synthetic(query_text));
+            let err = pest::error::Error::<askld::parser::Rule>::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: format!(
+                        "Query exceeded the {:?} time limit while executing this statement",
+                        data.query_timeout
+                    ),
+                },
+                span.as_pest_span(),
+            );
+            Err(QueryError::Timeout(err))
+        }
+    }
+}
 
+/// Assemble the response graph of an executed query: the per-statement
+/// symbol cap, the per-node listing cap, the objects the response names.
+async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) -> Graph {
+    let Prepared {
+        ctx,
+        symbols_default,
+        listing_default,
+        ..
+    } = prepared;
+    let (symbols_default, listing_default) = (*symbols_default, *listing_default);
     info!("Symbols: {:#?}", res.nodes.as_vec().len());
     info!("Edges: {:#?}", res.edges.0.len());
     info!("Has edges: {:#?}", res.has_edges.0.len());
@@ -591,7 +687,55 @@ pub async fn build_result_graph(
         .collect();
     result_graph.add_warnings(res.warnings);
 
-    Ok(result_graph)
+    result_graph
+}
+
+/// `format=explain`: run the query as the other formats do (the same
+/// preparation, caps and time limit) under the SQL trace of this request,
+/// and answer with its explanation as text ([`askld::explain`], where the
+/// format is documented).  The trace is the request's own, or the trace
+/// log's when that is on; the other formats never install one for it.  A
+/// query that fails while executing is explained up to the failure, with
+/// the status the other formats answer it with; one that cannot be
+/// prepared (a parse error, an unknown project) is answered with the error
+/// alone.  The response is not assembled: the explanation reports the
+/// engine's answer before the response caps.
+async fn explain(
+    data: &AsklData,
+    query_text: &str,
+    limit: Option<usize>,
+    projects: &[String],
+    listing: Option<usize>,
+) -> HttpResponse {
+    let (ran, records) = collect_here(async {
+        let mut prepared = prepare(data, query_text, limit, projects, listing).await?;
+        let res = run(data, &mut prepared, query_text).await;
+        Ok::<_, QueryError>((prepared, res))
+    })
+    .await;
+    let (status, text) = match ran {
+        Err(err) => (err.status(), refused(&err.to_text())),
+        Ok((prepared, res)) => {
+            let (status, message) = match &res {
+                Ok(_) => (StatusCode::OK, String::new()),
+                Err(err) => (err.status(), err.to_text()),
+            };
+            let explanation = Explanation {
+                query: query_text,
+                root: &prepared.root,
+                ctx: &prepared.ctx,
+                outcome: match &res {
+                    Ok(res) => Ok(res),
+                    Err(_) => Err(message.as_str()),
+                },
+                records: &records,
+            };
+            (status, explanation.render(Style::Live))
+        }
+    };
+    HttpResponse::build(status)
+        .content_type("text/plain; charset=utf-8")
+        .body(text)
 }
 
 /// Fetch the raw bytes of every file the graph references, then render the graph
@@ -655,7 +799,7 @@ fn say_lines(graph: &mut Graph, sources: &SourceMap) {
 
 #[derive(Debug, Deserialize)]
 pub struct QueryOpts {
-    /// `json` (default) or `markdown`.
+    /// `json` (default), `markdown` or `explain`.
     format: Option<String>,
     /// `names` | `signature` | `body` (default `signature`), markdown only.
     projection: Option<String>,
@@ -1153,6 +1297,52 @@ mod tests {
             report.starts_with("# Error\n```text\n") && report.contains(&said),
             "{report}"
         );
+    }
+
+    /// `format=explain` is a format beside the other two, and an unknown
+    /// one is refused with the three named.
+    #[test]
+    fn explain_is_a_format() {
+        assert_eq!(Format::from_name(None), Ok(Format::Json));
+        assert_eq!(Format::from_name(Some("json")), Ok(Format::Json));
+        assert_eq!(Format::from_name(Some("markdown")), Ok(Format::Markdown));
+        assert_eq!(Format::from_name(Some("md")), Ok(Format::Markdown));
+        assert_eq!(Format::from_name(Some("explain")), Ok(Format::Explain));
+        assert_eq!(
+            Format::from_name(Some("yaml")),
+            Err("unknown format 'yaml'; expected 'json', 'markdown' or 'explain'".to_string())
+        );
+    }
+
+    /// An explanation answers an error with the status the other formats
+    /// answer it with, and a query that does not parse is explained by its
+    /// error alone, with the hint the report gives.
+    #[actix_web::test]
+    async fn an_explained_error_has_the_status_of_the_other_formats() {
+        let parse_error = || QueryError::Parse(parse("\"a\" {").unwrap_err());
+        let errors = [
+            parse_error(),
+            QueryError::Exec(parse("\"a\" {").unwrap_err()),
+            QueryError::Timeout(parse("\"a\" {").unwrap_err()),
+            QueryError::Storage("down".to_string()),
+            QueryError::Request("unknown project(s): x".to_string()),
+        ];
+        for err in errors {
+            let status = err.status();
+            for markdown in [false, true] {
+                let again = match &err {
+                    QueryError::Parse(e) => QueryError::Parse(e.clone()),
+                    QueryError::Exec(e) => QueryError::Exec(e.clone()),
+                    QueryError::Timeout(e) => QueryError::Timeout(e.clone()),
+                    QueryError::Storage(m) => QueryError::Storage(m.clone()),
+                    QueryError::Request(m) => QueryError::Request(m.clone()),
+                };
+                assert_eq!(again.into_http_response(markdown).status(), status);
+            }
+        }
+        let text = refused(&parse_error().to_text());
+        assert!(text.starts_with("askl explain\n\nerror:\n     "), "{text}");
+        assert!(text.contains(SYNTAX_HINT), "{text}");
     }
 
     /// A STATEMENT TOO LONG IS ANSWERED LIKE ANY PARSE ERROR.  It used to be

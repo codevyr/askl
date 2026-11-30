@@ -30,12 +30,24 @@
 //! has to carry a collector.  A statement issued from a task spawned inside
 //! the scope would NOT be recorded.
 //!
+//! ## Who a statement was issued for
+//!
+//! The executor runs the work of each query statement as a future of its
+//! own (its layers, each probe, its read, each notification it receives)
+//! and wraps it in [`issued_for`], which sets an [`Issuer`] task-local for
+//! that future alone.  Every statement recorded while it is polled carries
+//! that issuer ([`SqlRecord::issuer`]); one issued outside every such
+//! future (the root layers, the assembly of a response) carries none.
+//! Futures joined in one task each see their own issuer: a task-local
+//! scope is set for each poll of the future it wraps.
+//!
 //! ## Cost when off
 //!
 //! With no collector in scope a site costs one thread-local read
 //! (`LocalKey::try_with` returning `Err`): nothing is rendered, nothing is
-//! allocated.  The trace only reads the query; it never changes SQL text,
-//! binds, cache keys, the order of statements or results.
+//! allocated, and [`issued_for`] installs no scope.  The trace only reads
+//! the query; it never changes SQL text, binds, cache keys, the order of
+//! statements or results.
 
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -50,6 +62,52 @@ pub use super::read_limit::ReadLimit;
 tokio::task_local! {
     static COLLECTOR: SqlTrace;
     static IN_LAYER_POPULATE: ();
+    static ISSUER: Issuer;
+}
+
+/// What the engine was doing, and for which statement of the query, when
+/// it issued a statement: set around the future that does it
+/// ([`issued_for`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Issuer {
+    /// The query statement, by the engine's identity for it
+    /// (`askld::execution_context::statement_key`); `None` for work done
+    /// for the answer as a whole.
+    pub statement: Option<usize>,
+    pub step: Step,
+}
+
+/// The part of the execution a statement was issued in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Step {
+    /// Materialising the statement's ephemeral layers (phase M).
+    Materialise,
+    /// One cardinality probe of the statement: its position among the
+    /// request's probes, in the order they are settled.
+    Probe(usize),
+    /// The statement's own read (phase R).
+    Read,
+    /// A notification the statement received from another, named by its
+    /// identity as [`Issuer::statement`] is.
+    Notify(usize),
+    /// The warnings and notices said once every statement has run.
+    Notices,
+    /// The edges and the containment drawn between the answer's rows.
+    Answer,
+}
+
+/// Run `fut` as work done for `issuer`: what it records carries it.  With
+/// no collector in scope this is the future itself.
+pub async fn issued_for<F: Future>(issuer: Issuer, fut: F) -> F::Output {
+    if is_on() {
+        ISSUER.scope(issuer, fut).await
+    } else {
+        fut.await
+    }
+}
+
+fn current_issuer() -> Option<Issuer> {
+    ISSUER.try_with(|issuer| *issuer).ok()
 }
 
 /// Which of the engine's four ways of issuing SQL a statement took.
@@ -159,6 +217,44 @@ impl Cut {
     }
 }
 
+impl SqlPath {
+    /// The word the trace log and the explanation print.
+    pub fn word(self) -> &'static str {
+        match self {
+            SqlPath::CachedRead => "cached_read",
+            SqlPath::DirectLoad => "direct_load",
+            SqlPath::LayerPopulate => "layer_populate",
+            SqlPath::FetchMore => "fetch_more",
+        }
+    }
+}
+
+impl CacheBranch {
+    /// The word the trace log and the explanation print.
+    pub fn word(self) -> &'static str {
+        match self {
+            CacheBranch::Plain => "plain",
+            CacheBranch::Combined => "combined",
+            CacheBranch::Persistent => "persistent",
+            CacheBranch::Ephemeral => "ephemeral",
+        }
+    }
+}
+
+impl CacheOutcome {
+    /// The word the trace log and the explanation print.
+    pub fn word(self) -> &'static str {
+        match self {
+            CacheOutcome::Hit => "hit",
+            CacheOutcome::Miss => "miss",
+        }
+    }
+}
+
+/// How many hex digits of a text's SHA-256 name its shape
+/// ([`SqlRecord::shape`]).
+pub const SHAPE_HASH_LEN: usize = 16;
+
 /// One statement.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SqlRecord {
@@ -176,9 +272,36 @@ pub struct SqlRecord {
     pub rendered: String,
     /// The limit the site declared, for a read that can be cut.
     pub limit: Option<TracedLimit>,
+    /// Who it was issued for ([`issued_for`]); `None` outside every
+    /// issuer's future.
+    pub issuer: Option<Issuer>,
 }
 
 impl SqlRecord {
+    /// The statement's shape: the first [`SHAPE_HASH_LEN`] hex digits of
+    /// the SHA-256 of its text, binds left out.  The golden files, the
+    /// explanation and the kernel plan corpus (`perf/`) name a statement by
+    /// it.
+    pub fn shape(&self) -> String {
+        use sha2::{Digest, Sha256};
+        use std::fmt::Write;
+        let mut out = String::with_capacity(SHAPE_HASH_LEN);
+        for byte in Sha256::digest(self.sql.as_bytes()).iter() {
+            let _ = write!(out, "{byte:02x}");
+        }
+        out.truncate(SHAPE_HASH_LEN);
+        out
+    }
+
+    /// The LRU touch of the layers a statement found: issued only when some
+    /// layer was found rather than created, which depends on what ran
+    /// before.
+    pub fn is_layer_touch(&self) -> bool {
+        self.sql
+            .starts_with("UPDATE \"index\".\"layers\" SET \"last_used\"")
+            || self.sql.starts_with("UPDATE \"layers\" SET \"last_used\"")
+    }
+
     /// Whether the statement went to Postgres (everything but a cache hit).
     pub fn was_sent(&self) -> bool {
         !matches!(
@@ -270,6 +393,21 @@ pub async fn collect<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
     let out = trace.scope(fut).await;
     let records = trace.records();
     (out, records)
+}
+
+/// Run `fut` and return what it recorded: under the collector already in
+/// scope when there is one (whoever installed it sees the statements as
+/// well), else under a fresh one, as [`collect`] does.
+pub async fn collect_here<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
+    match COLLECTOR.try_with(SqlTrace::clone) {
+        Ok(trace) => {
+            let before = trace.lock().records.len();
+            let out = fut.await;
+            let records = trace.lock().records[before..].to_vec();
+            (out, records)
+        }
+        Err(_) => collect(fut).await,
+    }
 }
 
 /// Whether a collector is installed for the current execution.
@@ -513,6 +651,7 @@ fn render<Q: QueryFragment<Pg>>(
         rendered = UNRENDERABLE.to_string();
     }
 
+    let issuer = current_issuer();
     let limit = limit.map(|limit| {
         let ordered = limit_is_ordered(&sql, &binds, limit.get());
         debug_assert!(
@@ -534,6 +673,7 @@ fn render<Q: QueryFragment<Pg>>(
         binds,
         rendered,
         limit,
+        issuer,
     }
 }
 
@@ -1224,5 +1364,80 @@ mod tests {
         );
         assert!(a.1.iter().all(|r| r.sql == "SELECT 1") && a.1.len() == 2);
         assert!(b.1.iter().all(|r| r.sql == "SELECT 2") && b.1.len() == 2);
+    }
+
+    /// A STATEMENT SAYS WHO IT WAS ISSUED FOR.  Two futures joined in one
+    /// task each record their own issuer, however their polls interleave;
+    /// what is issued outside both says none.
+    #[tokio::test]
+    async fn a_record_carries_the_issuer_of_the_future_that_issued_it() {
+        let one = diesel::sql_query("SELECT 1");
+        let two = diesel::sql_query("SELECT 2");
+        let read = |statement| Issuer {
+            statement: Some(statement),
+            step: Step::Read,
+        };
+        let ((), records) = collect(async {
+            record(SqlPath::DirectLoad, &one);
+            tokio::join!(
+                issued_for(read(7), async {
+                    tokio::task::yield_now().await;
+                    record(SqlPath::DirectLoad, &one);
+                    tokio::task::yield_now().await;
+                    record(SqlPath::DirectLoad, &one);
+                }),
+                issued_for(read(9), async {
+                    record(SqlPath::DirectLoad, &two);
+                    tokio::task::yield_now().await;
+                    record(SqlPath::DirectLoad, &two);
+                }),
+            );
+            record(SqlPath::DirectLoad, &two);
+        })
+        .await;
+        let said: Vec<(&str, Option<Issuer>)> =
+            records.iter().map(|r| (r.sql.as_str(), r.issuer)).collect();
+        assert_eq!(said.len(), 6);
+        assert_eq!(said[0], ("SELECT 1", None));
+        assert_eq!(said[5], ("SELECT 2", None));
+        for (sql, issuer) in &said[1..5] {
+            let want = if *sql == "SELECT 1" { 7 } else { 9 };
+            assert_eq!(*issuer, Some(read(want)), "{said:?}");
+        }
+    }
+
+    /// Off, `issued_for` installs nothing: the future runs as itself.
+    #[tokio::test]
+    async fn with_no_collector_an_issuer_is_not_installed() {
+        let issuer = Issuer {
+            statement: None,
+            step: Step::Answer,
+        };
+        let seen = issued_for(issuer, async { current_issuer() }).await;
+        assert_eq!(seen, None);
+    }
+
+    /// Under a collector already in scope, `collect_here` hands back what
+    /// its future recorded, and the collector keeps it too.
+    #[tokio::test]
+    async fn collect_here_shares_the_collector_in_scope() {
+        let one = diesel::sql_query("SELECT 1");
+        let two = diesel::sql_query("SELECT 2");
+        let outer = SqlTrace::new();
+        let inner = outer
+            .scope(async {
+                record(SqlPath::DirectLoad, &one);
+                collect_here(async { record(SqlPath::DirectLoad, &two) })
+                    .await
+                    .1
+            })
+            .await;
+        assert_eq!(inner.len(), 1);
+        assert_eq!(inner[0].sql, "SELECT 2");
+        assert_eq!(outer.records().len(), 2);
+        // With none in scope, a fresh one.
+        let ((), alone) = collect_here(async { record(SqlPath::DirectLoad, &one) }).await;
+        assert_eq!(alone.len(), 1);
+        assert!(!is_on());
     }
 }
