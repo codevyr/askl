@@ -23,6 +23,8 @@ pub mod tracing_instrumentation;
 pub mod verb;
 
 #[cfg(test)]
+mod adversarial_test;
+#[cfg(test)]
 mod all_tests;
 #[cfg(test)]
 mod compound_test;
