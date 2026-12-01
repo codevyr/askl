@@ -30,7 +30,7 @@ def statement(request=5, seq=0, sql="SELECT 1", binds=(), path="cached_read"):
     """A statement line as `sql_trace_log.rs` writes it: every key."""
     return {"request": request, "seq": seq, "path": path, "branch": "plain",
             "outcome": "miss", "sent": True, "limit": None, "ordered": None, "rows": None,
-            "cut": None, "sql": sql,
+            "cut": None, "time_us": 1234, "sql": sql,
             "binds": [{"type": t, "value": v} for t, v in binds]}
 
 

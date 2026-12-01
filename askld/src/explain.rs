@@ -65,6 +65,23 @@
 //!      none
 //! ```
 //!
+//! Timed (what the server answers: [`Explanation::elapsed`] is given), each
+//! read ends with how long it took, and the explanation with the request's
+//! time and its slowest reads:
+//!
+//! ```text
+//! %9 = read for %1, probe %4: cached_read plain miss #b923c5f730feb3b9 limit 6 rows 1 : whole, 0.412 ms
+//! …
+//! warnings:
+//!      none
+//!
+//! time:
+//!      request 880.412 ms; 82 statements took 2605.336 ms in all (they may overlap)
+//! slowest:
+//!      %31 291.402 ms for %3, own read: cached_read plain #60d5b6099201ae33
+//!      …
+//! ```
+//!
 //! Line by line:
 //!
 //! - `limits:` the request's read cap (a read cut at it is `cut`), probe cap
@@ -121,6 +138,18 @@
 //!   kind, line and words.  A query that failed while executing ends with
 //!   `error:` and the message instead; what ran before the failure is
 //!   printed above it.
+//! - Timed only: `, T ms` at the end of each read, how long the engine
+//!   waited for that statement ([`SqlRecord::took_us`], milliseconds to the
+//!   microsecond; a cache hit is near zero; `? ms` for one whose future never
+//!   finished); then `time:`, the request's wall time (the preparation and
+//!   the run, as the server measured them), how many statements are printed
+//!   and what they took summed (statements of one request run concurrently,
+//!   so the sum is more than the wall time when they overlap, and `N never
+//!   finished` when some did not), and `slowest:`, the five statements that
+//!   took longest (ties by number), each as its value number, its time, who
+//!   it was for (as its line says, `for no statement` for one outside every
+//!   statement's work), its path, its cache branch and its shape: the
+//!   statement to look at first, found by one request.
 //!
 //! ## Snapshots
 //!
@@ -131,8 +160,11 @@
 //! layers found (they run only for the first query that needs the layer),
 //! and the reads of one value's step are sorted by their line (statements
 //! of joined futures are issued in the order their connections come).
-//! Nothing ephemeral is printed in either style: no ids, no binds, no
-//! timings.
+//! Nothing ephemeral is printed in either style: no ids, no binds.  Times
+//! are printed only when the caller gives the request's wall time
+//! ([`Explanation::elapsed`]; the server always does): the snapshots give
+//! none, except the one that holds the timed format, which gives a fixed
+//! wall time and fixed per-statement times in place of the measured ones.
 
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -169,6 +201,10 @@ pub struct Explanation<'a> {
     pub outcome: Result<&'a ExecutionResult, &'a str>,
     /// What the request issued, in order.
     pub records: &'a [SqlRecord],
+    /// The request's wall time.  Given, each read prints how long it took
+    /// ([`SqlRecord::took_us`]) and the explanation ends with the request's
+    /// time and its slowest reads; `None` prints no time (the snapshots).
+    pub elapsed: Option<std::time::Duration>,
 }
 
 /// Where value bodies are indented to.
@@ -357,7 +393,8 @@ impl Explanation<'_> {
         };
         // (statement number or none, step rank) -> lines, in trace order.
         type Group = (Option<usize>, Option<(usize, usize)>);
-        let mut groups: Vec<(Group, Vec<String>)> = Vec::new();
+        let timed = self.elapsed.is_some();
+        let mut groups: Vec<(Group, Vec<Shown>)> = Vec::new();
         let mut group_of: HashMap<Group, usize> = HashMap::new();
         for record in shown {
             let issuer = record.issuer;
@@ -373,13 +410,19 @@ impl Explanation<'_> {
                 groups.push((key, Vec::new()));
                 groups.len() - 1
             });
-            groups[at].1.push(read_line(record, &head, style));
+            groups[at].1.push(Shown {
+                line: read_line(record, &head, style, timed),
+                head,
+                record,
+            });
         }
         groups.sort_by_key(|(key, _)| (key.0.is_none(), key.0, key.1.is_none(), key.1));
         let mut said_others = false;
+        // Each printed statement with its number, for the slowest reads.
+        let mut printed: Vec<(usize, Shown)> = Vec::new();
         for (i, (key, mut lines)) in groups.into_iter().enumerate() {
             if style == Style::Snapshot {
-                lines.sort();
+                lines.sort_by(|a, b| a.line.cmp(&b.line));
             }
             if i == 0 && key.0.is_some() {
                 out.push_str("\nreads:\n");
@@ -388,8 +431,9 @@ impl Explanation<'_> {
                 out.push_str("\nnot for one statement:\n");
                 said_others = true;
             }
-            for line in lines {
-                let _ = writeln!(out, "%{next} = {line}");
+            for shown in lines {
+                let _ = writeln!(out, "%{next} = {}", shown.line);
+                printed.push((next, shown));
                 next += 1;
             }
         }
@@ -397,6 +441,9 @@ impl Explanation<'_> {
         match self.outcome {
             Ok(res) => answer(&mut out, res),
             Err(message) => error(&mut out, message),
+        }
+        if let Some(elapsed) = self.elapsed {
+            timing(&mut out, elapsed, printed);
         }
         out
     }
@@ -550,8 +597,77 @@ fn error(out: &mut String, message: &str) {
     }
 }
 
-/// One SQL statement as a value, after its `%n = `.
-fn read_line(record: &SqlRecord, head: &str, style: Style) -> String {
+/// A statement as printed: its line, who it was for, and its record.
+struct Shown<'r> {
+    line: String,
+    head: String,
+    record: &'r SqlRecord,
+}
+
+/// How many of the slowest statements the timed explanation lists.
+const SLOWEST: usize = 5;
+
+/// A time in microseconds, as the explanation prints it: milliseconds to
+/// the microsecond.
+fn millis(us: u64) -> String {
+    format!("{}.{:03} ms", us / 1000, us % 1000)
+}
+
+/// The timed explanation's tail: the request's wall time, what the
+/// statements printed took in all, and the slowest of them by time (ties by
+/// number), each with its value number, who it was for and its shape.
+fn timing(out: &mut String, elapsed: std::time::Duration, printed: Vec<(usize, Shown)>) {
+    let wall = u64::try_from(elapsed.as_micros()).unwrap_or(u64::MAX);
+    let summed: u64 = printed.iter().filter_map(|(_, s)| s.record.took_us).sum();
+    let unfinished = printed
+        .iter()
+        .filter(|(_, s)| s.record.took_us.is_none())
+        .count();
+    out.push_str("\ntime:\n");
+    let _ = writeln!(
+        out,
+        "{INDENT}request {}; {} took {} in all (they may overlap){}",
+        millis(wall),
+        plural(printed.len(), "statement", "statements"),
+        millis(summed),
+        if unfinished > 0 {
+            format!(", {unfinished} never finished")
+        } else {
+            String::new()
+        }
+    );
+    let mut slowest: Vec<&(usize, Shown)> = printed
+        .iter()
+        .filter(|(_, s)| s.record.took_us.is_some())
+        .collect();
+    slowest.sort_by_key(|(n, s)| (std::cmp::Reverse(s.record.took_us), *n));
+    if slowest.is_empty() {
+        return;
+    }
+    out.push_str("slowest:\n");
+    for (n, shown) in slowest.into_iter().take(SLOWEST) {
+        let head = if shown.head.is_empty() {
+            "for no statement".to_string()
+        } else {
+            shown.head.clone()
+        };
+        let _ = writeln!(
+            out,
+            "{INDENT}%{n} {} {head}: {}{} #{}",
+            millis(shown.record.took_us.unwrap_or(0)),
+            shown.record.path.word(),
+            shown
+                .record
+                .cache
+                .map_or(String::new(), |c| format!(" {}", c.branch.word())),
+            shown.record.shape()
+        );
+    }
+}
+
+/// One SQL statement as a value, after its `%n = `; with `timed`, how long
+/// it took at the end.
+fn read_line(record: &SqlRecord, head: &str, style: Style, timed: bool) -> String {
     let mut line = String::from(match record.path {
         SqlPath::LayerPopulate => "populate",
         _ => "read",
@@ -581,6 +697,14 @@ fn read_line(record: &SqlRecord, head: &str, style: Style) -> String {
                     let _ = write!(line, " rows {rows} : {mode}");
                 }
             }
+        }
+    }
+    if timed {
+        match record.took_us {
+            Some(us) => {
+                let _ = write!(line, ", {}", millis(us));
+            }
+            None => line.push_str(", ? ms"),
         }
     }
     line
@@ -656,7 +780,33 @@ mod tests {
                 rows,
             }),
             issuer: None,
+            took_us: None,
         }
+    }
+
+    /// Timed, a read says how long it took, in milliseconds to the
+    /// microsecond; one whose future never finished says `?`.
+    #[test]
+    fn a_timed_read_says_how_long_it_took() {
+        let shape = record(None, None).shape();
+        let took = SqlRecord {
+            took_us: Some(291_402),
+            ..record(None, Some((6, Some(2))))
+        };
+        assert_eq!(
+            read_line(&took, "for %2, own read", Style::Snapshot, true),
+            format!(
+                "read for %2, own read: direct_load #{shape} limit 6 rows 2 : whole, 291.402 ms"
+            )
+        );
+        assert_eq!(
+            read_line(&record(None, None), "", Style::Live, true),
+            format!("read: direct_load #{shape} no limit, ? ms")
+        );
+        assert_eq!(
+            read_line(&took, "", Style::Live, false),
+            format!("read: direct_load #{shape} limit 6 rows 2 : whole")
+        );
     }
 
     /// A read says its path, branch, shape, limit, rows and mode; whether
@@ -670,21 +820,26 @@ mod tests {
         let shape = record(None, None).shape();
         assert_eq!(shape.len(), index::db_diesel::sql_trace::SHAPE_HASH_LEN);
         assert_eq!(
-            read_line(&record(cached, Some((6, Some(6)))), "for %2, own read", Style::Live),
+            read_line(&record(cached, Some((6, Some(6)))), "for %2, own read", Style::Live, false),
             format!(
                 "read for %2, own read: cached_read persistent hit #{shape} limit 6 rows 6 : cut unordered"
             )
         );
         assert_eq!(
-            read_line(&record(cached, Some((6, Some(2)))), "", Style::Snapshot),
+            read_line(
+                &record(cached, Some((6, Some(2)))),
+                "",
+                Style::Snapshot,
+                false
+            ),
             format!("read: cached_read persistent #{shape} limit 6 rows 2 : whole")
         );
         assert_eq!(
-            read_line(&record(None, Some((6, None))), "", Style::Live),
+            read_line(&record(None, Some((6, None))), "", Style::Live, false),
             format!("read: direct_load #{shape} limit 6 rows ?")
         );
         assert_eq!(
-            read_line(&record(None, None), "for the answer", Style::Live),
+            read_line(&record(None, None), "for the answer", Style::Live, false),
             format!("read for the answer: direct_load #{shape} no limit")
         );
     }

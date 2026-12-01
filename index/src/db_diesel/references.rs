@@ -33,7 +33,7 @@ use super::read::Index;
 use super::read_limit::ReadLimit;
 use super::selection::EphContext;
 use super::sql::{containment, references_in};
-use super::sql_trace::{SqlPath, Traced};
+use super::sql_trace::SqlPath;
 
 /// One reference out of the queried symbol: the engine's `(from_instance,
 /// ref)` unit plus what a client needs to render and open the call site.
@@ -285,8 +285,8 @@ impl Index {
             .bind::<BigInt, _>(fetch.get())
             .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
-        let mut rows: Vec<SymbolReferenceRow> = query
-            .get_results(&mut *connection)
+        let mut rows: Vec<SymbolReferenceRow> = traced
+            .time(query.get_results(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to page symbol references: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -329,8 +329,8 @@ impl Index {
             .bind::<BigInt, _>(fetch.get())
             .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
-        let mut rows: Vec<ContainedInstanceRow> = query
-            .get_results(&mut *connection)
+        let mut rows: Vec<ContainedInstanceRow> = traced
+            .time(query.get_results(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to page contained instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -369,8 +369,8 @@ impl Index {
         // The count is what was read under the limit: as many as the limit
         // is a cut.
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);
-        let row: CountRow = query
-            .get_result(&mut *connection)
+        let row: CountRow = traced
+            .time(query.get_result(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to count symbol references: {}", e))?;
         super::sql_trace::note_rows(traced, usize::try_from(row.n).unwrap_or(0));
@@ -424,8 +424,8 @@ impl Index {
         .bind::<BigInt, _>(fetch.get())
         .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
-        let mut rows: Vec<SymbolInstancePageRow> = query
-            .get_results(&mut *connection)
+        let mut rows: Vec<SymbolInstancePageRow> = traced
+            .time(query.get_results(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to page symbol instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -471,8 +471,8 @@ impl Index {
             .bind::<BigInt, _>(fetch.get())
             .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
-        let mut rows: Vec<SymbolInstancePageRow> = query
-            .get_results(&mut *connection)
+        let mut rows: Vec<SymbolInstancePageRow> = traced
+            .time(query.get_results(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to page scoped instances: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -529,8 +529,8 @@ impl Index {
             .bind::<BigInt, _>(fetch.get())
             .bind::<Array<BigInt>, _>(&roots);
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, fetch);
-        let mut rows: Vec<EdgeOccurrenceRow> = query
-            .get_results(&mut *connection)
+        let mut rows: Vec<EdgeOccurrenceRow> = traced
+            .time(query.get_results(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to page edge occurrences: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -551,16 +551,16 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let row: CountRow = diesel::sql_query(
+        let query = diesel::sql_query(
             "SELECT count(*) AS n FROM index.symbol_instances si \
              WHERE si.symbol = $1 AND si.layer = ANY($2)",
         )
         .bind::<BigInt, _>(symbol_id)
-        .bind::<Array<BigInt>, _>(&vis)
-        .traced(SqlPath::FetchMore)
-        .get_result(&mut *connection)
-        .await
-        .map_err(|e| anyhow::anyhow!("Failed to count symbol instances: {}", e))?;
+        .bind::<Array<BigInt>, _>(&vis);
+        let row: CountRow = super::sql_trace::record(SqlPath::FetchMore, &query)
+            .time(query.get_result(&mut *connection))
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to count symbol instances: {}", e))?;
 
         Ok(row.n as usize)
     }
@@ -589,8 +589,8 @@ impl Index {
         // The count is what was read under the limit: as many as the limit
         // is a cut.
         let traced = super::sql_trace::record_limited(SqlPath::FetchMore, &query, limit);
-        let row: CountRow = query
-            .get_result(&mut *connection)
+        let row: CountRow = traced
+            .time(query.get_result(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to count contained instances: {}", e))?;
         super::sql_trace::note_rows(traced, usize::try_from(row.n).unwrap_or(0));

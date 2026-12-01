@@ -15,24 +15,31 @@
 //!
 //! ```text
 //! ASKL_SQL_TRACE {"request":7,"endpoint":"/query","text":"project(\"linux\") \"kfree\" { }","elapsed_ms":41.2,"statements":2}
-//! ASKL_SQL_TRACE {"request":7,"seq":0,"path":"cached_read","branch":"plain","outcome":"miss","sent":true,"limit":1001,"ordered":false,"rows":1001,"cut":"unordered","sql":"SELECT …","binds":[{"type":"int8[]","value":"ARRAY[449]"}]}
+//! ASKL_SQL_TRACE {"request":7,"seq":0,"path":"cached_read","branch":"plain","outcome":"miss","sent":true,"limit":1001,"ordered":false,"rows":1001,"cut":"unordered","time_us":18342,"sql":"SELECT …","binds":[{"type":"int8[]","value":"ARRAY[449]"}]}
 //! ASKL_SQL_TRACE {"request":7,"seq":1,…}
 //! ```
 //!
 //! The first line of a block is the request: a number counted from 0 since
 //! start-up, the endpoint, the request text (the body of a `/query`, the
-//! path and query string of a GET), the time the traced part took, and how
-//! many statement lines follow.  Then one line per statement in the order
+//! path and query string of a GET), the time the traced part took
+//! (`elapsed_ms`: the request's wall time from the start of the trace to
+//! the response, statements and everything else), and how many statement
+//! lines follow.  Then one line per statement in the order
 //! they were issued: its path (`cached_read`, `direct_load`,
 //! `layer_populate`, `fetch_more`), for a cached read its branch and whether
 //! the result cache answered it (`sent` is false only for a hit), for a read
 //! that can be cut its `limit`, whether the select that `LIMIT` closes has
 //! an `ORDER BY` (`ordered`), and the `rows` it returned against it (all
 //! three null otherwise), `cut` (`"ordered"`, `"unordered"`, or null when the read was
-//! not cut: it returned fewer rows than its limit, or has none), the SQL
+//! not cut: it returned fewer rows than its limit, or has none),
+//! `time_us`, how long the engine waited for the statement in microseconds
+//! (`SqlRecord::took_us`: a cache hit is near zero; null for a statement
+//! whose future never finished), the SQL
 //! text with `$n` placeholders, and the binds in placeholder order with
 //! their Postgres types and their values as SQL literals.  An `unordered`
 //! read returned an arbitrary subset: its select has no `ORDER BY`.
+//! Statements of one request run concurrently, so their times add up to
+//! more than `elapsed_ms` when they overlap.
 //!
 //! The response to a traced request carries its number in the header
 //! [`REQUEST_HEADER`] (`x-askl-trace-request: 7`), so a client finds its own
@@ -170,6 +177,7 @@ pub fn lines(
             "ordered": record.limit.map(|l| l.ordered),
             "rows": record.limit.and_then(|l| l.rows),
             "cut": record.cut().map(|c| c.word()),
+            "time_us": record.took_us,
             "sql": record.sql,
             "binds": binds,
         })));
@@ -226,6 +234,7 @@ mod tests {
             rendered: String::new(),
             limit: None,
             issuer: None,
+            took_us: None,
         }
     }
 
@@ -244,15 +253,18 @@ mod tests {
     #[test]
     fn a_request_is_one_header_line_then_one_line_per_statement() {
         let records = vec![
-            record(
-                SqlPath::CachedRead,
-                Some(CacheUse {
-                    branch: CacheBranch::Persistent,
-                    outcome: CacheOutcome::Hit,
-                }),
-                "SELECT $1, $2",
-                &[("int8[]", "ARRAY[1,2]"), ("text", "'it''s'")],
-            ),
+            SqlRecord {
+                took_us: Some(12),
+                ..record(
+                    SqlPath::CachedRead,
+                    Some(CacheUse {
+                        branch: CacheBranch::Persistent,
+                        outcome: CacheOutcome::Hit,
+                    }),
+                    "SELECT $1, $2",
+                    &[("int8[]", "ARRAY[1,2]"), ("text", "'it''s'")],
+                )
+            },
             record(SqlPath::LayerPopulate, None, "BEGIN", &[]),
             SqlRecord {
                 limit: Some(TracedLimit {
@@ -314,6 +326,7 @@ mod tests {
                 "ordered": null,
                 "rows": null,
                 "cut": null,
+                "time_us": 12,
                 "sql": "SELECT $1, $2",
                 "binds": [
                     {"type": "int8[]", "value": "ARRAY[1,2]"},
@@ -334,6 +347,7 @@ mod tests {
                 "ordered": null,
                 "rows": null,
                 "cut": null,
+                "time_us": null,
                 "sql": "BEGIN",
                 "binds": [],
             })

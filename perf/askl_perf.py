@@ -332,7 +332,10 @@ HEAD_KEYS = {"request": int, "endpoint": str, "text": str, "elapsed_ms": NUMBER,
 STATEMENT_KEYS = {"request": int, "seq": int, "path": str, "branch": (str, None),
                   "outcome": (str, None), "sent": bool, "limit": (int, None),
                   "ordered": (bool, None), "rows": (int, None), "cut": (str, None),
-                  "sql": str, "binds": list}
+                  "time_us": (int, None), "sql": str, "binds": list}
+# What a statement line of a server from before the times (P2) lacks: its
+# lines are still read, with `time_us` None.
+OPTIONAL_STATEMENT_KEYS = ("time_us",)
 TRACE_PATHS = {"cached_read", "direct_load", "layer_populate", "fetch_more"}
 
 
@@ -359,7 +362,8 @@ def trace_record(raw: str):
     --no-log-prefix` shows it as is), so its lines START with the tag; a line
     of another module that holds the tag elsewhere (a client's string in its
     message) is not one.  The JSON must have exactly the keys and types the
-    module writes."""
+    module writes (a statement line of a server from before the times may
+    lack `time_us`, which is then None)."""
     if not raw.startswith(TRACE_TAG):
         return None
     try:
@@ -368,6 +372,8 @@ def trace_record(raw: str):
         return None
     if _exactly(obj, HEAD_KEYS):
         return "head", obj
+    if isinstance(obj, dict) and "seq" in obj:
+        obj = {k: None for k in OPTIONAL_STATEMENT_KEYS if k not in obj} | obj
     if (_exactly(obj, STATEMENT_KEYS) and obj["path"] in TRACE_PATHS
             and all(_exactly(b, {"type": str, "value": str}) for b in obj["binds"])):
         return "statement", obj

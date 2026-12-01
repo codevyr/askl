@@ -103,11 +103,11 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let rows: Vec<(i32, i32)> = objects::table
+        let query = objects::table
             .filter(objects::id.eq_any(object_ids))
-            .select((objects::id, objects::project_id))
-            .traced(SqlPath::DirectLoad)
-            .load(&mut *connection)
+            .select((objects::id, objects::project_id));
+        let rows: Vec<(i32, i32)> = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.load(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load object projects: {}", e))?;
 
@@ -229,7 +229,7 @@ impl Index {
         object_id: FileId,
     ) -> Result<Vec<u8>> {
         let object_id: i32 = object_id.into();
-        let result: Option<Vec<u8>> = diesel::sql_query(
+        let query = diesel::sql_query(
             r#"
             SELECT COALESCE(oc.content, cs.content) AS content
             FROM index.objects o
@@ -239,13 +239,13 @@ impl Index {
               AND o.id > 0
             "#,
         )
-        .bind::<diesel::sql_types::Integer, _>(object_id)
-        .traced(SqlPath::DirectLoad)
-        .get_result::<ContentRow>(&mut *connection)
-        .await
-        .optional()
-        .map_err(|e| anyhow::anyhow!("Failed to query file contents: {}", e))?
-        .map(|row| row.content);
+        .bind::<diesel::sql_types::Integer, _>(object_id);
+        let result: Option<Vec<u8>> = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.get_result::<ContentRow>(&mut *connection))
+            .await
+            .optional()
+            .map_err(|e| anyhow::anyhow!("Failed to query file contents: {}", e))?
+            .map(|row| row.content);
 
         match result {
             Some(content) => Ok(content),
@@ -436,9 +436,8 @@ impl Index {
             query = query.filter(objects::layer.lt(0));
         }
 
-        let results = query
-            .traced(SqlPath::DirectLoad)
-            .load::<(i32, i32)>(&mut *connection)
+        let results = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.load::<(i32, i32)>(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to find objects by path: {}", e))?;
 

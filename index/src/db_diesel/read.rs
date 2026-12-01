@@ -54,7 +54,7 @@ use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
 use super::read_limit::{ReadBound, ReadLimit};
 use super::relation::{InstanceSet, Relation, RelationName, UnionAll, With};
-use super::sql_trace::{CacheBranch, SqlPath, Traced};
+use super::sql_trace::{CacheBranch, SqlPath};
 use crate::edge::{Edge, RefTest};
 
 use super::{mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};

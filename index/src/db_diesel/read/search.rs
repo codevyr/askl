@@ -78,8 +78,8 @@ impl Index {
         let limit = ReadLimit::rows(SCOPE_FUSION_MAX_RANGES + 1);
         let query = query.limit(limit.get());
         let traced = super::sql_trace::record_limited(SqlPath::DirectLoad, &query, limit);
-        let rows: Vec<(i32, (std::ops::Bound<i32>, std::ops::Bound<i32>))> = query
-            .load(&mut *connection)
+        let rows: Vec<(i32, (std::ops::Bound<i32>, std::ops::Bound<i32>))> = traced
+            .time(query.load(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to resolve scope object ranges: {}", e))?;
         super::sql_trace::note_rows(traced, rows.len());
@@ -320,15 +320,19 @@ impl Index {
         // implements objects_expr is picked up automatically (the typed
         // expression is applied verbatim inside the probe).
         let passes = match composite_filter.compose_objects() {
-            Some(expr) => diesel::select(diesel::dsl::exists(
-                objects::table
-                    .filter(expr)
-                    .filter(objects::project_id.eq(project_id)),
-            ))
-            .traced(SqlPath::DirectLoad)
-            .get_result::<bool>(&mut *connection)
-            .await
-            .map_err(|e| anyhow::anyhow!("Failed to probe project visibility for search: {}", e))?,
+            Some(expr) => {
+                let query = diesel::select(diesel::dsl::exists(
+                    objects::table
+                        .filter(expr)
+                        .filter(objects::project_id.eq(project_id)),
+                ));
+                super::sql_trace::record(SqlPath::DirectLoad, &query)
+                    .time(query.get_result::<bool>(&mut *connection))
+                    .await
+                    .map_err(|e| {
+                        anyhow::anyhow!("Failed to probe project visibility for search: {}", e)
+                    })?
+            }
             None => true,
         };
         let project_ids: Vec<i32> = if passes { vec![project_id] } else { Vec::new() };
@@ -361,7 +365,9 @@ impl Index {
                     &query,
                     ReadLimit::rows(limit_plus_one.into()),
                 );
-                query.load::<SearchMatchRow>(&mut *connection).await
+                traced
+                    .time(query.load::<SearchMatchRow>(&mut *connection))
+                    .await
             }
             None => {
                 let query = diesel::sql_query(&sql)
@@ -374,7 +380,9 @@ impl Index {
                     &query,
                     ReadLimit::rows(limit_plus_one.into()),
                 );
-                query.load::<SearchMatchRow>(&mut *connection).await
+                traced
+                    .time(query.load::<SearchMatchRow>(&mut *connection))
+                    .await
             }
         }
         .map_err(|e| anyhow::anyhow!("Failed to run search content query: {}", e))?;

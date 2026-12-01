@@ -701,7 +701,8 @@ async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) ->
 /// the status the other formats answer it with; one that cannot be
 /// prepared (a parse error, an unknown project) is answered with the error
 /// alone.  The response is not assembled: the explanation reports the
-/// engine's answer before the response caps.
+/// engine's answer before the response caps.  It is always timed: the wall
+/// time of the preparation and the run, and each statement's own.
 async fn explain(
     data: &AsklData,
     query_text: &str,
@@ -709,12 +710,14 @@ async fn explain(
     projects: &[String],
     listing: Option<usize>,
 ) -> HttpResponse {
+    let started = std::time::Instant::now();
     let (ran, records) = collect_here(async {
         let mut prepared = prepare(data, query_text, limit, projects, listing).await?;
         let res = run(data, &mut prepared, query_text).await;
         Ok::<_, QueryError>((prepared, res))
     })
     .await;
+    let elapsed = started.elapsed();
     let (status, text) = match ran {
         Err(err) => (err.status(), refused(&err.to_text())),
         Ok((prepared, res)) => {
@@ -731,6 +734,7 @@ async fn explain(
                     Err(_) => Err(message.as_str()),
                 },
                 records: &records,
+                elapsed: Some(elapsed),
             };
             (status, explanation.render(Style::Live))
         }

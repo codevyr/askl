@@ -1,0 +1,70 @@
+askl explain
+limits: read cap 5, probe cap 5, edge cap 0
+query:
+   1 | mod("modx") { select { "lock" } }
+
+statements:
+%1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core
+     own      mod("modx")
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `select { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %1
+     role     core
+     own      select
+     relates  has or refs (bare)
+     context  nothing carried
+%3 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %2
+     role     core
+     own      "lock"
+     relates  has or refs (bare)
+     context  nothing carried
+
+probes:
+%4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%5 = probe of %2, attempt 1, round 0: own words -> capped at 5 : Set<Instance, cut>
+%6 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%7 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
+%8 = probe of %2, attempt 3, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+
+reads:
+%9 = read for %1, probe %4: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole, 96.388 ms
+%10 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole, 62.427 ms
+%11 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 6 rows 1 : whole, 179.943 ms
+%12 = read for %1, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole, 221.740 ms
+%13 = read for %2, probe %5: cached_read plain #85f9282cc5023265 limit 6 rows 6 : cut unordered, 242.079 ms
+%14 = read for %2, probe %7: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole, 43.556 ms
+%15 = read for %2, probe %7: cached_read plain #cf8ac366ecef0d61 limit 6 rows 6 : cut unordered, 75.910 ms
+%16 = read for %2, probe %8: cached_read plain #8cb6c06bda28b688 limit 6 rows 1 : whole, 257.154 ms
+%17 = read for %2, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole, 62.427 ms
+%18 = read for %2, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole, 221.740 ms
+%19 = read for %2, own read: cached_read persistent #b692a1069906e51b limit 6 rows 0 : whole, 47.166 ms
+%20 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole, 153.104 ms
+%21 = read for %2, own read: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
+%22 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit, 144.313 ms
+%23 = read for %3, probe %6: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole, 15.403 ms
+%24 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole, 136.452 ms
+%25 = read for %3, own read: cached_read persistent #b692a1069906e51b limit 6 rows 1 : whole, 47.166 ms
+%26 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole, 153.104 ms
+
+not for one statement:
+%27 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit, 73.452 ms
+%28 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit, 161.470 ms
+%29 = read: cached_read plain #bfc7f4e051b644ca no limit, 43.665 ms
+
+answer:
+     3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge
+warnings:
+     none
+
+time:
+     request 880.412 ms; 21 statements took 2605.336 ms in all (they may overlap)
+slowest:
+     %16 257.154 ms for %2, probe %8: cached_read plain #8cb6c06bda28b688
+     %13 242.079 ms for %2, probe %5: cached_read plain #85f9282cc5023265
+     %12 221.740 ms for %1, own read: cached_read persistent #7094a47168d73c64
+     %18 221.740 ms for %2, own read: cached_read persistent #7094a47168d73c64
+     %11 179.943 ms for %1, own read: cached_read persistent #594117710bd70a82

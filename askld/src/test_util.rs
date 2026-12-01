@@ -338,6 +338,22 @@ async fn execute_in_funnel(
         })
         .await;
     let error = outcome.as_ref().err().map(|e| e.to_string());
+    // Every statement of a query that ran to its answer was sent through
+    // its slot's clock (`sql_trace::TraceSlot::time`): a site that records
+    // and does not time is found by any test that reaches it.  (A failed
+    // query may drop futures in flight, which then say nothing.)
+    if outcome.is_ok() {
+        let untimed: Vec<String> = trace
+            .records()
+            .iter()
+            .filter(|r| r.took_us.is_none())
+            .map(|r| format!("{} {}", r.path.word(), r.sql))
+            .collect();
+        assert!(
+            untimed.is_empty(),
+            "{askl_query}: statements without a time: {untimed:#?}"
+        );
+    }
     crate::golden::observe(
         &golden_index,
         crate::golden::Observation {

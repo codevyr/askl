@@ -169,6 +169,13 @@ def log_since() -> str:
 
 def traced_statements(args, anchor: dict):
     """(request text, statements of its third run, warm seconds)."""
+    text, block, secs = traced_block(args, anchor)
+    return text, (block or {}).get("statements", []), secs
+
+
+def traced_block(args, anchor: dict):
+    """(request text, the trace block of its third run, warm seconds); the
+    block is None for a fetch-more anchor whose answer offers no more."""
     text = ap.full_query(args.project, anchor["query"])
     endpoint = "/query"
     for run in (1, 2, 3):
@@ -181,7 +188,7 @@ def traced_statements(args, anchor: dict):
     if anchor["kind"] != "query":
         path = fetch_more_path(anchor["kind"], json.loads(body))
         if path is None:
-            return None, [], 0.0
+            return None, None, 0.0
         endpoint, text = ENDPOINT_OF[anchor["kind"]], path
         for run in (1, 2, 3):
             if run == 3:
@@ -194,7 +201,7 @@ def traced_statements(args, anchor: dict):
     # the log shows a loss).
     block = ap.traced_request(args.compose_dir, since, endpoint, text,
                               request=ap.trace_number(headers))
-    return text, block["statements"], secs
+    return text, block, secs
 
 
 # ---------------------------------------------------------------------------
