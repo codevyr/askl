@@ -13,5 +13,18 @@
 #   docker compose -f compose.yaml -f compose.dev.yaml up -d --no-deps askld
 services:
   askld:
+    # The log the tools read the trace from.  Docker's default driver on the
+    # dev host is journald, which rate-limits (RateLimitBurst=10000 per 30 s
+    # for all of docker.service) and drops whole lines past the limit: an
+    # unpaced run lost 6,273 trace lines ("Suppressed ... messages from
+    # docker.service" in `journalctl`).  The `local` driver writes the
+    # container's output to files of its own, drops nothing, keeps
+    # `docker compose logs` working, and is bounded: at most `max-file`
+    # files of `max-size` each, older ones compressed and rotated away.
+    logging:
+      driver: local
+      options:
+        max-size: "100m"
+        max-file: "5"
     environment:
       - ASKL_SQL_TRACE_LOG=1

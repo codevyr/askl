@@ -34,6 +34,13 @@
 //! their Postgres types and their values as SQL literals.  An `unordered`
 //! read returned an arbitrary subset: its select has no `ORDER BY`.
 //!
+//! The response to a traced request carries its number in the header
+//! [`REQUEST_HEADER`] (`x-askl-trace-request: 7`), so a client finds its own
+//! block in the log, and knows when that block did not reach the log whole
+//! (fewer statement lines than its first line says) or at all: the log
+//! driver between standard error and the reader may drop lines (journald
+//! rate-limits).
+//!
 //! The binds are the request's data: names, ids, path patterns.  The log is
 //! not for a deployment whose queries are private.
 //!
@@ -51,11 +58,17 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use actix_web::http::header::{HeaderName, HeaderValue};
+use actix_web::HttpResponse;
 use index::db_diesel::sql_trace::{SqlRecord, SqlTrace};
 use serde_json::{json, Value};
 
 /// What every line of the log starts with.
 pub const LINE_TAG: &str = "ASKL_SQL_TRACE ";
+
+/// The response header that names the request's block in the log: its
+/// `request` number.  Sent only when the log is on.
+pub const REQUEST_HEADER: &str = "x-askl-trace-request";
 
 /// Where the traced requests are written, and their count.
 pub struct SqlTraceLog {
@@ -77,17 +90,29 @@ impl SqlTraceLog {
         Self::new(Box::new(std::io::stderr()))
     }
 
-    async fn run<F: Future>(&self, endpoint: &str, text: &str, fut: F) -> F::Output {
+    async fn run<F: Future<Output = HttpResponse>>(
+        &self,
+        endpoint: &str,
+        text: &str,
+        fut: F,
+    ) -> HttpResponse {
         let trace = SqlTrace::new();
         let started = Instant::now();
         let out = trace.scope(fut).await;
         let elapsed = started.elapsed();
         let request = self.next_request.fetch_add(1, Ordering::Relaxed);
         let block = lines(request, endpoint, text, elapsed, &trace.records());
-        let mut sink = self.sink.lock().unwrap_or_else(|e| e.into_inner());
-        // A log that cannot be written must not fail the request.
-        let _ = sink.write_all(block.as_bytes());
-        let _ = sink.flush();
+        {
+            let mut sink = self.sink.lock().unwrap_or_else(|e| e.into_inner());
+            // A log that cannot be written must not fail the request.
+            let _ = sink.write_all(block.as_bytes());
+            let _ = sink.flush();
+        }
+        let mut out = out;
+        out.headers_mut().insert(
+            HeaderName::from_static(REQUEST_HEADER),
+            HeaderValue::from(request),
+        );
         out
     }
 }
@@ -96,12 +121,12 @@ impl SqlTraceLog {
 /// `Some`, as itself when it is `None`.
 /// `text` names the request in the log; it is only called when the log is
 /// on.
-pub async fn traced<F: Future>(
+pub async fn traced<F: Future<Output = HttpResponse>>(
     log: Option<&SqlTraceLog>,
     endpoint: &str,
     text: impl FnOnce() -> String,
     fut: F,
-) -> F::Output {
+) -> HttpResponse {
     match log {
         None => fut.await,
         Some(log) => log.run(endpoint, &text(), fut).await,
@@ -155,6 +180,7 @@ pub fn lines(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use actix_web::HttpResponse;
     use index::db_diesel::sql_trace::{
         is_on, CacheBranch, CacheOutcome, CacheUse, ReadLimit, SqlBind, SqlPath, TracedLimit,
     };
@@ -335,19 +361,29 @@ mod tests {
         );
     }
 
+    /// What a handler answers, with whether it saw a trace in scope.
+    fn answer_seeing_whether_on() -> HttpResponse {
+        HttpResponse::Ok().body(if is_on() { "on" } else { "off" })
+    }
+
+    async fn body_text(response: HttpResponse) -> String {
+        let bytes = actix_web::body::to_bytes(response.into_body()).await;
+        String::from_utf8(bytes.unwrap().to_vec()).unwrap()
+    }
+
     #[tokio::test]
     async fn on_the_request_runs_under_a_trace_and_is_written_once_done() {
         let buffer = Buffer::default();
         let log = SqlTraceLog::new(Box::new(buffer.clone()));
         let query = diesel::sql_query("SELECT 1");
         for _ in 0..2 {
-            let seen_on = traced(Some(&log), "/query", || "\"kfree\"".to_string(), async {
+            let response = traced(Some(&log), "/query", || "\"kfree\"".to_string(), async {
                 index::db_diesel::sql_trace::record(SqlPath::DirectLoad, &query);
                 assert!(buffer.text().is_empty() || buffer.text().lines().count() == 2);
-                is_on()
+                answer_seeing_whether_on()
             })
             .await;
-            assert!(seen_on);
+            assert_eq!(body_text(response).await, "on");
         }
         let lines = parse(&buffer.text());
         assert_eq!(lines.len(), 4);
@@ -357,6 +393,29 @@ mod tests {
         assert_eq!(lines[2]["request"], 1);
     }
 
+    /// The response names its block (`REQUEST_HEADER`): a client finds its
+    /// own request in the log by number, and can tell a block that did not
+    /// reach the log whole from an earlier request's.
+    #[tokio::test]
+    async fn on_the_response_names_its_block_in_the_log() {
+        let buffer = Buffer::default();
+        let log = SqlTraceLog::new(Box::new(buffer.clone()));
+        for want in 0..3u64 {
+            let response = traced(Some(&log), "/query", || "\"kfree\"".to_string(), async {
+                HttpResponse::NotFound().finish()
+            })
+            .await;
+            let header = response
+                .headers()
+                .get(REQUEST_HEADER)
+                .unwrap_or_else(|| panic!("no {REQUEST_HEADER} header"));
+            assert_eq!(header.to_str().unwrap(), want.to_string());
+            assert_eq!(response.status(), actix_web::http::StatusCode::NOT_FOUND);
+            let last = parse(&buffer.text()).pop().unwrap();
+            assert_eq!(last["request"], want);
+        }
+    }
+
     /// Off is `None`, decided at start-up: the request is its own future,
     /// with no trace in scope, and nothing is written, whatever the
     /// environment says by the time the request comes.
@@ -364,14 +423,15 @@ mod tests {
     async fn off_no_trace_is_in_scope_and_nothing_is_written() {
         let buffer = Buffer::default();
         let _unused = SqlTraceLog::new(Box::new(buffer.clone()));
-        let seen_on = traced(
+        let response = traced(
             None,
             "/query",
             || panic!("the request is not named when the log is off"),
-            async { is_on() },
+            async { answer_seeing_whether_on() },
         )
         .await;
-        assert!(!seen_on);
+        assert!(response.headers().get(REQUEST_HEADER).is_none());
+        assert_eq!(body_text(response).await, "off");
         assert!(buffer.text().is_empty());
     }
 }

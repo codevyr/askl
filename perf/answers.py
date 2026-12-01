@@ -3,7 +3,7 @@
 and compare two recorded runs query by query.
 
     answers.py record <label> [--sets hot,set40] [--runs-dir DIR]
-    answers.py compare <label-a> <label-b> [--runs-dir DIR]
+    answers.py compare <label-a> <label-b> [--runs-dir DIR] [--ignore-settings]
 
 `record` sends every query of `corpus/hot.txt` and `corpus/set40.txt`
 (prefixed `project("<project>") `) three times, one after the other, and
@@ -18,6 +18,13 @@ answers (nodes, edges, containment, objects, warnings, cut flags), then
 every warm time above 0.5 s and above 1 s.  Lists are compared as
 multisets: their order is not compared.  Exit status 1 when a stable query
 differs, else 0.
+
+`record` keeps the server's settings that change what is measured (result
+cache size, trace log, query timeout, caps, start-up ANALYZE:
+`askl_perf.SETTINGS`), read from the askld container by name.  `compare`
+refuses (exit 2) two runs whose settings differ, or a run that does not
+record them or could not read them (a remote server), naming each setting
+and both values, unless `--ignore-settings` is given.
 
 Runs live outside the repository (`--runs-dir`, default
 `docs/consortium-query-algebra/perf-runs/` of the workspace): answers are
@@ -205,6 +212,15 @@ def cmd_compare(args) -> int:
     print(f"B = {args.b}: image {b['server'].get('container_image_id', '?')[:19]} "
           f"{b['server'].get('image_tags')}, index {b['index'].get('project_id')}/"
           f"{b['index'].get('root_layer_hash', '?')[:12]}, {b['started']}")
+    differ = ap.settings_differences(a["server"], b["server"], f"A ({args.a})", f"B ({args.b})")
+    for line in differ:
+        print(f"SETTINGS {line}")
+    if differ and not args.ignore_settings:
+        print("not compared: the two runs' servers ran with other settings, or a run does not "
+              "say which (a warm time under the result cache is several times shorter and its "
+              "answers do not show the instability; see perf/README.md); pass "
+              "--ignore-settings to compare anyway", file=sys.stderr)
+        return 2
     if a["index"].get("root_layer_hash") != b["index"].get("root_layer_hash"):
         print("WARNING: the two runs are of different index uploads; differences are expected")
     if same_build:
@@ -267,6 +283,8 @@ def main() -> int:
     cmp_.add_argument("a")
     cmp_.add_argument("b")
     cmp_.add_argument("-v", "--verbose", action="store_true", help="list identical queries too")
+    cmp_.add_argument("--ignore-settings", action="store_true",
+                      help="compare even when the runs' server settings differ or are not known")
     args = parser.parse_args()
     ap.use_common_args(args)
     return cmd_record(args) if args.cmd == "record" else cmd_compare(args)
