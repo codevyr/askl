@@ -139,7 +139,8 @@ class CompareRefusesOtherSettings(unittest.TestCase):
 
     def compare(self, a, b, **flags):
         args = types.SimpleNamespace(runs_dir=str(self.tmp), a=a, b=b, verbose=False,
-                                     ignore_settings=False, **flags)
+                                     ignore_settings=False, ignore_index=False,
+                                     cold_threshold=5.0, **flags)
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = answers.cmd_compare(args)
@@ -182,7 +183,8 @@ class CompareRefusesOtherSettings(unittest.TestCase):
         write_run(self.tmp, "plain", PLAIN)
         write_run(self.tmp, "cached", dict(PLAIN, ASKL_SQL_CACHE_BYTES="268435456"))
         args = types.SimpleNamespace(runs_dir=str(self.tmp), a="plain", b="cached",
-                                     verbose=False, ignore_settings=True)
+                                     verbose=False, ignore_settings=True,
+                                     ignore_index=False, cold_threshold=5.0)
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             code = answers.cmd_compare(args)
