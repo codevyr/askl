@@ -1,0 +1,68 @@
+-- A symbol's instances are found by one index.
+--
+-- The instances of a symbol are read by `symbol`: the own reads, the
+-- instance ids, the reference targets (`DISTINCT ON (symbol)`, the
+-- definition first), the parents of a symbol's instances, the instances
+-- of a container ("load more"), the deletion of a project (a range of
+-- `symbol`, which encodes the project) and the foreign key's cascade from
+-- `symbols`.  `symbol_instances_symbol_idx (symbol)` served them; a symbol
+-- has 1.7 instances on average on the kernel index (2026-12-01; median 1,
+-- one in a thousand 23 or more, the largest 9,714: `init_module`).
+--
+-- What `(symbol)` cannot answer without the table is the kind of a
+-- symbol's instances.  A body is a definition, or a declaration of a
+-- symbol that has none (`2-algebra.md` §6), so whether a declaration is a
+-- body is "does its symbol have a definition", and with `(symbol)` that
+-- fetched every instance of the symbol to look at `instance_type`.  For
+-- the 2,325 instances of `fs.h` that test took 71 ms warm (241,582
+-- buffers; `__compiletime_assert_*` symbols are declared thousands of
+-- times); with `instance_type` the next key column it is one probe per
+-- instance, 3 ms (4,935 buffers).  `layer` is the third key column so
+-- that the probe also decides visibility in the index (every read states
+-- a layer condition), and can be an index-only scan.
+--
+-- `symbol_instances_instance_type_idx (instance_type)` holds nine values,
+-- 85% of the rows definitions, and was scanned 3 times between
+-- 2026-10-17 and 2026-12-01 (the symbol index 147 million times).  No read
+-- filters by `instance_type` alone and no table is deleted from by it
+-- (`instance_types` is a fixed list), so it goes.
+--
+-- Sizes on the kernel index (10.7M rows): the new index 299 MB; the two it
+-- replaces 418 + 182 MB.  One index fewer for every row an upload or an
+-- ephemeral layer writes.  With both the old and the new index in place
+-- the planner already chose the new one for the symbol reads, and the plan
+-- corpus's execution times did not move (2,595 ms -> 2,712 ms summed over
+-- 392 statements, within the noise of two runs of the same build).
+--
+-- Tried, not taken:
+--
+-- * The numbering columns as INCLUDE (`object_id`, `dfs_enter`, `dfs_exit`,
+--   `nesting_level`): 785 MB, and the body test slower (5.0 ms against
+--   3.0 ms).  The reads of a symbol's instances return the whole row, so
+--   an index-only scan cannot serve them, and the body test needs none of
+--   those columns.
+--
+-- * An `n_distinct` override for `symbol_instances.symbol` (the statistic
+--   is about 700,000 where 6,347,465 are counted) and for
+--   `symbol_refs.to_symbol` (about 58,000 where 3,569,784 are counted).
+--   The value that misleads the planner is never a literal: the slow
+--   reads join `to_symbol` to symbols found by a subquery, so the planner
+--   estimates the references of one target as rows / n_distinct (400) for
+--   `kfree` (36,755) as for a name referenced twice.  The true n_distinct
+--   lowers that estimate to 7 and makes the plans that start from the
+--   hot target's references more attractive still: on the plan corpus the
+--   true `to_symbol` figure took the summed execution time from 2.6 s to
+--   5.6 s, the true `symbol` figure to 3.9 s (one parents read 142 ms ->
+--   1,455 ms).  A higher statistics target moves n_distinct the same way
+--   and costs the start-up ANALYZE about 1.4 s more per table at 1,000.
+--   No override is set.
+--
+-- Cost at boot: the index is built on the full table, under a lock that
+-- holds writes (reads go on).  On the dev kernel index (10.7M rows) about
+-- 3 s; the drops are immediate.
+
+CREATE INDEX symbol_instances_symbol_type_layer_idx
+    ON index.symbol_instances (symbol, instance_type, layer);
+
+DROP INDEX index.symbol_instances_symbol_idx;
+DROP INDEX index.symbol_instances_instance_type_idx;
