@@ -103,8 +103,9 @@ def utc_now() -> str:
 # HTTP
 # ---------------------------------------------------------------------------
 
-def http(server: str, method: str, path: str, body: bytes = None):
-    """(status, body bytes, seconds).  Errors with a status are answers too."""
+def http_headers(server: str, method: str, path: str, body: bytes = None):
+    """(status, body bytes, seconds, response headers with lower-case
+    names).  Errors with a status are answers too."""
     req = urllib.request.Request(server.rstrip("/") + path, data=body, method=method,
                                  headers={"Content-Type": "text/plain"})
     start = time.monotonic()
@@ -112,10 +113,18 @@ def http(server: str, method: str, path: str, body: bytes = None):
         with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as resp:
             data = resp.read()
             status = resp.status
+            headers = resp.headers
     except urllib.error.HTTPError as err:
         data = err.read()
         status = err.code
-    return status, data, time.monotonic() - start
+        headers = err.headers
+    return (status, data, time.monotonic() - start,
+            {k.lower(): v for k, v in (headers or {}).items()})
+
+
+def http(server: str, method: str, path: str, body: bytes = None):
+    """(status, body bytes, seconds).  Errors with a status are answers too."""
+    return http_headers(server, method, path, body)[:3]
 
 
 def post_query(server: str, text: str):
@@ -143,9 +152,82 @@ def compose(compose_dir: str, *args, stdin: bytes = None, timeout: int = 120) ->
     return proc.stdout
 
 
+# The server's settings that change what the checks measure, by the
+# environment variable that sets them (`askld/src/bin/askld/args.rs`): the
+# result cache (a warm run served from it is several times faster and hides
+# the capped answers' instability), the trace log (every request writes its
+# statements), the query timeout (what times out), the caps (what is cut,
+# hence the answers and the statements) and the start-up ANALYZE (the
+# plans).  Read by name only: the container's environment also holds tokens.
+SETTINGS = ("ASKL_SQL_CACHE_BYTES", "ASKL_SQL_TRACE_LOG", "ASKL_QUERY_TIMEOUT",
+            "ASKL_MAX_RESULT_SYMBOLS", "ASKL_PROBE_CAP", "ASKL_LISTING_CAP",
+            "ASKL_BOOT_ANALYZE")
+UNSET, UNKNOWN = "unset", "unknown"
+
+
+def server_settings(compose_dir: str) -> dict:
+    """Per SETTINGS variable its value in the askld container's environment,
+    "unset" when the container does not set it (the server's default
+    applies), and under `command_flags` the names of the flags on its
+    command line (never their values: a flag beats the variable, and a
+    value may be a password).  Every value is "unknown" when there is no
+    container to ask (a remote server, or none running).  The docker
+    template prints only the named variables: nothing else of the
+    environment leaves docker."""
+    unknown = {**{name: UNKNOWN for name in SETTINGS}, "command_flags": UNKNOWN}
+    try:
+        cid = compose(compose_dir, "ps", "-q", "askld").decode().split()
+    except Exception:  # noqa: BLE001 - no compose deployment to ask
+        return unknown
+    if not cid:
+        return unknown
+    wanted = " ".join(f'(eq (index (split . "=") 0) "{name}")' for name in SETTINGS)
+    env_fmt = "{{range .Config.Env}}{{if or " + wanted + "}}{{println .}}{{end}}{{end}}"
+    flags_fmt = ('{{range .Args}}{{if eq (printf "%.2s" .) "--"}}'
+                 '{{println (index (split . "=") 0)}}{{end}}{{end}}')
+    try:
+        env = subprocess.run(["docker", "inspect", "--format", env_fmt, cid[0]],
+                             stdout=subprocess.PIPE, check=True).stdout.decode()
+        flags = subprocess.run(["docker", "inspect", "--format", flags_fmt, cid[0]],
+                               stdout=subprocess.PIPE, check=True).stdout.decode()
+    except Exception:  # noqa: BLE001
+        return unknown
+    out = {name: UNSET for name in SETTINGS}
+    for line in env.splitlines():
+        name, _, value = line.partition("=")
+        if name in out:  # the template's filter, once more
+            out[name] = value
+    out["command_flags"] = sorted({f for f in flags.splitlines() if f.startswith("--")})
+    return out
+
+
+def settings_differences(a: dict, b: dict, a_label: str = "A", b_label: str = "B") -> list:
+    """Why two runs' servers cannot be compared: one line per setting whose
+    values differ, or that a run does not record or could not read; empty
+    when every setting is known and the same.  `a`, `b` are the runs'
+    `server` records."""
+    out = []
+    sa, sb = a.get("settings"), b.get("settings")
+    for label, s in ((a_label, sa), (b_label, sb)):
+        if s is None:
+            out.append(f"{label} does not record the server's settings (recorded before they "
+                       f"were kept)")
+    if sa is None or sb is None:
+        return out
+    for name in sorted(set(sa) | set(sb)):
+        va, vb = sa.get(name, "not recorded"), sb.get(name, "not recorded")
+        if va != vb:
+            out.append(f"{name}: {a_label} {va}, {b_label} {vb}")
+        elif va == UNKNOWN:
+            out.append(f"{name}: unknown in both runs (no container to ask)")
+    return out
+
+
 def server_identity(args) -> dict:
-    """What the server says it is, and which image its container runs."""
+    """What the server says it is, which image its container runs, and the
+    settings it runs with (`server_settings`)."""
     out = {"server": args.server}
+    out["settings"] = server_settings(args.compose_dir)
     try:
         status, data, _ = http(args.server, "GET", "/version")
         out["version"] = data.decode().strip() if status == 200 else f"HTTP {status}"
@@ -292,18 +374,24 @@ def trace_record(raw: str):
     return None
 
 
-def trace_blocks(log_text: str) -> list:
-    """Every request block in a stretch of the server's log: a list of
-    {"head": {...}, "statements": [...]}, in log order.  A statement line
-    counts only as the next statement of the block before it (same request,
-    `seq` in order); a block whose statement lines are not all present is
-    dropped.  Lines are split at newlines only, as the log is: a client's
+def _scan(log_text: str):
+    """(every block with the statement lines that reached the log, the
+    numbers of requests whose statement lines came without their head
+    line, the count of damaged trace lines).  A statement line counts only
+    as the next statement of the block before it (same request, `seq` in
+    order).  Lines are split at newlines only, as the log is: a client's
     text may hold any other line separator (U+2028, NEL ...), and serde_json
     writes some of them as they are."""
-    blocks, current = [], None
+    blocks, current, headless, damaged = [], None, set(), 0
     for raw in log_text.split("\n"):
+        if not raw.startswith(TRACE_TAG):
+            continue
         record = trace_record(raw)
         if record is None:
+            # Only the trace module starts a line with the tag (README,
+            # "Safety"): a line that does and is not one of its records was
+            # cut or mangled on its way to the log.
+            damaged += 1
             continue
         kind, obj = record
         if kind == "head":
@@ -312,7 +400,71 @@ def trace_blocks(log_text: str) -> list:
         elif (current is not None and obj["request"] == current["head"]["request"]
               and obj["seq"] == len(current["statements"])):
             current["statements"].append(obj)
-    return [b for b in blocks if len(b["statements"]) == b["head"]["statements"]]
+        elif current is not None and obj["request"] != current["head"]["request"]:
+            # Before the first head the window may have opened inside a
+            # block (`--since`); after it, a statement line of another
+            # request than the block before it lost its head.
+            headless.add(obj["request"])
+    return blocks, headless, damaged
+
+
+def complete(block: dict) -> bool:
+    return len(block["statements"]) == block["head"]["statements"]
+
+
+def trace_scan(log_text: str):
+    """(the complete request blocks of a stretch of the server's log, in log
+    order: {"head": {...}, "statements": [...]}; what the stretch shows was
+    lost on the way to the log, one line each).  The head line of a block
+    says how many statement lines follow, and requests are numbered one
+    after the other from the server's start, every one logged, so the log
+    shows a loss as: a block with fewer statement lines than its head says,
+    statement lines without their head, a request number missing between
+    two that are there, a trace line that does not parse.  A whole block
+    lost after the last one the stretch holds does not show."""
+    blocks, headless, damaged = _scan(log_text)
+    return [b for b in blocks if complete(b)], _losses(blocks, headless, damaged)
+
+
+def _losses(blocks: list, headless: set, damaged: int) -> list:
+    losses = [f"request {b['head']['request']}: {len(b['statements'])} of "
+              f"{b['head']['statements']} statement lines"
+              for b in blocks if not complete(b)]
+    losses += [f"request {n}: statement lines without their head line"
+               for n in sorted(headless)]
+    seen = {b["head"]["request"] for b in blocks} | headless
+    if seen:
+        missing = sorted(set(range(min(seen), max(seen) + 1)) - seen)
+        if missing:
+            losses.append(f"requests {', '.join(map(str, missing[:20]))}"
+                          f"{' ...' if len(missing) > 20 else ''}: no line at all "
+                          f"({len(missing)} requests)")
+    if damaged:
+        losses.append(f"{damaged} damaged trace lines (cut or split on the way to the log)")
+    return losses
+
+
+def trace_blocks(log_text: str) -> list:
+    """The complete request blocks of a stretch of the server's log
+    (`trace_scan`); a block whose statement lines are not all present is
+    left out."""
+    return trace_scan(log_text)[0]
+
+
+# The response header that names the request's block in the trace log
+# (`sql_trace_log.rs`, `REQUEST_HEADER`), sent when the log is on.
+TRACE_REQUEST_HEADER = "x-askl-trace-request"
+LOSS_HINT = ("the server's log driver dropped lines (journald rate-limits: "
+             "`journalctl | grep Suppressed`); run the server with the log driver of the "
+             "trace overlays (perf/compose.sql-trace.yaml, perf/compose.cache-classes.yaml) "
+             "and repeat")
+
+
+def trace_number(headers: dict):
+    """The request number the server sent back (`TRACE_REQUEST_HEADER`), or
+    None (the trace log is off, or a server from before the header)."""
+    value = (headers or {}).get(TRACE_REQUEST_HEADER)
+    return int(value) if value is not None and value.isdigit() else None
 
 
 def server_log_since(compose_dir: str, since: str) -> str:
@@ -320,18 +472,53 @@ def server_log_since(compose_dir: str, since: str) -> str:
                    "askld", timeout=300).decode(errors="replace")
 
 
-def traced_request(compose_dir: str, since: str, endpoint: str, text: str, wait_s: float = 10.0):
-    """The last block logged since `since` for this endpoint and request
-    text.  Raises when the server logs no trace (the variable is off)."""
+def traced_request(compose_dir: str, since: str, endpoint: str, text: str, wait_s: float = 10.0,
+                   request: int = None):
+    """The block of one request in the server log since `since`: the block
+    numbered `request` when the server named it (`trace_number`), else the
+    last complete block for this endpoint and request text.  Raises when
+    the block did not reach the log whole: when the numbered block is
+    incomplete or missing, and, without a number, when the stretch of log
+    shows any loss (the last block might then be an earlier run's).  Also
+    raises when the server logs no trace (the variable is off)."""
     deadline = time.monotonic() + wait_s
     while True:
-        blocks = [b for b in trace_blocks(server_log_since(compose_dir, since))
-                  if b["head"]["endpoint"] == endpoint and b["head"]["text"] == text]
-        if blocks:
-            return blocks[-1]
+        blocks, headless, damaged = _scan(server_log_since(compose_dir, since))
+        losses = _losses(blocks, headless, damaged)
+        if request is not None:
+            mine = [b for b in blocks if b["head"]["request"] == request]
+            if mine and complete(mine[0]):
+                if (mine[0]["head"]["endpoint"], mine[0]["head"]["text"]) != (endpoint, text):
+                    raise RuntimeError(f"the trace block of request {request} is not of "
+                                       f"{endpoint} {text!r}")
+                if losses:
+                    print(f"WARNING: request {request}'s trace block is whole, but other "
+                          f"trace lines were lost ({'; '.join(losses)}): {LOSS_HINT}",
+                          file=sys.stderr, flush=True)
+                return mine[0]
+        else:
+            ok = [b for b in blocks if complete(b) and b["head"]["endpoint"] == endpoint
+                  and b["head"]["text"] == text]
+            if ok and not losses:
+                return ok[-1]
         if time.monotonic() > deadline:
-            raise RuntimeError(
-                f"no {TRACE_TAG.strip()} block for {endpoint} {text!r} in the server log since "
-                f"{since}: is the server running with ASKL_SQL_TRACE_LOG=1 "
-                f"(perf/compose.sql-trace.yaml)?")
+            break
         time.sleep(0.5)
+    if request is not None:
+        if mine:
+            raise RuntimeError(
+                f"the trace block of request {request} ({endpoint} {text!r}) is incomplete: "
+                f"{len(mine[0]['statements'])} of {mine[0]['head']['statements']} statement "
+                f"lines in the log: {LOSS_HINT}")
+        if request in headless or losses:
+            raise RuntimeError(f"the trace block of request {request} ({endpoint} {text!r}) "
+                               f"is not whole in the log ({'; '.join(losses)}): {LOSS_HINT}")
+    elif losses:
+        raise RuntimeError(f"trace lines were lost in the server log since {since} "
+                           f"({'; '.join(losses)}): {LOSS_HINT}")
+    raise RuntimeError(
+        f"no {TRACE_TAG.strip()} block for {endpoint} {text!r}"
+        + (f" (request {request})" if request is not None else "")
+        + f" in the server log since {since}: is the server running with "
+        f"ASKL_SQL_TRACE_LOG=1 (perf/compose.sql-trace.yaml)?"
+        + (f" Or {LOSS_HINT}" if request is not None else ""))

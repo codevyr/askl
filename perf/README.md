@@ -50,14 +50,51 @@ containment, objects, warnings, the cut flags `truncated`,
 `<runs-dir>/<label>/answers/`, with `run.json` holding, per query, the three
 times and the canonical hashes of the three answers, and for the run the
 server's identity (`/version`, the container's image id and its tags, when
-the container started), the index's identity (project id, root layer id
-and its content hash, file and symbol counts; the index keeps no upload
-time) and the date.  Runs are kept outside the repository: answers are
-large and belong to one index upload.
+the container started, and its settings: below), the index's identity
+(project id, root layer id and its content hash, file and symbol counts;
+the index keeps no upload time) and the date.  Runs are kept outside the
+repository: answers are large and belong to one index upload.
 
 `compare` prints per query "identical" (with `-v`) or a readable diff, a
 summary line, and every warm time above 1 s and between 0.5 and 1 s, for
-both runs.  It exits 1 when a stable query differs.
+both runs.  It exits 1 when a stable query differs, and 2 when it refuses
+to compare (below).
+
+### The server's settings
+
+A run is a measurement of a server **and its settings**.  The runs
+`c1b-base` and `c1b-tip` (2026-11-30) were taken with the SQL result cache
+on (the cache-classes overlay): 3.5 s warm in total and no unstable query,
+where every plain run is about 15 s with 2 to 5 unstable; compared with a
+plain run they look like a regression that is not there.  So `record` keeps,
+under `server.settings` in `run.json`, the variables that change what is
+measured (`SETTINGS` in `askl_perf.py`): `ASKL_SQL_CACHE_BYTES`,
+`ASKL_SQL_TRACE_LOG`, `ASKL_QUERY_TIMEOUT`, the caps
+`ASKL_MAX_RESULT_SYMBOLS`, `ASKL_PROBE_CAP`, `ASKL_LISTING_CAP`, and
+`ASKL_BOOT_ANALYZE`, and the names (never the values) of the flags on the
+server's command line (`command_flags`: a flag beats its variable).  They
+are read from the `askld` container with a `docker inspect` template that
+prints only those variables: nothing else of its environment, which holds
+tokens, leaves docker.  A variable the container does not set is `unset`
+(the server's default applies); every value is `unknown` when there is no
+container to ask (a remote server).
+
+`compare` refuses (exit 2) two runs whose settings differ, naming each
+setting and both values, and a run that does not record them (every run
+before 2026-12-01) or could not read them (`unknown`), unless
+`--ignore-settings` is given; with it the differences are still printed.
+
+The same `server.settings` is written by `plans.py record` and
+`generic-record` into the expectations and by `cache_classes.py run` into
+its `run.json`.  `plans.py check` and `generic-check` only print a `NOTE`
+when the settings differ from the expectations': their facts are the plans
+psql gives for the logged statements, which the result cache and the
+timeout do not change, and a cap that changes the statements shows as new
+and gone shapes.  `cache_classes.py` compares nothing across runs and checks
+by itself that the cache answers.  A `plans.py --save` run keeps statements
+and their plans only; `replay` and `check --baseline` explain those
+statements again with psql, which no server setting reaches, so it records
+no settings.
 
 What it compares, and what it cannot tell:
 
@@ -187,9 +224,17 @@ module, `mod("bt-bmc") { "kfree" }`, shows the other side: no ask is sent).
 
 What it cannot tell:
 
-- A shape the anchors do not reach is not checked.  Seen on the 2026-11-29
-  upload: 66 shapes over 29 anchors; no plain `symbol_refs` children read
-  (children are read through the `referenced` CTE).
+- A shape the anchors do not reach is not checked.  The expectations of
+  2026-12-01 (main `5118f57`, image `3d877e82439a`, on the 2026-11-29
+  upload): 69 shapes over 31 anchors, 392 (anchor, shape) pairs, 24 known
+  violations; no plain `symbol_refs` children read (children are read
+  through the `referenced` CTE).
+- **The expectations are SQL texts**: a unit that changes the text of the
+  reads (C0 changed almost every one) leaves every changed read as a new
+  shape and its old text as a gone one (541 on main before the record of
+  2026-12-01).  Such a unit records the expectations again (`record`, and
+  `generic-record`) on its own build, after its `check --baseline` has
+  shown the plans are fine, and says so.
 
 - Only statements on a read path (`cached_read`, `direct_load`,
   `fetch_more`) are explained: the reads inside a layer's populate
@@ -226,6 +271,14 @@ custom plan that moved from `plans.expected.json` is printed as DRIFT and
 left to `check`.  The
 warm and planning times of both plans are printed, never compared (a
 generic plan more than 1.5 times and 5 ms slower is marked `SLOWER`).
+
+`generic-check` prints whether the statistics changed but, unlike `check`,
+does not tell drift from a regression: after a restart of the server every
+difference it prints may be drift.  Seen on 2026-12-01: the expectations
+recorded and checked clean on one start, the same SQL on the next start
+gave 23 differences (generic drivers, `differs`, `auto_switches`, one
+fetch-more shape not sent) where `check` gave 21 facts of drift and no
+regression.  Record and check both modes on one start of the server.
 
 What the server really does with a statement (diesel-async 0.9.2, checked
 on the fixtures through `pg_prepared_statements` on 2026-11-29):
@@ -331,6 +384,45 @@ rows it kept are whichever the plan reached first.  The format is described in
 `askld/src/bin/askld/sql_trace_log.rs`.  **The bind values are the
 requests' data** (names, ids, paths): use it only where the log may hold
 the queries.
+
+### Lines the log did not keep
+
+The trace goes from standard error through docker's log driver to
+`docker compose logs`.  On the dev host the daemon's default driver is
+`journald`, which rate-limits: `RateLimitBurst=10000` messages per 30 s for
+all of `docker.service`, and past it whole lines are dropped, with only a
+`Suppressed N messages from docker.service` in `journalctl` to say so.
+Reproduced on 2026-12-01 with main's image under the trace overlay as it
+was: 219 unpaced `/query` requests (`hot` and `set40`, three times each,
+46 s) wrote 158 blocks (21,101 lines) to the log, the last 61 requests
+none at all, and journald suppressed 6,273 messages.  The tools did not
+notice: every block left was whole and the request numbers had no gap,
+because the loss was at the end.
+
+So:
+
+- **The trace overlays choose the `local` log driver** for `askld`
+  (`compose.sql-trace.yaml`, `compose.cache-classes.yaml`): files of the
+  daemon's own, no rate limit, `docker compose logs` works as before, and
+  bounded: 5 files of 100 MB, rotated, older ones compressed.  The same 219
+  requests under it: 219 blocks, 24,779 lines, nothing lost.  The plain
+  configuration (`compose.yaml` + `compose.dev.yaml`) keeps the daemon's
+  default.
+- **The server names each traced request's block** in its response
+  (header `x-askl-trace-request: <request>`), and `plans.py` asks the log
+  for exactly that block: missing, or with fewer statement lines than its
+  head line says, is an error that names the request and the log driver,
+  never a quietly older block (the second run's, which is also in the
+  window).
+- **Every reader checks the stretch of log it reads** (`trace_scan` in
+  `askl_perf.py`): a block with fewer statement lines than its head says,
+  statement lines without their head, a request number missing between two
+  that are there (requests are numbered from the server's start and every
+  one is logged), or a line that starts with the tag and does not parse is
+  a loss.  `cache_classes.py` and `plans.py` against a server without the
+  header fail on any loss; with the header `plans.py` fails when its own
+  block is not whole and warns about losses elsewhere.  A whole block lost
+  after the last block of the stretch shows only through the header.
 
 ## Cache classes under an ephemeral chain
 

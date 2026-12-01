@@ -85,16 +85,20 @@ def blocks_after(compose_dir: str, since: str, after_request: int, texts: list) 
     `after_request`, one per text, in order; waits for the log to catch up."""
     deadline = time.monotonic() + 30
     while True:
-        got = [b for b in ap.trace_blocks(ap.server_log_since(compose_dir, since))
+        blocks, losses = ap.trace_scan(ap.server_log_since(compose_dir, since))
+        got = [b for b in blocks
                if b["head"]["request"] > after_request and b["head"]["endpoint"] == "/query"]
         got.sort(key=lambda b: b["head"]["request"])
-        if len(got) >= len(texts):
+        if len(got) >= len(texts) and not losses:
             got = got[:len(texts)]
             said = [b["head"]["text"] for b in got]
             if said != texts:
                 raise RuntimeError("the log's requests are not the ones sent (another client?)")
             return got
         if time.monotonic() > deadline:
+            if losses:
+                raise RuntimeError(f"trace lines were lost in the server log "
+                                   f"({'; '.join(losses)}): {ap.LOSS_HINT}")
             raise RuntimeError(f"{len(got)} of {len(texts)} trace blocks in the log: is the "
                                f"server running with compose.cache-classes.yaml?")
         time.sleep(1)

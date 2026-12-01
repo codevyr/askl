@@ -174,7 +174,8 @@ def traced_statements(args, anchor: dict):
     for run in (1, 2, 3):
         if run == 3 and anchor["kind"] == "query":
             since = log_since()
-        status, body, secs = ap.post_query(args.server, text)
+        status, body, secs, headers = ap.http_headers(args.server, "POST", "/query",
+                                                      text.encode())
         if status != 200:
             raise RuntimeError(f"HTTP {status}: {body[:200]!r}")
     if anchor["kind"] != "query":
@@ -185,10 +186,14 @@ def traced_statements(args, anchor: dict):
         for run in (1, 2, 3):
             if run == 3:
                 since = log_since()
-            status, body, secs = ap.http(args.server, "GET", path)
+            status, body, secs, headers = ap.http_headers(args.server, "GET", path)
             if status != 200:
                 raise RuntimeError(f"GET {path}: HTTP {status}: {body[:200]!r}")
-    block = ap.traced_request(args.compose_dir, since, endpoint, text)
+    # The third run's own block, by the number the server sent back with
+    # it (a server from before the header: the last block, refused when
+    # the log shows a loss).
+    block = ap.traced_request(args.compose_dir, since, endpoint, text,
+                              request=ap.trace_number(headers))
     return text, block["statements"], secs
 
 
@@ -956,10 +961,22 @@ def verdict(regressions: int, drift: int, against: str) -> int:
     return 0
 
 
+def note_settings(compose_dir: str, expected: dict, path: Path) -> None:
+    """Print how the server's settings differ from those `path` was recorded
+    under.  A note, not a refusal: the facts are the plans psql gives for
+    the logged statements, which the result cache and the timeout do not
+    change; a cap that changes the statements shows as new and gone shapes."""
+    now = {"settings": ap.server_settings(compose_dir)}
+    for line in ap.settings_differences(expected.get("server", {}), now, path.name,
+                                        "this server"):
+        print(f"NOTE settings: {line}")
+
+
 def cmd_check(args, anchors, save_dir) -> int:
     if args.baseline:
         return check_against_baseline(args, anchors, save_dir)
     expected = json.loads(EXPECTED.read_text())
+    note_settings(args.compose_dir, expected, EXPECTED)
     collected = collect(args, anchors, save_dir)
     then = expected.get("statistics")
     if then is None:
@@ -1266,6 +1283,7 @@ def cmd_generic_record(args, anchors, save_dir) -> int:
 
 def cmd_generic_check(args, anchors, save_dir) -> int:
     expected = json.loads(GENERIC_EXPECTED.read_text())
+    note_settings(args.compose_dir, expected, GENERIC_EXPECTED)
     collected = collect_generic(args, anchors, save_dir)
     then = expected.get("statistics")
     if then is None:
