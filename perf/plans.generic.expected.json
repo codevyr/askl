@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-01T14:13:02.021511Z",
+ "recorded": "2026-12-01T19:15:15.192169Z",
  "server": {
   "server": "http://localhost:3002",
   "deployment": {
@@ -25,12 +25,12 @@
    ]
   },
   "version": "0.1.1",
-  "container_image_id": "sha256:3170d4a53e3a34ca83c519f073fe77bb305228d834bb0875342d23064163d6f9",
+  "container_image_id": "sha256:085cf3259a93cfdc001817c71c96b0339312b6ec8119525f5f7b58400a4f2a12",
   "container_image": "askld:latest",
-  "container_started": "2026-12-01T14:05:22.574153237Z",
+  "container_started": "2026-12-01T19:06:02.058041333Z",
   "image_tags": [
-   "askld:b1",
-   "askld:latest"
+   "askld:latest",
+   "askld:p7"
   ]
  },
  "index": {
@@ -47,65 +47,65 @@
   "content_store": {
    "reltuples": 133074,
    "relpages": 14804,
-   "last_analyze": "2026-12-01 14:05:26.053671+00",
+   "last_analyze": "2026-12-01 19:06:02.942442+00",
    "last_autoanalyze": null,
-   "pg_stats_md5": "5a81c12d1f0a75838a4a70fa3d88dde1"
+   "pg_stats_md5": "04aa14fddeda915e829ceadbfcbdfe7a"
   },
   "layers": {
-   "reltuples": 9,
+   "reltuples": 16,
    "relpages": 4,
-   "last_analyze": "2026-12-01 14:05:26.061769+00",
-   "last_autoanalyze": "2026-11-30 10:54:48.555764+00",
-   "pg_stats_md5": "68d984bb50c5f7631e56981c93ae88e3"
+   "last_analyze": "2026-12-01 19:06:02.955316+00",
+   "last_autoanalyze": "2026-12-01 19:03:34.028593+00",
+   "pg_stats_md5": "84e6a4542136b1bf6fe2699b65f18d6d"
   },
   "object_contents": {
    "reltuples": 0,
    "relpages": 0,
-   "last_analyze": "2026-12-01 14:05:26.063526+00",
+   "last_analyze": "2026-12-01 19:06:02.956902+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "objects": {
    "reltuples": 163257,
    "relpages": 6349,
-   "last_analyze": "2026-12-01 14:05:26.307726+00",
+   "last_analyze": "2026-12-01 19:06:03.179395+00",
    "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
-   "pg_stats_md5": "7beb19a0ce6d1d4e83ded57964b1f44a"
+   "pg_stats_md5": "9091d8a241c21b734c0a98600d0c250e"
   },
   "projects": {
    "reltuples": 8,
    "relpages": 1,
-   "last_analyze": "2026-12-01 14:05:26.325353+00",
+   "last_analyze": "2026-12-01 19:06:03.192057+00",
    "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
    "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
   },
   "symbol_instances": {
-   "reltuples": 10690550,
+   "reltuples": 10703340,
    "relpages": 155461,
-   "last_analyze": "2026-12-01 14:05:26.463477+00",
+   "last_analyze": "2026-12-01 19:06:03.328778+00",
    "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
-   "pg_stats_md5": "7d0ba9919fbad09be0a5e7020e12e485"
+   "pg_stats_md5": "12966be46d5112b620cdb1f7c16e8ca7"
   },
   "symbol_refs": {
-   "reltuples": 23342468,
+   "reltuples": 23297860,
    "relpages": 369153,
-   "last_analyze": "2026-12-01 14:05:26.850837+00",
+   "last_analyze": "2026-12-01 19:06:03.601598+00",
    "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
-   "pg_stats_md5": "b371680920510a8c4bfb4a6e03185c93"
+   "pg_stats_md5": "7b3b5d6323014f6ca572c4e4320f0356"
   },
   "symbol_types": {
    "reltuples": 9,
    "relpages": 1,
-   "last_analyze": "2026-12-01 14:05:26.8598+00",
+   "last_analyze": "2026-12-01 19:06:03.612144+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
   },
   "symbols": {
-   "reltuples": 6369708,
+   "reltuples": 6335554,
    "relpages": 269925,
-   "last_analyze": "2026-12-01 14:05:27.137409+00",
+   "last_analyze": "2026-12-01 19:06:03.825624+00",
    "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
-   "pg_stats_md5": "d708d4c43a7a2830a90bf1b620c3a785"
+   "pg_stats_md5": "e1aaee30a5926bc020e2586d940d128e"
   }
  },
  "anchors": {
@@ -132,7 +132,8 @@
       "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "scans"
      ],
      "auto_switches": false
     },
@@ -282,7 +283,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "70896ac7342d3832": {
@@ -763,6 +767,25 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -871,27 +894,6 @@
      ],
      "auto_switches": true
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
-     "auto_switches": true
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "generic": {
@@ -928,9 +930,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "d469ac6444dd34c7": {
@@ -1135,7 +1135,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1174,6 +1174,25 @@
      "differs": [
       "scans"
      ],
+     "auto_switches": false
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
      "auto_switches": false
     },
     "70896ac7342d3832": {
@@ -1280,26 +1299,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -1430,7 +1430,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "f1b0ab3afcdbd5c2": {
      "label": "containers read",
@@ -1577,6 +1577,25 @@
      "differs": [],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -1615,7 +1634,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -1657,7 +1676,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": false
     },
     "ad3d96afb188a157": {
@@ -1670,27 +1692,6 @@
        "Index Only Scan using symbol_types_pkey on symbol_types",
        "Index Scan using objects_pkey on objects",
        "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
        "Index Scan using symbols_pkey on symbols"
       ],
       "ctes": [],
@@ -1739,9 +1740,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "d469ac6444dd34c7": {
@@ -1790,7 +1789,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "e501ca60e1c6e788": {
      "label": "children read (referenced)",
@@ -1814,7 +1813,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "ec9c47d27c1e4aee": {
      "label": "contained read",
@@ -2011,6 +2010,27 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "scans"
+     ],
+     "auto_switches": true
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -2088,9 +2108,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "96e2b21e2fa07b62": {
@@ -2147,27 +2165,6 @@
        "Index Only Scan using symbol_types_pkey on symbol_types",
        "Index Scan using objects_pkey on objects",
        "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
        "Index Scan using symbols_pkey on symbols"
       ],
       "ctes": [],
@@ -2476,6 +2473,27 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "scans"
+     ],
+     "auto_switches": true
+    },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
      "generic": {
@@ -2561,27 +2579,6 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
      "auto_switches": true
     },
     "bfc7f4e051b644ca": {
@@ -2806,6 +2803,27 @@
      "differs": [],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "scans"
+     ],
+     "auto_switches": true
+    },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
      "generic": {
@@ -2860,9 +2878,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "96e2b21e2fa07b62": {
@@ -2904,27 +2920,6 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
      "auto_switches": true
     },
     "bfc7f4e051b644ca": {
@@ -3031,7 +3026,10 @@
       ],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "heap",
+      "scans"
+     ],
      "auto_switches": true
     }
    }
@@ -3056,7 +3054,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "17adc25f033687c1": {
@@ -3077,7 +3078,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "1dd4e09a966a2651": {
      "label": "candidates read",
@@ -3207,6 +3208,25 @@
      "differs": [],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "6e92f86e48291d62": {
      "label": "containers read",
      "generic": {
@@ -3335,25 +3355,6 @@
      "differs": [],
      "auto_switches": false
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
-     "auto_switches": false
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "generic": {
@@ -3391,7 +3392,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "f1b0ab3afcdbd5c2": {
      "label": "containers read",
@@ -3607,6 +3608,7 @@
       "gather": []
      },
      "differs": [
+      "driver",
       "scans"
      ],
      "auto_switches": true
@@ -3632,7 +3634,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": false
     },
     "7e12e6dd0d389754": {
@@ -3674,7 +3679,7 @@
      "differs": [
       "driver"
      ],
-     "auto_switches": false
+     "auto_switches": true
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -3807,9 +3812,7 @@
       ],
       "gather": []
      },
-     "differs": [
-      "driver"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -4007,7 +4010,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4180,7 +4183,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "618f8e2c5ff408b9": {
@@ -4267,7 +4273,6 @@
       "gather": []
      },
      "differs": [
-      "driver",
       "scans"
      ],
      "auto_switches": true
@@ -4333,7 +4338,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -4902,6 +4907,25 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -4942,7 +4966,8 @@
       "gather": []
      },
      "differs": [
-      "driver"
+      "driver",
+      "scans"
      ],
      "auto_switches": false
     },
@@ -5003,25 +5028,6 @@
        "Index Scan using symbol_instances_pkey on symbol_instances",
        "Index Scan using symbols_pkey on symbols",
        "Seq Scan on symbol_types"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
-     "auto_switches": false
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
       ],
       "ctes": [],
       "blocking": [],
@@ -5131,10 +5137,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "driver",
-      "gather"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "1dd4e09a966a2651": {
@@ -5347,7 +5350,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": false
     },
     "7e12e6dd0d389754": {
@@ -5521,6 +5527,25 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -5560,7 +5585,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": false
     },
     "7e12e6dd0d389754": {
@@ -5581,25 +5609,6 @@
      },
      "differs": [],
      "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
-     "auto_switches": false
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -5706,6 +5715,25 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -5749,25 +5777,6 @@
       "driver",
       "scans"
      ],
-     "auto_switches": false
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
      "auto_switches": false
     },
     "bfc7f4e051b644ca": {
@@ -5936,6 +5945,25 @@
      "differs": [],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -5997,27 +6025,6 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
      "auto_switches": true
     },
     "bfc7f4e051b644ca": {
@@ -6186,7 +6193,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "62d6b28e1ad30cfd": {
@@ -6210,6 +6220,25 @@
       "scans"
      ],
      "auto_switches": true
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
     },
     "70896ac7342d3832": {
      "label": "instance ids",
@@ -6274,25 +6303,6 @@
      },
      "differs": [],
      "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
-     "auto_switches": false
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -6510,6 +6520,25 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -6642,27 +6671,6 @@
      ],
      "auto_switches": false
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
-     "auto_switches": true
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "generic": {
@@ -6699,9 +6707,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "dddb56c5823d3d27": {
@@ -7175,6 +7181,25 @@
       "gather": []
      },
      "differs": [],
+     "auto_switches": true
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
      "auto_switches": false
     },
     "70896ac7342d3832": {
@@ -7220,25 +7245,6 @@
       "driver",
       "scans"
      ],
-     "auto_switches": false
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [],
      "auto_switches": false
     },
     "bfc7f4e051b644ca": {
@@ -7425,6 +7431,25 @@
      "differs": [],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "generic": {
@@ -7509,9 +7534,7 @@
       ],
       "gather": []
      },
-     "differs": [
-      "driver"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "8e8b2d0bff08d129": {
@@ -7529,27 +7552,6 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "scans"
-     ],
      "auto_switches": true
     },
     "bfc7f4e051b644ca": {
@@ -7745,7 +7747,7 @@
       "driver",
       "scans"
      ],
-     "auto_switches": true
+     "auto_switches": false
     },
     "55b9108ca948b3cf": {
      "label": "own read",
@@ -7758,6 +7760,28 @@
        "Index Scan using symbol_instances_pkey on symbol_instances",
        "Index Scan using symbols_project_leafname_idx on symbols",
        "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "driver",
+      "scans"
+     ],
+     "auto_switches": true
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
       ],
       "ctes": [],
       "blocking": [],
@@ -7856,26 +7880,21 @@
      ],
      "auto_switches": true
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
+    "8e8b2d0bff08d129": {
+     "label": "fetch more",
      "generic": {
       "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
+       "Index Only Scan using symbol_instances_symbol_type_layer_idx on symbol_instances"
       ],
       "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
+       "Index Only Scan using symbol_instances_symbol_type_layer_idx on symbol_instances"
       ],
       "ctes": [],
       "blocking": [],
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "blocking",
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     },
     "bfc7f4e051b644ca": {
@@ -8177,6 +8196,30 @@
      ],
      "auto_switches": true
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "blocking",
+      "driver",
+      "gather",
+      "scans"
+     ],
+     "auto_switches": true
+    },
     "6e92f86e48291d62": {
      "label": "containers read",
      "generic": {
@@ -8387,28 +8430,6 @@
      "differs": [],
      "auto_switches": true
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "generic": {
-      "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
-      ],
-      "scans": [
-       "Index Scan using symbol_instances_pkey on symbol_instances",
-       "Index Scan using symbol_refs_layer_uq on symbol_refs",
-       "Index Scan using symbols_pkey on symbols"
-      ],
-      "ctes": [],
-      "blocking": [],
-      "heap": [],
-      "gather": []
-     },
-     "differs": [
-      "blocking",
-      "scans"
-     ],
-     "auto_switches": true
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "generic": {
@@ -8467,9 +8488,7 @@
        "ask_points"
       ],
       "blocking": [],
-      "heap": [
-       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-      ],
+      "heap": [],
       "gather": []
      },
      "differs": [],

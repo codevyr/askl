@@ -46,6 +46,8 @@ mod layers_named;
 mod partition;
 #[cfg(test)]
 mod spelled_once;
+#[cfg(test)]
+mod targets_by_value;
 
 // What the variants are written with, named the way the code moved here from
 // `read.rs` and `cte.rs` names it (`super::mixins::…`).

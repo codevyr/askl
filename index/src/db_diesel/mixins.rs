@@ -17,7 +17,7 @@ use crate::models_diesel::{Object, Project, Symbol, SymbolInstance, SymbolRef};
 use crate::schema_diesel as index_schema;
 use crate::symbols::{
     build_lquery_and_tokens, is_leaf_char, normalize_leaf_fragment, normalize_symbol_tokens,
-    smart_case_sensitive, symbol_name_to_path, SymbolInstanceId,
+    smart_case_sensitive, symbol_name_to_path, SymbolId, SymbolInstanceId,
 };
 
 diesel::alias! {
@@ -431,6 +431,8 @@ enum EphSqlPart {
     ///
     /// [`RowId`]: crate::symbols::RowId
     BindInstanceIds(Vec<SymbolInstanceId>),
+    /// Symbols, bound as the integers they are.
+    BindSymbolIds(Vec<SymbolId>),
 }
 
 /// SQL builder that allows interleaving `push_sql` with one or more
@@ -485,6 +487,12 @@ impl<ST> EphSqlBuilder<ST> {
     /// the SQL, in the order given.
     pub(crate) fn bind(mut self, ids: Vec<SymbolInstanceId>) -> Self {
         self.parts.push(EphSqlPart::BindInstanceIds(ids));
+        self
+    }
+
+    /// Bind symbol ids as one `Array<BigInt>` parameter.
+    pub(crate) fn bind_symbols(mut self, ids: Vec<SymbolId>) -> Self {
+        self.parts.push(EphSqlPart::BindSymbolIds(ids));
         self
     }
 
@@ -556,7 +564,7 @@ impl<ST> EphSqlBuilder<ST> {
 /// | Table | Rendered by | Persistent half | Ephemeral arm `d` | Combined |
 /// |---|---|---|---|---|
 /// | `symbols`, `symbol_instances`, `symbol_refs` joined into the read | [`Self::pred`] (a member) | roots | member `d`: chain; before it: roots; after it: roots ∪ chain | roots ∪ chain |
-/// | an instance a semi-join reads the symbol of (`targets_symbols_of`) | [`Self::witness`] (a member) | roots | as above, and at `d`: a chain row whose symbol no root row gives | roots ∪ chain |
+/// | an instance whose symbol a read looks for (`targets_symbols_of`: read by a semi-join, or held and bound by the instance's layer) | [`Self::witness`] (a member) | roots | as above, and at `d`: a chain row whose symbol no root row gives | roots ∪ chain |
 /// | a table in a step or subquery that restates rows the read joins (the candidates of a read) | [`Self::subquery_pred`] | roots | roots ∪ chain | roots ∪ chain |
 /// | an instance a read takes from such a step (`find_edges_between`'s two ends) | [`Self::step_member`] (a member) | the step's | member `d`: chain; before it: not the chain; after it: the step's | the step's |
 /// | `objects` | [`Self::object_pred`] | roots | roots | roots |
@@ -740,8 +748,9 @@ impl EphVisibility {
             .build()
     }
 
-    /// A member that a read tests by a semi-join (`… IN (SELECT …)`): where
-    /// its witnesses may be, for [`EphSqlBuilder::targets_symbols_of`].
+    /// A member that a read tests by a semi-join (`… IN (SELECT …)`) or by
+    /// values held from its rows (`… = ANY($symbols)`): where its witnesses
+    /// may be, for [`EphSqlBuilder::targets_symbols_of`].
     pub(crate) fn witness(&self) -> Witness {
         match self.next_member() {
             Member::Chain => Witness::OnlyChain {
@@ -833,6 +842,9 @@ impl<ST: 'static + Send> QueryFragment<Pg> for EphSqlFragment<ST> {
                     pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
                 }
                 EphSqlPart::BindInstanceIds(arr) => {
+                    pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
+                }
+                EphSqlPart::BindSymbolIds(arr) => {
                     pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
                 }
             }

@@ -32,7 +32,7 @@ use diesel_async::RunQueryDsl;
 
 use super::super::mixins::{EphSqlFragment, EphVisibility};
 use super::super::read::Index;
-use super::super::relation::{InstanceSet, Relation, With};
+use super::super::relation::{InstanceSet, Relation, SymbolsOf, With};
 use super::super::selection::EphContext;
 use crate::roles::Roles;
 
@@ -117,6 +117,25 @@ impl Fixture {
     {
         let mut connection = self.index.pool.get().await.expect("a connection");
         query.load(&mut connection).await.expect("the variant runs")
+    }
+
+    /// The symbols of the instances `ids`, by the layer of each, whatever
+    /// the layer: what a caller holding their rows binds
+    /// ([`SymbolsOf`]).  Which of them a read keeps is the read's to decide.
+    pub async fn held(&self, ids: &[i64]) -> SymbolsOf {
+        use crate::schema_diesel::symbol_instances::dsl::*;
+        use diesel::prelude::*;
+        let rows: Vec<(i64, i64)> = self
+            .rows(
+                symbol_instances
+                    .filter(id.eq_any(ids.to_vec()))
+                    .select((layer, symbol)),
+            )
+            .await;
+        SymbolsOf::from_pairs(
+            rows.into_iter()
+                .map(|(l, s)| (l, crate::symbols::SymbolId::new(s))),
+        )
     }
 
     /// Every instance visible under `eph`.

@@ -352,6 +352,7 @@ impl StatementReads<'_> {
     async fn parents_family(
         &self,
         current_ids: &[SymbolInstanceId],
+        current_symbols: &SymbolsOf,
         demand: Option<RefTest>,
         scope: &ScopeContext,
     ) -> Result<(Vec<ParentRow>, Option<(Within, bool)>)> {
@@ -403,12 +404,12 @@ impl StatementReads<'_> {
                 // eq_any([]) correctly returns zero rows (scope
                 // specified but matched nothing).
                 let rows = self
-                    .select_parents(current_ids, test, Some(scope_ids))
+                    .select_parents(current_symbols, test, Some(scope_ids))
                     .await?;
                 (rows, within)
             }
             _ => (
-                self.select_parents(current_ids, test, None).await?,
+                self.select_parents(current_symbols, test, None).await?,
                 (Within::Everything, false),
             ),
         };
@@ -422,17 +423,18 @@ impl StatementReads<'_> {
     }
 
     /// The references to `current`'s symbols that pass `test`, from the
-    /// instances in `scope` when there is one.
+    /// instances in `scope` when there is one.  The symbols are bound as
+    /// values, from the rows `current` holds (see `targets_symbols_of`).
     async fn select_parents(
         &self,
-        current_ids: &[SymbolInstanceId],
+        current_symbols: &SymbolsOf,
         test: RefTest,
         scope: Option<&[SymbolInstanceId]>,
     ) -> Result<Vec<ParentRow>> {
         use crate::schema_diesel::symbol_instances;
         self.index
             .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
-                let mut q = build_parents_query(current_ids.to_vec(), test, vis);
+                let mut q = build_parents_query(current_symbols.into(), test, vis);
                 if let Some(scope_ids) = scope {
                     let parent_decls = PARENT_DECLS_ALIAS;
                     q = q.filter(
@@ -940,9 +942,18 @@ impl Index {
         // are the statement's own rows, cut or not: each family is read for
         // the rows the selection holds, which is what it is used for.
         let current_ids = canonical_ids(current.iter().map(|(_, inst, _, _)| inst.instance_id()));
+        // Their symbols, by the layer of each instance: what the parents
+        // family looks for, bound as values (a read names the symbols it
+        // looks for), sorted and each once for the same reason.
+        let current_symbols = SymbolsOf::of(current.iter().map(|(_, inst, _, _)| inst));
 
         let (parents, parents_within) = reads
-            .parents_family(&current_ids, demands.parent.refs, &parent_scope)
+            .parents_family(
+                &current_ids,
+                &current_symbols,
+                demands.parent.refs,
+                &parent_scope,
+            )
             .await?;
 
         // What the readers of the children families list; see `FamilyDemand`.

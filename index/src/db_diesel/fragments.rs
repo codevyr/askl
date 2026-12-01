@@ -27,7 +27,9 @@ use diesel::sql_types::Bool;
 
 use super::attribution::belongs_to;
 use super::mixins::{EphSqlBuilder, EphVisibility, ParentDeclOn, Witness, PARENT_DECLS_ALIAS};
+#[cfg(test)]
 use super::relation::InstanceSet;
+use super::relation::Targets;
 
 /// SQL: the instance `inner` is inside the instance `outer`.
 ///
@@ -126,30 +128,44 @@ pub(crate) enum Hint {
 }
 
 impl<ST> EphSqlBuilder<ST> {
-    /// SQL: the reference `reference` names a symbol one of the instances of
-    /// `set` is an instance of, those instances read as `instance` under
-    /// `vis`.
+    /// SQL: the reference `reference` names one of the symbols of `targets`,
+    /// read as `instance` under `vis` where they are instances.
     ///
-    /// `{reference}.to_symbol[ + 0] IN (SELECT {instance}.symbol FROM
-    /// index.symbol_instances {instance} WHERE <layers> AND <in set>)`.  A
-    /// semi-join, not a join: a symbol with sixty instances is still one
-    /// thing referred to.
+    /// Held symbols ([`Targets::Symbols`]) are bound as values:
+    /// `{reference}.to_symbol[ + 0] = ANY($symbols)`.  The planner looks a
+    /// value up in the column's statistics; a subquery's result it guesses
+    /// at rows / n_distinct, about 400 references for `kfree`, which has
+    /// 36,755 on the kernel index, and the parents read of `kfree` from the
+    /// 829 declarations of `bt-bmc.c` started from `kfree` (140 ms for no
+    /// row, 2 ms bound).
     ///
-    /// The instances are a member of the read's partition
+    /// Instances whose symbols the caller does not hold
+    /// ([`Targets::Instances`]) are read here: `{reference}.to_symbol[ + 0]
+    /// IN (SELECT {instance}.symbol FROM index.symbol_instances {instance}
+    /// WHERE <layers> AND <in set>)`.  A semi-join, not a join: a symbol
+    /// with sixty instances is still one thing referred to.  Where a read
+    /// keeps this form it was measured to plan better than the bound one
+    /// (the typed derive of parents, the probe's role and walk: see
+    /// `sql/references_to.rs`).
+    ///
+    /// Either way the instances are a member of the read's partition
     /// ([`EphVisibility::witness`]): an ephemeral instance of a persistent
     /// symbol (`layer { ephemeral_instance(symbol_id=…) }`) makes every
     /// reference to that symbol a row of the read, persistent as those
     /// references are, and only the instance says the row is the ephemeral
-    /// half's.  As an arm's driver the instances are on the chain and the
-    /// symbol is one no root instance of the set gives (`AND … NOT IN`):
-    /// those are the persistent half's.  The hint is the read's, for the
-    /// walk it starts elsewhere; an arm driven by these instances starts
+    /// half's.  So held symbols are filtered by the layer of the instance
+    /// each came from, as `{instance}.layer = ANY(…)` filters the rows: the
+    /// symbols of the instances in the member's layers; as an arm's driver
+    /// those of the instances on the chain that no root instance of the set
+    /// gives ([`super::relation::SymbolsOf::only_chain`]; the subquery form says `AND … NOT
+    /// IN`): those are the persistent half's.  The hint is the read's, for
+    /// the walk it starts elsewhere; an arm driven by these instances starts
     /// from them, so there they are an index condition (no `+ 0`).
     pub(crate) fn targets_symbols_of(
         self,
         reference: &str,
         instance: &str,
-        set: &InstanceSet,
+        targets: Targets<'_>,
         vis: &EphVisibility,
         hint: Hint,
     ) -> Self {
@@ -157,32 +173,49 @@ impl<ST> EphSqlBuilder<ST> {
             Hint::Index => "",
             Hint::FilterOnly => " + 0",
         };
-        let symbols_of = |builder: Self, layers: Vec<i64>| {
-            builder
-                .sql(format!(
-                    "(SELECT {instance}.symbol FROM index.symbol_instances {instance} WHERE "
-                ))
-                .layer_in(&format!("{instance}.layer"), layers)
-                .sql(" AND ")
-                .in_set(&format!("{instance}.id"), set)
-                .sql(")")
-        };
-        match vis.witness() {
-            Witness::Within(layers) => {
-                symbols_of(self.sql(format!("{reference}.to_symbol{hint} IN ")), layers)
+        match targets {
+            Targets::Symbols(held) => {
+                // The arm starts from the chain's instances, so their symbols
+                // are an index condition whatever the read's hint (see below).
+                let (hint, symbols) = match vis.witness() {
+                    Witness::Within(layers) => (hint, held.within(&layers)),
+                    Witness::OnlyChain { chain, roots } => ("", held.only_chain(&chain, &roots)),
+                };
+                self.sql(format!("{reference}.to_symbol{hint} = ANY("))
+                    .bind_symbols(symbols)
+                    .sql(")")
             }
-            // The arm starts from the chain's instances, so their symbols
-            // are an index condition whatever the read's hint: with `+ 0`
-            // the arm had no way in but a scan of every reference, costed
-            // so high that Postgres compiled it (JIT, 733 ms of a 755 ms
-            // read whose rows took 24 ms; `{ "device" }` under a chain).
-            Witness::OnlyChain { chain, roots } => {
-                let on_chain = symbols_of(self.sql(format!("({reference}.to_symbol IN ")), chain);
-                symbols_of(
-                    on_chain.sql(format!(" AND {reference}.to_symbol NOT IN ")),
-                    roots,
-                )
-                .sql(")")
+            Targets::Instances(set) => {
+                let symbols_of = |builder: Self, layers: Vec<i64>| {
+                    builder
+                        .sql(format!(
+                            "(SELECT {instance}.symbol FROM index.symbol_instances {instance} WHERE "
+                        ))
+                        .layer_in(&format!("{instance}.layer"), layers)
+                        .sql(" AND ")
+                        .in_set(&format!("{instance}.id"), set)
+                        .sql(")")
+                };
+                match vis.witness() {
+                    Witness::Within(layers) => {
+                        symbols_of(self.sql(format!("{reference}.to_symbol{hint} IN ")), layers)
+                    }
+                    // The arm starts from the chain's instances, so their
+                    // symbols are an index condition whatever the read's
+                    // hint: with `+ 0` the arm had no way in but a scan of
+                    // every reference, costed so high that Postgres compiled
+                    // it (JIT, 733 ms of a 755 ms read whose rows took 24 ms;
+                    // `{ "device" }` under a chain).
+                    Witness::OnlyChain { chain, roots } => {
+                        let on_chain =
+                            symbols_of(self.sql(format!("({reference}.to_symbol IN ")), chain);
+                        symbols_of(
+                            on_chain.sql(format!(" AND {reference}.to_symbol NOT IN ")),
+                            roots,
+                        )
+                        .sql(")")
+                    }
+                }
             }
         }
     }
@@ -252,7 +285,7 @@ mod tests {
                 .targets_symbols_of(
                     "sr",
                     "si",
-                    &InstanceSet::Ids(SymbolInstanceId::all([3, 4])),
+                    (&InstanceSet::Ids(SymbolInstanceId::all([3, 4]))).into(),
                     &vis,
                     hint,
                 )
@@ -268,6 +301,55 @@ mod tests {
             render(Hint::FilterOnly),
             "sr.to_symbol + 0 IN (SELECT si.symbol FROM index.symbol_instances si \
              WHERE si.layer = ANY($1) AND si.id = ANY($2)) -- binds: [[7], [3, 4]]"
+        );
+    }
+
+    /// Held symbols are bound as values: in a member's layers, by the layer
+    /// of the instance each came from; as an arm's driver, those of the
+    /// chain's instances that no root instance gives, as an index condition
+    /// whatever the hint.  Sorted, each once.
+    #[test]
+    fn targets_symbols_of_binds_held_symbols_as_values() {
+        use super::super::relation::SymbolsOf;
+        use crate::symbols::SymbolId;
+        let mut eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 7,
+            name: "p".to_string(),
+            hash: vec![0; 32],
+        }]);
+        eph.push_materialisation(&[(7, -3)]);
+        let held = SymbolsOf::from_pairs([
+            (-3, SymbolId::new(40)),
+            (7, SymbolId::new(30)),
+            (-3, SymbolId::new(30)),
+        ]);
+        let render = |vis: &EphVisibility, hint: Hint| {
+            let fragment = EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                .targets_symbols_of("sr", "si", (&held).into(), vis, hint)
+                .build();
+            diesel::debug_query::<diesel::pg::Pg, _>(&fragment).to_string()
+        };
+        let combined = EphVisibility::combined(&eph);
+        assert_eq!(
+            render(&combined, Hint::Index),
+            "sr.to_symbol = ANY($1) -- binds: [[30, 40]]"
+        );
+        assert_eq!(
+            render(&EphVisibility::combined(&eph), Hint::FilterOnly),
+            "sr.to_symbol + 0 = ANY($1) -- binds: [[30, 40]]"
+        );
+        assert_eq!(
+            render(&EphVisibility::root_only(&eph), Hint::FilterOnly),
+            "sr.to_symbol + 0 = ANY($1) -- binds: [[30]]"
+        );
+        assert_eq!(
+            render(&EphVisibility::arm(&eph, 0), Hint::FilterOnly),
+            "sr.to_symbol = ANY($1) -- binds: [[40]]"
+        );
+        assert_eq!(
+            render(&EphVisibility::arm(&eph, 1), Hint::Index),
+            "sr.to_symbol = ANY($1) -- binds: [[30]]"
         );
     }
 
@@ -289,7 +371,7 @@ mod tests {
                 .targets_symbols_of(
                     "sr",
                     "si",
-                    &InstanceSet::Ids(SymbolInstanceId::all([3, -4])),
+                    (&InstanceSet::Ids(SymbolInstanceId::all([3, -4]))).into(),
                     vis,
                     hint,
                 )
