@@ -172,6 +172,86 @@ mod tests {
         );
     }
 
+    /// Every edge expression the engine can build today: each set of the
+    /// eight relationship words joined by `or` (`reads` is `takes`; no word
+    /// is the bare `{ }`, every relationship), and the top level's every
+    /// reference.
+    fn every_buildable_expression() -> Vec<crate::edge::EdgeExpr> {
+        use crate::edge::{Edge, EdgeExpr};
+        let words = [
+            Edge::HAS,
+            Edge::references(RefTest::ORDINARY),
+            Edge::references(RefTest::relation(Relation::Declares)),
+            Edge::references(RefTest::relation(Relation::Holds)),
+            Edge::references(RefTest::stating(Roles::CALL).unwrap()),
+            Edge::references(RefTest::stating(Roles::WRITE).unwrap()),
+            Edge::references(RefTest::stating(Roles::TAKE).unwrap()),
+            // `reads`
+            Edge::references(RefTest::stating(Roles::TAKE).unwrap()),
+        ];
+        let mut all = Vec::new();
+        for subset in 0u32..(1 << words.len()) {
+            let chosen: Vec<EdgeExpr> = (0..words.len())
+                .filter(|i| subset & (1 << i) != 0)
+                .map(|i| EdgeExpr::row(words[i]))
+                .collect();
+            all.push(match chosen.split_first() {
+                None => EdgeExpr::row(Edge::ALL),
+                Some((first, rest)) => rest.iter().fold(*first, |acc, e| acc.or(*e)),
+            });
+        }
+        all.push(EdgeExpr::row(Edge::EVERY_REFERENCE));
+        all
+    }
+
+    /// The bytes `value` feeds a hasher: what every identity and layer key
+    /// made from it hashes (`Identity::of_relationship` feeds a SHA-256).
+    fn fed_bytes(value: &impl std::hash::Hash) -> Vec<u8> {
+        struct Bytes(Vec<u8>);
+        impl std::hash::Hasher for Bytes {
+            fn write(&mut self, bytes: &[u8]) {
+                self.0.extend_from_slice(bytes);
+            }
+            fn finish(&self) -> u64 {
+                unreachable!("only the bytes are read")
+            }
+        }
+        let mut bytes = Bytes(Vec::new());
+        value.hash(&mut bytes);
+        bytes.0
+    }
+
+    /// TODAY'S EXPRESSIONS HASH AND RENDER AS THEY DID BEFORE THE NORMAL
+    /// FORM EXISTED.  The digest below was recorded at `8edd7e8`, before
+    /// `PairSummary` and `EdgeNf` were written: it covers, for every
+    /// expression the engine can build, the bytes its `Hash` feeds (the
+    /// layer keys) and the SQL its row test renders.
+    #[test]
+    fn today_s_expressions_hash_and_render_as_before() {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        let all = every_buildable_expression();
+        for expr in &all {
+            let edge = expr.row_test();
+            h.update(fed_bytes(expr));
+            h.update(format!(
+                "|has={}|refs={:?}\n",
+                edge.has(),
+                edge.refs().map(|test| passes("sr", test))
+            ));
+        }
+        let digest: String = h
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        assert_eq!(all.len(), 257);
+        assert_eq!(
+            digest,
+            "f64904e5c5791fe727118271f5c0c839089d9025809b1156d96af3e20d0748ca"
+        );
+    }
+
     #[test]
     fn a_union_is_a_disjunction() {
         let calls_or_holds = RefTest::stating(Roles::CALL)

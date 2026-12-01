@@ -7,6 +7,7 @@ mod attribution;
 mod fragments;
 mod id_set;
 pub(crate) mod mixins;
+pub mod pair_verdict;
 mod read;
 mod read_limit;
 pub(crate) mod reference_test;
