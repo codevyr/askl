@@ -22,6 +22,14 @@
 
 use crate::roles::{Relation, Roles};
 
+mod normal_form;
+mod pair;
+
+#[cfg(test)]
+pub(crate) use normal_form::generated;
+pub use normal_form::{AtomSet, Conj, EdgeAst, EdgeAtom, EdgeClass, EdgeNf};
+pub use pair::{Kleene, PairSummary};
+
 /// Which rows of the reference table an edge admits.
 ///
 /// Never empty: an edge that admits no reference has no test
@@ -331,6 +339,15 @@ impl EdgeExpr {
     /// containment tables.  Total, because only row tests are built.
     pub fn row_test(&self) -> Edge {
         self.row
+    }
+
+    /// The expression in the normal form of `and`, `or`, `not`
+    /// ([`EdgeNf`]), where it has one: every expression a word builds does;
+    /// a row test of the unstated references, which no word asks for, does
+    /// not ([`EdgeNf::from_row`]).  No reader yet (unit A8 is the first);
+    /// what this expression hashes to and renders is not changed by it.
+    pub fn normal_form(&self) -> Option<EdgeNf> {
+        EdgeNf::from_row(self.row)
     }
 }
 
