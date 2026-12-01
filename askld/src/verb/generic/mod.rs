@@ -34,7 +34,8 @@ pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
 pub(super) use self::filters::{IgnoreVerb, PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    ForcedWord, InheritVerb, LimitsVerb, NestedModifier, RelationshipVerb, UnnestModifier,
+    ForcedWord, InheritVerb, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb,
+    UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
 pub(super) use self::selectors::TypeSelector;
@@ -95,7 +96,24 @@ pub(crate) fn build_generic_verb(
     }
 
     let res = match ident_name.as_str() {
+        // `select` at top level is gone (`all where …` replaced it); in braces
+        // it stays until unit L4.  A word that does not exist is refused as
+        // every word that does not exist is.
+        GenericSelector::NAME if ctx.statement_is_top_level() => {
+            Err(anyhow::anyhow!("unknown verb : {}", ident_name))
+        }
         GenericSelector::NAME => GenericSelector::new(verb_span, &args),
+        // `all` is the whole index at top level.  In braces it would be what
+        // the parent relates to, and is written only as the left side of
+        // `minus` (`6-selections.md` §3.5), which this unit does not have.
+        // OPEN (L1b): what `{ all where func }` means is not decided; it is
+        // refused until it is.
+        GenericSelector::NAME_ALL if !ctx.statement_is_top_level() => Err(anyhow::anyhow!(
+            "`all` stands at top level: a statement in braces already starts from what its \
+             parent relates to, so write its tests alone (`{{ func }}`)"
+        )),
+        GenericSelector::NAME_ALL => GenericSelector::all(verb_span, &args),
+        QuietWord::NAME => QuietWord::new(verb_span, &args),
         GenericFilter::NAME => GenericFilter::new(verb_span, &args),
         IgnoreVerb::NAME => IgnoreVerb::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),

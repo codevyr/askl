@@ -41,6 +41,8 @@ mod one_expression_test;
 #[cfg(test)]
 mod parser_test;
 #[cfg(test)]
+mod sources_test;
+#[cfg(test)]
 mod sql_trace_test;
 #[cfg(test)]
 mod test_util;

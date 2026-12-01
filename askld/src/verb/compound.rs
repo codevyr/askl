@@ -793,10 +793,25 @@ fn predicate_of(verb: &dyn Verb) -> Option<CompositeFilter> {
 ///
 /// What the term is, the statement builder is told ([`WrittenTerm`]): one
 /// statement holds one expression of each kind (`statement/parse.rs`).
+/// Where a term stands in its statement: before `where` (or with none), or
+/// in the filter after it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+    Head,
+    /// After `where`: a test here filters the statement's source, so one
+    /// that would select (a name, `func("x")`, an expression they anchor)
+    /// is installed as the filter it says ([`super::source::WhereTest`]).
+    Filter,
+}
+
 pub(crate) fn build_compound_filter(
     ctx: Rc<ParserContext>,
     pair: Pair<Rule>,
+    place: Place,
 ) -> Result<WrittenTerm, Error<Rule>> {
+    if super::source::involves_sources(&pair) {
+        return super::source::build_source_term(ctx, pair, place);
+    }
     let pest_span = pair.as_span();
     let span = Span::from_pest(pest_span, ctx.source());
     let text = pest_span.as_str().trim().to_string();
@@ -815,11 +830,25 @@ pub(crate) fn build_compound_filter(
             if first.as_rule() == Rule::verb {
                 let verb_span = Span::from_pest(first.as_span(), ctx.source());
                 let verb = construct_verb(&ctx, first)?;
+                let source = verb
+                    .is_source()
+                    .then(|| super::source::SourceTerm::of_verb(verb.as_ref(), text.clone()));
+                if source.is_some() && place == Place::Filter {
+                    return Err(span_err(
+                        format!("`{text}` is a source, and `where` takes tests"),
+                        pest_span,
+                    ));
+                }
                 let term = WrittenTerm {
                     kinds: verb.kinds(),
                     text,
                     top_or,
                     predicate: predicate_of(verb.as_ref()),
+                    source,
+                };
+                let verb = match place {
+                    Place::Filter if term.is_test() => super::source::WhereTest::of(verb),
+                    _ => verb,
                 };
                 install_verb(&ctx, verb, &verb_span)?;
                 return Ok(term);
@@ -853,6 +882,7 @@ pub(crate) fn build_compound_filter(
             text,
             top_or,
             predicate: None,
+            source: None,
         });
     }
     validate(&expr, pest_span)?;
@@ -862,8 +892,13 @@ pub(crate) fn build_compound_filter(
         text,
         top_or,
         predicate: Some(expr.compile()),
+        source: None,
     };
-    let verb = Arc::new(CompoundVerb::new(span, expr));
+    let verb: Arc<dyn Verb> = Arc::new(CompoundVerb::new(span, expr));
+    let verb = match place {
+        Place::Filter => super::source::WhereTest::of(verb),
+        Place::Head => verb,
+    };
 
     // The same rule `install_verb` applies: a preamble configures the query and
     // cannot select, so an anchor-capable expression is rejected there.

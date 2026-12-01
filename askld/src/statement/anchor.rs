@@ -134,8 +134,8 @@ pub(super) fn check_anchor_completeness(root: &Statement) -> Result<(), Error<Ru
                     ErrorVariant::CustomError {
                         message: "this component selects nothing: no statement in it has a \
                                   selecting predicate.  Add an anchor — a name (\"foo\", g\"pat*\", \
-                                  func(\"foo\")), a name filter, search(...), loc(...) — or use \
-                                  `select` for an explicit budget-bounded enumeration"
+                                  func(\"foo\")), a name filter, search(...), loc(...) — or start \
+                                  from `all where …` for an explicit budget-bounded enumeration"
                             .to_string(),
                     },
                     statement.command().span().as_pest_span(),

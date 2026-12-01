@@ -153,7 +153,7 @@ fn drawn_among(res: &ExecutionResult, among: std::ops::RangeInclusive<i64>) -> V
 ///
 /// Needs A11 (set steps over values; a cut operand fused as a test).
 #[test]
-#[ignore = "needs A11: `quiet`, `intersect`, and a cut operand of `intersect` fused into the other side's read"]
+#[ignore = "needs A11: `intersect`, and a cut operand of `intersect` fused into the other side's read"]
 fn a_cut_label_in_an_intersection_is_fused_into_the_other_read() {
     let res =
         run_capped(r#"quiet @a func { "kfree" }; quiet @b func { "mutex_lock" }; #a intersect #b"#);
@@ -245,7 +245,7 @@ fn has_and_refs_is_decided_per_pair_under_a_cut() {
 ///
 /// Needs A11 (set steps; a cut right side of `minus` fused as a test).
 #[test]
-#[ignore = "needs A11: `quiet`, `minus`, and a cut right side of `minus` fused into the left side's read"]
+#[ignore = "needs A11: `minus`, and a cut right side of `minus` fused into the left side's read"]
 fn a_cut_label_subtracted_from_a_whole_one_is_exact() {
     let res = run_capped(r#"quiet @all func(g"vfs_*"); quiet @k func { "kfree" }; #all minus #k"#);
     assert_eq!(symbols(&res), vec![VFS_READ, VFS_READV, VFS_FSYNC]);
@@ -690,7 +690,7 @@ fn some_makes_a_listing_a_condition() {
 /// Needs B2 (labels keyed by body) for the reading and A11 for `minus` and
 /// `quiet`: the roadmap marks B2, but the decided spelling needs A11.
 #[test]
-#[ignore = "needs A11 (and B2): `quiet`, `minus`, and labels that hold bodies"]
+#[ignore = "needs A11 (and B2): `minus`, and labels that hold bodies"]
 fn a_label_subtraction_subtracts_bodies() {
     let res = run(
         r#"quiet @x func("hyperv_cleanup") { "hv_set_msr" }; quiet @y func("hyperv_cleanup") { "__weak" }; #x minus #y"#,
@@ -709,7 +709,7 @@ fn a_label_subtraction_subtracts_bodies() {
 ///
 /// Needs A11.
 #[test]
-#[ignore = "needs A11: `quiet`, `minus`, `intersect` over labels of two projects"]
+#[ignore = "needs A11: `minus`, `intersect` over labels of two projects"]
 fn labels_of_two_projects_share_no_symbol() {
     let res = run(
         r#"quiet @x project("linux") func("main"); quiet @y project("ucx") func("main"); #x minus #y"#,

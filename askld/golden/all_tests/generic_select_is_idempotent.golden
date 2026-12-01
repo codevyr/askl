@@ -3,16 +3,16 @@
 === query 1
 funnel: roots=all
 query:
-    select filter("compound_name", "bar") select {}
+    (all union all) where filter("compound_name", "bar") {}
 answer:
     edge 3/30 -> 4/40 at file 1 250..260
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..47 "select filter(\"compound_name\", \"bar\") select {}" sym_lim=None list_lim=None]
-    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [45..47 "{}" sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..55 "(all union all) where filter(\"compound_name\", \"bar\") {}" sym_lim=None list_lim=None]
+    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..55 "{}" sym_lim=None list_lim=None]
     stated 3 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "select filter(\"compound_name\", \"bar\") select {}"
+    round=0 resolved=Some(1) "(all union all) where filter(\"compound_name\", \"bar\") {}"
     round=1 resolved=Some(1) "{}"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

@@ -221,6 +221,64 @@ impl Display for ForcedWord {
     }
 }
 
+/// `quiet`, a word in front of a top-level statement (decision 23,
+/// `DECISIONS.md` §1): the statement and its braces are computed, labels
+/// included, and nothing of them is drawn.  A word of the statement, like
+/// `forced`: no part of its predicate, consumed into the parser context
+/// ([`ParserContext::write_quiet`]), and never carried.
+#[derive(Debug)]
+pub(in crate::verb) struct QuietWord {
+    span: Span,
+}
+
+impl QuietWord {
+    pub(in crate::verb) const NAME: &'static str = "quiet";
+
+    pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+        if !args.no_positional() || args.accepts(0, &[]).is_err() {
+            bail!("`quiet` takes no arguments: write `quiet` in front of the statement");
+        }
+        Ok(Arc::new(Self { span }))
+    }
+}
+
+impl Verb for QuietWord {
+    fn name(&self) -> &str {
+        QuietWord::NAME
+    }
+
+    fn span(&self) -> pest::Span<'_> {
+        self.span.as_pest_span()
+    }
+
+    fn class(&self) -> VerbClass {
+        VerbClass::Env
+    }
+
+    fn derive_method(&self) -> DeriveMethod {
+        DeriveMethod::Skip
+    }
+
+    fn compound_admission(&self) -> std::result::Result<(), String> {
+        Err(
+            "`quiet` is a word of its statement and cannot appear in a filter expression: \
+             write it in front of the statement (`quiet \"a\" or \"b\"`)"
+                .to_string(),
+        )
+    }
+
+    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
+        ctx.write_quiet(self.span.clone())?;
+        Ok(true) // consumed - don't add to command
+    }
+}
+
+impl Display for QuietWord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "QuietWord")
+    }
+}
+
 /// What a statement writes that `inherit` can carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::verb) enum Carried {

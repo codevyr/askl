@@ -387,7 +387,7 @@ async fn the_trace_is_what_the_connections_sent() {
         ),
         (
             TEST_INPUT_SEARCH,
-            r#"project("search_proj_1") search("foo", whole_word=true)"#,
+            r#"search("foo", whole_word=true) where project("search_proj_1")"#,
         ),
         (
             TEST_INPUT_SEARCH,

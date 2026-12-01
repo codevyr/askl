@@ -49,8 +49,11 @@
 - **A `search()` match has one place.** Text inside a macro invocation that
   generated several declarations is reported under one of them. Scope by the
   function or file that contains the invocation, not by a generated symbol.
-- **`search`/`loc`/layer literals cannot appear inside `or`/`and`/`not`;**
-  union searches by juxtaposition (`search("a") search("b")`).
+- **`search`/`loc`/layer literals and labels are sources:** they cannot
+  appear inside `or`/`and`/`not`; join them with `union`
+  (`search("a") union search("b")`) and filter them with `where`
+  (`search("a") where project("linux")`). `intersect` and `minus` do not
+  exist yet.
 - **Result caps.** Results are capped per command (default 100 distinct
   symbols). The `limit` argument raises the default for the whole request;
   `limits(symbols=N, listing=M)` written on a command raises it for that

@@ -3,7 +3,7 @@
 === query 1
 funnel: roots=all probe_cap=4
 query:
-    select { func { "g" } }
+    all { func { "g" } }
 answer:
     edge 100/1001 -> 6/96 at file 1 942..943
     edge 100/1001 -> 7/97 at file 1 961..962
@@ -15,11 +15,11 @@ answer:
     has 100/1001 > 6/96
     has 100/1001 > 7/97
     has 101/1003 > 100/1001
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..14 "func " sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "\"g\" " sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..11 "func " sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..17 "\"g\" " sym_lim=None list_lim=None]
     stated 100 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -29,10 +29,10 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "select { func { \"g\" } }"
+    round=0 resolved=None "all { func { \"g\" } }"
     round=0 resolved=Some(1) "\"g\" "
     round=1 resolved=Some(1) "func { \"g\" }"
-    round=2 resolved=Some(3) "select { func { \"g\" } }"
+    round=2 resolved=Some(3) "all { func { \"g\" } }"
 sql:
     1x cached/Persistent #09d256cc39602d17 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[96]; int8 1001
@@ -91,7 +91,7 @@ sql:
 === query 2
 funnel: roots=all probe_cap=0
 query:
-    select { func { "g" } }
+    all { func { "g" } }
 answer:
     edge 100/1001 -> 6/96 at file 1 942..943
     edge 100/1001 -> 7/97 at file 1 961..962
@@ -103,11 +103,11 @@ answer:
     has 100/1001 > 6/96
     has 100/1001 > 7/97
     has 101/1003 > 100/1001
-    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..14 "func " sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "\"g\" " sym_lim=None list_lim=None]
+    node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "all " sym_lim=None list_lim=None]
+    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..11 "func " sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..17 "\"g\" " sym_lim=None list_lim=None]
     stated 100 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -117,7 +117,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "select { func { \"g\" } }"
+    round=0 resolved=None "all { func { \"g\" } }"
     round=0 resolved=None "\"g\" "
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

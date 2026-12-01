@@ -209,16 +209,18 @@ mod generic;
 mod kind;
 mod labels;
 mod preamble;
+mod source;
 
 pub(crate) use self::args::Args;
-pub(crate) use self::compound::build_compound_filter;
+pub(crate) use self::compound::{build_compound_filter, Place};
 pub(crate) use self::generic::{
     name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
     EphemeralOps, LabelResolutions,
 };
 pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
 pub use self::kind::Kind;
-pub(crate) use self::kind::{two_of_a_kind, WrittenTerm};
+pub(crate) use self::kind::{never_matches, two_of_a_kind, WrittenTerm};
+pub(crate) use self::source::{union_meets_where, where_needs_a_source, where_takes_tests};
 
 use self::generic::{build_generic_verb, ForcedWord, InheritVerb};
 use self::labels::{LabelVerb, UserVerb};
@@ -596,6 +598,24 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// statement word.
     fn kinds(&self) -> Vec<Kind> {
         Vec::new()
+    }
+
+    /// Whether this verb is a SOURCE (`DECISIONS.md` §1): a set fixed before
+    /// any candidate is looked at -- a label use (`#x`, `use("x")`),
+    /// `search(…)`, `loc(…)`, `layer { }`, `all`.  A source is followed by
+    /// `where` and the tests that filter it, joins another source with
+    /// `union`, and is never the operand of `and`, `or`, `not`
+    /// ([`crate::verb::source`]).
+    fn is_source(&self) -> bool {
+        false
+    }
+
+    /// What every row of this source is, whatever filters it: a match of
+    /// `search(…)` and a `loc(…)` are symbols of their own, of the content
+    /// type, so a filter that can never hold of that is refused with the
+    /// form that finds what holds one.  `None`: rows of any kind.
+    fn rows_always(&self) -> Option<CompositeFilter> {
+        None
     }
 
     /// Whether this verb may appear as an atom inside a compound expression
@@ -1681,11 +1701,19 @@ pub trait Selector: std::fmt::Debug + Verb {
         LeftOut::named(index, found, eph).await
     }
 
+    /// The selection a statement takes from the statement whose label it
+    /// uses (`provider`), filtered by its own `predicate`; the scopes,
+    /// demands and bound are those of its own read.
     async fn derive_from_provider(
         &self,
         ctx: &mut ExecutionContext,
         _index: &Index,
         provider: &Statement,
+        _predicate: &StatementPredicate,
+        _parent_scope: ScopeContext,
+        _children_scope: ScopeContext,
+        _demands: FamilyDemands,
+        _bound: ReadBound,
     ) -> Result<Option<Selection>> {
         let provider = match provider.get_selection(&ctx) {
             Some(selection) => selection,

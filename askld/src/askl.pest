@@ -76,6 +76,14 @@ verb = { inherit_label_shortcut | label_shortcut | use_shortcut | special_verb |
 or_kw = @{ "or" ~ !XID_CONTINUE }
 and_kw = @{ "and" ~ !XID_CONTINUE }
 not_kw = @{ "not" ~ !XID_CONTINUE }
+// Sources (`#x`, `search(…)`, `loc(…)`, `layer { }`, `all`) join with the set
+// word `union`, which stands where `or` and `and` stand; what may be its
+// operand, and what may be the operand of a logical word, is the builder's
+// question (`verb/source.rs`), as it is for every other word.  `where` puts
+// the tests that filter a written source after it: in a statement, between
+// its terms; in a group, after the source expression it holds.
+union_kw = @{ "union" ~ !XID_CONTINUE }
+where_kw = @{ "where" ~ !XID_CONTINUE }
 // Grouping parens.  A `(` after a verb ident is an argument list
 // (generic_verb binds it greedily, spaces included); a `(` in expression
 // position is a group.  Newlines are allowed inside groups; a bare newline
@@ -86,15 +94,15 @@ not_kw = @{ "not" ~ !XID_CONTINUE }
 // list makes its first attempt: `generic_verb` tries the same `(` as one
 // before the group gets it, and pest reports the failures furthest into the
 // text, so the refusal has to be no nearer than that attempt to be reported.
-group = { "(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")" }
+group = { "(" ~ nl ~ nest_in ~ compound_expr ~ (nl ~ where_kw ~ (nl ~ compound_filter)*)? ~ nl ~ nest_out ~ ")" }
 comp_atom = _{ group | verb }
-compound_expr = _{ not_kw* ~ comp_atom ~ (nl ~ (or_kw | and_kw) ~ nl ~ not_kw* ~ comp_atom)* }
+compound_expr = _{ not_kw* ~ comp_atom ~ (nl ~ (or_kw | and_kw | union_kw) ~ nl ~ not_kw* ~ comp_atom)* }
 // A single verb with no operators is the degenerate case and behaves
 // exactly like the bare verb did.
 // A trailing operator continues the statement onto the next line (`nl`
 // after the operator).  A newline BEFORE an operator still terminates the
 // statement — a line may not start with `or`/`and`.
-compound_filter = { not_kw* ~ comp_atom ~ ((or_kw | and_kw) ~ nl ~ not_kw* ~ comp_atom)* }
+compound_filter = { not_kw* ~ comp_atom ~ ((or_kw | and_kw | union_kw) ~ nl ~ not_kw* ~ comp_atom)* }
 // NESTING IS BOUNDED, AND THE GRAMMAR COUNTS IT.  A group and a scope are
 // the two rules that contain themselves.  The parser pest generates calls
 // itself once per level, and so does every pass over the tree built from
@@ -132,7 +140,10 @@ scope = { "{" ~ nest_in ~ statements ~ nest_out ~ "}" }
 // fails fails its statement and nothing asks for it twice.  The lookahead
 // stands in front of the filters, not behind them: a `~` behind them would
 // take the whitespace after the statement into its span.
-statement = { (compound_filter+ ~ scope) | (&(compound_filter+ ~ !"{") ~ compound_filter+) | scope }
+// A term of a statement: a filter (one word, or words joined), or the
+// `where` that puts the filter of a written source after it.
+statement_term = _{ where_kw | compound_filter }
+statement = { (statement_term+ ~ scope) | (&(statement_term+ ~ !"{") ~ statement_term+) | scope }
 statement_terminator = _{";" | NEWLINE}
 statements = _{ (statement_terminator* ~ statement)* ~ statement_terminator* }
 ask = _{SOI ~ statements ~ EOI }

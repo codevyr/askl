@@ -1007,7 +1007,20 @@ impl Command {
                         )
                         .await
                 }
-                DependencyRole::User => selector.derive_from_provider(ctx, index, notifier).await,
+                DependencyRole::User => {
+                    selector
+                        .derive_from_provider(
+                            ctx,
+                            index,
+                            notifier,
+                            predicate,
+                            parent_scope.clone(),
+                            children_scope.clone(),
+                            demands,
+                            bound,
+                        )
+                        .await
+                }
                 // Parent notifications never reach this dispatch: since
                 // siblings conjoin, `Statement::notify` handles the
                 // child→parent edge itself, constraining the parent once per

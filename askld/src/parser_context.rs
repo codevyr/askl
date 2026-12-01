@@ -64,6 +64,8 @@ pub struct ParserContext {
     /// `forced` was written on THIS statement: the line from its parent is
     /// drawn, stating this, and where the word stands.  Never carried.
     forced: RefCell<Option<(DrawnLine, Span)>>,
+    /// `quiet` was written on THIS statement, and where.  Never carried.
+    quiet: RefCell<Option<Span>>,
     /// Shared ephemeral ops vec for the current layer block.
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
@@ -84,6 +86,7 @@ impl ParserContext {
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
             forced: RefCell::new(None),
+            quiet: RefCell::new(None),
             eph_ops: RefCell::new(None),
         })
     }
@@ -110,6 +113,7 @@ impl ParserContext {
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
             forced: RefCell::new(None),
+            quiet: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
         })
     }
@@ -288,6 +292,36 @@ impl ParserContext {
     /// The `forced` this statement wrote, if it did, and where.
     pub fn forced(&self) -> Option<(DrawnLine, Span)> {
         self.forced.borrow().clone()
+    }
+
+    /// `quiet` written on this statement, at `place`.  A statement says it
+    /// once; a preamble is no statement and draws nothing anyway.
+    pub fn write_quiet(&self, place: Span) -> anyhow::Result<()> {
+        if self.is_global() {
+            anyhow::bail!(
+                "`quiet` marks a statement as not drawn, and a preamble is not a statement"
+            );
+        }
+        let mut quiet = self.quiet.borrow_mut();
+        if quiet.is_some() {
+            anyhow::bail!("`quiet` is written twice in one statement: keep one, in front");
+        }
+        *quiet = Some(place);
+        Ok(())
+    }
+
+    /// The `quiet` this statement wrote, if it did, and where.
+    pub fn quiet(&self) -> Option<Span> {
+        self.quiet.borrow().clone()
+    }
+
+    /// The statement this context builds stands at the top level of the
+    /// query: the context of its block is the global one.
+    pub fn statement_is_top_level(&self) -> bool {
+        self.prev
+            .as_ref()
+            .and_then(|prev| prev.upgrade())
+            .is_some_and(|prev| prev.is_global())
     }
 
     /// The statement being built stands at the top level of the query:
