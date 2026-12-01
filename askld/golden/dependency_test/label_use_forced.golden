@@ -3,7 +3,7 @@
 === query 1
 funnel: roots=all
 query:
-    "main" label("foo") {}; "b" {use("foo", forced=true)}
+    "main" label("foo") {}; "b" { forced #foo }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
@@ -12,7 +12,7 @@ answer:
     edge 42/942 -> 2/92 at file 1 9422..9423
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..22 "{}" sym_lim=None list_lim=None]
     node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..22 "{}" sym_lim=None list_lim=None] [24..28 "\"b\" " sym_lim=None list_lim=None]
-    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "\"main\" label(\"foo\") {}" sym_lim=None list_lim=None] [29..52 "use(\"foo\", forced=true)" sym_lim=None list_lim=None]
+    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "\"main\" label(\"foo\") {}" sym_lim=None list_lim=None] [30..42 "forced #foo " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 42: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -22,10 +22,8 @@ layers:
 probes:
     round=0 resolved=Some(1) "\"main\" label(\"foo\") {}"
     round=1 resolved=Some(2) "{}"
-    round=0 resolved=Some(1) "\"b\" {use(\"foo\", forced=true)}"
+    round=0 resolved=Some(1) "\"b\" { forced #foo }"
 sql:
-    1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

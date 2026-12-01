@@ -173,6 +173,28 @@ separate statements; a `{` must be on the same line as its verb to attach.
   The last four need an index that states roles or has those rows; they are
   quoted from the engine's tests, with its names.
 
+## Drawing a line yourself — `forced`
+- `"a" { forced "b" }` draws a line from `a` to every symbol `b` names,
+  whether or not the index has one: for a call the index cannot see (a
+  function pointer, a callback registered at run time). `forced` is a word
+  of the statement it is written on and may stand anywhere among its terms;
+  what follows is an ordinary statement (`forced project("p") func "b"`,
+  `forced "b" or "c"`, `forced #label`), with braces of its own if wanted.
+- **A drawn line is no condition.** The forced statement is selected by
+  itself: `a` keeps its rows whatever `b` matches, and `b` is shown even
+  where `a` matched nothing. It narrows nothing and bridges nothing; a
+  parent with only a forced child still needs its own name.
+- **A drawn line states what its `forced` says**, and nothing otherwise:
+  `forced(calls) "b"` draws a call. Words: `calls`, `writes`, `takes` =
+  `reads`, `holds`, `declares` (`refs` is plain `forced`), joined with `and`:
+  `forced(calls and writes) "b"`. The relationship word in force is applied
+  to the line as to an edge read from the index, so `"a" calls { forced "b" }`
+  draws no line and says so ("`forced "b"` draws a line that states nothing,
+  and `calls` passed over it: write `forced(calls) "b"`").
+- Refused: `forced` at the top level (a line needs a parent to start from),
+  `or` / `not` / `has` inside `forced( … )`, `forced` inside a filter
+  expression, `forced` twice in one statement.
+
 ## Filters — constrain, add nothing
 - A **bare** type verb is a filter: `func`, `type`, `data`, `macro`, `field`,
   `mod`, `file`, `dir`, and `any`. **It filters the statement it is written
@@ -229,8 +251,9 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `( )`.
 - Not allowed inside expressions: `search`/`loc`/`layer` (not a single
   predicate query), labels (not predicates), bare `any` and
-  `select` (constrain nothing), `!"..."` (forced). Union searches by
-  juxtaposition instead: `search("a") search("b")`.
+  `select` (constrain nothing), `forced` (a word of the statement: write it
+  beside the expression). Union searches by juxtaposition instead:
+  `search("a") search("b")`.
 - Relationship words are an expression of their own, joined with `or` only
   (`has or refs { "x" }` = either), never mixed with a filter in one
   expression: see Relationship words.
@@ -279,6 +302,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   lists every `.reg_mr = xxx_reg_mr` implementation; don't grep for `.field =`.
 - A call through an ops table:   `"vfs_read" { field { func } }`  (name the
   field or a function to narrow; `{ func { func } }` skips the slot)
+- A call the index cannot see:   `"dispatch" { forced(calls) "my_handler" }`
 - Everything inside X, generated symbols too: `mod("amdgpu") { unnest func }`
 - Full-text (non-symbol text):   `project("linux") search("EXPORT_SYMBOL", whole_word=true)`
 

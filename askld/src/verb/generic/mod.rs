@@ -34,10 +34,10 @@ pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
 pub(super) use self::filters::{IgnoreVerb, PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    InheritVerb, LimitsVerb, NestedModifier, RelationshipVerb, UnnestModifier,
+    ForcedWord, InheritVerb, LimitsVerb, NestedModifier, RelationshipVerb, UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
-pub(super) use self::selectors::{ForcedVerb, TypeSelector};
+pub(super) use self::selectors::TypeSelector;
 
 pub(crate) fn build_generic_verb(
     ctx: Rc<crate::parser_context::ParserContext>,
@@ -100,7 +100,6 @@ pub(crate) fn build_generic_verb(
         IgnoreVerb::NAME => IgnoreVerb::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
-        ForcedVerb::NAME => ForcedVerb::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),
         UserVerb::NAME => UserVerb::new(verb_span, &args),
         PreambleVerb::NAME => PreambleVerb::new(verb_span, &args),

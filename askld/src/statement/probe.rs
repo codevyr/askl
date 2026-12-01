@@ -298,8 +298,8 @@ impl Attempt {
 /// True when a statement may re-probe in a refinement round: every
 /// selector is either fusable (its emission is the shared statement
 /// query) or non-constraining (unit verbs, bare filter-only type
-/// selectors — pure derive-path statements).  Layer-backed, forced, and
-/// label statements have their own read semantics and never refine.
+/// selectors — pure derive-path statements).  Layer-backed and label
+/// statements have their own read semantics and never refine.
 fn refinable(command: &Command) -> bool {
     command
         .selectors()

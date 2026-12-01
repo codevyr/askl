@@ -1,0 +1,39 @@
+askl explain
+limits: read cap 1000, probe cap 1000, edge cap 0
+query:
+   1 | "a" { forced(calls) "g" }
+
+statements:
+%1 = statement `"a" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core
+     own      "a"
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `forced(calls) "g"` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       %1
+     drawn    a line from its parent, drawn by `forced(calls)`, no condition
+     role     core
+     own      "g"
+     relates  has or refs (bare)
+     context  nothing carried
+
+probes:
+%3 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%4 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+
+reads:
+%5 = read for %1, probe %3: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%6 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+%7 = read for %2, probe %4: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%8 = read for %2, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+
+not for one statement:
+%9 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%10 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%11 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     2 instances of 2 symbols, 1 reference drawn as 1 edge, 0 containment edges
+warnings:
+     none

@@ -3,7 +3,7 @@
 === query 1
 funnel: roots=all
 query:
-    "e" label("parent") { "M" {} }; "g" { use("parent", forced=true) }
+    "e" label("parent") { "M" {} }; "g" { forced #parent }
 answer:
     edge 200/200 -> 201/210 at file 1 954..956
     edge 5/95 -> 201/210 at file 1 954..956
@@ -12,7 +12,7 @@ answer:
     has 5/95 > 200/200
     node 200 of 200 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=3 obj=1 "/main.c" range=[953,957) nest=3 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..28 "\"M\" {}" sym_lim=None list_lim=None]
     node 210 of 201 "x" path=x type=6 scope=Some(1) leaf="x" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[800,810) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [26..28 "{}" sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..20 "\"e\" label(\"parent\") " sym_lim=None list_lim=None] [38..65 "use(\"parent\", forced=true) " sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=9216..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..20 "\"e\" label(\"parent\") " sym_lim=None list_lim=None] [38..53 "forced #parent " sym_lim=None list_lim=None]
     node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=12288..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..36 "\"g\" " sym_lim=None list_lim=None]
     stated 200 -> 201: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 201: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -23,10 +23,8 @@ probes:
     round=0 resolved=Some(1) "\"e\" label(\"parent\") { \"M\" {} }"
     round=0 resolved=Some(2) "\"M\" {}"
     round=1 resolved=Some(2) "{}"
-    round=0 resolved=Some(1) "\"g\" { use(\"parent\", forced=true) }"
+    round=0 resolved=Some(1) "\"g\" { forced #parent }"
 sql:
-    1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[200,201]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

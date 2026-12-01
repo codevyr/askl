@@ -31,20 +31,6 @@ impl SelectorRegistry {
         self.0.contains_key(id)
     }
 
-    pub fn for_each_selector_mut<'a, S, F>(&mut self, selectors: S, mut f: F)
-    where
-        S: 'a + Iterator<Item = &'a dyn Selector>,
-        F: FnMut(&dyn Selector, &mut SelectorState),
-    {
-        for selector in selectors {
-            let entry = self
-                .0
-                .get_mut(&selector.id())
-                .expect("Selector should have been added");
-            f(selector, entry);
-        }
-    }
-
     pub fn for_each_selector<'a, S, F>(&self, selectors: S, mut f: F)
     where
         S: 'a + Iterator<Item = &'a dyn Selector>,

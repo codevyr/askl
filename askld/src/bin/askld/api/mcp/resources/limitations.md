@@ -9,7 +9,8 @@
   runtime trace.
 - **Static edges.** Call/reference edges come from static analysis. Indirect
   calls (function pointers, virtual dispatch) may be missing; `field`/`method`
-  and `!forced` help model dispatch, but coverage is not guaranteed.
+  help model dispatch, but coverage is not guaranteed. A line the index lacks
+  can be drawn by the query: `"a" { forced(calls) "b" }`.
 - **No published index states roles or has `declares` / `holds` rows yet.**
   `calls`, `writes`, `takes` / `reads`, `declares` and `holds` find nothing
   on today's projects and say so in `warnings` ("the `linux` index states no

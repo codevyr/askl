@@ -14,8 +14,10 @@ pub trait Hierarchy {
     fn children(&self) -> StatementIter;
 }
 
+/// Every statement written in a node's braces knows it, whatever its kind
+/// ([`Statement::written_children`]).
 pub fn populate_parents(node: &Rc<Statement>) {
-    for child in node.children() {
+    for child in node.written_children() {
         child.set_parent(Rc::downgrade(&node));
         populate_parents(&child);
     }

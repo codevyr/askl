@@ -34,6 +34,7 @@ use std::rc::{Rc, Weak};
 mod anchor;
 pub(crate) mod context;
 mod core;
+mod drawn;
 mod notices;
 mod parse;
 pub(crate) mod predicate;
@@ -42,6 +43,7 @@ mod scope_helpers;
 
 pub use self::context::BlockContext;
 pub use self::core::Role;
+pub use self::drawn::ChildKind;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub use self::predicate::StatementPredicate;
 
@@ -366,11 +368,20 @@ pub struct Statement {
     /// `nested` narrows it to one structural level, `unnest` widens it to
     /// folded symbols too.  The same knob drives upward HAS derivation.
     pub mode: TraversalMode,
+    /// How it stands to its parent: a condition or a listing, or drawn
+    /// ([`ChildKind`]).
+    kind: ChildKind,
 }
 
 impl Statement {
     pub fn new(command: Command, context: BlockContext, scope: Rc<dyn Scope>) -> Rc<Statement> {
-        Statement::new_full(command, context, scope, TraversalMode::Unfolded)
+        Statement::new_full(
+            command,
+            context,
+            scope,
+            TraversalMode::Unfolded,
+            ChildKind::Plain,
+        )
     }
 
     pub fn new_full(
@@ -378,6 +389,7 @@ impl Statement {
         context: BlockContext,
         scope: Rc<dyn Scope>,
         mode: TraversalMode,
+        kind: ChildKind,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
         // finished (inherited terms cloned or skipped, the cascade applied),
@@ -400,7 +412,33 @@ impl Statement {
             execution_state: RefCell::new(ExecutionState::new()),
             context,
             mode,
+            kind,
         })
+    }
+
+    /// How this statement stands to its parent.
+    pub fn kind(&self) -> &ChildKind {
+        &self.kind
+    }
+
+    /// The parent a drawn statement's line is drawn from; `None` for every
+    /// other statement, whose parent is [`Hierarchy::parent`].
+    pub fn drawn_from(&self) -> Option<Rc<Statement>> {
+        match self.kind {
+            ChildKind::Drawn(_) => self.written_parent(),
+            ChildKind::Plain => None,
+        }
+    }
+
+    /// The statement whose braces this one is written in, whatever its
+    /// kind: for showing the query as it was written.
+    pub fn written_parent(&self) -> Option<Rc<Statement>> {
+        self.parent.borrow().as_ref().and_then(|p| p.upgrade())
+    }
+
+    /// The statements written in this one's braces, whatever their kind.
+    pub fn written_children(&self) -> StatementIter {
+        self.scope().statements()
     }
 
     /// The record of the block this statement is written in.
@@ -853,15 +891,9 @@ impl Statement {
         while let Some(current_statement) = worklist.pop_next(ctx) {
             ctx.worklist_taken
                 .push(current_statement.command().span().start());
-            // Let each selector refresh its own state before it propagates
-            // (`UserVerb` adopts its forced selection here).  Filtering is
-            // NOT re-applied: a command's filters are part of the predicate
-            // its rows were selected with, so re-running them Rust-side would
-            // be a no-op over rows that already satisfy them.
-            ctx.registry.for_each_selector_mut(
-                current_statement.command().selectors(),
-                |selector, state| selector.update_state(state),
-            );
+            // Filtering is NOT re-applied: a command's filters are part of
+            // the predicate its rows were selected with, so re-running them
+            // Rust-side would be a no-op over rows that already satisfy them.
 
             // No selection → nothing to propagate.
             if !current_statement.has_selection(ctx) {
@@ -1026,8 +1058,9 @@ impl Statement {
     ///
     /// Four sources of edges, drawn in this order by one function
     /// ([`draw_references`]), each producing [`DrawnReference`]s:
-    /// 1. **Forced edges**: synthetic edges from ForcedVerb / UserVerb(forced=true),
-    ///    identified by [`is_forced`]. Not in DB, must be preserved.
+    /// 1. **Drawn lines**: from the parent of each statement written with
+    ///    `forced` to that statement ([`drawn::drawn_references`]).  Not in
+    ///    the index; the query draws them.
     /// 2. **Explicit child edges**: from scoped children in Selection, and,
     /// 3. **explicit parent edges**: from scoped parents, statement by
     ///    statement (a statement's children, then its parents).
@@ -1067,14 +1100,9 @@ impl Statement {
                 && all_nodes.contains(&SymbolInstanceId::new(to))
         };
 
-        // 1. Forced edges, from Selection.parents
-        let forced = selections
-            .iter()
-            .flat_map(|selection| selection.parents.iter())
-            .filter(|parent| is_forced(parent))
-            .filter(|parent| in_answer(parent.from_instance.id, parent.to_instance.id))
-            .map(parent_reference);
-        // 2 and 3. Explicit edges, from Selection.children and the non-forced
+        // 1. Drawn lines, from the parent of each forced statement.
+        let (drawn, drawn_notices) = drawn::drawn_references(statements, ctx);
+        // 2 and 3. Explicit edges, from Selection.children and
         // Selection.parents, statement by statement
         let explicit = selections.iter().flat_map(|selection| {
             let children = selection
@@ -1085,12 +1113,15 @@ impl Statement {
             let parents = selection
                 .parents
                 .iter()
-                .filter(|parent| !is_forced(parent))
                 .filter(|parent| in_answer(parent.from_instance.id, parent.to_instance.id))
                 .map(parent_reference);
             children.chain(parents)
         });
-        draw_references(&mut all_references, &mut seen_edges, forced.chain(explicit));
+        draw_references(
+            &mut all_references,
+            &mut seen_edges,
+            drawn.into_iter().chain(explicit),
+        );
 
         // 4. Discover implicit edges via DB query
         // Build instance→(symbol_id, instance_id) lookup for mapping DB results to nodes.
@@ -1116,7 +1147,7 @@ impl Statement {
         // client's fetch-more request is symbol-keyed) and surfaced on the
         // response as `edges_truncated`.
         let mut edges_truncated: Vec<SymbolId> = Vec::new();
-        let mut edge_warnings: Vec<Diagnostic> = Vec::new();
+        let mut edge_warnings: Vec<Diagnostic> = drawn_notices;
         match index.find_edges_between(&all_ids, &ctx.eph).await {
             Err(err) => {
                 // An edge-discovery failure used to be swallowed silently,
@@ -1608,12 +1639,6 @@ fn draw_references(
     }
 }
 
-/// A forced edge is drawn by the query, not read from the index
-/// (`ForcedVerb`, `UserVerb`): its reference has no id of its own.
-fn is_forced(parent: &ParentReference) -> bool {
-    parent.symbol_ref.id == 0
-}
-
 /// The reference of a parent row: from the parent instance to the selected
 /// one.
 fn parent_reference(parent: &ParentReference) -> DrawnReference {
@@ -1761,9 +1786,15 @@ pub(crate) fn canonical_ids(ids: impl Iterator<Item = i64>) -> Vec<i64> {
     ids
 }
 
+/// The parent-child relation of the engine: conditions and listings.  A
+/// drawn statement is in neither direction of it ([`drawn`]): it has no
+/// parent here, and its parent does not count it among its children.
 impl Hierarchy for Statement {
     fn parent(&self) -> Option<Weak<Statement>> {
-        self.parent.borrow().clone()
+        match self.kind {
+            ChildKind::Plain => self.parent.borrow().clone(),
+            ChildKind::Drawn(_) => None,
+        }
     }
 
     fn set_parent(&self, parent: Weak<Statement>) {
@@ -1771,7 +1802,11 @@ impl Hierarchy for Statement {
     }
 
     fn children(&self) -> StatementIter {
-        self.scope().statements()
+        Box::new(
+            self.scope()
+                .statements()
+                .filter(|child| child.kind == ChildKind::Plain),
+        )
     }
 }
 

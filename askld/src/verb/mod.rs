@@ -217,7 +217,7 @@ pub(crate) use self::generic::{
 };
 pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
 
-use self::generic::{build_generic_verb, ForcedVerb, InheritVerb};
+use self::generic::{build_generic_verb, ForcedWord, InheritVerb};
 use self::labels::{LabelVerb, UserVerb};
 
 /// Construct the verb a `Rule::verb` pair denotes, WITHOUT applying its
@@ -244,6 +244,18 @@ pub(super) fn construct_verb(
 
     let verb = if let Rule::generic_verb = verb.as_rule() {
         build_generic_verb(ctx.clone(), verb)?
+    } else if let Rule::forced_verb = verb.as_rule() {
+        if ctx.get_eph_ops().is_some() {
+            return Err(Error::new_from_span(
+                CustomError {
+                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
+                },
+                verb_span.as_pest_span(),
+            ));
+        }
+        ForcedWord::build(verb_span.clone(), verb).map_err(|message| {
+            Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
+        })?
     } else if let Rule::inherit_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
             return Err(Error::new_from_span(
@@ -288,15 +300,10 @@ pub(super) fn construct_verb(
                 let args = Args::of(NameSelector::NAME).with_named("name", value);
                 NameSelector::new(verb_span.clone(), &args)
             }
-            Rule::forced_verb => {
-                let value = Value::build(verb.into_inner().next().unwrap())?;
-                let args = Args::of(ForcedVerb::NAME).with_named("name", value);
-                ForcedVerb::new(verb_span.clone(), &args)
-            }
             _ => {
                 return Err(Error::new_from_span(
                     pest::error::ErrorVariant::ParsingError {
-                        positives: vec![Rule::generic_verb, Rule::plain_filter, Rule::forced_verb],
+                        positives: vec![Rule::generic_verb, Rule::plain_filter],
                         negatives: vec![verb.as_rule()],
                     },
                     verb_span.as_pest_span(),
@@ -587,7 +594,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// (`or`/`and`/`not`/parens), and if not, why.  The gate of the
     /// filter-expressions design: an atom must denote ONE concrete predicate
     /// — so verbs whose emission is not a single predicate query (`search`,
-    /// `loc`, layer literals, forced selection) and verbs that constrain
+    /// `loc`, layer literals) and verbs that constrain
     /// nothing (bare `any`, `select`, units) stay out.  `Ok` is a structural,
     /// eph-independent guarantee that the atom compiles to `Some` filter;
     /// [`crate::verb::compound`] relies on it.
@@ -1367,8 +1374,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         DependencyKind::Sufficient
     }
 
-    fn update_state(&self, _state: &mut SelectorState) {}
-
     fn get_selection_mut<'a>(&'a self, state: &'a mut SelectorState) -> Option<&'a mut Selection> {
         state.selection.as_mut().map(Rc::make_mut)
     }
@@ -1382,7 +1387,7 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// `own` is the receiving command's text, which names it in a warning.
     /// `asked` is what the index said about the rows the lists leave open
     /// (`SelectorState::unproven`), when the caller had to ask.
-    /// Override to customize constraint behavior (e.g. UserVerb's forced/circular logic).
+    /// Override to customize constraint behavior (e.g. UserVerb's circular logic).
     fn try_constrain_notification(
         &self,
         registry: &mut SelectorRegistry,

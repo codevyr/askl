@@ -122,6 +122,16 @@ fn a_relationship_carried_into_nested_braces() {
 }
 
 #[test]
+fn a_forced_child_is_drawn_from_its_parent() {
+    explained(
+        "a_forced_child_is_drawn_from_its_parent",
+        TEST_INPUT_A,
+        r#""a" { forced(calls) "g" }"#,
+        None,
+    );
+}
+
+#[test]
 fn a_preamble_sets_the_project() {
     explained(
         "a_preamble_sets_the_project",

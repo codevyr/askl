@@ -12,7 +12,7 @@ use pest::error::Error;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use super::Statement;
+use super::{ChildKind, Statement};
 
 pub fn build_statement<'a>(
     ctx: Rc<ParserContext>,
@@ -21,6 +21,7 @@ pub fn build_statement<'a>(
     crate::parser::refuse_too_many_terms(&pair)?;
     let statement_span = Span::from_pest(pair.as_span(), ctx.source());
     let mut iter = pair.into_inner();
+    let top_level = ctx.is_top_level_block();
     let sub_ctx = ParserContext::derive(ctx, statement_span.clone());
     let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
 
@@ -116,6 +117,24 @@ pub fn build_statement<'a>(
         }
     }
 
+    // `forced` makes the statement a drawn child: the line from its parent
+    // is the query's.  A top-level statement has no parent to draw from.
+    let kind = match sub_ctx.forced() {
+        None => ChildKind::Plain,
+        Some((_, place)) if top_level => {
+            return Err(Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`forced` draws a line from its parent, and a top-level \
+                              statement has none: write it inside the braces of the \
+                              statement to draw from (`\"p\" { forced \"x\" }`)"
+                        .to_string(),
+                },
+                place.as_pest_span(),
+            ));
+        }
+        Some((line, _)) => ChildKind::Drawn(line),
+    };
+
     // The statement's relationship to its parent is its block's, in the
     // record beside the command.
     let (mut command, context) = sub_ctx.command(statement_span.clone());
@@ -125,7 +144,7 @@ pub fn build_statement<'a>(
         }
     }
     let mode = command.traversal_mode();
-    let statement = Statement::new_full(command, context, scope.clone(), mode);
+    let statement = Statement::new_full(command, context, scope.clone(), mode, kind);
     scope.set_parent(Rc::downgrade(&statement));
 
     Ok(statement)

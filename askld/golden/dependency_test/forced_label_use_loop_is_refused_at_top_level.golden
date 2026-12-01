@@ -1,0 +1,21 @@
+# golden answers of dependency_test::forced_label_use_loop_is_refused_at_top_level; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact dependency_test::forced_label_use_loop_is_refused_at_top_level ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    
+            "a" label("foo") forced #bar;
+            "b" label("bar") forced #foo
+        
+error:
+     --> 2:26
+      |
+    2 |         "a" label("foo") forced #bar;
+      |                          ^-----^
+      |
+      = `forced` draws a line from its parent, and a top-level statement has none: write it inside the braces of the statement to draw from (`"p" { forced "x" }`)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

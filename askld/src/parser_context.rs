@@ -1,6 +1,6 @@
 use crate::{
     command::Command,
-    relationship::Relationship,
+    relationship::{DrawnLine, Relationship},
     scope::{DefaultScope, Scope},
     span::Span,
     statement::context::{BlockContext, BlockRelationship, Setting},
@@ -61,6 +61,9 @@ pub struct ParserContext {
     carries_relationship: Cell<bool>,
     /// `inherit(type)` was written on THIS statement.
     carries_type: Cell<bool>,
+    /// `forced` was written on THIS statement: the line from its parent is
+    /// drawn, stating this, and where the word stands.  Never carried.
+    forced: RefCell<Option<(DrawnLine, Span)>>,
     /// Shared ephemeral ops vec for the current layer block.
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
@@ -80,6 +83,7 @@ impl ParserContext {
             relationship: RefCell::new(None),
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
+            forced: RefCell::new(None),
             eph_ops: RefCell::new(None),
         })
     }
@@ -105,6 +109,7 @@ impl ParserContext {
             relationship: RefCell::new(None),
             carries_relationship: Cell::new(false),
             carries_type: Cell::new(false),
+            forced: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
         })
     }
@@ -259,6 +264,37 @@ impl ParserContext {
     /// See [`Self::braces_relationship`].
     pub fn write_relationship(&self, relationship: Relationship, place: Span) {
         *self.relationship.borrow_mut() = Some(Setting::relationship(relationship, place));
+    }
+
+    /// `forced` written on this statement, at `place`.  A statement says it
+    /// once; a preamble is no statement and has no parent to draw from.
+    pub fn write_forced(&self, line: DrawnLine, place: Span) -> anyhow::Result<()> {
+        if self.is_global() {
+            anyhow::bail!(
+                "`forced` draws a line from its parent, and a preamble is not a statement"
+            );
+        }
+        let mut forced = self.forced.borrow_mut();
+        if let Some((_, first)) = forced.as_ref() {
+            anyhow::bail!(
+                "`forced` is written twice in one statement (first as `{}`): keep one, with \
+                 every word it states (`forced(calls and writes)`)",
+                first.as_str().trim()
+            );
+        }
+        *forced = Some((line, place));
+        Ok(())
+    }
+
+    /// The `forced` this statement wrote, if it did, and where.
+    pub fn forced(&self) -> Option<(DrawnLine, Span)> {
+        self.forced.borrow().clone()
+    }
+
+    /// The statement being built stands at the top level of the query:
+    /// this is the context of its block, and no block encloses it.
+    pub fn is_top_level_block(&self) -> bool {
+        self.is_global()
     }
 
     /// `inherit(relationship)`: the relationship in force for this

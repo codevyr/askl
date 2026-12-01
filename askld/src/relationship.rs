@@ -191,6 +191,86 @@ pub fn join<'a>(words: impl Iterator<Item = &'a str>) -> String {
     words.collect::<Vec<_>>().join(" or ")
 }
 
+/// What a line drawn by the query states: the words of `forced( … )`.
+///
+/// **A drawn line states what its `forced` says, and nothing when it says
+/// nothing** (decision 16).  It is made of the rows the index would store
+/// for those words, and every relationship word is then applied to it as to
+/// rows read from the index ([`RefTest::admits`](index::edge::RefTest)):
+/// one ordinary reference carrying the roles of the role words (`calls`,
+/// `writes`, `takes` / `reads`), and one row for each relation word
+/// (`declares`, `holds`), which the index never stores on an ordinary
+/// reference.  `refs` is the ordinary reference with nothing stated, so
+/// `forced(refs)` is `forced`.  The words are joined with `and`: a line is
+/// a fact, all of whose words hold.  `has` is not one of them: containment
+/// is the numbered tree the answer nests by, not a row a query can add.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrawnLine {
+    /// The words, in the order written, each once.
+    words: Vec<Word>,
+}
+
+impl DrawnLine {
+    /// The line of `forced`, with no words: an ordinary reference that
+    /// states nothing.
+    pub fn plain() -> DrawnLine {
+        DrawnLine { words: Vec::new() }
+    }
+
+    /// The line `words` state; the error is a word that cannot be drawn
+    /// (`has`).
+    pub fn of(words: impl IntoIterator<Item = Word>) -> Result<DrawnLine, Word> {
+        let mut line = DrawnLine::plain();
+        for word in words {
+            if word.is_has() {
+                return Err(word);
+            }
+            if !line.words.contains(&word) {
+                line.words.push(word);
+            }
+        }
+        Ok(line)
+    }
+
+    /// The rows of the line, as `(roles, relation)` columns of the
+    /// reference table.
+    pub fn rows(&self) -> Vec<(i16, i16)> {
+        let roles = self
+            .words
+            .iter()
+            .filter_map(|word| word.role())
+            .fold(Roles::NONE, |all, role| all | role);
+        let relations: Vec<Relation> = self.words.iter().filter_map(|w| w.relation()).collect();
+        let refs = self.words.iter().any(|word| word.asks == Asks::Refs);
+        let mut rows = Vec::new();
+        if relations.is_empty() || roles != Roles::NONE || refs {
+            rows.push((roles.bits(), 0));
+        }
+        rows.extend(relations.into_iter().map(|relation| (0, relation as i16)));
+        rows
+    }
+
+    /// The words as written in the parentheses, joined with `and`; `None`
+    /// when there are none.
+    pub fn states(&self) -> Option<String> {
+        (!self.words.is_empty()).then(|| {
+            self.words
+                .iter()
+                .map(|word| word.text())
+                .collect::<Vec<_>>()
+                .join(" and ")
+        })
+    }
+
+    /// The word as it is written: `forced`, `forced(calls and writes)`.
+    pub fn written(&self) -> String {
+        match self.states() {
+            Some(words) => format!("forced({words})"),
+            None => "forced".to_string(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
