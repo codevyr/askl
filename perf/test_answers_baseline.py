@@ -1,0 +1,255 @@
+"""`answers.py` for a baseline of another deployment: what `record` keeps
+(the deployment, the pause, a failed request), and what `compare` prints
+and decides (index identity, cold and warm times, failed queries, capped
+answers that differ).  Stubs for the server and docker.
+
+    cd perf && python3 -m unittest
+"""
+
+import contextlib
+import io
+import json
+import shutil
+import socket
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import answers
+import askl_perf as ap
+
+SETTINGS = {"ASKL_SQL_CACHE_BYTES": "unset", "ASKL_QUERY_TIMEOUT": "30",
+            "command_flags": ["--host"]}
+
+
+def query(n, times, answer, status=200, name=None):
+    return {"set": "hot", "n": n, "name": name or f"hot-{n:02d}", "query": f'"q{n}"',
+            "status": status, "times_s": times, "warm_s": times[-1],
+            "hashes": [answers.answer_hash(answer)] * 3, "stable": True}
+
+
+def write_run(root: Path, label: str, entries, settings=SETTINGS, layer="aa",
+              deployment=None):
+    """entries: (times, answer, status)."""
+    run_dir = root / label
+    (run_dir / "answers").mkdir(parents=True)
+    qs = []
+    for n, (times, answer, status) in enumerate(entries):
+        q = query(n, times, answers.parse_answer(status, answer) if status != 200 else answer,
+                  status)
+        body = answer if isinstance(answer, bytes) else json.dumps(answer).encode()
+        (run_dir / "answers" / f"{q['name']}.json").write_bytes(body)
+        qs.append(q)
+    server = {"server": "http://x", "container_image_id": "sha256:" + label,
+              "container_started": "2026-12-01T10:00:00.123456789Z", "settings": settings}
+    if deployment is not None:
+        server["deployment"] = deployment
+    index = {"project_id": 1}
+    if layer is not None:
+        index["root_layer_hash"] = layer
+    meta = {"label": label, "started": "2026-12-01T10:02:00.000000Z", "server": server,
+            "index": index, "queries": qs}
+    (run_dir / "run.json").write_text(json.dumps(meta))
+
+
+EMPTY = {"nodes": [], "edges": []}
+
+
+class Compare(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def compare(self, a, b, **flags):
+        args = dict(runs_dir=str(self.tmp), a=a, b=b, verbose=False, ignore_settings=False,
+                    ignore_index=False, cold_threshold=5.0)
+        args.update(flags)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = answers.cmd_compare(types.SimpleNamespace(**args))
+        return code, out.getvalue()
+
+    # -- the index ----------------------------------------------------------
+
+    def test_two_index_uploads_are_refused(self):
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, EMPTY, 200)], layer="bb")
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 2, text)
+        self.assertIn("aa", text)
+        self.assertIn("bb", text)
+        self.assertNotIn("1 identical", text)
+
+    def test_an_unknown_index_is_refused(self):
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)], layer=None)
+        write_run(self.tmp, "b", [([0.1] * 3, EMPTY, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 2, text)
+
+    def test_the_flag_compares_other_uploads_and_still_says_so(self):
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, EMPTY, 200)], layer="bb")
+        code, text = self.compare("a", "b", ignore_index=True)
+        self.assertEqual(code, 0, text)
+        self.assertIn("INDEX", text)
+        self.assertIn("1 identical", text)
+
+    # -- what each run was recorded on ---------------------------------------
+
+    def test_the_deployment_and_the_time_after_the_start_are_printed(self):
+        dep = {"docker_context": "codevyr", "compose_files": ["compose.yaml"],
+               "compose_dir": "/c"}
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)], deployment=dep)
+        write_run(self.tmp, "b", [([0.1] * 3, EMPTY, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 0, text)
+        self.assertIn("context codevyr", text)
+        self.assertIn("compose.yaml", text)
+        self.assertIn("120 s after the server started", text)
+
+    # -- cold and warm -------------------------------------------------------
+
+    def test_cold_and_warm_totals_and_slow_first_runs(self):
+        entries = [([6.0, 0.5, 0.4], EMPTY, 200),     # above the 5 s threshold
+                   ([16.0, 1.2, 1.1], EMPTY, 200),    # above half of the 30 s timeout
+                   ([0.2, 0.1, 0.1], EMPTY, 200)]
+        write_run(self.tmp, "a", entries)
+        write_run(self.tmp, "b", entries)
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 0, text)
+        self.assertIn("first runs 22.200 s", text)
+        self.assertIn("third runs 1.600 s", text)
+        self.assertIn("first run above 5.0 s: 2", text)
+        self.assertIn("first run above half of the timeout (15.0 s of 30 s): 1", text)
+        self.assertIn("16.000s", text)
+
+    def test_the_threshold_is_a_flag(self):
+        write_run(self.tmp, "a", [([6.0, 0.5, 0.4], EMPTY, 200)])
+        write_run(self.tmp, "b", [([6.0, 0.5, 0.4], EMPTY, 200)])
+        _, text = self.compare("a", "b", cold_threshold=10.0)
+        self.assertIn("first run above 10.0 s: 0", text)
+
+    def test_an_unknown_timeout_says_so(self):
+        unknown = dict(SETTINGS, ASKL_QUERY_TIMEOUT="unknown", command_flags="unknown")
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)], settings=unknown)
+        write_run(self.tmp, "b", [([0.1] * 3, EMPTY, 200)], settings=unknown)
+        _, text = self.compare("a", "b", ignore_settings=True)
+        self.assertIn("timeout not known", text)
+
+    # -- failed queries ------------------------------------------------------
+
+    def test_a_timed_out_query_is_listed_as_failed_not_as_a_difference(self):
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)])
+        write_run(self.tmp, "b", [([30.0, 30.0, 30.0], b"statement timeout", 504)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 1, text)
+        self.assertIn("FAILED in B (HTTP 504)", text)
+        self.assertNotIn("DIFFERENT", text)
+        self.assertIn("1 failed", text)
+        self.assertIn("b: failed (status not 200): 1", text)
+
+    # -- capped answers ------------------------------------------------------
+
+    def test_a_capped_answer_that_differs_is_its_own_class_and_does_not_fail(self):
+        capped_a = {"nodes": [{"id": "1"}], "edges": [], "incomplete": True, "truncated": True}
+        capped_b = {"nodes": [{"id": "2"}], "edges": [], "incomplete": True, "truncated": True}
+        write_run(self.tmp, "a", [([0.1] * 3, capped_a, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, capped_b, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 0, text)
+        self.assertIn("CAPPED, differs", text)
+        self.assertIn("1 capped (differs)", text)
+        self.assertNotIn("DIFFERENT", text)
+
+    def test_capped_in_one_run_only_still_fails(self):
+        capped = {"nodes": [{"id": "1"}], "edges": [], "incomplete": True}
+        whole = {"nodes": [{"id": "2"}], "edges": []}
+        write_run(self.tmp, "a", [([0.1] * 3, capped, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, whole, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 1, text)
+        self.assertIn("DIFFERENT", text)
+
+    def test_an_assembly_cap_is_not_a_capped_read(self):
+        # `truncated` (the symbols were all found, the first are shown) and
+        # `edges_truncated` (a node's edge listing is paged) are ordered:
+        # a difference under them is a difference.
+        a = {"nodes": [{"id": "1"}], "edges": [], "truncated": True, "edges_truncated": ["1"]}
+        b = {"nodes": [{"id": "2"}], "edges": [], "truncated": True, "edges_truncated": ["2"]}
+        write_run(self.tmp, "a", [([0.1] * 3, a, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, b, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 1, text)
+        self.assertIn("DIFFERENT", text)
+
+
+class Record(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.saved_timeout = ap.HTTP_TIMEOUT_S
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+        ap.HTTP_TIMEOUT_S = self.saved_timeout
+
+    def record(self, post, pause=0.0):
+        args = types.SimpleNamespace(runs_dir=str(self.tmp), label="r", sets="hot",
+                                     project="linux", server="https://example.invalid",
+                                     pause=pause)
+        ident = {"server": args.server, "settings": SETTINGS,
+                 "deployment": {"docker_context": "codevyr", "compose_files": ["compose.yaml"],
+                                "compose_dir": "/c"}}
+        sleeps = []
+        out = io.StringIO()
+        with mock.patch.object(ap, "server_identity", lambda a: ident), \
+                mock.patch.object(ap, "index_identity", lambda a: {"root_layer_hash": "aa"}), \
+                mock.patch.object(ap, "read_queries", lambda s: ['"a"', '"b"']), \
+                mock.patch.object(ap, "post_query", post), \
+                mock.patch.object(answers.time, "sleep", sleeps.append), \
+                contextlib.redirect_stdout(out):
+            code = answers.cmd_record(args)
+        meta = json.loads((self.tmp / "r" / "run.json").read_text())
+        return code, meta, sleeps, out.getvalue()
+
+    def test_the_run_says_what_it_was_recorded_on(self):
+        timeouts = []
+
+        def post(server, text):
+            timeouts.append(ap.HTTP_TIMEOUT_S)
+            return 200, b'{"nodes": []}', 0.1
+
+        code, meta, sleeps, _ = self.record(post)
+        self.assertEqual(code, 0)
+        self.assertEqual(meta["server"]["deployment"]["docker_context"], "codevyr")
+        # The client waits longer than the server's 30 s, and not the old 200 s.
+        self.assertEqual(set(timeouts), {ap.client_timeout_s(SETTINGS)})
+        self.assertEqual(meta["client_timeout_s"], ap.client_timeout_s(SETTINGS))
+        self.assertEqual(meta["pause_s"], 0.0)
+        self.assertEqual(sleeps, [])
+
+    def test_the_pause_falls_between_queries(self):
+        code, meta, sleeps, _ = self.record(lambda s, t: (200, b"{}", 0.1), pause=2.5)
+        self.assertEqual(code, 0)
+        # Two queries, three requests each: one pause between them, none
+        # between the runs of one query (they measure first and repeat).
+        self.assertEqual(sleeps, [2.5])
+        self.assertEqual(meta["pause_s"], 2.5)
+
+    def test_a_client_side_timeout_is_recorded_not_fatal(self):
+        def post(server, text):
+            raise socket.timeout("timed out")
+
+        code, meta, _, text = self.record(post)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(len(meta["queries"]), 2)
+        self.assertEqual(meta["queries"][0]["status"], 0)
+        body = (self.tmp / "r" / "answers" / "hot-00.json").read_text()
+        self.assertIn("timed out", body)
+
+
+if __name__ == "__main__":
+    unittest.main()

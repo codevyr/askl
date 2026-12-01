@@ -8,6 +8,14 @@ flag or an environment variable:
     --compose-dir  ASKL_PERF_COMPOSE   ../compose beside this repository
     --project      ASKL_PERF_PROJECT   linux
     --db-user      ASKL_PERF_DB_USER   postgres (use a read-only role: README)
+    --docker-context ASKL_PERF_DOCKER_CONTEXT  none: the local daemon
+    --compose-files  ASKL_PERF_COMPOSE_FILES   compose.yaml,compose.dev.yaml
+
+The docker context and the compose files are the deployment: every docker
+and compose call goes through them (`docker [--context C] compose -f F ...`,
+`docker [--context C] inspect ...`), so a production deployment is
+`--docker-context codevyr --compose-files compose.yaml` (README, "A
+production baseline").
 """
 
 import argparse
@@ -41,9 +49,24 @@ DB_USER = os.environ.get("ASKL_PERF_DB_USER", DEFAULT_DB_USER)
 # `sql_trace_log.rs`, `LINE_TAG`).
 TRACE_TAG = "ASKL_SQL_TRACE "
 
-# Client-side bound on one request.  Dev runs ASKL_QUERY_TIMEOUT=120; a
-# request is never retried.
-HTTP_TIMEOUT_S = 200
+# Client-side bound on one request when the server's own timeout is not
+# known (`client_timeout_s`); a request is never retried.
+DEFAULT_HTTP_TIMEOUT_S = 200
+HTTP_TIMEOUT_S = DEFAULT_HTTP_TIMEOUT_S
+# What the client waits beyond the server's timeout: the server answers 504
+# at its timeout, and the answer still has to be written and travel.
+HTTP_TIMEOUT_MARGIN_S = 30
+# `askld serve --query-timeout`'s default (`askld/src/bin/askld/args.rs`),
+# what a server that does not set ASKL_QUERY_TIMEOUT runs with.
+SERVER_DEFAULT_QUERY_TIMEOUT_S = 5
+
+# The deployment: which docker daemon (a docker context; None is the local
+# daemon as `docker` finds it) and which compose files, in the compose
+# directory.  Set by `use_common_args` (`--docker-context`,
+# `--compose-files`).
+DEFAULT_COMPOSE_FILES = ("compose.yaml", "compose.dev.yaml")
+DOCKER_CONTEXT = None
+COMPOSE_FILES = list(DEFAULT_COMPOSE_FILES)
 
 
 def add_common_args(parser: argparse.ArgumentParser) -> None:
@@ -56,6 +79,15 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--db-user", default=DB_USER,
                         help="role psql runs as; use a read-only one, see README "
                              "(default %(default)s, ASKL_PERF_DB_USER)")
+    parser.add_argument("--docker-context", default=os.environ.get("ASKL_PERF_DOCKER_CONTEXT"),
+                        help="docker context every docker and compose call goes through "
+                             "(default: none, the local daemon; ASKL_PERF_DOCKER_CONTEXT)")
+    parser.add_argument("--compose-files",
+                        default=os.environ.get("ASKL_PERF_COMPOSE_FILES",
+                                               ",".join(DEFAULT_COMPOSE_FILES)),
+                        help="comma-separated compose files, in the compose directory "
+                             "(default %(default)s; production: compose.yaml; "
+                             "ASKL_PERF_COMPOSE_FILES)")
 
 
 def set_db_user(user: str) -> None:
@@ -66,9 +98,65 @@ def set_db_user(user: str) -> None:
     DB_USER, _WARNED_SUPERUSER = user, False
 
 
+def _plain_word(text) -> bool:
+    """A docker context or compose file name that cannot be read as an
+    option or split: letters, digits, `.`, `_`, `-`, `/`, not starting with
+    `-`."""
+    return (isinstance(text, str) and bool(text) and not text.startswith("-")
+            and all(c.isalnum() or c in "._-/" for c in text))
+
+
+def set_deployment(docker_context, compose_files) -> None:
+    """The deployment every docker and compose call goes through."""
+    global DOCKER_CONTEXT, COMPOSE_FILES
+    if docker_context is not None and not _plain_word(docker_context):
+        raise ValueError(f"odd docker context {docker_context!r}")
+    files = list(compose_files)
+    if not files or not all(_plain_word(f) for f in files):
+        raise ValueError(f"odd compose files {compose_files!r}")
+    DOCKER_CONTEXT, COMPOSE_FILES = docker_context, files
+
+
+def deployment() -> dict:
+    return {"docker_context": DOCKER_CONTEXT, "compose_files": list(COMPOSE_FILES)}
+
+
 def use_common_args(args) -> None:
-    """Apply the common arguments that are process state (the role)."""
+    """Apply the common arguments that are process state (the role, the
+    deployment)."""
     set_db_user(args.db_user)
+    set_deployment(args.docker_context or None,
+                   [f for f in args.compose_files.split(",") if f])
+
+
+def query_timeout_s(settings):
+    """The server's query timeout in seconds, from its recorded settings:
+    ASKL_QUERY_TIMEOUT when set, the server's default when unset and no
+    `--query-timeout` flag beats it, else None (not known)."""
+    if not isinstance(settings, dict):
+        return None
+    value = settings.get("ASKL_QUERY_TIMEOUT")
+    flags = settings.get("command_flags")
+    if isinstance(flags, list) and "--query-timeout" in flags:
+        return None
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    if value == UNSET and isinstance(flags, list):
+        return SERVER_DEFAULT_QUERY_TIMEOUT_S
+    return None
+
+
+def client_timeout_s(settings) -> int:
+    """How long the client waits for one answer: the server's timeout and a
+    margin, so the client never gives up before the server answers; the old
+    constant when the server's timeout is not known."""
+    server = query_timeout_s(settings)
+    return DEFAULT_HTTP_TIMEOUT_S if server is None else server + HTTP_TIMEOUT_MARGIN_S
+
+
+def set_http_timeout(seconds) -> None:
+    global HTTP_TIMEOUT_S
+    HTTP_TIMEOUT_S = seconds
 
 
 def read_queries(name: str) -> list:
@@ -142,14 +230,39 @@ def get_json(server: str, path: str):
 # The deployment: docker compose in the compose directory, read only
 # ---------------------------------------------------------------------------
 
+def docker_argv(*args) -> list:
+    """`docker [--context C] <args>`: the deployment's daemon."""
+    context = ["--context", DOCKER_CONTEXT] if DOCKER_CONTEXT else []
+    return ["docker", *context, *args]
+
+
+def docker(*args, timeout: int = 120) -> bytes:
+    """`docker [--context C] <args>` (only `inspect` and `image inspect` are
+    called), its standard output; raises on a failure or after `timeout`
+    seconds (a remote daemon is reached over ssh)."""
+    return subprocess.run(docker_argv(*args), stdout=subprocess.PIPE, check=True,
+                          timeout=timeout).stdout
+
+
 def compose(compose_dir: str, *args, stdin: bytes = None, timeout: int = 120) -> bytes:
-    """`docker compose <args>` in the compose directory.  Only `ps`, `logs`
-    and `exec -T db psql` are ever called."""
-    proc = subprocess.run(["docker", "compose", *args], cwd=compose_dir, input=stdin,
+    """`docker [--context C] compose -f F ... <args>` in the compose
+    directory.  Only `ps`, `logs` and `exec -T db psql` are ever called."""
+    files = [x for f in COMPOSE_FILES for x in ("-f", f)]
+    proc = subprocess.run(docker_argv("compose", *files, *args), cwd=compose_dir, input=stdin,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f"docker compose {' '.join(args[:3])}: {proc.stderr.decode()[-500:]}")
     return proc.stdout
+
+
+def askld_container(compose_dir: str):
+    """The askld container's id, or None (no compose deployment to ask, or
+    no askld running)."""
+    try:
+        cid = compose(compose_dir, "ps", "-q", "askld").decode().split()
+    except Exception:  # noqa: BLE001 - no compose deployment to ask
+        return None
+    return cid[0] if cid else None
 
 
 # The server's settings that change what the checks measure, by the
@@ -165,20 +278,17 @@ SETTINGS = ("ASKL_SQL_CACHE_BYTES", "ASKL_SQL_TRACE_LOG", "ASKL_QUERY_TIMEOUT",
 UNSET, UNKNOWN = "unset", "unknown"
 
 
-def server_settings(compose_dir: str) -> dict:
+def server_settings(compose_dir: str, cid: str = None) -> dict:
     """Per SETTINGS variable its value in the askld container's environment,
     "unset" when the container does not set it (the server's default
     applies), and under `command_flags` the names of the flags on its
     command line (never their values: a flag beats the variable, and a
     value may be a password).  Every value is "unknown" when there is no
-    container to ask (a remote server, or none running).  The docker
-    template prints only the named variables: nothing else of the
-    environment leaves docker."""
+    container to ask (a remote server read without its docker context, or
+    none running).  The docker template prints only the named variables:
+    nothing else of the environment leaves docker."""
     unknown = {**{name: UNKNOWN for name in SETTINGS}, "command_flags": UNKNOWN}
-    try:
-        cid = compose(compose_dir, "ps", "-q", "askld").decode().split()
-    except Exception:  # noqa: BLE001 - no compose deployment to ask
-        return unknown
+    cid = cid or askld_container(compose_dir)
     if not cid:
         return unknown
     wanted = " ".join(f'(eq (index (split . "=") 0) "{name}")' for name in SETTINGS)
@@ -186,10 +296,8 @@ def server_settings(compose_dir: str) -> dict:
     flags_fmt = ('{{range .Args}}{{if eq (printf "%.2s" .) "--"}}'
                  '{{println (index (split . "=") 0)}}{{end}}{{end}}')
     try:
-        env = subprocess.run(["docker", "inspect", "--format", env_fmt, cid[0]],
-                             stdout=subprocess.PIPE, check=True).stdout.decode()
-        flags = subprocess.run(["docker", "inspect", "--format", flags_fmt, cid[0]],
-                               stdout=subprocess.PIPE, check=True).stdout.decode()
+        env = docker("inspect", "--format", env_fmt, cid).decode()
+        flags = docker("inspect", "--format", flags_fmt, cid).decode()
     except Exception:  # noqa: BLE001
         return unknown
     out = {name: UNSET for name in SETTINGS}
@@ -224,27 +332,26 @@ def settings_differences(a: dict, b: dict, a_label: str = "A", b_label: str = "B
 
 
 def server_identity(args) -> dict:
-    """What the server says it is, which image its container runs, and the
-    settings it runs with (`server_settings`)."""
-    out = {"server": args.server}
-    out["settings"] = server_settings(args.compose_dir)
+    """What the server says it is, which deployment it was read through
+    (docker context, compose files), which image its container runs and
+    when it started, and the settings it runs with (`server_settings`)."""
+    out = {"server": args.server, "deployment": {**deployment(), "compose_dir": args.compose_dir}}
+    cid = askld_container(args.compose_dir)
+    out["settings"] = server_settings(args.compose_dir, cid)
     try:
         status, data, _ = http(args.server, "GET", "/version")
         out["version"] = data.decode().strip() if status == 200 else f"HTTP {status}"
     except Exception as err:  # noqa: BLE001 - recorded, not fatal
         out["version"] = f"unavailable: {err}"
+    if cid is None:
+        out["container"] = "unavailable: no askld container in the deployment"
+        return out
     try:
-        cid = compose(args.compose_dir, "ps", "-q", "askld").decode().split()
-        if cid:
-            fmt = "{{.Image}}\t{{.Config.Image}}\t{{.State.StartedAt}}"
-            image, name, started = subprocess.run(
-                ["docker", "inspect", "--format", fmt, cid[0]],
-                stdout=subprocess.PIPE, check=True).stdout.decode().strip().split("\t")
-            tags = subprocess.run(["docker", "image", "inspect", "--format",
-                                   "{{json .RepoTags}}", image],
-                                  stdout=subprocess.PIPE, check=True).stdout.decode()
-            out.update({"container_image_id": image, "container_image": name,
-                        "container_started": started, "image_tags": json.loads(tags)})
+        fmt = "{{.Image}}\t{{.Config.Image}}\t{{.State.StartedAt}}"
+        image, name, started = docker("inspect", "--format", fmt, cid).decode().strip().split("\t")
+        tags = docker("image", "inspect", "--format", "{{json .RepoTags}}", image).decode()
+        out.update({"container_image_id": image, "container_image": name,
+                    "container_started": started, "image_tags": json.loads(tags)})
     except Exception as err:  # noqa: BLE001
         out["container"] = f"unavailable: {err}"
     return out

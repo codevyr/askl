@@ -28,10 +28,19 @@ defaults:
 | `--compose-dir` | `ASKL_PERF_COMPOSE` | `../compose` beside this repository |
 | `--project` | `ASKL_PERF_PROJECT` | `linux` |
 | `--db-user` | `ASKL_PERF_DB_USER` | `postgres` (use a read-only role: see "Safety" below) |
+| `--docker-context` | `ASKL_PERF_DOCKER_CONTEXT` | none: the local daemon |
+| `--compose-files` | `ASKL_PERF_COMPOSE_FILES` | `compose.yaml,compose.dev.yaml` (production: `compose.yaml`) |
 | `--runs-dir` (answers) | `ASKL_PERF_RUNS` | `../docs/consortium-query-algebra/perf-runs` beside this repository |
 
 Every query is sent as `project("<project>") <query>`, as the old scripts
 did.
+
+The docker context and the compose files are the **deployment**: every
+docker and compose call of the tools goes through them, as `docker
+[--context C] compose -f F ...` from the compose directory and `docker
+[--context C] inspect ...`, so the server's identity, its settings and the
+index identity are read from that deployment (`askl_perf.py`, `compose`,
+`docker`).  `--docker-context default` addresses the local daemon too.
 
 ## The queries (`corpus/`)
 
@@ -62,9 +71,25 @@ the index keeps no upload time) and the date.  Runs are kept outside the
 repository: answers are large and belong to one index upload.
 
 `compare` prints per query "identical" (with `-v`) or a readable diff, a
-summary line, and every warm time above 1 s and between 0.5 and 1 s, for
-both runs.  It exits 1 when a stable query differs, and 2 when it refuses
-to compare (below).
+summary line, and then for each run: where it was recorded (server URL,
+docker context, compose files) and how long after the server's start it
+began; the total of first runs (cold) and of third runs (warm); the
+queries whose first run took longer than `--cold-threshold` (default 5 s)
+and longer than half of the server's recorded `ASKL_QUERY_TIMEOUT` (or
+"timeout not known"); the queries that failed; every warm time above 1 s
+and between 0.5 and 1 s.  It exits 1 when a stable query differs (not
+capped: below), is missing from a run or failed in one, and 2 when it
+refuses to compare (below).
+
+`record --pause S` waits S seconds between two queries (never between the
+three runs of one query: they measure the first run and the repeats).
+Each request waits for the server's recorded query timeout plus 30 s
+(`client_timeout_s`; 200 s when the timeout is not known), so the client
+does not give up before the server answers.  A request that fails on the
+client's side (its timeout, a refused connection) is kept as status 0 with
+the error as its body; one the server refuses or times out keeps its status
+(504 for the server's timeout).  `run.json` records the pause and the
+client timeout.
 
 ### The server's settings
 
@@ -83,7 +108,7 @@ are read from the `askld` container with a `docker inspect` template that
 prints only those variables: nothing else of its environment, which holds
 tokens, leaves docker.  A variable the container does not set is `unset`
 (the server's default applies); every value is `unknown` when there is no
-container to ask (a remote server).
+container to ask (a remote server read without its `--docker-context`).
 
 `compare` refuses (exit 2) two runs whose settings differ, naming each
 setting and both values, and a run that does not record them (every run
@@ -120,8 +145,93 @@ What it compares, and what it cannot tell:
   cache: warm means the page cache and Postgres buffers, plus the ephemeral
   layers the first run populated (the second and third find them).  A
   timing is one request on a shared machine, not a benchmark.
-- Two runs of different index uploads differ; `compare` warns when the root
-  layer hashes differ.
+- **Failed queries.**  A query whose kept answer is not status 200 in a run
+  is reported as `FAILED in A (HTTP 504)` (or B, or both) with the body,
+  never as a difference, and fails the comparison: nothing shows its
+  answer is the same.
+- **Capped answers.**  The rule: a stable query whose kept answers differ
+  and carry `incomplete: true` in **both** runs is reported as `CAPPED,
+  differs` and does not fail the comparison (`-v` prints its diff).
+  `incomplete` is the server's own flag (`askld/src/bin/askld/api/types.rs`,
+  `Graph::incomplete`, set together with the "too many results in ...: this
+  part of the graph is incomplete" warning): a limit cut a read while the
+  answer was computed, and cut reads are unordered by decision, so another
+  server start may keep other rows (p1-plain against p2-plain: `{ "printk"
+  }`, `{ { "kfree" } }`, each stable within its run).  The other flags are
+  not this: `truncated` means every symbol was found and the first are
+  shown, `edges_truncated` and a node's `instances_truncated` mean a
+  listing is paged in a fixed order (assembly caps); a difference under
+  them, or a capped answer in one run only, is still DIFFERENT.
+- **The index.**  Two runs of different index uploads are different data:
+  `compare` refuses (exit 2) runs whose root layer hashes differ, or a run
+  that does not know its root layer (its psql read failed), naming both,
+  unless `--ignore-index` is given (the difference is still printed).  The
+  project id is not compared: the same upload has another id on another
+  deployment.
+
+## A production baseline
+
+After the deploy of 2026-12-01 the first runs of heavy kernel queries on
+production took 3 to 26 s (its server times out at 30 s) and repeats 0.3 to
+1.5 s, and nothing recorded before the deploy said whether that was new.  A
+baseline is therefore recorded **per release**: right after the deploy
+(cold: the server just started, its result cache is empty, the database's
+pages are cold) and again later (warm), labelled by release and state:
+
+```sh
+cd perf
+python3 answers.py --server https://api.codevyr.com \
+  --docker-context codevyr --compose-files compose.yaml \
+  record prod-0.5.0-rc1-cold --pause 2
+# later, after other traffic has warmed it:
+python3 answers.py --server https://api.codevyr.com \
+  --docker-context codevyr --compose-files compose.yaml \
+  record prod-0.5.0-rc1-warm --pause 2
+python3 answers.py compare prod-0.5.0-rc1-cold prod-0.5.0-rc2-cold
+```
+
+(The environment works as well: `ASKL_PERF_SERVER`,
+`ASKL_PERF_DOCKER_CONTEXT=codevyr`, `ASKL_PERF_COMPOSE_FILES=compose.yaml`;
+`--compose-dir` is the local compose checkout, as for `make deploy`.)
+
+What it sends where:
+
+- **To the server, over HTTPS** (public endpoints, no token):
+  `GET /version`, `GET /v1/index/projects`, `GET /v1/index/projects/<id>`,
+  then for each of the 73 queries `POST /query` three times in a row, one
+  query at a time, the pause between two queries.
+- **To the production docker daemon** (`docker --context codevyr`, over
+  ssh), six commands, once per run, before the first query:
+  1. `docker --context codevyr compose -f compose.yaml ps -q askld`
+  2. `docker --context codevyr inspect --format '<template printing only the
+     7 SETTINGS variables>' <askld container>`
+  3. `docker --context codevyr inspect --format '<template printing the names
+     of the "--" flags of its command line>' <askld container>`
+  4. `docker --context codevyr inspect --format
+     '{{.Image}}\t{{.Config.Image}}\t{{.State.StartedAt}}' <askld container>`
+  5. `docker --context codevyr image inspect --format '{{json .RepoTags}}'
+     <image id>`
+  6. `docker --context codevyr compose -f compose.yaml exec -T db psql -X -q
+     -A -t -v ON_ERROR_STOP=1 -U <db user> -d askl`, its input one read-only
+     transaction that is rolled back (`BEGIN READ ONLY`, a 30 s statement
+     timeout, `SELECT p.root_layer_id, encode(l.hash, 'hex') FROM
+     index.projects p JOIN index.layers l ON l.id = p.root_layer_id WHERE
+     p.id = <id>`, `ROLLBACK`).
+
+  Nothing else: no `logs`, no `up`, no restart, no other statement.
+  `compare` runs locally on the stored runs.
+
+What the production server is, for reading its numbers: it runs with the
+result cache on (`ASKL_SQL_CACHE_BYTES` unset: 256 MB), so the second and
+third runs of a query are mostly cache hits and the informative time is the
+**first** run after a server start, together with whether the database's
+pages were warm: the cold record right after a deploy, the warm one later,
+and `run began N s after the server started` in `compare` says which.  Its
+settings differ from dev's (cache, `ASKL_QUERY_TIMEOUT=30`), so `compare`
+refuses a production run against a dev run unless `--ignore-settings` is
+given, and refuses two runs of different uploads unless `--ignore-index`.
+The host is small (4 vCPU, 8 GB, a 26 GB database): use a pause, never two
+records at once.
 
 ## Statement times
 
