@@ -3,39 +3,32 @@
 === query 1
 funnel: roots=all
 query:
-    project("test_project") "a" { project("other_project") !"a" }
+    project("test_project") "a" { project("other_project") forced "a" }
 answer:
     edge 1/91 -> 301/301 at file 1 910..919
     edge 101/201 -> 301/301 at file 3 2010..2019
     node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..28 "project(\"test_project\") \"a\" " sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [30..60 "project(\"other_project\") !\"a\" " sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [30..66 "project(\"other_project\") forced \"a\" " sym_lim=None list_lim=None]
     node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..28 "project(\"test_project\") \"a\" " sym_lim=None list_lim=None]
     stated 1 -> 301: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 301: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "project(\"test_project\") \"a\" { project(\"other_project\") !\"a\" }"
+    round=0 resolved=Some(2) "project(\"test_project\") \"a\" { project(\"other_project\") forced \"a\" }"
+    round=0 resolved=Some(1) "project(\"other_project\") forced \"a\" "
 sql:
-    1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
-    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #55b9108ca948b3cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'other_project'; text 'a'; int8[] ARRAY[301]; int8 1001
+    1x cached/Persistent #55b9108ca948b3cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; text 'a'; int8[] ARRAY[91,201]; int8 1001
-    1x cached/Persistent #b692a1069906e51b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
-    1x cached/Persistent #ddbdee1d15da7381 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    1x cached/Plain #70896ac7342d3832 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'other_project'; text 'a'; int8 1001
-    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
     1x cached/Plain #70896ac7342d3832 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; text 'a'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #f7334bebbcca0241 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'other_project'; text 'a'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001

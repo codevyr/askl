@@ -117,7 +117,7 @@ fn multiple_label_use() {
 
 #[test]
 fn label_use_forced() {
-    const QUERY: &str = r#""main" label("foo") {}; "b" {use("foo", forced=true)}"#;
+    const QUERY: &str = r#""main" label("foo") {}; "b" { forced #foo }"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -203,14 +203,18 @@ fn label_use_reports_error_instead_of_panic() {
 }
 
 #[test]
-fn forced_label_use_loop_returns_empty() {
+fn forced_label_use_loop_is_refused_at_top_level() {
+    // The loop of two top-level statements that draw to each other's label
+    // is refused before it runs: a top-level statement has no parent to draw
+    // a line from.
     const QUERY: &str = r#"
-        "a" label("foo") use("bar", forced=true);
-        "b" label("bar") use("foo", forced=true)
+        "a" label("foo") forced #bar;
+        "b" label("bar") forced #foo
     "#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    assert!(res.nodes.as_vec().is_empty());
-    let edges = format_edges(res.edges);
-    assert!(edges.is_empty());
+    let err = run_query_err(TEST_INPUT_A, QUERY).err().expect("refused");
+    assert!(
+        err.to_string()
+            .contains("`forced` draws a line from its parent"),
+        "{err}"
+    );
 }

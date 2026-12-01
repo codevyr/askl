@@ -14,6 +14,15 @@ pub type EphScopedFut<'b, R> = Pin<Box<dyn Future<Output = Result<R>> + 'b>>;
 /// where they would otherwise keep answering by it until the next upload.
 const PLACEMENT_RULE: &[u8] = b"placed-in:text-agrees-with-tree";
 
+/// WHAT THE QUERY LANGUAGE MEANT WHEN A LAYER WAS CACHED: the salt.  A
+/// layer's key is made of the inputs of the verb that built it, and a unit
+/// that changes what a query means can leave those inputs as they were while
+/// what the rows stand for moves.  So every such unit changes this, and the
+/// layers cached by the engine before it never hit again and age out (no data
+/// is migrated, no cache is purged).  It is folded into every layer cache key
+/// beside [`PLACEMENT_RULE`].  Named after the last unit that changed it.
+const LANGUAGE: &[u8] = b"language:l0-forced-is-a-statement-word";
+
 /// Drop every non-canary ephemeral layer.  Run this on a connection that
 /// is already inside the write transaction that mutated the persistent
 /// index, so the cache purge and the mutation commit (or roll back)
@@ -263,6 +272,7 @@ pub fn selection_shard_hash(parent_id: i64, input_hash: &[u8; 32], extra: &[u8])
     let mut h = Sha256::new();
     h.update(b"selection-shard-v1");
     h.update(PLACEMENT_RULE);
+    h.update(LANGUAGE);
     h.update(parent_id.to_le_bytes());
     h.update(input_hash);
     h.update((extra.len() as u64).to_le_bytes());
@@ -291,6 +301,7 @@ pub fn layer_shard_hash(layer_id: i64, input_hash: &[u8; 32]) -> [u8; 32] {
     let mut h = Sha256::new();
     h.update(b"layer-shard-v1");
     h.update(PLACEMENT_RULE);
+    h.update(LANGUAGE);
     h.update(layer_id.to_le_bytes());
     h.update(input_hash);
     h.finalize().into()
@@ -312,6 +323,7 @@ pub fn root_shard_hash(root: &super::selection::RootLayer, input_hash: &[u8; 32]
     let mut h = Sha256::new();
     h.update(b"root-shard-v1");
     h.update(PLACEMENT_RULE);
+    h.update(LANGUAGE);
     h.update((root.hash.len() as u64).to_le_bytes());
     h.update(&root.hash);
     h.update(input_hash);

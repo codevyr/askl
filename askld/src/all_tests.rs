@@ -225,21 +225,27 @@ fn no_selectors() {
 }
 
 #[test]
-fn forced_query() {
-    // Forcing a node without any selectors should return no results
-    const QUERY: &str = r#"!"a""#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    println!("{:#?}", res.nodes);
-    println!("{:#?}", res.edges);
-
-    assert_eq!(res.nodes.as_vec(), vec![]);
-    assert_eq!(res.edges.0.len(), 0);
+fn a_top_level_forced_is_an_error() {
+    // A drawn line goes from a parent, and a top-level statement has none.
+    for query in [
+        r#"forced "a""#,
+        r#"forced(calls) "a""#,
+        r#""b"; forced "a" { }"#,
+    ] {
+        let err = crate::parser::parse(query)
+            .err()
+            .unwrap_or_else(|| panic!("`{query}` parses"))
+            .to_string();
+        assert!(
+            err.contains("`forced` draws a line from its parent"),
+            "{query}: {err}"
+        );
+    }
 }
 
 #[test]
 fn forced_child_query_1() {
-    const QUERY: &str = r#""b"{!"a"}"#;
+    const QUERY: &str = r#""b"{forced "a"}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -255,7 +261,7 @@ fn forced_child_query_1() {
 
 #[test]
 fn forced_child_query_2() {
-    const QUERY: &str = r#""b"{!"c"}"#;
+    const QUERY: &str = r#""b"{forced "c"}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -272,7 +278,7 @@ fn forced_child_query_2() {
 #[test]
 fn forced_child_query_3() {
     const QUERY: &str = r#""main" {
-            !"c"
+            forced "c"
         }"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
@@ -289,7 +295,7 @@ fn forced_child_query_3() {
 
 #[test]
 fn forced_child_query_4() {
-    const QUERY: &str = r#""a"{!"g"}"#;
+    const QUERY: &str = r#""a"{forced "g"}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -305,7 +311,7 @@ fn forced_child_query_4() {
 
 #[test]
 fn forced_child_query_5() {
-    const QUERY: &str = r#""main"{{!"g"}}"#;
+    const QUERY: &str = r#""main"{{forced "g"}}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -329,7 +335,7 @@ fn forced_child_query_5() {
 
 #[test]
 fn forced_child_query_6() {
-    const QUERY: &str = r#""a" "b"{{!"g"}}"#;
+    const QUERY: &str = r#""a" "b"{{forced "g"}}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -349,7 +355,7 @@ fn forced_child_query_6() {
 
 #[test]
 fn forced_child_query_7() {
-    const QUERY: &str = r#""main" {}; "b" {!"main"}"#;
+    const QUERY: &str = r#""main" {}; "b" {forced "main"}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -367,22 +373,184 @@ fn forced_child_query_7() {
     assert_eq!(edges, vec!["91-92", "91-92", "92-942", "942-91", "942-92"]);
 }
 
+/// `query` is refused at parse time; its message.
+fn refused(query: &str) -> String {
+    crate::parser::parse(query)
+        .err()
+        .unwrap_or_else(|| panic!("`{query}` parses"))
+        .to_string()
+}
+
 #[test]
-fn generic_forced_child_query_3() {
-    const QUERY: &str = r#""main" {
-            forced(name="c")
-        }"#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    println!("{:#?}", res.nodes);
-    println!("{:#?}", res.edges);
-
-    assert_eq!(
-        res.nodes.as_vec(),
-        vec![SymbolInstanceId::new(93), SymbolInstanceId::new(942)]
+fn the_removed_spellings_of_forced_are_unknown_syntax() {
+    // `!"x"`, `forced(name="x")` and `use("l", forced=true)` never existed:
+    // each fails as any other text the language does not have, and nothing
+    // in the error offers the new form.
+    for query in [
+        r#""b" { !"a" }"#,
+        r#""b" { forced(name="a") }"#,
+        r#""main" label("foo") {}; "b" { use("foo", forced=true) }"#,
+    ] {
+        let err = refused(query);
+        assert!(!err.contains("forced \""), "{query}: {err}");
+        assert!(!err.contains("removed"), "{query}: {err}");
+    }
+    assert!(
+        refused(r#""main" label("foo") {}; "b" { use("foo", forced=true) }"#).contains("forced")
     );
-    let edges = format_edges(res.edges);
-    assert_eq!(edges, vec!["942-93"]);
+}
+
+#[test]
+fn a_drawn_line_is_no_condition() {
+    // A parent keeps its rows whatever its forced child matches...
+    let res = run_query(TEST_INPUT_A, r#""b" { forced "zzz" }"#);
+    assert_eq!(sorted_ids(&res), vec![92]);
+    assert!(format_edges(res.edges).is_empty());
+    // ... and a forced child is selected by itself: its rows do not wait
+    // for the parent's, so it is shown where the parent matched nothing.
+    let res = run_query(TEST_INPUT_A, r#""zzz" { forced "a" }"#);
+    assert_eq!(sorted_ids(&res), vec![91]);
+    assert!(format_edges(res.edges).is_empty());
+    // Beside a condition it is not one: the parent is narrowed by the
+    // condition alone, and a drawn line does not keep a parent that fails it.
+    let res = run_query(TEST_INPUT_A, r#""main" { "a"; forced "g" }"#);
+    assert_eq!(sorted_ids(&res), vec![91, 97, 942]);
+    assert_eq!(format_edges(res.edges), vec!["942-91", "942-97"]);
+    let res = run_query(TEST_INPUT_A, r#""main" { "g"; forced "a" }"#);
+    assert_eq!(sorted_ids(&res), vec![91]);
+}
+
+#[test]
+fn a_forced_child_is_not_in_its_parents_component() {
+    // A drawn line is no condition, so it bridges nothing: `func` sits
+    // between two names only when both are conditions.
+    let roles = roles_of(r#"func { "a"; "b" }"#);
+    assert_eq!(roles["func"], Role::Core);
+    let roles = roles_of(r#"func { "a"; forced "b" }"#);
+    assert_eq!(roles["func"], Role::Listing);
+    assert_eq!(roles[r#"forced "b""#], Role::Core);
+}
+
+#[test]
+fn forced_says_what_its_line_states() {
+    use index::roles::Stated;
+    let run = |q: &str| run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, q);
+    let stated = |res: &crate::statement::ExecutionResult| {
+        res.edges.stated(SymbolId::new(2), SymbolId::new(6))
+    };
+    // `forced(calls)` draws a call, which `calls` admits.
+    let res = run(r#""other" calls { forced(calls) "my_read" }"#);
+    assert_eq!(sorted_ids(&res), vec![20, 60]);
+    assert_eq!(stated(&res), Stated::of(1, 0));
+    assert_eq!(format_edges(res.edges), vec!["20-60"]);
+    // Words join with `and`; a role word and a relation word are two rows,
+    // as the index stores them.
+    let res = run(r#""other" { forced(calls and writes) "my_read" }"#);
+    assert_eq!(stated(&res), Stated::of(1 | 2, 0));
+    let res = run(r#""other" { forced(takes and holds) "my_read" }"#);
+    let mut both = Stated::of(4, 0);
+    both.add(Stated::of(0, 2));
+    assert_eq!(stated(&res), both);
+    // `reads` is `takes`; `refs` is no word at all.
+    let res = run(r#""other" { forced(reads) "my_read" }"#);
+    assert_eq!(stated(&res), Stated::of(4, 0));
+    let res = run(r#""other" { forced(refs) "my_read" }"#);
+    assert_eq!(stated(&res), Stated::of(0, 0));
+    // A `holds` line is not an ordinary reference: `refs` passes it over.
+    let res = run(r#""other" holds { forced(holds) "my_read" }"#);
+    assert_eq!(format_edges(res.edges), vec!["20-60"]);
+    let res = run(r#""other" refs { forced(holds) "my_read" }"#);
+    assert_eq!(sorted_ids(&res), vec![20, 60]);
+    assert!(format_edges(res.edges).is_empty());
+}
+
+#[test]
+fn a_word_that_passes_over_a_drawn_line_says_so() {
+    let said = |q: &str| {
+        run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, q)
+            .warnings
+            .iter()
+            .map(|w| w.message.clone())
+            .filter(|m| m.contains("draws a line"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        said(r#""other" calls { forced "my_read" }"#),
+        vec![
+            "`forced \"my_read\"` draws a line that states nothing, and `calls` passed \
+             over it: write `forced(calls) \"my_read\"`"
+                .to_string()
+        ]
+    );
+    assert_eq!(
+        said(r#""other" holds { forced(calls) "my_read" }"#),
+        vec![
+            "`forced(calls) \"my_read\"` draws a line that states `calls`, and `holds` \
+             passed over it"
+                .to_string()
+        ]
+    );
+    assert!(said(r#""other" calls { forced(calls) "my_read" }"#).is_empty());
+    assert!(said(r#""other" { forced "my_read" }"#).is_empty());
+}
+
+#[test]
+fn forced_takes_relationship_words_joined_with_and() {
+    for (query, says) in [
+        (
+            r#""p" { forced(calls or writes) "x" }"#,
+            "join them with `and`",
+        ),
+        (r#""p" { forced(not calls) "x" }"#, "a drawn line is a fact"),
+        (r#""p" { forced(has) "x" }"#, "`has` cannot be drawn"),
+        (
+            r#""p" { forced(frobs) "x" }"#,
+            "`frobs` is not a relationship word",
+        ),
+        (
+            r#""p" { forced("calls") "x" }"#,
+            "is not a relationship word",
+        ),
+        (
+            r#""p" { forced(calls, writes) "x" }"#,
+            "join them with `and`",
+        ),
+        (r#""p" { forced() "x" }"#, "names no word"),
+        (r#""p" { forced forced "x" }"#, "`forced` is written twice"),
+        (
+            r#""p" { "a" or forced "x" }"#,
+            "cannot appear in a filter expression",
+        ),
+    ] {
+        let err = refused(query);
+        assert!(err.contains(says), "{query}: {err}");
+    }
+}
+
+#[test]
+fn forced_stands_anywhere_among_the_terms_of_its_statement() {
+    // `forced` is a word of the statement, not of the name after it.
+    let line = |q: &str| {
+        let res = run_query(TEST_INPUT_A, q);
+        (sorted_ids(&res), format_edges(res.edges))
+    };
+    let expected = line(r#""a" { forced "g" }"#);
+    assert_eq!(expected, (vec![91, 97], vec!["91-97".to_string()]));
+    assert_eq!(line(r#""a" { "g" forced }"#), expected);
+    assert_eq!(line(r#""a" { func forced "g" }"#), expected);
+    // What follows is an ordinary expression.
+    let (ids, _) = line(r#""a" { forced "g" or "c" }"#);
+    assert_eq!(ids, vec![91, 93, 97]);
+}
+
+#[test]
+fn a_forced_label_use_draws_to_the_labels_rows() {
+    let res = run_query(
+        crate::test_util::TEST_INPUT_ROLE_WORDS,
+        r#"@l "my_read"; "other" { forced #l }"#,
+    );
+    assert_eq!(sorted_ids(&res), vec![20, 60]);
+    assert_eq!(format_edges(res.edges), vec!["20-60"]);
 }
 
 #[test]
@@ -961,7 +1129,7 @@ fn scoped_project_filter_does_not_leak() {
 
 #[test]
 fn multiple_projects_with_forced() {
-    const QUERY: &str = r#"project("test_project") "a" { project("other_project") !"a" }"#;
+    const QUERY: &str = r#"project("test_project") "a" { project("other_project") forced "a" }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -4250,11 +4418,11 @@ fn label_scoped_nested_has_chain() {
 
 #[test]
 fn label_forced_with_scoped_derivation() {
-    // Forced label use with scoped derivation:
-    // "e" label("parent") { "M" {} }; "g" { use("parent", forced=true) }
-    // The forced use should inject e's children into g's scope, constraining
-    // to only M-children visible from e.
-    const QUERY: &str = r#""e" label("parent") { "M" {} }; "g" { use("parent", forced=true) }"#;
+    // A forced label use with scoped derivation:
+    // "e" label("parent") { "M" {} }; "g" { forced #parent }
+    // The forced use draws a line from g to each of e's rows, M-children
+    // visible from e among them.
+    const QUERY: &str = r#""e" label("parent") { "M" {} }; "g" { forced #parent }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -6914,20 +7082,32 @@ fn a_role_word_narrows_refs_to_the_references_that_state_it() {
 
 #[test]
 fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
-    // A forced edge (`!"x"`) is drawn by the query, not read from the text:
-    // in memory it is an ordinary reference that states nothing, and every
+    // A forced line (`forced "x"`) is drawn by the query, not read from the
+    // text: it is an ordinary reference that states nothing, and every
     // relationship word is applied to it as to any other row.  `refs` admits
-    // such a reference and draws the edge.  No other word does: not `has`,
-    // not the relation words, and not a role word -- the edge is not stated
-    // to be a call.
+    // such a reference and draws the line.  No other word does: not `has`,
+    // not the relation words, and not a role word -- the line is not stated
+    // to be a call.  A drawn line is no condition, so both ends stay
+    // whether it is drawn or not.
     let ids = role_ids;
-    let drawn = |word: &str| ids(&format!(r#""other" {word} {{ !"my_read" }}"#));
-    assert_eq!(drawn(""), vec![20, 60], "a bare scope draws it");
-    assert_eq!(drawn("refs"), vec![20, 60]);
+    let drawn = |word: &str| {
+        let res = run_query(
+            crate::test_util::TEST_INPUT_ROLE_WORDS,
+            &format!(r#""other" {word} {{ forced "my_read" }}"#),
+        );
+        (sorted_ids(&res), format_edges(res.edges))
+    };
+    let line = vec!["20-60".to_string()];
+    assert_eq!(
+        drawn(""),
+        (vec![20, 60], line.clone()),
+        "a bare scope draws it"
+    );
+    assert_eq!(drawn("refs"), (vec![20, 60], line.clone()));
     for word in [
         "has", "holds", "declares", "calls", "writes", "takes", "reads",
     ] {
-        assert_eq!(drawn(word), Vec::<i64>::new(), "{word}");
+        assert_eq!(drawn(word), (vec![20, 60], Vec::new()), "{word}");
     }
 
     // A label use (`#l`) is the same kind of row.  The label's own statement

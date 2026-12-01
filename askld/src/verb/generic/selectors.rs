@@ -1,24 +1,20 @@
 use crate::cfg::ControlFlowGraph;
-use crate::execution_context::ExecutionContext;
-use crate::execution_state::{DependencyKind, DependencyRole};
 use crate::name_pattern::NamePattern;
 use crate::parser_context::{
     SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE,
     SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO, SYMBOL_TYPE_MODULE, SYMBOL_TYPE_TYPE,
 };
 use crate::span::Span;
-use crate::statement::Statement;
 use crate::verb::Args;
 use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{
-    CompositeFilter, CompoundNameMixin, EphContext, ExactNameMixin, Index, LeafNameMixin,
-    NodePredicate, ParentReference, ScopeContext, Selection, SymbolTypeMixin,
+    CompositeFilter, CompoundNameMixin, EphContext, ExactNameMixin, LeafNameMixin, NodePredicate,
+    ScopeContext, Selection, SymbolTypeMixin,
 };
-use index::db_diesel::{FamilyDemands, ReadBound, ReferenceRead};
-use index::models_diesel::SymbolRef;
+use index::db_diesel::{FamilyDemands, ReadBound};
 use std::fmt::Display;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use super::super::{
     AnchorKind, DeriveMethod, Dimension, Filter, OwnPredicate, Selector, Verb, VerbClass,
@@ -118,207 +114,6 @@ impl Selector for NameSelector {
             .await?
             .into_inner();
         Ok(Some(selection))
-    }
-}
-
-#[derive(Debug)]
-pub(in crate::verb) struct ForcedVerb {
-    span: Span,
-    pattern: NamePattern,
-    selection: Arc<OnceLock<Selection>>,
-}
-
-impl ForcedVerb {
-    pub(in crate::verb) const NAME: &'static str = "forced";
-
-    pub(in crate::verb) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        args.accepts(0, &["name"])?;
-        match args.named_name("name")? {
-            Some(pattern) => Ok(Arc::new(Self {
-                span,
-                pattern,
-                selection: Arc::new(OnceLock::new()),
-            })),
-            None => bail!("Must contain name field"),
-        }
-    }
-}
-
-impl Verb for ForcedVerb {
-    fn name(&self) -> &str {
-        ForcedVerb::NAME
-    }
-
-    fn span(&self) -> pest::Span<'_> {
-        self.span.as_pest_span()
-    }
-
-    fn class(&self) -> VerbClass {
-        VerbClass::Predicate
-    }
-
-    /// Forced selection caches its match set and emits no rows of its own,
-    /// so it is not one predicate query.
-    fn compound_admission(&self) -> Result<(), String> {
-        Err(
-            "forced selection (`!\"...\"`) is not a predicate and cannot \
-             appear in a filter expression"
-                .to_string(),
-        )
-    }
-
-    fn anchor_kind(&self) -> Option<AnchorKind> {
-        Some(AnchorKind::Name)
-    }
-
-    fn as_selector<'a>(&'a self) -> Option<&'a dyn Selector> {
-        Some(self)
-    }
-}
-
-#[async_trait(?Send)]
-impl Selector for ForcedVerb {
-    fn build_composite_filter(&self, filters: &[CompositeFilter]) -> Option<CompositeFilter> {
-        let mut parts: Vec<CompositeFilter> = filters.to_vec();
-        parts.push(name_filter(&self.pattern));
-        Some(CompositeFilter::and(parts))
-    }
-
-    /// Predicate-expressible (feeds scope narrowing), but NOT fusable: the
-    /// forced emission path caches its match set and returns `None`.
-    fn own_predicate(&self) -> OwnPredicate {
-        OwnPredicate::Filter(Some(name_filter(&self.pattern)))
-    }
-
-    fn dependency_kind(&self, role: DependencyRole) -> DependencyKind {
-        match role {
-            // ForcedVerb cannot compute without its parent's selection.
-            DependencyRole::Child => DependencyKind::Necessary,
-            _ => DependencyKind::Sufficient,
-        }
-    }
-
-    async fn select_from_all_impl(
-        &self,
-        cfg: &ControlFlowGraph,
-        filter: CompositeFilter,
-        parent_scope: ScopeContext,
-        children_scope: ScopeContext,
-        demands: FamilyDemands,
-        bound: ReadBound,
-        eph: &EphContext,
-    ) -> Result<Option<Selection>> {
-        let combined = CompositeFilter::and(vec![filter, name_filter(&self.pattern)]);
-        let selection = cfg
-            .index
-            .find_symbol(
-                &NodePredicate::new(combined),
-                parent_scope,
-                children_scope,
-                demands,
-                bound,
-                eph,
-            )
-            .await?
-            .into_inner();
-
-        // Cache the forced selection so derivations can fabricate the
-        // correct parent <-> child relationship later on.
-        let _ = self.selection.set(selection);
-
-        // Forced matches shouldn't directly contribute nodes; they are only
-        // materialised when another statement (e.g. a parent) references
-        // them. Returning an empty selection keeps the execution state unset
-        // so derivations can populate it when needed.
-        Ok(None)
-    }
-
-    /// The selection below is fabricated from what the label already holds,
-    /// not listed out of the parent, so no listing left anything out.
-    async fn left_out_of_parent(
-        &self,
-        _ctx: &mut ExecutionContext,
-        _index: &Index,
-        _predicate: &crate::statement::StatementPredicate,
-        _parent: &Statement,
-        _notif_ctx: &super::super::NotificationContext,
-    ) -> Result<Option<crate::verb::LeftOut>> {
-        Ok(None)
-    }
-
-    async fn derive_from_parent(
-        &self,
-        ctx: &mut ExecutionContext,
-        _index: &Index,
-        _predicate: &crate::statement::StatementPredicate,
-        parent: &Statement,
-        _notif_ctx: &super::super::NotificationContext,
-        _parent_scope: ScopeContext,
-        _children_scope: ScopeContext,
-        _demands: FamilyDemands,
-        _bound: ReadBound,
-    ) -> Result<Option<Selection>> {
-        let parent_selection = match parent.get_selection(ctx) {
-            Some(selection) => selection,
-            None => return Ok(None),
-        };
-
-        let cached_selection = self.selection.get().cloned();
-
-        let mut normal_selection = match cached_selection {
-            Some(selection) => selection,
-            None => {
-                return Ok(Some(Selection::new()));
-            }
-        };
-
-        let mut fake_parent_references = Vec::<ParentReference>::new();
-        for parent_node in parent_selection.nodes.iter() {
-            for child_node in normal_selection.nodes.iter() {
-                let reference = ParentReference {
-                    to_symbol: child_node.symbol.clone(),
-                    to_instance: child_node.symbol_instance.clone(),
-                    from_instance: parent_node.symbol_instance.clone(),
-                    symbol_ref: SymbolRef {
-                        id: 0,
-                        to_symbol: child_node.symbol.id,
-                        from_object: parent_node.object.id,
-                        from_offset_range: parent_node.symbol_instance.offset_range.clone(),
-                        // Synthetic ref sitting at the parent instance, so it
-                        // is one level below it -- the same depth a real ref
-                        // written there would carry.
-                        nesting_level: parent_node.symbol_instance.nesting_level + 1,
-                        // One step into the parent's DFS interval, matching the
-                        // depth above.  In-memory only; never stored.
-                        dfs_enter: parent_node.symbol_instance.dfs_enter + 1,
-                        from_full_range: None,
-                        // A forced edge is drawn by the query, not read from
-                        // the text, so it states nothing about its target.
-                        roles: 0,
-                        relation: 0,
-                        // Synthetic in-memory ref: the layer follows the
-                        // FROM side like real refs' does (from_object/
-                        // from_offset_range come from the parent).  The
-                        // parent is from a Checked selection, so the id is
-                        // visible to the leak check either way.
-                        layer: parent_node.symbol_instance.layer,
-                    },
-                };
-                fake_parent_references.push(reference);
-            }
-        }
-
-        normal_selection.parents = fake_parent_references;
-        // Fabricated in full from the parent's rows, not read under a limit.
-        normal_selection.families.parents = ReferenceRead::whole();
-
-        Ok(Some(normal_selection))
-    }
-}
-
-impl Display for ForcedVerb {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ForcedVerb(name={})", self.pattern)
     }
 }
 

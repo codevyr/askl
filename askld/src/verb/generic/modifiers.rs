@@ -1,5 +1,5 @@
 use crate::parser_context::ParserContext;
-use crate::relationship::{Relationship, Word};
+use crate::relationship::{DrawnLine, Relationship, Word};
 use crate::span::Span;
 use crate::verb::Args;
 use anyhow::{bail, Result};
@@ -78,6 +78,142 @@ impl Verb for RelationshipVerb {
 impl Display for RelationshipVerb {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "RelationshipVerb({})", self.written)
+    }
+}
+
+/// `forced` / `forced(calls and writes)` — a word of the statement it is
+/// written on: the line from its parent is drawn by the query, from every row
+/// of the parent to every row of the statement, and states what the words
+/// say ([`DrawnLine`]).  The statement is then a child of the fourth kind
+/// (`crate::statement::ChildKind::Drawn`): selected by itself, no condition
+/// on its parent and none from it.
+///
+/// Like a relationship word it consumes itself into the parser context: it
+/// says how the statement stands to its parent, and is no part of the
+/// statement's predicate.
+#[derive(Debug)]
+pub(in crate::verb) struct ForcedWord {
+    span: Span,
+    line: DrawnLine,
+    written: String,
+}
+
+impl ForcedWord {
+    /// The words a drawn line can state, as the refusals list them.
+    fn words() -> String {
+        Word::ALL
+            .into_iter()
+            .filter(|word| !word.is_has())
+            .map(|word| word.text())
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    /// Build from the grammar's `forced_verb`.  The rule admits more than
+    /// the words joined with `and`, so that each mistake is told here what
+    /// to write.
+    pub fn build(
+        span: Span,
+        pair: pest::iterators::Pair<crate::parser::Rule>,
+    ) -> std::result::Result<Arc<dyn Verb>, String> {
+        use crate::parser::Rule;
+        let mut words = Vec::new();
+        for inner in pair.clone().into_inner() {
+            match inner.as_rule() {
+                Rule::forced_kw => {}
+                Rule::or_kw | Rule::forced_comma => {
+                    return Err(format!(
+                        "a drawn line states all of its words: join them with `and` \
+                         (`forced(calls and writes)`), not with `{}`",
+                        inner.as_str().trim()
+                    ))
+                }
+                Rule::not_kw => {
+                    return Err("a drawn line is a fact, not a test: `not` has no place in \
+                         `forced( … )`; name what the line states"
+                        .to_string())
+                }
+                Rule::and_kw => {}
+                Rule::forced_word => {
+                    let written = inner.as_str().trim();
+                    let is_word =
+                        inner.clone().into_inner().next().map(|w| w.as_rule()) == Some(Rule::ident);
+                    match Word::named(written).filter(|_| is_word) {
+                        Some(word) => words.push(word),
+                        None => {
+                            return Err(format!(
+                                "`{written}` is not a relationship word: `forced( … )` takes \
+                                 {}, joined with `and`",
+                                Self::words()
+                            ))
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        // The parentheses were written when the word is followed by them.
+        let parens = pair.as_str().trim_end().ends_with(')');
+        if parens && words.is_empty() {
+            return Err(
+                "`forced()` names no word: write `forced` for a line that states \
+                        nothing"
+                    .to_string(),
+            );
+        }
+        let line = DrawnLine::of(words).map_err(|word| {
+            format!(
+                "`{}` cannot be drawn: containment is the tree the answer nests by, not a \
+                 line a query adds; `forced( … )` takes {}",
+                word.text(),
+                Self::words()
+            )
+        })?;
+        let written = line.written();
+        Ok(Arc::new(Self {
+            span,
+            line,
+            written,
+        }))
+    }
+}
+
+impl Verb for ForcedWord {
+    fn name(&self) -> &str {
+        &self.written
+    }
+
+    fn span(&self) -> pest::Span<'_> {
+        self.span.as_pest_span()
+    }
+
+    fn class(&self) -> VerbClass {
+        VerbClass::Relationship
+    }
+
+    fn derive_method(&self) -> DeriveMethod {
+        DeriveMethod::Skip
+    }
+
+    /// It says how its statement stands to its parent, nothing true or false
+    /// of a symbol, so it joins no expression.
+    fn compound_admission(&self) -> std::result::Result<(), String> {
+        Err(format!(
+            "`{}` is a word of its statement and cannot appear in a filter expression: \
+             write it beside the expression (`forced \"a\" or \"b\"`)",
+            self.written
+        ))
+    }
+
+    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
+        ctx.write_forced(self.line.clone(), self.span.clone())?;
+        Ok(true) // consumed - don't add to command
+    }
+}
+
+impl Display for ForcedWord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "ForcedWord({})", self.written)
     }
 }
 

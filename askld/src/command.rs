@@ -1308,8 +1308,7 @@ impl Command {
                     //
                     // Every other selector already draws this distinction: a
                     // name selector's `select_from_all_impl` returns
-                    // `Some(selection)` unconditionally, and `ForcedVerb` /
-                    // `UserVerb` return `Some(Selection::new())` explicitly.
+                    // `Some(selection)` unconditionally.
                     // This branch was the only one collapsing the two, which is
                     // why `macro(X) { search("nosuchtext") }` still returned X.
                     Some(Selection::new())

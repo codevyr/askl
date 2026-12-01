@@ -160,12 +160,13 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
                 }
             }
         }
-        // Root-level: there is no statement above, so nothing reads this
+        // Root-level, or a drawn statement (`forced`), which is selected by
+        // itself: there is no statement above, so nothing reads this
         // family.  `constrain_by_parent` needs a parent to constrain against
         // and `constrain_by_child` reads the CHILD's parents, not its own; the
         // display path rediscovers any edge between two answer nodes through
-        // `find_edges_between`, and forced edges are fabricated rather than
-        // queried (they overwrite `parents` outright).  This mirrors
+        // `find_edges_between`, and a drawn line is drawn at assembly, not
+        // queried.  This mirrors
         // `build_children_scope`, which has always returned `Absent` when a
         // statement has no children.
         None => ScopeContext::Absent,

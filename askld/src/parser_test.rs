@@ -217,7 +217,6 @@ fn preamble_rejects_every_selecting_form() {
         "preamble select\n\"bar\"",
         "preamble g\"foo*\"\n\"bar\"",
         "preamble func(\"foo\")\n\"bar\"",
-        "preamble !\"foo\"\n\"bar\"",
         "preamble loc(\"/main.c\", 1)\n\"bar\"",
         "preamble layer { }\n\"bar\"",
     ] {
@@ -449,7 +448,6 @@ fn anchor_classification_table() {
     // Anchored: name predicates in any form.
     assert!(first_statement_anchored(r#""foo""#));
     assert!(first_statement_anchored(r#"g"foo*""#));
-    assert!(first_statement_anchored(r#"!"foo""#));
     assert!(first_statement_anchored(r#"func("foo")"#));
     assert!(first_statement_anchored(
         r#"select filter("exact_name", "foo")"#

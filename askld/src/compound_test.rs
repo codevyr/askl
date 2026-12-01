@@ -73,7 +73,7 @@ fn non_concrete_atoms_are_rejected_in_expressions() {
     let err = parse_err(r#"select or "a""#);
     assert!(err.contains("constrains nothing"), "{}", err);
 
-    let err = parse_err(r#"!"a" or "b""#);
+    let err = parse_err(r#""p" { forced or "b" }"#);
     assert!(err.contains("forced"), "{}", err);
 }
 

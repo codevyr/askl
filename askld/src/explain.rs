@@ -175,7 +175,6 @@ use index::db_diesel::Operand;
 use index::edge::Edge;
 
 use crate::execution_context::{statement_key, Asked, BoundNeighbour, ExecutionContext, RoleKind};
-use crate::hierarchy::Hierarchy;
 use crate::span::Span;
 use crate::statement::context::InForce;
 use crate::statement::{ExecutionResult, Role, Statement};
@@ -488,8 +487,7 @@ impl Explanation<'_> {
         );
 
         let parent = statement
-            .parent()
-            .and_then(|p| p.upgrade())
+            .written_parent()
             .map(|p| statement_key(&p))
             .filter(|key| *key != statement_key(self.root));
         let field = |out: &mut String, label: &str, text: &str| {
@@ -500,6 +498,16 @@ impl Explanation<'_> {
             "in",
             &parent.map_or_else(|| "top level".to_string(), name),
         );
+        if let crate::statement::ChildKind::Drawn(line) = statement.kind() {
+            field(
+                out,
+                "drawn",
+                &format!(
+                    "a line from its parent, drawn by `{}`, no condition",
+                    line.written()
+                ),
+            );
+        }
         field(
             out,
             "role",

@@ -1,7 +1,8 @@
 //! Anchor completeness: every query component must contain at least one
 //! anchored statement (see [`crate::verb::AnchorKind`]).
 //!
-//! A component is a top-level statement tree merged with any tree it is
+//! A component is a top-level statement tree, or the tree of a drawn
+//! statement (`forced`, selected by itself), merged with any tree it is
 //! label-connected to (`User` / `PreSeedLabel` edges).  Non-anchored
 //! statements never drive execution — they derive from their neighbours —
 //! so a component with no anchor anywhere cannot produce anything.  Before
@@ -13,7 +14,6 @@
 //! unit-only structure (`{{}}`) and preamble directives stay harmless
 //! degenerate queries.
 
-use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 use crate::statement::Statement;
 use pest::error::{Error, ErrorVariant};
@@ -43,10 +43,21 @@ impl UnionFind {
     }
 }
 
-fn collect_tree(statement: &Rc<Statement>, out: &mut Vec<Rc<Statement>>) {
+/// The tree of `statement` in the engine's parent-child relation, and, in
+/// `drawn`, the drawn statements written in it: each of those is selected
+/// by itself, a tree of its own ([`super::drawn`]).
+fn collect_tree(
+    statement: &Rc<Statement>,
+    out: &mut Vec<Rc<Statement>>,
+    drawn: &mut Vec<Rc<Statement>>,
+) {
     out.push(statement.clone());
-    for child in statement.children() {
-        collect_tree(&child, out);
+    for child in statement.written_children() {
+        if child.drawn_from().is_some() {
+            drawn.push(child);
+        } else {
+            collect_tree(&child, out, drawn);
+        }
     }
 }
 
@@ -61,10 +72,14 @@ pub(super) fn check_anchor_completeness(root: &Statement) -> Result<(), Error<Ru
     use crate::execution_state::DependencyRole;
 
     let mut trees: Vec<Vec<Rc<Statement>>> = Vec::new();
-    for top in root.scope().statements() {
+    let mut pending: Vec<Rc<Statement>> = root.scope().statements().collect();
+    pending.reverse();
+    while let Some(top) = pending.pop() {
         let mut nodes = Vec::new();
-        collect_tree(&top, &mut nodes);
+        let mut drawn = Vec::new();
+        collect_tree(&top, &mut nodes, &mut drawn);
         trees.push(nodes);
+        pending.extend(drawn.into_iter().rev());
     }
 
     let mut tree_of: HashMap<*const Statement, usize> = HashMap::new();
