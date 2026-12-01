@@ -386,9 +386,10 @@ module, `mod("bt-bmc") { "kfree" }`, shows the other side: no ask is sent).
 What it cannot tell:
 
 - A shape the anchors do not reach is not checked.  The expectations of
-  2026-12-01 (main `5118f57`, image `3d877e82439a`, on the 2026-11-29
-  upload): 69 shapes over 31 anchors, 392 (anchor, shape) pairs, 24 known
-  violations; no plain `symbol_refs` children read (children are read
+  2026-12-01 (recorded again with the index
+  `symbol_instances_object_dfs_span_idx`, whose name the scans carry, on
+  the 2026-11-29 upload): 69 shapes over 31 anchors, 392 (anchor, shape)
+  pairs, 25 known violations; no plain `symbol_refs` children read (children are read
   through the `referenced` CTE).
 - **The expectations are SQL texts**: a unit that changes the text of the
   reads (C0 changed almost every one) leaves every changed read as a new

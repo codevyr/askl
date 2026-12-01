@@ -1,7 +1,15 @@
 {
- "recorded": "2026-12-01T11:00:33.047244Z",
+ "recorded": "2026-12-01T13:15:51.309066Z",
  "server": {
   "server": "http://localhost:3002",
+  "deployment": {
+   "docker_context": null,
+   "compose_files": [
+    "compose.yaml",
+    "compose.dev.yaml"
+   ],
+   "compose_dir": "/home/mplaneta/research/projects/ask/compose"
+  },
   "settings": {
    "ASKL_SQL_CACHE_BYTES": "0",
    "ASKL_SQL_TRACE_LOG": "1",
@@ -17,13 +25,12 @@
    ]
   },
   "version": "0.1.1",
-  "container_image_id": "sha256:3d877e82439a2d9a597a625d0074fdb9f6b05df021aa83e579f69f9a28ca61df",
+  "container_image_id": "sha256:bbc0fe1204e4b92ee06f9575c8196478193275aa20527d6b3121fceaaa3b9f1a",
   "container_image": "askld:latest",
-  "container_started": "2026-12-01T10:58:52.083864101Z",
+  "container_started": "2026-12-01T13:14:16.358291498Z",
   "image_tags": [
-   "askld:before-p1",
    "askld:latest",
-   "ghcr.io/codevyr/askld:main"
+   "askld:p4"
   ]
  },
  "index": {
@@ -45,65 +52,65 @@
   "content_store": {
    "reltuples": 133074,
    "relpages": 14804,
-   "last_analyze": "2026-12-01 10:58:53.137875+00",
+   "last_analyze": "2026-12-01 13:14:17.196512+00",
    "last_autoanalyze": null,
-   "pg_stats_md5": "cfaed8cad97bb27b23b463d49741bcc2"
+   "pg_stats_md5": "4dafddbe73049a0aee8c3066f9de62c9"
   },
   "layers": {
    "reltuples": 9,
    "relpages": 4,
-   "last_analyze": "2026-12-01 10:58:53.144952+00",
+   "last_analyze": "2026-12-01 13:14:17.205724+00",
    "last_autoanalyze": "2026-11-30 10:54:48.555764+00",
    "pg_stats_md5": "68d984bb50c5f7631e56981c93ae88e3"
   },
   "object_contents": {
    "reltuples": 0,
    "relpages": 0,
-   "last_analyze": "2026-12-01 10:58:53.146441+00",
+   "last_analyze": "2026-12-01 13:14:17.207379+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "objects": {
    "reltuples": 163257,
    "relpages": 6349,
-   "last_analyze": "2026-12-01 10:58:53.363852+00",
+   "last_analyze": "2026-12-01 13:14:17.426038+00",
    "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
-   "pg_stats_md5": "4c8781af260469dfde8ea4b159b44998"
+   "pg_stats_md5": "39fba50aa8758000bb9bea03db5a1840"
   },
   "projects": {
    "reltuples": 8,
    "relpages": 1,
-   "last_analyze": "2026-12-01 10:58:53.459121+00",
+   "last_analyze": "2026-12-01 13:14:17.469367+00",
    "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
    "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
   },
   "symbol_instances": {
-   "reltuples": 10697095,
+   "reltuples": 10692530,
    "relpages": 155461,
-   "last_analyze": "2026-12-01 10:58:53.596694+00",
+   "last_analyze": "2026-12-01 13:14:17.604292+00",
    "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
-   "pg_stats_md5": "af0bb7485bb87fc2a46122844ebb66c1"
+   "pg_stats_md5": "a2e74a83685643a527af586e8c60c224"
   },
   "symbol_refs": {
-   "reltuples": 23339182,
+   "reltuples": 23342098,
    "relpages": 369153,
-   "last_analyze": "2026-12-01 10:58:53.834535+00",
+   "last_analyze": "2026-12-01 13:14:18.045494+00",
    "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
-   "pg_stats_md5": "c5974cfd9b01959d7b1abe2e8319f731"
+   "pg_stats_md5": "d08c97a2b769d3365d1ff4e90b832f54"
   },
   "symbol_types": {
    "reltuples": 9,
    "relpages": 1,
-   "last_analyze": "2026-12-01 10:58:53.838617+00",
+   "last_analyze": "2026-12-01 13:14:18.049445+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
   },
   "symbols": {
-   "reltuples": 6302830,
+   "reltuples": 6299321,
    "relpages": 269925,
-   "last_analyze": "2026-12-01 10:58:54.051642+00",
+   "last_analyze": "2026-12-01 13:14:18.262807+00",
    "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
-   "pg_stats_md5": "f74d01cc97bc3c518aeb2dd277f9c62f"
+   "pg_stats_md5": "747025592db575474218103b00fdbef6"
   }
  },
  "anchors": {
@@ -752,7 +759,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -878,7 +885,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -906,7 +913,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -966,7 +973,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -1069,7 +1076,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -1090,7 +1097,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -1307,7 +1314,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -1611,7 +1618,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -1738,7 +1745,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -1765,7 +1772,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -1826,7 +1833,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -1928,7 +1935,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -2072,7 +2079,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -2197,8 +2204,9 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -2223,7 +2231,7 @@
      "scans": [
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -2267,7 +2275,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -2452,7 +2460,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -2473,7 +2481,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -2649,7 +2657,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -2673,7 +2681,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -2825,7 +2833,7 @@
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -3013,8 +3021,9 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -3038,7 +3047,7 @@
      "scans": [
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -3187,13 +3196,15 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols",
-      "Seq Scan on symbol_types"
+      "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
      "blocking": [],
-     "heap": [],
+     "heap": [
+      "Index Only Scan using symbol_types_pkey on symbol_types"
+     ],
      "gather": [],
      "relations": [
       "symbol_instances",
@@ -3344,7 +3355,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects"
@@ -3456,7 +3467,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -3725,7 +3736,7 @@
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -3749,7 +3760,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -3793,7 +3804,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -3818,7 +3829,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -3864,7 +3875,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -3924,7 +3935,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -4068,7 +4079,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects"
@@ -4093,7 +4104,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4138,7 +4149,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -4162,7 +4173,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -4208,7 +4219,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4268,7 +4279,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -4415,7 +4426,7 @@
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -4439,7 +4450,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4508,7 +4519,7 @@
      "scans": [
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4553,7 +4564,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4613,7 +4624,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -4695,7 +4706,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects"
@@ -4758,7 +4769,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4779,7 +4790,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -4800,7 +4811,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -4845,7 +4856,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -4869,7 +4880,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -5074,7 +5085,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects"
@@ -5204,7 +5215,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -5434,7 +5445,7 @@
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
       "Index Scan using projects_pkey on projects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -5496,7 +5507,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -5517,7 +5528,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -5538,7 +5549,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -5582,7 +5593,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -5607,7 +5618,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -6031,7 +6042,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -6276,7 +6287,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -6320,7 +6331,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -6380,7 +6391,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -6562,7 +6573,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -6665,7 +6676,7 @@
      ],
      "scans": [
       "Bitmap Heap Scan on symbol_instances",
-      "Bitmap Index Scan using symbol_instances_object_dfs_idx",
+      "Bitmap Index Scan using symbol_instances_object_dfs_span_idx",
       "Bitmap Index Scan using symbol_instances_pkey",
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_pkey on symbol_instances",
@@ -6794,7 +6805,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -6921,7 +6932,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -6970,7 +6981,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -7035,7 +7046,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -7079,7 +7090,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -7097,9 +7108,10 @@
     "f1b0ab3afcdbd5c2": {
      "label": "containers read",
      "driver": [
-      "Seq Scan on symbol_types"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -7307,7 +7319,7 @@
       "Index Scan using symbol_instances_symbol_idx on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_symbol_idx on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -7327,7 +7339,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_symbol_idx on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -7589,7 +7601,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -7856,7 +7868,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -7897,7 +7909,7 @@
     "881c9771f649a6a8": {
      "label": "which-relate ask",
      "driver": [
-      "CTE Scan on ask_points <- CTE Scan on ask_children"
+      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
@@ -7940,7 +7952,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
       "Index Scan using symbols_pkey on symbols"
@@ -8000,7 +8012,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8023,7 +8035,7 @@
    "covers": "huge module, huge type: which-relate ask",
    "request": "project(\"linux\") mod(\"amdgpu\") { \"u32\" }",
    "not_explained": {
-    "more than 5 bind sets of one shape": 143
+    "more than 5 bind sets of one shape": 153
    },
    "shapes": {
     "01039cc4915be66b": {
@@ -8203,7 +8215,7 @@
     "7094a47168d73c64": {
      "label": "candidates read",
      "driver": [
-      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
@@ -8351,6 +8363,7 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8577,7 +8590,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects"
@@ -8602,6 +8615,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8622,6 +8636,7 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8666,7 +8681,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_id_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8692,7 +8707,7 @@
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -8728,7 +8743,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_object_dfs_idx on symbol_instances",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on projects",
@@ -8919,6 +8934,8 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -9004,6 +9021,13 @@
    "anchor": "children-mm",
    "shape": "1dd4e09a966a2651",
    "label": "candidates read",
+   "fact": "heap fetches",
+   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
+  },
+  {
+   "anchor": "children-mm",
+   "shape": "f1b0ab3afcdbd5c2",
+   "label": "containers read",
    "fact": "heap fetches",
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
   },
