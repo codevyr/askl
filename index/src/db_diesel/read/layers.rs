@@ -354,14 +354,14 @@ impl Index {
         // ORDER BY makes the per-project layer order deterministic (SELECT
         // DISTINCT alone does not), so the resulting layer-shard
         // materialisation and activation-trace order are stable across runs.
-        let rows = objects::table
+        let query = objects::table
             .filter(objects::layer.eq_any(visible))
             .filter(objects::layer.lt(0))
             .select((objects::project_id, objects::layer))
             .distinct()
-            .order((objects::project_id.asc(), objects::layer.asc()))
-            .traced(SqlPath::DirectLoad)
-            .load::<(i32, i64)>(&mut *connection)
+            .order((objects::project_id.asc(), objects::layer.asc()));
+        let rows = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.load::<(i32, i64)>(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to enumerate eph content layers: {}", e))?;
         let mut grouped: std::collections::HashMap<i32, Vec<i64>> =
@@ -596,11 +596,11 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        let ids = symbol_instances::table
+        let query = symbol_instances::table
             .filter(symbol_instances::layer.eq_any(layer_ids))
-            .select(symbol_instances::id)
-            .traced(SqlPath::DirectLoad)
-            .load::<i64>(&mut *connection)
+            .select(symbol_instances::id);
+        let ids = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.load::<i64>(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get eph instance IDs: {}", e))?;
 
@@ -779,14 +779,14 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        diesel::update(layers::table.filter(layers::id.eq_any(layer_ids)).filter(
+        let query = diesel::update(layers::table.filter(layers::id.eq_any(layer_ids)).filter(
             diesel::dsl::sql::<Bool>("last_used < now() - interval '1 hour'"),
         ))
-        .set(layers::last_used.eq(diesel::dsl::now))
-        .traced(SqlPath::DirectLoad)
-        .execute(&mut *connection)
-        .await
-        .map_err(|e| anyhow::anyhow!("Failed to touch eph layers: {}", e))?;
+        .set(layers::last_used.eq(diesel::dsl::now));
+        super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.execute(&mut *connection))
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to touch eph layers: {}", e))?;
 
         Ok(())
     }

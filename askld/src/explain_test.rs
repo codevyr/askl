@@ -12,13 +12,26 @@ use crate::execution_context::ExecutionContext;
 use crate::explain::{Explanation, Style};
 use crate::parser::parse;
 use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_MODULES};
-use index::db_diesel::sql_trace::collect_here;
+use index::db_diesel::sql_trace::{collect_here, SqlRecord, Step};
 use std::path::PathBuf;
+use std::time::Duration;
 
 /// Run `query` on `fixture` as the server runs it (root layers, then the
 /// query, all under the SQL trace), with `read_cap` as both the read and the
 /// probe cap when given, and explain it.
 fn explain(fixture: &str, query: &str, read_cap: Option<usize>) -> String {
+    explain_with(fixture, query, read_cap, None)
+}
+
+/// [`explain`], with the request's time and each statement's time given:
+/// `timing` is the wall time and the time to give each statement, which
+/// stand in for the measured ones (those differ from run to run).
+fn explain_with(
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+    timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
+) -> String {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
@@ -39,12 +52,19 @@ fn explain(fixture: &str, query: &str, read_cap: Option<usize>) -> String {
             (root, ctx, outcome)
         })
         .await;
+        let mut records = records;
+        if let Some((_, took)) = &timing {
+            for record in &mut records {
+                record.took_us = Some(took(record));
+            }
+        }
         Explanation {
             query,
             root: &root,
             ctx: &ctx,
             outcome: outcome.as_ref().map_err(String::as_str),
             records: &records,
+            elapsed: timing.map(|(wall, _)| wall),
         }
         .render(Style::Snapshot)
     })
@@ -149,4 +169,40 @@ fn a_probe_that_walks_one_neighbour_and_tests_the_other() {
         r#"mod("modx") { select { "lock" } }"#,
         Some(5),
     );
+}
+
+/// The timed format: each read's time and, at the end, the request's time
+/// and its slowest reads.  The times are made up from what each statement
+/// is (its shape and issuer), so the snapshot holds still; a server's are
+/// measured.
+#[test]
+fn a_timed_explanation_ends_with_the_slowest_reads() {
+    let took = |record: &SqlRecord| -> u64 {
+        let shape = u64::from_str_radix(&record.shape()[..4], 16).unwrap();
+        let step = match record.issuer.map(|i| i.step) {
+            Some(Step::Probe(p)) => 1 + p as u64,
+            Some(_) => 20,
+            None => 0,
+        };
+        (shape * 7 + step * 1_000) % 300_000
+    };
+    let timed = |query: &str| {
+        explain_with(
+            TEST_INPUT_ESCALATION,
+            query,
+            Some(5),
+            Some((Duration::from_micros(880_412), &took)),
+        )
+    };
+    let query = r#"mod("modx") { select { "lock" } }"#;
+    let first = timed(query);
+    assert_eq!(
+        first,
+        timed(query),
+        "two runs of `{query}` explain differently"
+    );
+    // Untimed, the same explanation without the times.
+    let untimed = explain(TEST_INPUT_ESCALATION, query, Some(5));
+    assert!(first.starts_with(untimed.split("\nreads:\n").next().unwrap()));
+    snapshot("a_timed_explanation_ends_with_the_slowest_reads", &first);
 }

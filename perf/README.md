@@ -10,6 +10,12 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 | cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
 
+And one tool that compares nothing, for finding where a query's time goes:
+
+| Tool | Command | Prints |
+|---|---|---|
+| statement times | `timings.py query '<query>'`, `timings.py set <name>` | the warm request's statements, slowest first, with rows, cut mark, cache branch, shape and label (below) |
+
 Standard-library Python 3 only.  **Not part of CI**: both need the kernel
 index on a running server, and the plans check needs its database.
 
@@ -116,6 +122,51 @@ What it compares, and what it cannot tell:
   timing is one request on a shared machine, not a benchmark.
 - Two runs of different index uploads differ; `compare` warns when the root
   layer hashes differ.
+
+## Statement times
+
+Needs a server that logs its SQL trace (`ASKL_SQL_TRACE_LOG=1`, the overlay
+of "Plans" below):
+
+```sh
+python3 timings.py query 'macro { "task_struct" }'   # every statement
+python3 timings.py set hot                           # the 10 slowest of each query
+python3 timings.py --top 3 set set40
+```
+
+Each query is sent three times in a row, as `answers.py` does, and the
+third (warm) request's block is read from the log by the number the server
+sends back (`x-askl-trace-request`; a block that did not reach the log whole
+is an error, as for `plans.py`).  Its statements are printed slowest first:
+the time the engine waited for each in milliseconds (`time_us` in the log),
+the rows it returned and its limit (for a read that can be cut), its cut
+mark, its path, its cache branch and whether the result cache answered it,
+its shape and the label `plans.py` guesses for it.  The head line says the
+request's wall time (the server's `elapsed_ms`) and what its statements
+took summed: statements of one request run concurrently, so the sum is more
+than the wall time when they overlap.  On 2026-12-01, on the dev server
+(plain cache settings, trace overlay), `macro { "task_struct" }`:
+
+```text
+request 2: 879.4 ms wall, 82 statements, 879.598 ms summed (they may overlap)
+        ms    rows   limit  cut        path            cache             shape             label
+   294.934      13    1001  -          cached_read     persistent miss   60d5b6099201ae33  parents read
+   290.785       0    1001  -          cached_read     persistent miss   91ac3221dcf563fa  parents read
+   246.960       1    1001  -          cached_read     plain miss        35848900ba2df71b  probe roles
+     5.163      13    1001  -          cached_read     persistent miss   17adc25f033687c1  parents read
+   ...
+```
+
+What a time is: the engine's wait for that statement, from the call on a
+connection already in hand to its rows (for a cached read from the cache
+lookup, so a hit is near zero; the wait for a pooled connection is not
+counted), on one request on a shared machine.  It is not Postgres'
+execution time and not a benchmark; the plan of a slow statement is the
+next question (`plans.py`, or `EXPLAIN (ANALYZE, BUFFERS)` with the binds
+the log holds).  `POST /query?format=explain` prints the same times beside
+each read, with the statement each was issued for, and ends with the
+request's time and its five slowest reads (`askld/src/explain.rs`): one
+request, no log needed.
 
 ## Plans
 
@@ -317,7 +368,8 @@ little as they can and run psql with as little power as they can:
 - **What is a trace line** (`askl_perf.py`, `trace_record`): a line that
   starts with `ASKL_SQL_TRACE ` (the trace module writes straight to
   standard error, so its lines have no logger prefix) and whose JSON has
-  exactly the keys and value types `sql_trace_log.rs` writes; a statement
+  exactly the keys and value types `sql_trace_log.rs` writes (a statement
+  line of a server from before the times may lack `time_us`); a statement
   line counts only as the next `seq` of the request line before it.  The tag
   anywhere else in a line (inside another module's message) is ignored.
 - **What is explained** (`plans.py`, `refuse_reason`): a statement whose
@@ -373,9 +425,12 @@ the server's other variables in `askld/src/bin/askld/args.rs`).  Off by
 default.  With it on, each `/query` and "load more" request is written to
 standard error after it is answered, as one block of lines, each
 `ASKL_SQL_TRACE ` and one JSON object: first the request (`request` number,
-`endpoint`, `text`, `elapsed_ms`, `statements`), then one line per statement
-(`seq`, `path`, `branch`, `outcome`, `sent`, `limit`, `ordered`, `rows`,
-`cut`, `sql`, `binds` with `type` and `value`).  `limit` is set on a read that
+`endpoint`, `text`, `elapsed_ms`: the request's wall time, `statements`),
+then one line per statement (`seq`, `path`, `branch`, `outcome`, `sent`,
+`limit`, `ordered`, `rows`, `cut`, `time_us`, `sql`, `binds` with `type` and
+`value`).  `time_us` is how long the engine waited for the statement, in
+microseconds (null for one whose future never finished); the statements of
+a request overlap, so their sum is not `elapsed_ms`.  `limit` is set on a read that
 can be cut (the `LIMIT` its site applied and compares its rows with),
 `ordered` says whether the select that `LIMIT` closes has an `ORDER BY`,
 `rows` is what it returned, and `cut` is `"ordered"` or `"unordered"` when it returned as many

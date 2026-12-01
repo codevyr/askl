@@ -481,3 +481,86 @@ async fn a_read_that_returns_as_many_rows_as_its_limit_is_cut_and_says_whether_i
         .collect();
     assert_eq!(pages, vec![Some(Cut::Ordered), None]);
 }
+
+/// One query under a fresh trace, as the server runs it (root layers, then
+/// the query), outside the golden funnels: what is checked is the trace.
+async fn unfunnelled(fixture: &str, cache: &Arc<SqlResultCache>, query: &str) -> Vec<SqlRecord> {
+    let index = get_wiretapped_index(fixture, cache.clone()).await;
+    let (outcome, records) = sql_trace::collect(async {
+        let roots = index.load_root_layers().await?;
+        let cfg = crate::cfg::ControlFlowGraph::from_symbols(index);
+        let root = crate::parser::parse(query)?;
+        let mut ctx = crate::execution_context::ExecutionContext::new(roots);
+        root.execute(&mut ctx, &cfg).await?;
+        Ok::<_, anyhow::Error>(())
+    })
+    .await;
+    outcome.unwrap_or_else(|e| panic!("{query}: {e}"));
+    records
+}
+
+/// EVERY STATEMENT SAYS HOW LONG IT TOOK, on each of the four paths: cached
+/// reads (misses, then the same query again for hits), direct loads, the
+/// populate transaction, the fetch-more reads.  The time is the engine's
+/// wait in microseconds; a hit, served from RAM, is timed too.
+#[tokio::test]
+async fn every_statement_on_every_path_says_how_long_it_took() {
+    let untimed = |records: &[SqlRecord]| -> Vec<String> {
+        records
+            .iter()
+            .filter(|r| r.took_us.is_none())
+            .map(|r| format!("{} {}", r.path.word(), r.sql))
+            .collect()
+    };
+    let mut seen: Vec<SqlPath> = Vec::new();
+    let mut hits = 0;
+    let cache = fresh_cache();
+    for (fixture, query) in [
+        (TEST_INPUT_A, r#""a" { }"#),
+        (TEST_INPUT_A, r#""a" { }"#),
+        (VERB_TEST, r#"loc("main.c", 1) { }"#),
+        (
+            TEST_INPUT_SEARCH,
+            r#"search("foo", whole_word=true, limit=7907) { }"#,
+        ),
+        (
+            TEST_INPUT_MODULES,
+            r#"dir("/") has { mod has { file has { func } } }"#,
+        ),
+    ] {
+        let records = unfunnelled(fixture, &cache, query).await;
+        assert_eq!(untimed(&records), Vec::<String>::new(), "{query}");
+        seen.extend(records.iter().map(|r| r.path));
+        hits += outcomes(&records)
+            .iter()
+            .filter(|o| **o == CacheOutcome::Hit)
+            .count();
+    }
+    let index = get_wiretapped_index(TEST_INPUT_A, fresh_cache()).await;
+    let trace = SqlTrace::new();
+    trace
+        .scope(async {
+            let eph = EphContext::rooted(index.load_root_layers().await.unwrap());
+            index
+                .find_symbol_references(1, None, 10, &eph)
+                .await
+                .unwrap();
+            index.count_symbol_instances(1, &eph).await.unwrap();
+        })
+        .await;
+    let records = trace.records();
+    assert_eq!(untimed(&records), Vec::<String>::new());
+    seen.extend(records.iter().map(|r| r.path));
+    for path in [
+        SqlPath::CachedRead,
+        SqlPath::DirectLoad,
+        SqlPath::LayerPopulate,
+        SqlPath::FetchMore,
+    ] {
+        assert!(seen.contains(&path), "no {path:?} statement was reached");
+    }
+    assert!(
+        hits > 0,
+        "the second run of a query is served from the cache"
+    );
+}

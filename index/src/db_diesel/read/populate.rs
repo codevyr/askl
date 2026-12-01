@@ -240,9 +240,9 @@ impl Index {
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
 
-        diesel::sql_query("BEGIN")
-            .traced(SqlPath::LayerPopulate)
-            .execute(&mut *conn)
+        let query = diesel::sql_query("BEGIN");
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(&mut *conn))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to BEGIN transaction: {}", e))?;
 
@@ -259,7 +259,7 @@ impl Index {
         // the same warning.
         use crate::schema_diesel::layers;
         use diesel::sql_types::Bool;
-        let upsert_result = diesel::insert_into(layers::table)
+        let query = diesel::insert_into(layers::table)
             .values((
                 layers::parent_id.eq(parent_id),
                 layers::root_shard_id.eq(root_shard_id),
@@ -276,16 +276,16 @@ impl Index {
                 diesel::dsl::sql::<Bool>("xmax = 0"),
                 layers::populated,
                 layers::truncated,
-            ))
-            .traced(SqlPath::LayerPopulate)
-            .get_result::<(i64, bool, bool, bool)>(&mut *conn)
+            ));
+        let upsert_result = super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.get_result::<(i64, bool, bool, bool)>(&mut *conn))
             .await;
         let (id, created, populated, truncated_on_open) = match upsert_result {
             Ok(row) => row,
             Err(e) => {
-                let _ = diesel::sql_query("ROLLBACK")
-                    .traced(SqlPath::LayerPopulate)
-                    .execute(&mut *conn)
+                let query = diesel::sql_query("ROLLBACK");
+                let _ = super::sql_trace::record(SqlPath::LayerPopulate, &query)
+                    .time(query.execute(&mut *conn))
                     .await;
                 // A parent/root-shard FK violation here means the referenced
                 // layer was purged between this statement's earlier
@@ -319,9 +319,9 @@ impl Index {
         // invariant violation we'd rather see than silently feed callers
         // half-built state.
         if !created && !populated {
-            let _ = diesel::sql_query("ROLLBACK")
-                .traced(SqlPath::LayerPopulate)
-                .execute(&mut *conn)
+            let query = diesel::sql_query("ROLLBACK");
+            let _ = super::sql_trace::record(SqlPath::LayerPopulate, &query)
+                .time(query.execute(&mut *conn))
                 .await;
             anyhow::bail!(
                 "layers row id={} found with populated=false on cache hit; \
@@ -510,7 +510,7 @@ impl<'a> EphTransaction<'a> {
         let scopes: Vec<Option<i32>> = rows.iter().map(|r| r.scope).collect();
         let leaf_names: Vec<&str> = rows.iter().map(|r| r.leaf_name.as_str()).collect();
 
-        let inserted: Vec<IdRow> = diesel::sql_query(
+        let query = diesel::sql_query(
             "INSERT INTO index.symbols (id, name, symbol_path, project_id, symbol_type, symbol_scope, leaf_name, layer) \
              SELECT nextval('index.eph_symbol_id_seq'), \
                     t.name, t.path::ltree, t.project_id, t.symbol_type, t.scope, t.leaf_name, $7 \
@@ -526,9 +526,9 @@ impl<'a> EphTransaction<'a> {
             .bind::<Array<Nullable<Integer>>, _>(&scopes)
             .bind::<Array<Text>, _>(&leaf_names)
             .bind::<BigInt, _>(layer_id)
-            .bind::<Integer, _>(project_id)
-            .traced(SqlPath::LayerPopulate)
-            .get_results(conn)
+            .bind::<Integer, _>(project_id);
+        let inserted: Vec<IdRow> = super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.get_results(conn))
             .await
             .map_err(|e| explain_eph_insert_err("Failed to batch insert eph symbols", e))?;
 
@@ -579,7 +579,7 @@ impl<'a> EphTransaction<'a> {
         let ends: Vec<i32> = try_offsets(rows.iter().map(|r| r.end), "end")?;
         let instance_types: Vec<i32> = rows.iter().map(|r| r.instance_type).collect();
 
-        diesel::sql_query(
+        let query = diesel::sql_query(
             // An ephemeral instance has to take a place in the object's DFS
             // order, or it falls outside every interval and the engine cannot
             // see it at all.  This is what the sparse stride is for: slot it
@@ -697,9 +697,9 @@ impl<'a> EphTransaction<'a> {
             .bind::<Array<Integer>, _>(&ends)
             .bind::<Array<Integer>, _>(&instance_types)
             .bind::<BigInt, _>(layer_id)
-            .bind::<Integer, _>(project_id)
-            .traced(SqlPath::LayerPopulate)
-            .execute(conn)
+            .bind::<Integer, _>(project_id);
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(conn))
             .await
             .map_err(|e| explain_eph_insert_err("Failed to batch insert eph instances", e))?;
         Ok(())
@@ -719,7 +719,7 @@ impl<'a> EphTransaction<'a> {
         let starts: Vec<i32> = try_offsets(rows.iter().map(|r| r.start), "start")?;
         let ends: Vec<i32> = try_offsets(rows.iter().map(|r| r.end), "end")?;
 
-        diesel::sql_query(
+        let query = diesel::sql_query(
             // Same placement as ephemeral instances, except a ref is a point:
             // it sits one step inside the instance it is placed in rather
             // than taking an interval.  `PLACED_IN_LATERAL` is the rule.
@@ -743,11 +743,11 @@ impl<'a> EphTransaction<'a> {
         .bind::<Array<Integer>, _>(&starts)
         .bind::<Array<Integer>, _>(&ends)
         .bind::<BigInt, _>(layer_id)
-        .bind::<Integer, _>(project_id)
-        .traced(SqlPath::LayerPopulate)
-        .execute(conn)
-        .await
-        .map_err(|e| explain_eph_insert_err("Failed to batch insert eph refs", e))?;
+        .bind::<Integer, _>(project_id);
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(conn))
+            .await
+            .map_err(|e| explain_eph_insert_err("Failed to batch insert eph refs", e))?;
         Ok(())
     }
 
@@ -757,10 +757,10 @@ impl<'a> EphTransaction<'a> {
     /// inserts so the flag and the rows commit atomically.
     pub async fn mark_populated(&mut self) -> Result<()> {
         use crate::schema_diesel::layers;
-        diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
-            .set(layers::populated.eq(true))
-            .traced(SqlPath::LayerPopulate)
-            .execute(&mut *self.conn)
+        let query = diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
+            .set(layers::populated.eq(true));
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(&mut *self.conn))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to mark eph layer populated: {}", e))?;
         Ok(())
@@ -772,10 +772,10 @@ impl<'a> EphTransaction<'a> {
     /// value already on the row (see `truncated_on_open`).
     pub async fn mark_truncated(&mut self, truncated: bool) -> Result<()> {
         use crate::schema_diesel::layers;
-        diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
-            .set(layers::truncated.eq(truncated))
-            .traced(SqlPath::LayerPopulate)
-            .execute(&mut *self.conn)
+        let query = diesel::update(layers::table.filter(layers::id.eq(self.layer_id)))
+            .set(layers::truncated.eq(truncated));
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(&mut *self.conn))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to mark eph layer truncated: {}", e))?;
         Ok(())
@@ -783,9 +783,9 @@ impl<'a> EphTransaction<'a> {
 
     /// COMMIT the transaction. Consumes self, returns the connection to the pool.
     pub async fn commit(mut self) -> Result<()> {
-        diesel::sql_query("COMMIT")
-            .traced(SqlPath::LayerPopulate)
-            .execute(&mut *self.conn)
+        let query = diesel::sql_query("COMMIT");
+        super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(&mut *self.conn))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to COMMIT eph transaction: {}", e))?;
         self.finished = true;
@@ -794,9 +794,9 @@ impl<'a> EphTransaction<'a> {
 
     /// ROLLBACK the transaction. Consumes self.
     pub async fn rollback(mut self) -> Result<()> {
-        let _ = diesel::sql_query("ROLLBACK")
-            .traced(SqlPath::LayerPopulate)
-            .execute(&mut *self.conn)
+        let query = diesel::sql_query("ROLLBACK");
+        let _ = super::sql_trace::record(SqlPath::LayerPopulate, &query)
+            .time(query.execute(&mut *self.conn))
             .await;
         self.finished = true;
         Ok(())

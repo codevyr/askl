@@ -14,10 +14,37 @@
 //! | [`SqlPath::LayerPopulate`] | `BEGIN`, the `layers` upsert, the inserts, the flag updates, `COMMIT` / `ROLLBACK`, and every read a populate closure runs on the transaction's connection |
 //! | [`SqlPath::FetchMore`] | the pagination reads of `references.rs` |
 //!
-//! A site records with [`Traced::traced`], written into the query chain right
-//! before the call that executes it, so what is rendered is the query object
-//! that is executed.  The record is taken before the statement runs: a
-//! statement that fails is still in the trace.
+//! A site records with [`record`] (or [`record_limited`]) right before the
+//! call that executes it, so what is rendered is the query object that is
+//! executed, and sends the statement through the returned slot's
+//! [`TraceSlot::time`]:
+//!
+//! ```text
+//! let query = /* … */;
+//! let rows = sql_trace::record(SqlPath::DirectLoad, &query)
+//!     .time(query.load(&mut *conn))
+//!     .await?;
+//! ```
+//!
+//! The record is taken before the statement runs: a statement that fails is
+//! still in the trace.
+//!
+//! ## How long a statement took
+//!
+//! [`SqlRecord::took_us`]: microseconds, an integer, read from the monotonic
+//! clock around the future that sends the statement and collects its rows,
+//! on every path the same way: a direct load, a read of the populate
+//! transaction and a fetch-more read from the call on a connection already
+//! in hand to its rows; a cached read from its cache lookup to its rows,
+//! so a hit is near zero and a miss counts the lookup and the load, but not
+//! the wait for a pooled connection between them.  It is the time the engine
+//! waited, not Postgres' execution time: a statement whose task was not
+//! polled at once counts that too.  The statements of one request run
+//! concurrently: their sum is not the request's time, which whoever
+//! installed the collector measures (the trace log's head line,
+//! `format=explain`).  The time is read only for the trace: it enters no
+//! SQL, no bind, no cache key, no layer key and nothing the golden files
+//! compare.
 //!
 //! ## Scope: one collector per query execution
 //!
@@ -45,7 +72,8 @@
 //!
 //! With no collector in scope a site costs one thread-local read
 //! (`LocalKey::try_with` returning `Err`): nothing is rendered, nothing is
-//! allocated, and [`issued_for`] installs no scope.  The trace only reads
+//! allocated, [`issued_for`] installs no scope, and [`TraceSlot::time`] on
+//! the empty slot awaits the statement's future without reading the clock.  The trace only reads
 //! the query; it never changes SQL text, binds, cache keys, the order of
 //! statements or results.
 
@@ -274,6 +302,14 @@ pub struct SqlRecord {
     /// Who it was issued for ([`issued_for`]); `None` outside every
     /// issuer's future.
     pub issuer: Option<Issuer>,
+    /// How long the statement took, in microseconds, as the engine waited
+    /// for it ([`TraceSlot::time`]): from the moment it was issued on a
+    /// connection already in hand to the moment its rows were (for a cached
+    /// read, the cache lookup as well, so a hit is near zero; the checkout of
+    /// a connection is not counted).  `None` for a statement whose future
+    /// never finished (dropped, or the request timed out).  Never part of
+    /// what the golden files compare, nor of any key.
+    pub took_us: Option<u64>,
 }
 
 impl SqlRecord {
@@ -410,6 +446,48 @@ impl SqlTrace {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TraceSlot(Option<usize>);
 
+impl TraceSlot {
+    /// Run `fut`, the call that sends the recorded statement and collects
+    /// its rows, and add the time it took to the statement's
+    /// [`SqlRecord::took_us`].  The clock is read when `fut` is first polled
+    /// and when it is done, so what is counted is what the engine waited
+    /// for, including the time the task was not polled.  A slot timed twice
+    /// (a cached read's lookup, then its load on a miss) sums the two.
+    ///
+    /// With no collector in scope (the slot is empty) this is `fut` itself:
+    /// the clock is not read.
+    pub async fn time<F: Future>(self, fut: F) -> F::Output {
+        let Some(at) = self.0 else {
+            return fut.await;
+        };
+        let started = std::time::Instant::now();
+        let out = fut.await;
+        add_time(at, started);
+        out
+    }
+
+    /// [`TraceSlot::time`] for work done without awaiting (a cache lookup).
+    pub fn time_call<R>(self, f: impl FnOnce() -> R) -> R {
+        let Some(at) = self.0 else {
+            return f();
+        };
+        let started = std::time::Instant::now();
+        let out = f();
+        add_time(at, started);
+        out
+    }
+}
+
+/// Add the time since `started` to the record at `at`.
+fn add_time(at: usize, started: std::time::Instant) {
+    let took = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+    let _ = COLLECTOR.try_with(|trace| {
+        if let Some(record) = trace.lock().records.get_mut(at) {
+            record.took_us = Some(record.took_us.unwrap_or(0).saturating_add(took));
+        }
+    });
+}
+
 /// Run `fut` under a fresh collector and return what it recorded.
 pub async fn collect<F: Future>(fut: F) -> (F::Output, Vec<SqlRecord>) {
     let trace = SqlTrace::new();
@@ -450,21 +528,29 @@ pub fn is_on() -> bool {
 /// a layer's populate transaction the path is [`SqlPath::LayerPopulate`]
 /// whatever the site says: the helpers a populate closure calls with the
 /// transaction's connection are shared with the direct reads.
+///
+/// Send the statement through the returned slot's [`TraceSlot::time`]:
+/// `sql_trace::record(path, &query).time(query.load(conn)).await`.
 #[inline]
-pub fn record<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q) {
-    let _ = COLLECTOR.try_with(|trace| {
-        let path = if IN_LAYER_POPULATE.try_with(|_| ()).is_ok() {
-            SqlPath::LayerPopulate
-        } else {
-            path
-        };
-        trace.push(path, None, query, None);
-    });
+pub fn record<Q: QueryFragment<Pg>>(path: SqlPath, query: &Q) -> TraceSlot {
+    TraceSlot(
+        COLLECTOR
+            .try_with(|trace| {
+                let path = if IN_LAYER_POPULATE.try_with(|_| ()).is_ok() {
+                    SqlPath::LayerPopulate
+                } else {
+                    path
+                };
+                trace.push(path, None, query, None)
+            })
+            .ok(),
+    )
 }
 
 /// [`record`] for a read that can be cut: `limit` is the `LIMIT` the site
-/// applied and compares the rows with.  Tell the trace what came back with
-/// [`note_rows`] on the slot returned.
+/// applied and compares the rows with.  Send it through the slot's
+/// [`TraceSlot::time`] and tell the trace what came back with [`note_rows`]
+/// on the slot.
 #[inline]
 pub fn record_limited<Q: QueryFragment<Pg>>(
     path: SqlPath,
@@ -510,31 +596,27 @@ pub(crate) fn record_cached<Q: QueryFragment<Pg>>(
     branch: CacheBranch,
     query: &Q,
     limit: Option<ReadLimit>,
-) -> Option<usize> {
-    COLLECTOR
-        .try_with(|trace| {
-            trace.push(
-                SqlPath::CachedRead,
-                Some(CacheUse {
-                    branch,
-                    outcome: CacheOutcome::Miss,
-                }),
-                query,
-                limit,
-            )
-        })
-        .ok()
-}
-
-/// [`note_rows`] for a cached read's slot.
-#[inline]
-pub(crate) fn note_cached_rows(slot: Option<usize>, rows: usize) {
-    note_rows(TraceSlot(slot), rows)
+) -> TraceSlot {
+    TraceSlot(
+        COLLECTOR
+            .try_with(|trace| {
+                trace.push(
+                    SqlPath::CachedRead,
+                    Some(CacheUse {
+                        branch,
+                        outcome: CacheOutcome::Miss,
+                    }),
+                    query,
+                    limit,
+                )
+            })
+            .ok(),
+    )
 }
 
 #[inline]
-pub(crate) fn mark_cache_hit(slot: Option<usize>) {
-    let Some(slot) = slot else { return };
+pub(crate) fn mark_cache_hit(slot: TraceSlot) {
+    let Some(slot) = slot.0 else { return };
     let _ = COLLECTOR.try_with(|trace| {
         if let Some(CacheUse { outcome, .. }) = trace
             .lock()
@@ -555,21 +637,6 @@ pub(crate) async fn in_layer_populate<F: Future>(fut: F) -> F::Output {
         IN_LAYER_POPULATE.scope((), fut).await
     } else {
         fut.await
-    }
-}
-
-/// Written into a query chain right before the call that executes it:
-/// `query.traced(SqlPath::DirectLoad).load(conn)`.  Returns the query
-/// untouched.
-pub trait Traced: Sized {
-    fn traced(self, path: SqlPath) -> Self;
-}
-
-impl<Q: QueryFragment<Pg>> Traced for Q {
-    #[inline]
-    fn traced(self, path: SqlPath) -> Self {
-        record(path, &self);
-        self
     }
 }
 
@@ -719,6 +786,7 @@ fn render<Q: QueryFragment<Pg>>(
         rendered,
         limit,
         issuer,
+        took_us: None,
     }
 }
 
@@ -1176,9 +1244,10 @@ mod tests {
         assert!(!is_on());
         // Neither call may panic or render outside a scope.
         record(SqlPath::DirectLoad, &sample());
-        let _ = sample().traced(SqlPath::FetchMore);
-        assert_eq!(record_cached(CacheBranch::Plain, &sample(), None), None);
-        mark_cache_hit(None);
+        assert_eq!(record(SqlPath::FetchMore, &sample()).0, None);
+        assert_eq!(record_cached(CacheBranch::Plain, &sample(), None).0, None);
+        mark_cache_hit(TraceSlot::default());
+        assert_eq!(TraceSlot::default().time(async { 7 }).await, 7);
         note_rows(
             record_limited(SqlPath::DirectLoad, &sample(), ReadLimit::rows(1)),
             1,
@@ -1196,7 +1265,7 @@ mod tests {
             let first = record_cached(CacheBranch::Ephemeral, &sample(), None);
             let second = record_cached(CacheBranch::Persistent, &sample(), None);
             mark_cache_hit(second);
-            assert_eq!((first, second), (Some(0), Some(1)));
+            assert_eq!((first.0, second.0), (Some(0), Some(1)));
         })
         .await;
         let cache: Vec<_> = records.iter().map(|r| r.cache.unwrap()).collect();
@@ -1284,7 +1353,7 @@ mod tests {
                 Some(ReadLimit::rows(2)),
             );
             mark_cache_hit(slot);
-            note_cached_rows(slot, 2);
+            note_rows(slot, 2);
         })
         .await;
         let cuts: Vec<_> = records.iter().map(SqlRecord::cut).collect();
@@ -1411,6 +1480,64 @@ mod tests {
         assert!(b.1.iter().all(|r| r.sql == "SELECT 2") && b.1.len() == 2);
     }
 
+    /// A STATEMENT SAYS HOW LONG IT TOOK: the time of the future sent
+    /// through its slot, in microseconds; a slot timed twice (a cached
+    /// read's lookup, then its load) sums the two; a statement never sent
+    /// through its slot says nothing.
+    #[tokio::test]
+    async fn a_timed_statement_says_how_long_it_took() {
+        let pause = |ms| async move { std::thread::sleep(std::time::Duration::from_millis(ms)) };
+        let ((), records) = collect(async {
+            let rows = record(SqlPath::DirectLoad, &sample())
+                .time(async {
+                    pause(20).await;
+                    3
+                })
+                .await;
+            assert_eq!(rows, 3);
+            let cached = record_cached(CacheBranch::Plain, &sample(), None);
+            assert_eq!(cached.time_call(|| 4), 4);
+            cached.time(pause(10)).await;
+            let limited = record_limited(
+                SqlPath::FetchMore,
+                &limited("SELECT a FROM t LIMIT $1", 1),
+                ReadLimit::rows(1),
+            );
+            limited.time(pause(5)).await;
+            note_rows(limited, 1);
+            let _never_sent = record(SqlPath::DirectLoad, &sample());
+        })
+        .await;
+        let took: Vec<Option<u64>> = records.iter().map(|r| r.took_us).collect();
+        assert!(took[0].is_some_and(|us| us >= 20_000), "{took:?}");
+        assert!(took[1].is_some_and(|us| us >= 10_000), "{took:?}");
+        assert!(took[2].is_some_and(|us| us >= 5_000), "{took:?}");
+        assert_eq!(took[3], None);
+    }
+
+    /// Two statements of one request in flight at once each say their own
+    /// time, and the request is shorter than their sum.
+    #[tokio::test]
+    async fn joined_statements_are_timed_each_on_its_own() {
+        let started = std::time::Instant::now();
+        let ((), records) = collect(async {
+            let one = record(SqlPath::DirectLoad, &sample());
+            let two = record(SqlPath::DirectLoad, &sample());
+            // A wait that leaves the task free to poll the other one.
+            let wait = || {
+                tokio::task::spawn_blocking(|| {
+                    std::thread::sleep(std::time::Duration::from_millis(30))
+                })
+            };
+            let _ = tokio::join!(one.time(wait()), two.time(wait()));
+        })
+        .await;
+        let wall = started.elapsed().as_micros() as u64;
+        let took: Vec<u64> = records.iter().map(|r| r.took_us.unwrap()).collect();
+        assert!(took.iter().all(|us| *us >= 30_000), "{took:?}");
+        assert!(wall < took.iter().sum::<u64>(), "{wall} {took:?}");
+    }
+
     /// A STATEMENT SAYS WHO IT WAS ISSUED FOR.  Two futures joined in one
     /// task each record their own issuer, however their polls interleave;
     /// what is issued outside both says none.
@@ -1481,7 +1608,10 @@ mod tests {
         assert_eq!(inner[0].sql, "SELECT 2");
         assert_eq!(outer.records().len(), 2);
         // With none in scope, a fresh one.
-        let ((), alone) = collect_here(async { record(SqlPath::DirectLoad, &one) }).await;
+        let ((), alone) = collect_here(async {
+            record(SqlPath::DirectLoad, &one);
+        })
+        .await;
         assert_eq!(alone.len(), 1);
         assert!(!is_on());
     }

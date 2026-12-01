@@ -66,13 +66,17 @@ impl Index {
 
         // Before the lookup: a hit is traced like a miss.
         let traced = super::sql_trace::record_cached(branch, &query, limit);
-        let key = CacheKey::for_query::<T, _>(&query);
-        if let Some(k) = &key {
-            if let Some(hit) = self.sql_cache.get::<T>(k) {
-                super::sql_trace::mark_cache_hit(traced);
-                super::sql_trace::note_cached_rows(traced, hit.len());
-                return Ok(hit);
-            }
+        // Timed from the lookup: a hit is near zero, a miss adds its load
+        // below (the wait for a connection in between is not counted).
+        let (key, hit) = traced.time_call(|| {
+            let key = CacheKey::for_query::<T, _>(&query);
+            let hit = key.as_ref().and_then(|k| self.sql_cache.get::<T>(k));
+            (key, hit)
+        });
+        if let Some(hit) = hit {
+            super::sql_trace::mark_cache_hit(traced);
+            super::sql_trace::note_rows(traced, hit.len());
+            return Ok(hit);
         }
 
         let epoch = self.sql_cache.epoch();
@@ -81,12 +85,12 @@ impl Index {
             .get()
             .await
             .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
-        let rows: Vec<T> = query
-            .load(&mut *connection)
+        let rows: Vec<T> = traced
+            .time(query.load(&mut *connection))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load cached query: {}", e))?;
         drop(connection);
-        super::sql_trace::note_cached_rows(traced, rows.len());
+        super::sql_trace::note_rows(traced, rows.len());
 
         let arc = std::sync::Arc::new(rows);
         if let Some(k) = key {
