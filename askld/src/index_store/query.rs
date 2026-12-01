@@ -213,7 +213,7 @@ impl IndexStore {
         conn.transaction::<_, StoreError, _>(async move |conn| {
             // Global symbol IDs encode the project: symbol = project_id << 32 | local_id.
             // All symbols for a project form a contiguous range in the B-tree — one range
-            // scan on symbol_refs_to_symbol_idx/symbol_instances_symbol_idx, no subquery.
+            // scan on symbol_refs_to_symbol_idx/symbol_instances_symbol_type_layer_idx, no subquery.
             let lower = super::upload::project_symbol_id_base(project_id);
             let upper = super::upload::project_symbol_id_base(project_id + 1);
             let n = diesel::delete(
