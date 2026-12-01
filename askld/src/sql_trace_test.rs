@@ -378,7 +378,7 @@ async fn the_trace_is_what_the_connections_sent() {
         (TEST_INPUT_A, r#"{ "a" }"#),
         (VERB_TEST, r#"func { "config.Debug" }"#),
         (VERB_TEST, r#""driver" { data { "info_a" } }"#),
-        (VERB_TEST, r#"func("tar") data("config.Port")"#),
+        (VERB_TEST, r#"func("tar") or data("config.Port")"#),
         (VERB_TEST, r#"loc("main.c", 1)"#),
         (VERB_TEST, r#"loc("main.c", 1) { }"#),
         (

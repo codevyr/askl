@@ -24,21 +24,21 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    "a" or "b" and "c"
+    "a" or "b" and data
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"a\" or \"b\" and \"c\"" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "\"a\" or \"b\" and data" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" or \"b\" and \"c\""
+    round=0 resolved=Some(1) "\"a\" or \"b\" and data"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]
-    1x cached/Persistent #300806578adb0471 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'b'; text 'c'; int8[] ARRAY[91]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #46d72054a34ebc19 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'b'; text 'c'; int8 1001
+    1x cached/Persistent #e5fdb7c90a235e59 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'b'; int4 6; int8[] ARRAY[91]; int8 1001
+    1x cached/Plain #6e7cfe01c96ed7e7 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'b'; int4 6; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

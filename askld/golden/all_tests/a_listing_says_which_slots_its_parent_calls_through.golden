@@ -1252,22 +1252,22 @@ sql:
 === query 17
 funnel: roots=all
 query:
-    "multi" { func { "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" } }
+    "multi" { func { "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" } }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
     edge 30/300 -> 37/370 at file 1 4610..4614
     node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
     node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
-    node 370 of 37 "leaf" path=leaf type=1 scope=Some(1) leaf="leaf" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[5300,5350) nest=0 dfs=38912..39936 name=- sig=- content=- | project=1 "stated" root=1000001 | [17..80 "\"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" " sym_lim=None list_lim=None]
+    node 370 of 37 "leaf" path=leaf type=1 scope=Some(1) leaf="leaf" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[5300,5350) nest=0 dfs=38912..39936 name=- sig=- content=- | project=1 "stated" root=1000001 | [17..104 "\"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" " sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 30 -> 37: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" calls { field holds { func { … } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" } }"
-    round=0 resolved=Some(1) "\"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" "
-    round=1 resolved=Some(1) "func { \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" \"leaf\" }"
+    round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" } }"
+    round=0 resolved=Some(1) "\"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" "
+    round=1 resolved=Some(1) "func { \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" }"
 sql:
     1x cached/Persistent #101c0538b176bacc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; text 'leaf'; int8[] ARRAY[370]; int8 1001
@@ -1285,8 +1285,6 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'multi'; int8[] ARRAY[210]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[210,300,370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    9x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'leaf'; int8 1
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[210]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -1346,21 +1344,21 @@ sql:
 === query 18
 funnel: roots=all
 query:
-    "multi" "via" { func }
+    "multi" or "via" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
     edge 3/30 -> 14/140 at file 1 820..826
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..21 "func " sym_lim=None list_lim=None]
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..14 "\"multi\" \"via\" " sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..14 "\"multi\" \"via\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..21 "func " sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..24 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "\"multi\" or \"via\"" sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "\"multi\" or \"via\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..24 "func " sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 16..21 "func ": "`func` passed over 5 slots that `\"multi\" \"via\"` calls through: `slot`, `slot_b`, `slot_c` and 2 more; follow them: `\"multi\" \"via\" calls { field holds { func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 19..24 "func ": "`func` passed over 5 slots that `\"multi\" or \"via\"` calls through: `slot`, `slot_b`, `slot_c` and 2 more; follow them: `\"multi\" or \"via\" calls { field holds { func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"multi\" \"via\" { func }"
+    round=0 resolved=Some(2) "\"multi\" or \"via\" { func }"
     round=1 resolved=Some(2) "func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -1373,10 +1371,6 @@ sql:
         binds: int8[] ARRAY[30,210]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[140,300]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30,140,210,300]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'multi'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'via'; int8 1
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[14,30]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,210]; int8 1001
     1x cached/Persistent #76cb23e4654ab4c3 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -1712,20 +1706,20 @@ sql:
 === query 22
 funnel: roots=all
 query:
-    "via" calls "multi" { func { "leaf" } }
+    func calls "via" or "multi" { func { "leaf" } }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
     edge 30/300 -> 37/370 at file 1 4610..4614
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..20 "\"via\" calls \"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
-    node 370 of 37 "leaf" path=leaf type=1 scope=Some(1) leaf="leaf" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[5300,5350) nest=0 dfs=38912..39936 name=- sig=- content=- | project=1 "stated" root=1000001 | [29..36 "\"leaf\" " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..27 "func calls \"via\" or \"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [30..35 "func " sym_lim=None list_lim=None]
+    node 370 of 37 "leaf" path=leaf type=1 scope=Some(1) leaf="leaf" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[5300,5350) nest=0 dfs=38912..39936 name=- sig=- content=- | project=1 "stated" root=1000001 | [37..44 "\"leaf\" " sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 30 -> 37: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 22..27 "func ": "`func` passed over 1 slot that `\"via\" calls \"multi\"` calls through: `slot_b`; follow it: `calls { field holds { func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 30..35 "func ": "`func` passed over 1 slot that `func calls \"via\" or \"multi\"` calls through: `slot_b`; follow it: `calls { field holds { func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"via\" calls \"multi\" { func { \"leaf\" } }"
+    round=0 resolved=Some(2) "func calls \"via\" or \"multi\" { func { \"leaf\" } }"
     round=0 resolved=Some(1) "\"leaf\" "
     round=1 resolved=Some(2) "func { \"leaf\" }"
 sql:
@@ -1737,8 +1731,6 @@ sql:
         binds: int8[] ARRAY[210,300,370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[210,300,370]
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[300,310]; int8 1001
-    1x cached/Persistent #2b55fbec366b44b5 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300,310]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #3d57208c14a651f1 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[300,310]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -1747,10 +1739,10 @@ sql:
         binds: int8[] ARRAY[210,300,370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'multi'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'via'; int8 1
+    1x cached/Persistent #66d9db4846a961be "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'via'; text 'multi'; int8 1
+    1x cached/Persistent #6b60df50a0e83912 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300,310]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[37]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300,310]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -1759,14 +1751,12 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[230,240,250,260,270,280]; int4 8; int4 1; int8 1001
     1x cached/Persistent #8923f57afd2380e7 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[370]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[300,310]; int8 1001
-    1x cached/Persistent #8cddb4618fcf58f9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'via'; text 'multi'; int8[] ARRAY[30,210]; int8 1001
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[30,31]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,210]; int8 1001
-    1x cached/Persistent #a422ddae015fbdab "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'via'; text 'multi'; int8 1
     1x cached/Persistent #d81ad39cda666a98 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[30,210]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300,310]; int8 1001
+    1x cached/Persistent #d9680501282a9cc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'via'; text 'multi'; int8[] ARRAY[30,210]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[300,310,320,330,340,350]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -1783,8 +1773,6 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300]; int8 1001
     3x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #093a5b34abc771f8 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'via'; text 'multi'; int8 1001
     1x cached/Plain #2afe1de2db840f00 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[210]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[210]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
@@ -1809,6 +1797,8 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'leaf'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #c4dc48481f83f405 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'via'; text 'multi'; int8 1001
     1x cached/Plain #f57cb15732a6632e "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[230,240,250,260,270,280]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[310]; int8[] ARRAY[1000001,1000002]
 === query 23

@@ -206,16 +206,19 @@ use std::sync::Arc;
 mod args;
 mod compound;
 mod generic;
+mod kind;
 mod labels;
 mod preamble;
 
 pub(crate) use self::args::Args;
-pub(crate) use self::compound::{build_compound_filter, Term};
+pub(crate) use self::compound::build_compound_filter;
 pub(crate) use self::generic::{
     name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
     EphemeralOps, LabelResolutions,
 };
 pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
+pub use self::kind::Kind;
+pub(crate) use self::kind::{two_of_a_kind, WrittenTerm};
 
 use self::generic::{build_generic_verb, ForcedWord, InheritVerb};
 use self::labels::{LabelVerb, UserVerb};
@@ -457,14 +460,14 @@ pub enum VerbClass {
     Env,
 }
 
-/// The dimension a predicate verb constrains — the slot key of the
-/// filter-expressions design.  Within a statement (and across a scope
-/// boundary via inheritance), writing a dimension REPLACES the previous
-/// holder of that dimension wholesale; verbs that hold no dimension
-/// (anchors of every kind, `ignore`, `search`, `loc`, layer literals, units)
-/// accumulate.
-/// This is the entire conflict-resolution law: no verb knows about any
-/// other verb.
+/// The dimension a predicate verb constrains.  A statement's own term that
+/// writes a dimension REPLACES what was carried into the statement of that
+/// dimension (until unit L2b, a carried value is replaced by an own one of
+/// its kind); verbs that hold no dimension (anchors of every kind, `ignore`,
+/// `search`, `loc`, layer literals, units) replace nothing.  A statement's
+/// own terms never replace each other: one statement holds one expression of
+/// each kind ([`Kind`]), and two side by side are refused.  No verb knows
+/// about any other verb.
 ///
 /// Note the deliberate split from [`Verb::suppresses_default_type_filter`]:
 /// that method answers whether a verb gives its statement a type answer of
@@ -582,12 +585,17 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     }
 
     /// A type word: `func`, `data("x")`, `any`, or an expression built from
-    /// them.  Two of them in one statement where the later replaces the
-    /// earlier is reported rather than obeyed (see `Command::said_twice`);
-    /// the explicit `filter(...)`, `project(...)` and `package(...)` forms
-    /// keep replacing in place, which is what they are documented to do.
+    /// them.
     fn is_type_word(&self) -> bool {
         false
+    }
+
+    /// The kinds of test this verb is, written on a statement
+    /// ([`kind`](self::kind)): a statement holds one expression of each.
+    /// Empty for what is no test of one kind: a source, a hiding, a
+    /// statement word.
+    fn kinds(&self) -> Vec<Kind> {
+        Vec::new()
     }
 
     /// Whether this verb may appear as an atom inside a compound expression

@@ -11,11 +11,13 @@
 //! - each atom must pass [`Verb::compound_admission`] — it denotes one
 //!   concrete predicate, so the compiled tree never meets the IR's "no
 //!   constraint" case under `Not`/`Or` (the IR has no `false`);
-//! - per `or` node, operands are either all anchor-capable (the group is one
-//!   branch with one no-match probe) or all pure filters — mixed is an
-//!   error;
-//! - an anchor-free compound must constrain at most one dimension: filters
-//!   of different dimensions conjoin by juxtaposition, not by operators.
+//! - `or` and `and` join atoms of any kinds (name, type, project, package):
+//!   an expression takes every kind its atoms are, and its statement holds
+//!   no other expression of those kinds ([`super::kind`]).  An expression
+//!   anchors its statement when a conjunct does, a disjunction only when
+//!   every part does: `"main" or func` is a filter, not a branch;
+//! - a conjunction that can never match (`"a" and "b"`, `func and data`) is
+//!   refused with the `or` to write, wherever it stands in the expression.
 //!
 //! The suppression rule: atoms contribute ONLY their predicate.  Their
 //! parse-context side effects (`update_context` — default-type propagation)
@@ -61,6 +63,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 use super::generic::RelationshipVerb;
+use super::kind::{add_kinds, never_matches, Kind, WrittenTerm};
 use super::{
     construct_verb, install_verb, AnchorKind, DeriveMethod, Dimension, Filter, OwnPredicate,
     Selector, Verb, VerbClass,
@@ -115,13 +118,18 @@ impl PredicateExpr {
 
     /// The first positive anchor's kind, if any: an expression anchors a
     /// statement iff this is `Some` (a negated anchor is an exclusion,
-    /// never an entry point).
+    /// never an entry point).  A conjunction is anchored by any of its
+    /// parts; a disjunction only when every part is (`"main" or func` is
+    /// every function and main, which no name bounds).
     fn first_positive_anchor_kind(&self) -> Option<AnchorKind> {
         match self {
             PredicateExpr::Atom(v) => v.anchor_kind(),
-            PredicateExpr::And(parts) | PredicateExpr::Or(parts) => {
-                parts.iter().find_map(|p| p.first_positive_anchor_kind())
-            }
+            PredicateExpr::And(parts) => parts.iter().find_map(|p| p.first_positive_anchor_kind()),
+            PredicateExpr::Or(parts) => parts
+                .iter()
+                .map(|p| p.first_positive_anchor_kind())
+                .collect::<Option<Vec<_>>>()
+                .and_then(|kinds| kinds.into_iter().next()),
             PredicateExpr::Not(_) => None,
         }
     }
@@ -196,15 +204,66 @@ impl PredicateExpr {
         dims
     }
 
-    /// Whether a positive atom constrains by name (core accounting).
+    /// Whether the expression constrains by name (core accounting): an atom
+    /// that names, a conjunction with a part that does, a disjunction whose
+    /// every part does (the same rule as anchoring).
     fn has_positive_name(&self) -> bool {
-        let mut has = false;
-        self.for_each_atom(true, &mut |v, positive| {
-            if positive && (v.has_name_constraint() || v.anchor_kind() == Some(AnchorKind::Name)) {
-                has = true;
+        match self {
+            PredicateExpr::Atom(v) => {
+                v.has_name_constraint() || v.anchor_kind() == Some(AnchorKind::Name)
             }
-        });
-        has
+            PredicateExpr::And(parts) => parts.iter().any(|p| p.has_positive_name()),
+            PredicateExpr::Or(parts) => parts.iter().all(|p| p.has_positive_name()),
+            PredicateExpr::Not(_) => false,
+        }
+    }
+
+    /// The kinds the expression's atoms are, whatever their polarity: what
+    /// it takes of its statement ([`super::kind`]).
+    fn kinds(&self) -> Vec<Kind> {
+        let mut kinds = Vec::new();
+        self.for_each_atom(true, &mut |v, _| add_kinds(&mut kinds, v.kinds()));
+        kinds
+    }
+
+    /// The first conjunction of the expression that can never match, as its
+    /// refusal: innermost first, so `("a" and "b") or "c"` is told about
+    /// `"a" and "b"`.  Of a conjunction of several parts the message names
+    /// the first two that exclude each other, and the `or` to write is of
+    /// them; when no two do but all together do, it is of all of them.
+    fn never_matching_conjunction(&self) -> Option<String> {
+        match self {
+            PredicateExpr::Atom(_) => None,
+            PredicateExpr::Not(inner) => inner.never_matching_conjunction(),
+            PredicateExpr::Or(parts) => parts.iter().find_map(|p| p.never_matching_conjunction()),
+            PredicateExpr::And(parts) => {
+                if let Some(inner) = parts.iter().find_map(|p| p.never_matching_conjunction()) {
+                    return Some(inner);
+                }
+                let reason = never_matches(&self.compile())?;
+                for (i, a) in parts.iter().enumerate() {
+                    for b in &parts[i + 1..] {
+                        let pair = CompositeFilter::and(vec![a.compile(), b.compile()]);
+                        if let Some(reason) = never_matches(&pair) {
+                            let (a, b) = (a.spelled(false), b.spelled(false));
+                            return Some(format!(
+                                "`{a} and {b}` can never match: {reason}. To accept either, \
+                                 write `{a} or {b}`"
+                            ));
+                        }
+                    }
+                }
+                let or = parts
+                    .iter()
+                    .map(|p| p.spelled(false))
+                    .collect::<Vec<_>>()
+                    .join(" or ");
+                Some(format!(
+                    "`{}` can never match: {reason}. To accept any, write `{or}`",
+                    self.spelled(true)
+                ))
+            }
+        }
     }
 
     /// Whether the compound, used as a filter, inherits into child scopes.
@@ -228,25 +287,6 @@ impl PredicateExpr {
             }
         });
         !any_positive || all_clone
-    }
-
-    /// True when some `or` node mixes anchor-capable operands with pure
-    /// filters — a branch and a constraint have different jobs, so the mix
-    /// is rejected.
-    fn or_mixes_anchors(&self) -> bool {
-        match self {
-            PredicateExpr::Or(parts) => {
-                let anchors = parts
-                    .iter()
-                    .filter(|p| p.first_positive_anchor_kind().is_some())
-                    .count();
-                (anchors != 0 && anchors != parts.len())
-                    || parts.iter().any(|p| p.or_mixes_anchors())
-            }
-            PredicateExpr::And(parts) => parts.iter().any(|p| p.or_mixes_anchors()),
-            PredicateExpr::Not(inner) => inner.or_mixes_anchors(),
-            PredicateExpr::Atom(_) => false,
-        }
     }
 
     /// True when a `not` directly wraps another `not` (either spelling:
@@ -504,6 +544,10 @@ impl Verb for CompoundVerb {
         any
     }
 
+    fn kinds(&self) -> Vec<Kind> {
+        self.expr.kinds()
+    }
+
     fn anchor_kind(&self) -> Option<AnchorKind> {
         self.expr.first_positive_anchor_kind()
     }
@@ -715,46 +759,30 @@ fn validate(expr: &PredicateExpr, span: pest::Span<'_>) -> Result<(), Error<Rule
         return Err(span_err(DOUBLE_NEGATION.to_string(), span));
     }
 
-    // Per `or` node: operands are all branches or all filters.
-    if expr.or_mixes_anchors() {
-        return Err(span_err(
-            "`or` mixes anchors (name patterns, named type selectors) with \
-             pure filters; make both sides anchors, or both sides filters"
-                .to_string(),
-            span,
-        ));
-    }
-
-    // An anchor-free compound is an (inheritable) filter, and the slot
-    // cascade needs it to constrain ONE dimension.  Cross-dimension
-    // conjunction is juxtaposition; cross-dimension disjunction is sibling
-    // statements.
-    if expr.first_positive_anchor_kind().is_none() {
-        let dims = expr.positive_dimensions();
-        if dims.len() > 1 {
-            return Err(span_err(
-                format!(
-                    "cross-dimension filter expression ({:?}): filters of different \
-                     dimensions conjoin by juxtaposition (write them side by side); \
-                     for a disjunction, split into sibling statements",
-                    dims
-                ),
-                span,
-            ));
-        }
+    // A conjunction that can never match, also as one disjunct of a larger
+    // expression.  (`or` and `and` across kinds, and between a name and a
+    // type word, are accepted: a disjunction anchors only when every part
+    // does, `PredicateExpr::first_positive_anchor_kind`.)
+    if let Some(message) = expr.never_matching_conjunction() {
+        return Err(span_err(message, span));
     }
     Ok(())
 }
 
-/// What one term of a statement turned out to be.  A statement writes its
-/// relationship once (`statement/parse.rs`), so the statement builder needs
-/// to know which of its terms was one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Term {
-    /// A relationship word, or several joined with `or`.
-    Relationship,
-    /// Anything else: a predicate expression, a label, a mode, a limit.
-    Other,
+/// What a single verb, written as a term, asks of a symbol: its filter, or
+/// its own predicate as a branch.  Read only of a test of some kind
+/// ([`Verb::kinds`]), which always has one.
+fn predicate_of(verb: &dyn Verb) -> Option<CompositeFilter> {
+    if verb.kinds().is_empty() {
+        return None;
+    }
+    if let Some(filter) = verb.as_filter() {
+        return filter.get_composite_filter();
+    }
+    match verb.as_selector()?.own_predicate() {
+        OwnPredicate::Filter(predicate) => predicate,
+        OwnPredicate::Opaque => None,
+    }
 }
 
 /// Build one `compound_filter` pair into the current command.  A single
@@ -762,12 +790,22 @@ pub(crate) enum Term {
 /// context side effects included; an expression of relationship words is
 /// folded into one [`RelationshipVerb`]; anything else with operators builds
 /// a [`CompoundVerb`].
+///
+/// What the term is, the statement builder is told ([`WrittenTerm`]): one
+/// statement holds one expression of each kind (`statement/parse.rs`).
 pub(crate) fn build_compound_filter(
     ctx: Rc<ParserContext>,
     pair: Pair<Rule>,
-) -> Result<Term, Error<Rule>> {
+) -> Result<WrittenTerm, Error<Rule>> {
     let pest_span = pair.as_span();
     let span = Span::from_pest(pest_span, ctx.source());
+    let text = pest_span.as_str().trim().to_string();
+    // A group is one atom, so an `or` among the term's own pairs is its top
+    // level.
+    let top_or = pair
+        .clone()
+        .into_inner()
+        .any(|inner| inner.as_rule() == Rule::or_kw);
 
     // Degenerate case: exactly one bare verb.
     {
@@ -777,10 +815,11 @@ pub(crate) fn build_compound_filter(
             if first.as_rule() == Rule::verb {
                 let verb_span = Span::from_pest(first.as_span(), ctx.source());
                 let verb = construct_verb(&ctx, first)?;
-                let term = if verb.relationship().is_some() {
-                    Term::Relationship
-                } else {
-                    Term::Other
+                let term = WrittenTerm {
+                    kinds: verb.kinds(),
+                    text,
+                    top_or,
+                    predicate: predicate_of(verb.as_ref()),
                 };
                 install_verb(&ctx, verb, &verb_span)?;
                 return Ok(term);
@@ -809,10 +848,21 @@ pub(crate) fn build_compound_filter(
             RelationshipVerb::joined(span.clone(), relationship),
             &span,
         )?;
-        return Ok(Term::Relationship);
+        return Ok(WrittenTerm {
+            kinds: vec![Kind::Relationship],
+            text,
+            top_or,
+            predicate: None,
+        });
     }
     validate(&expr, pest_span)?;
 
+    let term = WrittenTerm {
+        kinds: expr.kinds(),
+        text,
+        top_or,
+        predicate: Some(expr.compile()),
+    };
     let verb = Arc::new(CompoundVerb::new(span, expr));
 
     // The same rule `install_verb` applies: a preamble configures the query and
@@ -828,5 +878,5 @@ pub(crate) fn build_compound_filter(
     }
 
     ctx.extend_verb(verb);
-    Ok(Term::Other)
+    Ok(term)
 }

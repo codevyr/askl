@@ -335,7 +335,7 @@ fn forced_child_query_5() {
 
 #[test]
 fn forced_child_query_6() {
-    const QUERY: &str = r#""a" "b"{{forced "g"}}"#;
+    const QUERY: &str = r#""a" or "b"{{forced "g"}}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -555,7 +555,7 @@ fn a_forced_label_use_draws_to_the_labels_rows() {
 
 #[test]
 fn two_selectors() {
-    const QUERY: &str = r#""b" "a""#;
+    const QUERY: &str = r#""b" or "a""#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -571,7 +571,7 @@ fn two_selectors() {
 
 #[test]
 fn two_selectors_children() {
-    const QUERY: &str = r#""b" "a" {}"#;
+    const QUERY: &str = r#""b" or "a" {}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -587,19 +587,21 @@ fn two_selectors_children() {
 
 #[test]
 fn two_selectors_partial_no_match_attribution() {
-    // `"b" "nonexistent_zzz"`: both selectors share one fused statement
-    // query; the missing name must still get ITS OWN no-match diagnostic
-    // (via the per-branch existence check) while "b"'s rows keep the
-    // statement non-empty.
-    const QUERY: &str = r#""b" "nonexistent_zzz""#;
+    // `"b" or "nonexistent_zzz"`: one name expression, one branch.  Two names
+    // side by side used to be two selectors sharing one fused query, and the
+    // missing one got ITS OWN no-match diagnostic from a per-branch
+    // existence check; side by side they are refused now (one expression per
+    // kind), and an `or` group is one branch with one no-match probe for the
+    // whole disjunction: "b" matches, so nothing is said about the other.
+    const QUERY: &str = r#""b" or "nonexistent_zzz""#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     assert!(!res.nodes.as_vec().is_empty(), "\"b\" must still match");
     assert!(
-        res.warnings
+        !res.warnings
             .iter()
             .any(|w| w.message.contains("nonexistent_zzz")),
-        "the unmatched selector must get a no-match diagnostic, got {:?}",
+        "an `or` group is one branch: no per-name no-match diagnostic, got {:?}",
         res.warnings
             .iter()
             .map(|w| w.message.clone())
@@ -921,7 +923,7 @@ fn project_double_parent_query() {
 
 #[test]
 fn module_filter_excludes_other_modules() {
-    const FILTERED_QUERY: &str = r#"filter("compound_name", "test") "a""#;
+    const FILTERED_QUERY: &str = r#"filter("compound_name", "test") and "a""#;
     let filtered = run_query(TEST_INPUT_MODULES, FILTERED_QUERY);
 
     println!("{:#?}", filtered.nodes);
@@ -943,7 +945,7 @@ fn module_filter_excludes_other_modules() {
         ]
     );
 
-    const FILTERED_AND_UNFILTERED_QUERY: &str = r#"filter("compound_name", "test") "a"; "a""#;
+    const FILTERED_AND_UNFILTERED_QUERY: &str = r#"filter("compound_name", "test") and "a"; "a""#;
     let filtered_unfiltered = run_query(TEST_INPUT_MODULES, FILTERED_AND_UNFILTERED_QUERY);
     let filtered_unfiltered_nodes = filtered_unfiltered.nodes.as_vec();
 
@@ -966,7 +968,7 @@ fn module_filter_excludes_other_modules() {
 
 #[test]
 fn module_filter_selects_other_module() {
-    const QUERY: &str = r#"filter("compound_name", "other") "a""#;
+    const QUERY: &str = r#"filter("compound_name", "other") and "a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -978,7 +980,17 @@ fn module_filter_selects_other_module() {
 
 #[test]
 fn module_filter_replaced_by_second_invocation() {
-    const QUERY: &str = r#"filter("compound_name", "test") filter("compound_name", "other") "a""#;
+    // The second name filter used to replace the first.  Two name
+    // expressions side by side are refused now; the one that ran, joined
+    // with the name, is the query.
+    let refused = crate::parser::parse(
+        r#"filter("compound_name", "test") filter("compound_name", "other") "a""#,
+    );
+    assert!(
+        format!("{}", refused.err().expect("two name filters are refused"))
+            .contains("two name expressions side by side"),
+    );
+    const QUERY: &str = r#"filter("compound_name", "other") and "a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -990,7 +1002,7 @@ fn module_filter_replaced_by_second_invocation() {
 
 #[test]
 fn module_filter_children_scope_honors_filter() {
-    const QUERY: &str = r#"filter("compound_name", "other") "a" {}"#;
+    const QUERY: &str = r#"filter("compound_name", "other") and "a" {}"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1053,13 +1065,12 @@ fn project_filter_excludes_other_projects() {
         vec![SymbolInstanceId::new(91), SymbolInstanceId::new(201)]
     );
 
-    const REPLACE_PROJECT_FILTERED_QUERY: &str = r#"project("adsf") project("test_project") "a""#;
-    let replace_project_filtered = run_query(TEST_INPUT_MODULES, REPLACE_PROJECT_FILTERED_QUERY);
-    let replace_project_filtered_nodes = replace_project_filtered.nodes.as_vec();
-
-    assert_eq!(
-        replace_project_filtered_nodes,
-        vec![SymbolInstanceId::new(91), SymbolInstanceId::new(201)]
+    // The second project used to replace the first; two project
+    // expressions side by side are refused now.
+    let refused = crate::parser::parse(r#"project("adsf") project("test_project") "a""#);
+    assert!(
+        format!("{}", refused.err().expect("two projects are refused"))
+            .contains("two project expressions side by side"),
     );
 }
 
@@ -1086,7 +1097,7 @@ fn project_filter_selects_other_project() {
 
 #[test]
 fn project_and_module_filters_combine() {
-    const QUERY: &str = r#"project("test_project") filter("compound_name", "other") "a""#;
+    const QUERY: &str = r#"project("test_project") filter("compound_name", "other") and "a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1098,7 +1109,7 @@ fn project_and_module_filters_combine() {
 
 #[test]
 fn conflicting_project_and_module_filters_return_empty() {
-    const QUERY: &str = r#"project("other_project") filter("compound_name", "other") "a""#;
+    const QUERY: &str = r#"project("other_project") filter("compound_name", "other") and "a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1172,7 +1183,7 @@ fn implicit_edge() {
 
 #[test]
 fn multiple_selectors() {
-    const QUERY: &str = r#""a" "c" { {"d" {}}}"#;
+    const QUERY: &str = r#""a" or "c" { {"d" {}}}"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1671,7 +1682,7 @@ fn asking_keeps_a_row_the_cut_lists_never_reached() {
     // then has no evidence and used to be DROPPED, a true row, with the
     // statement marked incomplete.  Asked, it relates.  `spare`, which
     // nothing refers to, is asked about too, and goes.
-    let query = r#""flood" "quiet" { "knob" "spare" }"#;
+    let query = r#""flood" or "quiet" { "knob" or "spare" }"#;
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(
@@ -1702,21 +1713,19 @@ fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
     // references, so neither side of "does brook refer to knob" can be read.
     // The engine does not know, and says what it said before there was an
     // ask: the statement is a subset.
-    let query = r#""flood" "brook" { "knob" "spare" }"#;
+    let query = r#""flood" or "brook" { "knob" or "spare" }"#;
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110], "premise: flood and knob");
 
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 8));
     assert_eq!(ids, truth, "nothing unrelated is shown");
-    // The two names are one statement, read once and narrowed once per
-    // name, so it is said once per name; nothing is said of the variables,
-    // whose question could be answered.
+    // The two names are one expression of one statement, read once and
+    // narrowed once, so it is said once, of the expression (two names side
+    // by side were two selectors, and it was said once per name); nothing
+    // is said of the variables, whose question could be answered.
     assert!(
-        !said.is_empty()
-            && said
-                .iter()
-                .all(|w| w.contains(r#"`"flood"`"#) || w.contains(r#"`"brook"`"#)),
+        !said.is_empty() && said.iter().all(|w| w.contains(r#"`"flood" or "brook"`"#)),
         "the functions could not be accounted for, and only they: {:?}",
         said
     );
@@ -1729,7 +1738,7 @@ fn an_ask_is_about_the_rows_a_statement_holds() {
     // by the ask alike: `flood` refers to `hid` once, after 250 references to
     // `knob` that fill both lists.
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
-    let query = r#""flood" "quiet" { "hid" "knob" }"#;
+    let query = r#""flood" or "quiet" { "hid" or "knob" }"#;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 20, 110, 150], "premise: hid is found");
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 8));
@@ -1742,7 +1751,7 @@ fn an_ask_is_about_the_rows_a_statement_holds() {
     // the listing shows what `flood` refers to, without `hid` and without
     // `only_q`.  (This half held before the ask too; it pins that asking did
     // not change what a listing is.)
-    let query = r#""flood" "quiet" { { } ; "dial" }"#;
+    let query = r#""flood" or "quiet" { { } ; "dial" }"#;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110, 120], "premise: flood, knob and dial");
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 30));
@@ -1863,7 +1872,7 @@ fn an_echo_follows_its_cut_parent_down() {
     // lose -- but an echo has none: it shows what its parent's shown rows
     // refer to, so it follows the parent down.  Otherwise `hot` stays listed
     // under functions that are no longer in the answer.
-    let query = r#""in_1" "out_1" "f_1" "d_1" { { } ; "lock" }"#;
+    let query = r#""in_1" or "out_1" or "f_1" or "d_1" { { } ; "lock" }"#;
     let whole = run_query_with_read_cap(TEST_INPUT_ESCALATION, query, 0);
     let (_, truth) = incomplete_and_ids(&whole);
     assert_eq!(
@@ -2988,9 +2997,17 @@ fn generic_filter_compound_name_inherit() {
 
 #[test]
 fn generic_filter_type_replacement() {
-    // filter("type", "func") filter("type", "mod") — second replaces first (same kind tag)
-    // The final type filter should be "mod" only.
-    const QUERY: &str = r#"filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule") select"#;
+    // filter("type", "func") filter("type", "mod"): the second used to
+    // replace the first (same kind tag).  Two type expressions side by side
+    // are refused now (one expression per kind); what ran is written once.
+    let refused = crate::parser::parse(
+        r#"filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule") select"#,
+    );
+    assert!(
+        format!("{}", refused.err().expect("two type filters are refused"))
+            .contains("two type expressions side by side"),
+    );
+    const QUERY: &str = r#"filter("type", "mod") filter("compound_name", "testmodule") select"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3086,23 +3103,23 @@ fn named_selectors_of_one_statement_union() {
     // "Every named selector in a statement is a branch, and the statement is
     // the union of its branches."  A type on the selector does not change
     // that: the second used to replace the first.
-    let res = run_query(TEST_INPUT_CONTAINMENT, r#"func("foo") func("bar")"#);
+    let res = run_query(TEST_INPUT_CONTAINMENT, r#"func("foo") or func("bar")"#);
     assert_eq!(sorted_ids(&res), vec![20, 30]);
 
     // Each branch carries its own type.
-    let res = run_query(VERB_TEST, r#"func("tar") data("config.Port")"#);
+    let res = run_query(VERB_TEST, r#"func("tar") or data("config.Port")"#);
     assert_eq!(sorted_ids(&res), vec![94, 98]);
 
     // Mixed with a bare name, and under a parent: foo uses foo.bar (a
     // function) and config.Debug (data).
     let res = run_query(
         VERB_TEST,
-        r#""foo" { func("foo.bar") data("config.Debug") "nothing_by_this_name" }"#,
+        r#""foo" { func("foo.bar") or data("config.Debug") or "nothing_by_this_name" }"#,
     );
     assert_eq!(sorted_ids(&res), vec![91, 92, 97]);
 
     // A type word beside them filters all of them.
-    let res = run_query(VERB_TEST, r#"func "tar" "config.Port""#);
+    let res = run_query(VERB_TEST, r#"func "tar" or "config.Port""#);
     assert_eq!(sorted_ids(&res), vec![94]);
 }
 
@@ -3156,30 +3173,39 @@ fn a_no_match_suggests_only_what_would_match() {
 #[test]
 fn two_type_words_in_one_statement_are_an_error() {
     // `macro func` used to run as `func`: the later word replaced the
-    // earlier without a word.  The message gives the spelling that works.
+    // earlier without a word.  One statement holds one type expression; the
+    // message gives both ways to join them.
     for (query, fix) in [
         (r#""foo" { macro func }"#, "`macro or func`"),
         (r#"data func("foo")"#, r#"`data or func("foo")`"#),
-        (r#"func "foo" data("config.Port")"#, "replaces `func`"),
+        (
+            r#"func "foo" data("config.Port")"#,
+            r#"`func or data("config.Port")`"#,
+        ),
+        // The explicit filters used to replace in place; they are type
+        // expressions like the words.
+        (
+            r#"filter("type", "func") filter("type", "mod") "foo""#,
+            r#"`filter("type", "func") or filter("type", "mod")`"#,
+        ),
     ] {
         let err = match run_query_err(VERB_TEST, query) {
             Err(err) => format!("{:#}", err),
             Ok(_) => panic!("`{}` must not run", query),
         };
         assert!(
-            err.contains("in the same statement") && err.contains(fix),
+            err.contains("two type expressions side by side") && err.contains(fix),
             "`{}`: {}",
             query,
             err
         );
     }
     // Not an error: the type said once, a group, an inherited type replaced
-    // by the child's, and the explicit filters, which replace in place.
+    // by the child's.
     for query in [
-        r#"func "foo" "tar""#,
+        r#"func "foo" or "tar""#,
         r#""foo" { macro or func }"#,
         r#"func inherit(type) "foo" { data }"#,
-        r#"filter("type", "func") filter("type", "mod") "foo""#,
     ] {
         assert!(
             run_query_err(VERB_TEST, query).is_ok(),
@@ -3207,7 +3233,7 @@ fn a_group_that_says_a_type_replaces_the_inherited_one() {
     assert_eq!(sorted_ids(&group), vec![91, 97]);
     let juxtaposed = run_query(
         VERB_TEST,
-        r#"func inherit(type) "foo" { data("config.Debug") data("config.Port") }"#,
+        r#"func inherit(type) "foo" { data("config.Debug") or data("config.Port") }"#,
     );
     assert_eq!(sorted_ids(&juxtaposed), vec![91, 97]);
 }
@@ -3301,11 +3327,11 @@ fn generic_select_queries_all_types_without_type_filter() {
 
 #[test]
 fn generic_select_is_idempotent() {
-    // filter("compound_name", "foo") select filter("compound_name", "bar") select {}
     // select is now a simple marker — multiple selects collapse to one.
-    // compound_name tag-dedup means the second filter replaces the first → only bar (30).
-    const QUERY: &str =
-        r#"filter("compound_name", "foo") select filter("compound_name", "bar") select {}"#;
+    // (The query used to write `filter("compound_name", "foo")` too, which
+    // the second name filter replaced; two name expressions side by side are
+    // refused now, so the query writes the one that ran.)
+    const QUERY: &str = r#"select filter("compound_name", "bar") select {}"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -6394,7 +6420,7 @@ fn a_relationship_word_selects_the_edges_drawn_with_its_mark() {
     assert_eq!(ids(r#"holds { "my_read" }"#), vec![20, 30]);
     assert_eq!(ids(r#"field("bare_slot") holds { }"#), vec![100, 110]);
     assert_eq!(
-        ids(r#"field holds { "my_read" "kept" }"#),
+        ids(r#"field holds { "my_read" or "kept" }"#),
         vec![20, 30, 100, 110]
     );
     assert_eq!(ids(r#"field("slot") holds { "plain" }"#), Vec::<i64>::new());
@@ -6405,7 +6431,7 @@ fn a_relationship_word_selects_the_edges_drawn_with_its_mark() {
     assert_eq!(ids(r#"macro("DEFINE_X") declares { }"#), vec![60, 70]);
     assert_eq!(ids(r#"declares { "lock" }"#), vec![60, 70]);
     assert_eq!(
-        ids(r#"macro declares { "lock" "both" }"#),
+        ids(r#"macro declares { "lock" or "both" }"#),
         vec![60, 70, 80, 90]
     );
     assert_eq!(ids(r#"declares { "plain" }"#), vec![40]);
@@ -6587,11 +6613,11 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
 
     // An answer a limit cut is not an empty answer: it is said to be
     // incomplete, and nothing is read to explain it.
-    let three = r#""bare_slot" "kept" "lock" refs { }"#;
+    let three = r#""bare_slot" or "kept" or "lock" refs { }"#;
     assert_eq!(
         passed_over(three),
         vec![
-            "`refs` lists only ordinary references (`→`); `\"bare_slot\" \"kept\" \"lock\"` \
+            "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` \
              holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it"
         ]
     );
@@ -7201,9 +7227,9 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     // Two sources in one statement: `caller` calls `hook`, so `hook` was
     // found; `other` only names it, and is what was passed over.
     assert_eq!(
-        role_said(r#""caller" "other" calls { "hook" }"#),
+        role_said(r#""caller" or "other" calls { "hook" }"#),
         vec![
-            "`calls` passed over 1 symbol matching `\"caller\" \"other\"` that names \
+            "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names \
              `\"hook\"` without stating a role: `other`. \
             Whether it calls `\"hook\"` is not known; `refs { … }` lists it"
                 .to_string()
@@ -7718,8 +7744,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         ]
     );
     // A listing too long to quote is left as its shape.
-    let long =
-        r#""multi" { func { "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" "leaf" } }"#;
+    let long = r#""multi" { func { "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" } }"#;
     assert_eq!(
         slots_said(long),
         vec![
@@ -7732,11 +7757,11 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // One sentence for the statement, whichever of its parents calls
     // through.
     assert_eq!(
-        slots_said(r#""multi" "via" { func }"#),
+        slots_said(r#""multi" or "via" { func }"#),
         vec![
-            "`func` passed over 5 slots that `\"multi\" \"via\"` calls through: `slot`, \
+            "`func` passed over 5 slots that `\"multi\" or \"via\"` calls through: `slot`, \
              `slot_b`, `slot_c` and 2 more; follow them: \
-            `\"multi\" \"via\" calls { field holds { func } }`"
+            `\"multi\" or \"via\" calls { field holds { func } }`"
                 .to_string()
         ]
     );
@@ -7761,9 +7786,9 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // A parent whose words stand around its relationship word: the hop is
     // offered as what to put in place of the braces.
     assert_eq!(
-        slots_said(r#""via" calls "multi" { func { "leaf" } }"#),
+        slots_said(r#"func calls "via" or "multi" { func { "leaf" } }"#),
         vec![
-            "`func` passed over 1 slot that `\"via\" calls \"multi\"` calls through: \
+            "`func` passed over 1 slot that `func calls \"via\" or \"multi\"` calls through: \
             `slot_b`; follow it: `calls { field holds { func { \"leaf\" } } }`"
                 .to_string()
         ]
@@ -7828,7 +7853,7 @@ fn a_listing_counts_no_slot_it_could_not_read_to_the_end() {
     // lacks is not known.
     let cut = crate::test_util::run_query_with_read_cap(
         crate::test_util::TEST_INPUT_ROLE_WORDS,
-        r#""multi" "via" { func }"#,
+        r#""multi" or "via" { func }"#,
         1,
     );
     assert!(
@@ -8489,7 +8514,7 @@ fn what_was_left_out_is_counted_by_name() {
     // A listing that was itself cut is not read a second time: it stopped
     // early, and its complement could not.  It says "incomplete" instead.
     // `GEN` and `wide` together list thirteen and leave out twelve.
-    let both = r#""GEN" "wide" { }"#;
+    let both = r#""GEN" or "wide" { }"#;
     assert_eq!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, both)).len(), 1);
     let cut = run_query_with_read_cap(TEST_INPUT_HIDDEN_CHILDREN, both, 3);
     assert!(said(&cut).is_empty(), "{:?}", cut.warnings);
@@ -12847,7 +12872,7 @@ fn probe_resolves_and_matches_predicate_emission() {
 #[test]
 fn probe_covers_fused_multi_selector_statement() {
     // The fused statement probes ONCE for both selectors.
-    let (res, acts) = run_query_probe_traced(TEST_INPUT_A, r#""b" "a""#, 1000);
+    let (res, acts) = run_query_probe_traced(TEST_INPUT_A, r#""b" or "a""#, 1000);
     assert_eq!(acts.len(), 1, "one probe per statement, not per selector");
     assert_eq!(acts[0].resolved, Some(2), "two instances across the OR");
     assert_eq!(
@@ -13047,11 +13072,12 @@ fn sibling_children_conjoin_while_sibling_selectors_disjoin() {
     // both.  So `select { "b" ; "e" }` keeps the containers and drops all
     // three callers — d most pointedly, since it calls e but not b.
     //
-    // `X { A B }` — several selectors in ONE command — stays a
-    // DISJUNCTION, and on the same fixture keeps every caller.  Two
-    // spellings, two operators; this pair is what pins them apart.
+    // `X { A or B }` — one child whose name expression is a disjunction —
+    // keeps every caller on the same fixture.  (It used to be written `X { A
+    // B }`, two names side by side, which one statement no longer holds.)
+    // Two spellings, two operators; this pair is what pins them apart.
     const AND: &str = r#"select { "b" ; "e" }"#;
-    const OR: &str = r#"select { "b" "e" }"#;
+    const OR: &str = r#"select { "b" or "e" }"#;
 
     let conj = |cap| {
         let (res, _) = run_query_probe_traced(TEST_INPUT_A, AND, cap);
@@ -13236,15 +13262,17 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
     //                        children: nothing.  (It used to be a listing — a
     //                        top-level bare type — and the two children
     //                        survived as two independent graphs.)
-    //   func { "b"   "e" }   one command, two selectors — a disjunction, so
-    //                        every caller of either survives
+    //   func { "b" or "e" }  one child, one name expression — a
+    //                        disjunction, so every caller of either survives
+    //                        (written `func { "b" "e" }` before one statement
+    //                        held one expression per kind)
     for cap in [0, 5, 1000] {
         let (conj, _) = run_query_probe_traced(TEST_INPUT_A, r#"func { "b" ; "e" }"#, cap);
         let mut nodes: Vec<i64> = conj.nodes.as_vec().iter().map(|id| (*id).into()).collect();
         nodes.sort_unstable();
         assert_eq!(nodes, Vec::<i64>::new(), "cap {cap}: conjunction");
 
-        let (disj, _) = run_query_probe_traced(TEST_INPUT_A, r#"func { "b" "e" }"#, cap);
+        let (disj, _) = run_query_probe_traced(TEST_INPUT_A, r#"func { "b" or "e" }"#, cap);
         let mut nodes: Vec<i64> = disj.nodes.as_vec().iter().map(|id| (*id).into()).collect();
         nodes.sort_unstable();
         assert_eq!(nodes, vec![91, 92, 94, 95, 942], "cap {cap}: disjunction");
@@ -14445,14 +14473,19 @@ fn a_statement_at_the_term_limit_runs() {
     let limit = crate::parser::MAX_STATEMENT_TERMS;
     let terms = |term: &str, joiner: &str, count: usize| vec![term; count].join(joiner);
     let exclusions: Vec<String> = (1..limit).map(|i| format!("not \"zz{i}\"")).collect();
+    let names: Vec<String> = (1..limit).map(|i| format!("\"zz{i}\"")).collect();
+    // Side by side, a statement holds one expression of each kind; what
+    // stands beside anything is a hiding (`ignore`), so that is the long
+    // statement of terms side by side.
+    let hidings: Vec<String> = (1..limit).map(|i| format!("ignore(\"zz{i}\")")).collect();
     for query in [
         terms("\"a\"", " or ", limit),
         terms("\"a\"", " and ", limit),
-        terms("\"a\"", " ", limit),
+        format!("\"a\" {}", hidings.join(" ")),
         terms("(\"a\")", " or ", limit),
         terms("func(\"a\")", " or ", limit),
         format!("\"a\" {}", terms("func", " or ", limit - 1)),
-        format!("\"a\" {}", exclusions.join(" ")),
+        format!("\"a\" and not ({})", names.join(" or ")),
         format!("\"a\" and {}", exclusions.join(" and ")),
     ] {
         let res = on_a_worker_stack(move || {
@@ -14469,10 +14502,10 @@ fn a_statement_at_the_term_limit_runs() {
 }
 
 /// WHAT A STATEMENT INHERITS IS NOT COUNTED, AND RUNS.  The term limit is on
-/// what a statement writes.  It also carries what it inherits: an exclusion
-/// (`not "x"`) goes into every scope below, so here the sixteenth statement
-/// conjoins its own exclusions with those of the fifteen around it, 4 095
-/// in one `AND`, and no statement is over the limit.  Folded one inside the
+/// what a statement writes.  It also carries what it inherits: a hiding
+/// (`ignore("x")`, until unit L2b) goes into every scope below, so here the
+/// sixteenth statement conjoins its own exclusions with those of the fifteen
+/// around it, 4 095 in one `AND`, and no statement is over the limit.  Folded one inside the
 /// other, 2 426 predicates overflowed the stack in a debug build (this test
 /// aborted the test binary); the fold is balanced now.
 ///
@@ -14488,8 +14521,11 @@ fn the_exclusions_a_statement_inherits_run() {
     for level in 0..DEPTH {
         // The outermost statement names `a` and so writes one exclusion less.
         let named = if level == 0 { 1 } else { 0 };
+        // Side by side, a statement holds one expression of each kind; a
+        // hiding stands beside anything (it used to be `not "…"`, which two
+        // of side by side are refused now).
         for i in 0..limit - named {
-            query.push_str(&format!("not \"zz{level}x{i}\" "));
+            query.push_str(&format!("ignore(\"zz{level}x{i}\") "));
         }
         query.push_str(if level + 1 < DEPTH { "{ " } else { "" });
     }

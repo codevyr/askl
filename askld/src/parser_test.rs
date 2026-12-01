@@ -61,7 +61,7 @@ fn newline_separates_statements() {
 
 #[test]
 fn same_line_is_single_statement() {
-    let ast = parse("\"a\" \"b\"").unwrap();
+    let ast = parse("\"a\" func").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
@@ -123,7 +123,7 @@ fn leading_trailing_newlines() {
 
 #[test]
 fn multiline_comment_does_not_separate() {
-    let ast = parse("\"a\" /* comment\nstill comment */ \"b\"").unwrap();
+    let ast = parse("\"a\" /* comment\nstill comment */ func").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
@@ -817,13 +817,16 @@ fn length_error(query: &str) -> pest::error::Error<crate::parser::Rule> {
 }
 
 /// Every way a statement grows by one term: `(term, joiner)`.
+// Side by side, one statement holds one expression of each kind; what
+// stands beside anything is a hiding (`ignore`) or a statement word (a
+// label), so those are the terms side by side.
 const WAYS_TO_ADD_A_TERM: [(&str, &str); 9] = [
     ("\"a\"", " or "),
     ("\"a\"", " and "),
-    ("\"a\"", " "),
-    // Side by side needs no space at all: three bytes a term.
-    ("\"a\"", ""),
-    ("not \"a\"", " "),
+    ("ignore(\"a\")", " "),
+    // Side by side needs no space at all: two bytes a term.
+    ("@l", ""),
+    ("not \"a\"", " and "),
     ("(\"a\")", " or "),
     ("func(\"a\")", " or "),
     ("calls", " or "),
@@ -853,7 +856,7 @@ fn terms_are_counted_wherever_they_stand() {
         format!(
             "({}) {}",
             terms("\"a\"", " or ", half),
-            terms("not \"b\"", " ", side_by_side)
+            terms("ignore(\"b\")", " ", side_by_side)
         )
     };
     assert!(parse(&statement(MAX_STATEMENT_TERMS - half)).is_ok());

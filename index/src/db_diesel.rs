@@ -23,7 +23,7 @@ mod traversal;
 pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
-    FilterLeaf, FullNameGlobMixin, GlobNameMixin, GlobPiece, LeafNameMixin, NodePredicate,
+    FilterLeaf, Fixed, FullNameGlobMixin, GlobNameMixin, GlobPiece, LeafNameMixin, NodePredicate,
     PackageDescendantLeaf, ProjectFilterMixin, SymbolInstanceIdMixin, SymbolTypeMixin,
     TraversalMode, INSTANCE_TYPE_BUILD, INSTANCE_TYPE_CONTAINMENT, INSTANCE_TYPE_DECLARATION,
     INSTANCE_TYPE_DEFINITION, INSTANCE_TYPE_DOCUMENTATION, INSTANCE_TYPE_EXPANSION,

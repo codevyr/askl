@@ -146,7 +146,7 @@ fn a_hidden_term_is_in_the_context_below() {
     explained(
         "a_hidden_term_is_in_the_context_below",
         TEST_INPUT_A,
-        "\"main\" not \"b\" {\n  { }\n}",
+        "\"main\" ignore(\"b\") {\n  { }\n}",
         None,
     );
 }

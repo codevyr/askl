@@ -7,7 +7,7 @@ use index::db_diesel::TraversalMode;
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{DeriveMethod, Limits, Verb, VerbClass};
+use super::super::{DeriveMethod, Kind, Limits, Verb, VerbClass};
 
 /// RelationshipVerb - what a scope asks of the edge to the statements in its
 /// braces: one relationship word, or several joined with `or`.
@@ -67,6 +67,10 @@ impl Verb for RelationshipVerb {
 
     fn relationship(&self) -> Option<&Relationship> {
         Some(&self.relationship)
+    }
+
+    fn kinds(&self) -> Vec<Kind> {
+        vec![Kind::Relationship]
     }
 
     fn update_context(&self, ctx: &ParserContext) -> Result<bool> {

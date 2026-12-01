@@ -429,21 +429,21 @@ sql:
 === query 11
 funnel: roots=all
 query:
-    field holds { "my_read" "kept" }
+    field holds { "my_read" or "kept" }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
     edge 9/100 -> 10/110 at file 1 1610..1620
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "field holds " sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..31 "\"my_read\" \"kept\" " sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..34 "\"my_read\" or \"kept\" " sym_lim=None list_lim=None]
     node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "field holds " sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..31 "\"my_read\" \"kept\" " sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..34 "\"my_read\" or \"kept\" " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"my_read\" \"kept\" "
-    round=1 resolved=Some(2) "field holds { \"my_read\" \"kept\" }"
+    round=0 resolved=Some(2) "\"my_read\" or \"kept\" "
+    round=1 resolved=Some(2) "field holds { \"my_read\" or \"kept\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,100,110]
@@ -451,10 +451,6 @@ sql:
         binds: int8[] ARRAY[20,30,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #577edc845339c251 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8[] ARRAY[20,100]; int8 1001
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
     1x cached/Persistent #8cddb4618fcf58f9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; text 'kept'; int8[] ARRAY[30,110]; int8 1001
     1x cached/Persistent #b794d4a2ad900f8d "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -666,22 +662,22 @@ sql:
 === query 17
 funnel: roots=all
 query:
-    macro declares { "lock" "both" }
+    macro declares { "lock" or "both" }
 answer:
     edge 5/60 -> 6/70 at file 1 910..920
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
     node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "macro declares " sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..31 "\"lock\" \"both\" " sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..34 "\"lock\" or \"both\" " sym_lim=None list_lim=None]
     node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "macro declares " sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..31 "\"lock\" \"both\" " sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..34 "\"lock\" or \"both\" " sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: true, holds: false }
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"lock\" \"both\" "
-    round=1 resolved=Some(2) "macro declares { \"lock\" \"both\" }"
+    round=0 resolved=Some(2) "\"lock\" or \"both\" "
+    round=1 resolved=Some(2) "macro declares { \"lock\" or \"both\" }"
 sql:
     1x cached/Persistent #07f24e38f6289f4e "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[70,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[60,80]; int8 1001
@@ -689,10 +685,6 @@ sql:
         binds: int8[] ARRAY[60,70,80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60,70,80,90]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60,70,80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
     1x cached/Persistent #8cddb4618fcf58f9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; text 'both'; int8[] ARRAY[70,90]; int8 1001
     1x cached/Persistent #975dfc61e9b2e6ba "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"

@@ -8,15 +8,15 @@ answer:
 warnings:
     NoMatch at 5..18 "search(\"foo\")": "`search(\"foo\")` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
-    Root root=1000001 truncated=false L:d1ebf5e6fc57
-    Root root=1000002 truncated=false L:f3b24d22c40d
+    Root root=1000001 truncated=false L:134905fa73f2
+    Root root=1000002 truncated=false L:3da51fa3e687
 probes:
 sql:
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
-        binds: int8[] ARRAY[L:d1ebf5e6fc57,L:f3b24d22c40d]
+        binds: int8[] ARRAY[L:134905fa73f2,L:3da51fa3e687]
     1x cached/Ephemeral #13a20cafa2eff534 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
-        binds: int8[] ARRAY[L:d1ebf5e6fc57,L:f3b24d22c40d]; int8[] ARRAY[1000001,1000002,L:d1ebf5e6fc57,L:f3b24d22c40d]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0d2e21a65b,I:1285fcf722,I:186316e18f,I:3f9d98aec0,I:77e630d6ef,I:a644264d68,I:aadd6a8d28,I:b02e88c79e,I:b1f8fae03a,I:c245f16128,I:c8b4c932a8,I:e2dea5c32c]; int8 1001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:d1ebf5e6fc57,L:f3b24d22c40d]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0d2e21a65b,I:1285fcf722,I:186316e18f,I:3f9d98aec0,I:77e630d6ef,I:a644264d68,I:aadd6a8d28,I:b02e88c79e,I:b1f8fae03a,I:c245f16128,I:c8b4c932a8,I:e2dea5c32c]; int8 1001; int8 1001
+        binds: int8[] ARRAY[L:134905fa73f2,L:3da51fa3e687]; int8[] ARRAY[1000001,1000002,L:134905fa73f2,L:3da51fa3e687]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0f6970e357,I:4ed7a4f871,I:548da7d5c7,I:622375233d,I:7382efc274,I:7ec89c9a50,I:87519c6702,I:9944804278,I:a83092cd6a,I:ad9c14d93c,I:be9b456120,I:eb0bcbb1bc]; int8 1001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:134905fa73f2,L:3da51fa3e687]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0f6970e357,I:4ed7a4f871,I:548da7d5c7,I:622375233d,I:7382efc274,I:7ec89c9a50,I:87519c6702,I:9944804278,I:a83092cd6a,I:ad9c14d93c,I:be9b456120,I:eb0bcbb1bc]; int8 1001; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0d2e21a65b,I:1285fcf722,I:186316e18f,I:3f9d98aec0,I:77e630d6ef,I:a644264d68,I:aadd6a8d28,I:b02e88c79e,I:b1f8fae03a,I:c245f16128,I:c8b4c932a8,I:e2dea5c32c]; int8 1001
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[I:0f6970e357,I:4ed7a4f871,I:548da7d5c7,I:622375233d,I:7382efc274,I:7ec89c9a50,I:87519c6702,I:9944804278,I:a83092cd6a,I:ad9c14d93c,I:be9b456120,I:eb0bcbb1bc]; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

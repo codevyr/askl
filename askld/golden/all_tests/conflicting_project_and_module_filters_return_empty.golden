@@ -3,15 +3,15 @@
 === query 1
 funnel: roots=all
 query:
-    project("other_project") filter("compound_name", "other") "a"
+    project("other_project") filter("compound_name", "other") and "a"
 answer:
 warnings:
-    NoMatch at 58..61 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=["func(\"a\")"] name_exists=true
+    NoMatch at 25..65 "filter(\"compound_name\", \"other\") and \"a\"": "`filter(\"compound_name\", \"other\") and \"a\"` matched no symbols" token=Some("a") suggestions=["func(\"a\")"] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "project(\"other_project\") filter(\"compound_name\", \"other\") \"a\""
+    round=0 resolved=Some(0) "project(\"other_project\") filter(\"compound_name\", \"other\") and \"a\""
 sql:
-    1x cached/Persistent #b9940cbfcabf87ff "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    1x cached/Persistent #c5da18fe5467c84d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'other_project'; text 'a'; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'a'; int8 1
@@ -29,7 +29,7 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 7; text 'a'; int8 1
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 8; text 'a'; int8 1
-    1x cached/Plain #00c3ec7ee3ff12ce "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Plain #700306537d6336a4 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'other_project'; text 'a'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

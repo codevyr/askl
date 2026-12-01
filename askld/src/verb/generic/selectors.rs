@@ -17,7 +17,7 @@ use std::fmt::Display;
 use std::sync::Arc;
 
 use super::super::{
-    AnchorKind, DeriveMethod, Dimension, Filter, OwnPredicate, Selector, Verb, VerbClass,
+    AnchorKind, DeriveMethod, Dimension, Filter, Kind, OwnPredicate, Selector, Verb, VerbClass,
 };
 use super::name_filter;
 
@@ -54,6 +54,10 @@ impl Verb for NameSelector {
 
     fn anchor_kind(&self) -> Option<AnchorKind> {
         Some(AnchorKind::Name)
+    }
+
+    fn kinds(&self) -> Vec<Kind> {
+        vec![Kind::Name]
     }
 
     fn compound_admission(&self) -> Result<(), String> {
@@ -507,6 +511,15 @@ impl Verb for TypeSelector {
 
     fn is_type_word(&self) -> bool {
         true
+    }
+
+    /// The type, and the name when one is written: `func("main")` is short
+    /// for `func "main"`.
+    fn kinds(&self) -> Vec<Kind> {
+        match self.name_pattern {
+            Some(_) => vec![Kind::Type, Kind::Name],
+            None => vec![Kind::Type],
+        }
     }
 
     /// Bare `any` constrains nothing (its filter compiles to no constraint),

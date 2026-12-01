@@ -234,19 +234,18 @@ impl ParserContext {
             self
         };
 
-        ctx.command.borrow_mut().extend(verb);
         if ctx.is_global() {
-            // A preamble carries what it writes.
+            // A preamble's term replaces an earlier preamble's of its kind,
+            // and a preamble carries what it writes.
+            ctx.command.borrow_mut().replace(verb);
             ctx.command.borrow_mut().carry_everything();
-        } else if ctx.carries_type.get() {
-            // `inherit(type)` written before the type it carries.
-            ctx.command.borrow_mut().carry_type();
+        } else {
+            ctx.command.borrow_mut().extend(verb);
+            if ctx.carries_type.get() {
+                // `inherit(type)` written before the type it carries.
+                ctx.command.borrow_mut().carry_type();
+            }
         }
-    }
-
-    /// See [`Command::said_twice`].
-    pub fn said_twice(&self) -> Option<((usize, usize), (usize, usize))> {
-        self.command.borrow().said_twice()
     }
 
     pub fn source(&self) -> Arc<String> {

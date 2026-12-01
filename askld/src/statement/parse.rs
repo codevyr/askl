@@ -7,7 +7,7 @@ use crate::parser::Rule;
 use crate::parser_context::ParserContext;
 use crate::scope::{build_scope, EmptyScope, Scope};
 use crate::span::Span;
-use crate::verb::{build_compound_filter, Term};
+use crate::verb::{build_compound_filter, two_of_a_kind, WrittenTerm};
 use pest::error::Error;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -27,9 +27,9 @@ pub fn build_statement<'a>(
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
-    // Where this statement wrote its relationship, if it has.
-    let mut relationship: Option<pest::Span> = None;
-    let text = |span: &pest::Span| span.as_str().trim().to_string();
+    // The statement's terms so far, and where each stands.
+    let mut terms: Vec<WrittenTerm> = Vec::new();
+    let mut places: Vec<pest::Span> = Vec::new();
 
     for pair in iter.by_ref() {
         match pair.as_rule() {
@@ -37,30 +37,11 @@ pub fn build_statement<'a>(
                 last_verb_end = Some(pair.as_span().end());
                 let term_span = pair.as_span();
                 let term = build_compound_filter(sub_ctx.clone(), pair)?;
-                // A STATEMENT SAYS ITS RELATIONSHIP ONCE, WHEREVER IT SAYS
-                // IT.  Like every other term, a relationship word acts on
-                // the statement it is written in, so its place among the
-                // terms means nothing: `calls func { … }` is `func calls
-                // { … }`.  Two of them used to run as the second alone;
-                // what the two mean together is either, and that is spelled
-                // `or` (as two type words are: `macro or func`).
-                if term == Term::Relationship {
-                    if let Some(first) = &relationship {
-                        return Err(Error::new_from_span(
-                            pest::error::ErrorVariant::CustomError {
-                                message: format!(
-                                    "join relationship words with `or`: `{} or {}`",
-                                    text(first),
-                                    text(&term_span)
-                                ),
-                            },
-                            term_span,
-                        ));
-                    }
-                    relationship = Some(term_span);
-                }
+                terms.push(term);
+                places.push(term_span);
             }
             Rule::scope => {
+                refuse_two_of_a_kind(&terms, &places)?;
                 scope_has_real_children = pair.clone().into_inner().next().is_some();
                 // The statements of the braces relate to this one as this
                 // statement says, or as was carried to it
@@ -90,32 +71,7 @@ pub fn build_statement<'a>(
             pair.as_span(),
         ));
     }
-
-    // One statement says its type once.  An inherited type is replaced
-    // silently -- that is the cascade -- but a type word replacing another
-    // type word of the same statement used to drop the earlier one without a
-    // word: `macro func` ran as `func`.  (A preamble's verbs live on the global
-    // context, where a later directive replacing an earlier one is the
-    // design; this command is not theirs.)
-    if !sub_ctx.redirects_to_global() {
-        if let Some((replaced, replacing)) = sub_ctx.said_twice() {
-            let source = sub_ctx.source();
-            let text = |r: (usize, usize)| source[r.0..r.1].trim().to_string();
-            let (old, new) = (text(replaced), text(replacing));
-            let span = pest::Span::new(source.as_str(), replacing.0, replacing.1)
-                .expect("a verb's span lies inside the query");
-            return Err(Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: format!(
-                        "`{new}` replaces `{old}`, written before it in the same statement. \
-                         Keep one of them, or join them with `or` to accept either: \
-                         `{old} or {new}`."
-                    ),
-                },
-                span,
-            ));
-        }
-    }
+    refuse_two_of_a_kind(&terms, &places)?;
 
     // `forced` makes the statement a drawn child: the line from its parent
     // is the query's.  A top-level statement has no parent to draw from.
@@ -148,6 +104,26 @@ pub fn build_statement<'a>(
     scope.set_parent(Rc::downgrade(&statement));
 
     Ok(statement)
+}
+
+/// ONE EXPRESSION PER KIND PER STATEMENT (`crate::verb::kind`).  Like every
+/// other term, an expression acts on the statement it is written in, so its
+/// place among the terms means nothing: `calls func { … }` is `func calls
+/// { … }`, and two of one kind side by side are refused, with both ways to
+/// join them.  This replaces the slot cascade inside one statement, where a
+/// later term of a kind replaced an earlier one silently (`project("a")
+/// project("b")` ran as the second), or both held as two terms that each
+/// carried (`"main" not "len"`).  Asked once the statement's terms are all
+/// read, and before its braces are, so that the message lists every term of
+/// the kind and comes before anything about the braces.
+fn refuse_two_of_a_kind(terms: &[WrittenTerm], places: &[pest::Span]) -> Result<(), Error<Rule>> {
+    match two_of_a_kind(terms) {
+        Some((at, message)) => Err(Error::new_from_span(
+            pest::error::ErrorVariant::CustomError { message },
+            places[at],
+        )),
+        None => Ok(()),
+    }
 }
 
 pub fn build_empty_statement(ctx: Rc<ParserContext>, span: Span) -> Rc<Statement> {

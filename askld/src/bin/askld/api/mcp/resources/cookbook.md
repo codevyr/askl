@@ -4,7 +4,7 @@ Definitions and location
 - Define a symbol:            `"vfs_read"`
 - Only functions named X:     `func("vfs_read")`
 - Fuzzy symbol name (glob):   `g"*color*"`  (indexed, returns symbols — prefer this over `search()` to find a symbol by name)
-- Several names at once (OR): `"vfs_read" "vfs_write"`
+- Several names at once (OR): `"vfs_read" or "vfs_write"`
 - Functions in a file:        `file("/proj/fs/read_write.c") { func }`
 - Files in a directory:       `dir("/proj/fs") { file }`
 
@@ -44,10 +44,10 @@ By relationship — the query for today's indices first, then the word that asks
 - Either of two relationships: `"vfs_read" has or refs { }`  (words join with `or`; `and` / `not` between them are refused)
 - A warning that gives a query ("follow it: `"via" calls { field holds { func } }`", "`calls { field holds { "my_read" } }` goes through the slot"): run that query.
 
-Combining children — `;` is AND, a space is OR
+Combining children — `;` is AND, `or` is OR
 - Relates to BOTH (AND):      `func { "vfs_read" ; "vfs_write" }`  (`;` inside `{ }` makes each child a separate statement and all must match — here: functions calling both)
-- Relates to EITHER (OR):     `func { "vfs_read" "vfs_write" }`  (one statement, two selectors)
-- Contains both kinds:        `dir("/proj") has { mod ; file }`  (vs `has { mod file }` = either)
+- Relates to EITHER (OR):     `func { "vfs_read" or "vfs_write" }`  (one statement, one name expression)
+- Contains both kinds:        `dir("/proj") has { mod ; file }`  (vs `has { mod or file }` = either)
 - A child that matches nothing empties the AND: `"x" { "b" ; "typo" }` returns nothing.
 - At the TOP level `;` is not AND — `"a" { } ; "b" { }` runs both statements and unions their results.
 

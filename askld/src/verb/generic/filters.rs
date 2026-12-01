@@ -13,7 +13,7 @@ use index::db_diesel::{
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{AnchorKind, DeriveMethod, Dimension, Filter, Verb, VerbClass};
+use super::super::{AnchorKind, DeriveMethod, Dimension, Filter, Kind, Verb, VerbClass};
 use super::selectors::TypeSelector;
 
 #[derive(Debug)]
@@ -176,6 +176,10 @@ impl Verb for ProjectFilter {
     fn dimension(&self) -> Option<Dimension> {
         Some(Dimension::Project)
     }
+
+    fn kinds(&self) -> Vec<Kind> {
+        vec![Kind::Project]
+    }
 }
 
 impl Filter for ProjectFilter {
@@ -255,6 +259,10 @@ impl Verb for PackageFilter {
 
     fn dimension(&self) -> Option<Dimension> {
         Some(Dimension::Package)
+    }
+
+    fn kinds(&self) -> Vec<Kind> {
+        vec![Kind::Package]
     }
 }
 
@@ -472,6 +480,13 @@ impl Verb for GenericFilter {
 
     fn suppresses_default_type_filter(&self) -> bool {
         self.kind.suppresses_default_type_filter()
+    }
+
+    fn kinds(&self) -> Vec<Kind> {
+        match self.kind {
+            FilterKind::Type { .. } => vec![Kind::Type],
+            FilterKind::ExactName { .. } | FilterKind::CompoundName { .. } => vec![Kind::Name],
+        }
     }
 }
 
