@@ -3,7 +3,7 @@
 === query 1
 funnel: roots=all read_cap=0
 query:
-    "flood" "quiet" { "hid" "knob" }
+    "flood" or "quiet" { "hid" or "knob" }
 answer:
     edge 1/10 -> 11/110 at file 1 10010..10014
     edge 1/10 -> 11/110 at file 1 10020..10024
@@ -257,18 +257,18 @@ answer:
     edge 1/10 -> 11/110 at file 1 12500..12504
     edge 1/10 -> 15/150 at file 1 16000..16004
     edge 2/20 -> 11/110 at file 1 30010..30014
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..31 "\"hid\" \"knob\" " sym_lim=None list_lim=None]
-    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..31 "\"hid\" \"knob\" " sym_lim=None list_lim=None]
-    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"flood\" \"quiet\" { \"hid\" \"knob\" }"
-    round=0 resolved=None "\"hid\" \"knob\" "
+    round=0 resolved=None "\"flood\" or \"quiet\" { \"hid\" or \"knob\" }"
+    round=0 resolved=None "\"hid\" or \"knob\" "
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -278,14 +278,6 @@ sql:
         binds: int8[] ARRAY[10,20,110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,110,150]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'flood'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hid'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'knob'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'quiet'; int8 1
     1x cached/Persistent #63a983b75551a052 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -309,7 +301,7 @@ sql:
 === query 2
 funnel: roots=all read_cap=8
 query:
-    "flood" "quiet" { "hid" "knob" }
+    "flood" or "quiet" { "hid" or "knob" }
 answer:
     edge 1/10 -> 11/110 at file 1 10010..10014
     edge 1/10 -> 11/110 at file 1 10020..10024
@@ -563,31 +555,23 @@ answer:
     edge 1/10 -> 11/110 at file 1 12500..12504
     edge 1/10 -> 15/150 at file 1 16000..16004
     edge 2/20 -> 11/110 at file 1 30010..30014
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..31 "\"hid\" \"knob\" " sym_lim=None list_lim=None]
-    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..31 "\"hid\" \"knob\" " sym_lim=None list_lim=None]
-    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"flood\" \"quiet\" { \"hid\" \"knob\" }"
-    round=0 resolved=Some(2) "\"hid\" \"knob\" "
+    round=0 resolved=Some(2) "\"flood\" or \"quiet\" { \"hid\" or \"knob\" }"
+    round=0 resolved=Some(2) "\"hid\" or \"knob\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,110,150]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'flood'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hid'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'knob'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'quiet'; int8 1
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110,150]; int8 9
     1x cached/Persistent #8cddb4618fcf58f9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -606,16 +590,16 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hid'; text 'knob'; int8 9
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[11]; int8[] ARRAY[1000001]; int8[] ARRAY[110,150]; int4 1
-    2x cached/Plain #4ec71b5862b7f232 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+    1x cached/Plain #4ec71b5862b7f232 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[150]; int8[] ARRAY[1000001]
-    2x cached/Plain #7953a244d8fff622 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+    1x cached/Plain #7953a244d8fff622 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[110,150]; int8[] ARRAY[1000001]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
 === query 3
 funnel: roots=all read_cap=0
 query:
-    "flood" "quiet" { { } ; "dial" }
+    "flood" or "quiet" { { } ; "dial" }
 answer:
     edge 1/10 -> 11/110 at file 1 10010..10014
     edge 1/10 -> 11/110 at file 1 10020..10024
@@ -870,16 +854,16 @@ answer:
     edge 1/10 -> 12/120 at file 1 15010..15014
     edge 1/10 -> 12/120 at file 1 15020..15024
     edge 1/10 -> 12/120 at file 1 15030..15034
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
-    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None] [24..31 "\"dial\" " sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None]
+    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..34 "\"dial\" " sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    LeftOut at 18..21 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
+    LeftOut at 21..24 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "\"flood\" \"quiet\" { { } ; \"dial\" }"
+    round=0 resolved=None "\"flood\" or \"quiet\" { { } ; \"dial\" }"
     round=0 resolved=None "\"dial\" "
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -892,10 +876,6 @@ sql:
         binds: int8[] ARRAY[10,110,120]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'dial'; int8 9223372036854775807
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'flood'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'quiet'; int8 1
     1x cached/Persistent #63a983b75551a052 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[120]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 9223372036854775807
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -949,7 +929,7 @@ sql:
 === query 4
 funnel: roots=all read_cap=30
 query:
-    "flood" "quiet" { { } ; "dial" }
+    "flood" or "quiet" { { } ; "dial" }
 answer:
     edge 1/10 -> 11/110 at file 1 10010..10014
     edge 1/10 -> 11/110 at file 1 10020..10024
@@ -1204,16 +1184,16 @@ answer:
     edge 1/10 -> 12/120 at file 1 15010..15014
     edge 1/10 -> 12/120 at file 1 15020..15024
     edge 1/10 -> 12/120 at file 1 15030..15034
-    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"flood\" \"quiet\" " sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
-    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None] [24..31 "\"dial\" " sym_lim=None list_lim=None]
+    node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None]
+    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..34 "\"dial\" " sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    LeftOut at 18..21 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
+    LeftOut at 21..24 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"flood\" \"quiet\" { { } ; \"dial\" }"
+    round=0 resolved=Some(2) "\"flood\" or \"quiet\" { { } ; \"dial\" }"
     round=0 resolved=Some(1) "\"dial\" "
     round=1 resolved=Some(4) "{ }"
     round=2 resolved=Some(0) "{ }"
@@ -1224,10 +1204,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'dial'; int8[] ARRAY[120]; int8 31
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,110,120]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'flood'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'quiet'; int8 1
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[12]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20]; int8 31
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"

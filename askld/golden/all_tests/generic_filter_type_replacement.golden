@@ -3,13 +3,13 @@
 === query 1
 funnel: roots=all
 query:
-    filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule") select
+    filter("type", "mod") filter("compound_name", "testmodule") select
 answer:
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..89 "filter(\"type\", \"func\") filter(\"type\", \"mod\") filter(\"compound_name\", \"testmodule\") select" sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..66 "filter(\"type\", \"mod\") filter(\"compound_name\", \"testmodule\") select" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "filter(\"type\", \"func\") filter(\"type\", \"mod\") filter(\"compound_name\", \"testmodule\") select"
+    round=0 resolved=Some(1) "filter(\"type\", \"mod\") filter(\"compound_name\", \"testmodule\") select"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]

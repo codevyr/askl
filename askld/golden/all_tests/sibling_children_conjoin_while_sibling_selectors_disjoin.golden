@@ -195,7 +195,7 @@ sql:
 === query 4
 funnel: roots=all probe_cap=0
 query:
-    select { "b" "e" }
+    select { "b" or "e" }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
@@ -221,10 +221,10 @@ answer:
     node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -238,8 +238,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "select { \"b\" \"e\" }"
-    round=0 resolved=None "\"b\" \"e\" "
+    round=0 resolved=None "select { \"b\" or \"e\" }"
+    round=0 resolved=None "\"b\" or \"e\" "
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,93,94,95,96,97,942,1001,1002,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -249,10 +249,6 @@ sql:
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,94,95,942,1001,1003]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'b'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'e'; int8 1
     1x cached/Persistent #63a983b75551a052 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92,95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -272,7 +268,7 @@ sql:
 === query 5
 funnel: roots=all probe_cap=5
 query:
-    select { "b" "e" }
+    select { "b" or "e" }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
@@ -298,10 +294,10 @@ answer:
     node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -315,9 +311,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "select { \"b\" \"e\" }"
-    round=0 resolved=Some(2) "\"b\" \"e\" "
-    round=1 resolved=Some(5) "select { \"b\" \"e\" }"
+    round=0 resolved=None "select { \"b\" or \"e\" }"
+    round=0 resolved=Some(2) "\"b\" or \"e\" "
+    round=1 resolved=Some(5) "select { \"b\" or \"e\" }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91,94,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92,95]; int8 1001
@@ -325,10 +321,6 @@ sql:
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,94,95,942,1001,1003]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'b'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'e'; int8 1
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[2,5]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,94,942,1001,1003]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -354,7 +346,7 @@ sql:
 === query 6
 funnel: roots=all probe_cap=1000
 query:
-    select { "b" "e" }
+    select { "b" or "e" }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
@@ -380,10 +372,10 @@ answer:
     node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
     node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "select " sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"b\" \"e\" " sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..20 "\"b\" or \"e\" " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -397,8 +389,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(11) "select { \"b\" \"e\" }"
-    round=0 resolved=Some(2) "\"b\" \"e\" "
+    round=0 resolved=Some(11) "select { \"b\" or \"e\" }"
+    round=0 resolved=Some(2) "\"b\" or \"e\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91,92,93,94,95,96,97,942,1001,1002,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92,95]; int8 1001
@@ -406,10 +398,6 @@ sql:
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,94,95,942,1001,1003]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,94,95,942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'b'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'e'; int8 1
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[2,5]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,93,94,95,96,97,942,1001,1002,1003]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

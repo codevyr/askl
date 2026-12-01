@@ -37,6 +37,8 @@ mod explain_test;
 #[cfg(test)]
 mod golden;
 #[cfg(test)]
+mod one_expression_test;
+#[cfg(test)]
 mod parser_test;
 #[cfg(test)]
 mod sql_trace_test;

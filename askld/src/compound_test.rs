@@ -87,23 +87,30 @@ fn double_negation_is_rejected() {
     }
 }
 
+/// `or` between a name and a type word is accepted (it used to be refused
+/// as mixing anchors with filters).  It is no start: a disjunction anchors
+/// its statement only when every part does.
 #[test]
-fn mixed_anchor_filter_or_is_rejected() {
-    let err = parse_err(r#""a" or func"#);
-    assert!(err.contains("mixes anchors"), "{}", err);
+fn an_or_of_a_name_and_a_type_word_is_accepted_and_starts_nothing() {
+    let ast = parse(r#""x" { "a" or func }"#).unwrap();
+    let outer: Vec<_> = ast.scope().statements().collect();
+    let child: Vec<_> = outer[0].scope().statements().collect();
+    assert!(!child[0].command().is_anchored());
+    let ast = parse(r#""a" or func("b")"#).unwrap();
+    let stmts: Vec<_> = ast.scope().statements().collect();
+    assert!(stmts[0].command().is_anchored());
 }
 
+/// `or` and `and` across kinds are accepted (they used to be refused as
+/// cross-dimension filter expressions).
 #[test]
-fn cross_dimension_filter_expressions_are_rejected() {
-    let err = parse_err(r#"project("x") or func"#);
-    assert!(err.contains("cross-dimension"), "{}", err);
-
-    let err = parse_err(r#"project("x") and func "a""#);
-    assert!(err.contains("cross-dimension"), "{}", err);
+fn cross_kind_expressions_are_accepted() {
+    parse(r#"project("x") or func { "a" }"#).unwrap();
+    parse(r#"project("x") and func "a""#).unwrap();
 }
 
 // ---------------------------------------------------------------------------
-// The slot cascade over compounds
+// Compounds carried into the braces
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -179,11 +186,13 @@ fn grouping_parens_are_transparent() {
 
 #[test]
 fn and_binds_tighter_than_or() {
-    // "a" or ("b" and "c"): the right conjunct is an always-empty name
-    // conjunction, so the result is exactly "a".  Under the wrong grouping
-    // (("a" or "b") and "c") the result would be empty.
+    // "a" or ("b" and data): b is a function, so the right conjunct is
+    // empty and the result is exactly "a".  Under the wrong grouping
+    // (("a" or "b") and data) the result would be empty.  (It was written
+    // with `"b" and "c"`, a conjunction that can never match, which is
+    // refused now.)
     let a = run_query(TEST_INPUT_A, r#""a""#).nodes.as_vec();
-    let res = run_query(TEST_INPUT_A, r#""a" or "b" and "c""#)
+    let res = run_query(TEST_INPUT_A, r#""a" or "b" and data"#)
         .nodes
         .as_vec();
     assert_eq!(sorted(res), sorted(a));
@@ -233,23 +242,14 @@ fn filter_group_with_an_exclusion_still_inherits() {
     assert!(child[0].contains("not"), "{:?}", child);
 }
 
-/// Slots are held by constraints: a later type filter conjoins with an
-/// anchor group instead of evicting it (which silently dropped the only
-/// anchor and left the statement enumerating everything).
+/// A later type filter used to conjoin with an anchor group that names
+/// types (rather than evict it, which silently dropped the only anchor).
+/// The group says a type, so a type word beside it is a second type
+/// expression, refused (one expression per kind).
 #[test]
 fn a_later_filter_does_not_evict_an_anchor_group() {
-    let ast = parse(r#"func("a") or method("a") data"#).unwrap();
-    let stmts: Vec<_> = ast.scope().statements().collect();
-    assert!(
-        stmts[0].command().is_anchored(),
-        "the anchor group must survive a later type write"
-    );
-    let filters: Vec<String> = stmts[0]
-        .command()
-        .filters()
-        .map(|f| format!("{}", f))
-        .collect();
-    assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
+    let err = parse_err(r#"func("a") or method("a") data"#);
+    assert!(err.contains("two type expressions side by side"), "{}", err);
 }
 
 /// A trailing operator continues the statement onto the next line; a line
@@ -333,7 +333,7 @@ fn not_name_is_narrower_than_ignore_on_compound_names() {
         "ignore() excludes on any path label"
     );
 
-    let negated = run_query(VERB_TEST, r#""foo.bar" not "foo""#);
+    let negated = run_query(VERB_TEST, r#""foo.bar" and not "foo""#);
     assert_eq!(
         negated.nodes.as_vec(),
         vec![SymbolInstanceId::new(92)],
@@ -344,12 +344,21 @@ fn not_name_is_narrower_than_ignore_on_compound_names() {
 #[test]
 fn package_filter_parses_and_holds_its_slot() {
     parse(r#"package("k8s.io/klog") "a""#).unwrap();
-    parse(r#"not (g"kl*" and package("k8s.io/klog")) "a""#).unwrap();
+    parse(r#""a" and not (g"kl*" and package("k8s.io/klog"))"#).unwrap();
 
-    // package() writes its own dimension: a later write replaces it.
-    let ast = parse(r#"package("k8s.io/x") package("k8s.io/y") "a""#).unwrap();
-    let stmts: Vec<_> = ast.scope().statements().collect();
-    let filters: Vec<String> = stmts[0]
+    // package() is a kind of its own: a later write used to replace an
+    // earlier one in the same statement; two side by side are refused now.
+    let err = parse_err(r#"package("k8s.io/x") package("k8s.io/y") "a""#);
+    assert!(
+        err.contains("two package expressions side by side"),
+        "{}",
+        err
+    );
+    // Carried into the braces, it is still replaced by the child's own.
+    let ast = parse(r#"package("k8s.io/x") "a" { package("k8s.io/y") "b" }"#).unwrap();
+    let outer: Vec<_> = ast.scope().statements().collect();
+    let child: Vec<_> = outer[0].scope().statements().collect();
+    let filters: Vec<String> = child[0]
         .command()
         .filters()
         .map(|f| format!("{}", f))
@@ -682,8 +691,8 @@ fn a_relationship_word_stands_anywhere_in_its_statement() {
     for q in [
         r#"func calls { "x" }"#,
         r#"calls func { "x" }"#,
-        r#""a" has "b" { "x" }"#,
-        r#"has "a" "b" { "x" }"#,
+        r#""a" has func { "x" }"#,
+        r#"has func "a" { "x" }"#,
         r#"calls or holds func or data { "x" }"#,
         r#"project("p") calls or holds func or data { "x" }"#,
         r#"has @l "a" { "x" }"#,
@@ -971,27 +980,34 @@ fn inherit_says_what_it_takes() {
 
 #[test]
 fn two_relationship_words_are_joined_with_or() {
-    for (q, expected) in [
+    // Two relationship expressions side by side are refused, with both ways
+    // to join them (one expression per kind).
+    for (q, and, or) in [
         (
             r#"field("slot") has holds { }"#,
-            "join relationship words with `or`: `has or holds`",
+            "`has and holds`",
+            "`has or holds`",
         ),
         (
             r#""caller" calls writes { }"#,
-            "join relationship words with `or`: `calls or writes`",
+            "`calls and writes`",
+            "`calls or writes`",
         ),
         (
             r#""caller" calls or has (holds) { }"#,
-            "join relationship words with `or`: `calls or has or (holds)`",
+            "`(calls or has) and (holds)`",
+            "`calls or has or (holds)`",
         ),
         // Apart, they are still two.
-        (
-            r#"has "a" refs { }"#,
-            "join relationship words with `or`: `has or refs`",
-        ),
+        (r#"has "a" refs { }"#, "`has and refs`", "`has or refs`"),
     ] {
         let err = parse_err(q);
-        assert!(err.contains(expected), "{q}: {err}");
+        assert!(
+            err.contains("two relationship expressions side by side")
+                && err.contains(and)
+                && err.contains(or),
+            "{q}: {err}"
+        );
     }
 }
 

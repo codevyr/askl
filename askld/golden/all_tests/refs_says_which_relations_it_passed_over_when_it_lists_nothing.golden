@@ -829,30 +829,24 @@ sql:
 === query 22
 funnel: roots=all
 query:
-    "bare_slot" "kept" "lock" refs { }
+    "bare_slot" or "kept" or "lock" refs { }
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    PassedOver at 0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }": "`refs` lists only ordinary references (`→`); `\"bare_slot\" \"kept\" \"lock\"` holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }": "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(3) "\"bare_slot\" \"kept\" \"lock\" refs { }"
+    round=0 resolved=Some(3) "\"bare_slot\" or \"kept\" or \"lock\" refs { }"
     round=1 resolved=Some(0) "{ }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
     1x cached/Persistent #5c8f2c1da494f057 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -882,19 +876,19 @@ sql:
 === query 23
 funnel: roots=all read_cap=2
 query:
-    "bare_slot" "kept" "lock" refs { }
+    "bare_slot" or "kept" or "lock" refs { }
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..34 "\"bare_slot\" \"kept\" \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    Truncation at 0..11 "\"bare_slot\"": "too many results in `\"bare_slot\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
-    Truncation at 31..34 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "too many results in `\"bare_slot\" or \"kept\" or \"lock\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 37..40 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "\"bare_slot\" \"kept\" \"lock\" refs { }"
+    round=0 resolved=None "\"bare_slot\" or \"kept\" or \"lock\" refs { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]
@@ -902,12 +896,6 @@ sql:
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 3
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
-    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8 3
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

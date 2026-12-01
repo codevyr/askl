@@ -3,13 +3,13 @@
 === query 1
 funnel: roots=all
 query:
-    filter("compound_name", "test") "a"
+    filter("compound_name", "test") and "a"
 answer:
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..35 "filter(\"compound_name\", \"test\") \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..39 "filter(\"compound_name\", \"test\") and \"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") \"a\""
+    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") and \"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]
@@ -47,15 +47,15 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    filter("compound_name", "test") "a"; "a"
+    filter("compound_name", "test") and "a"; "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..40 "\"a\"" sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [37..40 "\"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..35 "filter(\"compound_name\", \"test\") \"a\"" sym_lim=None list_lim=None] [37..40 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [41..44 "\"a\"" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [41..44 "\"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..39 "filter(\"compound_name\", \"test\") and \"a\"" sym_lim=None list_lim=None] [41..44 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") \"a\""
+    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") and \"a\""
     round=0 resolved=Some(3) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

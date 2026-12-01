@@ -9,7 +9,7 @@ file("/linux/drivers/char/ipmi/bt-bmc.c") { { "kfree" } }
 file("/linux/drivers/char/ipmi/bt-bmc.c") { func { } }
 file("/linux/drivers/char/ipmi/bt-bmc.c") { "init_module" }
 file("/linux/drivers/char/ipmi/bt-bmc.c") has { func("init_module") }
-file("/linux/drivers/char/ipmi/bt-bmc.c") has { "cleanup_module" "init_module" }
+file("/linux/drivers/char/ipmi/bt-bmc.c") has { "cleanup_module" or "init_module" }
 file("/linux/drivers/char/ipmi/bt-bmc.c") { macro }
 file("/linux/drivers/char/ipmi/bt-bmc.c") { type }
 file("/linux/kernel/sched/core.c") { }

@@ -16,7 +16,7 @@
 //!
 //! | kind | carried today by | in force |
 //! |---|---|---|
-//! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or in a preamble; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (the slot cascade) |
+//! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or in a preamble; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (a carried value is replaced by an own one of its kind, until unit L2b; a statement's own terms never replace each other) |
 //! | hidden | `ignore(…)` and an expression with no kind (`not "len"`), always | along the whole path, never replaced |
 //! | unit | `_`, always | along the whole path |
 //! | relationship | `inherit(relationship)`, a preamble; a word governs the braces of its own statement | until a statement writes its own |
@@ -314,10 +314,9 @@ impl BlockContext {
         &self.relationship
     }
 
-    /// The setting of `kind` in force in the block.  A kind has one, except
-    /// that a named type word carried by `inherit(type)` beside another type
-    /// word of its statement is carried beside it, and both hold the type:
-    /// that is [`Self::settings`].
+    /// The setting of `kind` in force in the block.  A kind has one: a
+    /// statement holds one expression of each kind, and its own replaces
+    /// what was carried of the kind.
     pub fn setting(&self, kind: Dimension) -> Option<&Setting<Arc<dyn Verb>>> {
         self.settings(kind).next()
     }
@@ -574,30 +573,54 @@ mod tests {
         );
     }
 
+    /// A name filter is a name expression, so it stands on a statement with
+    /// no other name (one expression per kind); carried, it is replaced by a
+    /// statement's own of its kind.
     #[test]
     fn a_name_filter_carried_by_inherit_true_holds_until_replaced() {
-        carried_and_replaced(
-            Dimension::FilterCompoundName,
-            term(r#"filter("compound_name", "a", inherit=true)"#),
-            term(r#"filter("compound_name", "b", inherit=true)"#),
-        );
-        carried_and_replaced(
-            Dimension::FilterExactName,
-            term(r#"filter("exact_name", "a", inherit=true)"#),
-            term(r#"filter("exact_name", "b", inherit=true)"#),
-        );
+        for (kind, outer, inner) in [
+            (
+                Dimension::FilterCompoundName,
+                r#"filter("compound_name", "a", inherit=true)"#,
+                r#"filter("compound_name", "b", inherit=true)"#,
+            ),
+            (
+                Dimension::FilterExactName,
+                r#"filter("exact_name", "a", inherit=true)"#,
+                r#"filter("exact_name", "b", inherit=true)"#,
+            ),
+        ] {
+            let carried = format!(r#"{outer} {{ func {{ "z" }} }}"#);
+            for words in ["func", r#""z""#] {
+                written_at(
+                    context(&carried, words).setting(kind).unwrap(),
+                    &carried,
+                    outer,
+                    0,
+                );
+            }
+            let replacing = format!(r#"{outer} {{ {inner} {{ "z" }} }}"#);
+            let own = context(&replacing, inner);
+            written_at(own.setting(kind).unwrap(), &replacing, outer, 0);
+            assert_eq!(replaced(&replacing, inner), 1);
+            let z = context(&replacing, r#""z""#);
+            written_at(z.setting(kind).unwrap(), &replacing, inner, 0);
+            assert_eq!(z.settings(kind).count(), 1);
+        }
     }
 
-    /// Two type words of one statement carried together both hold the type
-    /// (today they are conjoined below): the record keeps both.
+    /// Two type words of one statement are two type expressions side by
+    /// side, refused (one expression per kind): they are never carried
+    /// together, and a kind holds one carried term.  (`func("a") func
+    /// inherit(type)` used to carry both, conjoined below.)
     #[test]
-    fn two_type_words_carried_together_are_both_in_the_record() {
-        let q = r#"func("a") func inherit(type) { "y" }"#;
+    fn two_type_words_are_never_carried_together() {
+        assert!(parse(r#"func("a") func inherit(type) { "y" }"#).is_err());
+        let q = r#"func("a") or func inherit(type) { "y" }"#;
         let c = context(q, r#""y""#);
         let types: Vec<_> = c.settings(Dimension::Type).collect();
-        assert_eq!(types.len(), 2);
-        written_at(types[0], q, r#"func("a")"#, 0);
-        written_at(types[1], q, "func", 1);
+        assert_eq!(types.len(), 1);
+        written_at(types[0], q, r#"func("a") or func"#, 0);
     }
 
     #[test]
@@ -716,7 +739,11 @@ mod tests {
 
     #[test]
     fn an_exclusion_is_hidden_along_the_whole_path() {
-        let q = r#""a" not "len" { "b" not "make" { "c" { "d" } } }"#;
+        // (Written `"a" not "len" { "b" not "make" … }` before one statement
+        // held one name expression: a name and an exclusion side by side are
+        // two.  On statements that name nothing, each exclusion is all the
+        // statement writes.)
+        let q = r#""a" { not "len" { not "make" { "c" { "d" } } } }"#;
         for words in [r#""c""#, r#""d""#] {
             let c = context(q, words);
             let hidden: Vec<_> = c.hidden().collect();

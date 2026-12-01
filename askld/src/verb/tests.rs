@@ -279,11 +279,11 @@ fn test_glob_ignore_filter() {
 fn test_glob_filter_mode_namespace() {
     // Filter-mode type selectors apply glob semantics too: the compound glob
     // g"sort.*" constrains the selection to symbols under sort.
-    let query = r#"filter("compound_name", g"sort.*") "IsSorted""#;
+    let query = r#"filter("compound_name", g"sort.*") and "IsSorted""#;
     let res = run_query("verb_test.sql", query);
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(95)]);
 
-    let query = r#"filter("compound_name", g"nomatch.*") "IsSorted""#;
+    let query = r#"filter("compound_name", g"nomatch.*") and "IsSorted""#;
     let res = run_query("verb_test.sql", query);
     assert_eq!(res.nodes.as_vec(), vec![]);
 }
@@ -425,8 +425,11 @@ fn verb_classes_are_declared_per_aspect() {
     assert_eq!(preamble.class(), VerbClass::Env);
 }
 
-/// The slot cascade at the Command level: writing a dimension replaces the
-/// previous holder wholesale; dimensionless verbs accumulate.
+/// What a term replaces, at the Command level.  A statement's own terms
+/// never replace each other (two of one kind side by side are refused by the
+/// parser before they get here); a preamble's term replaces an earlier
+/// preamble's of its dimension wholesale (`Command::replace`); dimensionless
+/// verbs accumulate either way.
 #[test]
 fn slot_cascade_replaces_within_a_dimension() {
     use super::generic::{IgnoreVerb, ProjectFilter, TypeSelector};
@@ -436,17 +439,23 @@ fn slot_cascade_replaces_within_a_dimension() {
     let span = || Span::synthetic("v");
     let one = |verb: &str, value: &str| Args::of(verb).with(Value::plain(value));
 
-    // project(a) project(b) -> b holds the project slot alone.
+    // A statement's own: project(a) project(b) -> both held.
     let mut cmd = Command::new(span());
     cmd.extend(ProjectFilter::new(span(), &one("project", "a")).unwrap());
     cmd.extend(ProjectFilter::new(span(), &one("project", "b")).unwrap());
+    assert_eq!(cmd.filters().count(), 2);
+
+    // A preamble's: project(a) project(b) -> b holds the project slot alone.
+    let mut cmd = Command::new(span());
+    cmd.replace(ProjectFilter::new(span(), &one("project", "a")).unwrap());
+    cmd.replace(ProjectFilter::new(span(), &one("project", "b")).unwrap());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["ProjectFilter(project=b)".to_string()]);
 
     // func data -> data holds the type slot alone.
     let mut cmd = Command::new(span());
-    cmd.extend(TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap());
-    cmd.extend(TypeSelector::new(span(), &Args::of("data"), Some(SYMBOL_TYPE_DATA)).unwrap());
+    cmd.replace(TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap());
+    cmd.replace(TypeSelector::new(span(), &Args::of("data"), Some(SYMBOL_TYPE_DATA)).unwrap());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
 
@@ -458,9 +467,11 @@ fn slot_cascade_replaces_within_a_dimension() {
 }
 
 /// `filter("type", ...)` and the bare type verbs share the type dimension,
-/// so they replace each other SYMMETRICALLY — under the old per-verb merge
+/// so where one replaces the other (a preamble's terms, `Command::replace`)
+/// they replace each other SYMMETRICALLY — under the old per-verb merge
 /// hooks `func filter("type","data")` kept both (an always-false
-/// conjunction) while the reverse order replaced.
+/// conjunction) while the reverse order replaced.  Written side by side in
+/// one statement, both orders are refused (`one_expression_test`).
 #[test]
 fn slot_cascade_type_dimension_is_symmetric() {
     use super::generic::{GenericFilter, TypeSelector};
@@ -480,14 +491,14 @@ fn slot_cascade_type_dimension_is_symmetric() {
     let func = || TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap();
 
     let mut cmd = Command::new(span());
-    cmd.extend(type_filter("data"));
-    cmd.extend(func());
+    cmd.replace(type_filter("data"));
+    cmd.replace(func());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(function)".to_string()]);
 
     let mut cmd = Command::new(span());
-    cmd.extend(func());
-    cmd.extend(type_filter("data"));
+    cmd.replace(func());
+    cmd.replace(type_filter("data"));
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["GenericFilter(type=[6])".to_string()]);
 }

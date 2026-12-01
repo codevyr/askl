@@ -994,6 +994,123 @@ pub trait FilterLeaf: std::fmt::Debug + FilterLeafClone + Send + Sync {
     /// (those vary across calls and would fragment the cache without changing
     /// the result).  Hash only fields that affect which rows are matched.
     fn hash_into(&self, h: &mut Sha256);
+
+    /// What this leaf fixes of the symbol row, when all it says is that one
+    /// column of the row has one of a few known values: the leaf name, the
+    /// full name, the type, the project, the package.  `None` for a leaf that
+    /// says anything else (a glob, a compound name, a containment test).
+    ///
+    /// It is read to refuse a conjunction that can never match (`"a" and
+    /// "b"`, `func and data`), so it is the leaf describing the predicate it
+    /// renders, never a second reading of the query text: two leaves that
+    /// [`Fixed::excludes`] each other are never true of one row.
+    fn fixes(&self) -> Option<Fixed> {
+        None
+    }
+}
+
+/// One column of the symbol row held to known values ([`FilterLeaf::fixes`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Fixed {
+    /// `symbols.leaf_name` equals this.
+    LeafName(String),
+    /// `symbols.name` equals this.
+    FullName(String),
+    /// `symbols.symbol_type` is one of these.
+    SymbolType(Vec<i32>),
+    /// The row's project is named this.
+    Project(String),
+    /// `symbols.symbol_path` lies strictly below this ltree path.
+    Under(String),
+}
+
+impl Fixed {
+    /// No row holds both: the same column, held to values that share none.
+    /// Two package paths exclude each other when neither lies under the
+    /// other (`k8s.io` and `k8s.io.klog` do not: a symbol of klog is below
+    /// both).
+    pub fn excludes(&self, other: &Fixed) -> bool {
+        use Fixed::*;
+        match (self, other) {
+            (LeafName(a), LeafName(b)) | (FullName(a), FullName(b)) | (Project(a), Project(b)) => {
+                a != b
+            }
+            (SymbolType(a), SymbolType(b)) => !a.iter().any(|t| b.contains(t)),
+            (Under(a), Under(b)) => {
+                let below = |path: &str, base: &str| {
+                    path == base
+                        || path
+                            .strip_prefix(base)
+                            .is_some_and(|rest| rest.starts_with('.'))
+                };
+                !below(a, b) && !below(b, a)
+            }
+            _ => false,
+        }
+    }
+
+    /// The column, for a message: what one symbol has only one of.
+    pub fn column(&self) -> &'static str {
+        match self {
+            Fixed::LeafName(_) | Fixed::FullName(_) => "name",
+            Fixed::SymbolType(_) => "type",
+            Fixed::Project(_) => "project",
+            Fixed::Under(_) => "package",
+        }
+    }
+}
+
+#[cfg(test)]
+mod fixed_tests {
+    use super::*;
+
+    fn fixed(leaf: impl FilterLeaf) -> Fixed {
+        leaf.fixes().expect("the leaf fixes a column")
+    }
+
+    #[test]
+    fn leaves_of_one_column_with_no_common_value_exclude_each_other() {
+        let a = fixed(LeafNameMixin::new("a", true));
+        let b = fixed(LeafNameMixin::new("b", true));
+        assert!(a.excludes(&b));
+        assert!(!a.excludes(&fixed(LeafNameMixin::new("a", true))));
+
+        let func = fixed(SymbolTypeMixin::new(SYMBOL_TYPE_FUNCTION));
+        let data = fixed(SymbolTypeMixin::new(SYMBOL_TYPE_DATA));
+        assert!(func.excludes(&data));
+        let some = fixed(DefaultSymbolTypeMixin::new(vec![
+            SYMBOL_TYPE_DATA,
+            SYMBOL_TYPE_MACRO,
+        ]));
+        assert!(!some.excludes(&data));
+        assert!(some.excludes(&func));
+
+        let p = fixed(ProjectFilterMixin::new("linux"));
+        assert!(p.excludes(&fixed(ProjectFilterMixin::new("kueue"))));
+        assert!(!p.excludes(&fixed(ProjectFilterMixin::new("linux"))));
+
+        let f = fixed(ExactNameMixin::new("/linux/a.c"));
+        assert!(f.excludes(&fixed(ExactNameMixin::new("/linux/b.c"))));
+    }
+
+    #[test]
+    fn packages_exclude_each_other_only_when_neither_lies_under_the_other() {
+        let under = |p: &str| fixed(PackageDescendantLeaf::new(p).unwrap());
+        assert!(!under("k8s.io").excludes(&under("k8s.io/klog/v2")));
+        assert!(!under("k8s.io/klog/v2").excludes(&under("k8s.io")));
+        assert!(under("k8s.io/klog").excludes(&under("k8s.io/api")));
+        // A path is a run of whole labels: `fmt` is not under `fm`.
+        assert!(under("fm").excludes(&under("fmt")));
+    }
+
+    #[test]
+    fn different_columns_never_exclude_each_other() {
+        let name = fixed(LeafNameMixin::new("a", true));
+        let full = fixed(ExactNameMixin::new("b"));
+        let ty = fixed(SymbolTypeMixin::new(SYMBOL_TYPE_FUNCTION));
+        assert!(!name.excludes(&full));
+        assert!(!name.excludes(&ty));
+    }
 }
 
 /// Composable filter tree (AND, OR, NOT, Leaf) for building Diesel WHERE clauses.
@@ -1554,6 +1671,10 @@ impl FilterLeaf for LeafNameMixin {
         h.update((self.leaf_name.len() as u32).to_le_bytes());
         h.update(self.leaf_name.as_bytes());
     }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::LeafName(self.leaf_name.clone()))
+    }
 }
 
 /// Push `c` onto `out`, escaping the three LIKE metacharacters (`\`, `%`,
@@ -1772,6 +1893,10 @@ impl FilterLeaf for ExactNameMixin {
         h.update((self.name.len() as u32).to_le_bytes());
         h.update(self.name.as_bytes());
     }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::FullName(self.name.clone()))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -1850,6 +1975,10 @@ impl FilterLeaf for ProjectFilterMixin {
         h.update((self.project_name.len() as u32).to_le_bytes());
         h.update(self.project_name.as_bytes());
     }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::Project(self.project_name.clone()))
+    }
 }
 
 /// How far a scope reaches into the containment tree.
@@ -1925,6 +2054,10 @@ impl FilterLeaf for SymbolTypeMixin {
         h.update(b"SymbolType");
         h.update(self.symbol_type_id.to_le_bytes());
     }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::SymbolType(vec![self.symbol_type_id]))
+    }
 }
 
 /// DefaultSymbolTypeMixin - filters symbols by multiple type IDs (OR condition).
@@ -1983,6 +2116,10 @@ impl FilterLeaf for DefaultSymbolTypeMixin {
             h.update(id.to_le_bytes());
         }
     }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::SymbolType(self.symbol_type_ids.clone()))
+    }
 }
 
 /// PackageDescendantLeaf — matches descendants of a package path (excluding exact match).
@@ -2016,6 +2153,10 @@ impl FilterLeaf for PackageDescendantLeaf {
         h.update(b"PackageDescendant");
         h.update((self.base_path.len() as u32).to_le_bytes());
         h.update(self.base_path.as_bytes());
+    }
+
+    fn fixes(&self) -> Option<Fixed> {
+        Some(Fixed::Under(self.base_path.clone()))
     }
 }
 

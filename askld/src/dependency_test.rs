@@ -3,7 +3,7 @@ use index::symbols::SymbolInstanceId;
 
 #[test]
 fn label_use_syntax_check() {
-    const QUERY: &str = r#""b" "a" {label("foo")}; use("foo")"#;
+    const QUERY: &str = r#""b" or "a" {label("foo")}; use("foo")"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);

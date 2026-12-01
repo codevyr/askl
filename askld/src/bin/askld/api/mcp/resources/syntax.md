@@ -22,15 +22,21 @@ separate statements; a `{` must be on the same line as its verb to attach.
   **symbol by name, prefer a glob `g"*name*"`** (indexed, cheaper) — use `search()`
   only for non-symbol text. `>=3` chars, smart-case, options `whole_word=true`,
   `case="sensitive"|"insensitive"`, `limit=500`.
-- Several selectors in one statement are **ORed** (union): `"a" "b"`,
-  `func("a") func("b")` or `func("a") data("b")` selects symbols matching
-  *either* — a named selector carries its own type. A bare type word beside
-  them filters all of them (`func "a" "b"`), so two type words side by side
-  (`macro func`, `data func("a")`) are an error: write `macro or func`.
-  `"a" or "b"` is
-  the explicit spelling (one no-match warning for the group — see Boolean
-  operators). Inside a scope this is exactly the contrast with `;` —
-  `X { A B }` disjoins, `X { A ; B }` conjoins. See Scopes.
+- **One expression per kind per statement.** The kinds are name, type,
+  project, package and relationship. Different kinds side by side all hold,
+  in any order: `func "main"` = `"main" func`, `project("p") func("main")`.
+  Two of one kind side by side are an error that prints both ways to join
+  them: `"a" "b"` → `"a" and "b"` or `"a" or "b"`; `macro func` → `macro or
+  func`; `"main" not "len"` → `"main" and not "len"`. A typed selector is
+  the type and the name together, so `func("a") func("b")` and `func("a")
+  data` are two types too: write `func("a") or func("b")`. Several names
+  at once: `"a" or "b"` (one branch, one no-match warning for the group).
+  `or` may join kinds: `"main" or func`, `project("a") or package("b")`.
+- **A combination that can never match is an error** that says to use `or`:
+  `"a" and "b"` (a symbol has one name), `func and data`, `project("a") and
+  project("b")` — also as one part of a larger expression.
+  Inside a scope `or` versus `;` is the contrast: `X { A or B }` disjoins,
+  `X { A ; B }` conjoins. See Scopes.
 
 ## Scopes — relationships
 - `"x" { }`  what `x` relates to: for a function, what it calls and references.
@@ -48,12 +54,12 @@ separate statements; a `{` must be on the same line as its verb to attach.
   relationship: `file("/proj/x.c") has { func }` is the functions in the file;
   bare `{ func }` also lists the ones it refers to. Two functions can only
   refer to each other. See **Relationship words**.
-- **`;` inside a scope conjoins — `A B` disjoins.** `X { A ; B }` are two
+- **`;` inside a scope conjoins — `or` disjoins.** `X { A ; B }` are two
   *statements* in one scope and keep `X` only where it relates to *both*:
   `dir("/proj") has { mod ; file }` lists directories holding a module **and**
-  a file. `X { A B }` is one statement with two selectors and keeps `X` if it
-  relates to *either*: `dir("/proj") has { mod file }` lists directories
-  holding a module **or** a file. A child that matches nothing empties the
+  a file. `X { A or B }` is one statement and keeps `X` if it relates to
+  *either*: `dir("/proj") has { mod or file }` lists directories holding a
+  module **or** a file. A child that matches nothing empties the
   whole conjunction, so `"x" { "b" ; "typo" }` returns nothing.
   (At the **top level**, `;` just separates statements and their results are
   unioned into one answer — it only conjoins inside `{ }`.)
@@ -138,7 +144,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   in the error: `and` between words ("not supported yet … Ask each in its own
   query"), `not calls` ("not supported yet: name what you want"), a word in
   an expression with a filter (`func or has` → `func has { … }`), two words
-  in one statement without `or` (`has refs` → `has or refs`).
+  side by side in one statement (`has refs` → `has and refs` or `has or
+  refs`: one relationship expression per statement).
 - **A word governs its own statement, and no other** (as a type word does):
   in `file has { "foo" { "bar" } }` the file contains `foo`, and the braces
   under `foo` are a bare scope again. `inherit(relationship)` on the same
@@ -228,23 +235,27 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - Precedence `not` > `and` > `or`; parentheses group. Operators bind tighter
   than whitespace: `func or method "foo"` is the type group plus a separate,
   juxtaposed selector `"foo"`.
-- Anchors: `"open" or "close"` is ONE branch (one no-match warning);
-  juxtaposed `"open" "close"` warns per name. Same rows either way.
-- Filters: the operands of one `or` must share a dimension —
-  `project("a") or project("b")`, `func or method`. Cross-dimension filters
-  conjoin by **juxtaposition**, never by `and`/`or`; a cross-dimension
-  disjunction is written as sibling statements.
+- `"open" or "close"` is ONE branch: one no-match warning for the group
+  (two names side by side are an error: one name expression per statement).
+- `or` and `and` join any kinds: `project("a") or project("b")`, `func or
+  method`, `"main" or func`, `project("a") or package("b")`. Different kinds
+  side by side mean `and`, so `project("a") and func` = `project("a") func`.
+  An `or` starts from something only when every part does: `"main" or func`
+  is every function and main, and alone at the top it selects nothing, as
+  `func` alone does.
 - `not` excludes by negating the SAME predicate the positive verb uses:
   `not "test"` excludes symbols whose **leaf** is `test`, while
   `ignore("test")` is broader — it excludes anything carrying the path label
   `test` anywhere (so `ignore("foo")` drops `foo.bar`, `not "foo"` keeps it).
   They coincide on plain leaf names. `func and not g"test_*"` = functions
-  except test_*. Exclusions accumulate and inherit.
+  except test_*. Beside a name, `not` joins with `and`: `"main" and not
+  "len"`. An exclusion that is all a statement writes accumulates and
+  inherits; `ignore(…)` stands beside anything.
 - A filter group inherits into `{ }` as a unit, when every positive member
   would on its own: `project("a") or project("b")` does, `func or method`
   does not (a type word stays in its statement) unless `inherit(type)`
   carries it: `func or method inherit(type)`. An inherited group is
-  **replaced wholesale** by a child writing the same dimension.
+  **replaced wholesale** by a child's own term of the same kind.
 - **One line per expression, unless a `(` is open**: an operator at the END
   of a line continues onto the next (`"a" or` ⏎ `"b"`), but a line STARTING
   with `or`/`and` is a new statement and errors. Newlines are free inside

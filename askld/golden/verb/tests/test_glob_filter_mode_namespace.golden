@@ -3,13 +3,13 @@
 === query 1
 funnel: roots=all
 query:
-    filter("compound_name", g"sort.*") "IsSorted"
+    filter("compound_name", g"sort.*") and "IsSorted"
 answer:
-    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..45 "filter(\"compound_name\", g\"sort.*\") \"IsSorted\"" sym_lim=None list_lim=None]
+    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..49 "filter(\"compound_name\", g\"sort.*\") and \"IsSorted\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "filter(\"compound_name\", g\"sort.*\") \"IsSorted\""
+    round=0 resolved=Some(1) "filter(\"compound_name\", g\"sort.*\") and \"IsSorted\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[95]
@@ -24,13 +24,13 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    filter("compound_name", g"nomatch.*") "IsSorted"
+    filter("compound_name", g"nomatch.*") and "IsSorted"
 answer:
 warnings:
-    NoMatch at 38..48 "\"IsSorted\"": "`\"IsSorted\"` matched no symbols" token=Some("IsSorted") suggestions=["func(\"IsSorted\")"] name_exists=true
+    NoMatch at 0..52 "filter(\"compound_name\", g\"nomatch.*\") and \"IsSorted\"": "`filter(\"compound_name\", g\"nomatch.*\") and \"IsSorted\"` matched no symbols" token=Some("IsSorted") suggestions=["func(\"IsSorted\")"] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "filter(\"compound_name\", g\"nomatch.*\") \"IsSorted\""
+    round=0 resolved=Some(0) "filter(\"compound_name\", g\"nomatch.*\") and \"IsSorted\""
 sql:
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'IsSorted'; int8 1
