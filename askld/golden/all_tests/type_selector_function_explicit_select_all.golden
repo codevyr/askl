@@ -3,19 +3,19 @@
 === query 1
 funnel: roots=all
 query:
-    func select
+    all where func
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
     edge 3/30 -> 4/40 at file 1 250..260
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func select" sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func select" sym_lim=None list_lim=None]
-    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func select" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "all where func" sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "all where func" sym_lim=None list_lim=None]
+    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "all where func" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "func select"
+    round=0 resolved=Some(3) "all where func"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]

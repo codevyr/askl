@@ -888,7 +888,7 @@ fn project_double_parent_query() {
     // selector, and the name filter is a constraint in its own right — so the
     // bare middle scope is sandwiched between a parent and a child in the core
     // and is in the core too.
-    const QUERY: &str = r#"select filter("compound_name", "test", inherit=true) {{"b"}}"#;
+    const QUERY: &str = r#"all where filter("compound_name", "test", inherit=true) {{"b"}}"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2309,7 +2309,7 @@ fn type_selector_function_filter_at_root() {
 fn type_selector_function_explicit_select_all() {
     // `func select`
     // Explicitly select all functions (was func(filter="false")).
-    const QUERY: &str = r#"func select"#;
+    const QUERY: &str = r#"all where func"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2925,9 +2925,9 @@ fn directory_refs_children() {
 
 #[test]
 fn generic_filter_type_func_with_name_and_select() {
-    // filter("type", "func") filter("compound_name", "a") select
+    // all where filter("type", "func") filter("compound_name", "a")
     // Same as "a" with func type — should find function "a"
-    const QUERY: &str = r#"filter("type", "func") filter("compound_name", "a") select"#;
+    const QUERY: &str = r#"all where filter("type", "func") filter("compound_name", "a")"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3001,13 +3001,13 @@ fn generic_filter_type_replacement() {
     // replace the first (same kind tag).  Two type expressions side by side
     // are refused now (one expression per kind); what ran is written once.
     let refused = crate::parser::parse(
-        r#"filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule") select"#,
+        r#"all where filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule")"#,
     );
     assert!(
         format!("{}", refused.err().expect("two type filters are refused"))
             .contains("two type expressions side by side"),
     );
-    const QUERY: &str = r#"filter("type", "mod") filter("compound_name", "testmodule") select"#;
+    const QUERY: &str = r#"all where filter("type", "mod") filter("compound_name", "testmodule")"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3020,7 +3020,7 @@ fn generic_filter_type_replacement() {
 fn generic_filter_type_comma_separated() {
     // filter("type", "func,mod") — OR semantics for multiple types
     const QUERY: &str =
-        r#"filter("type", "func,mod") filter("compound_name", "testmodule") select"#;
+        r#"all where filter("type", "func,mod") filter("compound_name", "testmodule")"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3033,7 +3033,7 @@ fn generic_filter_type_comma_separated() {
 fn generic_filter_exact_name() {
     // filter("exact_name", "/main.go") — exact name matching
     // This should use ExactNameMixin
-    const QUERY: &str = r#"filter("type", "file") filter("exact_name", "/main.go") select"#;
+    const QUERY: &str = r#"all where filter("type", "file") filter("exact_name", "/main.go")"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3277,7 +3277,7 @@ fn generic_select_alone_enumerates() {
     // Bare `select` is the bindness verb with the All anchor: it declares
     // the tree binding and enumerates everything its filters allow,
     // budget-bounded — no warning, no error.
-    let res = run_query(TEST_INPUT_A, r#"select"#);
+    let res = run_query(TEST_INPUT_A, r#"all"#);
     assert!(
         !res.nodes.as_vec().is_empty(),
         "select must enumerate under the budget"
@@ -3302,7 +3302,7 @@ fn generic_select_queries_all_types_without_type_filter() {
     // because the root-level default type filter is [] (no filtering).
     // GenericSelector with filter("compound_name", ...) select finds all types.
     // NameSelector ("testmodule") also finds all types (no type restriction).
-    const QUERY_GENERIC: &str = r#"filter("compound_name", "testmodule") select"#;
+    const QUERY_GENERIC: &str = r#"all where filter("compound_name", "testmodule")"#;
     let res_generic = run_query(TEST_INPUT_CONTAINMENT, QUERY_GENERIC);
 
     const QUERY_PLAIN: &str = r#""testmodule""#;
@@ -3331,7 +3331,7 @@ fn generic_select_is_idempotent() {
     // (The query used to write `filter("compound_name", "foo")` too, which
     // the second name filter replaced; two name expressions side by side are
     // refused now, so the query writes the one that ran.)
-    const QUERY: &str = r#"select filter("compound_name", "bar") select {}"#;
+    const QUERY: &str = r#"(all union all) where filter("compound_name", "bar") {}"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -6137,19 +6137,22 @@ fn a_lone_match_in_its_own_object_reaches_its_owner() {
 
 #[test]
 fn search_explicit_type_filter_constrains_layer_read() {
-    // `func search("foo")`: search rows are content-typed, so an explicit
-    // `func` type filter in the same statement excludes every match on the
-    // layer-read path.  Before the layer-read filter fix the command's
-    // filters were silently dropped when reading a materialised layer and
-    // this returned all matches.
-    const QUERY: &str = r#"func search("foo")"#;
-    let res = run_query(TEST_INPUT_SEARCH, QUERY);
-
-    assert!(
-        res.nodes.as_vec().is_empty(),
-        "explicit func filter must exclude content-typed search matches, got {:?}",
-        res.nodes.as_vec(),
-    );
+    // `search("foo") where func`: search rows are content-typed, so a
+    // `func` filter can never hold of a match.  Before the layer-read filter
+    // fix the command's filters were silently dropped when reading a
+    // materialised layer and `func search("foo")` returned all matches;
+    // after it, none.  Since unit L1b the query is refused with the form
+    // that finds the functions holding a match.
+    for query in [r#"func search("foo")"#, r#"search("foo") where func"#] {
+        let err = run_query_err(TEST_INPUT_SEARCH, query)
+            .err()
+            .expect("a match is never a function")
+            .to_string();
+        assert!(
+            err.contains(r#"write `func has { search("foo") }`"#),
+            "{query}: {err}"
+        );
+    }
 }
 
 #[test]
@@ -6161,7 +6164,7 @@ fn search_project_filter_layer_read_parity() {
     let all = run_query(TEST_INPUT_SEARCH, r#"search("foo")"#);
     let p1 = run_query(
         TEST_INPUT_SEARCH,
-        r#"search("foo") project("search_proj_1")"#,
+        r#"search("foo") where project("search_proj_1")"#,
     );
 
     let all_n = all.nodes.as_vec().len();
@@ -9042,7 +9045,7 @@ fn search_whole_word_underscore_negative() {
     // boundary) nor "foo_bar" (underscore is a word char).
     let res = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("foo", whole_word=true, case="sensitive")"#,
+        r#"search("foo", whole_word=true, case="sensitive") where project("search_proj_1")"#,
     );
     // Object 3 in proj 1: "foobar foo foo_bar foo.bar" -- whole-word "foo"
     // matches the freestanding "foo" and the leading "foo" of "foo.bar".  We
@@ -9063,11 +9066,11 @@ fn search_substring_includes_foobar() {
     // substring strictly increases the count vs whole-word.
     let substring = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("foo")"#,
+        r#"search("foo") where project("search_proj_1")"#,
     );
     let whole = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("foo", whole_word=true)"#,
+        r#"search("foo", whole_word=true) where project("search_proj_1")"#,
     );
     assert!(
         substring.nodes.as_vec().len() > whole.nodes.as_vec().len(),
@@ -9082,11 +9085,11 @@ fn search_project_filter_narrows_via_objects_expr() {
     // (case fixture) lives in proj 2 so its matches MUST NOT appear.
     let p1 = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("foo")"#,
+        r#"search("foo") where project("search_proj_1")"#,
     );
     let p2 = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_2") search("foo")"#,
+        r#"search("foo") where project("search_proj_2")"#,
     );
     let no_filter = run_query(TEST_INPUT_SEARCH, r#"search("foo")"#);
 
@@ -9115,11 +9118,11 @@ fn search_cross_project_shared_content_scopes_to_filter() {
     // against.
     let p1 = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("shared_token")"#,
+        r#"search("shared_token") where project("search_proj_1")"#,
     );
     let p2 = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_2") search("shared_token")"#,
+        r#"search("shared_token") where project("search_proj_2")"#,
     );
 
     let p1_nodes: std::collections::HashSet<_> = p1.nodes.as_vec().into_iter().collect();
@@ -9150,7 +9153,7 @@ fn search_finds_symbol_less_file() {
     // be reachable through a project("search_proj_2") scope.
     let res = run_query(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_2") search("doc-only")"#,
+        r#"search("doc-only") where project("search_proj_2")"#,
     );
     let n = res.nodes.as_vec().len();
     assert!(
@@ -9177,7 +9180,7 @@ fn search_non_utf8_skipped() {
         // proj 2 has matches and they're all from valid-UTF-8 files is
         // enough; if non-UTF-8 sneaked through we'd get an extra match
         // attributable to object 6.  Easier: count via where filter.
-        r#"project("search_proj_2") search("foo")"#,
+        r#"search("foo") where project("search_proj_2")"#,
     );
     let n = res.nodes.as_vec().len();
     // Expected matches in proj 2 valid-UTF-8 files only:
@@ -9200,7 +9203,7 @@ fn search_cache_hit_on_repeat_same_filter() {
     // id without repopulating.  limit=399 is unique to this test (limit is
     // part of the layer hash) so the miss->hit sequence is guaranteed even
     // with other tests sharing the fixture DB.
-    const QUERY: &str = r#"project("search_proj_1") search("foo", limit=399)"#;
+    const QUERY: &str = r#"search("foo", limit=399) where project("search_proj_1")"#;
     let (first, acts1) = run_query_traced(TEST_INPUT_SEARCH, QUERY);
     let (second, acts2) = run_query_traced(TEST_INPUT_SEARCH, QUERY);
 
@@ -9238,11 +9241,11 @@ fn search_different_filter_different_cache() {
     // identical nodes for both).
     let (p1, acts1) = run_query_traced(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_1") search("foo", limit=400)"#,
+        r#"search("foo", limit=400) where project("search_proj_1")"#,
     );
     let (p2, acts2) = run_query_traced(
         TEST_INPUT_SEARCH,
-        r#"project("search_proj_2") search("foo", limit=400)"#,
+        r#"search("foo", limit=400) where project("search_proj_2")"#,
     );
 
     assert!(
@@ -10947,12 +10950,12 @@ fn search_root_shard_reused_with_filters_across_eph_change() {
     const Q_A: &str = concat!(
         r#"layer { ephemeral_instance(symbol_id=10, object_id=1, "#,
         r#"start=85000, end=85100, instance_type=1) }; "#,
-        r#"project("search_proj_1") search("foo", limit=30)"#,
+        r#"search("foo", limit=30) where project("search_proj_1")"#,
     );
     const Q_B: &str = concat!(
         r#"layer { ephemeral_instance(symbol_id=10, object_id=1, "#,
         r#"start=85500, end=85600, instance_type=1) }; "#,
-        r#"project("search_proj_1") search("foo", limit=30)"#,
+        r#"search("foo", limit=30) where project("search_proj_1")"#,
     );
 
     let shape: &[(i64, ShardRole)] = &[
@@ -12803,11 +12806,11 @@ preamble project("other_project")"#;
 #[test]
 fn select_verb_enumerates_and_composes_with_constraints() {
     // `select` — the explicit enumerate-everything anchor.
-    let res = run_query(TEST_INPUT_A, r#"select"#);
+    let res = run_query(TEST_INPUT_A, r#"all"#);
     assert!(!res.nodes.as_vec().is_empty(), "all must return symbols");
 
     // Composes with type constraints: `func all` = all functions.
-    let res = run_query(TEST_INPUT_A, r#"func select"#);
+    let res = run_query(TEST_INPUT_A, r#"all where func"#);
     let nodes = res.nodes.as_vec();
     assert!(nodes.contains(&SymbolInstanceId::new(91)), "function a");
     assert!(
@@ -12908,12 +12911,12 @@ fn refinement_resolves_capped_statement() {
     // and unions the branch results: the INSTANCES around the calls of b (a,
     // main, the file, and the directory's instance in that file -- not the
     // directory's other instance, which encloses no call) plus b's containers.
-    const QUERY: &str = r#"select { "b" }"#;
+    const QUERY: &str = r#"all { "b" }"#;
     let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 5);
 
     let outer: Vec<_> = acts
         .iter()
-        .filter(|a| a.query_statement.starts_with("select"))
+        .filter(|a| a.query_statement.starts_with("all"))
         .collect();
     assert_eq!(outer.len(), 2, "wave-0 cap + one refinement: {:?}", acts);
     assert_eq!(outer[0].resolved, None, "wave 0 must cap at 5");
@@ -12956,7 +12959,7 @@ fn refinement_cascades_through_unanchored_middle() {
     // The middle's resolved ids also feed the outer's children scope in
     // place of the bare `func` condition the index would otherwise have
     // to materialise in full.
-    const QUERY: &str = r#"select { func { "g" } }"#;
+    const QUERY: &str = r#"all { func { "g" } }"#;
     let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 4);
 
     assert_eq!(acts.len(), 4, "no wasted probes: {:?}", acts);
@@ -12968,7 +12971,7 @@ fn refinement_cascades_through_unanchored_middle() {
     assert_eq!(middle.resolved, Some(1), "callers of g = f alone");
     let outer_refined = acts
         .iter()
-        .find(|a| a.query_statement.starts_with("select") && a.round == 2)
+        .find(|a| a.query_statement.starts_with("all") && a.round == 2)
         .expect("outer must resolve in round 2, after the middle");
     assert_eq!(
         outer_refined.resolved,
@@ -13076,8 +13079,8 @@ fn sibling_children_conjoin_while_sibling_selectors_disjoin() {
     // keeps every caller on the same fixture.  (It used to be written `X { A
     // B }`, two names side by side, which one statement no longer holds.)
     // Two spellings, two operators; this pair is what pins them apart.
-    const AND: &str = r#"select { "b" ; "e" }"#;
-    const OR: &str = r#"select { "b" or "e" }"#;
+    const AND: &str = r#"all { "b" ; "e" }"#;
+    const OR: &str = r#"all { "b" or "e" }"#;
 
     let conj = |cap| {
         let (res, _) = run_query_probe_traced(TEST_INPUT_A, AND, cap);
@@ -13128,7 +13131,7 @@ fn sibling_children_conjoin_while_sibling_selectors_disjoin() {
 
     // A conjunction is a set operation, so the order of the conjuncts
     // cannot matter.
-    let (swapped, _) = run_query_probe_traced(TEST_INPUT_A, r#"select { "e" ; "b" }"#, 0);
+    let (swapped, _) = run_query_probe_traced(TEST_INPUT_A, r#"all { "e" ; "b" }"#, 0);
     let mut swapped_nodes: Vec<i64> = swapped
         .nodes
         .as_vec()
@@ -13143,7 +13146,7 @@ fn sibling_children_conjoin_while_sibling_selectors_disjoin() {
     // two halves written side by side reproduce the disjunction exactly.
     // Worth pinning: it is the sentence the user docs make, and it is what
     // keeps `;` from reading as one operator with two meanings.
-    let (split, _) = run_query_probe_traced(TEST_INPUT_A, r#"select { "b" } ; select { "e" }"#, 0);
+    let (split, _) = run_query_probe_traced(TEST_INPUT_A, r#"all { "b" } ; all { "e" }"#, 0);
     let mut split_nodes: Vec<i64> = split.nodes.as_vec().iter().map(|id| (*id).into()).collect();
     split_nodes.sort_unstable();
     assert_eq!(
@@ -13161,8 +13164,7 @@ fn an_empty_sibling_empties_the_parent() {
     // parent — and with it the whole query — is empty.  Under the old
     // union the non-empty sibling carried the parent through.
     for cap in [0, 5, 1000] {
-        let (res, _) =
-            run_query_probe_traced(TEST_INPUT_A, r#"select { "b" ; "nonexistent" }"#, cap);
+        let (res, _) = run_query_probe_traced(TEST_INPUT_A, r#"all { "b" ; "nonexistent" }"#, cap);
         assert!(
             res.nodes.as_vec().is_empty(),
             "an empty conjunct empties the parent (cap {cap}): {:?}",
@@ -13184,7 +13186,7 @@ fn refinement_starts_with_one_participant_of_the_conjunction() {
     // needed here: on the corpus, composing unconditionally took
     // `mod("amdgpu") { func { "drm_dev_enter" } }` from 400 ms to 2.7 s.
     // Composition is for when one neighbour is not enough.
-    const QUERY: &str = r#"select { "b" ; "e" }"#;
+    const QUERY: &str = r#"all { "b" ; "e" }"#;
     let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 6);
 
     for name in [r#""b""#, r#""e""#] {
@@ -13196,10 +13198,10 @@ fn refinement_starts_with_one_participant_of_the_conjunction() {
     }
     let outer: Vec<_> = acts
         .iter()
-        .filter(|a| a.query_statement.starts_with("select"))
+        .filter(|a| a.query_statement.starts_with("all"))
         .collect();
     assert_eq!(outer.len(), 2, "wave-0 cap + one refinement: {acts:?}");
-    assert_eq!(outer[0].resolved, None, "select's 11 instances cap at 6");
+    assert_eq!(outer[0].resolved, None, "all's 11 instances cap at 6");
     assert_eq!(
         outer[1].resolved,
         Some(4),
@@ -13222,7 +13224,7 @@ fn refinement_binds_a_participant_with_an_unresolved_sibling() {
     // one resolved participant binds even while its sibling is still
     // capped.  Here `select` (11 instances) caps at 6, `"g"` resolves, and
     // the outer refines off `"g"` alone to g's 4 callers/containers.
-    const QUERY: &str = r#"select { select ; "g" }"#;
+    const QUERY: &str = r#"all { select ; "g" }"#;
     let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 6);
     assert!(
         acts.iter()
@@ -13232,7 +13234,7 @@ fn refinement_binds_a_participant_with_an_unresolved_sibling() {
     );
     let outer: Vec<_> = acts
         .iter()
-        .filter(|a| a.query_statement.starts_with("select {"))
+        .filter(|a| a.query_statement.starts_with("all {"))
         .collect();
     assert_eq!(
         outer.last().and_then(|a| a.resolved),

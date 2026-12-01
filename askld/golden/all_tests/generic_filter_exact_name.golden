@@ -3,13 +3,13 @@
 === query 1
 funnel: roots=all
 query:
-    filter("type", "file") filter("exact_name", "/main.go") select
+    all where filter("type", "file") filter("exact_name", "/main.go")
 answer:
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..62 "filter(\"type\", \"file\") filter(\"exact_name\", \"/main.go\") select" sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..65 "all where filter(\"type\", \"file\") filter(\"exact_name\", \"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "filter(\"type\", \"file\") filter(\"exact_name\", \"/main.go\") select"
+    round=0 resolved=Some(1) "all where filter(\"type\", \"file\") filter(\"exact_name\", \"/main.go\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]

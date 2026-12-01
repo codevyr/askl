@@ -4,14 +4,15 @@
 funnel: roots=all
 query:
     
-            "a" label("foo") forced #bar;
-            "b" label("bar") forced #foo
+            quiet @a "a"; quiet @b "b";
+            label("foo") forced #a union #bar;
+            label("bar") forced #b union #foo
         
 error:
-     --> 2:26
+     --> 3:22
       |
-    2 |         "a" label("foo") forced #bar;
-      |                          ^-----^
+    3 |         label("foo") forced #a union #bar;
+      |                      ^-----^
       |
       = `forced` draws a line from its parent, and a top-level statement has none: write it inside the braces of the statement to draw from (`"p" { forced "x" }`)
 layers:

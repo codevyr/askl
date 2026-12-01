@@ -10,7 +10,7 @@ error:
     1 | func(filter="false")
       | ^--^
       |
-      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `select` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
+      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `all where …` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | mod("test", filter="true") "a"
       | ^-^
       |
-      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `select` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
+      = Failed to create a generic verb: `filter=` was removed: statements are cost-planned. Use `all where …` to make a statement binding (was filter="false"); for namespace scoping use composition (mod("x") has { ... }) or filter("compound_name", ...) (was mod("x", filter="true") name)
 layers:
 probes:
 sql:

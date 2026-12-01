@@ -18,10 +18,10 @@
 //! what the engine would run.
 //!
 //! What has no kind is outside the rule: sources (`#x`, `search(…)`,
-//! `loc(…)`, `layer { }`, `select`), a hiding (`ignore(…)`, which unit L2b
+//! `loc(…)`, `layer { }`, `all`; [`super::source`]), `select` in braces, a hiding (`ignore(…)`, which unit L2b
 //! turns into `context hide(…)`, and hidings add up), and the statement
 //! words (labels, limits, `nested` / `unnest`, `inherit(…)`, `forced`,
-//! `preamble`).
+//! `quiet`, `preamble`).
 
 use index::db_diesel::{CompositeFilter, Fixed};
 
@@ -78,9 +78,18 @@ pub(crate) struct WrittenTerm {
     /// What the term asks of a symbol, as the engine compiles it; `None` for
     /// a relationship expression, and for a term that is no test.
     pub predicate: Option<CompositeFilter>,
+    /// The term is a source, or sources joined with `union`
+    /// ([`super::source`]).
+    pub source: Option<super::source::SourceTerm>,
 }
 
 impl WrittenTerm {
+    /// The term is a test: true or false of one symbol, of some kind other
+    /// than the relationship (a name, a type, a project, a package).
+    pub(crate) fn is_test(&self) -> bool {
+        self.kinds.iter().any(|kind| *kind != Kind::Relationship)
+    }
+
     fn joined_with_and(&self) -> String {
         if self.top_or {
             format!("({})", self.text)

@@ -95,7 +95,10 @@
 //!   value, the instances it selected in the end, as `Set<Instance, whole>`
 //!   or `Set<Instance, cut>` (a limit cut something out of it) with the
 //!   count, or `no selection`.  Then its record: `in` the statement whose
-//!   braces hold it (or `top level`); `role` core or listing (law 8); `own`
+//!   braces hold it (or `top level`); `quiet` when the statement is
+//!   written with `quiet`, computed and not drawn, its braces neither
+//!   (decision 23); `drawn` for a statement written with `forced`; `role`
+//!   core or listing (law 8); `own`
 //!   the terms it wrote itself; `relates` its relationship to the statement
 //!   it is in: the words that asked for it with their line, and `carried`
 //!   when it reaches the braces below too, or `bare` with the edge read
@@ -498,6 +501,9 @@ impl Explanation<'_> {
             "in",
             &parent.map_or_else(|| "top level".to_string(), name),
         );
+        if statement.is_quiet() {
+            field(out, "quiet", "computed, not drawn: its braces neither");
+        }
         if let crate::statement::ChildKind::Drawn(line) = statement.kind() {
             field(
                 out,

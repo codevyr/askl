@@ -30,8 +30,8 @@ use crate::verb::LayerSpec;
 use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{
-    EphContext, EphInstanceRow, EphSymbolRow, Index, LayerBatch, NodePredicate,
-    INSTANCE_TYPE_DEFINITION, SYMBOL_TYPE_CONTENT,
+    CompositeFilter, EphContext, EphInstanceRow, EphSymbolRow, Index, LayerBatch, NodePredicate,
+    SymbolTypeMixin, INSTANCE_TYPE_DEFINITION, SYMBOL_TYPE_CONTENT,
 };
 use index::symbols::{smart_case_sensitive, symbol_path_and_leaf};
 use sha2::{Digest, Sha256};
@@ -167,6 +167,16 @@ impl Verb for SearchSelector {
 
     fn as_selector<'a>(&'a self) -> Option<&'a dyn Selector> {
         Some(self)
+    }
+    fn is_source(&self) -> bool {
+        true
+    }
+
+    /// A match is a symbol of its own, of the content type.
+    fn rows_always(&self) -> Option<CompositeFilter> {
+        Some(CompositeFilter::leaf(SymbolTypeMixin::new(
+            SYMBOL_TYPE_CONTENT,
+        )))
     }
 }
 

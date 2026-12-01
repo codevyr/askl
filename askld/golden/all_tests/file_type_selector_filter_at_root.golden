@@ -10,7 +10,7 @@ error:
     1 | file
       | ^--^
       |
-      = this component selects nothing: no statement in it has a selecting predicate.  Add an anchor — a name ("foo", g"pat*", func("foo")), a name filter, search(...), loc(...) — or use `select` for an explicit budget-bounded enumeration
+      = this component selects nothing: no statement in it has a selecting predicate.  Add an anchor — a name ("foo", g"pat*", func("foo")), a name filter, search(...), loc(...) — or start from `all where …` for an explicit budget-bounded enumeration
 layers:
 probes:
 sql:

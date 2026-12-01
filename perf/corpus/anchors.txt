@@ -41,3 +41,6 @@ pair-bt-bmc-kfree | query | mod("bt-bmc") { "kfree" } | small module, huge targe
 ask-amdgpu-kfree | query | mod("amdgpu") { "kfree" } | huge module, huge target, both above the read cap: which-relate ask
 ask-amdgpu-u32 | query | mod("amdgpu") { "u32" } | huge module, huge type: which-relate ask
 walk-amdgpu-spinlock | query | mod("amdgpu") { { "spinlock_t" } } | two hops under a huge module: probe walk and ask (from the 40-query set)
+label-where-func | query | @x "vfs_read" or "READ_ONCE"; #x where func | a label filtered by `where` (L1b): its rows re-read by id with the test
+label-where-many | query | @x g"*_lock"; #x where macro | a label of many rows filtered by `where` (L1b)
+union-where | query | @x "kfree"; @y "kmalloc"; (#x union #y) where func | a union of labels filtered by `where` (L1b)

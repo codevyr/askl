@@ -7,7 +7,11 @@ use crate::parser::Rule;
 use crate::parser_context::ParserContext;
 use crate::scope::{build_scope, EmptyScope, Scope};
 use crate::span::Span;
-use crate::verb::{build_compound_filter, two_of_a_kind, WrittenTerm};
+use crate::verb::{
+    build_compound_filter, never_matches, two_of_a_kind, union_meets_where, where_needs_a_source,
+    where_takes_tests, Place, WrittenTerm,
+};
+use index::db_diesel::CompositeFilter;
 use pest::error::Error;
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -27,20 +31,43 @@ pub fn build_statement<'a>(
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
-    // The statement's terms so far, and where each stands.
+    // The statement's terms so far, where each stands, and where it stands
+    // to the `where` (`Placed`).
     let mut terms: Vec<WrittenTerm> = Vec::new();
     let mut places: Vec<pest::Span> = Vec::new();
+    let mut placed: Vec<Placed> = Vec::new();
+    let mut wheres: Vec<pest::Span> = Vec::new();
+    let mut phase = Placed::BeforeWhere;
+    let mut first_term: Option<usize> = None;
 
     for pair in iter.by_ref() {
+        if pair.as_rule() != Rule::scope && first_term.is_none() {
+            first_term = Some(pair.as_span().start());
+        }
         match pair.as_rule() {
+            Rule::where_kw => {
+                last_verb_end = Some(pair.as_span().end());
+                wheres.push(pair.as_span());
+                phase = Placed::Filter;
+            }
             Rule::compound_filter => {
                 last_verb_end = Some(pair.as_span().end());
                 let term_span = pair.as_span();
-                let term = build_compound_filter(sub_ctx.clone(), pair)?;
+                let place = match phase {
+                    Placed::Filter => Place::Filter,
+                    Placed::BeforeWhere | Placed::AfterFilter => Place::Head,
+                };
+                let term = build_compound_filter(sub_ctx.clone(), pair, place)?;
+                // The filter ends at the first word that is no test.
+                if phase == Placed::Filter && !term.is_test() {
+                    phase = Placed::AfterFilter;
+                }
                 terms.push(term);
                 places.push(term_span);
+                placed.push(phase);
             }
             Rule::scope => {
+                refuse_what_sources_refuse(&terms, &places, &placed, &wheres)?;
                 refuse_two_of_a_kind(&terms, &places)?;
                 scope_has_real_children = pair.clone().into_inner().next().is_some();
                 // The statements of the braces relate to this one as this
@@ -71,7 +98,33 @@ pub fn build_statement<'a>(
             pair.as_span(),
         ));
     }
+    refuse_what_sources_refuse(&terms, &places, &placed, &wheres)?;
     refuse_two_of_a_kind(&terms, &places)?;
+
+    // `quiet` (decision 23): a top-level statement computed and not drawn,
+    // the word in front of it.
+    let quiet = match sub_ctx.quiet() {
+        None => false,
+        Some(place) if !top_level => {
+            return Err(Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`quiet` marks a top-level statement as computed but not drawn; \
+                              a statement in braces is part of its parent's answer"
+                        .to_string(),
+                },
+                place.as_pest_span(),
+            ));
+        }
+        Some(place) if first_term != Some(place.start()) => {
+            return Err(Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`quiet` is written in front of its statement: `quiet …`".to_string(),
+                },
+                place.as_pest_span(),
+            ));
+        }
+        Some(_) => true,
+    };
 
     // `forced` makes the statement a drawn child: the line from its parent
     // is the query's.  A top-level statement has no parent to draw from.
@@ -100,7 +153,7 @@ pub fn build_statement<'a>(
         }
     }
     let mode = command.traversal_mode();
-    let statement = Statement::new_full(command, context, scope.clone(), mode, kind);
+    let statement = Statement::new_full(command, context, scope.clone(), mode, kind, quiet);
     scope.set_parent(Rc::downgrade(&statement));
 
     Ok(statement)
@@ -124,6 +177,152 @@ fn refuse_two_of_a_kind(terms: &[WrittenTerm], places: &[pest::Span]) -> Result<
         )),
         None => Ok(()),
     }
+}
+
+/// Where a term stands to its statement's `where`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Placed {
+    /// Before it, or in a statement with none.
+    BeforeWhere,
+    /// In the filter after it: the tests up to the first word that is none.
+    Filter,
+    /// After the filter ended.
+    AfterFilter,
+}
+
+/// SOURCES (`crate::verb::source`, `DECISIONS.md` §1): a written source is
+/// followed by `where` and its one filter; a test beside a source without
+/// `where` is refused, and so are two sources side by side, a `where` with
+/// no source or no test, a test outside the filter, a second filter, and
+/// `union` meeting `where` without parentheses.  A filter that can never
+/// hold of what the source is (`search("a") where func`) is refused with the
+/// form that finds what holds one.  Asked once the statement's terms are all
+/// read, as one expression per kind is.
+fn refuse_what_sources_refuse(
+    terms: &[WrittenTerm],
+    places: &[pest::Span],
+    placed: &[Placed],
+    wheres: &[pest::Span],
+) -> Result<(), Error<Rule>> {
+    let refuse = |message: String, at: pest::Span| {
+        Err(Error::new_from_span(
+            pest::error::ErrorVariant::CustomError { message },
+            at,
+        ))
+    };
+    let sources: Vec<usize> = (0..terms.len())
+        .filter(|&i| terms[i].source.is_some())
+        .collect();
+    if sources.len() > 1 {
+        let quoted: Vec<String> = sources
+            .iter()
+            .map(|&i| format!("`{}`", terms[i].text))
+            .collect();
+        let listed = match quoted.split_last() {
+            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+            None => unreachable!("two sources"),
+        };
+        let union = sources
+            .iter()
+            .map(|&i| terms[i].text.as_str())
+            .collect::<Vec<_>>()
+            .join(" union ");
+        return refuse(
+            format!("two sources side by side, {listed}: join them with `union`: `{union}`"),
+            places[sources[1]],
+        );
+    }
+    let Some(&at) = sources.first() else {
+        return match wheres.first() {
+            Some(place) => refuse(where_needs_a_source(), *place),
+            None => Ok(()),
+        };
+    };
+    let source = terms[at].source.as_ref().expect("a source term");
+    let tests: Vec<usize> = (0..terms.len()).filter(|&i| terms[i].is_test()).collect();
+    let filter: Vec<usize> = tests
+        .iter()
+        .copied()
+        .filter(|&i| placed[i] == Placed::Filter)
+        .collect();
+    // Every test of the statement, in the order written: the one filter
+    // the refusals offer.
+    let all_tests: Vec<String> = source
+        .filter
+        .iter()
+        .flatten()
+        .cloned()
+        .chain(tests.iter().map(|&i| terms[i].text.clone()))
+        .collect();
+    let joined = all_tests.join(" ");
+    let written_source = if source.bare_union {
+        format!("({})", source.text)
+    } else {
+        source.text.clone()
+    };
+    // What can never hold of what the source is.
+    let never = |tests: &[usize]| -> Option<String> {
+        let rows = source.rows_always.clone()?;
+        let mut parts = vec![rows];
+        for &i in tests {
+            parts.push(terms[i].predicate.clone()?);
+        }
+        never_matches(&CompositeFilter::and(parts))?;
+        let said = tests
+            .iter()
+            .map(|&i| terms[i].text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        Some(format!(
+            "a match of `{}` is never `{said}`: for the `{said}` holding one, write `{said} has \
+             {{ {} }}`",
+            source.text, source.text
+        ))
+    };
+    if source.filter.is_some() && (!wheres.is_empty() || !tests.is_empty()) {
+        let at = wheres.first().copied().unwrap_or(places[tests[0]]);
+        return refuse(
+            format!("one filter: write `{} where {joined}`", source.text),
+            at,
+        );
+    }
+    let Some(&first_where) = wheres.first() else {
+        if let Some(&first) = tests.first() {
+            if let Some(message) = never(&tests) {
+                return refuse(message, places[first]);
+            }
+            return refuse(
+                format!(
+                    "a test beside a source takes `where`: write `{written_source} where {joined}`"
+                ),
+                places[first],
+            );
+        }
+        return Ok(());
+    };
+    if source.bare_union {
+        let filter_terms: Vec<WrittenTerm> = filter.iter().map(|&i| terms[i].clone()).collect();
+        return refuse(union_meets_where(&source.text, &filter_terms), first_where);
+    }
+    if let Some(&outside) = tests.iter().find(|&&i| placed[i] != Placed::Filter) {
+        return refuse(
+            format!("one filter: write `{} where {joined}`", source.text),
+            places[outside],
+        );
+    }
+    if let Some(&second) = wheres.get(1) {
+        return refuse(
+            format!("one filter: write `{} where {joined}`", source.text),
+            second,
+        );
+    }
+    if filter.is_empty() {
+        return refuse(where_takes_tests(&source.text), first_where);
+    }
+    if let Some(message) = never(&filter) {
+        return refuse(message, places[filter[0]]);
+    }
+    Ok(())
 }
 
 pub fn build_empty_statement(ctx: Rc<ParserContext>, span: Span) -> Rc<Statement> {

@@ -260,8 +260,8 @@ impl TypeSelector {
         // (its namespace mode changed a query's MEANING, not just its plan).
         if args.has_named("filter") {
             bail!(
-                "`filter=` was removed: statements are cost-planned. Use `select` to \
-                 make a statement binding (was filter=\"false\"); for namespace \
+                "`filter=` was removed: statements are cost-planned. Use `all where …` \
+                 to make a statement binding (was filter=\"false\"); for namespace \
                  scoping use composition (mod(\"x\") has {{ ... }}) or \
                  filter(\"compound_name\", ...) (was mod(\"x\", filter=\"true\") name)"
             );
@@ -646,23 +646,41 @@ impl Display for TypeSelector {
 // GenericSelector — select
 // ============================================================================
 
+/// `select` (inside braces, until unit L4) and `all`, the default source
+/// written out (`DECISIONS.md` §1): at top level, the whole index, which
+/// `where` filters (`all where func` is what `func select` was).  The two
+/// words are one verb; only `all` is a source.
 #[derive(Debug)]
 pub struct GenericSelector {
     span: Span,
+    word: &'static str,
 }
 
 impl GenericSelector {
     pub const NAME: &'static str = "select";
+    pub const NAME_ALL: &'static str = "all";
 
     pub(in crate::verb) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+        Self::with_word(span, args, Self::NAME)
+    }
+
+    pub(in crate::verb) fn all(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+        Self::with_word(span, args, Self::NAME_ALL)
+    }
+
+    fn with_word(span: Span, args: &Args, word: &'static str) -> Result<Arc<dyn Verb>> {
         args.accepts(0, &[])?;
-        Ok(Arc::new(Self { span }))
+        Ok(Arc::new(Self { span, word }))
     }
 }
 
 impl Verb for GenericSelector {
     fn name(&self) -> &str {
-        GenericSelector::NAME
+        self.word
+    }
+
+    fn is_source(&self) -> bool {
+        self.word == Self::NAME_ALL
     }
 
     fn span(&self) -> pest::Span<'_> {
@@ -674,11 +692,10 @@ impl Verb for GenericSelector {
     }
 
     fn compound_admission(&self) -> Result<(), String> {
-        Err(
-            "`select` constrains nothing of its own and cannot appear in a \
-             filter expression"
-                .to_string(),
-        )
+        Err(format!(
+            "`{}` constrains nothing of its own and cannot appear in a filter expression",
+            self.word
+        ))
     }
 
     fn as_selector<'a>(&'a self) -> Option<&'a dyn Selector> {

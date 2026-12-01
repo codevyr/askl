@@ -18,7 +18,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `field("n")`/`method("n")`, `mod("n")`, `file("n")`, `dir("n")`.
 - `search("literal")` — full-text over raw source bytes; one result symbol per
   match. **Literal only — no regex** (`search("a|b")` matches the text `a|b`; to OR
-  literals, `search("a") search("b")` or `search("a"); search("b")` — both union). To find a
+  literals, `search("a") union search("b")` or `search("a"); search("b")`). It
+  is a **source** (see Sources): filter it with `where`. To find a
   **symbol by name, prefer a glob `g"*name*"`** (indexed, cheaper) — use `search()`
   only for non-symbol text. `>=3` chars, smart-case, options `whole_word=true`,
   `case="sensitive"|"insensitive"`, `limit=500`.
@@ -37,6 +38,33 @@ separate statements; a `{` must be on the same line as its verb to attach.
   project("b")` — also as one part of a larger expression.
   Inside a scope `or` versus `;` is the contrast: `X { A or B }` disjoins,
   `X { A ; B }` conjoins. See Scopes.
+
+## Sources — `where`, `union`, `all`, `quiet`
+- A **source** is a set fixed before any candidate is looked at: a label use
+  `#x` (what the statement labelled `@x` selected, also `use("x")`),
+  `search("…")`, `loc("file", line)`, `layer { }`, and `all` (the whole
+  index; top level only).
+- **A source is followed by `where` and the tests that filter it**:
+  `#x where func`, `search("TODO") where project("linux")`, `all where func`
+  (every function, budget-bounded). After `where` a name filters too:
+  `#x where "a"` is the rows of x named a. A test beside a source without
+  `where` is an error that prints the `where` form (`#x func` →
+  `#x where func`); so is a test before the source or after the filter
+  ended (one filter per statement). A statement with no source has no
+  `where`.
+- **`union` joins sources**: `#x union #y`, `search("a") union search("b")`.
+  Two sources side by side are an error that offers `union`. `and`, `or`,
+  `not` join tests and never take a source: `search("a") or search("b")` →
+  `search("a") union search("b")`; `#x and func` → `#x where func`.
+- **Parentheses where `union` meets `where`**: `(#x union #y) where func`;
+  `#x union #y where func` is an error. A filtered source in parentheses is
+  that source: `(#x where func)`.
+- A match of `search` is a symbol of its own, never a function:
+  `search("a") where func` is an error; the functions holding a match are
+  `func has { search("a") }`.
+- **`quiet`** in front of a top-level statement computes it and its labels
+  and draws nothing of it: `quiet @k func { "kmalloc" }; #k where
+  package("fs")` shows only the second statement's rows.
 
 ## Scopes — relationships
 - `"x" { }`  what `x` relates to: for a function, what it calls and references.
@@ -263,8 +291,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - Not allowed inside expressions: `search`/`loc`/`layer` (not a single
   predicate query), labels (not predicates), bare `any` and
   `select` (constrain nothing), `forced` (a word of the statement: write it
-  beside the expression). Union searches by juxtaposition instead:
-  `search("a") search("b")`.
+  beside the expression). Sources join with `union` instead:
+  `search("a") union search("b")` (see Sources).
 - Relationship words are an expression of their own, joined with `or` only
   (`has or refs { "x" }` = either), never mixed with a filter in one
   expression: see Relationship words.
@@ -315,7 +343,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   field or a function to narrow; `{ func { func } }` skips the slot)
 - A call the index cannot see:   `"dispatch" { forced(calls) "my_handler" }`
 - Everything inside X, generated symbols too: `mod("amdgpu") { unnest func }`
-- Full-text (non-symbol text):   `project("linux") search("EXPORT_SYMBOL", whole_word=true)`
+- Full-text (non-symbol text):   `search("EXPORT_SYMBOL", whole_word=true) where project("linux")`
 
 To read a listed symbol's **body**, re-run the query with `projection="body"`
 on `askl_run` — exact definition, no line-range guessing.  Use `askl_read`

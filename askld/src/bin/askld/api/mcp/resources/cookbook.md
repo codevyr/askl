@@ -53,8 +53,8 @@ Combining children — `;` is AND, `or` is OR
 
 Full-text (raw source bytes — for text that is NOT a symbol name; to find a symbol prefer `g"*foo*"`)
 - Find a literal:             `search("mmap_lock")`
-- Whole word, scoped:         `project("linux") search("EXPORT_SYMBOL", whole_word=true)`
-- Several literals (OR):      `search("foo") search("bar")`  (or as two top-level statements, `search("foo"); search("bar")` — both union; `search()` is literal, `search("a|b")` matches the text `a|b`, not a regex)
+- Whole word, scoped:         `search("EXPORT_SYMBOL", whole_word=true) where project("linux")`
+- Several literals (OR):      `search("foo") union search("bar")`  (or as two top-level statements, `search("foo"); search("bar")`; `search()` is literal, `search("a|b")` matches the text `a|b`, not a regex)
 - Children of each hit:       `search("kmalloc") { }`
 - Inside one function:        `func("vfs_read") { search("mmap_lock") }`
 - Functions containing a literal: `func { search("mmap_lock") }`

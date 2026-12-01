@@ -161,6 +161,18 @@ fn a_label_and_its_use() {
     );
 }
 
+/// Decision 23: a `quiet` statement is computed, and its label feeds a later
+/// statement; the explanation says it is not drawn.
+#[test]
+fn a_quiet_statement_feeds_a_later_one() {
+    explained(
+        "a_quiet_statement_feeds_a_later_one",
+        TEST_INPUT_A,
+        r#"quiet @foo "a" or "b" { }; #foo where "a""#,
+        None,
+    );
+}
+
 #[test]
 fn a_statement_cut_at_a_small_read_cap() {
     explained(

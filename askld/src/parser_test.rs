@@ -214,7 +214,7 @@ fn preamble_rejects_every_selecting_form() {
     // selects and anchors is a statement's reason to exist, and a preamble is
     // not a statement.  Every spelling of "originates rows" is refused.
     for query in [
-        "preamble select\n\"bar\"",
+        "preamble all\n\"bar\"",
         "preamble g\"foo*\"\n\"bar\"",
         "preamble func(\"foo\")\n\"bar\"",
         "preamble loc(\"/main.c\", 1)\n\"bar\"",
@@ -450,14 +450,14 @@ fn anchor_classification_table() {
     assert!(first_statement_anchored(r#"g"foo*""#));
     assert!(first_statement_anchored(r#"func("foo")"#));
     assert!(first_statement_anchored(
-        r#"select filter("exact_name", "foo")"#
+        r#"all where filter("exact_name", "foo")"#
     ));
     assert!(first_statement_anchored(
         r#"filter("compound_name", "a::b")"#
     ));
     // Anchored: `select`, the bindness verb, carries the All anchor.
-    assert!(first_statement_anchored("select"));
-    assert!(first_statement_anchored("func select"));
+    assert!(first_statement_anchored("all"));
+    assert!(first_statement_anchored("all where func"));
     // Anchored: content and location predicates.
     assert!(first_statement_anchored(r#"search("needle")"#));
     assert!(first_statement_anchored(r#"loc("main.c", 1)"#));
@@ -564,7 +564,7 @@ fn unknown_arguments_are_rejected_not_swallowed() {
         // Surplus positionals are swallowed the same way and are rejected too.
         (r#"func("a", "b")"#, "takes at most 1 positional"),
         (r#"project("a", "b")"#, "takes at most 1 positional"),
-        (r#"select("a")"#, "takes no positional arguments"),
+        (r#"all("a")"#, "takes no positional arguments"),
         (r#"limits(symbol=1)"#, "unknown argument 'symbol'"),
         (r#"limits(symbols=1, bogus=2)"#, "unknown argument 'bogus'"),
         (

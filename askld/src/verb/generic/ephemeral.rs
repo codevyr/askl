@@ -524,6 +524,10 @@ impl Verb for LayerVerb {
         Some(self)
     }
 
+    fn is_source(&self) -> bool {
+        true
+    }
+
     fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
         if ctx.get_eph_ops().is_some() {
             bail!("nested layer blocks are not allowed");

@@ -53,7 +53,7 @@ fn label_use_shortcut_syntax() {
 
 #[test]
 fn label_use_with_selector() {
-    const QUERY: &str = r#"label("foo") "a"; use("foo") "d" {}"#;
+    const QUERY: &str = r#"label("foo") "a"; quiet @d "d"; use("foo") union #d {}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -75,7 +75,7 @@ fn label_use_with_selector() {
 
 #[test]
 fn label_use_with_selector_2() {
-    const QUERY: &str = r#"label("foo") "a"; "d" use("foo")  {}"#;
+    const QUERY: &str = r#"label("foo") "a"; quiet @d "d"; #d union use("foo")  {}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -138,9 +138,10 @@ fn label_use_forced() {
 #[test]
 fn three_statement_label_use_loop_returns_empty() {
     const QUERY: &str = r#"
-        "a" label("alpha") use("gamma");
-        "b" label("beta") use("alpha");
-        "c" label("gamma") use("beta")
+        quiet @a "a"; quiet @b "b"; quiet @c "c";
+        label("alpha") #a union use("gamma");
+        label("beta") #b union use("alpha");
+        label("gamma") #c union use("beta")
     "#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
@@ -152,8 +153,9 @@ fn three_statement_label_use_loop_returns_empty() {
 #[test]
 fn mutual_label_use_loop_returns_empty() {
     const QUERY: &str = r#"
-        "a" label("alpha") use("beta");
-        "b" label("beta") use("alpha")
+        quiet @a "a"; quiet @b "b";
+        label("alpha") #a union use("beta");
+        label("beta") #b union use("alpha")
     "#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
@@ -165,28 +167,32 @@ fn mutual_label_use_loop_returns_empty() {
 #[test]
 fn nested_label_use_loop_returns_no_results() {
     const QUERY: &str = r#"
+        quiet @b "b"; quiet @c "c";
         "a" label("outer") {
-            "b" label("branch") use("leaf");
-            "c" label("leaf") use("outer");
+            label("branch") #b union use("leaf");
+            label("leaf") #c union use("outer");
             use("branch")
         }
     "#;
     let result = run_query_err(TEST_INPUT_A, QUERY);
 
-    assert!(result.is_err());
+    let err = result.err().expect("the loop is refused").to_string();
+    assert!(err.contains("circular dependency"), "{err}");
 }
 
 #[test]
 fn sibling_label_use_loop_returns_no_results() {
     const QUERY: &str = r#"
+        quiet @a "a"; quiet @b "b";
         "root" {
-            "a" label("left") use("right");
-            "b" label("right") use("left")
+            label("left") use("right") union #a;
+            label("right") use("left") union #b
         }
     "#;
     let result = run_query_err(TEST_INPUT_A, QUERY);
 
-    assert!(result.is_err());
+    let err = result.err().expect("the loop is refused").to_string();
+    assert!(err.contains("circular dependency"), "{err}");
 }
 
 #[test]
@@ -208,8 +214,9 @@ fn forced_label_use_loop_is_refused_at_top_level() {
     // is refused before it runs: a top-level statement has no parent to draw
     // a line from.
     const QUERY: &str = r#"
-        "a" label("foo") forced #bar;
-        "b" label("bar") forced #foo
+        quiet @a "a"; quiet @b "b";
+        label("foo") forced #a union #bar;
+        label("bar") forced #b union #foo
     "#;
     let err = run_query_err(TEST_INPUT_A, QUERY).err().expect("refused");
     assert!(

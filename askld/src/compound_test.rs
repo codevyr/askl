@@ -59,7 +59,11 @@ fn non_predicate_verbs_are_rejected_in_expressions() {
 #[test]
 fn non_concrete_atoms_are_rejected_in_expressions() {
     let err = parse_err(r#"search("xyz") or "a""#);
-    assert!(err.contains("not a single predicate query"), "{}", err);
+    assert!(
+        err.contains("`or` joins tests, and `search(\"xyz\")` is a source"),
+        "{}",
+        err
+    );
 
     let err = parse_err(r#"any or "a""#);
     assert!(err.contains("constrains nothing"), "{}", err);
@@ -70,7 +74,7 @@ fn non_concrete_atoms_are_rejected_in_expressions() {
     let err = parse_err(r#"not ignore(package="") "a""#);
     assert!(err.contains("excludes nothing"), "{}", err);
 
-    let err = parse_err(r#"select or "a""#);
+    let err = parse_err(r#""p" { select or "a" }"#);
     assert!(err.contains("constrains nothing"), "{}", err);
 
     let err = parse_err(r#""p" { forced or "b" }"#);

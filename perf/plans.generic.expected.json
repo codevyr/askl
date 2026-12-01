@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-01T19:15:15.192169Z",
+ "recorded": "2026-12-01T21:58:11.424711Z",
  "server": {
   "server": "http://localhost:3002",
   "deployment": {
@@ -25,12 +25,12 @@
    ]
   },
   "version": "0.1.1",
-  "container_image_id": "sha256:085cf3259a93cfdc001817c71c96b0339312b6ec8119525f5f7b58400a4f2a12",
+  "container_image_id": "sha256:653479402d439e190ad63da67a065e8d6b66e5e8ecb3d8b352a026d138dad90a",
   "container_image": "askld:latest",
-  "container_started": "2026-12-01T19:06:02.058041333Z",
+  "container_started": "2026-12-01T21:46:59.424992916Z",
   "image_tags": [
-   "askld:latest",
-   "askld:p7"
+   "askld:l1b",
+   "askld:latest"
   ]
  },
  "index": {
@@ -47,65 +47,65 @@
   "content_store": {
    "reltuples": 133074,
    "relpages": 14804,
-   "last_analyze": "2026-12-01 19:06:02.942442+00",
+   "last_analyze": "2026-12-01 21:47:00.355988+00",
    "last_autoanalyze": null,
-   "pg_stats_md5": "04aa14fddeda915e829ceadbfcbdfe7a"
+   "pg_stats_md5": "f19878c0d603b98dd0d511b6281c9210"
   },
   "layers": {
-   "reltuples": 16,
+   "reltuples": 30,
    "relpages": 4,
-   "last_analyze": "2026-12-01 19:06:02.955316+00",
-   "last_autoanalyze": "2026-12-01 19:03:34.028593+00",
-   "pg_stats_md5": "84e6a4542136b1bf6fe2699b65f18d6d"
+   "last_analyze": "2026-12-01 21:47:00.366125+00",
+   "last_autoanalyze": "2026-12-01 21:49:37.236487+00",
+   "pg_stats_md5": "25ccd1f5213f868b3cf0ad31cef15fc2"
   },
   "object_contents": {
    "reltuples": 0,
    "relpages": 0,
-   "last_analyze": "2026-12-01 19:06:02.956902+00",
+   "last_analyze": "2026-12-01 21:47:00.367818+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "objects": {
    "reltuples": 163257,
    "relpages": 6349,
-   "last_analyze": "2026-12-01 19:06:03.179395+00",
+   "last_analyze": "2026-12-01 21:47:00.59078+00",
    "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
-   "pg_stats_md5": "9091d8a241c21b734c0a98600d0c250e"
+   "pg_stats_md5": "7875ea96252e14fbbf0f542847ca3995"
   },
   "projects": {
    "reltuples": 8,
    "relpages": 1,
-   "last_analyze": "2026-12-01 19:06:03.192057+00",
+   "last_analyze": "2026-12-01 21:47:00.600232+00",
    "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
    "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
   },
   "symbol_instances": {
-   "reltuples": 10703340,
+   "reltuples": 10700350,
    "relpages": 155461,
-   "last_analyze": "2026-12-01 19:06:03.328778+00",
+   "last_analyze": "2026-12-01 21:47:00.736847+00",
    "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
-   "pg_stats_md5": "12966be46d5112b620cdb1f7c16e8ca7"
+   "pg_stats_md5": "04b37631578bdd3fdeac7751aaf686e1"
   },
   "symbol_refs": {
-   "reltuples": 23297860,
+   "reltuples": 23354096,
    "relpages": 369153,
-   "last_analyze": "2026-12-01 19:06:03.601598+00",
+   "last_analyze": "2026-12-01 21:47:01.108277+00",
    "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
-   "pg_stats_md5": "7b3b5d6323014f6ca572c4e4320f0356"
+   "pg_stats_md5": "1ec42efa3d54b2f4b7f3b376accb957e"
   },
   "symbol_types": {
    "reltuples": 9,
    "relpages": 1,
-   "last_analyze": "2026-12-01 19:06:03.612144+00",
+   "last_analyze": "2026-12-01 21:47:01.111846+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
   },
   "symbols": {
-   "reltuples": 6335554,
+   "reltuples": 6369051,
    "relpages": 269925,
-   "last_analyze": "2026-12-01 19:06:03.825624+00",
+   "last_analyze": "2026-12-01 21:47:01.332401+00",
    "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
-   "pg_stats_md5": "e1aaee30a5926bc020e2586d940d128e"
+   "pg_stats_md5": "27cadb62bd12e5a35b96b7099463ed0e"
   }
  },
  "anchors": {
@@ -132,8 +132,7 @@
       "gather": []
      },
      "differs": [
-      "driver",
-      "scans"
+      "driver"
      ],
      "auto_switches": false
     },
@@ -423,8 +422,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -433,7 +434,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "7e12e6dd0d389754": {
@@ -548,8 +551,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -558,7 +563,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "7e12e6dd0d389754": {
@@ -930,7 +937,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "d469ac6444dd34c7": {
@@ -1135,7 +1144,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "455f43fc0dc60017": {
      "label": "other: SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"index\".\"symbol_instances\".\"id\", \"index\".\"symbol_instances\".\"symbol\",",
@@ -1299,7 +1308,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
@@ -1430,7 +1439,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "f1b0ab3afcdbd5c2": {
      "label": "containers read",
@@ -1634,7 +1643,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
@@ -1740,7 +1749,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "d469ac6444dd34c7": {
@@ -1789,7 +1800,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "e501ca60e1c6e788": {
      "label": "children read (referenced)",
@@ -1813,7 +1824,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "ec9c47d27c1e4aee": {
      "label": "contained read",
@@ -2094,7 +2105,7 @@
      "label": "contained read",
      "generic": {
       "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
+       "Seq Scan on symbol_types"
       ],
       "scans": [
        "Index Scan using objects_pkey on objects",
@@ -2108,7 +2119,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "96e2b21e2fa07b62": {
@@ -2458,8 +2472,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_name_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -2517,7 +2533,7 @@
      "label": "contained read",
      "generic": {
       "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
+       "Seq Scan on symbol_types"
       ],
       "scans": [
        "Index Scan using objects_pkey on objects",
@@ -2532,6 +2548,7 @@
       "gather": []
      },
      "differs": [
+      "driver",
       "heap",
       "scans"
      ],
@@ -2790,8 +2807,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_name_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -2800,7 +2819,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "6dd7c0d42956573b": {
@@ -2864,7 +2885,7 @@
      "label": "contained read",
      "generic": {
       "driver": [
-       "Index Scan using symbol_instances_pkey on symbol_instances"
+       "Seq Scan on symbol_types"
       ],
       "scans": [
        "Index Scan using objects_pkey on objects",
@@ -2878,7 +2899,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "scans"
+     ],
      "auto_switches": true
     },
     "96e2b21e2fa07b62": {
@@ -3026,10 +3050,7 @@
       ],
       "gather": []
      },
-     "differs": [
-      "heap",
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": true
     }
    }
@@ -3078,7 +3099,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "1dd4e09a966a2651": {
      "label": "candidates read",
@@ -3392,7 +3413,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": false
+     "auto_switches": true
     },
     "f1b0ab3afcdbd5c2": {
      "label": "containers read",
@@ -3482,7 +3503,9 @@
       ],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -3608,7 +3631,6 @@
       "gather": []
      },
      "differs": [
-      "driver",
       "scans"
      ],
      "auto_switches": true
@@ -4273,6 +4295,7 @@
       "gather": []
      },
      "differs": [
+      "driver",
       "scans"
      ],
      "auto_switches": true
@@ -4966,8 +4989,7 @@
       "gather": []
      },
      "differs": [
-      "driver",
-      "scans"
+      "driver"
      ],
      "auto_switches": false
     },
@@ -5137,7 +5159,10 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver",
+      "gather"
+     ],
      "auto_switches": true
     },
     "1dd4e09a966a2651": {
@@ -5585,10 +5610,7 @@
       "heap": [],
       "gather": []
      },
-     "differs": [
-      "driver",
-      "scans"
-     ],
+     "differs": [],
      "auto_switches": false
     },
     "7e12e6dd0d389754": {
@@ -5895,8 +5917,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -5905,7 +5929,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -6206,8 +6232,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_name_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -6707,7 +6735,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "dddb56c5823d3d27": {
@@ -7128,8 +7158,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -7181,7 +7213,7 @@
       "gather": []
      },
      "differs": [],
-     "auto_switches": true
+     "auto_switches": false
     },
     "6dd7c0d42956573b": {
      "label": "parents read",
@@ -7381,8 +7413,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -7391,7 +7425,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -7534,7 +7570,9 @@
       ],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "8e8b2d0bff08d129": {
@@ -7716,8 +7754,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -7726,7 +7766,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -7747,7 +7789,7 @@
       "driver",
       "scans"
      ],
-     "auto_switches": false
+     "auto_switches": true
     },
     "55b9108ca948b3cf": {
      "label": "own read",
@@ -8064,7 +8106,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "driver"
+     ],
      "auto_switches": true
     },
     "3ff551517157f815": {
@@ -8074,8 +8118,10 @@
        "Seq Scan on projects"
       ],
       "scans": [
+       "Bitmap Heap Scan on symbol_instances",
+       "Bitmap Index Scan using symbol_instances_pkey",
+       "Bitmap Index Scan using symbol_instances_symbol_type_layer_idx",
        "Index Scan using objects_pkey on objects",
-       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
        "Index Scan using symbols_project_type_leafname_idx on symbols",
        "Seq Scan on projects"
       ],
@@ -8084,7 +8130,9 @@
       "heap": [],
       "gather": []
      },
-     "differs": [],
+     "differs": [
+      "scans"
+     ],
      "auto_switches": true
     },
     "455f43fc0dc60017": {
@@ -8213,9 +8261,6 @@
       "gather": []
      },
      "differs": [
-      "blocking",
-      "driver",
-      "gather",
       "scans"
      ],
      "auto_switches": true
@@ -8488,7 +8533,9 @@
        "ask_points"
       ],
       "blocking": [],
-      "heap": [],
+      "heap": [
+       "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
+      ],
       "gather": []
      },
      "differs": [],
@@ -8513,6 +8560,503 @@
      "differs": [
       "scans"
      ],
+     "auto_switches": true
+    }
+   }
+  },
+  "label-where-func": {
+   "request": "project(\"linux\") @x \"vfs_read\" or \"READ_ONCE\"; #x where func",
+   "shapes": {
+    "1dd4e09a966a2651": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Only Scan using symbol_types_pkey on symbol_types",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [
+       "candidates"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "driver"
+     ],
+     "auto_switches": false
+    },
+    "337acf837c755659": {
+     "label": "instance ids",
+     "generic": {
+      "driver": [
+       "Seq Scan on projects"
+      ],
+      "scans": [
+       "Bitmap Heap Scan on symbols",
+       "Bitmap Index Scan using symbols_leafname_trgm_idx",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "4f9ed43bf4a26f1c": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using projects_pkey on projects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "generic": {
+      "driver": [
+       "Index Scan using objects_pkey on objects"
+      ],
+      "scans": [
+       "Index Scan using content_store_pkey on content_store",
+       "Index Scan using objects_pkey on objects",
+       "Seq Scan on object_contents"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "generic": {
+      "driver": [
+       "Seq Scan on layers"
+      ],
+      "scans": [
+       "Seq Scan on layers",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      ],
+      "ctes": [
+       "candidates",
+       "targets"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    },
+    "ec6c7243fd91ff48": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using projects_pkey on projects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": false
+    }
+   }
+  },
+  "label-where-many": {
+   "request": "project(\"linux\") @x g\"*_lock\"; #x where macro",
+   "shapes": {
+    "1dd4e09a966a2651": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Only Scan using symbol_types_pkey on symbol_types",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [
+       "candidates"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "generic": {
+      "driver": [
+       "Index Scan using objects_pkey on objects"
+      ],
+      "scans": [
+       "Index Scan using content_store_pkey on content_store",
+       "Index Scan using objects_pkey on objects",
+       "Seq Scan on object_contents"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "8fb871f2e0645bd6": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Bitmap Index Scan using symbols_leafname_trgm_idx"
+      ],
+      "scans": [
+       "Bitmap Heap Scan on symbols",
+       "Bitmap Index Scan using symbols_leafname_trgm_idx",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": [
+       "Gather <- Bitmap Index Scan using symbols_leafname_trgm_idx"
+      ]
+     },
+     "differs": [
+      "driver",
+      "gather"
+     ],
+     "auto_switches": false
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "generic": {
+      "driver": [
+       "Seq Scan on layers"
+      ],
+      "scans": [
+       "Seq Scan on layers",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      ],
+      "ctes": [
+       "candidates",
+       "targets"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "driver",
+      "scans"
+     ],
+     "auto_switches": true
+    },
+    "cacbb395058d8fb8": {
+     "label": "instance ids",
+     "generic": {
+      "driver": [
+       "Bitmap Index Scan using symbols_leafname_trgm_idx"
+      ],
+      "scans": [
+       "Bitmap Heap Scan on symbols",
+       "Bitmap Index Scan using symbols_leafname_trgm_idx",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": [
+       "Gather <- Bitmap Index Scan using symbols_leafname_trgm_idx"
+      ]
+     },
+     "differs": [
+      "driver",
+      "gather"
+     ],
+     "auto_switches": false
+    },
+    "ec6c7243fd91ff48": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using projects_pkey on projects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "scans"
+     ],
+     "auto_switches": true
+    }
+   }
+  },
+  "union-where": {
+   "request": "project(\"linux\") @x \"kfree\"; @y \"kmalloc\"; (#x union #y) where func",
+   "shapes": {
+    "1dd4e09a966a2651": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Only Scan using symbol_types_pkey on symbol_types",
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [
+       "candidates"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [
+      "driver"
+     ],
+     "auto_switches": true
+    },
+    "40fcba63cf0eafc8": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using projects_pkey on projects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "55b9108ca948b3cf": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_project_leafname_idx on symbols",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "70896ac7342d3832": {
+     "label": "instance ids",
+     "generic": {
+      "driver": [
+       "Seq Scan on projects"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
+       "Index Scan using symbols_project_leafname_idx on symbols",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "7e12e6dd0d389754": {
+     "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
+     "generic": {
+      "driver": [
+       "Index Scan using objects_pkey on objects"
+      ],
+      "scans": [
+       "Index Scan using content_store_pkey on content_store",
+       "Index Scan using objects_pkey on objects",
+       "Seq Scan on object_contents"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "ae555f65db1549f2": {
+     "label": "instance ids",
+     "generic": {
+      "driver": [
+       "Seq Scan on projects"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
+       "Index Scan using symbols_project_leafname_idx on symbols",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "bfc7f4e051b644ca": {
+     "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
+     "generic": {
+      "driver": [
+       "Seq Scan on layers"
+      ],
+      "scans": [
+       "Seq Scan on layers",
+       "Seq Scan on projects"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "bfcaf53e69af61ff": {
+     "label": "candidates read",
+     "generic": {
+      "driver": [
+       "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbol_refs_layer_uq on symbol_refs"
+      ],
+      "ctes": [
+       "candidates",
+       "targets"
+      ],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
+     "auto_switches": true
+    },
+    "ec6c7243fd91ff48": {
+     "label": "own read",
+     "generic": {
+      "driver": [
+       "Index Scan using symbol_instances_pkey on symbol_instances"
+      ],
+      "scans": [
+       "Index Scan using objects_pkey on objects",
+       "Index Scan using projects_pkey on projects",
+       "Index Scan using symbol_instances_pkey on symbol_instances",
+       "Index Scan using symbols_pkey on symbols"
+      ],
+      "ctes": [],
+      "blocking": [],
+      "heap": [],
+      "gather": []
+     },
+     "differs": [],
      "auto_switches": true
     }
    }

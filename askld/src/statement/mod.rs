@@ -371,6 +371,9 @@ pub struct Statement {
     /// How it stands to its parent: a condition or a listing, or drawn
     /// ([`ChildKind`]).
     kind: ChildKind,
+    /// Written with `quiet` (decision 23): a top-level statement computed,
+    /// its labels included, of which nothing is drawn.
+    quiet: bool,
 }
 
 impl Statement {
@@ -381,6 +384,7 @@ impl Statement {
             scope,
             TraversalMode::Unfolded,
             ChildKind::Plain,
+            false,
         )
     }
 
@@ -390,6 +394,7 @@ impl Statement {
         scope: Rc<dyn Scope>,
         mode: TraversalMode,
         kind: ChildKind,
+        quiet: bool,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
         // finished (inherited terms cloned or skipped, the cascade applied),
@@ -413,7 +418,29 @@ impl Statement {
             context,
             mode,
             kind,
+            quiet,
         })
+    }
+
+    /// Written with `quiet`: computed and not drawn.
+    pub fn is_quiet(&self) -> bool {
+        self.quiet
+    }
+
+    /// Whether what this statement selects is drawn: it is not written in a
+    /// top-level statement that says `quiet`, nor is that statement itself.
+    pub fn is_drawn(&self) -> bool {
+        let mut statement = self.written_parent();
+        if self.quiet {
+            return false;
+        }
+        while let Some(s) = statement {
+            if s.quiet {
+                return false;
+            }
+            statement = s.written_parent();
+        }
+        true
     }
 
     /// How this statement stands to its parent.
@@ -1100,8 +1127,14 @@ impl Statement {
                 && all_nodes.contains(&SymbolInstanceId::new(to))
         };
 
-        // 1. Drawn lines, from the parent of each forced statement.
-        let (drawn, drawn_notices) = drawn::drawn_references(statements, ctx);
+        // 1. Drawn lines, from the parent of each forced statement that is
+        // itself drawn (not in a quiet statement's tree).
+        let drawn_statements: Vec<Rc<Statement>> = statements
+            .iter()
+            .filter(|s| s.is_drawn())
+            .cloned()
+            .collect();
+        let (drawn, drawn_notices) = drawn::drawn_references(&drawn_statements, ctx);
         // 2 and 3. Explicit edges, from Selection.children and
         // Selection.parents, statement by statement
         let explicit = selections.iter().flat_map(|selection| {
@@ -1300,7 +1333,10 @@ impl Statement {
 
         let _collect_results = tracing::debug_span!("collect_results").entered();
         let mut node_map: HashMap<i64, index::db_diesel::SelectionNode> = HashMap::new();
-        for statement in &statements {
+        // A quiet statement's tree is computed and not drawn: what it
+        // selects is in the answer only where a drawn statement selects it
+        // too.  Its warnings stand (above): they are about what it computed.
+        for statement in statements.iter().filter(|s| s.is_drawn()) {
             if let Some(selection) = statement.get_selection(ctx) {
                 let span = statement.command.query_statement_span();
                 let limits = statement.command.limits();
