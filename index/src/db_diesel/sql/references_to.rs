@@ -13,10 +13,10 @@
 //!
 //! | Variant | For | Hint, and why |
 //! |---|---|---|
-//! | [`build_parents_query`] | the parents family (`select_parents`) and the derive of parents (`find_parent_instance_ids`) | the target as an index condition ([`Hint::Index`]): it drives `symbol_refs_to_symbol_idx` from the source symbols, 933 ms to 10 ms when introduced |
+//! | [`build_parents_query`] | the parents family (`select_parents`) and the derive of parents (`find_parent_instance_ids`) | the target as an index condition ([`Hint::Index`]): it drives `symbol_refs_to_symbol_idx` from the source symbols, 933 ms to 10 ms when introduced.  The family binds the symbols of the rows it holds ([`Targets::Symbols`]), so the planner sees a hot target: the references to `kfree` from the 829 declarations of `bt-bmc.c` 140 ms to 2 ms, `mod("amdgpu") { "u32" }` 142 to 2 ms.  The derive of parents holds ids only and names them ([`Targets::Instances`]): bound, its typed reads planned worse (`dir { "kfree" }` 7 to 55 ms, `data { "mutex" }` 114 to 614 ms; the underestimate there lets a `LIMIT` stop early) |
 //! | [`refs_parents_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances that refer to the children | the target as a JOIN of the instances (`si.symbol = sr.to_symbol`), not the semi-join; a pre-filter that reads no test; no measured reason recorded |
-//! | [`role_body`] | the probe's `RefsParentsOf` role | a semi-join, not a join (a symbol with sixty instances is one thing referred to: `struct task_struct`); MATERIALIZED: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
-//! | [`walk_points`], [`walk_referring`] | the probe's walk from a child neighbour (`Index::drive`) | the budget is on the references read, before they fan out into the declarations around them (`spinlock_t`: 5,001 references, 21,044 pairs) |
+//! | [`role_body`] | the probe's `RefsParentsOf` role | the instances named ([`Targets::Instances`]): bound symbols measured no better (`{ "inode" }` 28 to 47 ms); a semi-join, not a join (a symbol with sixty instances is one thing referred to: `struct task_struct`); MATERIALIZED: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
+//! | [`walk_points`], [`walk_referring`] | the probe's walk from a child neighbour (`Index::drive`) | the instances named, as in the role (bound: 214 ms either way for `mod("amdgpu") { { "spinlock_t" } }`, whose time is the candidates and the lateral test); the budget is on the references read, before they fan out into the declarations around them (`spinlock_t`: 5,001 references, 21,044 pairs) |
 //! | [`lateral_test`] | the probe's test of candidates against a child neighbour | per candidate and symbol, `LATERAL (… LIMIT 1)`: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), and a lateral over the base tables took 6.5 s for a question this shape answers in 0.1 s |
 //! | [`ask_points`], [`ask_answer`] | `which_relate`, read from the children | the target as a semi-join on a relation of the statement (`… IN (SELECT DISTINCT symbol FROM ask_children)`), no instance table; 167,488 references to the 129 symbols between `mod("amdgpu")` and `spinlock_t` in 70 ms |
 //!
@@ -38,14 +38,13 @@ use super::mixins::{
     EphSqlFragment, EphVisibility, ParentsQuery, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
 };
 use super::reference_test::{and_passes, under_test};
-use super::relation::{InstanceSet, Relation, RelationName};
+use super::relation::{InstanceSet, Relation, RelationName, Targets};
 use super::AskSide;
 use crate::edge::RefTest;
 use crate::models_diesel::SymbolRef;
-use crate::symbols::SymbolInstanceId;
 
 pub(crate) fn build_parents_query(
-    source_ids: Vec<SymbolInstanceId>,
+    targets: Targets<'_>,
     test: RefTest,
     vis: &EphVisibility,
 ) -> ParentsQuery<'static> {
@@ -57,18 +56,14 @@ pub(crate) fn build_parents_query(
 
     // This is now the ONLY thing tying the references to the caller's
     // instances: the query no longer joins the referenced symbol's own rows,
-    // so `to_symbol ∈ symbols(source_ids)` is load bearing rather than the
+    // so `to_symbol ∈ symbols(targets)` is load bearing rather than the
     // redundant planner hint it used to be.  It keeps that role too — it is
-    // what drives `symbol_refs_to_symbol_idx` from the source symbols
-    // (measured 933ms → 10ms when it was introduced).
+    // what lets the plan reach `symbol_refs` by its target (measured 933ms →
+    // 10ms when it was introduced).  The parents family binds the symbols
+    // of the rows it holds; the derive of parents names its instances (see
+    // the table above).
     let to_symbol_probe = EphSqlFragment::<Bool>::builder()
-        .targets_symbols_of(
-            "symbol_refs",
-            "si2",
-            &InstanceSet::Ids(source_ids),
-            vis,
-            Hint::Index,
-        )
+        .targets_symbols_of("symbol_refs", "si2", targets, vis, Hint::Index)
         .build();
 
     let query = symbol_refs::dsl::symbol_refs
@@ -153,7 +148,7 @@ pub(crate) fn role_body(
             .sql(" AND ")
             .eph_visibility("pd.layer", vis)
             .sql(" AND ")
-            .targets_symbols_of("sr", "si", seed, vis, Hint::Index)
+            .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
             .sql(and_passes("sr", test))
             .build(),
     )
@@ -176,7 +171,7 @@ pub(crate) fn walk_points(
         )
         .eph_visibility("sr.layer", vis)
         .sql(" AND ")
-        .targets_symbols_of("sr", "si", seed, vis, Hint::Index)
+        .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
         .sql(and_passes("sr", test))
         .build()
 }
@@ -274,8 +269,10 @@ pub(crate) fn ask_answer(want: AskSide, complete: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::super::relation::SymbolsOf;
     use super::*;
     use crate::db_diesel::selection::{EphContext, RootLayer};
+    use crate::symbols::{SymbolId, SymbolInstanceId};
 
     /// Pins the partition at the SQL level, with no database: each arm of
     /// the ephemeral half holds its driver to the chain, the members before
@@ -298,7 +295,8 @@ mod tests {
         let visible = "[424242, -7]";
         let source = "[1, 2]";
         let limit_free = |vis: &EphVisibility| {
-            let q = build_parents_query(SymbolInstanceId::all([1, 2]), RefTest::EVERY, vis);
+            let sources = InstanceSet::Ids(SymbolInstanceId::all([1, 2]));
+            let q = build_parents_query((&sources).into(), RefTest::EVERY, vis);
             format!("{}", diesel::debug_query::<Pg, _>(&q))
         };
 
@@ -342,6 +340,63 @@ mod tests {
             "persistent branch must not embed chain ids — its rendered SQL is \
              the chain-free cache key, got: {psql}"
         );
+    }
+
+    /// The same partition with the symbols held: the source member binds the
+    /// symbols of the instances in its layers, and as the driver those of
+    /// the chain's instances that no root instance gives.  The persistent
+    /// half binds neither a chain layer nor a symbol only the chain gives.
+    #[test]
+    fn held_symbols_are_bound_by_the_layer_of_their_instance() {
+        let mut eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 424242,
+            name: "p1".to_string(),
+            hash: vec![0x42; 32],
+        }]);
+        eph.push_materialisation(&[(424242, -7)]);
+        // Symbol 5 has an instance at the root and one on the chain; 6 only
+        // one on the chain (an ephemeral instance of a persistent symbol is
+        // the same as a symbol of the chain here: the instance decides).
+        let held = SymbolsOf::from_pairs([
+            (-7, SymbolId::new(6)),
+            (424242, SymbolId::new(5)),
+            (-7, SymbolId::new(5)),
+            (424242, SymbolId::new(5)),
+        ]);
+        let render = |vis: &EphVisibility| {
+            let q = build_parents_query((&held).into(), RefTest::EVERY, vis);
+            let sql = format!("{}", diesel::debug_query::<Pg, _>(&q));
+            assert!(
+                sql.contains("symbol_refs.to_symbol = ANY($1)"),
+                "the symbols are bound as values: {sql}"
+            );
+            assert!(!sql.contains("si2"), "no instance is read: {sql}");
+            sql.split("-- binds: ").nth(1).unwrap().to_string()
+        };
+        let (roots, chain, visible) = ("[424242]", "[-7]", "[424242, -7]");
+        let expected = [
+            format!("[[6], {visible}, {visible}, {visible}"),
+            format!("[[5], {chain}, {visible}, {visible}"),
+            format!("[[5], {roots}, {chain}, {visible}"),
+            format!("[[5], {roots}, {roots}, {chain}"),
+        ];
+        for (driver, expected) in expected.iter().enumerate() {
+            let vis = EphVisibility::arm(&eph, driver);
+            let binds = render(&vis);
+            assert!(binds.starts_with(expected), "arm {driver}: {binds}");
+            assert_eq!(vis.members(), 4, "arm {driver}: {binds}");
+        }
+        let persistent = render(&EphVisibility::root_only(&eph));
+        assert!(
+            persistent.starts_with(&format!("[[5], {roots}, {roots}, {roots}")),
+            "{persistent}"
+        );
+        assert!(
+            !persistent.contains("-7") && !persistent.contains('6'),
+            "{persistent}"
+        );
+        assert!(render(&EphVisibility::combined(&eph)).starts_with(&format!("[[5, 6], {visible}")));
     }
 }
 
@@ -422,9 +477,23 @@ mod agreement {
         let seed_set = InstanceSet::Ids(iids(seed));
         let mut compared = 0;
 
-        // The family read: (reference, declaration it sits in).
-        let family: Vec<(SymbolRef, SymbolInstance)> =
-            f.rows(build_parents_query(iids(seed), test, &vis)).await;
+        // The family read: (reference, declaration it sits in), with the
+        // instances named.
+        let family: Vec<(SymbolRef, SymbolInstance)> = f
+            .rows(build_parents_query((&seed_set).into(), test, &vis))
+            .await;
+        // With their symbols held, as the parents family binds them: the same
+        // rows.
+        let held = f.held(seed).await;
+        let bound: Vec<(SymbolRef, SymbolInstance)> = f
+            .rows(build_parents_query((&held).into(), test, &vis))
+            .await;
+        let pairs = |rows: &[(SymbolRef, SymbolInstance)]| -> BTreeSet<(i64, i64)> {
+            rows.iter().map(|(sr, pd)| (sr.id, pd.id)).collect()
+        };
+        assert_eq!(bound.len(), family.len(), "held symbols, {at}");
+        assert_eq!(pairs(&bound), pairs(&family), "held symbols, {at}");
+        compared += 1;
         let declarations = set(family.iter().map(|(_, pd)| pd.id));
         // What each declaration refers to among the seed's symbols.
         let referred_from: BTreeSet<(i64, i64)> = family

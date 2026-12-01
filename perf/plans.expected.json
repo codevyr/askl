@@ -1,5 +1,5 @@
 {
- "recorded": "2026-12-01T14:09:15.775750Z",
+ "recorded": "2026-12-01T19:10:46.606262Z",
  "server": {
   "server": "http://localhost:3002",
   "deployment": {
@@ -25,12 +25,12 @@
    ]
   },
   "version": "0.1.1",
-  "container_image_id": "sha256:3170d4a53e3a34ca83c519f073fe77bb305228d834bb0875342d23064163d6f9",
+  "container_image_id": "sha256:085cf3259a93cfdc001817c71c96b0339312b6ec8119525f5f7b58400a4f2a12",
   "container_image": "askld:latest",
-  "container_started": "2026-12-01T14:05:22.574153237Z",
+  "container_started": "2026-12-01T19:06:02.058041333Z",
   "image_tags": [
-   "askld:b1",
-   "askld:latest"
+   "askld:latest",
+   "askld:p7"
   ]
  },
  "index": {
@@ -52,65 +52,65 @@
   "content_store": {
    "reltuples": 133074,
    "relpages": 14804,
-   "last_analyze": "2026-12-01 14:05:26.053671+00",
+   "last_analyze": "2026-12-01 19:06:02.942442+00",
    "last_autoanalyze": null,
-   "pg_stats_md5": "5a81c12d1f0a75838a4a70fa3d88dde1"
+   "pg_stats_md5": "04aa14fddeda915e829ceadbfcbdfe7a"
   },
   "layers": {
-   "reltuples": 9,
+   "reltuples": 16,
    "relpages": 4,
-   "last_analyze": "2026-12-01 14:05:26.061769+00",
-   "last_autoanalyze": "2026-11-30 10:54:48.555764+00",
-   "pg_stats_md5": "68d984bb50c5f7631e56981c93ae88e3"
+   "last_analyze": "2026-12-01 19:06:02.955316+00",
+   "last_autoanalyze": "2026-12-01 19:03:34.028593+00",
+   "pg_stats_md5": "84e6a4542136b1bf6fe2699b65f18d6d"
   },
   "object_contents": {
    "reltuples": 0,
    "relpages": 0,
-   "last_analyze": "2026-12-01 14:05:26.063526+00",
+   "last_analyze": "2026-12-01 19:06:02.956902+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "d41d8cd98f00b204e9800998ecf8427e"
   },
   "objects": {
    "reltuples": 163257,
    "relpages": 6349,
-   "last_analyze": "2026-12-01 14:05:26.307726+00",
+   "last_analyze": "2026-12-01 19:06:03.179395+00",
    "last_autoanalyze": "2026-11-20 00:48:50.958616+00",
-   "pg_stats_md5": "7beb19a0ce6d1d4e83ded57964b1f44a"
+   "pg_stats_md5": "9091d8a241c21b734c0a98600d0c250e"
   },
   "projects": {
    "reltuples": 8,
    "relpages": 1,
-   "last_analyze": "2026-12-01 14:05:26.325353+00",
+   "last_analyze": "2026-12-01 19:06:03.192057+00",
    "last_autoanalyze": "2026-11-22 20:20:37.687463+00",
    "pg_stats_md5": "41d092fa6a2979c2f3c0ed02ff74dfd1"
   },
   "symbol_instances": {
-   "reltuples": 10690550,
+   "reltuples": 10703340,
    "relpages": 155461,
-   "last_analyze": "2026-12-01 14:05:26.463477+00",
+   "last_analyze": "2026-12-01 19:06:03.328778+00",
    "last_autoanalyze": "2026-11-23 13:52:09.158136+00",
-   "pg_stats_md5": "7d0ba9919fbad09be0a5e7020e12e485"
+   "pg_stats_md5": "12966be46d5112b620cdb1f7c16e8ca7"
   },
   "symbol_refs": {
-   "reltuples": 23342468,
+   "reltuples": 23297860,
    "relpages": 369153,
-   "last_analyze": "2026-12-01 14:05:26.850837+00",
+   "last_analyze": "2026-12-01 19:06:03.601598+00",
    "last_autoanalyze": "2026-11-22 21:15:05.979519+00",
-   "pg_stats_md5": "b371680920510a8c4bfb4a6e03185c93"
+   "pg_stats_md5": "7b3b5d6323014f6ca572c4e4320f0356"
   },
   "symbol_types": {
    "reltuples": 9,
    "relpages": 1,
-   "last_analyze": "2026-12-01 14:05:26.8598+00",
+   "last_analyze": "2026-12-01 19:06:03.612144+00",
    "last_autoanalyze": null,
    "pg_stats_md5": "0515f6bc806a818b1f2036b70f0a6515"
   },
   "symbols": {
-   "reltuples": 6369708,
+   "reltuples": 6335554,
    "relpages": 269925,
-   "last_analyze": "2026-12-01 14:05:27.137409+00",
+   "last_analyze": "2026-12-01 19:06:03.825624+00",
    "last_autoanalyze": "2026-11-23 13:51:53.295873+00",
-   "pg_stats_md5": "d708d4c43a7a2830a90bf1b620c3a785"
+   "pg_stats_md5": "e1aaee30a5926bc020e2586d940d128e"
   }
  },
  "anchors": {
@@ -129,6 +129,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -286,11 +287,11 @@
     "55b9108ca948b3cf": {
      "label": "own read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
       "Index Scan using symbols_project_leafname_idx on symbols",
       "Seq Scan on projects"
      ],
@@ -814,6 +815,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -928,26 +949,6 @@
       "symbols"
      ]
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
-     ]
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "driver": [
@@ -973,7 +974,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -1243,6 +1244,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -1353,26 +1374,6 @@
       "objects",
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -1617,11 +1618,11 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols",
-      "Seq Scan on symbol_types"
+      "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
      "blocking": [],
@@ -1671,6 +1672,26 @@
       "objects",
       "projects",
       "symbol_instances",
+      "symbols"
+     ]
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
       "symbols"
      ]
     },
@@ -1741,14 +1762,14 @@
     "96e2b21e2fa07b62": {
      "label": "probe roles",
      "driver": [
-      "Index Scan using projects_pkey on projects"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using projects_pkey on projects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
       "Seq Scan on symbol_types"
      ],
      "ctes": [
@@ -1771,11 +1792,11 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols",
-      "Seq Scan on symbol_types"
+      "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
      "blocking": [],
@@ -1785,26 +1806,6 @@
       "objects",
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -1833,7 +1834,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -1934,11 +1935,11 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
+      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols",
-      "Seq Scan on symbol_types"
+      "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
      "blocking": [],
@@ -2134,6 +2135,27 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -2204,7 +2226,6 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
@@ -2287,26 +2308,6 @@
       "objects",
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -2629,6 +2630,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
      "driver": [
@@ -2715,27 +2736,6 @@
      "gather": [],
      "relations": [
       "symbol_instances"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -2979,6 +2979,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "7e12e6dd0d389754": {
      "label": "other: SELECT COALESCE(oc.content, cs.content) AS content FROM",
      "driver": [
@@ -3021,7 +3041,6 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
@@ -3080,26 +3099,6 @@
      "gather": [],
      "relations": [
       "symbol_instances"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -3196,15 +3195,13 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols"
+      "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on symbol_types"
      ],
      "ctes": [],
      "blocking": [],
-     "heap": [
-      "Index Only Scan using symbol_types_pkey on symbol_types"
-     ],
+     "heap": [],
      "gather": [],
      "relations": [
       "symbol_instances",
@@ -3224,13 +3221,13 @@
     "0144aabe1e390ccb": {
      "label": "own read",
      "driver": [
-      "Seq Scan on projects"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
+      "Index Scan using projects_pkey on projects",
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbols_pkey on symbols",
-      "Seq Scan on projects"
+      "Index Scan using symbols_pkey on symbols"
      ],
      "ctes": [],
      "blocking": [],
@@ -3394,6 +3391,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "6e92f86e48291d62": {
      "label": "containers read",
      "driver": [
@@ -3508,26 +3525,6 @@
      ]
     },
     "8e66a14451efd4df": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
      "label": "parents read",
      "driver": [
       "Index Scan using symbol_instances_pkey on symbol_instances"
@@ -3800,7 +3797,7 @@
     "7094a47168d73c64": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "Seq Scan on symbol_types"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
@@ -3825,14 +3822,14 @@
     "7de0c0babf2f8d00": {
      "label": "probe roles",
      "driver": [
-      "Index Scan using projects_pkey on projects"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using projects_pkey on projects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
       "Seq Scan on symbol_types"
      ],
      "ctes": [
@@ -4010,7 +4007,7 @@
     "1dd4e09a966a2651": {
      "label": "candidates read",
      "driver": [
-      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
@@ -4398,11 +4395,11 @@
     "55b9108ca948b3cf": {
      "label": "own read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
       "Index Scan using symbols_project_leafname_idx on symbols",
       "Seq Scan on projects"
      ],
@@ -4490,10 +4487,11 @@
     "7094a47168d73c64": {
      "label": "candidates read",
      "driver": [
-      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -5162,6 +5160,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -5192,6 +5210,7 @@
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -5273,26 +5292,6 @@
      "relations": [
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -5391,7 +5390,7 @@
     "17adc25f033687c1": {
      "label": "parents read",
      "driver": [
-      "Index Scan using objects_pkey on objects"
+      "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
@@ -5402,9 +5401,7 @@
      "ctes": [],
      "blocking": [],
      "heap": [],
-     "gather": [
-      "Gather <- Index Scan using objects_pkey on objects"
-     ],
+     "gather": [],
      "relations": [
       "objects",
       "symbol_instances",
@@ -5614,14 +5611,14 @@
     "765d2db63af7ebb1": {
      "label": "probe roles",
      "driver": [
-      "Index Scan using projects_pkey on projects"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using projects_pkey on projects",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
+      "Seq Scan on projects",
       "Seq Scan on symbol_types"
      ],
      "ctes": [
@@ -5793,6 +5790,7 @@
     "55b9108ca948b3cf": {
      "label": "own read",
      "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
       "Seq Scan on projects"
      ],
      "scans": [
@@ -5809,6 +5807,26 @@
       "objects",
       "projects",
       "symbol_instances",
+      "symbols"
+     ]
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
       "symbols"
      ]
     },
@@ -5837,11 +5855,12 @@
     "7094a47168d73c64": {
      "label": "candidates read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on candidates <- Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
       "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols"
      ],
@@ -5876,26 +5895,6 @@
       "content_store",
       "object_contents",
       "objects"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -6011,6 +6010,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -6055,26 +6074,6 @@
       "objects",
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -6257,6 +6256,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -6322,27 +6341,6 @@
       "content_store",
       "object_contents",
       "objects"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -6503,11 +6501,11 @@
     "55b9108ca948b3cf": {
      "label": "own read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
       "Index Scan using symbols_project_leafname_idx on symbols",
       "Seq Scan on projects"
      ],
@@ -6541,6 +6539,26 @@
       "objects",
       "projects",
       "symbol_instances",
+      "symbols"
+     ]
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
       "symbols"
      ]
     },
@@ -6609,26 +6627,6 @@
       "content_store",
       "object_contents",
       "objects"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -6861,6 +6859,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -7002,26 +7020,6 @@
       "symbols"
      ]
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
-     ]
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "driver": [
@@ -7047,7 +7045,7 @@
      ],
      "scans": [
       "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_object_dfs_idx on symbol_refs"
+      "Index Scan using symbol_refs_layer_uq on symbol_refs"
      ],
      "ctes": [
       "candidates",
@@ -7112,7 +7110,6 @@
       "Seq Scan on symbol_types"
      ],
      "scans": [
-      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -7572,6 +7569,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -7616,26 +7633,6 @@
       "objects",
       "symbol_instances",
       "symbol_types",
-      "symbols"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_layer_uq on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
       "symbols"
      ]
     },
@@ -7840,6 +7837,26 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "70896ac7342d3832": {
      "label": "instance ids",
      "driver": [
@@ -7910,7 +7927,7 @@
     "881c9771f649a6a8": {
      "label": "which-relate ask",
      "driver": [
-      "CTE Scan on ask_parents <- Index Scan using symbol_instances_pkey on symbol_instances"
+      "CTE Scan on ask_points <- CTE Scan on ask_children"
      ],
      "scans": [
       "Index Only Scan using symbol_refs_layer_uq on symbol_refs",
@@ -7945,27 +7962,6 @@
      "gather": [],
      "relations": [
       "symbol_instances"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -8036,7 +8032,7 @@
    "covers": "huge module, huge type: which-relate ask",
    "request": "project(\"linux\") mod(\"amdgpu\") { \"u32\" }",
    "not_explained": {
-    "more than 5 bind sets of one shape": 132
+    "more than 5 bind sets of one shape": 138
    },
    "shapes": {
     "01039cc4915be66b": {
@@ -8172,11 +8168,11 @@
     "55b9108ca948b3cf": {
      "label": "own read",
      "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
+      "Seq Scan on projects"
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
-      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_instances_symbol_type_layer_idx on symbol_instances",
       "Index Scan using symbols_project_leafname_idx on symbols",
       "Seq Scan on projects"
      ],
@@ -8188,6 +8184,26 @@
       "objects",
       "projects",
       "symbol_instances",
+      "symbols"
+     ]
+    },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [],
+     "heap": [],
+     "gather": [],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
       "symbols"
      ]
     },
@@ -8220,6 +8236,7 @@
      ],
      "scans": [
       "Index Scan using objects_pkey on objects",
+      "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
       "Seq Scan on symbol_types"
@@ -8295,28 +8312,6 @@
      "gather": [],
      "relations": [
       "symbol_instances"
-     ]
-    },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [
-      "Hash"
-     ],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
      ]
     },
     "bfc7f4e051b644ca": {
@@ -8631,6 +8626,33 @@
       "symbols"
      ]
     },
+    "6dd7c0d42956573b": {
+     "label": "parents read",
+     "driver": [
+      "Bitmap Index Scan using symbol_refs_to_symbol_idx",
+      "Index Scan using symbol_instances_pkey on symbol_instances"
+     ],
+     "scans": [
+      "Bitmap Heap Scan on symbol_refs",
+      "Bitmap Index Scan using symbol_refs_to_symbol_idx",
+      "Index Scan using symbol_instances_pkey on symbol_instances",
+      "Index Scan using symbol_refs_layer_uq on symbol_refs",
+      "Index Scan using symbols_pkey on symbols"
+     ],
+     "ctes": [],
+     "blocking": [
+      "Sort"
+     ],
+     "heap": [],
+     "gather": [
+      "Gather <- Bitmap Index Scan using symbol_refs_to_symbol_idx"
+     ],
+     "relations": [
+      "symbol_instances",
+      "symbol_refs",
+      "symbols"
+     ]
+    },
     "6e92f86e48291d62": {
      "label": "containers read",
      "driver": [
@@ -8844,28 +8866,6 @@
       "symbol_instances"
      ]
     },
-    "b692a1069906e51b": {
-     "label": "parents read",
-     "driver": [
-      "Index Scan using symbol_instances_pkey on symbol_instances"
-     ],
-     "scans": [
-      "Index Scan using symbol_instances_pkey on symbol_instances",
-      "Index Scan using symbol_refs_to_symbol_idx on symbol_refs",
-      "Index Scan using symbols_pkey on symbols"
-     ],
-     "ctes": [],
-     "blocking": [
-      "Hash"
-     ],
-     "heap": [],
-     "gather": [],
-     "relations": [
-      "symbol_instances",
-      "symbol_refs",
-      "symbols"
-     ]
-    },
     "bfc7f4e051b644ca": {
      "label": "other: SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_name\", \"index\".\"layers\".\"hash\" FROM",
      "driver": [
@@ -8920,9 +8920,7 @@
       "ask_points"
      ],
      "blocking": [],
-     "heap": [
-      "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-     ],
+     "heap": [],
      "gather": [],
      "relations": [
       "symbol_instances",
@@ -8935,7 +8933,6 @@
       "Index Scan using symbol_instances_pkey on symbol_instances"
      ],
      "scans": [
-      "Index Only Scan using symbol_types_pkey on symbol_types",
       "Index Scan using symbol_instances_object_dfs_span_idx on symbol_instances",
       "Index Scan using symbol_instances_pkey on symbol_instances",
       "Index Scan using symbols_pkey on symbols",
@@ -8984,13 +8981,6 @@
    "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
   },
   {
-   "anchor": "ask-amdgpu-u32",
-   "shape": "b692a1069906e51b",
-   "label": "parents read",
-   "fact": "blocking under a Limit",
-   "node": "Hash"
-  },
-  {
    "anchor": "children-fs.h",
    "shape": "0144aabe1e390ccb",
    "label": "own read",
@@ -9026,21 +9016,7 @@
    "node": "Index Only Scan using symbol_types_pkey on symbol_types"
   },
   {
-   "anchor": "children-mm",
-   "shape": "f1b0ab3afcdbd5c2",
-   "label": "containers read",
-   "fact": "heap fetches",
-   "node": "Index Only Scan using symbol_types_pkey on symbol_types"
-  },
-  {
    "anchor": "pair-mm-kfree",
-   "shape": "17adc25f033687c1",
-   "label": "parents read",
-   "fact": "Gather under a Limit",
-   "node": "Gather <- Index Scan using objects_pkey on objects"
-  },
-  {
-   "anchor": "parents-dir-kfree",
    "shape": "17adc25f033687c1",
    "label": "parents read",
    "fact": "Gather under a Limit",
@@ -9104,6 +9080,20 @@
   },
   {
    "anchor": "walk-amdgpu-spinlock",
+   "shape": "6dd7c0d42956573b",
+   "label": "parents read",
+   "fact": "Gather under a Limit",
+   "node": "Gather <- Bitmap Index Scan using symbol_refs_to_symbol_idx"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
+   "shape": "6dd7c0d42956573b",
+   "label": "parents read",
+   "fact": "blocking under a Limit",
+   "node": "Sort"
+  },
+  {
+   "anchor": "walk-amdgpu-spinlock",
    "shape": "7415ff0215074200",
    "label": "probe walk",
    "fact": "heap fetches",
@@ -9112,20 +9102,6 @@
   {
    "anchor": "walk-amdgpu-spinlock",
    "shape": "881c9771f649a6a8",
-   "label": "which-relate ask",
-   "fact": "heap fetches",
-   "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"
-  },
-  {
-   "anchor": "walk-amdgpu-spinlock",
-   "shape": "b692a1069906e51b",
-   "label": "parents read",
-   "fact": "blocking under a Limit",
-   "node": "Hash"
-  },
-  {
-   "anchor": "walk-amdgpu-spinlock",
-   "shape": "cffab017bb9a8141",
    "label": "which-relate ask",
    "fact": "heap fetches",
    "node": "Index Only Scan using symbol_refs_layer_uq on symbol_refs"

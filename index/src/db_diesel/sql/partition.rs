@@ -7,7 +7,8 @@
 //! of the read with roots and chain at once (Combined), each once.  The
 //! cases are the ones where a row is the ephemeral half's by one table
 //! alone: only the reference, only the declaration, only the symbol, only
-//! the instance a semi-join reads, or only the object (no object is in an
+//! the instance a semi-join reads (or whose symbol the parents read binds,
+//! held with its layer), or only the object (no object is in an
 //! ephemeral layer, so such a row is no half's and not the Combined read's
 //! either: the condition on an object names the roots).
 //!
@@ -48,7 +49,7 @@ use diesel::query_builder::{Query, QueryFragment};
 use diesel_async::AsyncPgConnection;
 
 use super::super::read::{ImplicitEdge, Index};
-use super::super::relation::{InstanceSet, UnionAll, With};
+use super::super::relation::{InstanceSet, Targets, UnionAll, With};
 use super::super::sql_cache::RowKey;
 use super::agreement::{database, iids, Fixture, EPH_LAYER, ROOT_LAYER};
 use super::containment::{
@@ -238,42 +239,64 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
             seen.rows += h.rows();
             seen.current.extend(h.ephemeral);
 
+            let named = InstanceSet::Ids(ids.clone());
+            let held = f.held(&seed).await;
             for test in [RefTest::EVERY, RefTest::stating(Roles::CALL).unwrap()] {
                 // The references to the seed's symbols, and the declarations
-                // they sit in; unscoped and scoped to a few declarations.
-                let h = halves::<_, Parent, _>(&f, eph, &at("parents"), |vis| {
-                    build_parents_query(ids.clone(), test, vis).limit(limit)
-                })
-                .await;
-                seen.rows += h.rows();
-                seen.parents.extend(h.ephemeral);
-                for (name, traversal) in &upward {
+                // they sit in; unscoped and scoped to a few declarations; the
+                // seed's instances named, and their symbols held (the member
+                // is then a bound value filtered by the instance's layer).
+                for (form, targets) in [
+                    ("named", Targets::Instances(&named)),
+                    ("held", Targets::Symbols(&held)),
+                ] {
                     let h =
-                        halves::<_, Parent, _>(&f, eph, &at(&format!("parents, {name}")), |vis| {
-                            let mut q = build_parents_query(ids.clone(), test, vis);
-                            if let Some(expr) = traversal.compose_parents(vis) {
-                                q = q.filter(expr);
-                            }
-                            q.limit(limit)
+                        halves::<_, Parent, _>(&f, eph, &at(&format!("parents, {form}")), |vis| {
+                            build_parents_query(targets, test, vis).limit(limit)
                         })
                         .await;
-                    seen.traversed(format!("parents, {name}"), h);
-                }
-                let h = halves::<_, Parent, _>(&f, eph, &at("parents, scoped"), |vis| {
-                    use crate::schema_diesel::symbol_instances;
-                    build_parents_query(ids.clone(), test, vis)
-                        .filter(
-                            PARENT_DECLS_ALIAS
-                                .field(symbol_instances::dsl::id)
-                                .eq_any(iids(&[610, -620, 630, 640])),
+                    seen.rows += h.rows();
+                    if form == "held" {
+                        seen.parents_held.extend(h.ephemeral.iter().cloned());
+                    }
+                    seen.parents.extend(h.ephemeral);
+                    for (name, traversal) in &upward {
+                        let h = halves::<_, Parent, _>(
+                            &f,
+                            eph,
+                            &at(&format!("parents, {form}, {name}")),
+                            |vis| {
+                                let mut q = build_parents_query(targets, test, vis);
+                                if let Some(expr) = traversal.compose_parents(vis) {
+                                    q = q.filter(expr);
+                                }
+                                q.limit(limit)
+                            },
                         )
-                        .limit(limit)
-                })
-                .await;
-                assert!(h
-                    .ephemeral
-                    .iter()
-                    .all(|(_, d)| [610, -620, 630, 640].contains(d)));
+                        .await;
+                        seen.traversed(format!("parents, {name}"), h);
+                    }
+                    let h = halves::<_, Parent, _>(
+                        &f,
+                        eph,
+                        &at(&format!("parents, {form}, scoped")),
+                        |vis| {
+                            use crate::schema_diesel::symbol_instances;
+                            build_parents_query(targets, test, vis)
+                                .filter(
+                                    PARENT_DECLS_ALIAS
+                                        .field(symbol_instances::dsl::id)
+                                        .eq_any(iids(&[610, -620, 630, 640])),
+                                )
+                                .limit(limit)
+                        },
+                    )
+                    .await;
+                    assert!(h
+                        .ephemeral
+                        .iter()
+                        .all(|(_, d)| [610, -620, 630, 640].contains(d)));
+                }
 
                 // What the seed refers to; unscoped, under the listing, and
                 // in a scope that holds an ephemeral instance.
@@ -393,6 +416,16 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
         "only the semi-join's instance (`-41`)",
     );
     has(
+        &seen.parents_held,
+        (1001, 610),
+        "only the held symbol's instance (`-41`)",
+    );
+    has(
+        &seen.parents_held,
+        (1009, -620),
+        "only the declaration, the symbols held",
+    );
+    has(
         &seen.parents,
         (-1008, -620),
         "the reference and its declaration",
@@ -487,6 +520,8 @@ struct Seen {
     traversals: BTreeMap<String, (usize, BTreeSet<(i64, i64)>)>,
     current: BTreeSet<i64>,
     parents: BTreeSet<(i64, i64)>,
+    /// The parents read with the seed's symbols held.
+    parents_held: BTreeSet<(i64, i64)>,
     children: BTreeSet<(i64, i64)>,
     children_scoped: BTreeSet<(i64, i64)>,
     has_parents: BTreeSet<(i64, i64)>,

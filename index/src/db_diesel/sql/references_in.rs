@@ -13,7 +13,7 @@
 //! | Variant | For | Hint, and why |
 //! |---|---|---|
 //! | [`build_children_query`] | the children family (`select_children`) and the derive of children (`find_child_instance_ids`) | no measured reason recorded for the builder itself |
-//! | [`children_in_scope`] | the scope of a children read: the referenced symbol has an instance in the scope | `+ 0` ([`Hint::FilterOnly`]): the plan starts from the parents; `{ "device" }` 12.9 s to 25 ms, `macro { "task_struct" }` 89 ms to 8 ms |
+//! | [`children_in_scope`] | the scope of a children read: the referenced symbol has an instance in the scope | `+ 0` ([`Hint::FilterOnly`]): the plan starts from the parents; `{ "device" }` 12.9 s to 25 ms, `macro { "task_struct" }` 89 ms to 8 ms.  The scope's instances are named ([`super::relation::Targets::Instances`]): its callers hold ids only (a neighbour's or a probe's); bound symbols measured faster in the family read (2026-12-01, kernel: 56 statements 2.2 s to 1.1 s, none slower) but slower in the derive (`file("…/bt-bmc.c") { }` 3 to 13 ms) and for an empty scope (5 to 43 ms) |
 //! | [`refs_children_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances the parents refer to | the target as a JOIN of its instances (`si.symbol = sr.to_symbol`); a pre-filter that reads no test; no measured reason recorded |
 //! | [`role_body`] | the probe's `RefsChildrenOf` role, and its walk from a parent neighbour | MATERIALIZED, as every role: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
 //! | [`lateral_test`] | the probe's test of candidates against a parent neighbour | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
@@ -119,7 +119,7 @@ pub(crate) fn children_in_scope(
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::Bool> {
     EphSqlFragment::<diesel::sql_types::Bool>::builder()
-        .targets_symbols_of("symbol_refs", "si2", scope, vis, Hint::FilterOnly)
+        .targets_symbols_of("symbol_refs", "si2", scope.into(), vis, Hint::FilterOnly)
         .build()
 }
 

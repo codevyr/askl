@@ -22,8 +22,10 @@ use diesel::pg::Pg;
 use diesel::query_builder::{AstPass, Query, QueryFragment, QueryId};
 use diesel::sql_types::Bool;
 
+use super::id_set::canonical_ids;
 use super::mixins::EphSqlFragment;
-use crate::symbols::SymbolInstanceId;
+use crate::models_diesel::SymbolInstance;
+use crate::symbols::{SymbolId, SymbolInstanceId};
 
 /// The name of a [`Relation`], as the rest of its statement refers to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,6 +124,88 @@ impl InstanceSet {
         EphSqlFragment::<Bool>::builder()
             .in_set(column, self)
             .build()
+    }
+}
+
+/// The symbols of some instances whose rows the caller holds, each with the
+/// layer of the instance it came from: what a read of "references to the
+/// symbols of S" binds as values when the rows of S are in hand
+/// ([`Targets::Symbols`]).
+///
+/// The layer is kept because the read names the layers of the instances as
+/// it would in SQL: a member of a partitioned read takes the symbols of the
+/// instances in its layers ([`Self::within`]), and an arm's driver those on
+/// the chain that no root instance gives ([`Self::only_chain`]), exactly
+/// the rows `si.layer = ANY(…)` would have kept (see
+/// [`super::mixins::EphVisibility::witness`]).
+///
+/// Held sorted and each pair once, and what it binds is sorted and each
+/// symbol once: the binds are part of the SQL-cache key, so two sets of
+/// instances with the same symbols in the same layers are one key, whatever
+/// order or how many instances they came in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SymbolsOf {
+    held: Vec<(i64, SymbolId)>,
+}
+
+impl SymbolsOf {
+    /// The symbols of `instances`, by the layer each instance is in.
+    pub(crate) fn of<'a>(instances: impl IntoIterator<Item = &'a SymbolInstance>) -> Self {
+        Self::from_pairs(instances.into_iter().map(|i| (i.layer, i.symbol_id())))
+    }
+
+    /// `(layer of the instance, its symbol)` pairs.
+    pub(crate) fn from_pairs(pairs: impl IntoIterator<Item = (i64, SymbolId)>) -> Self {
+        let mut held: Vec<(i64, SymbolId)> = pairs.into_iter().collect();
+        held.sort_unstable();
+        held.dedup();
+        Self { held }
+    }
+
+    /// The symbols of the instances in `layers`, sorted, each once.
+    pub(crate) fn within(&self, layers: &[i64]) -> Vec<SymbolId> {
+        canonical_ids(
+            self.held
+                .iter()
+                .filter(|(layer, _)| layers.contains(layer))
+                .map(|(_, symbol)| *symbol),
+        )
+    }
+
+    /// The symbols of the instances on `chain` that no instance at `roots`
+    /// gives, sorted, each once: an arm's driver ([`Witness::OnlyChain`]).
+    ///
+    /// [`Witness::OnlyChain`]: super::mixins::Witness::OnlyChain
+    pub(crate) fn only_chain(&self, chain: &[i64], roots: &[i64]) -> Vec<SymbolId> {
+        let at_roots = self.within(roots);
+        self.within(chain)
+            .into_iter()
+            .filter(|symbol| at_roots.binary_search(symbol).is_err())
+            .collect()
+    }
+}
+
+/// What a read of "references to the symbols of S" is given as S
+/// ([`super::mixins::EphSqlBuilder::targets_symbols_of`]).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Targets<'a> {
+    /// The symbols, held: bound as values, which the planner can look up in
+    /// its statistics.
+    Symbols(&'a SymbolsOf),
+    /// Instances whose symbols the caller does not hold: their symbols are
+    /// read in the same statement, by a subquery the planner cannot see into.
+    Instances(&'a InstanceSet),
+}
+
+impl<'a> From<&'a SymbolsOf> for Targets<'a> {
+    fn from(symbols: &'a SymbolsOf) -> Self {
+        Targets::Symbols(symbols)
+    }
+}
+
+impl<'a> From<&'a InstanceSet> for Targets<'a> {
+    fn from(set: &'a InstanceSet) -> Self {
+        Targets::Instances(set)
     }
 }
 

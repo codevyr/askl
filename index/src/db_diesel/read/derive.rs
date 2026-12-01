@@ -257,6 +257,7 @@ impl Index {
         // keys on rendered binds, so sort+dedup for run-stable keys.
         let source_ids = derive_sources(children);
         let child_ids: &[SymbolInstanceId] = &source_ids;
+        let sources = InstanceSet::Ids(source_ids.clone());
 
         let visible_ids = eph.visible_ids();
         let eph_ids: &[i64] = &visible_ids;
@@ -278,7 +279,10 @@ impl Index {
             let t0 = std::time::Instant::now();
             let results: Vec<(SymbolRef, SymbolInstance)> = self
                 .cached_load_partitioned(eph, Some(read_limit), |vis| {
-                    let mut q = build_parents_query(source_ids.clone(), test, vis);
+                    // The instances named, not their symbols bound: this
+                    // caller holds ids only, and bound symbols planned worse
+                    // here (`references_to.rs`, `build_parents_query`).
+                    let mut q = build_parents_query((&sources).into(), test, vis);
                     if let Some(expr) = traversal.compose_parents(vis) {
                         q = q.filter(expr);
                     }

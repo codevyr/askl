@@ -591,7 +591,7 @@ mod tests {
                 (
                     "the parents family and the derive of parents",
                     text(&build_parents_query(
-                        SymbolInstanceId::all([1, 2]),
+                        (&InstanceSet::Ids(SymbolInstanceId::all([1, 2]))).into(),
                         test,
                         &vis,
                     )),

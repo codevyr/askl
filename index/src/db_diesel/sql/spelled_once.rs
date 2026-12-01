@@ -18,8 +18,9 @@
 //!   R.from_object` or `R.from_object = X.object_id`, and the attribution
 //!   rule `R.relation = 0 OR R.nesting_level`;
 //! - TARGETS THE SYMBOLS OF S: `R.to_symbol IN (SELECT`, `R.to_symbol + 0 IN
-//!   (SELECT`, and the join form `JOIN index.symbol_instances A ON A.symbol =
-//!   R.to_symbol`.
+//!   (SELECT`, the symbols bound as values `R.to_symbol = ANY(`,
+//!   `R.to_symbol + 0 = ANY(`, and the join form `JOIN
+//!   index.symbol_instances A ON A.symbol = R.to_symbol`.
 //!
 //! Explicit string predicates, no regex.  A spelling these predicates do not
 //! know (a Diesel DSL chain, the comparison written the other way round) is
@@ -99,6 +100,13 @@ const ALLOWED: &[Allowed] = &[
         item: "refs_children_of_expr",
         count: 1,
         why: "a named variant of the relation: the target as a join of its instances",
+    },
+    Allowed {
+        fragment: Fragment::TargetsSymbols,
+        file: "index/src/db_diesel/sql/references_to.rs",
+        item: "held_symbols_are_bound_by_the_layer_of_their_instance",
+        count: 1,
+        why: "a test witness: the text the fragment renders for held symbols",
     },
     Allowed {
         fragment: Fragment::TargetsSymbols,
@@ -225,11 +233,14 @@ fn sits_in(text: &[char]) -> Vec<usize> {
     found
 }
 
-/// `R.to_symbol IN (SELECT`, `R.to_symbol + 0 IN (SELECT`, and `JOIN
-/// index.symbol_instances A ON A.symbol = R.to_symbol`.
+/// `R.to_symbol IN (SELECT`, `R.to_symbol + 0 IN (SELECT`, `R.to_symbol =
+/// ANY(`, `R.to_symbol + 0 = ANY(`, and `JOIN index.symbol_instances A ON
+/// A.symbol = R.to_symbol`.
 fn targets_symbols(text: &[char]) -> Vec<usize> {
     let mut found = find_all(text, ".to_symbol IN (SELECT ");
     found.extend(find_all(text, ".to_symbol + 0 IN (SELECT "));
+    found.extend(find_all(text, ".to_symbol = ANY("));
+    found.extend(find_all(text, ".to_symbol + 0 = ANY("));
     for at in find_all(text, "JOIN index.symbol_instances ") {
         let (alias, end) = token(text, at + "JOIN index.symbol_instances ".len());
         if !starts_with(text, end, " ON ") {
@@ -431,6 +442,9 @@ fn the_predicates_match_the_fragments_and_nothing_near_them() {
         0
     );
     assert_eq!(at(targets_symbols, "sr.to_symbol = d.symbol"), 0);
+    assert_eq!(at(targets_symbols, "sr.to_symbol + 0 = ANY($1)"), 1);
+    assert_eq!(at(targets_symbols, "sr.to_symbol = ANY(n.symbols)"), 1);
+    assert_eq!(at(targets_symbols, "sr.from_object = ANY($1)"), 0);
     assert_eq!(item_of("const A: &str = \"\n  x\n\";\n", 2), "A");
     assert_eq!(item_of("pub(crate) async fn f() {\n  x\n}\n", 2), "f");
 }

@@ -40,14 +40,14 @@ reads:
 %15 = read for %2, probe %7: cached_read plain #cf8ac366ecef0d61 limit 6 rows 6 : cut unordered
 %16 = read for %2, probe %8: cached_read plain #8cb6c06bda28b688 limit 6 rows 1 : whole
 %17 = read for %2, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
-%18 = read for %2, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole
-%19 = read for %2, own read: cached_read persistent #b692a1069906e51b limit 6 rows 0 : whole
+%18 = read for %2, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 0 : whole
+%19 = read for %2, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole
 %20 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole
 %21 = read for %2, own read: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole
 %22 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
 %23 = read for %3, probe %6: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
 %24 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole
-%25 = read for %3, own read: cached_read persistent #b692a1069906e51b limit 6 rows 1 : whole
+%25 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole
 %26 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole
 
 not for one statement:
