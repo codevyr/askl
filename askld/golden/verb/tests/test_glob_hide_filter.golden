@@ -1,15 +1,15 @@
-# golden answers of verb::tests::test_glob_ignore_filter; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_glob_ignore_filter ) </dev/null
+# golden answers of verb::tests::test_glob_hide_filter; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_glob_hide_filter ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble { ignore(g"foob*") }
+    context hide(g"foob*")
     "foo"
     "foobar"
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [30..35 "\"foo\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..28 "\"foo\"" sym_lim=None list_lim=None]
 warnings:
-    NoMatch at 36..44 "\"foobar\"": "`\"foobar\"` matched no symbols" token=Some("foobar") suggestions=["func(\"foobar\")"] name_exists=true
+    NoMatch at 29..37 "\"foobar\"": "`\"foobar\"` matched no symbols" token=Some("foobar") suggestions=["func(\"foobar\")"] name_exists=true
 layers:
 probes:
     round=0 resolved=Some(1) "\"foo\""

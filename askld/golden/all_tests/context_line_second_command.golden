@@ -1,9 +1,9 @@
-# golden answers of all_tests::preamble_second_command; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::preamble_second_command ) </dev/null
+# golden answers of all_tests::context_line_second_command; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::context_line_second_command ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    "a";;;;;preamble
+    "a";;;;;context
 answer:
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
 warnings:

@@ -122,10 +122,8 @@ pub struct Command {
     relationship: Vec<Arc<dyn Verb>>,
     /// Label plumbing: `label`/`@x` definitions, `use`/`#x` references.
     bindings: Vec<Arc<dyn Verb>>,
-    /// Environment configuration.  Today its only member (`preamble`) is
-    /// ALWAYS consumed at parse time, so this vec is empty in every
-    /// reachable command; the field keeps the routing in `extend` total and
-    /// mirrors the statement record of the filter-expressions design.
+    /// Environment configuration: `limits(…)`.  `context` and `quiet` are
+    /// Env words too, ALWAYS consumed at parse time, so they never reach it.
     env: Vec<Arc<dyn Verb>>,
     span: Option<Span>,
     verb_span: Option<Span>,
@@ -135,16 +133,6 @@ pub struct Command {
     /// other: two of one kind side by side are refused when the statement is
     /// built (`crate::verb::kind`).
     inherited: usize,
-}
-
-/// What a term added to a command replaces of its kind ([`Command::extend`],
-/// [`Command::replace`]).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Replaces {
-    /// What was carried into the statement.
-    Carried,
-    /// Anything held: a preamble's term on the global command.
-    Any,
 }
 
 /// The clone-or-skip: what a statement of the braces inherits of `verbs`.
@@ -205,9 +193,9 @@ impl Command {
         self.carry(|verb| verb.writes().contains(&Dimension::Type));
     }
 
-    /// A PREAMBLE CARRIES WHAT IT WRITES: every verb of its own, whatever it
-    /// says, is derived into the statements after it and the scopes below
-    /// them.
+    /// A `CONTEXT` LINE HOLDS FOR EVERY STATEMENT OF THE QUERY: every verb
+    /// the query's command holds, whatever it says, is derived into every
+    /// statement and the scopes below them.
     pub fn carry_everything(&mut self) {
         self.carry(|_| true);
     }
@@ -339,18 +327,6 @@ impl Command {
     /// term of the statement's own: one statement holds one expression of
     /// each kind, and two side by side are refused before they get here.
     pub fn extend(&mut self, other: Arc<dyn Verb>) {
-        self.add(other, Replaces::Carried);
-    }
-
-    /// Add a term a preamble wrote to the query's global command: it
-    /// replaces whatever an earlier preamble wrote of its kind, which is
-    /// what a later directive is for (until unit L2a turns preambles into
-    /// `context` lines).
-    pub fn replace(&mut self, other: Arc<dyn Verb>) {
-        self.add(other, Replaces::Any);
-    }
-
-    fn add(&mut self, other: Arc<dyn Verb>, replaces: Replaces) {
         // A verb's declared class must agree with the roles it exposes:
         // predicate verbs filter or select; bindings label or select (`use`
         // holds selector state); relationship/env verbs never filter.
@@ -381,7 +357,7 @@ impl Command {
                         .count();
                     let mut at = 0;
                     self.predicate.retain(|v| {
-                        let replaceable = at < carried || replaces == Replaces::Any;
+                        let replaceable = at < carried;
                         at += 1;
                         !(replaceable && holds(v))
                     });
@@ -421,9 +397,9 @@ impl Command {
     /// True when this command carries a real constraint: a filter verb, or
     /// a selector that constrains.  Unit verbs (and other non-constraining
     /// selectors) are pure structure — a component made only of those is a
-    /// harmless degenerate query, not an anchoring error.  Preamble
-    /// statements end up unit-only by construction (their verbs are
-    /// redirected to the global context), so directives never demand.
+    /// harmless degenerate query, not an anchoring error.  A `context` line
+    /// ends up unit-only by construction (its words are redirected to the
+    /// query's context), so it never demands.
     pub fn demands_anchoring(&self) -> bool {
         self.all_verbs().any(|v| {
             v.as_filter().is_some()

@@ -1,19 +1,19 @@
-# golden answers of verb::tests::test_ignore_package_filter_inline; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_ignore_package_filter_inline ) </dev/null
+# golden answers of verb::tests::test_hide_package_filter_after_the_statements; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_hide_package_filter_after_the_statements ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble ignore(package="foo")
     "foo"
     "foo.bar"
     "foobar"
     "tar"
+    context hide(package("foo"))
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..36 "\"foo\"" sym_lim=None list_lim=None]
-    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..55 "\"foobar\"" sym_lim=None list_lim=None]
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [56..61 "\"tar\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"foo\"" sym_lim=None list_lim=None]
+    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..24 "\"foobar\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..30 "\"tar\"" sym_lim=None list_lim=None]
 warnings:
-    NoMatch at 37..46 "\"foo.bar\"": "`\"foo.bar\"` matched no symbols" token=Some("foo.bar") suggestions=["func(\"foo.bar\")"] name_exists=true
+    NoMatch at 6..15 "\"foo.bar\"": "`\"foo.bar\"` matched no symbols" token=Some("foo.bar") suggestions=["func(\"foo.bar\")"] name_exists=true
 layers:
 probes:
     round=0 resolved=Some(1) "\"foo\""

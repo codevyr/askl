@@ -74,7 +74,7 @@ impl Verb for RelationshipVerb {
     }
 
     fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
-        ctx.write_relationship(self.relationship.clone(), self.span.clone());
+        ctx.write_relationship(self.relationship.clone(), self.span.clone())?;
         Ok(true) // consumed - don't add to command
     }
 }

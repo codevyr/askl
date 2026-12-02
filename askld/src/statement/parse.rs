@@ -24,9 +24,16 @@ pub fn build_statement<'a>(
 ) -> Result<Rc<Statement>, Error<Rule>> {
     crate::parser::refuse_too_many_terms(&pair)?;
     let statement_span = Span::from_pest(pair.as_span(), ctx.source());
+    let context_line = is_context_line(&pair);
+    if !context_line {
+        refuse_context_after_a_term(&pair)?;
+    }
     let mut iter = pair.into_inner();
     let top_level = ctx.is_top_level_block();
     let sub_ctx = ParserContext::derive(ctx, statement_span.clone());
+    if context_line {
+        sub_ctx.mark_context_line();
+    }
     let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
 
     let mut last_verb_end: Option<usize> = None;
@@ -68,6 +75,18 @@ pub fn build_statement<'a>(
                 placed.push(phase);
             }
             Rule::scope => {
+                if context_line {
+                    return Err(Error::new_from_span(
+                        pest::error::ErrorVariant::CustomError {
+                            message: "a `context` line has no braces: its words hold for \
+                                      every statement of the query; write them after \
+                                      `context` on one line, and the statements as \
+                                      statements of their own"
+                                .to_string(),
+                        },
+                        pair.as_span(),
+                    ));
+                }
                 refuse_what_sources_refuse(&terms, &places, &placed, &wheres)?;
                 refuse_two_of_a_kind(&terms, &places)?;
                 if top_level {
@@ -166,6 +185,56 @@ pub fn build_statement<'a>(
 
     Ok(statement)
 }
+
+/// Whether `statement` is a `context` line: its first word is `context`.
+/// Asked before any of its words is built, so that the words know where
+/// they stand, and by the parser to build every `context` line of the query
+/// before its statements (`crate::parser`).
+pub(crate) fn is_context_line(statement: &pest::iterators::Pair<Rule>) -> bool {
+    statement
+        .clone()
+        .into_inner()
+        .next()
+        .is_some_and(|term| begins_with_context(&term))
+}
+
+/// Whether a term of a statement begins with the word `context`.
+fn begins_with_context(term: &pest::iterators::Pair<Rule>) -> bool {
+    Some(term.clone())
+        .filter(|term| term.as_rule() == Rule::compound_filter)
+        .and_then(|term| term.into_inner().next())
+        .filter(|atom| atom.as_rule() == Rule::verb)
+        .and_then(|verb| verb.into_inner().next())
+        .filter(|verb| verb.as_rule() == Rule::generic_verb)
+        .and_then(|verb| verb.into_inner().next())
+        .is_some_and(|ident| ident.as_rule() == Rule::ident && ident.as_str() == "context")
+}
+
+/// `context` BEGINS ITS LINE.  A term in front of it would belong to no
+/// statement and to no context (it was once silently lost), so a statement
+/// that writes the word after another term is refused before any of its
+/// terms is built.  OPEN (L2a): the decisions write the word first and say
+/// nothing of a term before it; refusing is the conservative reading.
+fn refuse_context_after_a_term(statement: &pest::iterators::Pair<Rule>) -> Result<(), Error<Rule>> {
+    match statement
+        .clone()
+        .into_inner()
+        .skip(1)
+        .find(begins_with_context)
+    {
+        Some(term) => Err(Error::new_from_span(
+            pest::error::ErrorVariant::CustomError {
+                message: CONTEXT_BEGINS_ITS_LINE.to_string(),
+            },
+            term.as_span(),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// The refusal of a `context` word that does not begin its line.
+pub(crate) const CONTEXT_BEGINS_ITS_LINE: &str = "`context` begins its line: write the words it \
+     holds after it (`context project(\"kueue\") hide(package(\"fmt\"))`)";
 
 /// ONE EXPRESSION PER KIND PER STATEMENT (`crate::verb::kind`).  Like every
 /// other term, an expression acts on the statement it is written in, so its

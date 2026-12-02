@@ -16,10 +16,10 @@
 //!
 //! | kind | carried today by | in force |
 //! |---|---|---|
-//! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or in a preamble; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (a carried value is replaced by an own one of its kind, until unit L2b; a statement's own terms never replace each other) |
-//! | hidden | `ignore(…)` and an expression with no kind (`not "len"`), always | along the whole path, never replaced |
+//! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or on a `context` line; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (a carried value is replaced by an own one of its kind, until unit L2b; a statement's own terms never replace each other) |
+//! | hidden | `ignore(…)`, an expression with no kind (`not "len"`) and `hide(…)` on a `context` line, always | along the whole path, never replaced |
 //! | unit | `_`, always | along the whole path |
-//! | relationship | `inherit(relationship)` (the statement's own word, to every statement below it), a preamble (to every statement in braces); a word says how its own statement is reached from its parent | until a statement writes its own |
+//! | relationship | `inherit(relationship)` (the statement's own word, to every statement below it), a `context` line (to every statement in braces); a word says how its own statement is reached from its parent | until a statement writes its own |
 //! | limits | `limits(…)` unless `inherit=false` | per field, the nearest |
 //! | label | `@@x`, `label("x", inherit=true)` | along the whole path |
 //! | nesting | nothing: `unnest` and `nested` are never carried | |
@@ -197,7 +197,7 @@ pub enum InForce {
 pub struct BlockRelationship {
     in_force: InForce,
     /// It reaches the blocks below as well, until a statement writes its
-    /// own: `inherit(relationship)`, or a preamble.
+    /// own: `inherit(relationship)`, or a `context` line.
     carries: bool,
 }
 
@@ -303,8 +303,8 @@ impl BlockContext {
         }
     }
 
-    /// The same record with no carried term: what a preamble's own statement
-    /// keeps, whose command drops what it inherited
+    /// The same record with no carried term: what a `context` line's own
+    /// statement keeps, whose command drops what it inherited
     /// ([`crate::parser_context::ParserContext::command`]).
     pub(crate) fn without_terms(&self) -> Self {
         Self::new(self.relationship.clone())
@@ -563,8 +563,8 @@ mod tests {
         assert!(context(r#"func "x" { "y" }"#, r#""y""#)
             .setting(Dimension::Type)
             .is_none());
-        // A preamble carries what it writes.
-        let q = r#"preamble func; "x" { "y" }"#;
+        // A `context` line holds for every statement.
+        let q = r#"context func; "x" { "y" }"#;
         written_at(
             context(q, r#""y""#).setting(Dimension::Type).unwrap(),
             q,
@@ -695,8 +695,8 @@ mod tests {
             c.relationship().relationship().expr().row_test(),
             Edge::EVERY_REFERENCE
         );
-        // A preamble's word carries to every statement after it.
-        let q = r#"preamble has; "a" { "b" { "c" } }"#;
+        // A `context` line's word carries to every statement in braces.
+        let q = r#"context has; "a" { "b" { "c" } }"#;
         let c = context(q, r#""c""#);
         written_at(c.relationship().setting().unwrap(), q, "has", 0);
         assert!(c.relationship().carries());
@@ -768,12 +768,16 @@ mod tests {
         assert_eq!(hidden.len(), 1);
         written_at(&hidden[0], q, r#"ignore("test")"#, 0);
 
-        // From a preamble, to the statements after it; the preamble's own
-        // statement keeps nothing.
-        let q = r#"preamble not "len"; "a" { "b" }"#;
-        for words in [r#""a""#, r#""b""#] {
-            let c = context(q, words);
-            written_at(c.hidden().next().unwrap(), q, r#"not "len""#, 0);
+        // From a `context` line, to every statement, before it or after it;
+        // the line's own statement keeps nothing.
+        for q in [
+            r#"context hide("len"); "a" { "b" }"#,
+            r#""a" { "b" }; context hide("len")"#,
+        ] {
+            for words in [r#""a""#, r#""b""#] {
+                let c = context(q, words);
+                written_at(c.hidden().next().unwrap(), q, r#"hide("len")"#, 0);
+            }
         }
     }
 

@@ -55,7 +55,7 @@ use crate::span::Span;
 use index::db_diesel::CompositeFilter;
 use pest::error::Error;
 use pest::error::ErrorVariant::CustomError;
-use pest::iterators::{Pair, Pairs};
+use pest::iterators::Pair;
 use pest::pratt_parser::{Assoc, Op, PrattParser};
 use std::fmt::Display;
 use std::rc::Rc;
@@ -500,11 +500,18 @@ impl Display for PredicateExpr {
 pub(crate) struct CompoundVerb {
     span: Span,
     expr: PredicateExpr,
+    /// Written as `hide(E)` on a `context` line: the expression is `not E`,
+    /// and it holds no kind, so that hidings add up ([`build_hide`]).
+    hiding: bool,
 }
 
 impl CompoundVerb {
     fn new(span: Span, expr: PredicateExpr) -> Self {
-        Self { span, expr }
+        Self {
+            span,
+            expr,
+            hiding: false,
+        }
     }
 }
 
@@ -548,8 +555,24 @@ impl Verb for CompoundVerb {
         any
     }
 
+    /// A hiding has no kind: hidings add up, and a second `hide` is no
+    /// second expression of a kind.
     fn kinds(&self) -> Vec<Kind> {
+        if self.hiding {
+            return Vec::new();
+        }
         self.expr.kinds()
+    }
+
+    fn compound_admission(&self) -> Result<(), String> {
+        Err(if self.hiding {
+            "`hide( … )` is no part of an expression: write it beside the other words of \
+             its `context` line, and what it hides inside it (`hide(package(\"a\") or \
+             package(\"b\"))`)"
+                .to_string()
+        } else {
+            "an expression cannot appear inside another as an atom".to_string()
+        })
     }
 
     fn anchor_kind(&self) -> Option<AnchorKind> {
@@ -575,10 +598,11 @@ impl Verb for CompoundVerb {
     }
 
     fn carried_below(&self) -> Option<Arc<dyn Verb>> {
-        Some(Arc::new(CompoundVerb::new(
-            self.span.clone(),
-            self.expr.carried_below(true),
-        )))
+        Some(Arc::new(CompoundVerb {
+            span: self.span.clone(),
+            expr: self.expr.carried_below(true),
+            hiding: self.hiding,
+        }))
     }
 
     /// A branch never inherits; a filter compound follows
@@ -687,7 +711,7 @@ fn construct_atom(ctx: &Rc<ParserContext>, pair: Pair<Rule>) -> Result<Predicate
 
 fn build_expr<'i>(
     ctx: &Rc<ParserContext>,
-    pairs: Pairs<'i, Rule>,
+    pairs: impl Iterator<Item = Pair<'i, Rule>>,
 ) -> Result<PredicateExpr, Error<Rule>> {
     pratt()
         .map_primary(|primary| match primary.as_rule() {
@@ -874,6 +898,9 @@ pub(crate) fn build_compound_filter(
 
     refuse_repeated_not(&pair)?;
     let expr = build_expr(&ctx, pair.into_inner())?;
+    if ctx.is_context_line() && !expr.names_a_relationship() {
+        refuse_not_on_a_context_line(&expr, pest_span)?;
+    }
     if expr.names_a_relationship() {
         let relationship = relationship_of(&expr).map_err(|reason| span_err(reason, pest_span))?;
         install_verb(
@@ -904,18 +931,144 @@ pub(crate) fn build_compound_filter(
         Place::Head => verb,
     };
 
-    // The same rule `install_verb` applies: a preamble configures the query and
-    // cannot select, so an anchor-capable expression is rejected there.
-    if ctx.redirects_to_global() && verb.anchor_kind().is_some() {
+    // The same rule `install_verb` applies: a `context` line holds for every
+    // statement and cannot select, so an anchor-capable expression is
+    // refused there.
+    if ctx.redirects_to_global()
+        && (verb.anchor_kind().is_some() || term.kinds.contains(&Kind::Name))
+    {
         return Err(span_err(
-            "this expression selects, and a preamble cannot select: its verbs \
-             apply to every statement.  Move it into a statement after the \
-             preamble, or keep only constraints here"
-                .to_string(),
+            format!(
+                "`{}` names a symbol, and a name cannot be put in a context: a \
+                 `context` line holds words a statement could write for itself, for \
+                 every statement of the query (a type, a project, a package, a \
+                 relationship, a limit, nesting).  Write the name on a statement of its \
+                 own",
+                pest_span.as_str().trim()
+            ),
             pest_span,
         ));
     }
 
-    ctx.extend_verb(verb);
+    ctx.extend_verb(verb)
+        .map_err(|message| span_err(message, pest_span))?;
     Ok(term)
+}
+
+/// A `NOT E` ON A `CONTEXT` LINE IS REFUSED, OFFERING `hide(E)` (`DECISIONS.md`
+/// §4).  `not E` is a test of the one statement it is written on, and a
+/// `context` line is no statement; what is left out of every statement is
+/// `hide(E)`, which adds up with the other hidings.  A `not` anywhere in the
+/// expression is refused, the first one met, for the `E` under it.
+/// OPEN (L2a): the decisions refuse "a `not E`"; a `not` inside a setting
+/// (`func and not "len"`) is refused too, as the conservative reading.
+fn refuse_not_on_a_context_line(
+    expr: &PredicateExpr,
+    span: pest::Span<'_>,
+) -> Result<(), Error<Rule>> {
+    fn first_not(expr: &PredicateExpr) -> Option<&PredicateExpr> {
+        match expr {
+            PredicateExpr::Atom(_) => None,
+            PredicateExpr::Not(inner) => Some(inner),
+            PredicateExpr::And(parts) | PredicateExpr::Or(parts) => {
+                parts.iter().find_map(first_not)
+            }
+        }
+    }
+    let Some(hidden) = first_not(expr) else {
+        return Ok(());
+    };
+    let hidden = hidden.spelled(true);
+    Err(span_err(
+        format!(
+            "`not` on a `context` line: to leave out what `{hidden}` selects in every \
+             statement, write `hide({hidden})`"
+        ),
+        span,
+    ))
+}
+
+/// `hide(E)`, a word of a `context` line: what `E` selects is left out of
+/// every statement of the query (`DECISIONS.md` §2 "Hiding").  It is built
+/// as `not E` with no kind, so it reaches every statement exactly as an
+/// exclusion on a `context` line does, and hidings add up: a second `hide`
+/// never replaces the first.  `E` is an expression of tests, as a statement
+/// writes them (a name, a glob, a type word, `project(…)`, `package(…)`); a
+/// source, a relationship and a statement word are refused.  On a statement
+/// `hide` is refused, offering the `context` line: OPEN (L2a), `hide` on a
+/// statement has its own meaning from L2b on (that statement only), and
+/// nothing gives it one before.
+///
+/// What a name in `E` hides is what the name selects (`DECISIONS.md` §2:
+/// "hides what E selects"), the leaf name for a plain `"x"`; `ignore("x")`
+/// matched the label `x` anywhere in a dotted name.
+pub(super) fn build_hide(
+    ctx: &Rc<ParserContext>,
+    span: Span,
+    pair: Pair<Rule>,
+) -> Result<Arc<dyn Verb>, Error<Rule>> {
+    let pest_span = pair.as_span();
+    let written = pest_span.as_str().trim().to_string();
+    let mut inner = pair.into_inner();
+    let _keyword = inner.next();
+    let parts: Vec<Pair<Rule>> = inner.collect();
+    if parts.is_empty() {
+        return Err(span_err(
+            "`hide` takes what it hides: `context hide(package(\"fmt\"))`".to_string(),
+            pest_span,
+        ));
+    }
+    if !ctx.is_context_line() {
+        return Err(span_err(
+            format!("`hide( … )` stands on a `context` line: write `context {written}`"),
+            pest_span,
+        ));
+    }
+    let takes_tests = |what: &str| {
+        span_err(
+            format!(
+                "`{what}` is not hidden: `hide( … )` takes tests (a name, a glob, a type \
+                 word, `project(…)`, `package(…)`)"
+            ),
+            pest_span,
+        )
+    };
+    for part in parts
+        .iter()
+        .flat_map(|part| std::iter::once(part.clone()).chain(part.clone().into_inner().flatten()))
+    {
+        if part.as_rule() == Rule::union_kw || part.as_rule() == Rule::where_kw {
+            return Err(takes_tests(part.as_str()));
+        }
+    }
+    // `not not x`, refused before the expression is built, as
+    // `refuse_repeated_not` does for a statement's terms.
+    let mut after_not = false;
+    for part in parts
+        .iter()
+        .flat_map(|part| std::iter::once(part.clone()).chain(part.clone().into_inner().flatten()))
+    {
+        let is_not = part.as_rule() == Rule::not_kw;
+        if is_not && after_not {
+            return Err(span_err(DOUBLE_NEGATION.to_string(), pest_span));
+        }
+        after_not = is_not;
+    }
+    let mut sources = Vec::new();
+    let expr = build_expr(ctx, parts.into_iter())?;
+    expr.for_each_atom(true, &mut |verb, _| {
+        if verb.is_source() || verb.relationship().is_some() || verb.kinds().is_empty() {
+            sources.push(verb.span().as_str().trim().to_string());
+        }
+    });
+    if let Some(what) = sources.first() {
+        return Err(takes_tests(what));
+    }
+    let hidden = PredicateExpr::Not(Box::new(expr));
+    validate(&hidden, pest_span)?;
+    Ok(Arc::new(CompoundVerb {
+        span,
+        expr: hidden,
+        hiding: true,
+    }))
 }

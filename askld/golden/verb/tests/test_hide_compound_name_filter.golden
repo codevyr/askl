@@ -1,21 +1,19 @@
-# golden answers of verb::tests::test_ignore_package_filter; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_ignore_package_filter ) </dev/null
+# golden answers of verb::tests::test_hide_compound_name_filter; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_hide_compound_name_filter ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble {
-        ignore(package="foo")
-    }
+    context hide("foo.bar")
     "foo"
     "foo.bar"
     "foobar"
     "tar"
 answer:
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [39..44 "\"foo\"" sym_lim=None list_lim=None]
-    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [55..63 "\"foobar\"" sym_lim=None list_lim=None]
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [64..69 "\"tar\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..29 "\"foo\"" sym_lim=None list_lim=None]
+    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..48 "\"foobar\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [49..54 "\"tar\"" sym_lim=None list_lim=None]
 warnings:
-    NoMatch at 45..54 "\"foo.bar\"": "`\"foo.bar\"` matched no symbols" token=Some("foo.bar") suggestions=["func(\"foo.bar\")"] name_exists=true
+    NoMatch at 30..39 "\"foo.bar\"": "`\"foo.bar\"` matched no symbols" token=Some("foo.bar") suggestions=["func(\"foo.bar\")"] name_exists=true
 layers:
 probes:
     round=0 resolved=Some(1) "\"foo\""
@@ -23,18 +21,12 @@ probes:
     round=0 resolved=Some(1) "\"foobar\""
     round=0 resolved=Some(1) "\"tar\""
 sql:
+    1x cached/Persistent #1ba7c711a16b1964 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,93,94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,93,94]
-    1x cached/Persistent #25e7f4589956a881 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,93,94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    1x cached/Persistent #619065d4c59ffcef "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foo'; int8[] ARRAY[91]; int8 1001
-    1x cached/Persistent #619065d4c59ffcef "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foobar'; int8[] ARRAY[93]; int8 1001
-    1x cached/Persistent #619065d4c59ffcef "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'tar'; int8[] ARRAY[94]; int8 1001
     1x cached/Persistent #6efc3008d57f0dc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 1
     1x cached/Persistent #6efc3008d57f0dc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -51,13 +43,19 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text 'foo_bar'; int8 1
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text 'foo_bar'; int8 1
-    1x cached/Plain #75dcfceadbf523f6 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Persistent #eb1f8f5bf8c62ca0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foo'; int8[] ARRAY[91]; int8 1001
+    1x cached/Persistent #eb1f8f5bf8c62ca0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foobar'; int8[] ARRAY[93]; int8 1001
+    1x cached/Persistent #eb1f8f5bf8c62ca0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'tar'; int8[] ARRAY[94]; int8 1001
+    1x cached/Plain #3ac0a48e2d903475 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foo'; int8 1001
-    1x cached/Plain #75dcfceadbf523f6 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Plain #3ac0a48e2d903475 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'foobar'; int8 1001
-    1x cached/Plain #75dcfceadbf523f6 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+    1x cached/Plain #3ac0a48e2d903475 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'tar'; int8 1001
-    1x cached/Plain #9824b34cca716315 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ff3f937a59dfa7b3 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001

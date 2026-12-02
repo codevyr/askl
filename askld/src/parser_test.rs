@@ -127,202 +127,185 @@ fn multiline_comment_does_not_separate() {
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
-// === preamble scope syntax parsing tests ===
+// === `context` line parsing tests ===
 
 #[test]
-fn preamble_scope_parses() {
-    let ast = parse("preamble {\nignore(package=\"foo\")\n}\n\"bar\"").unwrap();
+fn context_line_parses() {
+    let ast = parse("context hide(package(\"foo\"))\n\"bar\"").unwrap();
     assert_eq!(ast.scope().statements().count(), 2);
 }
 
 #[test]
-fn preamble_inline_parses() {
-    let ast = parse("preamble ignore(package=\"foo\")\n\"bar\"").unwrap();
-    assert_eq!(ast.scope().statements().count(), 2);
-}
-
-#[test]
-fn preamble_scope_multiple_verbs() {
-    let ast = parse("preamble {\nignore(package=\"foo\")\nignore(package=\"bar\")\n}").unwrap();
+fn context_line_with_several_words() {
+    let ast =
+        parse("context project(\"p\") hide(package(\"foo\")) hide(package(\"bar\"))").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
 #[test]
-fn preamble_scope_single_line() {
-    let ast = parse("preamble { ignore(package=\"foo\") }\n\"bar\"").unwrap();
+fn context_line_alone_is_noop() {
+    let ast = parse("context\n\"bar\"").unwrap();
     assert_eq!(ast.scope().statements().count(), 2);
 }
 
 #[test]
-fn preamble_alone_is_noop() {
-    let ast = parse("preamble\n\"bar\"").unwrap();
-    assert_eq!(ast.scope().statements().count(), 2);
-}
-
-#[test]
-fn preamble_scope_with_semicolons() {
+fn context_lines_with_semicolons() {
     let ast =
-        parse("preamble { ignore(package=\"foo\"); ignore(package=\"bar\") }\n\"baz\"").unwrap();
-    assert_eq!(ast.scope().statements().count(), 2);
+        parse("context hide(package(\"foo\")); context hide(package(\"bar\"))\n\"baz\"").unwrap();
+    assert_eq!(ast.scope().statements().count(), 3);
 }
 
 #[test]
-fn preamble_rejects_a_selector() {
-    // Issue #19: the name used to be swallowed — redirected into the global
+fn context_line_rejects_a_name() {
+    // Issue #19: the name used to be swallowed — redirected into the query's
     // context, where it selects nothing — and the query ran as though it had
     // never been written.
-    let err = parse("preamble project(\"p\") \"main\"\n\"bar\"").unwrap_err();
+    let err = parse("context project(\"p\") \"main\"\n\"bar\"").unwrap_err();
     let msg = format!("{}", err);
     assert!(
-        msg.contains("preamble cannot select"),
-        "expected a preamble-selector error, got: {msg}"
+        msg.contains("a name cannot be put in a context"),
+        "expected a context-name error, got: {msg}"
     );
 }
 
 #[test]
-fn preamble_scope_rejects_a_selector() {
-    // Same rule inside the scope form: `derive` carries the redirection down.
-    let err = parse("preamble {\nignore(package=\"foo\")\nsearch(\"xyz\")\n}").unwrap_err();
-    let msg = format!("{}", err);
-    assert!(
-        msg.contains("preamble cannot select"),
-        "expected a preamble-selector error, got: {msg}"
-    );
-}
-
-#[test]
-fn preamble_keeps_constraints_and_directives() {
-    // What a preamble is FOR must keep parsing: filters — including the NAME
-    // filters, which scope every statement instead of selecting on their own
-    // — a bare type selector, and the modifier verbs, which are selectors
-    // that never originate a row.
+fn context_line_keeps_constraints_and_directives() {
+    // What a `context` line is FOR must keep parsing: a project, a package,
+    // a hiding, a bare type selector, a type filter, and the modifier verbs,
+    // which are selectors that never originate a row.
     for query in [
-        "preamble project(\"p\") ignore(\"builtin\")\n\"bar\"",
-        "preamble filter(\"type\", \"func\")\n\"bar\"",
-        "preamble filter(\"compound_name\", \"test\", inherit=true)\n\"bar\"",
-        "preamble filter(\"exact_name\", \"foo\")\n\"bar\"",
-        "preamble func\n\"bar\"",
-        "preamble unnest\n\"bar\"",
+        "context project(\"p\") hide(\"builtin\")\n\"bar\"",
+        "context filter(\"type\", \"func\")\n\"bar\"",
+        "context package(\"p\")\n\"bar\"",
+        "context func\n\"bar\"",
+        "context unnest\n\"bar\"",
+        "context limits(symbols=3)\n\"bar\"",
     ] {
         assert!(parse(query).is_ok(), "must still parse: {query}");
     }
 }
 
 #[test]
-fn preamble_rejects_every_selecting_form() {
-    // The rule is one rule, not a list of special cases: a verb that both
-    // selects and anchors is a statement's reason to exist, and a preamble is
-    // not a statement.  Every spelling of "originates rows" is refused.
+fn context_line_rejects_every_name_and_source() {
+    // The rule is one rule, not a list of special cases: a name is a
+    // statement's reason to exist, and so is a source; a `context` line is
+    // not a statement.  The name filters are names too.
     for query in [
-        "preamble all\n\"bar\"",
-        "preamble g\"foo*\"\n\"bar\"",
-        "preamble func(\"foo\")\n\"bar\"",
-        "preamble loc(\"/main.c\", 1)\n\"bar\"",
-        "preamble layer { }\n\"bar\"",
+        "context g\"foo*\"\n\"bar\"",
+        "context func(\"foo\")\n\"bar\"",
+        "context filter(\"compound_name\", \"test\", inherit=true)\n\"bar\"",
+        "context filter(\"exact_name\", \"foo\")\n\"bar\"",
     ] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
-            msg.contains("preamble cannot select"),
-            "expected a preamble-selector error for {query}, got: {msg}"
+            msg.contains("a name cannot be put in a context"),
+            "expected a context-name error for {query}, got: {msg}"
+        );
+    }
+    for query in [
+        "context all\n\"bar\"",
+        "context loc(\"/main.c\", 1)\n\"bar\"",
+        "context layer { }\n\"bar\"",
+        "context search(\"xyz\")\n\"bar\"",
+    ] {
+        let msg = format!("{}", parse(query).unwrap_err());
+        assert!(
+            msg.contains("a source cannot be put in a context"),
+            "expected a context-source error for {query}, got: {msg}"
         );
     }
 }
 
 #[test]
-fn preamble_rejects_a_selecting_expression() {
+fn context_line_rejects_a_naming_expression() {
     // The compound-expression builder carries the same guard, keyed on the
     // expression's own anchor rather than on any single atom.
     let msg = format!(
         "{}",
-        parse("preamble (\"a\" or \"b\")\n\"bar\"").unwrap_err()
+        parse("context (\"a\" or \"b\")\n\"bar\"").unwrap_err()
     );
     assert!(
-        msg.contains("this expression selects, and a preamble cannot select"),
-        "expected an expression-selector error, got: {msg}"
+        msg.contains("names a symbol, and a name cannot be put in a context"),
+        "expected an expression-name error, got: {msg}"
     );
 }
 
 #[test]
-fn preamble_rejects_label_plumbing() {
+fn context_line_rejects_label_plumbing() {
     // A label names ONE statement's result set, and "every statement" is not
     // one result set — so neither half of the plumbing has a reading here.
     // `use` is a selector but not an anchor and `label` is neither, so the
-    // selector test above misses both; what rules them out is their class.
-    // Until that check existed they were swallowed exactly as the selectors
-    // once were: `preamble #x` ran as though it had never been written,
-    // undefined label and all.
+    // name test above misses both; what rules them out is their class.
+    // Until that check existed they were swallowed exactly as the names once
+    // were: the label ran as though it had never been written, undefined
+    // label and all.
     for query in [
-        "preamble @x\n\"bar\"",
-        "preamble @@x\n\"bar\"",
-        "preamble #x\n\"bar\"",
-        "preamble label(\"x\")\n\"bar\"",
-        "preamble use(\"x\")\n\"bar\"",
-        "preamble { @x }\n\"bar\"",
+        "context @x\n\"bar\"",
+        "context @@x\n\"bar\"",
+        "context label(\"x\")\n\"bar\"",
     ] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
-            msg.contains("label plumbing"),
+            msg.contains("is a label, and a `context` line is not a statement"),
             "expected a binding error for {query}, got: {msg}"
+        );
+    }
+    // A use of a label is a source.
+    for query in ["context #x\n\"bar\"", "context use(\"x\")\n\"bar\""] {
+        let msg = format!("{}", parse(query).unwrap_err());
+        assert!(
+            msg.contains("a source cannot be put in a context"),
+            "expected a source error for {query}, got: {msg}"
         );
     }
 }
 
 #[test]
-fn preamble_may_repeat_at_any_top_level_position() {
-    // A preamble is a directive, not a header: nothing caps how many a query
-    // opens or where they sit among the top-level statements.  Each one
-    // configures the statements that follow it.
+fn context_lines_may_stand_at_any_top_level_position() {
+    // A `context` line is not a header: it may stand anywhere among the
+    // top-level statements, and holds for all of them.
     for query in [
-        // Two directives, then a statement.
-        "preamble project(\"p\")\npreamble ignore(package=\"q\")\n\"bar\"",
-        // A directive between statements — the shape that used to be
-        // rejected outright as "this component selects nothing".
-        "\"bar\"\npreamble project(\"p\")\n\"baz\"",
-        // A trailing directive, configuring nothing.
-        "\"bar\"\npreamble project(\"p\")",
-        // Both spellings, repeated and mixed.
-        "preamble { ignore(package=\"f\") }\npreamble { ignore(package=\"g\") }\n\"bar\"",
-        "preamble project(\"p\")\npreamble { ignore(package=\"g\") }\n\"bar\"",
-        // The same dimension written twice — the later write replaces.
-        "preamble filter(\"type\", \"func\")\npreamble filter(\"compound_name\", \"x\")\n\"bar\"",
+        // Two lines of two kinds, then a statement.
+        "context project(\"p\")\ncontext hide(package(\"q\"))\n\"bar\"",
+        // A line between statements.
+        "\"bar\"\ncontext project(\"p\")\n\"baz\"",
+        // A trailing line, holding for the statement before it.
+        "\"bar\"\ncontext project(\"p\")",
+        // Hidings, repeated.
+        "context hide(package(\"f\"))\ncontext hide(package(\"g\"))\n\"bar\"",
     ] {
         assert!(parse(query).is_ok(), "must parse: {query}");
     }
 }
 
 #[test]
-fn preamble_must_be_a_top_level_statement() {
-    // Inside a scope, "applies to every statement" has no reading — so the
-    // directive is refused rather than silently narrowed to the block.
+fn context_line_must_stand_at_the_top_level() {
+    // Inside braces, a `context` line is refused rather than silently
+    // narrowed to the block or widened to the query.
     for query in [
-        "\"a\" { preamble project(\"p\") }",
-        "\"a\" { \"b\" { preamble } }",
-        "{ preamble }",
+        "\"a\" { context project(\"p\") }",
+        "\"a\" { \"b\" { context } }",
+        "{ context }",
     ] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
-            msg.contains("must be a top-level statement"),
+            msg.contains("a `context` line inside braces is not supported"),
             "expected a placement error for {query}, got: {msg}"
         );
     }
 }
 
 #[test]
-fn preamble_cannot_nest_inside_a_preamble() {
-    // Once a preamble is in effect its verbs are redirected to the global
-    // context, so a second `preamble` is handed that context and finds no
-    // predecessor.  That case used to `panic!("Expected to have global
-    // context")` — parsing untrusted input must never abort the process.
-    for query in [
-        "preamble preamble",
-        "preamble { preamble }",
-        "preamble ignore(package=\"f\") preamble",
-        "preamble { ignore(package=\"f\")\npreamble }",
-    ] {
+fn context_is_written_once_on_its_line() {
+    // Once `context` is in effect its words are redirected to the query's
+    // context, so a second `context` is handed that context and finds no
+    // predecessor.  That case once panicked — parsing untrusted input must
+    // never abort the process.
+    for query in ["context context", "context hide(package(\"f\")) context"] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
-            msg.contains("cannot appear inside another"),
-            "expected a nesting error for {query}, got: {msg}"
+            msg.contains("`context` is written twice on one line"),
+            "expected a repetition error for {query}, got: {msg}"
         );
     }
 }
@@ -376,7 +359,7 @@ fn bare_verb_with_args() {
 
 #[test]
 fn bare_verb_no_args() {
-    let ast = parse("preamble").unwrap();
+    let ast = parse("context").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 

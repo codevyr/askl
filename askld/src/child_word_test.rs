@@ -167,8 +167,7 @@ fn the_november_nested_form_has_the_new_meaning() {
 
 /// `inherit(relationship)` (transitional, removed in L2b) carries the word
 /// of the statement it is written on to every statement below it, until one
-/// writes its own; `preamble` (removed in L2a) reaches every statement in
-/// braces.
+/// writes its own; a `context` line reaches every statement in braces.
 #[test]
 fn the_transitional_carriers_carry_the_childs_own_word() {
     assert_eq!(
@@ -184,10 +183,10 @@ fn the_transitional_carriers_carry_the_childs_own_word() {
         answer(r#""ops" { has "slot" { "my_read" } }"#),
         names(&["ops", "slot", "my_read"])
     );
-    // A preamble's word holds for every statement in braces, never for a
-    // top-level one, which relates to nothing.
+    // A `context` line's word holds for every statement in braces, never for
+    // a top-level one, which relates to nothing.
     assert_eq!(
-        answer(r#"preamble calls; "caller" { }"#),
+        answer(r#"context calls; "caller" { }"#),
         names(&["caller", "hook"])
     );
 }

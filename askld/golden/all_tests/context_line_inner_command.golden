@@ -1,0 +1,18 @@
+# golden answers of all_tests::context_line_inner_command; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::context_line_inner_command ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "a"{;;;;;context}
+error:
+     --> 1:10
+      |
+    1 | "a"{;;;;;context}
+      |          ^-----^
+      |
+      = Failed to consume verb: a `context` line inside braces is not supported: a `context` line stands at the top level of the query, and holds for every statement of it
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

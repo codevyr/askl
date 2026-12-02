@@ -1,14 +1,14 @@
-# golden answers of all_tests::preamble_composes_with_labels; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::preamble_composes_with_labels ) </dev/null
+# golden answers of all_tests::context_line_composes_with_labels; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::context_line_composes_with_labels ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble project("test_project")
+    context project("test_project")
     "a" @l
     #l
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..39 "\"a\" @l" sym_lim=None list_lim=None] [40..42 "#l" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..39 "\"a\" @l" sym_lim=None list_lim=None] [40..42 "#l" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..38 "\"a\" @l" sym_lim=None list_lim=None] [39..41 "#l" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..38 "\"a\" @l" sym_lim=None list_lim=None] [39..41 "#l" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

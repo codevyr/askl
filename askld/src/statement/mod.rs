@@ -45,6 +45,7 @@ pub use self::context::BlockContext;
 pub use self::core::Role;
 pub use self::drawn::ChildKind;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
+pub(crate) use self::parse::{is_context_line, CONTEXT_BEGINS_ITS_LINE};
 pub use self::predicate::StatementPredicate;
 
 use self::scope_helpers::{

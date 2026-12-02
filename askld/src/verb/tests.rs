@@ -126,10 +126,8 @@ fn test_glob_type_selector_construction() {
 }
 
 #[test]
-fn test_ignore_package_filter() {
-    let query = r#"preamble {
-    ignore(package="foo")
-}
+fn test_hide_package_filter() {
+    let query = r#"context hide(package("foo"))
 "foo"
 "foo.bar"
 "foobar"
@@ -149,15 +147,13 @@ fn test_ignore_package_filter() {
 }
 
 #[test]
-fn test_ignore_compound_name_filter() {
-    // `ignore` is the one place the compound-name predicate is negated:
+fn test_hide_compound_name_filter() {
+    // A hiding is where the compound-name predicate is negated:
     // CompoundNameMixin now contributes a token containment beside its
     // lquery, so the exclusion is NOT(containment AND lquery).  That is only
     // equivalent to the old NOT(lquery) because an ordered-subset match
     // implies the containment -- exercise it directly.
-    let query = r#"preamble {
-    ignore("foo.bar")
-}
+    let query = r#"context hide("foo.bar")
 "foo"
 "foo.bar"
 "foobar"
@@ -177,7 +173,7 @@ fn test_ignore_compound_name_filter() {
 }
 
 #[test]
-fn test_ignore_compound_name_respects_token_order() {
+fn test_hide_compound_name_respects_token_order() {
     // Compound names match by ORDERED subset, so "bar.foo" excludes nothing:
     // `foo.bar` has both labels, in the wrong order.
     //
@@ -186,9 +182,7 @@ fn test_ignore_compound_name_respects_token_order() {
     // these apart -- {bar,foo} is a subset of {foo,bar} -- so if the lquery
     // recheck is ever dropped as redundant, this test starts wrongly
     // excluding foo.bar.
-    let query = r#"preamble {
-    ignore("bar.foo")
-}
+    let query = r#"context hide("bar.foo")
 "foo"
 "foo.bar"
 "foobar"
@@ -265,9 +259,9 @@ fn test_typed_leaf_glob_is_anchored() {
 }
 
 #[test]
-fn test_glob_ignore_filter() {
-    // ignore() shares glob semantics with selectors.
-    let query = r#"preamble { ignore(g"foob*") }
+fn test_glob_hide_filter() {
+    // hide() shares glob semantics with selectors.
+    let query = r#"context hide(g"foob*")
 "foo"
 "foobar"
 "#;
@@ -301,9 +295,32 @@ fn test_data_verb_full_name() {
 }
 
 #[test]
-fn test_ignore_package_filter_inline() {
-    // Single-line preamble still works (backward compat)
-    let query = r#"preamble ignore(package="foo")
+fn test_hide_package_filter_after_the_statements() {
+    // A `context` line holds for the statements before it as for those after
+    // it.
+    let query = r#""foo"
+"foo.bar"
+"foobar"
+"tar"
+context hide(package("foo"))
+"#;
+
+    let res = run_query("verb_test.sql", query);
+
+    assert_eq!(
+        res.nodes.as_vec(),
+        vec![
+            SymbolInstanceId::new(91),
+            SymbolInstanceId::new(93),
+            SymbolInstanceId::new(94),
+        ]
+    );
+}
+
+#[test]
+fn test_context_line_multiple_hides() {
+    // Several hidings on one `context` line add up.
+    let query = r#"context hide(package("foo")) hide(package("bar"))
 "foo"
 "foo.bar"
 "foobar"
@@ -323,16 +340,10 @@ fn test_ignore_package_filter_inline() {
 }
 
 #[test]
-fn test_preamble_scope_multiple_ignores() {
-    // Multiple ignore verbs in preamble scope
-    let query = r#"preamble {
-    ignore(package="foo")
-    ignore(package="bar")
-}
-"foo"
-"foo.bar"
-"foobar"
-"tar"
+fn test_context_line_with_semicolons() {
+    // Semicolons separate a `context` line from the statements as they
+    // separate statements.
+    let query = r#"context hide(package("foo")); "foo"; "foo.bar"; "foobar"; "tar"
 "#;
 
     let res = run_query("verb_test.sql", query);
@@ -348,32 +359,9 @@ fn test_preamble_scope_multiple_ignores() {
 }
 
 #[test]
-fn test_preamble_scope_with_semicolons() {
-    // Semicolons still work as separators inside preamble scope
-    let query = r#"preamble { ignore(package="foo") }
-"foo"
-"foo.bar"
-"foobar"
-"tar"
-"#;
-
-    let res = run_query("verb_test.sql", query);
-
-    assert_eq!(
-        res.nodes.as_vec(),
-        vec![
-            SymbolInstanceId::new(91),
-            SymbolInstanceId::new(93),
-            SymbolInstanceId::new(94),
-        ]
-    );
-}
-
-#[test]
-fn test_preamble_empty_scope() {
-    // preamble with empty scope is a no-op — should not panic
-    let query = r#"preamble {
-}
+fn test_empty_context_line() {
+    // A `context` line that holds nothing is a no-op — should not panic
+    let query = r#"context
 "foo"
 "tar"
 "#;
@@ -384,9 +372,9 @@ fn test_preamble_empty_scope() {
 
 #[test]
 fn verb_classes_are_declared_per_aspect() {
+    use super::context::ContextVerb;
     use super::generic::{ProjectFilter, RelationshipVerb, TypeSelector, UnnestModifier};
     use super::labels::{LabelVerb, UserVerb};
-    use super::preamble::PreambleVerb;
     use crate::parser_context::SYMBOL_TYPE_FUNCTION;
     use crate::relationship::Word;
 
@@ -421,15 +409,29 @@ fn verb_classes_are_declared_per_aspect() {
     let user = UserVerb::new(span(), &one("use", "l")).unwrap();
     assert_eq!(user.class(), VerbClass::Binding);
 
-    let preamble = PreambleVerb::new(span(), &bare("preamble")).unwrap();
-    assert_eq!(preamble.class(), VerbClass::Env);
+    let context = ContextVerb::new(span(), &bare("context")).unwrap();
+    assert_eq!(context.class(), VerbClass::Env);
+}
+
+/// A statement of the braces of a command holding `first`, carried, that
+/// writes `second` itself.
+fn carried_then_own(first: Arc<dyn Verb>, second: Arc<dyn Verb>) -> crate::command::Command {
+    use crate::statement::context::{BlockContext, BlockRelationship};
+    let span = Span::synthetic("v");
+    let mut parent = crate::command::Command::new(span.clone());
+    parent.extend(first);
+    parent.carry_everything();
+    let mut context = BlockContext::new(BlockRelationship::bare(index::edge::Edge::ALL, false));
+    let mut child = parent.derive(span, &mut context);
+    child.extend(second);
+    child
 }
 
 /// What a term replaces, at the Command level.  A statement's own terms
 /// never replace each other (two of one kind side by side are refused by the
-/// parser before they get here); a preamble's term replaces an earlier
-/// preamble's of its dimension wholesale (`Command::replace`); dimensionless
-/// verbs accumulate either way.
+/// parser before they get here); a statement's own term replaces a carried
+/// one of its dimension wholesale; dimensionless verbs accumulate either
+/// way.
 #[test]
 fn slot_cascade_replaces_within_a_dimension() {
     use super::generic::{IgnoreVerb, ProjectFilter, TypeSelector};
@@ -445,17 +447,19 @@ fn slot_cascade_replaces_within_a_dimension() {
     cmd.extend(ProjectFilter::new(span(), &one("project", "b")).unwrap());
     assert_eq!(cmd.filters().count(), 2);
 
-    // A preamble's: project(a) project(b) -> b holds the project slot alone.
-    let mut cmd = Command::new(span());
-    cmd.replace(ProjectFilter::new(span(), &one("project", "a")).unwrap());
-    cmd.replace(ProjectFilter::new(span(), &one("project", "b")).unwrap());
+    // Carried project(a), own project(b) -> b holds the project slot alone.
+    let cmd = carried_then_own(
+        ProjectFilter::new(span(), &one("project", "a")).unwrap(),
+        ProjectFilter::new(span(), &one("project", "b")).unwrap(),
+    );
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["ProjectFilter(project=b)".to_string()]);
 
-    // func data -> data holds the type slot alone.
-    let mut cmd = Command::new(span());
-    cmd.replace(TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap());
-    cmd.replace(TypeSelector::new(span(), &Args::of("data"), Some(SYMBOL_TYPE_DATA)).unwrap());
+    // Carried func, own data -> data holds the type slot alone.
+    let cmd = carried_then_own(
+        TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap(),
+        TypeSelector::new(span(), &Args::of("data"), Some(SYMBOL_TYPE_DATA)).unwrap(),
+    );
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
 
@@ -467,15 +471,14 @@ fn slot_cascade_replaces_within_a_dimension() {
 }
 
 /// `filter("type", ...)` and the bare type verbs share the type dimension,
-/// so where one replaces the other (a preamble's terms, `Command::replace`)
-/// they replace each other SYMMETRICALLY — under the old per-verb merge
+/// so where one replaces the other (a statement's own term over a carried
+/// one) they replace each other SYMMETRICALLY — under the old per-verb merge
 /// hooks `func filter("type","data")` kept both (an always-false
 /// conjunction) while the reverse order replaced.  Written side by side in
 /// one statement, both orders are refused (`one_expression_test`).
 #[test]
 fn slot_cascade_type_dimension_is_symmetric() {
     use super::generic::{GenericFilter, TypeSelector};
-    use crate::command::Command;
     use crate::parser_context::SYMBOL_TYPE_FUNCTION;
 
     let span = || Span::synthetic("v");
@@ -490,15 +493,11 @@ fn slot_cascade_type_dimension_is_symmetric() {
     };
     let func = || TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap();
 
-    let mut cmd = Command::new(span());
-    cmd.replace(type_filter("data"));
-    cmd.replace(func());
+    let cmd = carried_then_own(type_filter("data"), func());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(function)".to_string()]);
 
-    let mut cmd = Command::new(span());
-    cmd.replace(func());
-    cmd.replace(type_filter("data"));
+    let cmd = carried_then_own(func(), type_filter("data"));
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["GenericFilter(type=[6])".to_string()]);
 }

@@ -1048,9 +1048,9 @@ fn a_relationship_reaches_below_only_when_carried() {
             "{written}"
         );
     }
-    // A PREAMBLE CARRIES WHAT IT WRITES.
-    parse(r#"preamble has; "a" { "b" { "c" } }"#).unwrap();
-    parse(r#"preamble func; "a" { "b" }"#).unwrap();
+    // A `CONTEXT` LINE HOLDS FOR EVERY STATEMENT OF THE QUERY.
+    parse(r#"context has; "a" { "b" { "c" } }"#).unwrap();
+    parse(r#"context func; "a" { "b" }"#).unwrap();
 }
 
 #[test]

@@ -1,11 +1,12 @@
-# golden answers of all_tests::preamble_after_a_preamble_is_not_an_anchoring_error; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::preamble_after_a_preamble_is_not_an_anchoring_error ) </dev/null
+# golden answers of all_tests::trailing_context_line_holds_for_the_statements_before_it; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::trailing_context_line_holds_for_the_statements_before_it ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble project("test_project"); preamble project("other_project"); "a"
+    "a"
+    context project("other_project")
 answer:
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [69..72 "\"a\"" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..3 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

@@ -1,11 +1,9 @@
-# golden answers of verb::tests::test_ignore_compound_name_respects_token_order; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_ignore_compound_name_respects_token_order ) </dev/null
+# golden answers of verb::tests::test_hide_compound_name_respects_token_order; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact verb::tests::test_hide_compound_name_respects_token_order ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble {
-        ignore("bar.foo")
-    }
+    context hide("bar.foo")
     "foo"
     "foo.bar"
     "foobar"
@@ -15,10 +13,10 @@ answer:
     edge 1/91 -> 2/92 at file 1 912..913
     edge 2/92 -> 3/93 at file 1 921..922
     edge 2/92 -> 4/94 at file 1 922..923
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..40 "\"foo\"" sym_lim=None list_lim=None]
-    node 92 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [41..50 "\"foo.bar\"" sym_lim=None list_lim=None]
-    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [51..59 "\"foobar\"" sym_lim=None list_lim=None]
-    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [60..65 "\"tar\"" sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..29 "\"foo\"" sym_lim=None list_lim=None]
+    node 92 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [30..39 "\"foo.bar\"" sym_lim=None list_lim=None]
+    node 93 of 3 "foobar" path=foobar type=1 scope=Some(1) leaf="foobar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=14336..15360 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..48 "\"foobar\"" sym_lim=None list_lim=None]
+    node 94 of 4 "tar" path=tar type=1 scope=Some(1) leaf="tar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [49..54 "\"tar\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

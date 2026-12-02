@@ -71,6 +71,27 @@ pub struct ParserContext {
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
     eph_ops: RefCell<Option<EphemeralOps>>,
+    /// The statement this context builds begins with the word `context`:
+    /// it is a `context` line ([`Self::open_context_line`]).  Known before
+    /// any of its words is built (`crate::statement::parse`).
+    context_line: Cell<bool>,
+    /// Of the query's context ([`Self::is_global`]): the `context` line
+    /// whose words are being installed, by its statement's span.
+    open_line: RefCell<Option<Span>>,
+    /// Of the query's context: every setting a `context` line installed,
+    /// by kind, with the line it came from.  One setting of a kind holds
+    /// for the whole query ([`Self::admit`]).
+    settings: RefCell<Vec<ContextSetting>>,
+}
+
+/// One setting a `context` line installed: its kind as a message says it,
+/// its text, the line it stands on and the statement that line is.
+#[derive(Debug, Clone)]
+struct ContextSetting {
+    kind: &'static str,
+    text: String,
+    line: usize,
+    statement: usize,
 }
 
 impl ParserContext {
@@ -89,6 +110,9 @@ impl ParserContext {
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
             eph_ops: RefCell::new(None),
+            context_line: Cell::new(false),
+            open_line: RefCell::new(None),
+            settings: RefCell::new(Vec::new()),
         })
     }
 
@@ -116,6 +140,9 @@ impl ParserContext {
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
+            context_line: Cell::new(false),
+            open_line: RefCell::new(None),
+            settings: RefCell::new(Vec::new()),
         })
     }
 
@@ -155,12 +182,11 @@ impl ParserContext {
         *self.alternative_context.borrow_mut() = Some(alternative);
     }
 
-    /// True once `preamble` has redirected this context's verbs to the global
-    /// one — including inside a `preamble { … }` scope, since `derive`
-    /// carries the redirection down.  A verb landing here configures every
-    /// statement in the query rather than joining a statement of its own,
-    /// which is why `install_verb` (`crate::verb`) refuses selectors
-    /// at this point.
+    /// True once `context` has redirected this line's words to the query's
+    /// context ([`Self::open_context_line`]).  A word landing there holds for
+    /// every statement of the query rather than joining a statement of its
+    /// own, which is why `install_verb` (`crate::verb`) refuses names,
+    /// sources and labels at this point.
     pub fn redirects_to_global(&self) -> bool {
         self.alternative_context.borrow().is_some()
     }
@@ -169,16 +195,109 @@ impl ParserContext {
         self.prev.clone()
     }
 
-    /// The global context, the only one with no predecessor.  Verbs reach it
-    /// through a `preamble` and nothing else.
+    /// The query's context, the only one with no predecessor: the record of
+    /// the top level, which is the whole query.  Words reach it from a
+    /// `context` line and nothing else.
     ///
-    /// A PREAMBLE CARRIES WHAT IT WRITES.  A word belongs to the statement it
-    /// is written in, and `inherit(kind)` carries it into the scopes below;
-    /// a preamble is no statement and has no braces, so what it writes is
-    /// written for every statement after it, at every depth, until one
-    /// writes its own.  It needs no `inherit(...)` to say so.
+    /// A `CONTEXT` LINE HOLDS FOR EVERY STATEMENT OF THE QUERY.  A word
+    /// belongs to the statement it is written in, and `inherit(kind)` carries
+    /// it into the scopes below; a `context` line is no statement and has no
+    /// braces, so what it holds is written for every statement, at every
+    /// depth, until one writes its own of the kind.  Every `context` line is
+    /// installed before any statement is built (`crate::parser`), so a line
+    /// holds for the statements before it as for those after it.
     fn is_global(&self) -> bool {
         self.prev.is_none()
+    }
+
+    /// The statement this context builds begins with the word `context`.
+    pub fn mark_context_line(&self) {
+        self.context_line.set(true);
+    }
+
+    /// The statement this context builds is a `context` line.
+    pub fn is_context_line(&self) -> bool {
+        self.context_line.get()
+    }
+
+    /// The word `context`, met in this statement: the rest of the line holds
+    /// for every statement of the query.  Refused where it cannot mean that:
+    /// a second `context` on the line (it is then met in the query's context,
+    /// where the first one sent it), a line inside braces, and a word that
+    /// does not begin its line (a term before it would be lost).
+    pub fn open_context_line(&self) -> anyhow::Result<()> {
+        let Some(prev) = self.get_prev() else {
+            anyhow::bail!("`context` is written twice on one line: keep one, in front");
+        };
+        let query = prev
+            .upgrade()
+            .expect("the enclosing context outlives its statements");
+        if !query.is_global() {
+            anyhow::bail!(
+                "a `context` line inside braces is not supported: a `context` line stands \
+                 at the top level of the query, and holds for every statement of it"
+            );
+        }
+        if !self.is_context_line() {
+            anyhow::bail!(crate::statement::CONTEXT_BEGINS_ITS_LINE);
+        }
+        *query.open_line.borrow_mut() = Some(self.command.borrow().span().clone());
+        self.set_alternative_context(prev);
+        Ok(())
+    }
+
+    /// A setting of `kinds`, written as `text` at byte `at` of the query, on
+    /// the `context` line now open.  ONE SETTING OF A KIND HOLDS FOR THE
+    /// WHOLE QUERY, and position decides nothing: a second `context` line of
+    /// a kind is refused, whichever line comes first, with both and the way
+    /// to join them.  Two of a kind on one line are two expressions side by
+    /// side, which the statement builder refuses once the line is read
+    /// (`crate::verb::kind`).  OPEN (L2a): a limit and nesting are counted
+    /// as one kind each, so two lines of `limits(…)` are refused even when
+    /// they set different fields; the decisions list both among the words of
+    /// a `context` line and say "one setting per kind" without naming them.
+    fn admit(&self, kinds: &[(&'static str, bool)], text: &str, at: usize) -> Result<(), String> {
+        let statement = self
+            .open_line
+            .borrow()
+            .as_ref()
+            .map(|line| line.start())
+            .expect("a `context` line is open while its words are installed");
+        let line = self.source[..at].matches('\n').count() + 1;
+        let mut settings = self.settings.borrow_mut();
+        for &(kind, joins) in kinds {
+            let Some(first) = settings
+                .iter()
+                .find(|s| s.kind == kind && s.statement != statement)
+            else {
+                continue;
+            };
+            let join = if joins {
+                format!(
+                    ", or join them on one line: `context {} or {text}`",
+                    first.text
+                )
+            } else if kind == "limits" {
+                " `limits( … )`, with every field it sets".to_string()
+            } else {
+                String::new()
+            };
+            return Err(format!(
+                "two `context` lines set the {kind}: `{}` on line {} and `{text}` on line \
+                 {line}. One setting of a kind holds for the whole query, wherever its line \
+                 stands: keep one{join}",
+                first.text, first.line
+            ));
+        }
+        for &(kind, _) in kinds {
+            settings.push(ContextSetting {
+                kind,
+                text: text.to_string(),
+                line,
+                statement,
+            });
+        }
+        Ok(())
     }
 
     /// The relationship that reaches a statement of this context's braces
@@ -190,8 +309,9 @@ impl ParserContext {
     ///
     /// - `inherit(relationship)` on this statement carries the word this
     ///   statement wrote, before `inherit` or after it, to every statement
-    ///   below it; a preamble ([`Self::is_global`]) carries what it writes
-    ///   to every statement in braces (both transitional: units L2a, L2b);
+    ///   below it; a `context` line ([`Self::is_global`]) carries what it
+    ///   holds to every statement in braces (`inherit` is transitional: unit
+    ///   L2b);
     /// - a word carried to this statement carries on, unless this statement
     ///   wrote its own, which ends the carry below it as it ends it for
     ///   itself.  OPEN (L1c): the decisions are silent on how a carried word
@@ -202,8 +322,8 @@ impl ParserContext {
         let carries = self.carries_relationship.get();
         // The bare braces ask for every relationship, so that parent and
         // child relate whether the edge is containment or a reference.  The
-        // top level, which a preamble writes for, is no braces: a top-level
-        // statement relates to nothing.
+        // top level, which a `context` line holds for, is no braces: a
+        // top-level statement relates to nothing.
         let bare = if self.is_global() {
             Edge::EVERY_REFERENCE
         } else {
@@ -242,15 +362,14 @@ impl ParserContext {
     /// Finalize this context into the command of the statement being built,
     /// with the record of its block.
     ///
-    /// A context that redirects to global belongs to a preamble directive
-    /// (or to a statement inside a `preamble { … }` scope).  Its verbs were
-    /// installed on the global context and apply to every statement, so the
-    /// directive keeps no command of its own — including the inheritance
-    /// [`Self::derive`] seeded it with, which carries the verbs of *earlier*
-    /// preambles.  Dropping it is what makes "directives are unit-only by
-    /// construction" true rather than merely intended: a directive is not a
-    /// statement and must never be held to the anchor rule
-    /// (see [`Command::demands_anchoring`]).
+    /// A context that redirects to global belongs to a `context` line.  Its
+    /// words were installed on the query's context and hold for every
+    /// statement, so the line keeps no command of its own — including the
+    /// inheritance [`Self::derive`] seeded it with, which carries the words
+    /// of the `context` lines built before it.  Dropping it is what makes "a
+    /// `context` line is unit-only by construction" true rather than merely
+    /// intended: a `context` line is not a statement and must never be held
+    /// to the anchor rule (see [`Command::demands_anchoring`]).
     pub fn command(&self, span: Span) -> (Command, BlockContext) {
         let inherited = self.command.take();
         let (mut command, context) = if self.redirects_to_global() {
@@ -267,7 +386,9 @@ impl ParserContext {
         (command, context)
     }
 
-    pub fn extend_verb(&self, verb: Arc<dyn Verb>) {
+    /// Add a term to the statement being built, or, on a `context` line, to
+    /// the query's context, refused there when another line set its kind.
+    pub fn extend_verb(&self, verb: Arc<dyn Verb>) -> Result<(), String> {
         let ctx = if let Some(alternative) = self.alternative_context.borrow().as_ref() {
             &alternative.upgrade().unwrap()
         } else {
@@ -275,9 +396,22 @@ impl ParserContext {
         };
 
         if ctx.is_global() {
-            // A preamble's term replaces an earlier preamble's of its kind,
-            // and a preamble carries what it writes.
-            ctx.command.borrow_mut().replace(verb);
+            // One setting of a kind for the whole query; a hiding has no
+            // kind and adds up.  What a `context` line holds is carried
+            // everywhere.
+            let mut kinds: Vec<(&'static str, bool)> = verb
+                .kinds()
+                .iter()
+                .map(|kind| (kind.word(), true))
+                .collect();
+            if verb.as_limits().is_some() {
+                kinds.push(("limits", false));
+            }
+            if verb.traversal_mode().is_some() {
+                kinds.push(("nesting", false));
+            }
+            ctx.admit(&kinds, verb.span().as_str().trim(), verb.span().start())?;
+            ctx.command.borrow_mut().extend(verb);
             ctx.command.borrow_mut().carry_everything();
         } else {
             ctx.command.borrow_mut().extend(verb);
@@ -286,6 +420,7 @@ impl ParserContext {
                 ctx.command.borrow_mut().carry_type();
             }
         }
+        Ok(())
     }
 
     pub fn source(&self) -> Arc<String> {
@@ -293,26 +428,41 @@ impl ParserContext {
     }
 
     /// A relationship written on this statement, by a word or an expression
-    /// of them, at `place`.  (In a preamble, the last one written holds.)
+    /// of them, at `place`.  On a `context` line it is a setting of the
+    /// query ([`Self::admit`]).
     ///
     /// A WORD SAYS HOW ITS STATEMENT IS REACHED FROM ITS PARENT.  It
     /// replaces, for this statement, whatever an enclosing statement was
     /// carrying down here, and the braces of this statement are bare again.
     /// It reaches the scopes below only if this statement also says
     /// `inherit(relationship)`, before the word or after it -- or if it is
-    /// written in a preamble ([`Self::is_global`]).  A top-level statement
+    /// held by a `context` line ([`Self::is_global`]).  A top-level statement
     /// has no parent, and its word is refused where the statement is built
     /// (`crate::statement::parse`).  See [`Self::braces_relationship`].
-    pub fn write_relationship(&self, relationship: Relationship, place: Span) {
+    pub fn write_relationship(
+        &self,
+        relationship: Relationship,
+        place: Span,
+    ) -> anyhow::Result<()> {
+        if self.is_global() {
+            self.admit(
+                &[("relationship", true)],
+                place.as_str().trim(),
+                place.start(),
+            )
+            .map_err(anyhow::Error::msg)?;
+        }
         *self.relationship.borrow_mut() = Some(Setting::relationship(relationship, place));
+        Ok(())
     }
 
     /// `forced` written on this statement, at `place`.  A statement says it
-    /// once; a preamble is no statement and has no parent to draw from.
+    /// once; a `context` line is no statement and has no parent to draw
+    /// from.
     pub fn write_forced(&self, line: DrawnLine, place: Span) -> anyhow::Result<()> {
         if self.is_global() {
             anyhow::bail!(
-                "`forced` draws a line from its parent, and a preamble is not a statement"
+                "`forced` draws a line from its parent, and a `context` line is not a statement"
             );
         }
         let mut forced = self.forced.borrow_mut();
@@ -333,11 +483,11 @@ impl ParserContext {
     }
 
     /// `quiet` written on this statement, at `place`.  A statement says it
-    /// once; a preamble is no statement and draws nothing anyway.
+    /// once; a `context` line is no statement and draws nothing anyway.
     pub fn write_quiet(&self, place: Span) -> anyhow::Result<()> {
         if self.is_global() {
             anyhow::bail!(
-                "`quiet` marks a statement as not drawn, and a preamble is not a statement"
+                "`quiet` marks a statement as not drawn, and a `context` line is not a statement"
             );
         }
         let mut quiet = self.quiet.borrow_mut();

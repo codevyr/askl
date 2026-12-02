@@ -1,13 +1,13 @@
-# golden answers of all_tests::preamble_directives_accumulate_across_preambles; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::preamble_directives_accumulate_across_preambles ) </dev/null
+# golden answers of all_tests::context_lines_of_different_kinds_compose; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::context_lines_of_different_kinds_compose ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble project("test_project")
-    preamble ignore(package="test")
+    context project("test_project")
+    context hide(package("test"))
     "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [65..68 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [62..65 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -26,11 +26,10 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    preamble { project("test_project") }
-    preamble { ignore(package="test") }
+    context project("test_project") hide(package("test"))
     "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [73..76 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [54..57 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

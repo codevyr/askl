@@ -162,9 +162,10 @@ fn two_projects_or_two_packages_side_by_side_are_refused() {
         r#"package("fmt") and package("os")"#,
         r#"package("fmt") or package("os")"#,
     );
-    // In a preamble's statement too; two preambles still replace.
-    refusal(r#"preamble project("a") project("b"); "foo""#);
-    accepted(r#"preamble project("a"); preamble project("b"); "foo""#);
+    // On a `context` line too; and two `context` lines of one kind are
+    // refused (`context_line_test`).
+    refusal(r#"context project("a") project("b"); "foo""#);
+    refusal(r#"context project("a"); context project("b"); "foo""#);
 }
 
 #[test]

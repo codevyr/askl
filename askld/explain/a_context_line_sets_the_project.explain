@@ -1,11 +1,11 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
 query:
-   1 | preamble project("test_project");
+   1 | context project("test_project");
    2 | "a" { }
 
 statements:
-%1 = statement `preamble project("test_project")` line 1 : no selection
+%1 = statement `context project("test_project")` line 1 : no selection
      in       top level
      role     listing
      own      nothing
