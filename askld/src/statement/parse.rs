@@ -595,6 +595,8 @@ pub fn build_dependency_graph(
                 ));
             };
 
+        refuse_out_of_order(&statement, labeled_statements, &label, tree_of, user.span())?;
+
         for labeled_statement in labeled_statements {
             labeled_statement
                 .get_state_mut()
@@ -646,43 +648,15 @@ pub fn build_dependency_graph(
                 ));
             };
 
-        // Parse-time ordering rule: a layer's `@label` may only reference
-        // a label defined by an EARLIER top-level statement.  Trees run
-        // sequentially (M, P, R per tree), so an earlier tree's selection
-        // is always complete when this tree materialises.  A same-tree or
-        // forward reference would need a mid-phase read and is rejected
-        // here instead — groundwork for per-statement materialisations.
-        let ref_tree = tree_of.get(&Rc::as_ptr(&statement)).copied();
-        for labeled_statement in labeled_statements {
-            let def_tree = tree_of.get(&Rc::as_ptr(labeled_statement)).copied();
-            let (Some(ref_tree), Some(def_tree)) = (ref_tree, def_tree) else {
-                continue;
-            };
-            if def_tree == ref_tree {
-                return Err(Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!(
-                            "label '@{}' is defined in the same statement; a label may \
-                             only reference an earlier statement — split with `;`",
-                            label
-                        ),
-                    },
-                    statement.command().span().as_pest_span(),
-                ));
-            }
-            if def_tree > ref_tree {
-                return Err(Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!(
-                            "label '@{}' is defined in a later statement; a label may \
-                             only reference an earlier statement",
-                            label
-                        ),
-                    },
-                    statement.command().span().as_pest_span(),
-                ));
-            }
-        }
+        // The one label order (`refuse_out_of_order`): a layer's `@label`
+        // is used as every label is.
+        refuse_out_of_order(
+            &statement,
+            labeled_statements,
+            &label,
+            tree_of,
+            statement.command().span().as_pest_span(),
+        )?;
 
         let label_rc: Rc<str> = Rc::from(label.as_str());
         for labeled_statement in labeled_statements {
@@ -711,5 +685,67 @@ pub fn build_dependency_graph(
         }
     }
 
+    Ok(())
+}
+
+/// THE LABEL ORDER (roadmap unit L3; `1-semantics.md` law 12): a label is
+/// used only by the top-level statements after the one that defines it.
+/// `;` is the only order, so a statement in braces is as late as its
+/// top-level statement, and `tree_of` maps every statement to the position
+/// of its top-level statement.
+///
+/// Two refusals, decided here, before anything runs, so neither depends on
+/// the order the worklist takes statements in:
+///
+/// - a label that a later statement defines;
+/// - a label that the same top-level statement defines.  The user,
+///   2026-12-02 (`DECISIONS.md` §4a): refused as "not executable yet" -- it
+///   is no rule of the language, and the new executor may run it -- and
+///   independent of order.  Before, this was found only when a parent's
+///   notification reached the use before its label had rows ("circular
+///   dependency"); taken the other way round, it ran (N4, A5).
+///
+/// When a label is defined more than once, every definition must come
+/// first; the first one that does not is named.
+///
+/// OPEN (L3): "inside the statement that defines it" is read as inside the
+/// same TOP-LEVEL statement -- a sibling's or a child's use of a label is
+/// refused as "not executable yet" just as the user's example is -- and a
+/// `@label` inside a `layer { }` block gets the same two refusals as `#x`
+/// (it had its own wording, "split with `;`").
+fn refuse_out_of_order(
+    statement: &Rc<Statement>,
+    definitions: &[Rc<Statement>],
+    label: &str,
+    tree_of: &HashMap<*const Statement, usize>,
+    span: pest::Span<'_>,
+) -> Result<(), pest::error::Error<Rule>> {
+    let Some(&used_in) = tree_of.get(&Rc::as_ptr(statement)) else {
+        return Ok(());
+    };
+    for definition in definitions {
+        let Some(&defined_in) = tree_of.get(&Rc::as_ptr(definition)) else {
+            continue;
+        };
+        let message = if defined_in == used_in {
+            format!(
+                "label `{label}` is defined in this same statement: a label used inside the \
+                 statement that defines it is not executable yet; define it in an earlier \
+                 statement, separated by `;`"
+            )
+        } else if defined_in > used_in {
+            format!(
+                "label `{label}` is defined by a later statement: a label is used only by \
+                 the statements after the one that defines it; move that statement before \
+                 this one, separated by `;`"
+            )
+        } else {
+            continue;
+        };
+        return Err(Error::new_from_span(
+            pest::error::ErrorVariant::CustomError { message },
+            span,
+        ));
+    }
     Ok(())
 }

@@ -77,7 +77,7 @@ answer:
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..20 "\"main\" hide(\"b\") { }": "`hide(\"b\")` on `\"main\"` hides nothing `\"main\"` would find: a word on a statement covers that statement alone. To hide it in its braces, write `\"main\" { context hide(\"b\"); … }`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..20 "\"main\" hide(\"b\") { }": "`hide(\"b\")` on `\"main\"` hides nothing `\"main\"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `\"main\"` and write `context hide(\"b\")` on a line of them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"main\" hide(\"b\") { }"

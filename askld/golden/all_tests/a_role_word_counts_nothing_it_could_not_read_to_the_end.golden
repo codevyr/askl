@@ -113,7 +113,7 @@ query:
 answer:
     node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"noisy\" { calls }"
@@ -160,7 +160,7 @@ query:
 answer:
     node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"noisy\" { calls }"

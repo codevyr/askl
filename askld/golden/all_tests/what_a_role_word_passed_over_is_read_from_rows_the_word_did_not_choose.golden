@@ -14,7 +14,7 @@ answer:
     stated 13 -> 16: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 20 -> 13: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 14..19 "refs ": "`calls` passed over at least 1 symbols matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 14..19 "refs ": "`calls` passed over at least 1 symbols matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls them is not known; `refs \"twin\"` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"user_of_m\" { refs { calls \"twin\" } }"

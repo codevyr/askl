@@ -295,7 +295,7 @@ pub(super) fn build_family_demands(statement: &Statement) -> FamilyDemands {
             None => child.edge_expr().row_test(),
             Some(acc) => acc | child.edge_expr().row_test(),
         });
-        let mode = match child.traversal_mode() {
+        let mode = match child.listing_mode() {
             TraversalMode::Unnest => None,
             mode if is_echo(&child) => Some(mode),
             _ => None,

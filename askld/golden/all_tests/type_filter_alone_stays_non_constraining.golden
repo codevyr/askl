@@ -3,14 +3,14 @@
 === query 1
 funnel: roots=all probe_cap=1000
 query:
-    filter("type","macro") { "e" }
+    macro { "e" }
 answer:
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..29 "\"e\" " sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..12 "\"e\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     round=0 resolved=Some(1) "\"e\" "
-    round=1 resolved=Some(0) "filter(\"type\",\"macro\") { \"e\" }"
+    round=1 resolved=Some(0) "macro { \"e\" }"
 sql:
     1x cached/Persistent #09d256cc39602d17 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[]; int8 1001

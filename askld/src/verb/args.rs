@@ -104,10 +104,6 @@ impl Args {
         self.positional.is_empty()
     }
 
-    pub(crate) fn has_named(&self, key: &str) -> bool {
-        self.named.contains_key(key)
-    }
-
     // === Positional ===
 
     pub(crate) fn str_at(&self, index: usize, what: &str) -> Result<&str> {

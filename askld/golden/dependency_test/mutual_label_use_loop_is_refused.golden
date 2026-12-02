@@ -1,0 +1,22 @@
+# golden answers of dependency_test::mutual_label_use_loop_is_refused; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact dependency_test::mutual_label_use_loop_is_refused ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    
+            quiet @a "a"; quiet @b "b";
+            label("alpha") #a union use("beta");
+            label("beta") #b union use("alpha")
+        
+error:
+     --> 3:33
+      |
+    3 |         label("alpha") #a union use("beta");
+      |                                 ^---------^
+      |
+      = label `beta` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

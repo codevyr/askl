@@ -15,7 +15,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"
@@ -72,7 +72,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"
@@ -125,7 +125,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..15 "calls \"hook\" " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..16 "{ calls \"hook\" }": "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..16 "{ calls \"hook\" }": "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls \"hook\" "
@@ -177,7 +177,7 @@ answer:
     node 110 of 11 "counter" path=counter type=6 scope=Some(1) leaf="counter" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2200,2210) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..23 "writes data " sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(6), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`writes` passed over 1 symbol matching `data` that `\"caller\"` names without stating a role: `maybe`. Whether it writes it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`writes` passed over 1 symbol matching `data` that `\"caller\"` names without stating a role: `maybe`. Whether it writes it is not known; `refs data` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { writes data }"
@@ -232,7 +232,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..22 "reads func " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`reads` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it reads them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`reads` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it reads them is not known; `refs func` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { reads func }"
@@ -287,7 +287,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..22 "takes func " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`takes` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it takes them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`takes` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it takes them is not known; `refs func` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { takes func }"
@@ -338,7 +338,7 @@ query:
 answer:
 warnings:
     Note at 16..22 "\"hook\"": "`calls \"hook\"` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..8 "\"other\" ": "`calls` passed over 1 symbol matching `\"hook\"` that `\"other\"` names without stating a role: `hook`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"other\" ": "`calls` passed over 1 symbol matching `\"hook\"` that `\"other\"` names without stating a role: `hook`. Whether it calls it is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"other\" { calls \"hook\" }"
@@ -383,7 +383,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [7..20 "calls \"hook\" " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..5 "func ": "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..5 "func ": "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls \"hook\" "
@@ -438,7 +438,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..35 "calls \"hook\" " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..19 "\"caller\" or \"other\"": "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "\"caller\" or \"other\"": "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"caller\" or \"other\" { calls \"hook\" }"
@@ -501,7 +501,7 @@ answer:
     node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [13..26 "calls \"twin\" " sym_lim=None list_lim=None]
     stated 13 -> 16: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..11 "macro(\"M\") ": "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names without stating a role: `twin`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..11 "macro(\"M\") ": "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"M\") { calls \"twin\" }"
@@ -591,7 +591,7 @@ answer:
     node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [13..26 "calls \"twin\" " sym_lim=None list_lim=None]
     stated 13 -> 16: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..11 "macro(\"M\") ": "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names without stating a role: `twin`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..11 "macro(\"M\") ": "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"M\") { calls \"twin\" }"

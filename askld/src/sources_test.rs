@@ -297,7 +297,7 @@ fn all_replaces_the_top_level_select() {
             .err()
             .expect("`func` alone is refused")
     );
-    assert!(err.contains("`all where …`"), "{err}");
+    assert!(err.contains("`all where func`"), "{err}");
     assert!(!err.contains("select`"), "{err}");
 }
 

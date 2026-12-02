@@ -356,13 +356,26 @@ pub(super) async fn emptied_by_hiding(
                 ". Write `unhide` in its braces, as a statement, to find {them} here"
             ));
         } else {
+            // The statement with `unhide`, as query text that runs in its
+            // place -- never a shortened quote of it (roadmap unit L3): a
+            // statement with braces is offered whole only when it is short
+            // and on one line.
             let offer = match selecting_words(statement) {
-                Some(words) => format!("{words} unhide"),
-                None => format!("unhide {}", quoted_statement(statement)),
+                Some(words) => Some(format!("{words} unhide")),
+                None => {
+                    let text = statement.command().span().as_str().trim();
+                    (!text.contains('\n') && text.chars().count() <= 48)
+                        .then(|| format!("unhide {text}"))
+                }
             };
-            message.push_str(&format!(
-                ". Write `unhide` on it (`{offer}`) to find {them} here"
-            ));
+            match offer {
+                Some(offer) => message.push_str(&format!(
+                    ". Write `unhide` on it (`{offer}`) to find {them} here"
+                )),
+                None => message.push_str(&format!(
+                    ". Write `unhide` on it, in front of its braces, to find {them} here"
+                )),
+            }
             if let Some(parent) = &parent {
                 if hid.iter().all(|w| w.depth == Depth::Farther) {
                     let what = match (hid.as_slice(), hid.first().and_then(|w| w.expression())) {
@@ -496,10 +509,12 @@ pub(super) async fn hide_that_cannot_matter(
                 .await?;
         if cannot {
             let who = quoted_statement(statement);
+            // What is offered is the line itself, which runs where it is
+            // put: in the braces, beside what they hold (roadmap unit L3).
             return Ok(Some(format!(
                 "`{}` on `{who}` hides nothing `{who}` would find: a word on a statement \
-                 covers that statement alone. To hide it in its braces, write \
-                 `{who} {{ context {}; … }}`",
+                 covers that statement alone. To hide it in its braces, take it off `{who}` \
+                 and write `context {}` on a line of them",
                 hide.text(),
                 hide.text(),
             )));

@@ -171,11 +171,10 @@ fn context_line_rejects_a_name() {
 #[test]
 fn context_line_keeps_constraints_and_directives() {
     // What a `context` line is FOR must keep parsing: a project, a package,
-    // a hiding, a bare type selector, a type filter, and the modifier verbs,
+    // a hiding, a bare type selector, and the modifier verbs,
     // which are selectors that never originate a row.
     for query in [
         "context project(\"p\") hide(\"builtin\")\n\"bar\"",
-        "context filter(\"type\", \"func\")\n\"bar\"",
         "context package(\"p\")\n\"bar\"",
         "context func\n\"bar\"",
         "context unnest\n\"bar\"",
@@ -189,12 +188,11 @@ fn context_line_keeps_constraints_and_directives() {
 fn context_line_rejects_every_name_and_source() {
     // The rule is one rule, not a list of special cases: a name is a
     // statement's reason to exist, and so is a source; a `context` line is
-    // not a statement.  The name filters are names too.
+    // not a statement.
     for query in [
         "context g\"foo*\"\n\"bar\"",
         "context func(\"foo\")\n\"bar\"",
-        "context filter(\"compound_name\", \"test\")\n\"bar\"",
-        "context filter(\"exact_name\", \"foo\")\n\"bar\"",
+        "context any(\"foo\")\n\"bar\"",
     ] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
@@ -306,10 +304,10 @@ fn context_is_written_once_on_its_line() {
 
 #[test]
 fn multiline_positional_args() {
-    // `filter`, not `func`: this is about the argument LIST spanning lines,
-    // and `func` reads exactly one name — a second positional is now a verb
+    // `loc`, not `func`: this is about the argument LIST spanning lines,
+    // and `func` reads exactly one name — a second positional is a verb
     // error, which would test the wrong thing.
-    let ast = parse("filter(\n\"exact_name\",\n\"a\"\n)").unwrap();
+    let ast = parse("loc(\n\"main.c\",\n1\n)").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
@@ -418,12 +416,7 @@ fn anchor_classification_table() {
     assert!(first_statement_anchored(r#""foo""#));
     assert!(first_statement_anchored(r#"g"foo*""#));
     assert!(first_statement_anchored(r#"func("foo")"#));
-    assert!(first_statement_anchored(
-        r#"all where filter("exact_name", "foo")"#
-    ));
-    assert!(first_statement_anchored(
-        r#"filter("compound_name", "a::b")"#
-    ));
+    assert!(first_statement_anchored(r#""a::b""#));
     // Anchored: `select`, the bindness verb, carries the All anchor.
     assert!(first_statement_anchored("all"));
     assert!(first_statement_anchored("all where func"));
@@ -434,7 +427,6 @@ fn anchor_classification_table() {
     assert!(!first_statement_anchored("func"));
     assert!(!first_statement_anchored(r#"project("linux")"#));
     assert!(!first_statement_anchored(r#"func project("linux")"#));
-    assert!(!first_statement_anchored(r#"filter("type", "func")"#));
     // An anchor anywhere in the verb bag anchors the whole statement.
     assert!(first_statement_anchored(r#"func "foo""#));
     assert!(first_statement_anchored(r#"project("linux") "foo""#));
@@ -522,10 +514,6 @@ fn unknown_arguments_are_rejected_not_swallowed() {
     for (query, needle) in [
         (r#"func("a", bogus=1)"#, "unknown argument 'bogus'"),
         (r#"project("p", bogus=1)"#, "takes no named arguments"),
-        (
-            r#"filter("exact_name", "a", bogus=1)"#,
-            "takes no named arguments",
-        ),
         (r#"search("abc", limt=1)"#, "unknown argument 'limt'"),
         (r#"unnest(bogus=1)"#, "takes no named arguments"),
         // Surplus positionals are swallowed the same way and are rejected too.
@@ -871,7 +859,7 @@ fn what_is_not_a_term_is_not_counted() {
     let wordy = "a or b and not c ( d ) ".repeat(100);
     for term in [
         "func(match=\"a\")".to_string(),
-        "filter(\"compound_name\", \"a\")".to_string(),
+        "any(\"a\")".to_string(),
         format!("\"{wordy}\""),
         format!("\"a\" /* {wordy} */"),
     ] {

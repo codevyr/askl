@@ -371,7 +371,7 @@ async fn related(
     eph: &EphContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Operand<SymbolInstanceId>> {
-    let mode = asked_statement.traversal_mode();
+    let mode = asked_statement.listing_mode();
     let lists = is_listing(asked_statement) && mode != TraversalMode::Unnest;
     let filter = NodePredicate::and(parts);
     match asked {
@@ -457,4 +457,61 @@ fn recorded_by(relation: Relation) -> &'static str {
         Relation::Declares => "what a macro declares",
         Relation::Holds => "what a slot holds",
     }
+}
+
+/// THE STATEMENT A WORD IS ON, RESPELLED WITH ANOTHER WORD: what a notice
+/// offers in place of that statement's words (roadmap unit L3: hints never
+/// contradict the query).  `beside` is what [`beside_the_word`] read of the
+/// statement; `word` the relationship word to write, or `None` for none.
+/// The braces and the `context` lines around are left as they are, so what
+/// is offered keeps everything else the user wrote.  `None` when nothing
+/// would be left to write (a statement of one word offered no word), or when
+/// the statement's words could not be told apart from its word.
+pub(super) fn respelled(word: Option<&str>, beside: &Option<Option<String>>) -> Option<String> {
+    let beside = beside.as_ref()?;
+    match (word, beside) {
+        (Some(word), Some(own)) => Some(format!("{word} {own}")),
+        (Some(word), None) => Some(word.to_string()),
+        (None, Some(own)) => Some(own.clone()),
+        (None, None) => None,
+    }
+}
+
+/// The words a statement wrote beside its relationship word, as written:
+/// its tests, its statement words, its `unnest` or `nested`, its `hide`
+/// (`Some(None)` when it wrote none).  `None` when the relationship word
+/// stands between them (`func calls "x"`), so that no splice keeps them.
+pub(super) fn beside_the_word(statement: &Statement) -> Option<Option<String>> {
+    let command = statement.command();
+    let whole = command.span();
+    let (mut start, mut end) = (usize::MAX, 0usize);
+    let mut words: Vec<(usize, usize)> = Vec::new();
+    for term in command.own_terms() {
+        if term.is_unit() {
+            continue;
+        }
+        let span = term.span();
+        // The relationship words; `unnest` and `nested` share their class
+        // and are words the statement keeps.
+        if term.class() == crate::verb::VerbClass::Relationship && term.traversal_mode().is_none() {
+            words.push((span.start(), span.end()));
+            continue;
+        }
+        start = start.min(span.start());
+        end = end.max(span.end());
+    }
+    if start >= end {
+        return Some(None);
+    }
+    if words.iter().any(|(s, _)| start < *s && *s < end) {
+        return None;
+    }
+    Some(Some(
+        whole
+            .sub_span(start, end)
+            .as_str()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" "),
+    ))
 }

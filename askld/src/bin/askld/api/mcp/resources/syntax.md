@@ -44,6 +44,10 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `#x` (what the statement labelled `@x` selected, also `use("x")`),
   `search("…")`, `loc("file", line)`, `layer { }`, and `all` (the whole
   index; top level only).
+- **A label is used only by the top-level statements after the one that
+  defines it** (`@x "a"; "b" { #x }`); a use before it is an error, and a
+  use inside the same top-level statement is refused as not executable yet:
+  define the label in an earlier statement, separated by `;`.
 - **A source is followed by `where` and the tests that filter it**:
   `#x where func`, `search("TODO") where project("linux")`, `all where func`
   (every function, budget-bounded). After `where` a name filters too:
@@ -101,6 +105,9 @@ separate statements; a `{` must be on the same line as its verb to attach.
   one level down.  The mode goes **inside** the braces, on the statement whose
   reach it bounds (upward: `unnest { "x" }`), and acts on that statement
   only; `context nested` in braces holds it for every statement of them.
+  **The modes choose what a listing shows, never what a relationship means**:
+  on a statement that is matched (it names something, or lies between two
+  that do) they change nothing, and `has` is containment at any depth.
 - Naming a symbol always finds it, folded or not: `X { "__compiletime_assert_7" }`.
 - A listing that passed over folded symbols says so in `warnings`: "`{ }` leaves
   out 1 folded (macro-generated) symbol: `__se_sys_read`. Add `unnest` …".
@@ -239,18 +246,18 @@ separate statements; a `{` must be on the same line as its verb to attach.
 
 ## Filters — constrain, add nothing
 - A **bare** type verb is a filter: `func`, `type`, `data`, `macro`, `field`,
-  `mod`, `file`, `dir`, and `any`. **It filters the statement it is written
+  `mod`, `file`, `dir`. **It filters the statement it is written
   in, and no other.** `func { "x" }` is the functions that use `x`, whatever
   `x` is (data, a macro, a type); `"x" { func { } }` leaves the innermost
   scope open to every type. To hold a type for every statement of a block,
   write it on a `context` line in the braces: `data { context data; { "x" } }`
   (several kinds on one line: `context has data`).
-- **`any` is the type verb that constrains no type.** With a name it matches
-  that name at every type: `any("ioctl")` finds the function, the macro and
-  the struct. Bare, it drops for its statement a type a `context` line holds.
+- **`any("x")`** is the name at every type: `any("ioctl")` finds the
+  function, the macro and the struct (the same as `"ioctl"`). `any` always
+  takes its argument; `any(type)` drops for its statement a type a `context`
+  line holds.
 - **Duality:** `func("x")` (with a name) is a *selector* that queries; bare `func`
   is a *filter* that constrains. This is the most common point of confusion.
-  `any` follows the same rule: `any("x")` queries, bare `any` constrains.
 - `project("name")` restrict to one project (list names with the `askl_projects`
   tool). `package("path")` keep only symbols under a package path.
   `hide(E)` leaves out what `E` selects (`hide("x")`: what the name `"x"`
@@ -335,8 +342,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   with `or`/`and` is a new statement and errors. Newlines are free inside
   `( )`.
 - Not allowed inside expressions: `search`/`loc`/`layer` (not a single
-  predicate query), labels (not predicates), bare `any` and
-  `select` (constrain nothing), `forced` (a word of the statement: write it
+  predicate query), labels (not predicates), `select` (constrains
+  nothing), `forced` (a word of the statement: write it
   beside the expression). Sources join with `union` instead:
   `search("a") union search("b")` (see Sources).
 - Relationship words are an expression of their own, joined with `or` only

@@ -65,9 +65,6 @@ fn non_concrete_atoms_are_rejected_in_expressions() {
         err
     );
 
-    let err = parse_err(r#"any or "a""#);
-    assert!(err.contains("constrains nothing"), "{}", err);
-
     let err = parse_err(r#""p" { select or "a" }"#);
     assert!(err.contains("constrains nothing"), "{}", err);
 
@@ -325,20 +322,11 @@ fn not_name_and_hide_agree_on_leaf_names() {
 }
 
 /// What a name hides is what the name selects: `foo.bar` has the leaf `bar`,
-/// so `hide("foo")` and `not "foo"` keep it.  The label `foo` anywhere in a
-/// dotted name is `filter("compound_name", "foo")`, and hiding that drops it.
+/// so `hide("foo")` and `not "foo"` keep it.  (The label `foo` anywhere in a
+/// dotted name was `filter("compound_name", "foo")`, removed in L3 with
+/// nothing in its place, decision 6.)
 #[test]
-fn a_hidden_name_is_its_leaf_and_a_compound_filter_its_labels() {
-    let labels = run_query(
-        VERB_TEST,
-        r#""foo.bar" hide(filter("compound_name", "foo"))"#,
-    );
-    assert_eq!(
-        labels.nodes.as_vec(),
-        vec![],
-        "a hidden compound-name filter excludes on any path label"
-    );
-
+fn a_hidden_name_is_its_leaf() {
     for query in [r#""foo.bar" and not "foo""#, r#""foo.bar" hide("foo")"#] {
         assert_eq!(
             run_query(VERB_TEST, query).nodes.as_vec(),
@@ -808,7 +796,6 @@ fn a_context_line_holds_a_type_filter_for_its_block() {
     let data = "TypeSelector(data)";
     let func = "TypeSelector(function)";
     let either = "Compound((func or field))";
-    let generic = "GenericFilter(type=[1])";
     for (query, expected) in [
         (
             r#"data { context data; { "x" } }"#,
@@ -825,10 +812,6 @@ fn a_context_line_holds_a_type_filter_for_its_block() {
         (
             r#"func or method { context func or method; { "x" } }"#,
             vec![vec![either], vec![either], vec![either]],
-        ),
-        (
-            r#"filter("type", "func") { context filter("type", "func"); { "x" } }"#,
-            vec![vec![generic], vec![generic], vec![generic]],
         ),
         // Not for the owner of the braces.
         (
@@ -957,9 +940,7 @@ fn a_relationship_reaches_below_only_from_a_context_line() {
 fn a_type_reaches_below_only_from_a_context_line() {
     for q in [
         r#"func { context func; { "x" } }"#,
-        r#"any "a" { context any; { "x" } }"#,
         r#"data(g"a*", match="contains") { context data; { "x" } }"#,
-        r#"filter("type", "func") { context filter("type", "func"); { "x" } }"#,
     ] {
         let carried = filters_down(q);
         assert!(!carried[2].is_empty(), "{q}: {carried:?}");
@@ -976,8 +957,6 @@ fn a_type_reaches_below_only_from_a_context_line() {
         r#"func(inherit=true) { "x" }"#,
         r#"func("a", inherit=false) { "x" }"#,
         r#"has(inherit=true) { "x" }"#,
-        r#"filter("type", "func", inherit=true) { { "x" } }"#,
-        r#"filter("compound_name", "a", inherit=true) { { "x" } }"#,
     ] {
         assert!(parse(q).is_err(), "`{q}` must not parse");
     }

@@ -15,7 +15,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"
@@ -72,7 +72,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"
@@ -126,8 +126,8 @@ answer:
     node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
-    PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "calls \"shared\" "
@@ -183,8 +183,8 @@ answer:
     node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
-    PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "calls \"shared\" "

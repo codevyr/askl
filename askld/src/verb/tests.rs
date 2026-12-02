@@ -271,13 +271,14 @@ fn test_glob_hide_filter() {
 
 #[test]
 fn test_glob_filter_mode_namespace() {
-    // Filter-mode type selectors apply glob semantics too: the compound glob
-    // g"sort.*" constrains the selection to symbols under sort.
-    let query = r#"filter("compound_name", g"sort.*") and "IsSorted""#;
+    // A compound glob g"sort.*" constrains the selection to symbols under
+    // sort.  (It was written `filter("compound_name", g"sort.*")` before
+    // L3: the same predicate, the glob over the dotted name.)
+    let query = r#"g"sort.*" and "IsSorted""#;
     let res = run_query("verb_test.sql", query);
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(95)]);
 
-    let query = r#"filter("compound_name", g"nomatch.*") and "IsSorted""#;
+    let query = r#"g"nomatch.*" and "IsSorted""#;
     let res = run_query("verb_test.sql", query);
     assert_eq!(res.nodes.as_vec(), vec![]);
 }
@@ -470,36 +471,27 @@ fn slot_cascade_replaces_within_a_dimension() {
     assert_eq!(x.predicate().filter_parts().len(), 2);
 }
 
-/// `filter("type", ...)` and the bare type verbs share the type dimension,
-/// so where one replaces the other (a statement's own term over a carried
-/// one) they replace each other SYMMETRICALLY — under the old per-verb merge
-/// hooks `func filter("type","data")` kept both (an always-false
-/// conjunction) while the reverse order replaced.  Written side by side in
-/// one statement, both orders are refused (`one_expression_test`).
+/// The type words share the type dimension, so where one replaces the other
+/// (a statement's own term over a carried one) they replace each other
+/// SYMMETRICALLY.  (Before L3 this was shown with `filter("type", …)`, the
+/// other type-dimension word, removed with `filter`.)  Written side by side
+/// in one statement, both orders are refused (`one_expression_test`).
 #[test]
 fn slot_cascade_type_dimension_is_symmetric() {
-    use super::generic::{GenericFilter, TypeSelector};
-    use crate::parser_context::SYMBOL_TYPE_FUNCTION;
+    use super::generic::TypeSelector;
+    use crate::parser_context::{SYMBOL_TYPE_DATA, SYMBOL_TYPE_FUNCTION};
 
     let span = || Span::synthetic("v");
-    let type_filter = |v: &str| {
-        GenericFilter::new(
-            span(),
-            &Args::of("filter")
-                .with(Value::plain("type"))
-                .with(Value::plain(v)),
-        )
-        .unwrap()
-    };
+    let data = || TypeSelector::new(span(), &Args::of("data"), Some(SYMBOL_TYPE_DATA)).unwrap();
     let func = || TypeSelector::new(span(), &Args::of("func"), Some(SYMBOL_TYPE_FUNCTION)).unwrap();
 
-    let cmd = carried_then_own(type_filter("data"), func());
+    let cmd = carried_then_own(data(), func());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(function)".to_string()]);
 
-    let cmd = carried_then_own(func(), type_filter("data"));
+    let cmd = carried_then_own(func(), data());
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
-    assert_eq!(filters, vec!["GenericFilter(type=[6])".to_string()]);
+    assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
 }
 
 /// A type verb no longer evicts layer-backed anchors: `search`/`loc`/`layer`

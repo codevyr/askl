@@ -490,7 +490,7 @@ impl Command {
     /// no verb carries a name constraint.
     ///
     /// The second clause is what a selector-only scan missed: a filter-only
-    /// command (`filter("exact_name","foo") { … }`) has no selector but the
+    /// command (`("foo" or "bar") { … }`) has no selector but the
     /// parser's `UnitVerb`, so it used to come out non-constraining — and
     /// therefore a listing — while `is_anchored` reported it as anchored on
     /// the very same name.  A listing "does not constrain the selection of
@@ -500,7 +500,7 @@ impl Command {
     /// core` hold by construction: every other [`crate::verb::AnchorKind`]
     /// belongs to a verb that is already a constraining selector.
     ///
-    /// Type predicates stay structural — bare `func` and `filter("type", …)`
+    /// Type predicates stay structural — bare `func` and `func or data`
     /// carry no name constraint and remain listing candidates, so a caller
     /// chain typed from the top still derives instead of pruning itself.
     pub fn is_non_constraining(&self) -> bool {

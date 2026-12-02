@@ -884,13 +884,15 @@ fn two_statements() {
 #[test]
 fn project_double_parent_query() {
     // Tests mod filter with double parent query pattern.
-    // filter("compound_name", "test") acts as a namespace filter, written on
-    // every statement: a name cannot be put in a context.
+    // The glob g"test.*" acts as a namespace filter, written on every
+    // statement: a name cannot be put in a context.  (Before L3:
+    // `filter("compound_name", "test")`, the label `test` anywhere in the
+    // dotted name; on this fixture every such name starts with it.)
     // The outer command is in the core twice over — `select` is a real
     // selector, and the name filter is a constraint in its own right — so the
     // bare middle scope is sandwiched between a parent and a child in the core
     // and is in the core too.
-    const QUERY: &str = r#"all where filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
+    const QUERY: &str = r#"all where g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -911,7 +913,7 @@ fn project_double_parent_query() {
     // still in the core and the same three-level composition applies.  (While
     // it was a listing, the echo also kept test.c (93) — a caller of test.b that
     // nothing in the namespace calls.)
-    const UNSELECTED_QUERY: &str = r#"filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
+    const UNSELECTED_QUERY: &str = r#"g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, UNSELECTED_QUERY);
     assert_eq!(
         res.nodes.as_vec(),
@@ -925,7 +927,7 @@ fn project_double_parent_query() {
 
 #[test]
 fn module_filter_excludes_other_modules() {
-    const FILTERED_QUERY: &str = r#"filter("compound_name", "test") and "a""#;
+    const FILTERED_QUERY: &str = r#""test.a""#;
     let filtered = run_query(TEST_INPUT_MODULES, FILTERED_QUERY);
 
     println!("{:#?}", filtered.nodes);
@@ -947,7 +949,7 @@ fn module_filter_excludes_other_modules() {
         ]
     );
 
-    const FILTERED_AND_UNFILTERED_QUERY: &str = r#"filter("compound_name", "test") and "a"; "a""#;
+    const FILTERED_AND_UNFILTERED_QUERY: &str = r#""test.a"; "a""#;
     let filtered_unfiltered = run_query(TEST_INPUT_MODULES, FILTERED_AND_UNFILTERED_QUERY);
     let filtered_unfiltered_nodes = filtered_unfiltered.nodes.as_vec();
 
@@ -960,8 +962,8 @@ fn module_filter_excludes_other_modules() {
         ]
     );
 
-    // A name filter is a name, and a name cannot be put in a context.
-    let refused = crate::parser::parse(r#"context filter("compound_name", "test"); "a""#);
+    // A name cannot be put in a context.
+    let refused = crate::parser::parse(r#"context g"test.*"; "a""#);
     assert!(
         format!("{}", refused.err().expect("a name in a context is refused"))
             .contains("a name cannot be put in a context")
@@ -970,7 +972,7 @@ fn module_filter_excludes_other_modules() {
 
 #[test]
 fn module_filter_selects_other_module() {
-    const QUERY: &str = r#"filter("compound_name", "other") and "a""#;
+    const QUERY: &str = r#""other.a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -985,14 +987,12 @@ fn module_filter_replaced_by_second_invocation() {
     // The second name filter used to replace the first.  Two name
     // expressions side by side are refused now; the one that ran, joined
     // with the name, is the query.
-    let refused = crate::parser::parse(
-        r#"filter("compound_name", "test") filter("compound_name", "other") "a""#,
-    );
+    let refused = crate::parser::parse(r#"g"test.*" g"other.*" "a""#);
     assert!(
         format!("{}", refused.err().expect("two name filters are refused"))
             .contains("two name expressions side by side"),
     );
-    const QUERY: &str = r#"filter("compound_name", "other") and "a""#;
+    const QUERY: &str = r#""other.a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1004,7 +1004,7 @@ fn module_filter_replaced_by_second_invocation() {
 
 #[test]
 fn module_filter_children_scope_honors_filter() {
-    const QUERY: &str = r#"filter("compound_name", "other") and "a" {}"#;
+    const QUERY: &str = r#""other.a" {}"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1099,7 +1099,7 @@ fn project_filter_selects_other_project() {
 
 #[test]
 fn project_and_module_filters_combine() {
-    const QUERY: &str = r#"project("test_project") filter("compound_name", "other") and "a""#;
+    const QUERY: &str = r#"project("test_project") "other.a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1111,7 +1111,7 @@ fn project_and_module_filters_combine() {
 
 #[test]
 fn conflicting_project_and_module_filters_return_empty() {
-    const QUERY: &str = r#"project("other_project") filter("compound_name", "other") and "a""#;
+    const QUERY: &str = r#"project("other_project") "other.a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2001,9 +2001,8 @@ fn a_typed_derive_reads_only_matching_rows() {
     // superset, which caps at four and — via M8's carry — warns.  So a passing
     // "no warning" assertion here means the predicate really reached the read.
     for (q, want) in [
-        (r#"func { "hot" }"#, 3usize),                      // type selector
-        (r#"filter("exact_name", "f_1") { "hot" }"#, 2),    // exact name via filter()
-        (r#"filter("compound_name", "f_1") { "hot" }"#, 2), // compound name via filter()
+        (r#"func { "hot" }"#, 3usize), // type selector
+        (r#""f_1" { "hot" }"#, 2),     // a name
     ] {
         let r = run_query_with_read_cap(TEST_INPUT_ESCALATION, q, 3);
         assert_eq!(
@@ -2914,14 +2913,14 @@ fn directory_refs_children() {
 }
 
 // ============================================================================
-// Generic select and filter verb tests
+// Generic select tests, and what the removed `filter` verb said, in the
+// words that say it now (L3)
 // ============================================================================
 
 #[test]
 fn generic_filter_type_func_with_name_and_select() {
-    // all where filter("type", "func") filter("compound_name", "a")
-    // Same as "a" with func type — should find function "a"
-    const QUERY: &str = r#"all where filter("type", "func") filter("compound_name", "a")"#;
+    // A type and a name after `where`: the function "a".
+    const QUERY: &str = r#"all where func "a""#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2930,9 +2929,9 @@ fn generic_filter_type_func_with_name_and_select() {
 
 #[test]
 fn generic_filter_type_func_only() {
-    // filter("type", "func") — a pure constraint with nothing to derive
-    // from at root level: anchoring error instead of silent empty.
-    let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"filter("type", "func")"#);
+    // `func` — a pure constraint with nothing to derive from at root
+    // level: anchoring error instead of silent empty.
+    let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"func"#);
     let err = match res {
         Err(e) => e,
         Ok(_) => panic!("bare type filter at root must be an anchoring error"),
@@ -2945,9 +2944,10 @@ fn generic_filter_type_func_only() {
 
 #[test]
 fn generic_filter_compound_name_on_every_statement() {
-    // The namespace filter on every statement of a double parent: a name
-    // cannot be put in a context, so each statement writes it, and the
-    // grandchildren also match "test" in their name search.
+    // The namespace glob g"test.*" on every statement of a double parent
+    // (before L3 `filter("compound_name", "test")`): a name cannot be put in
+    // a context, so each statement writes it, and the grandchild is the
+    // dotted name "test.b".
     // Without the filter, "b" matches both test.b (92) and other.b (202).
     // With the filter, only test.* symbols survive.
     //
@@ -2958,7 +2958,7 @@ fn generic_filter_compound_name_on_every_statement() {
     // a caller of its own inside the namespace (test.main) — so test.c drops
     // out at the middle level, exactly as it does when the same query is
     // written with an explicit `select` (see `project_double_parent_query`).
-    const QUERY: &str = r#"filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
+    const QUERY: &str = r#"g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -2990,17 +2990,14 @@ fn generic_filter_compound_name_on_every_statement() {
 
 #[test]
 fn generic_filter_type_replacement() {
-    // filter("type", "func") filter("type", "mod"): the second used to
-    // replace the first (same kind tag).  Two type expressions side by side
-    // are refused now (one expression per kind); what ran is written once.
-    let refused = crate::parser::parse(
-        r#"all where filter("type", "func") filter("type", "mod") filter("compound_name", "testmodule")"#,
-    );
+    // Two type expressions side by side are refused (one expression per
+    // kind); what ran is written once.
+    let refused = crate::parser::parse(r#"all where func mod "testmodule""#);
     assert!(
         format!("{}", refused.err().expect("two type filters are refused"))
             .contains("two type expressions side by side"),
     );
-    const QUERY: &str = r#"all where filter("type", "mod") filter("compound_name", "testmodule")"#;
+    const QUERY: &str = r#"all where mod "testmodule""#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3011,9 +3008,8 @@ fn generic_filter_type_replacement() {
 
 #[test]
 fn generic_filter_type_comma_separated() {
-    // filter("type", "func,mod") — OR semantics for multiple types
-    const QUERY: &str =
-        r#"all where filter("type", "func,mod") filter("compound_name", "testmodule")"#;
+    // `func or mod` — either type
+    const QUERY: &str = r#"all where (func or mod) "testmodule""#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3024,9 +3020,9 @@ fn generic_filter_type_comma_separated() {
 
 #[test]
 fn generic_filter_exact_name() {
-    // filter("exact_name", "/main.go") — exact name matching
+    // file("/main.go") — exact name matching
     // This should use ExactNameMixin
-    const QUERY: &str = r#"all where filter("type", "file") filter("exact_name", "/main.go")"#;
+    const QUERY: &str = r#"all where file("/main.go")"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3037,18 +3033,18 @@ fn generic_filter_exact_name() {
 
 #[test]
 fn generic_filter_type_filter_alone_is_weak() {
-    // filter("type", "func") alone — no selector, UnitVerb added.  The
-    // anchor-completeness check now rejects it outright (the listing
-    // path is unreachable for constraint-only root statements).
-    let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"filter("type", "func")"#);
+    // `func` alone — no selector, UnitVerb added.  The anchor-completeness
+    // check rejects it outright (the listing path is unreachable for
+    // constraint-only root statements).
+    let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"func"#);
     assert!(res.is_err(), "constraint-only root statement must error");
 }
 
 #[test]
 fn generic_filter_with_select_constrains_parent() {
-    // filter + select is in the core because select is a real (non-unit) selector.
+    // A type + select is in the core because select is a real (non-unit) selector.
     // The child selects directories, foo doesn't call any dirs → foo constrained away.
-    const QUERY: &str = r#""foo" { filter("type", "dir") select }"#;
+    const QUERY: &str = r#""foo" { dir select }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3175,12 +3171,6 @@ fn two_type_words_in_one_statement_are_an_error() {
             r#"func "foo" data("config.Port")"#,
             r#"`func or data("config.Port")`"#,
         ),
-        // The explicit filters used to replace in place; they are type
-        // expressions like the words.
-        (
-            r#"filter("type", "func") filter("type", "mod") "foo""#,
-            r#"`filter("type", "func") or filter("type", "mod")`"#,
-        ),
     ] {
         let err = match run_query_err(VERB_TEST, query) {
             Err(err) => format!("{:#}", err),
@@ -3279,9 +3269,9 @@ fn generic_select_alone_enumerates() {
 
 #[test]
 fn generic_filter_with_name_selector() {
-    // filter("type", "func") "a" — GenericFilter + NameSelector coexist
-    // The filter("type", "func") constrains the type, NameSelector does the selection
-    const QUERY: &str = r#"filter("type", "func") "a""#;
+    // func "a" — a type word and a NameSelector coexist: the type word
+    // constrains the type, NameSelector does the selection
+    const QUERY: &str = r#"func "a""#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3293,9 +3283,9 @@ fn generic_filter_with_name_selector() {
 fn generic_select_queries_all_types_without_type_filter() {
     // Both GenericSelector and NameSelector now query all types at root level
     // because the root-level default type filter is [] (no filtering).
-    // GenericSelector with filter("compound_name", ...) select finds all types.
+    // GenericSelector with a name after `where` finds all types.
     // NameSelector ("testmodule") also finds all types (no type restriction).
-    const QUERY_GENERIC: &str = r#"all where filter("compound_name", "testmodule")"#;
+    const QUERY_GENERIC: &str = r#"all where "testmodule""#;
     let res_generic = run_query(TEST_INPUT_CONTAINMENT, QUERY_GENERIC);
 
     const QUERY_PLAIN: &str = r#""testmodule""#;
@@ -3321,10 +3311,10 @@ fn generic_select_queries_all_types_without_type_filter() {
 #[test]
 fn generic_select_is_idempotent() {
     // select is now a simple marker — multiple selects collapse to one.
-    // (The query used to write `filter("compound_name", "foo")` too, which
-    // the second name filter replaced; two name expressions side by side are
-    // refused now, so the query writes the one that ran.)
-    const QUERY: &str = r#"(all union all) where filter("compound_name", "bar") {}"#;
+    // (The query used to write a name filter for "foo" too, which the second
+    // name filter replaced; two name expressions side by side are refused
+    // now, so the query writes the one that ran.)
+    const QUERY: &str = r#"(all union all) where "bar" {}"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -5927,8 +5917,8 @@ fn ephemeral_instance_same_tree_label_rejected() {
     };
     let msg = format!("{}", err);
     assert!(
-        msg.contains("split with `;`"),
-        "error should carry the split-with-; hint, got: {}",
+        msg.contains("not executable yet") && msg.contains("separated by `;`"),
+        "error should say it is not executable yet and to use `;`, got: {}",
         msg
     );
 }
@@ -6503,53 +6493,44 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
         (
             r#"field("slot") { refs "my_read" }"#,
             vec![],
-            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it",
         ),
         (
             r#"field("slot") { refs func("my_read") }"#,
             vec![],
-            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` \
-             lists it",
+            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds func(\"my_read\")` or `func(\"my_read\")` in its place lists it",
         ),
         (
             // A glob is not a predicate the read itself applies: the names
             // are those the statement's whole predicate matches.
             r#"field("slot") { refs g"my_*" }"#,
             vec![],
-            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `holds g\"my_*\"` or `g\"my_*\"` in its place lists it",
         ),
         (
             r#"field("bare_slot") { refs }"#,
             vec![100],
-            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 \
-             symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `holds` or no word in its place lists it",
         ),
         (
             r#"{ refs "my_read" }"#,
             vec![30],
-            "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` \
-             (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it",
         ),
         (
             r#"field { refs "kept" }"#,
             vec![110],
-            "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches \
-             holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `holds \"kept\"` or `\"kept\"` in its place lists it",
         ),
         (
             r#"macro("DEFINE_X") { refs data }"#,
             vec![60],
-            "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 \
-             symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it",
         ),
         (
             r#"{ refs "lock" }"#,
             vec![70],
-            "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` \
-             (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it",
+            "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `declares \"lock\"` or `\"lock\"` in its place lists it",
         ),
     ] {
         assert_eq!(passed_over(q), vec![expected.to_string()], "{q}");
@@ -6574,8 +6555,7 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     assert_eq!(
         said,
         vec![
-            "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 \
-             symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it"
+            "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it"
         ]
     );
 
@@ -6584,17 +6564,14 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     assert_eq!(
         passed_over(r#"field("bare_slot") { refs unnest }"#),
         vec![
-            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 \
-             symbols (`⇢`): `hidden`, `kept`. `{ holds … }` or `{ … }` list them"
+            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `holds unnest` or `unnest` in its place list them"
         ]
     );
     // ... but a statement that names it shows it, folded or not.
     assert_eq!(
         passed_over(r#"field("bare_slot") { refs "hidden" }"#),
         vec![
-            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 \
-             symbol that `\"hidden\"` matches (`⇢`): `hidden`. `{ holds … }` or `{ … }` \
-             lists it"
+            "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol that `\"hidden\"` matches (`⇢`): `hidden`. `holds \"hidden\"` or `\"hidden\"` in its place lists it"
         ]
     );
     // Upward the same: `gen_only` is declared by a folded macro alone, which
@@ -6603,9 +6580,7 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     assert_eq!(
         passed_over(r#"macro("GEN_Z") { refs "gen_only" }"#),
         vec![
-            "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 \
-             symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `{ declares … }` or \
-             `{ … }` lists it"
+            "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `declares \"gen_only\"` or `\"gen_only\"` in its place lists it"
         ]
     );
 
@@ -6615,8 +6590,7 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     assert_eq!(
         passed_over(three),
         vec![
-            "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` \
-             holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it"
+            "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `holds` or no word in its place lists it"
         ]
     );
     let cut = run_query_with_read_cap(crate::test_util::TEST_INPUT_RELATION_ROWS, three, 2);
@@ -6946,14 +6920,12 @@ fn a_context_line_holds_for_every_statement() {
         vec![91, 97]
     );
 
-    // A name filter is a name, and a name cannot be put in a context.
-    assert!(
-        crate::parser::parse(r#"context filter("compound_name", "test"); "a""#)
-            .err()
-            .expect("a name in a context is refused")
-            .to_string()
-            .contains("a name cannot be put in a context")
-    );
+    // A name cannot be put in a context.
+    assert!(crate::parser::parse(r#"context g"test.*"; "a""#)
+        .err()
+        .expect("a name in a context is refused")
+        .to_string()
+        .contains("a name cannot be put in a context"));
 }
 
 #[test]
@@ -7133,9 +7105,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#""caller" { calls }"#),
         vec![
-            "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: \
-            `maybe`, `plain`. Whether it calls them is not \
-             known; `{ refs … }` lists them"
+            "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them"
                 .to_string()
         ]
     );
@@ -7146,9 +7116,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#"{ calls "hook" }"#),
         vec![
-            "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: \
-            `other`. Whether it calls `\"hook\"` is not \
-             known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7156,9 +7124,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#""caller" { writes data }"#),
         vec![
-            "`writes` passed over 1 symbol matching `data` that `\"caller\"` names without \
-             stating a role: `maybe`. Whether it writes it is \
-             not known; `{ refs … }` lists it"
+            "`writes` passed over 1 symbol matching `data` that `\"caller\"` names without stating a role: `maybe`. Whether it writes it is not known; `refs data` in its place lists it"
                 .to_string()
         ]
     );
@@ -7166,9 +7132,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#""caller" { reads func }"#),
         vec![
-            "`reads` passed over 2 symbols matching `func` that `\"caller\"` names without \
-             stating a role: `plain`, `shared`. Whether it \
-             reads them is not known; `{ refs … }` lists them"
+            "`reads` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it reads them is not known; `refs func` in its place lists them"
                 .to_string()
         ]
     );
@@ -7182,18 +7146,14 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#""other" { calls "hook" }"#),
         vec![
-            "`calls` passed over 1 symbol matching `\"hook\"` that `\"other\"` names without \
-             stating a role: `hook`. Whether it calls it is \
-             not known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol matching `\"hook\"` that `\"other\"` names without stating a role: `hook`. Whether it calls it is not known; `refs \"hook\"` in its place lists it"
                 .to_string()
         ]
     );
     assert_eq!(
         role_said(r#"func { calls "hook" }"#),
         vec![
-            "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without \
-             stating a role: `other`. Whether it calls \
-             `\"hook\"` is not known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7202,9 +7162,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#""caller" or "other" { calls "hook" }"#),
         vec![
-            "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names \
-             `\"hook\"` without stating a role: `other`. \
-            Whether it calls `\"hook\"` is not known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names `\"hook\"` without stating a role: `other`. Whether it calls `\"hook\"` is not known; `refs \"hook\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7221,9 +7179,7 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     assert_eq!(
         role_said(r#"macro("M") { calls "twin" }"#),
         vec![
-            "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names \
-             without stating a role: `twin`. Whether it calls \
-             it is not known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7290,9 +7246,7 @@ fn what_a_role_word_passed_over_is_what_refs_would_have_listed_there() {
     assert_eq!(
         role_said(r#""via" { calls { calls "plain" } }"#),
         vec![
-            "`calls` passed over 1 symbol that names `\"plain\"` without stating a role: \
-            `slot`. Whether it calls `\"plain\"` is not \
-             known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol that names `\"plain\"` without stating a role: `slot`. Whether it calls `\"plain\"` is not known; `refs \"plain\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7340,9 +7294,7 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
     assert_eq!(
         role_said(r#""noisy" { calls }"#),
         vec![
-            "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: \
-            `maybe`. Whether it calls it is not known; \
-             `{ refs … }` lists it"
+            "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `refs` in its place lists it"
                 .to_string()
         ]
     );
@@ -7352,9 +7304,7 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
     assert_eq!(
         role_said_with_read_cap(r#""noisy" { calls }"#, 1),
         vec![
-            "`calls` passed over more references than could be read here, which `\"noisy\"` \
-             makes without stating a role. Whether they are \
-             what `calls` asks for is not known; `{ refs … }` lists them"
+            "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `refs` in its place lists them"
                 .to_string()
         ]
     );
@@ -7379,9 +7329,7 @@ fn what_a_role_word_passed_over_is_read_from_rows_the_word_did_not_choose() {
         vec![
             // "at least": three rows carry the name, and the read stops at
             // three.
-            "`calls` passed over at least 1 symbols matching `\"twin\"` that it names \
-             without stating a role: `twin`. Whether it calls \
-             them is not known; `{ refs … }` lists them"
+            "`calls` passed over at least 1 symbols matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls them is not known; `refs \"twin\"` in its place lists them"
                 .to_string()
         ]
     );
@@ -7392,8 +7340,7 @@ fn an_index_that_states_no_roles_says_a_role_word_cannot_match_there() {
     // `silent` was uploaded by something that states no roles.  Its
     // references are all "refers to": a role word answers nothing there, and
     // that is a fact about the index, not about the code.
-    let silent = "the `silent` index states no roles; `calls` cannot match there. \
-                 `{ refs … }` lists its references";
+    let silent = "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references";
     assert_eq!(
         role_said(r#""old_caller" { calls }"#),
         vec![silent.to_string()]
@@ -7421,9 +7368,7 @@ fn an_index_that_states_no_roles_says_a_role_word_cannot_match_there() {
         role_said(r#"{ calls "shared" }"#),
         vec![
             silent.to_string(),
-            "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: \
-            `other`. Whether it calls `\"shared\"` is not \
-             known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it"
                 .to_string(),
         ]
     );
@@ -7503,9 +7448,7 @@ fn a_role_word_that_found_nothing_says_which_slot_holds_the_target() {
     assert_eq!(
         role_said(r#"{ calls "stored" }"#),
         vec![
-            "`calls` passed over 1 symbol that names `\"stored\"` without stating a role: \
-            `other`. Whether it calls `\"stored\"` is not \
-             known; `{ refs … }` lists it"
+            "`calls` passed over 1 symbol that names `\"stored\"` without stating a role: `other`. Whether it calls `\"stored\"` is not known; `refs \"stored\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -7719,13 +7662,15 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
                 .to_string()
         ]
     );
-    // A listing too long to quote is left as its shape.
+    // A listing too long to quote is not quoted: where the hop goes is said
+    // in words, and no shortened query that would not parse is offered.
     let long = r#""multi" { func { "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" } }"#;
     assert_eq!(
         slots_said(long),
         vec![
             "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: \
-            `\"multi\" { calls field { holds func { … } } }`"
+            write `calls field` in place of the listing, and the listing, with `holds`, in its \
+            braces"
                 .to_string()
         ]
     );
@@ -7806,8 +7751,8 @@ fn a_listing_says_nothing_of_slots_it_did_not_pass_over() {
         r#""multi" { func { "hook" } }"#,
         r#""via" { func { "leaf" } }"#,
         // ... or is what the answer has already: of what `slot` holds, the
-        // filter matches `direct`, which `via` calls by name.
-        r#""via" { filter("compound_name", "direct") }"#,
+        // name matches `direct`, which `via` calls by name.
+        r#""via" { "direct" }"#,
         // A statement that names what it wants is not a listing.
         r#""via" { func("my_read") }"#,
         r#""via" { "my_read" }"#,
@@ -8061,18 +8006,14 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         role_said(r#""caller" { calls or writes }"#),
         vec![format!(
-            "`calls or writes` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls or writes them is not known; `{{ refs … }}` \
-             lists them"
+            "`calls or writes` passed over 2 symbols that `\"caller\"` names {unstated}: `maybe`, `plain`. Whether it calls or writes them is not known; `refs` in its place lists them"
         )]
     );
     // Each spelling as it was written.
     assert_eq!(
         role_said(r#""caller" { writes or reads func }"#),
         vec![format!(
-            "`writes or reads` passed over 2 symbols matching `func` that `\"caller\"` names \
-             {unstated}: `plain`, `shared`. Whether it writes or reads them is not known; \
-             `{{ refs … }}` lists them"
+            "`writes or reads` passed over 2 symbols matching `func` that `\"caller\"` names {unstated}: `plain`, `shared`. Whether it writes or reads them is not known; `refs func` in its place lists them"
         )]
     );
     // A role word beside a relation or beside containment: the expression
@@ -8080,15 +8021,13 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         role_said(r#""caller" { calls or holds }"#),
         vec![format!(
-            "`calls or holds` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls them is not known; `{{ refs … }}` lists them"
+            "`calls or holds` passed over 2 symbols that `\"caller\"` names {unstated}: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them"
         )]
     );
     assert_eq!(
         role_said(r#""caller" { has or calls }"#),
         vec![format!(
-            "`has or calls` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls them is not known; `{{ refs … }}` lists them"
+            "`has or calls` passed over 2 symbols that `\"caller\"` names {unstated}: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them"
         )]
     );
     // Upward.  `slot` holds `stored`, so the answer is not empty; `other`
@@ -8097,8 +8036,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         role_said(r#"{ calls or holds "stored" }"#),
         vec![format!(
-            "`calls or holds` passed over 1 symbol that names `\"stored\"` {unstated}: \
-            `other`. Whether it calls `\"stored\"` is not known; `{{ refs … }}` lists it"
+            "`calls or holds` passed over 1 symbol that names `\"stored\"` {unstated}: `other`. Whether it calls `\"stored\"` is not known; `refs \"stored\"` in its place lists it"
         )]
     );
     // `refs` admits a reference that states nothing: beside it, a role word
@@ -8117,8 +8055,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         role_said(r#""old_caller" { calls or holds }"#),
         vec![
-            "the `silent` index states no roles; `calls` cannot match there. `{ refs … }` \
-             lists its references"
+            "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references"
                 .to_string(),
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `\"old_caller\"` selects none"
@@ -8128,8 +8065,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         role_said(r#"{ writes or takes or has "old_target" }"#),
         vec![
-            "the `silent` index states no roles; `writes or takes` cannot match there. \
-            `{ refs … }` lists its references"
+            "the `silent` index states no roles; `writes or takes` cannot match there. `refs` in place of `writes or takes` lists its references"
                 .to_string()
         ]
     );
@@ -8207,27 +8143,21 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     assert_eq!(
         passed_over(r#"field("slot") { has or refs "my_read" }"#),
         vec![
-            "`has or refs` lists only containment (`▸`) and ordinary references (`→`); \
-             `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. \
-            `{ holds … }` or `{ … }` lists it"
+            "`has or refs` lists only containment (`▸`) and ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it"
                 .to_string()
         ]
     );
     assert_eq!(
         passed_over(r#"{ refs or declares "my_read" }"#),
         vec![
-            "`refs or declares` lists only ordinary references (`→`) and what a macro \
-             declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or \
-             `{ … }` lists it"
+            "`refs or declares` lists only ordinary references (`→`) and what a macro declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it"
                 .to_string()
         ]
     );
     assert_eq!(
         passed_over(r#"macro("DEFINE_X") { calls or refs data }"#),
         vec![
-            "`calls or refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` \
-             declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or \
-             `{ … }` lists it"
+            "`calls or refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it"
                 .to_string()
         ]
     );
@@ -12023,8 +11953,7 @@ fn uploading_references_records_what_the_index_states() {
         assert_eq!(
             said(&ask().await),
             vec![
-                "the `test_project` index states no roles; `calls` cannot match there. \
-                `{ refs … }` lists its references"
+                "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references"
                     .to_string()
             ]
         );
@@ -12053,9 +11982,7 @@ fn uploading_references_records_what_the_index_states() {
         assert_eq!(
             said(&answered),
             vec![
-                "`calls` passed over 1 symbol that names `\"target\"` without stating a role: \
-                `old_user`. Whether it calls `\"target\"` is \
-                 not known; `{ refs … }` lists it"
+                "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `refs \"target\"` in its place lists it"
                     .to_string()
             ]
         );
@@ -12783,15 +12710,17 @@ fn select_verb_enumerates_and_composes_with_constraints() {
 
 #[test]
 fn filter_argument_is_a_hard_error() {
-    // `filter=` was the manual plan toggle; it is gone, not ignored.
+    // `filter=` was the manual plan toggle; it is gone, not ignored, and
+    // refused as any argument the word does not take (no message of its
+    // own: removed syntax is treated as never having existed).
     let res = run_query_err(TEST_INPUT_A, r#"func(filter="false")"#);
     let err = match res {
         Err(e) => e,
         Ok(_) => panic!("filter= must be a parse error"),
     };
     assert!(
-        err.to_string().contains("`filter=` was removed"),
-        "error must carry the migration hint: {err}"
+        err.to_string().contains("unknown argument 'filter'"),
+        "an argument the word does not take: {err}"
     );
     assert!(
         run_query_err(TEST_INPUT_A, r#"mod("test", filter="true") "a""#).is_err(),
@@ -12952,54 +12881,31 @@ fn refinement_cascades_through_unanchored_middle() {
 }
 
 // ============================================================================
-// Anchored ⇒ in the core: a name filter is a constraint, a type filter is not
+// Anchored ⇒ in the core: a name is a constraint, a type word is not
 // ============================================================================
 
 #[test]
-fn name_filter_constrains_its_scope_like_a_name_selector() {
-    // `filter("exact_name", …)` anchors by name (`AnchorKind::Name`), but
-    // the role was decided by scanning SELECTORS only — and a filter-only
-    // command has no selector of its own (the parser adds a `UnitVerb`).
-    // So the statement came out anchored AND a listing, and "listing" means
-    // "does not constrain the selection of its dependencies".  The two halves
-    // of the engine then answered the same query differently: the refinement
-    // round bound the child's role for that listing parent and resolved it to
-    // the EMPTY set, while the worklist — which declines to apply a listing
-    // statement's constraint — kept the child anyway.
+fn a_named_type_word_constrains_its_scope_probed_or_not() {
+    // A statement anchored by a name constrains its scope, and the probe
+    // that resolves it agrees with the worklist.  (Written before L3 also as
+    // `filter("exact_name", "d")`, a name filter whose command had no
+    // selector of its own and came out anchored AND a listing; that word is
+    // gone, decision 6.)
     //
-    // `d` does not call `b`, so both spellings of the one constraint must
-    // answer "nothing".
-    const FILTERED: &str = r#"filter("exact_name","d") { "b" }"#;
+    // `d` does not call `b`, so the answer is "nothing".
     const SELECTED: &str = r#"func("d") { "b" }"#;
 
-    let selected = run_query(TEST_INPUT_A, SELECTED);
+    let (selected, _) = run_query_probe_traced(TEST_INPUT_A, SELECTED, 1000);
     assert!(
         selected.nodes.as_vec().is_empty(),
         "the selector spelling answers nothing: {:?}",
         selected.nodes.as_vec(),
     );
 
-    let (filtered, acts) = run_query_probe_traced(TEST_INPUT_A, FILTERED, 1000);
-    let outer = acts
-        .iter()
-        .find(|a| a.query_statement.starts_with("filter"))
-        .expect("the anchored filter statement refines under the child's role");
-    assert_eq!(
-        outer.resolved,
-        Some(0),
-        "the probe binds the child's role and finds no caller named d: {:?}",
-        acts,
-    );
-    assert_eq!(
-        filtered.nodes.as_vec(),
-        selected.nodes.as_vec(),
-        "a name filter must constrain its scope exactly like a name selector",
-    );
-
     // Probing is a cost decision, never a semantic one.
-    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, FILTERED, 0);
+    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, SELECTED, 0);
     assert_eq!(
-        filtered.nodes.as_vec(),
+        selected.nodes.as_vec(),
         unprobed.nodes.as_vec(),
         "the answer must not depend on whether the probe resolved",
     );
@@ -13012,11 +12918,11 @@ fn type_filter_alone_stays_non_constraining() {
     // listing candidate and does NOT prune its scope.  There are no macros
     // in the fixture — the outer probes to the empty set — and `e` survives
     // regardless, exactly as bare `func` leaves a caller chain alone.
-    const QUERY: &str = r#"filter("type","macro") { "e" }"#;
+    const QUERY: &str = r#"macro { "e" }"#;
     let (res, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
     let outer = acts
         .iter()
-        .find(|a| a.query_statement.starts_with("filter"))
+        .find(|a| a.query_statement.starts_with("macro"))
         .expect("the type-filter statement refines under the child's role");
     assert_eq!(outer.resolved, Some(0), "no macro calls e: {:?}", acts);
     assert_eq!(
@@ -13432,40 +13338,26 @@ fn a_label_from_an_earlier_statement_is_an_input_not_an_edge() {
     }
 }
 
-#[test]
-fn a_label_cycle_inside_one_statement_makes_every_vertex_on_it_strong() {
-    // func -- "a" -- @c func -- #c -- func: one cycle.  `@c func` is a bare
-    // type (non-constraining) yet in the core: one route to "a", one through the
-    // label edge to #c.
-    let roles = roles_of(r#"func { "a" { @c func } ; #c }"#);
-    assert_eq!(roles["func"], Role::Core);
-    assert_eq!(roles["@c func"], Role::Core);
-    assert_eq!(roles["#c"], Role::Core);
-
-    // `func { "a" { @c } ; "b" { #c } }`: an `a` and a `b` that call the
-    // same callee.  The bare `@c` is non-constraining but in the core, as are
-    // `#c` and `func`.
-    let roles = roles_of(r#"func { "a" { @c } ; "b" { #c } }"#);
-    assert_eq!(roles["@c"], Role::Core, "bare label on the cycle");
-    assert_eq!(roles["#c"], Role::Core);
-    assert_eq!(roles["func"], Role::Core);
-}
+// A label cycle inside one statement (`func { "a" { @c func } ; #c }`) is
+// refused before roles are given (the label order, `label_order_test.rs`);
+// how the core treats such a cycle, for the executor that may run it, is
+// tested on records in `statement/core.rs`.
 
 #[test]
 fn a_label_cycle_inside_one_statement_is_not_executable_yet() {
-    // Pre-existing, independent of the core: a use whose provider is in the
-    // same statement is notified by its parent before the label has a
-    // selection, and refuses.  The same error came from the engine before
-    // the core rule; pinned so lifting it is a deliberate change.
+    // Independent of the core: a use whose label is defined in the same
+    // top-level statement is refused before anything runs, as not executable
+    // yet (`DECISIONS.md` §4a; in every order: `label_order_test.rs`).
+    // Pinned so lifting it is a deliberate change.
     for query in [
         r#"func { "a" { @c func } ; #c }"#,
         r#"func { "a" { @c } ; "b" { #c } }"#,
     ] {
         let Err(err) = run_query_err(TEST_INPUT_A, query) else {
-            panic!("{query}: expected the circular-dependency error");
+            panic!("{query}: expected the not-executable-yet refusal");
         };
         let err = err.to_string();
-        assert!(err.contains("circular dependency"), "{query}: {err}");
+        assert!(err.contains("not executable yet"), "{query}: {err}");
     }
 }
 

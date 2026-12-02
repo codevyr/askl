@@ -619,3 +619,29 @@ pub fn run_query_with_tie_order(
     let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);
     (res, ctx.worklist_taken)
 }
+
+/// Like [`run_query_with_tie_order`], but a refusal is returned, not a panic.
+pub fn run_query_err_with_tie_order(
+    askl_input: &str,
+    askl_query: &str,
+    tie_order: TieOrder,
+) -> Result<ExecutionResult> {
+    let knobs = Knobs {
+        tie_order: Some(tie_order),
+        ..Knobs::default()
+    };
+    let mut rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let index = get_shared_index(askl_input).await;
+        let (res, _ctx) = execute_in_funnel(
+            index,
+            None,
+            askl_query,
+            knobs,
+            index::db_diesel::sql_trace::SqlTrace::new(),
+        )
+        .await;
+        res
+    })
+}

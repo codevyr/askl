@@ -7,7 +7,7 @@ query:
 answer:
     node 1 of 4294967299 "target" path=target type=1 scope=None leaf="target" folded=false layer=3 | itype=1 obj=4 "/test_project/f4.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [2..17 "calls \"target\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "{ calls \"target\" }": "the `test_project` index states no roles; `calls` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"target\" }": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls \"target\" "
@@ -53,7 +53,7 @@ answer:
     node 3 of 4294967298 "new_user" path=new_user type=1 scope=None leaf="new_user" folded=false layer=3 | itype=1 obj=6 "/test_project/f2.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [0..18 "{ calls \"target\" }" sym_lim=None list_lim=None]
     stated 4294967298 -> 4294967299: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..18 "{ calls \"target\" }": "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"target\" }": "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `refs \"target\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls \"target\" "

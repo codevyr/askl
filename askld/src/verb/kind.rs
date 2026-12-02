@@ -29,11 +29,11 @@ use index::db_diesel::{CompositeFilter, Fixed};
 /// A kind of test.  One expression of each per statement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Kind {
-    /// A name or a glob: `"main"`, `g"vfs_*"`, the name of `func("main")`,
-    /// `filter("exact_name" | "compound_name", …)`.
+    /// A name or a glob: `"main"`, `g"vfs_*"`, the name of `func("main")`
+    /// or `any("main")`.
     Name,
-    /// A type word: `func`, `data`, …, `any`, the type of `func("main")`,
-    /// `filter("type", …)`.
+    /// A type word: `func`, `data`, …, the type of `func("main")` (and of
+    /// `any("main")`, which is none).
     Type,
     /// `project(…)`.
     Project,
