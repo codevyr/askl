@@ -105,12 +105,18 @@ separate statements; a `{` must be on the same line as its verb to attach.
   one level down.  The mode goes **inside** the braces, on the statement whose
   reach it bounds (upward: `unnest { "x" }`), and acts on that statement
   only; `context nested` in braces holds it for every statement of them.
-  **The modes choose what a listing shows, never what a relationship means**:
-  on a statement that is matched (it names something, or lies between two
-  that do) they change nothing, and `has` is containment at any depth.
+  **A mode decides whether folded symbols take part in a statement that
+  names nothing, never what a relationship means**: `unnest` brings them in
+  on any unnamed statement, a listing or one between two names
+  (`file("x.c") { unnest func { "y" } }`); `nested` lists one level on a
+  listing and changes nothing on a statement between two names (`has` stays
+  containment at any depth); on a statement that names something neither
+  changes anything.
 - Naming a symbol always finds it, folded or not: `X { "__compiletime_assert_7" }`.
-- A listing that passed over folded symbols says so in `warnings`: "`{ }` leaves
-  out 1 folded (macro-generated) symbol: `__se_sys_read`. Add `unnest` …".
+- A listing that passed over folded symbols says so in `warnings`: "`{ }`
+  leaves out 1 folded (macro-generated) symbol: `__se_sys_read`. Add `unnest`
+  …"; with `unnest` on that listing they are listed. (Not said of a statement
+  between two names, where what `unnest` lets in must still relate to them.)
   Heed it in a call chain: a generated function nobody names breaks the chain
   there (`"__x64_sys_read" { }` lists no callee), and `unnest` on that
   statement shows the hop.  A listing a limit cut says "incomplete" instead.
@@ -161,7 +167,9 @@ separate statements; a `{` must be on the same line as its verb to attach.
   that data is drawn). `some` tests the line its own statement names. It is
   read from the parent's rows: `"vfs_read" { some func }` does not read
   every function. `some` beside a name changes nothing. `some` on a
-  top-level statement is an error (it has no parent).
+  top-level statement is an error (it has no parent). A `some` that fails
+  says why in `warnings`: "`some data` found nothing that relates to
+  `"vfs_read"`, so `"vfs_read"` is left out".
 - **A top-level statement, with its children, must start from something
   definite somewhere.** `func { package("k8s.io/klog") }` names nothing and
   is an error that offers both forms that start from every match:
@@ -211,10 +219,13 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `"vfs_read" { calls or holds func }`; a pair matches if any of its edges
   does. All four joined are the bare scope. Refused, each with what to write
   in the error: `and` between words ("not supported yet … Ask each in its own
-  query"), `not calls` ("not supported yet: name what you want"), a word in
-  an expression with a filter (`func or has` → `has func`), two words side
-  by side in one statement (`has refs` → `has and refs` or `has or refs`:
-  one relationship expression per statement).
+  query"), `not calls` ("not supported yet: name what you want"), a word
+  joined to a test with `or` (`"x" { func or calls "y" }`, "keep a child
+  that is a function or that is reached by a call": not supported yet; the
+  error offers `calls func "y"` for a child that is both and two statements,
+  `func "y"; calls "y"`, for either), two words side by side in one
+  statement (`has refs` → `has and refs` or `has or refs`: one relationship
+  expression per statement).
 - **A word belongs to its own statement, and no other** (as a type word
   does): in `file { has "foo" { "bar" } }` the file contains `foo`, and
   `bar` is reached from `foo` by any relationship. A `context` line in
@@ -264,13 +275,16 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - **A drawn line states what its `forced` says**, and nothing otherwise:
   `forced(calls) "b"` draws a call. Words: `calls`, `writes`, `takes` =
   `reads`, `holds`, `declares` (`refs` is plain `forced`), joined with `and`:
-  `forced(calls and writes) "b"`. The relationship word in force is applied
-  to the line as to an edge read from the index, so `"a" { calls forced "b" }`
-  draws no line and says so ("`forced "b"` draws a line that states nothing,
-  and `calls` passed over it: write `forced(calls) "b"`").
+  `forced(calls and writes) "b"`. No relationship applies to a drawn line:
+  a word beside `forced` is refused, offering the one spelling (`"a" { calls
+  forced "b" }` → "write `forced(calls) "b"`"; `has forced "b"`:
+  containment cannot be drawn), and a `context` relationship of the block
+  does not reach a forced statement (`"a" { context calls; forced "b" }`
+  draws its line). Its block's project, type, package and hiding do hold
+  for what it selects.
 - Refused: `forced` at the top level (a line needs a parent to start from),
-  `or` / `not` / `has` inside `forced( … )`, `forced` inside a filter
-  expression, `forced` twice in one statement.
+  a relationship word beside it, `or` / `not` / `has` inside `forced( … )`,
+  `forced` inside a filter expression, `forced` twice in one statement.
 
 ## Filters — constrain, add nothing
 - A **bare** type verb is a filter: `func`, `type`, `data`, `macro`, `field`,
@@ -315,23 +329,32 @@ separate statements; a `{` must be on the same line as its verb to attach.
   by its name: under `context hide(package("fmt"))`, `"Sprintf"` is the
   Sprintf of every other package, and finding nothing that way is an empty
   answer, not an error. `unhide(B)` shows again what `B` selects of what is
-  hidden farther out (by set: `context hide(package("k8s.io")); "main" {
+  hidden before it (by set: `context hide(package("k8s.io")); "main" {
   context unhide(package("k8s.io/klog")) }`); a bare `unhide` shows
   everything again. On a statement it acts on that statement only
   (`"Sprintf" unhide` finds the hidden Sprintf); on a `context` line for
-  the block. Depth is the only order: an `unhide` reaches what is hidden
-  farther out, and a `hide` nearer in hides again. `unhide` never selects,
-  and a top-level `context unhide` is refused (nothing is hidden outside
-  the query). Hiding is local: a symbol another statement selects is in the
-  answer with its lines.
+  the block. **The words apply in order, and the last word that covers a
+  symbol decides**: farther-out blocks first, then the hiding words of the
+  block's `context` lines as written (lines in order, words left to right),
+  then the statement's own words. So `context hide(package("os"))
+  unhide(package("os"))` shows `os`; `context unhide(package("os"))
+  hide(package("os"))` hides it; `context hide(package("k8s.io"))
+  unhide(package("k8s.io/klog"))` hides k8s.io except klog; `context unhide
+  hide(X)` shows again what was hidden outside, then hides X; `context
+  hide(X) unhide` shows everything. A `context` line holds for every
+  statement of its block wherever it stands among them. `unhide` never
+  selects and is never refused, at the top level either. Hiding is local: a
+  symbol another statement selects is in the answer with its lines.
 - **What `warnings` says about hiding** (notices, never refusals):
   - "`"d"` is empty because `hide(package("test"))` (line 1) hides what it
     would find: `test.d`. Write `unhide` on it (`"d" unhide`) to find it
     here" (in braces, also "or `context unhide(…)` in the braces of `…` for
     every statement there"). Said only when the statement, run without the
     hiding, would have found those rows.
-  - "`unhide("b")` (line 1) shows nothing again: nothing is hidden farther
-    out": an `unhide` reaches only what is hidden at a smaller depth.
+  - "`unhide("b")` (line 1) shows nothing again: no `hide` comes before
+    it" (or "`unhide` (line 1) before it already shows everything", or
+    "what it selects is never what `hide(…)` (line 1) hides"): an `unhide`
+    reaches only what is hidden before it in that order.
   - "`hide(package("fmt"))` on `"main"` hides nothing `"main"` would find: a
     word on a statement covers that statement alone. To hide it in its
     braces, write `"main" { context hide(package("fmt")); … }`".

@@ -246,3 +246,50 @@ fn some_is_written_once_in_front_of_its_statement() {
         "`some` is a word of its statement and cannot appear in a filter expression",
     );
 }
+
+/// A `some` condition that fails says why (roadmap unit L4b), in the manner
+/// of the no-match notices: true or not said, once per statement, with no
+/// read of its own.
+#[test]
+fn a_failed_some_says_why() {
+    let said = |fixture: &str, q: &str| -> Vec<String> {
+        run_query(fixture, q)
+            .warnings
+            .iter()
+            .map(|w| w.message.clone())
+            .collect()
+    };
+    for (fixture, q, own, parent) in [
+        (A, r#""g" { some func }"#, "some func", r#""g""#),
+        (A, r#""g" { some }"#, "some", r#""g""#),
+        (
+            TEST_INPUT_REFERENCE_ROLES,
+            r#""caller" { some has func }"#,
+            "some has func",
+            r#""caller""#,
+        ),
+    ] {
+        assert_eq!(answer(fixture, q), names(&[]), "`{q}`");
+        assert_eq!(
+            said(fixture, q),
+            vec![format!(
+                "`{own}` found nothing that relates to `{parent}`, so `{parent}` is left out"
+            )],
+            "`{q}`"
+        );
+    }
+    // Not said where it holds, nor of a parent that matched nothing itself.
+    assert!(said(A, r#""d" { some func }"#).is_empty());
+    assert!(said(A, r#""nosuch" { some func }"#)
+        .iter()
+        .all(|m| !m.contains("found nothing that relates")));
+    // Two parents, one statement: said once.
+    let both = said(A, r#""g" or "e" { some func }"#);
+    assert_eq!(
+        both.iter()
+            .filter(|m| m.contains("found nothing that relates"))
+            .count(),
+        1,
+        "{both:?}"
+    );
+}

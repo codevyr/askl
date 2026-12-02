@@ -440,8 +440,8 @@ fn forced_says_what_its_line_states() {
     let stated = |res: &crate::statement::ExecutionResult| {
         res.edges.stated(SymbolId::new(2), SymbolId::new(6))
     };
-    // `forced(calls)` draws a call, which `calls` admits.
-    let res = run(r#""other" { calls forced(calls) "my_read" }"#);
+    // `forced(calls)` draws a call.
+    let res = run(r#""other" { forced(calls) "my_read" }"#);
     assert_eq!(sorted_ids(&res), vec![20, 60]);
     assert_eq!(stated(&res), Stated::of(1, 0));
     assert_eq!(format_edges(res.edges), vec!["20-60"]);
@@ -458,42 +458,32 @@ fn forced_says_what_its_line_states() {
     assert_eq!(stated(&res), Stated::of(4, 0));
     let res = run(r#""other" { forced(refs) "my_read" }"#);
     assert_eq!(stated(&res), Stated::of(0, 0));
-    // A `holds` line is not an ordinary reference: `refs` passes it over.
-    let res = run(r#""other" { holds forced(holds) "my_read" }"#);
+    // A `holds` line is drawn as a `holds` row, and no relationship of the
+    // block passes it over (roadmap unit L4b): a `context refs` does not
+    // reach the forced statement.
+    let res = run(r#""other" { forced(holds) "my_read" }"#);
     assert_eq!(format_edges(res.edges), vec!["20-60"]);
-    let res = run(r#""other" { refs forced(holds) "my_read" }"#);
+    let res = run(r#""other" { context refs; forced(holds) "my_read" }"#);
     assert_eq!(sorted_ids(&res), vec![20, 60]);
-    assert!(format_edges(res.edges).is_empty());
+    assert_eq!(format_edges(res.edges), vec!["20-60"]);
 }
 
+/// No relationship passes a drawn line over (roadmap unit L4b): a word
+/// beside `forced` is refused (`drawn_word_test.rs`), and a block's
+/// `context` relationship does not reach a forced statement, so the notice
+/// "`forced "x"` draws a line that states nothing, and `calls` passed over
+/// it" can no longer be said.
 #[test]
-fn a_word_that_passes_over_a_drawn_line_says_so() {
-    let said = |q: &str| {
-        run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, q)
-            .warnings
-            .iter()
-            .map(|w| w.message.clone())
-            .filter(|m| m.contains("draws a line"))
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(
-        said(r#""other" { calls forced "my_read" }"#),
-        vec![
-            "`forced \"my_read\"` draws a line that states nothing, and `calls` passed \
-             over it: write `forced(calls) \"my_read\"`"
-                .to_string()
-        ]
-    );
-    assert_eq!(
-        said(r#""other" { holds forced(calls) "my_read" }"#),
-        vec![
-            "`forced(calls) \"my_read\"` draws a line that states `calls`, and `holds` \
-             passed over it"
-                .to_string()
-        ]
-    );
-    assert!(said(r#""other" { calls forced(calls) "my_read" }"#).is_empty());
-    assert!(said(r#""other" { forced "my_read" }"#).is_empty());
+fn nothing_passes_over_a_drawn_line() {
+    for q in [
+        r#""other" { context calls; forced "my_read" }"#,
+        r#""other" { context holds; forced(calls) "my_read" }"#,
+        r#""other" { forced "my_read" }"#,
+    ] {
+        let res = run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, q);
+        assert!(res.warnings.is_empty(), "`{q}`: {:?}", res.warnings);
+        assert_eq!(format_edges(res.edges), vec!["20-60"], "`{q}`");
+    }
 }
 
 #[test]
@@ -7054,19 +7044,20 @@ fn a_role_word_narrows_refs_to_the_references_that_state_it() {
 }
 
 #[test]
-fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
+fn a_drawn_line_is_drawn_whatever_relationship_holds_for_its_block() {
     // A forced line (`forced "x"`) is drawn by the query, not read from the
-    // text: it is an ordinary reference that states nothing, and every
-    // relationship word is applied to it as to any other row.  `refs` admits
-    // such a reference and draws the line.  No other word does: not `has`,
-    // not the relation words, and not a role word -- the line is not stated
-    // to be a call.  A drawn line is no condition, so both ends stay
-    // whether it is drawn or not.
+    // text: an ordinary reference that states nothing.  No relationship
+    // applies to it (roadmap unit L4b): a word beside `forced` is refused,
+    // offering `forced(W)`, and a `context` relationship of the block does
+    // not reach the forced statement, so the line is drawn whatever the
+    // block says.  (Until L4b every word was applied to the line, and only
+    // `refs` and bare braces drew it.)  A drawn line is no condition, so
+    // both ends stay.
     let ids = role_ids;
-    let drawn = |word: &str| {
+    let drawn = |line_word: &str| {
         let res = run_query(
             crate::test_util::TEST_INPUT_ROLE_WORDS,
-            &format!(r#""other" {{ {word} forced "my_read" }}"#),
+            &format!(r#""other" {{ {line_word} forced "my_read" }}"#),
         );
         (sorted_ids(&res), format_edges(res.edges))
     };
@@ -7076,11 +7067,20 @@ fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
         (vec![20, 60], line.clone()),
         "a bare scope draws it"
     );
-    assert_eq!(drawn("refs"), (vec![20, 60], line.clone()));
     for word in [
-        "has", "holds", "declares", "calls", "writes", "takes", "reads",
+        "refs", "has", "holds", "declares", "calls", "writes", "takes", "reads",
     ] {
-        assert_eq!(drawn(word), (vec![20, 60], Vec::new()), "{word}");
+        assert_eq!(
+            drawn(&format!("context {word};")),
+            (vec![20, 60], line.clone()),
+            "{word}"
+        );
+        let beside = format!(r#""other" {{ {word} forced "my_read" }}"#);
+        let err = crate::parser::parse(&beside)
+            .err()
+            .unwrap_or_else(|| panic!("`{beside}` is refused"))
+            .to_string();
+        assert!(err.contains("beside `forced`"), "`{beside}`: {err}");
     }
 
     // A label use (`#l`) is not drawn: it is a source, and under a parent it

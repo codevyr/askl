@@ -52,12 +52,14 @@ fn spliced(query: &str, old: &str, new: &str) -> String {
     query.replacen(old, new, 1)
 }
 
-/// `forced` beside a word offers `forced(W)`: in place of the two, it runs
-/// and the word passes nothing over.
+/// A word beside `forced` is refused, offering `forced(W)` (roadmap unit
+/// L4b; it was a notice of a line the word passed over): in place of the
+/// two, it runs and draws its line with no warning.  Every form is in
+/// `drawn_word_test.rs`.
 #[test]
 fn the_forced_offer_runs() {
     let q = r#""other" { calls forced "my_read" }"#;
-    let said = message(TEST_INPUT_ROLE_WORDS, q, "passed over it");
+    let said = parse(q).err().expect("refused").to_string();
     assert!(
         said.contains(r#"write `forced(calls) "my_read"`"#),
         "{said}"
@@ -65,9 +67,7 @@ fn the_forced_offer_runs() {
     let offered = spliced(q, r#"calls forced "my_read""#, r#"forced(calls) "my_read""#);
     assert!(!ids(TEST_INPUT_ROLE_WORDS, &offered).is_empty());
     assert!(
-        !messages(TEST_INPUT_ROLE_WORDS, &offered)
-            .iter()
-            .any(|m| m.contains("passed over it")),
+        messages(TEST_INPUT_ROLE_WORDS, &offered).is_empty(),
         "`{offered}`"
     );
 }
@@ -303,6 +303,121 @@ fn the_start_from_all_offers_run() {
         assert!(!found[0].is_empty(), "`{}`", offers[0]);
         if let [some, listed] = found.as_slice() {
             assert!(some.iter().all(|id| listed.contains(id)), "`{q}`");
+        }
+    }
+}
+
+/// Under the order law (unit L4b) the `context unhide( … )` that notice 7
+/// offers for the enclosing braces finds what was hidden wherever it is
+/// written among the lines of those braces: what it shows again is hidden
+/// farther out, so it comes after it whatever the lines of the braces say.
+#[test]
+fn the_context_unhide_offer_runs_anywhere_in_its_braces() {
+    let q = r#"context hide("b"); "c" { context hide("d"); "b" }"#;
+    let said = message(TEST_INPUT_MODULES, q, "is empty because");
+    assert!(
+        said.contains(r#"`context unhide("b")` in the braces of `"c"`"#),
+        "{said}"
+    );
+    for offered in [
+        r#"context hide("b"); "c" { context unhide("b"); context hide("d"); "b" }"#,
+        r#"context hide("b"); "c" { context hide("d"); context unhide("b"); "b" }"#,
+        r#"context hide("b"); "c" { context hide("d"); "b"; context unhide("b") }"#,
+    ] {
+        assert!(
+            ids(TEST_INPUT_MODULES, offered).contains(&92),
+            "`{offered}`"
+        );
+    }
+    // And `unhide` on the statement, which comes last.
+    assert!(ids(
+        TEST_INPUT_MODULES,
+        r#"context hide("b"); "c" { context hide("d"); "b" unhide }"#
+    )
+    .contains(&92));
+}
+
+/// `func or calls` is refused, offering `W T` for a child that is both and
+/// two sibling statements for either (`DECISIONS.md` §4b): each, spliced
+/// into the query in place of the statement, runs, for any type word with
+/// any relationship word, in either order.
+#[test]
+fn the_func_or_calls_offers_run() {
+    for ty in ["func", "data", "field", "type"] {
+        for word in [
+            "calls", "has", "refs", "holds", "declares", "writes", "takes", "reads",
+        ] {
+            for expr in [format!("{ty} or {word}"), format!("{word} or {ty}")] {
+                let statement = format!(r#"{expr} "a""#);
+                let q = format!(r#""main" {{ {statement} }}"#);
+                let said = match run_query_err(TEST_INPUT_A, &q) {
+                    Ok(_) => panic!("`{q}` must be refused"),
+                    Err(e) => e.to_string(),
+                };
+                let both = format!(r#"{word} {ty} "a""#);
+                let either = format!(r#"{ty} "a"; {word} "a""#);
+                assert!(
+                    said.contains(&format!("write `{both}`"))
+                        && said.contains(&format!("write two statements: `{either}`")),
+                    "`{q}`: {said}"
+                );
+                for offer in [both, either] {
+                    ids(TEST_INPUT_A, &spliced(&q, &statement, &offer));
+                }
+            }
+        }
+    }
+}
+
+/// A typed spelling offered for a name that matched nothing is offered only
+/// where, put in the name's place, it keeps what the statement wrote and
+/// finds something: `g"nomatch.*" and "IsSorted"` was offered
+/// `func("IsSorted")` in place of the whole expression (dropping the glob),
+/// and `project("other_project") "other.a"` was offered `func("other.a")`,
+/// which the project still empties.  (Roadmap unit L3 recorded both.)
+#[test]
+fn a_spelling_is_offered_only_where_it_helps_in_place() {
+    for (fixture, q, name) in [
+        (
+            crate::test_util::VERB_TEST,
+            r#"g"nomatch.*" and "IsSorted""#,
+            r#""IsSorted""#,
+        ),
+        (
+            TEST_INPUT_MODULES,
+            r#"project("other_project") "other.a""#,
+            r#""other.a""#,
+        ),
+        (
+            TEST_INPUT_MODULES,
+            r#"context project("other_project"); "other.a""#,
+            r#""other.a""#,
+        ),
+    ] {
+        let res = run_query(fixture, q);
+        for w in &res.warnings {
+            for suggestion in &w.suggestions {
+                assert_eq!(
+                    w.span.as_str().trim(),
+                    name,
+                    "`{q}`: `{suggestion}` would stand in place of more than the name"
+                );
+                let offered = spliced(q, name, suggestion);
+                assert!(
+                    !ids(fixture, &offered).is_empty(),
+                    "`{q}` offered `{suggestion}`: `{offered}` finds nothing"
+                );
+            }
+        }
+    }
+    // Where a spelling does help, it is still offered, and runs.
+    for q in [r#""/main.c""#, r#"project("test_project") "/main.c""#] {
+        let res = run_query(TEST_INPUT_A, q);
+        let offers: Vec<&String> = res.warnings.iter().flat_map(|w| &w.suggestions).collect();
+        assert!(!offers.is_empty(), "`{q}`: {:?}", res.warnings);
+        for offer in offers {
+            let offered = spliced(q, r#""/main.c""#, offer);
+            assert!(!ids(TEST_INPUT_A, &offered).is_empty(), "`{offered}`");
         }
     }
 }

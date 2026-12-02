@@ -17,8 +17,8 @@ use crate::verb::{
 };
 use anyhow::Result;
 use index::db_diesel::{
-    ChildReference, EphContext, ImplicitEdge, NodePredicate, Operand, ParentReference,
-    ScopeContext, Selection, Set, TraversalMode, Whole,
+    ChildReference, CompositeFilter, EphContext, ImplicitEdge, NodePredicate, Operand,
+    ParentReference, ScopeContext, Selection, Set, TraversalMode, Whole,
 };
 use index::edge::{Edge, EdgeExpr};
 use index::roles::Stated;
@@ -143,6 +143,31 @@ async fn enrich_no_match_suggestions(
         // What the query wrote, to keep a selector from being told to type
         // itself: `data("x")` that misses is not helped by `data("x")`.
         let written = w.span.as_str().trim().to_string();
+        // WHAT A HINT OFFERS STANDS IN PLACE OF WHAT IT IS ABOUT, AND HELPS
+        // THERE (roadmap unit L4b).  A spelling of the name stands in place
+        // of the warning's words: where those are more than the name (`g"x.*"
+        // and "y"`, a no-match on a whole expression) it would drop the rest,
+        // and nothing is offered; and it is asked together with the
+        // statement's other tests (a `project(…)` beside it or on a
+        // `context` line, the hidden set), so that what is offered finds
+        // something there.
+        let alone = names_the_token_alone(&written, &token);
+        let rest: Vec<CompositeFilter> = typed
+            .iter()
+            .find(|t| t.holds(w))
+            .map(|t| t.rest(w))
+            .unwrap_or_default();
+        let with_rest = |filter: CompositeFilter| {
+            if rest.is_empty() {
+                filter
+            } else {
+                CompositeFilter::and(
+                    std::iter::once(filter)
+                        .chain(rest.iter().cloned())
+                        .collect(),
+                )
+            }
+        };
         let wrote = |text: &str| {
             let word = text.split('(').next().unwrap_or(text);
             written == text || written.starts_with(&format!("{word}("))
@@ -153,7 +178,7 @@ async fn enrich_no_match_suggestions(
         for (text, filter) in typed_selectors_for(&token) {
             match cfg
                 .index
-                .has_symbol_matching(&NodePredicate::new(filter), &ctx.eph)
+                .has_symbol_matching(&NodePredicate::new(with_rest(filter)), &ctx.eph)
                 .await
             {
                 Ok(true) => exists_as.push(text),
@@ -202,7 +227,12 @@ async fn enrich_no_match_suggestions(
             // The name is real; a filter (type, project, scope) emptied the
             // selection.
             w.name_exists = true;
-            w.suggestions = exists_as.into_iter().filter(|text| !wrote(text)).collect();
+            if alone {
+                w.suggestions = exists_as.into_iter().filter(|text| !wrote(text)).collect();
+            }
+        } else if !alone {
+            // A spelled-out name in place of more than the name would drop
+            // the rest of what was written.
         } else {
             match cfg
                 .index
@@ -227,12 +257,35 @@ async fn enrich_no_match_suggestions(
     }
 }
 
-/// Where a statement's own words stand, and where its own type words stand:
-/// what [`enrich_no_match_suggestions`] needs to know whether a typed
-/// spelling of a name could stand in the name's place.
+/// Whether `written`, the words a no-match warning is about, are one name
+/// selector for `token` and nothing else: `"x"` or `word("x")`.  Read by
+/// characters, as the grammar writes them.
+fn names_the_token_alone(written: &str, token: &str) -> bool {
+    let Some(open) = written.find('"') else {
+        return false;
+    };
+    let head = &written[..open];
+    let head_ok = head.is_empty()
+        || head.strip_suffix('(').is_some_and(|word| {
+            !word.is_empty() && word.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        });
+    let tail = if head.is_empty() { "\"" } else { "\")" };
+    let inner = written[open + 1..].strip_suffix(tail);
+    head_ok && inner.is_some_and(|inner| inner.replace("\\\"", "\"").replace("\\\\", "\\") == token)
+}
+
+/// Where a statement's own words stand, where its own type words stand, and
+/// its other tests: what [`enrich_no_match_suggestions`] needs to know
+/// whether a typed spelling of a name could stand in the name's place, and
+/// what it would be asked together with there.
 struct TypedStatement {
     words: (usize, usize),
     types: Vec<(usize, usize)>,
+    /// Every filter term of the statement (its block's included) but a
+    /// type, with where it is written.
+    tests: Vec<((usize, usize), CompositeFilter)>,
+    /// The hidden set of the statement.
+    hidden: Vec<CompositeFilter>,
 }
 
 impl TypedStatement {
@@ -246,7 +299,37 @@ impl TypedStatement {
                 .filter(|term| term.kinds().contains(&crate::verb::Kind::Type))
                 .map(|term| (term.span().start(), term.span().end()))
                 .collect(),
+            // A typed spelling sets the statement's type, which replaces a
+            // type its block holds: such a term is no test of the spelling.
+            tests: statement
+                .command()
+                .all_verbs()
+                .filter(|term| term.class() == crate::verb::VerbClass::Predicate)
+                .filter(|term| !term.kinds().contains(&crate::verb::Kind::Type))
+                .filter_map(|term| {
+                    let filter = term.as_filter()?.get_composite_filter()?;
+                    Some(((term.span().start(), term.span().end()), filter))
+                })
+                .collect(),
+            hidden: hidden::hidden_set(statement.command()),
         }
+    }
+
+    /// The warning is about words of this statement.
+    fn holds(&self, warning: &Diagnostic) -> bool {
+        self.words.0 <= warning.start() && warning.end() <= self.words.1
+    }
+
+    /// The statement's tests other than the warning's words, and its hidden
+    /// set: what a spelling put in place of those words is asked with.
+    fn rest(&self, warning: &Diagnostic) -> Vec<CompositeFilter> {
+        let (start, end) = (warning.start(), warning.end());
+        self.tests
+            .iter()
+            .filter(|((s, e), _)| !(start <= *s && *e <= end))
+            .map(|(_, filter)| filter.clone())
+            .chain(self.hidden.iter().cloned())
+            .collect()
     }
 
     /// The warning is about a word of this statement, and the statement
@@ -580,22 +663,26 @@ impl Statement {
         self.mode
     }
 
-    /// The marker as the engine reads it: **`nested` and `unnest` choose
-    /// what a listing shows and never what a relationship means** (roadmap
-    /// unit L3).  On a listing it is the written one; on a statement in the
-    /// core it is the default, so a marker there changes nothing: its lines
-    /// mean what their words mean, at any depth (`has` is containment at any
-    /// depth), and what it finds is what it would find unmarked.
+    /// The marker as the engine reads it.  A MARKER DECIDES WHETHER FOLDED
+    /// SYMBOLS TAKE PART IN AN UNNAMED STATEMENT (and, on a listing, with
+    /// `nested`, that it lists one level), AND NEVER WHAT A RELATIONSHIP
+    /// MEANS (roadmap units L3 and L4b, `DECISIONS.md` §4b).
     ///
-    /// OPEN (L3): a statement in the core that names nothing (`"a" { func {
-    /// "b" } }`, the middle) keeps the default's leaving out of folded
-    /// symbols: `unnest` on it no longer finds a folded one, as it did; the
-    /// design says what a marker may not do, not whether the default's
-    /// folding rule is itself a listing rule.
+    /// - On a listing it is the written one: `nested` lists the one level
+    ///   next to the neighbour, `unnest` the folded symbols too.
+    /// - On an unnamed statement in the core (one that lies between two
+    ///   names, `file("x.c") { unnest func { "y" } }`) `unnest` is read as
+    ///   written: folded symbols stay out by default and `unnest` brings them
+    ///   in, as before L3.  `nested` there is the default: its lines mean
+    ///   what their words mean at any depth (`has` is containment at any
+    ///   depth), as L3 repaired.
+    /// - On a statement that names a start every marker is the default: what
+    ///   it finds is what its words find.
     pub fn listing_mode(&self) -> TraversalMode {
-        match self.get_state().role {
-            Role::Listing => self.mode,
-            Role::Core => TraversalMode::Unfolded,
+        match (self.get_state().role, self.mode) {
+            (Role::Listing, mode) => mode,
+            (Role::Core, TraversalMode::Unnest) if !self.names_a_start() => TraversalMode::Unnest,
+            (Role::Core, _) => TraversalMode::Unfolded,
         }
     }
 
@@ -1338,7 +1425,7 @@ impl Statement {
             .filter(|s| s.is_drawn())
             .cloned()
             .collect();
-        let (drawn, drawn_notices) = drawn::drawn_references(&drawn_statements, ctx);
+        let drawn = drawn::drawn_references(&drawn_statements, ctx);
         // 2 and 3. Explicit edges, from Selection.children and
         // Selection.parents, statement by statement
         let explicit = selections.iter().flat_map(|selection| {
@@ -1384,7 +1471,7 @@ impl Statement {
         // client's fetch-more request is symbol-keyed) and surfaced on the
         // response as `edges_truncated`.
         let mut edges_truncated: Vec<SymbolId> = Vec::new();
-        let mut edge_warnings: Vec<Diagnostic> = drawn_notices;
+        let mut edge_warnings: Vec<Diagnostic> = Vec::new();
         match index.find_edges_between(&all_ids, &ctx.eph).await {
             Err(err) => {
                 // An edge-discovery failure used to be swallowed silently,
@@ -1771,6 +1858,7 @@ impl Statement {
                         DependencyRole::Parent,
                         *rel_type,
                         mode,
+                        dependent.statement.get_state().role == Role::Listing,
                         parent_scope.clone(),
                         children_scope.clone(),
                         demands,
@@ -1807,6 +1895,8 @@ impl Statement {
             rel_type,
             mode: dependent.statement.listing_mode(),
             receiver_is_echo: is_echo(&dependent.statement),
+            receiver_is_some: matches!(dependent.statement.kind(), ChildKind::Some),
+            receiver_lists: dependent.statement.get_state().role == Role::Listing,
             within: ctx
                 .probes
                 .resolved(statement_key(&dependent.statement))

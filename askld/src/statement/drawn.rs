@@ -18,8 +18,10 @@
 //!   nothing in law 8: it is a component of its own.
 //! - **Its line is drawn at assembly**, from every row of the parent to
 //!   every row of the statement, stating what its `forced` says
-//!   ([`DrawnLine`]), and every relationship word in force for the statement
-//!   is applied to that line as to rows read from the index.
+//!   ([`DrawnLine`]).  No relationship word applies to it: one written beside
+//!   `forced` is refused, offering `forced( … )`, and a `context`
+//!   relationship of its block does not reach it (`DECISIONS.md` §4b, roadmap
+//!   unit L4b), so what its `forced( … )` states is what is drawn.
 //!
 //! So the engine's [`Hierarchy`](crate::hierarchy::Hierarchy) does not hold
 //! a drawn statement: its `parent()` is `None` and its parent's `children()`
@@ -29,7 +31,6 @@
 
 use super::{DrawnReference, Statement};
 use crate::cfg::SymbolNodeId;
-use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
 use crate::relationship::DrawnLine;
 use index::roles::Stated;
@@ -51,19 +52,22 @@ pub enum ChildKind {
     Drawn(DrawnLine),
 }
 
-/// The lines every drawn statement of `statements` draws, and a notice for
-/// each one whose relationship admitted none of its rows.
+/// The lines every drawn statement of `statements` draws.
 ///
 /// A line sits at its parent row's own range, as a reference written there
-/// would: one per pair of rows and per row of the line that the
-/// relationship in force for the statement admits.  Both ends are in the
-/// answer by construction: they are the two statements' selections.
+/// would: one per pair of rows and per row of the line.  Both ends are in
+/// the answer by construction: they are the two statements' selections.
+///
+/// (Until unit L4b the relationship in force for the statement was applied
+/// to the line, and a notice said when it passed the line over: "`forced
+/// "x"` draws a line that states nothing, and `calls` passed over it".  No
+/// relationship reaches a drawn statement any more, so nothing can pass a
+/// line over and the notice is gone.)
 pub(super) fn drawn_references(
     statements: &[Rc<Statement>],
     ctx: &ExecutionContext,
-) -> (Vec<DrawnReference>, Vec<Diagnostic>) {
+) -> Vec<DrawnReference> {
     let mut references = Vec::new();
-    let mut notices = Vec::new();
     for statement in statements {
         let ChildKind::Drawn(line) = statement.kind() else {
             continue;
@@ -71,18 +75,7 @@ pub(super) fn drawn_references(
         let Some(parent) = statement.drawn_from() else {
             continue;
         };
-        let edge = statement.edge_expr().row_test();
-        let rows: Vec<(i16, i16)> = line
-            .rows()
-            .into_iter()
-            .filter(|&(roles, relation)| {
-                edge.refs().is_some_and(|test| test.admits(roles, relation))
-            })
-            .collect();
-        if rows.is_empty() {
-            notices.push(passed_over(statement, line));
-            continue;
-        }
+        let rows = line.rows();
         let (Some(from), Some(to)) = (parent.get_selection(ctx), statement.get_selection(ctx))
         else {
             continue;
@@ -114,36 +107,5 @@ pub(super) fn drawn_references(
             }
         }
     }
-    (references, notices)
-}
-
-/// The notice of a drawn line its relationship passed over: what the line
-/// states, the words that passed it over, and, when the line states nothing
-/// and the relationship names a word a line can state, the `forced` to write.
-fn passed_over(statement: &Statement, line: &DrawnLine) -> Diagnostic {
-    let own = statement.command().own_words();
-    let written = |forced: String| match &own {
-        Some(words) => format!("{forced} {words}"),
-        None => forced,
-    };
-    let relationship = statement.relationship();
-    let asked = relationship
-        .written()
-        .unwrap_or_else(|| "the relationship in force".to_string());
-    let states = match line.states() {
-        Some(words) => format!("states `{words}`"),
-        None => "states nothing".to_string(),
-    };
-    let mut message = format!(
-        "`{}` draws a line that {states}, and `{asked}` passed over it",
-        written(line.written())
-    );
-    if line.states().is_none() {
-        if let Some(word) = relationship.words().iter().find(|word| !word.is_has()) {
-            let meant = DrawnLine::of([*word]).expect("not `has`");
-            message.push_str(&format!(": write `{}`", written(meant.written())));
-        }
-    }
-    let span = statement.command().query_statement_span().clone();
-    Diagnostic::passed_over(span, message)
+    references
 }

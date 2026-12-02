@@ -229,17 +229,17 @@ fn an_empty_answer_hiding_did_not_empty_says_nothing_of_hiding() {
 fn an_unhide_that_reaches_nothing_says_so() {
     says(
         r#""c" unhide("b")"#,
-        &["`unhide(\"b\")` (line 1) shows nothing again: nothing is hidden farther out"],
+        &["`unhide(\"b\")` (line 1) shows nothing again: no `hide` comes before it"],
     );
     says(
         r#""c" { context unhide; { } }"#,
-        &["`unhide` (line 1) shows nothing again: nothing is hidden farther out"],
+        &["`unhide` (line 1) shows nothing again: no `hide` comes before it"],
     );
-    // A hiding at the same depth is not farther out.
+    // A hiding after it on the same line comes after it (roadmap unit L4b).
     says_of(
-        r#""c" { context hide("d") unhide("d"); { } }"#,
+        r#""c" { context unhide("d") hide("d"); { } }"#,
         "shows nothing again",
-        &["`unhide(\"d\")` (line 1) shows nothing again: nothing is hidden farther out"],
+        &["`unhide(\"d\")` (line 1) shows nothing again: no `hide` comes before it"],
     );
     // What it selects is never what is hidden, as far as the words say.
     says(
@@ -258,6 +258,8 @@ fn an_unhide_that_reaches_a_hiding_says_nothing() {
         r#"context hide(package("test")); "b" unhide"#,
         r#"context hide(package("test")); "b" unhide("b")"#,
         r#""c" { context hide("b"); { context unhide; { } } }"#,
+        // Before it on its own line (roadmap unit L4b).
+        r#""c" { context hide("d") unhide("d"); { } }"#,
     ] {
         let said: Vec<String> = hiding_said(TEST_INPUT_MODULES, q)
             .into_iter()

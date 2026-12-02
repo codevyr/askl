@@ -634,41 +634,88 @@ fn not_on_a_relationship_is_not_supported_yet() {
 
 #[test]
 fn a_relationship_and_a_predicate_are_written_side_by_side() {
-    // One expression is over predicates or over relationship words.
+    // One expression is over predicates or over relationship words.  Joined
+    // by `and`, a test and a word are the two side by side.
     for (q, expected) in [
-        (
-            r#"{ func or calls "x" }"#,
-            "`func` is a type, `calls` a relationship: write them side by side: \
-             `calls func`",
-        ),
-        (
-            r#"{ calls or func "x" }"#,
-            "`func` is a type, `calls` a relationship: write them side by side: \
-             `calls func`",
-        ),
         (
             r#"{ func and has "x" }"#,
             "`func` is a type, `has` a relationship: write them side by side: \
              `has func`",
         ),
         (
-            r#"{ func or data or calls or holds "x" }"#,
+            r#"{ func and calls "x" }"#,
             "`func` is a type, `calls` a relationship: write them side by side: \
-             `calls or holds func or data`",
-        ),
-        (
-            r#"{ "foo" or calls }"#,
-            "`\"foo\"` is a selector, `calls` a relationship: write them side by side: \
-             `calls \"foo\"`",
-        ),
-        (
-            r#"{ project("p") or holds "x" }"#,
-            "`project(\"p\")` is a filter, `holds` a relationship: write them side by side: \
-             `holds project(\"p\")`",
+             `calls func`",
         ),
     ] {
         let err = parse_err(q);
         assert!(err.contains(expected), "{q}: {err}");
+    }
+    // Joined by `or`, a test on the row (`DECISIONS.md` §4b): not supported
+    // yet, offering both spellings, `W T` for a child that is both and two
+    // statements for either.
+    let or = |expr: &str, tests: &str, words: &str, both: &str, either: &str| {
+        format!(
+            "`{expr}` joins a test and a relationship word with `or`, which is not supported \
+             yet: it would keep a child that `{tests}` selects or that is reached by \
+             `{words}`. For a child that is both, write `{both}`; for either, write two \
+             statements: `{either}`"
+        )
+    };
+    for (q, expected) in [
+        (
+            r#"{ func or calls "x" }"#,
+            or(
+                "func or calls",
+                "func",
+                "calls",
+                r#"calls func "x""#,
+                r#"func "x"; calls "x""#,
+            ),
+        ),
+        (
+            r#"{ calls or func "x" }"#,
+            or(
+                "calls or func",
+                "func",
+                "calls",
+                r#"calls func "x""#,
+                r#"func "x"; calls "x""#,
+            ),
+        ),
+        (
+            r#"{ func or data or calls or holds "x" }"#,
+            or(
+                "func or data or calls or holds",
+                "func or data",
+                "calls or holds",
+                r#"calls or holds func or data "x""#,
+                r#"func or data "x"; calls or holds "x""#,
+            ),
+        ),
+        (
+            r#"{ "foo" or calls }"#,
+            or(
+                r#""foo" or calls"#,
+                r#""foo""#,
+                "calls",
+                r#"calls "foo""#,
+                r#""foo"; calls"#,
+            ),
+        ),
+        (
+            r#"{ project("p") or holds "x" }"#,
+            or(
+                r#"project("p") or holds"#,
+                r#"project("p")"#,
+                "holds",
+                r#"holds project("p") "x""#,
+                r#"project("p") "x"; holds "x""#,
+            ),
+        ),
+    ] {
+        let err = parse_err(q);
+        assert!(err.contains(&expected), "{q}: {err}");
     }
 
     // What is not a predicate either says so itself.

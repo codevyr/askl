@@ -27,7 +27,7 @@ query:
     g"nomatch.*" and "IsSorted"
 answer:
 warnings:
-    NoMatch at 0..27 "g\"nomatch.*\" and \"IsSorted\"": "`g\"nomatch.*\" and \"IsSorted\"` matched no symbols" token=Some("IsSorted") suggestions=["func(\"IsSorted\")"] name_exists=true
+    NoMatch at 0..27 "g\"nomatch.*\" and \"IsSorted\"": "`g\"nomatch.*\" and \"IsSorted\"` matched no symbols" token=Some("IsSorted") suggestions=[] name_exists=true
 layers:
 probes:
     round=0 resolved=Some(0) "g\"nomatch.*\" and \"IsSorted\""

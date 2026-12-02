@@ -50,3 +50,6 @@ some-fs.h-type | query | file("/linux/include/linux/fs.h") { some type } | `some
 some-mm-func-kfree | query | dir("/linux/mm") { some func { "kfree" } } | `some` on a statement between two names (L4): the middle of a two-hop chain under a huge directory
 label-in-braces | query | quiet @k "rw_verify_area"; "vfs_read" { #k } | a label use under a parent narrows it as a name does (L4): the which-relate ask on the label's rows
 label-in-braces-hub | query | quiet @k "kfree"; dir("/linux/mm") { #k } | a label of a hub (kfree, 36k references) under a huge directory (L4)
+unnest-core-read_write | query | file("/linux/fs/read_write.c") { unnest func { "rw_verify_area" } } | unit L4b: `unnest` on an unnamed statement between two names lets folded symbols take part
+unnest-core-mm-kfree | query | dir("/linux/mm") { unnest func { "kfree" } } | unit L4b: the same under a large directory
+unnest-core-amdgpu-kfree | query | mod("amdgpu") { unnest func { "kfree" } } | unit L4b: the same under a huge module

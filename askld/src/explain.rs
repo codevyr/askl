@@ -572,9 +572,10 @@ impl Explanation<'_> {
         if let Some(setting) = context.line_relationship() {
             entry("relationship", setting.place());
         }
-        // The hidden list and what is shown again, outside in: what a
-        // statement selects under is compiled from both, with the depth of
-        // each (`crate::statement::hidden`).
+        // The hidden list and what is shown again, in the order they apply
+        // (farther out first, then as written): what a statement selects
+        // under is folded from them in this order (`crate::statement::
+        // hidden`).
         for setting in context.hiding() {
             match setting.value().hiding() {
                 Some(Hiding::Hide { .. }) => entry("hidden", setting.place()),

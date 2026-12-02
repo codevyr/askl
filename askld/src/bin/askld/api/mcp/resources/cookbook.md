@@ -64,6 +64,7 @@ Scope and hygiene
 - Exclude test/helpers:       `context hide(package("test")); "main" { }`
 - Show part of it again:      `context hide(package("test")); "main" { context unhide(package("test/util")) }`
 - Find a hidden symbol:       `context hide(package("fmt")); "Sprintf" unhide`
+- Hide all but one part:      `context hide(package("k8s.io")) unhide(package("k8s.io/klog")); "main" { }`  (hiding words apply in order; the last that covers a symbol decides)
 - Drop a type for a subtree:  `"main" { context func; { context any(type) } }`
 - Read a symbol's body:       re-run the query with `projection="body"` on `askl_run` (e.g. `func("vfs_read")`) — the exact definition, no line-range guessing.
 - Read raw lines:             use the `askl_read` tool with a `file` and line range — for non-symbol regions (headers, config, context around a hit) only.

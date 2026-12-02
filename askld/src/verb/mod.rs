@@ -518,6 +518,22 @@ pub struct NotificationContext {
     /// The receiving statement is an echo (`{ }`): it shows what the
     /// notifier's rows relate to and originates nothing of its own.
     pub receiver_is_echo: bool,
+    /// The receiving statement is written with `some`: a condition on its
+    /// parent derived from the parent's rows, which says why when it finds
+    /// nothing (roadmap unit L4b).
+    pub receiver_is_some: bool,
+    /// The receiving statement is a listing ([`crate::statement::Role`]):
+    /// the folded notice ("leaves out N folded … Add `unnest` to list
+    /// them") is said of a listing only.  OPEN (L4b): on an unnamed
+    /// statement in the core `unnest` lets folded symbols take part, but
+    /// what it then keeps is decided by the statements it lies between, so
+    /// "Add `unnest` to list them" is true there only for the folded
+    /// symbols that also relate to them; telling which needs a read the
+    /// notice does not pay, so it is not said (on the kernel, `file(
+    /// "/linux/fs/read_write.c") { func { "rw_verify_area" } }` left out 52
+    /// folded functions, and with `unnest` the answer was the same 14
+    /// nodes).
+    pub receiver_lists: bool,
     /// What a probe found for the receiving statement, when one resolved it
     /// (`ProbeFacts::resolved`): every instance it can have.  A
     /// statement with no predicate of its own is derived from a neighbour,

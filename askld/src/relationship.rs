@@ -256,6 +256,11 @@ impl DrawnLine {
         Ok(line)
     }
 
+    /// The words the line states, in the order written.
+    pub fn words(&self) -> &[Word] {
+        &self.words
+    }
+
     /// The rows of the line, as `(roles, relation)` columns of the
     /// reference table.
     pub fn rows(&self) -> Vec<(i16, i16)> {
