@@ -135,33 +135,42 @@ fn label_use_forced() {
     assert_eq!(edges, vec!["91-92", "91-92", "92-942", "942-91", "942-92"]);
 }
 
+/// A loop of labels across top-level statements uses a label a later
+/// statement defines, and is refused for it (the label order, L3).  It used
+/// to run and return nothing.
 #[test]
-fn three_statement_label_use_loop_returns_empty() {
+fn three_statement_label_use_loop_is_refused() {
     const QUERY: &str = r#"
         quiet @a "a"; quiet @b "b"; quiet @c "c";
         label("alpha") #a union use("gamma");
         label("beta") #b union use("alpha");
         label("gamma") #c union use("beta")
     "#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    assert_eq!(res.nodes.as_vec(), vec![]);
-    let edges = format_edges(res.edges);
-    assert_eq!(edges, Vec::<String>::new());
+    let err = run_query_err(TEST_INPUT_A, QUERY)
+        .err()
+        .expect("the loop is refused")
+        .to_string();
+    assert!(
+        err.contains("label `gamma` is defined by a later statement"),
+        "{err}"
+    );
 }
 
 #[test]
-fn mutual_label_use_loop_returns_empty() {
+fn mutual_label_use_loop_is_refused() {
     const QUERY: &str = r#"
         quiet @a "a"; quiet @b "b";
         label("alpha") #a union use("beta");
         label("beta") #b union use("alpha")
     "#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    assert_eq!(res.nodes.as_vec(), vec![]);
-    let edges = format_edges(res.edges);
-    assert_eq!(edges, Vec::<String>::new());
+    let err = run_query_err(TEST_INPUT_A, QUERY)
+        .err()
+        .expect("the loop is refused")
+        .to_string();
+    assert!(
+        err.contains("label `beta` is defined by a later statement"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -177,7 +186,7 @@ fn nested_label_use_loop_returns_no_results() {
     let result = run_query_err(TEST_INPUT_A, QUERY);
 
     let err = result.err().expect("the loop is refused").to_string();
-    assert!(err.contains("circular dependency"), "{err}");
+    assert!(err.contains("not executable yet"), "{err}");
 }
 
 #[test]
@@ -192,7 +201,7 @@ fn sibling_label_use_loop_returns_no_results() {
     let result = run_query_err(TEST_INPUT_A, QUERY);
 
     let err = result.err().expect("the loop is refused").to_string();
-    assert!(err.contains("circular dependency"), "{err}");
+    assert!(err.contains("not executable yet"), "{err}");
 }
 
 #[test]

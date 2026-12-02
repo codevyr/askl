@@ -51,22 +51,6 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    filter("type", "func") filter("type", "mod") "foo"
-error:
-     --> 1:24
-      |
-    1 | filter("type", "func") filter("type", "mod") "foo"
-      |                        ^--------------------^
-      |
-      = two type expressions side by side, `filter("type", "func")` and `filter("type", "mod")`: a statement holds one expression of each kind. Join them with `and` (all hold) or with `or` (any holds): `filter("type", "func") and filter("type", "mod")`, or `filter("type", "func") or filter("type", "mod")` (`filter("type", "func") and filter("type", "mod")` can never match: a symbol has one type)
-layers:
-probes:
-sql:
-    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
-        binds: int4 0
-=== query 5
-funnel: roots=all
-query:
     func "foo" or "tar"
 answer:
     node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "func \"foo\" or \"tar\"" sym_lim=None list_lim=None]
@@ -86,7 +70,7 @@ sql:
         binds: int4 0
     1x cached/Plain #c4dc48481f83f405 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'foo'; text 'tar'; int8 1001
-=== query 6
+=== query 5
 funnel: roots=all
 query:
     "foo" { macro or func }
@@ -138,7 +122,7 @@ sql:
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int4 7; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
     1x cached/Plain #e9d9068dea0606f2 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 7; int4 1; int8 1001
-=== query 7
+=== query 6
 funnel: roots=all
 query:
     func "foo" { context func; data }

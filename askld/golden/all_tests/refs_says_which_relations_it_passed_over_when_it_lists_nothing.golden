@@ -7,7 +7,7 @@ query:
 answer:
 warnings:
     Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
@@ -40,7 +40,7 @@ query:
 answer:
 warnings:
     Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
@@ -73,7 +73,7 @@ query:
 answer:
 warnings:
     Note at 21..36 "func(\"my_read\")": "`refs func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds func(\"my_read\")` or `func(\"my_read\")` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs func(\"my_read\") }"
@@ -106,7 +106,7 @@ query:
 answer:
 warnings:
     Note at 21..36 "func(\"my_read\")": "`refs func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds func(\"my_read\")` or `func(\"my_read\")` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs func(\"my_read\") }"
@@ -139,7 +139,7 @@ query:
 answer:
 warnings:
     Note at 21..28 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `holds g\"my_*\"` or `g\"my_*\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs g\"my_*\" }"
@@ -172,7 +172,7 @@ query:
 answer:
 warnings:
     Note at 21..28 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `holds g\"my_*\"` or `g\"my_*\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { refs g\"my_*\" }"
@@ -205,7 +205,7 @@ query:
 answer:
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `holds` or no word in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"bare_slot\") { refs }"
@@ -248,7 +248,7 @@ query:
 answer:
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `holds` or no word in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"bare_slot\") { refs }"
@@ -291,7 +291,7 @@ query:
 answer:
     node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "refs \"my_read\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"my_read\" "
@@ -334,7 +334,7 @@ query:
 answer:
     node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "refs \"my_read\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"my_read\" "
@@ -377,7 +377,7 @@ query:
 answer:
     node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..20 "refs \"kept\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `holds \"kept\"` or `\"kept\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"kept\" "
@@ -420,7 +420,7 @@ query:
 answer:
     node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..20 "refs \"kept\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `holds \"kept\"` or `\"kept\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"kept\" "
@@ -463,7 +463,7 @@ query:
 answer:
     node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
@@ -508,7 +508,7 @@ query:
 answer:
     node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
@@ -553,7 +553,7 @@ query:
 answer:
     node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"lock\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `declares \"lock\"` or `\"lock\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"lock\" "
@@ -596,7 +596,7 @@ query:
 answer:
     node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"lock\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `declares \"lock\"` or `\"lock\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs \"lock\" "
@@ -639,7 +639,7 @@ query:
 answer:
     node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
@@ -684,7 +684,7 @@ query:
 answer:
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `{ holds … }` or `{ … }` list them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `holds unnest` or `unnest` in its place list them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"bare_slot\") { refs unnest }"
@@ -725,7 +725,7 @@ query:
 answer:
 warnings:
     Note at 26..34 "\"hidden\"": "`refs \"hidden\"` matched symbols, but none of them relate to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol that `\"hidden\"` matches (`⇢`): `hidden`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol that `\"hidden\"` matches (`⇢`): `hidden`. `holds \"hidden\"` or `\"hidden\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"bare_slot\") { refs \"hidden\" }"
@@ -800,7 +800,7 @@ query:
 answer:
 warnings:
     Note at 22..32 "\"gen_only\"": "`refs \"gen_only\"` matched symbols, but none of them relate to `macro(\"GEN_Z\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..15 "macro(\"GEN_Z\") ": "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "macro(\"GEN_Z\") ": "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `declares \"gen_only\"` or `\"gen_only\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"GEN_Z\") { refs \"gen_only\" }"
@@ -837,7 +837,7 @@ answer:
     node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    PassedOver at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `holds` or no word in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "\"bare_slot\" or \"kept\" or \"lock\" { refs }"

@@ -145,10 +145,13 @@ async fn undecided_from(
             // A read that ran past its budget of references returns none of
             // them and says so: there were more than enough.
             if !instances.is_empty() || instances.is_cut() {
+                // A fact about the index, said once for every statement
+                // that runs into it: what is offered is the word, `refs` in
+                // place of the role word, which runs wherever that stands.
                 said.push(format!(
                     "the `{project}` index states no roles; `{}` cannot match there. \
-                     `{{ refs … }}` lists its references",
-                    words.roles
+                     `refs` in place of `{}` lists its references",
+                    words.roles, words.roles,
                 ));
             }
             continue;
@@ -196,6 +199,7 @@ async fn undecided_from(
                     asked,
                     parent.command().own_words().as_deref(),
                     child.command().own_words().as_deref(),
+                    &refs_in_its_place(&words, child),
                 ));
             }
             continue;
@@ -269,6 +273,7 @@ async fn undecided_from(
             cut,
             parent.command().own_words().as_deref(),
             child.command().own_words().as_deref(),
+            &refs_in_its_place(&words, child),
         ));
     }
     Ok(said)
@@ -336,7 +341,13 @@ async fn kept_by_other_edges(
 /// The same, when the references were too many to read: "`calls` passed over
 /// more references than could be read here, which `mod("x")` makes without
 /// stating a role …".
-fn uncounted(words: &RoleWords, asked: Asked, parent: Option<&str>, child: Option<&str>) -> String {
+fn uncounted(
+    words: &RoleWords,
+    asked: Asked,
+    parent: Option<&str>,
+    child: Option<&str>,
+    offer: &str,
+) -> String {
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let (expression, roles) = (&words.expression, &words.roles);
     let why = "without stating a role";
@@ -352,13 +363,23 @@ fn uncounted(words: &RoleWords, asked: Asked, parent: Option<&str>, child: Optio
     };
     format!(
         "`{expression}` passed over more references than could be read here, {whose} {why}. \
-         Whether they are what `{roles}` asks for is not known; `{{ refs … }}` lists them"
+         Whether they are what `{roles}` asks for is not known; {offer} lists them"
     )
+}
+
+/// What lists the references a role word could not decide: the statement
+/// the word is on, with `refs` in its place (`refs "hook"` for
+/// `calls "hook"`), as query text that runs where it stands.
+fn refs_in_its_place(words: &RoleWords, child: &Statement) -> String {
+    match super::respelled(Some("refs"), &super::beside_the_word(child)) {
+        Some(text) => format!("`{text}` in its place"),
+        None => format!("`refs` in place of `{}`", words.expression),
+    }
 }
 
 /// "`calls` passed over 2 symbols that `"caller"` names without stating a
 /// role: `maybe`, `plain`. Whether it calls
-/// them is not known; `{ refs … }` lists them".
+/// them is not known; `refs` in its place lists them".
 fn undecided(
     words: &RoleWords,
     asked: Asked,
@@ -366,6 +387,7 @@ fn undecided(
     at_least: bool,
     parent: Option<&str>,
     child: Option<&str>,
+    offer: &str,
 ) -> String {
     const SHOWN: usize = 3;
     let count = names.len();
@@ -406,7 +428,7 @@ fn undecided(
             let source = parent.map(quoted).unwrap_or_else(|| "it".to_string());
             format!(
                 "`{expression}` passed over {how_many}{} that {source} names {why}: {listed}. \
-                 Whether it {roles} {them} is not known; `{{ refs … }}` {lists}",
+                 Whether it {roles} {them} is not known; {offer} {lists}",
                 matching(child),
             )
         }
@@ -414,7 +436,7 @@ fn undecided(
             let target = child.map(quoted).unwrap_or_else(|| "it".to_string());
             format!(
                 "`{expression}` passed over {how_many}{} that {} {target} {why}: {listed}. \
-                 Whether {} {target} is not known; `{{ refs … }}` {lists}",
+                 Whether {} {target} is not known; {offer} {lists}",
                 matching(parent),
                 if one { "names" } else { "name" },
                 if one {

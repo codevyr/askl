@@ -132,15 +132,31 @@ pub(super) async fn passed_over_relations(
         .map(|f| clause(f, asked, parent_words.as_deref(), child_words.as_deref()))
         .collect();
     let one = found.len() == 1 && found[0].names.len() == 1 && !found[0].at_least;
-    let rewrites: Vec<String> = found
+    // What lists them, in place of the statement the word is on (roadmap
+    // unit L3: query text that runs where it stands): the statement with the
+    // word of each relation passed over, and with no word at all.
+    let beside = super::beside_the_word(child);
+    let mut rewrites: Vec<String> = found
         .iter()
-        .map(|f| format!("`{{ {} … }}`", words(f.relation).0))
+        .map(
+            |f| match super::respelled(Some(words(f.relation).0), &beside) {
+                Some(text) => format!("`{text}`"),
+                None => format!("`{}` in place of `{written}`", words(f.relation).0),
+            },
+        )
         .collect();
+    let wordless = match super::respelled(None, &beside) {
+        Some(text) => format!("`{text}`"),
+        None => "no word".to_string(),
+    };
+    let last = rewrites.pop().unwrap_or_default();
+    let mut offers = rewrites;
+    offers.push(format!("{last} or {wordless}"));
     Ok(Some(format!(
-        "`{written}` lists only {}; {}. {} or `{{ … }}` {} {}",
+        "`{written}` lists only {}; {}. {} in its place {} {}",
         what_it_lists(asked_for),
         clauses.join("; "),
-        rewrites.join(", "),
+        offers.join(", "),
         if one { "lists" } else { "list" },
         if one { "it" } else { "them" },
     )))

@@ -608,7 +608,6 @@ mod tests {
     #[test]
     fn a_type_holds_for_the_block_of_its_context_line() {
         held_for_the_block(Dimension::Type, "func", "data");
-        held_for_the_block(Dimension::Type, r#"filter("type", "func")"#, "data");
         // At the top level the block is the whole query.
         let q = r#"context func; "x" { "y" }"#;
         for words in [r#""x""#, r#""y""#] {

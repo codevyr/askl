@@ -137,7 +137,7 @@ query:
 answer:
 warnings:
     Note at 31..38 "\"plain\"": "`calls \"plain\"` matched symbols, but none of them relate to `\"caller\"`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 1 symbol matching `\"plain\"` that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 1 symbol matching `\"plain\"` that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs \"plain\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls \"hook\"; calls \"plain\" }"
@@ -195,7 +195,7 @@ query:
 answer:
 warnings:
     Note at 17..24 "\"plain\"": "`calls \"plain\"` matched symbols, but none of them relate to `\"caller\"`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 1 symbol matching `\"plain\"` that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls` passed over 1 symbol matching `\"plain\"` that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs \"plain\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls \"plain\"; refs \"hook\" }"

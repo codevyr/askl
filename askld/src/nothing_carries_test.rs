@@ -251,10 +251,6 @@ fn the_carrying_words_are_gone() {
         r#""a" limits(symbols=5, inherit=false) { }"#,
         "unknown argument 'inherit'",
     );
-    refused_saying(
-        r#"filter("type", "func", inherit=true) "a""#,
-        "filter: takes no named arguments, found 'inherit'",
-    );
     refused_saying(r#""a" ignore("b") { }"#, "unknown verb");
     refused_saying(r#"ignore(package="p") "a""#, "unknown verb");
 }

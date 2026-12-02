@@ -97,10 +97,10 @@ fn two_names_side_by_side_are_refused_with_both_ways_to_join_them() {
         r#"func("foo") or func("tar")"#,
     );
     refused_with_both_joins(
-        r#"filter("compound_name", "x") "y""#,
+        r#"g"x.*" "y""#,
         "name",
-        r#"filter("compound_name", "x") and "y""#,
-        r#"filter("compound_name", "x") or "y""#,
+        r#"g"x.*" and "y""#,
+        r#"g"x.*" or "y""#,
     );
 }
 
@@ -134,13 +134,6 @@ fn two_type_words_side_by_side_are_refused_with_both_ways_to_join_them() {
         "type",
         r#"("foo" or func) and data"#,
         r#""foo" or func or data"#,
-    );
-    // The explicit filter is a type expression too.
-    refused_with_both_joins(
-        r#"filter("type", "func") filter("type", "mod") "foo""#,
-        "type",
-        r#"filter("type", "func") and filter("type", "mod")"#,
-        r#"filter("type", "func") or filter("type", "mod")"#,
     );
     // A group that names a type and a later type word.
     refusal(r#"func("a") or method("a") data"#);

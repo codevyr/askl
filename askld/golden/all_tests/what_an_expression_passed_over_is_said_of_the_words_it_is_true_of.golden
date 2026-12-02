@@ -18,7 +18,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls or writes` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls or writes them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls or writes` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls or writes them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls or writes }"
@@ -71,7 +71,7 @@ answer:
     node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..32 "writes or reads func " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`writes or reads` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it writes or reads them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`writes or reads` passed over 2 symbols matching `func` that `\"caller\"` names without stating a role: `plain`, `shared`. Whether it writes or reads them is not known; `refs func` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { writes or reads func }"
@@ -130,7 +130,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`calls or holds` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`calls or holds` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls or holds }"
@@ -187,7 +187,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`has or calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..9 "\"caller\" ": "`has or calls` passed over 2 symbols that `\"caller\"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { has or calls }"
@@ -251,7 +251,7 @@ answer:
     node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..27 "{ calls or holds \"stored\" }" sym_lim=None list_lim=None]
     stated 5 -> 15: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    PassedOver at 0..27 "{ calls or holds \"stored\" }": "`calls or holds` passed over 1 symbol that names `\"stored\"` without stating a role: `other`. Whether it calls `\"stored\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..27 "{ calls or holds \"stored\" }": "`calls or holds` passed over 1 symbol that names `\"stored\"` without stating a role: `other`. Whether it calls `\"stored\"` is not known; `refs \"stored\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls or holds \"stored\" "
@@ -303,7 +303,7 @@ answer:
     node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..27 "{ calls or holds \"stored\" }" sym_lim=None list_lim=None]
     stated 5 -> 15: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    PassedOver at 0..27 "{ calls or holds \"stored\" }": "`calls or holds` passed over 1 symbol that names `\"stored\"` without stating a role: `other`. Whether it calls `\"stored\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..27 "{ calls or holds \"stored\" }": "`calls or holds` passed over 1 symbol that names `\"stored\"` without stating a role: `other`. Whether it calls `\"stored\"` is not known; `refs \"stored\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "calls or holds \"stored\" "
@@ -503,7 +503,7 @@ query:
 answer:
     node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..13 "\"old_caller\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..13 "\"old_caller\" ": "the `silent` index states no roles; `calls` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..13 "\"old_caller\" ": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
     PassedOver at 0..13 "\"old_caller\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"old_caller\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
@@ -549,7 +549,7 @@ query:
 answer:
     node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..38 "writes or takes or has \"old_target\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..39 "{ writes or takes or has \"old_target\" }": "the `silent` index states no roles; `writes or takes` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..39 "{ writes or takes or has \"old_target\" }": "the `silent` index states no roles; `writes or takes` cannot match there. `refs` in place of `writes or takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "writes or takes or has \"old_target\" "
@@ -1060,7 +1060,7 @@ query:
 answer:
 warnings:
     Note at 28..37 "\"my_read\"": "`has or refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`has or refs` lists only containment (`▸`) and ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`has or refs` lists only containment (`▸`) and ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "field(\"slot\") { has or refs \"my_read\" }"
@@ -1097,7 +1097,7 @@ query:
 answer:
     node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..29 "refs or declares \"my_read\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..30 "{ refs or declares \"my_read\" }": "`refs or declares` lists only ordinary references (`→`) and what a macro declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..30 "{ refs or declares \"my_read\" }": "`refs or declares` lists only ordinary references (`→`) and what a macro declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "refs or declares \"my_read\" "
@@ -1142,7 +1142,7 @@ query:
 answer:
     node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`calls or refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`calls or refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares data` or `data` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "macro(\"DEFINE_X\") { calls or refs data }"

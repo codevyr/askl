@@ -10,7 +10,7 @@ error:
     1 | layer { ephemeral_instance(symbol_id="@target", object_id=1, start=50000, end=50100, instance_type=1) }; @target "foo"
       | ^-----------------------------------------------------------------------------------------------------^
       |
-      = label '@target' is defined in a later statement; a label may only reference an earlier statement
+      = label `target` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
 layers:
 probes:
 sql:

@@ -10,7 +10,7 @@ error:
     1 | @target "foo" { layer { ephemeral_instance(symbol_id="@target", object_id=1, start=50000, end=50100, instance_type=1) } }
       |                 ^-----------------------------------------------------------------------------------------------------^
       |
-      = label '@target' is defined in the same statement; a label may only reference an earlier statement — split with `;`
+      = label `target` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
 layers:
 probes:
 sql:

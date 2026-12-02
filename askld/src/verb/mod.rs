@@ -218,7 +218,7 @@ pub(crate) use self::generic::{
     name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
     EphemeralOps, LabelResolutions,
 };
-pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
+pub use self::generic::{GenericSelector, NameSelector, UnitVerb};
 pub use self::hiding::Hiding;
 pub use self::kind::Kind;
 pub(crate) use self::kind::{never_matches, two_of_a_kind, WrittenTerm};
@@ -379,7 +379,7 @@ pub(super) fn install_verb(
 /// never been written).
 ///
 /// A source (`#x`, `search(…)`, `loc(…)`, `layer { }`, `all`) and a name
-/// (`"foo"`, `func("foo")`, `filter("compound_name", …)`) are what a
+/// (`"foo"`, `func("foo")`, `g"foo*"`) are what a
 /// statement starts from (`DECISIONS.md` §2: "a name cannot be put in a
 /// context"); a label (`@x`) names one statement's result set.  Being a
 /// selector alone would refuse `unnest` and `nested`, which never originate a
@@ -494,15 +494,10 @@ pub enum Dimension {
     Project,
     /// `select`.
     Select,
-    /// Type words (`func`, `data("x")`, `any`) and `filter("type", ...)` —
-    /// one dimension.  The filters among them hold it and replace each
-    /// other; a named selector writes it without holding it (see
-    /// [`Verb::writes`]).
+    /// Type words (`func`, `data("x")`, `any("x")`) — one dimension.  The
+    /// filters among them hold it and replace each other; a named selector
+    /// writes it without holding it (see [`Verb::writes`]).
     Type,
-    /// `filter("exact_name", ...)`.
-    FilterExactName,
-    /// `filter("compound_name", ...)`.
-    FilterCompoundName,
     /// `package(...)`.
     Package,
 }
@@ -538,8 +533,7 @@ pub struct NotificationContext {
 /// is a cost decision made at execution time, not here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AnchorKind {
-    /// A name predicate: `"foo"`, `g"foo*"`, `!"foo"`, `func("foo")`,
-    /// `filter("exact_name"/"compound_name", ...)`.
+    /// A name predicate: `"foo"`, `g"foo*"`, `func("foo")`, `any("foo")`.
     Name,
     /// A content predicate: `search(...)`.
     Content,
@@ -743,15 +737,15 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
 
     /// Whether this verb constrains by NAME.  Selectors answer this through
     /// [`Verb::is_non_constraining_selector`]; the predicate exists for the
-    /// verbs a selector scan cannot see — today `filter("exact_name"/
-    /// "compound_name", …)`, which is a *filter* yet names a set as tightly
-    /// as `"foo"` does.  It is the same condition
+    /// verbs a selector scan cannot see — today an expression of tests
+    /// (`"a" or "b"`, a `CompoundVerb`), which is a *filter* yet
+    /// names a set as tightly as `"foo"` does.  It is the same condition
     /// [`Verb::anchor_kind`] reports as [`AnchorKind::Name`], which is what
     /// makes `anchored ⇒ in the core` hold by construction (see
     /// [`crate::command::Command::is_non_constraining`]).
     ///
     /// Type predicates are structural, not naming: bare `func` and
-    /// `filter("type", …)` stay `false`, so they remain listing candidates
+    /// `func or data` stay `false`, so they remain listing candidates
     /// and go on deriving their selection from their neighbours.
     fn has_name_constraint(&self) -> bool {
         false

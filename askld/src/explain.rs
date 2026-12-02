@@ -227,20 +227,16 @@ fn kind_word(kind: Dimension) -> &'static str {
         Dimension::Project => "project",
         Dimension::Select => "select",
         Dimension::Type => "type",
-        Dimension::FilterExactName => "exact name",
-        Dimension::FilterCompoundName => "compound name",
         Dimension::Package => "package",
     }
 }
 
 /// Every kind, in the order the record is printed.
-const KINDS: [Dimension; 6] = [
+const KINDS: [Dimension; 4] = [
     Dimension::Project,
     Dimension::Package,
     Dimension::Type,
     Dimension::Select,
-    Dimension::FilterExactName,
-    Dimension::FilterCompoundName,
 ];
 
 /// The edge a bare scope reads, in the query's words.

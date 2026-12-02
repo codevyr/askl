@@ -9,7 +9,6 @@ use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{CompositeFilter, EphContext, Index, Operand, ScopeContext, Selection};
 use index::db_diesel::{FamilyDemands, ReadBound};
-use pest::error::ErrorVariant::CustomError;
 use std::fmt::Display;
 use std::sync::Arc;
 
@@ -255,16 +254,16 @@ impl Selector for UserVerb {
             return Ok(ConstraintAction::Constrained(changed, warnings));
         }
 
+        // A label use is given its label's rows before anything else
+        // notifies it: the label is an earlier statement's, at its fixpoint
+        // (`Statement::run_worklist`).  So a use with no rows here has a
+        // label that has none, and a parent or a child cannot give it any
+        // (`derive_from_parent` refuses): it stays as it is.  (This used to
+        // be refused as a "circular dependency", which it was only when the
+        // label was defined in the same statement -- refused before anything
+        // runs now -- and otherwise only when the order said so.)
         if notif_ctx.role == DependencyRole::Child {
-            return Err(pest::error::Error::new_from_span(
-                CustomError {
-                    message: format!(
-                        "Use verb '{}' is not resolvable because of a circular dependency.",
-                        self.label
-                    ),
-                },
-                self.span.as_pest_span(),
-            ));
+            return Ok(ConstraintAction::Skip);
         }
         Ok(ConstraintAction::Derive)
     }

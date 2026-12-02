@@ -43,11 +43,19 @@ mod golden;
 #[cfg(test)]
 mod hiding_notice_test;
 #[cfg(test)]
+mod label_order_test;
+#[cfg(test)]
+mod listing_mode_test;
+#[cfg(test)]
 mod nothing_carries_test;
+#[cfg(test)]
+mod offered_text_test;
 #[cfg(test)]
 mod one_expression_test;
 #[cfg(test)]
 mod parser_test;
+#[cfg(test)]
+mod removed_words_test;
 #[cfg(test)]
 mod sources_test;
 #[cfg(test)]

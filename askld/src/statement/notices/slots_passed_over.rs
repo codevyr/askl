@@ -377,11 +377,13 @@ fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String 
 /// `c`; follow them: `"vfs_read" { calls field { holds func } }`".
 ///
 /// What it offers is the parent's own words, the hop, and the listing as the
-/// query wrote it, braces and all: a query that runs.  Two things it cannot
-/// spell that way are left as the shape to fill in: a parent that wrote no
+/// query wrote it, braces and all: a query that runs.  A parent that wrote no
 /// words of its own, or whose words stand around a relationship word (the
-/// statement would then say its relationship twice), and a listing too long
-/// to quote.
+/// statement would then say its relationship twice), is left out of it.  A
+/// listing too long to quote, or written on several lines (joining its lines
+/// would join its statements), is not quoted at all: the message says where
+/// the hop goes in words, and offers no shortened query that would not parse
+/// (roadmap unit L3).
 fn slots_message(
     names: &[String],
     at_least: bool,
@@ -422,12 +424,16 @@ fn slots_message(
         .map(quoted)
         .unwrap_or_else(|| "the statement above".to_string());
     let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let listing = one_line(listing);
-    let inner = if listing.chars().count() <= WHOLE {
-        listing
-    } else {
-        format!("{} {{ … }}", child.map(one_line).unwrap_or_default())
-    };
+    let quotable = !listing.trim().contains('\n') && listing.trim().chars().count() <= WHOLE;
+    if !quotable {
+        return format!(
+            "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
+             write `calls field` in place of the listing, and the listing, with `holds`, in \
+             its braces",
+            if one { "it" } else { "them" },
+        );
+    }
+    let inner = one_line(listing);
     let says_a_relationship = |words: &str| {
         words
             .split_whitespace()

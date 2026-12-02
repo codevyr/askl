@@ -245,21 +245,19 @@ impl TypeSelector {
     pub fn new(span: Span, args: &Args, symbol_type_id: Option<i32>) -> Result<Arc<dyn Verb>> {
         let name_pattern = args.name_at(0, "name")?;
 
-        // `filter=` was a manual query-plan toggle; statements are
-        // cost-planned now, so it is gone rather than silently ignored
-        // (its namespace mode changed a query's MEANING, not just its plan).
-        if args.has_named("filter") {
-            bail!(
-                "`filter=` was removed: statements are cost-planned. Use `all where …` \
-                 to make a statement binding (was filter=\"false\"); for namespace \
-                 scoping use composition (mod(\"x\") {{ has ... }}) or \
-                 filter(\"compound_name\", ...) (was mod(\"x\", filter=\"true\") name)"
-            );
-        }
-
         args.accepts(1, &["match"])?;
 
         let contains = matches!(args.named_str("match")?, Some("contains"));
+
+        // `any` is a name at every type: it takes the name.  (A bare `any`,
+        // a statement of any type, was removed in unit L3, decision 6;
+        // `any(type)` cancels a type setting.)
+        // OPEN (L3): `any("x")` is kept -- decision 6 and `DECISIONS.md` §1
+        // remove the bare word only; whether `any("x")` should go too (it is
+        // the plain name `"x"`) is not decided.
+        if symbol_type_id.is_none() && name_pattern.is_none() {
+            bail!("Expected a positional argument");
+        }
 
         Ok(Arc::new(Self {
             span,
@@ -487,19 +485,10 @@ impl Verb for TypeSelector {
         }
     }
 
-    /// Bare `any` constrains nothing (its filter compiles to no constraint),
-    /// so it fails the concreteness gate; every other form denotes one
-    /// concrete predicate.
+    /// Every form denotes one concrete predicate: a type, a name, or both
+    /// (`any` always has its name).
     fn compound_admission(&self) -> Result<(), String> {
-        if self.symbol_type_id.is_some() || self.name_pattern.is_some() {
-            Ok(())
-        } else {
-            Err(
-                "bare `any` constrains nothing; drop it from the expression \
-                 (write `any` beside it instead)"
-                    .to_string(),
-            )
-        }
+        Ok(())
     }
 
     fn is_non_constraining_selector(&self) -> bool {
@@ -515,14 +504,8 @@ impl Verb for TypeSelector {
 
 impl Filter for TypeSelector {
     fn get_composite_filter(&self) -> Option<CompositeFilter> {
-        // Uniform: type ∧ name.  The old namespace mode (name-only predicate
-        // under `filter="true"`) went with the `filter=` toggle; namespace
-        // scoping is composition (`mod("x") { has … }`) or
-        // filter("compound_name", …) now.
-        //
-        // Bare `any` constrains neither, and says so with `None` rather than
-        // an empty `AND` — a filter that means "no restriction" should be
-        // absent from the tree, not a node in it.
+        // Uniform: type ∧ name.  Namespace scoping is composition
+        // (`mod("x") { has … }`).
         let parts = self.build_filter_parts();
         if parts.is_empty() {
             return None;

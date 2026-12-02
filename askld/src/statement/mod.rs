@@ -116,6 +116,7 @@ pub struct PropagationResult {
 async fn enrich_no_match_suggestions(
     warnings: &mut [Diagnostic],
     emptied: &[(usize, usize)],
+    typed: &[TypedStatement],
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) {
@@ -166,6 +167,15 @@ async fn enrich_no_match_suggestions(
         if failed {
             continue;
         }
+        // A typed spelling is offered in place of the name; where the
+        // statement writes a type of its own beside it, that spelling would
+        // be a second type expression, which the statement refuses
+        // (`not func "a"` told `func("a")`: roadmap unit L3, hints never
+        // contradict the query).  The name is real all the same.
+        if !exists_as.is_empty() && typed.iter().any(|t| t.types_beside(w)) {
+            w.name_exists = true;
+            continue;
+        }
         // The bare name's own predicate, for whatever it reaches that no
         // typed spelling did.
         if exists_as.is_empty() {
@@ -213,6 +223,38 @@ async fn enrich_no_match_suggestions(
                 Err(e) => tracing::debug!("name suggestions for {:?} failed: {}", token, e),
             }
         }
+    }
+}
+
+/// Where a statement's own words stand, and where its own type words stand:
+/// what [`enrich_no_match_suggestions`] needs to know whether a typed
+/// spelling of a name could stand in the name's place.
+struct TypedStatement {
+    words: (usize, usize),
+    types: Vec<(usize, usize)>,
+}
+
+impl TypedStatement {
+    fn of(statement: &Statement) -> TypedStatement {
+        let span = statement.command().query_statement_span();
+        TypedStatement {
+            words: (span.start(), span.end()),
+            types: statement
+                .command()
+                .own_terms()
+                .filter(|term| term.kinds().contains(&crate::verb::Kind::Type))
+                .map(|term| (term.span().start(), term.span().end()))
+                .collect(),
+        }
+    }
+
+    /// The warning is about a word of this statement, and the statement
+    /// writes a type that is not that word, nor holds it.
+    fn types_beside(&self, warning: &Diagnostic) -> bool {
+        let (start, end) = (warning.start(), warning.end());
+        self.words.0 <= start
+            && end <= self.words.1
+            && self.types.iter().any(|(s, e)| !(*s <= start && end <= *e))
     }
 }
 
@@ -488,8 +530,30 @@ impl Statement {
         &self.context
     }
 
+    /// The traversal marker written for this statement (`nested`,
+    /// `unnest`, or the default), as written.  What it acts on is
+    /// [`Self::listing_mode`].
     pub fn traversal_mode(&self) -> TraversalMode {
         self.mode
+    }
+
+    /// The marker as the engine reads it: **`nested` and `unnest` choose
+    /// what a listing shows and never what a relationship means** (roadmap
+    /// unit L3).  On a listing it is the written one; on a statement in the
+    /// core it is the default, so a marker there changes nothing: its lines
+    /// mean what their words mean, at any depth (`has` is containment at any
+    /// depth), and what it finds is what it would find unmarked.
+    ///
+    /// OPEN (L3): a statement in the core that names nothing (`"a" { func {
+    /// "b" } }`, the middle) keeps the default's leaving out of folded
+    /// symbols: `unnest` on it no longer finds a folded one, as it did; the
+    /// design says what a marker may not do, not whether the default's
+    /// folding rule is itself a listing rule.
+    pub fn listing_mode(&self) -> TraversalMode {
+        match self.get_state().role {
+            Role::Listing => self.mode,
+            Role::Core => TraversalMode::Unfolded,
+        }
     }
 
     /// The edge expression between this statement and its parent: what the
@@ -915,13 +979,88 @@ impl Statement {
         }
     }
 
+    /// The worklist, ONE TOP-LEVEL STATEMENT AT A TIME, in the order they
+    /// are written.
+    ///
+    /// A label is used only by later top-level statements (the label order,
+    /// `parse::refuse_out_of_order`), and nothing else crosses a `;`: a
+    /// tree's statements notify only each other and the label uses of later
+    /// trees.  So each tree reaches its fixpoint before the next starts, and
+    /// a label use is given its label's final rows FIRST, before its parent
+    /// or its children notify it.  With one worklist over every tree, that
+    /// was a matter of which equally ready statement was taken first: taken
+    /// the other way round, a parent reached the use before its label had
+    /// spoken and the query was refused as a "circular dependency" (N4, A4;
+    /// `quiet @x "a"; "main" { #x }`).
     async fn run_worklist(
         &self,
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
         statements: &[Rc<Statement>],
     ) -> Result<(), pest::error::Error<Rule>> {
+        let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
+        for top in &top_level {
+            let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
+            crate::scope::visit(top.scope(), &mut |s| -> Result<
+                bool,
+                pest::error::Error<Rule>,
+            > {
+                tree.push(s.clone());
+                Ok(true)
+            })?;
+            // Keep the order of `statements`, which seeds the worklist.
+            let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
+            let tree: Vec<Rc<Statement>> = statements
+                .iter()
+                .filter(|s| members.contains(&Rc::as_ptr(s)))
+                .cloned()
+                .collect();
+            self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
+        }
+        Ok(())
+    }
+
+    /// One tree's worklist (see [`Self::run_worklist`]).  `members` are the
+    /// tree's statements: a dependent outside it is a label use of a later
+    /// tree, which takes the label's rows when its own tree starts.
+    async fn run_tree_worklist(
+        &self,
+        ctx: &mut ExecutionContext,
+        cfg: &ControlFlowGraph,
+        statements: &[Rc<Statement>],
+        members: &HashSet<*const Statement>,
+    ) -> Result<(), pest::error::Error<Rule>> {
         let mut worklist = Worklist::new();
+
+        // Every label use of this tree takes its label's rows first: each
+        // label's statement is in an earlier tree, at its fixpoint.
+        for stmt in statements {
+            let providers: Vec<Rc<Statement>> = stmt
+                .get_state()
+                .dependencies
+                .iter()
+                .filter(|d| d.dependency_role == DependencyRole::User)
+                .map(|d| d.dependency.clone())
+                .collect();
+            for provider in providers {
+                let entries: Vec<StatementDependent> = provider
+                    .get_state()
+                    .dependents
+                    .iter()
+                    .filter(|d| {
+                        d.dependency_role == DependencyRole::User && Rc::ptr_eq(&d.statement, stmt)
+                    })
+                    .cloned()
+                    .collect();
+                for entry in entries {
+                    let issuer = Issuer {
+                        statement: Some(statement_key(stmt)),
+                        step: Step::Notify(statement_key(&provider)),
+                    };
+                    issued_for(issuer, provider.notify(ctx, cfg, &entry)).await?;
+                }
+            }
+        }
 
         // Seed: every statement that already has a selection after root initialization.
         for stmt in statements {
@@ -960,6 +1099,11 @@ impl Statement {
             let mut dependents = current_statement.get_state().dependents.clone();
             ctx.tie_break.arrange(&mut dependents);
             for dependent in dependents {
+                // A label use of a later tree: it takes the label's rows when
+                // its tree starts, once these are final.
+                if !members.contains(&Rc::as_ptr(&dependent.statement)) {
+                    continue;
+                }
                 let issuer = Issuer {
                     statement: Some(statement_key(&dependent.statement)),
                     step: Step::Notify(statement_key(&current_statement)),
@@ -1340,9 +1484,10 @@ impl Statement {
             step: Step::Notices,
         };
         let hiding = issued_for(for_notices, notices::hiding_notices(&statements, ctx, cfg)).await;
+        let typed: Vec<TypedStatement> = statements.iter().map(|s| TypedStatement::of(s)).collect();
         issued_for(
             for_notices,
-            enrich_no_match_suggestions(&mut warnings, &hiding.emptied, ctx, cfg),
+            enrich_no_match_suggestions(&mut warnings, &hiding.emptied, &typed, ctx, cfg),
         )
         .await;
         warnings.extend(issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await);
@@ -1522,7 +1667,7 @@ impl Statement {
                 return Ok(PropagationResult { changed: false });
             }
 
-            let mode = dependent.statement.traversal_mode();
+            let mode = dependent.statement.listing_mode();
             let parent_scope = build_parent_scope(&dependent.statement, ctx);
             let demands = build_family_demands(&dependent.statement);
             // The children scope stays the UNION of the participants' ids.
@@ -1615,7 +1760,7 @@ impl Statement {
         let notif_ctx = NotificationContext {
             role: dependent.dependency_role.clone(),
             rel_type,
-            mode: dependent.statement.traversal_mode(),
+            mode: dependent.statement.listing_mode(),
             receiver_is_echo: is_echo(&dependent.statement),
             within: ctx
                 .probes

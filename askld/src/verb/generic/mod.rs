@@ -25,7 +25,6 @@ mod modifiers;
 mod search;
 mod selectors;
 
-pub use self::filters::GenericFilter;
 pub use self::selectors::{GenericSelector, NameSelector, UnitVerb};
 
 pub(super) use self::ephemeral::LayerVerb;
@@ -113,7 +112,6 @@ pub(crate) fn build_generic_verb(
         )),
         GenericSelector::NAME_ALL => GenericSelector::all(verb_span, &args),
         QuietWord::NAME => QuietWord::new(verb_span, &args),
-        GenericFilter::NAME => GenericFilter::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),

@@ -1,0 +1,66 @@
+# golden answers of label_order_test::a_label_a_later_statement_defines_is_refused; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact label_order_test::a_label_a_later_statement_defines_is_refused ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    #x { }; @x "a"
+error:
+     --> 1:1
+      |
+    1 | #x { }; @x "a"
+      | ^^
+      |
+      = label `x` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    "main" { #x }; @x "a"
+error:
+     --> 1:10
+      |
+    1 | "main" { #x }; @x "a"
+      |          ^^
+      |
+      = label `x` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    use("x") { }; label("x") "a"
+error:
+     --> 1:1
+      |
+    1 | use("x") { }; label("x") "a"
+      | ^------^
+      |
+      = label `x` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 4
+funnel: roots=all
+query:
+    "main" { { #x } }; "b" { @x "a" }
+error:
+     --> 1:12
+      |
+    1 | "main" { { #x } }; "b" { @x "a" }
+      |            ^^
+      |
+      = label `x` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

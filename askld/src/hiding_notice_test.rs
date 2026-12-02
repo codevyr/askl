@@ -278,8 +278,8 @@ fn a_hide_that_cannot_matter_on_its_statement_offers_the_context_form() {
         q,
         &[
             "`hide(package(\"other\"))` on `\"c\"` hides nothing `\"c\"` would find: a word \
-           on a statement covers that statement alone. To hide it in its braces, write \
-           `\"c\" { context hide(package(\"other\")); … }`",
+           on a statement covers that statement alone. To hide it in its braces, take it off \
+           `\"c\"` and write `context hide(package(\"other\"))` on a line of them",
         ],
     );
 }

@@ -1262,7 +1262,7 @@ answer:
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 30 -> 37: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" { calls field { holds func { … } } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: write `calls field` in place of the listing, and the listing, with `holds`, in its braces" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" or \"leaf\" } }"

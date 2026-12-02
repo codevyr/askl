@@ -222,8 +222,9 @@ fn tests_of(
 /// `package(…)`); a source, a relationship and a statement word are refused.
 ///
 /// What a name in `E` hides is what the name selects (`DECISIONS.md` §2:
-/// "hides what E selects"), the leaf name for a plain `"x"`; the label `x`
-/// anywhere in a dotted name is `filter("compound_name", "x")`.
+/// "hides what E selects"), the leaf name for a plain `"x"`.  (The label
+/// `x` anywhere in a dotted name was `filter("compound_name", "x")`, removed
+/// in L3 with nothing in its place, decision 6.)
 pub(super) fn build_hide(
     ctx: &Rc<ParserContext>,
     span: Span,
