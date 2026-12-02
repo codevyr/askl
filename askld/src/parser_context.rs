@@ -49,12 +49,13 @@ pub struct ParserContext {
     scope_factory: Option<ScopeFactory>,
     command: RefCell<Command>,
     /// The record of the block this context's statement is written in: what
-    /// it inherits, its relationship to its parent among it.  Made once, by
-    /// [`Self::derive`], and never changed: what the statement writes is
-    /// its own, and reaches the record of its braces.
+    /// it inherits, and the relationship that reaches it from its parent
+    /// when it writes none.  Made once, by [`Self::derive`]; a word the
+    /// statement writes replaces that relationship in the record its
+    /// command is built with ([`Self::command`]).
     context: BlockContext,
-    /// The relationship this statement writes for its braces, by a word or
-    /// an expression of them, and where.
+    /// The relationship this statement writes, by a word or an expression of
+    /// them, and where: how it is reached from its parent.
     relationship: RefCell<Option<Setting<Relationship>>>,
     /// `inherit(relationship)` was written on THIS statement, before the
     /// word it carries or after it.
@@ -171,7 +172,7 @@ impl ParserContext {
     /// The global context, the only one with no predecessor.  Verbs reach it
     /// through a `preamble` and nothing else.
     ///
-    /// A PREAMBLE CARRIES WHAT IT WRITES.  A word governs the statement it
+    /// A PREAMBLE CARRIES WHAT IT WRITES.  A word belongs to the statement it
     /// is written in, and `inherit(kind)` carries it into the scopes below;
     /// a preamble is no statement and has no braces, so what it writes is
     /// written for every statement after it, at every depth, until one
@@ -180,20 +181,25 @@ impl ParserContext {
         self.prev.is_none()
     }
 
-    /// The relationship this context's statement gives its braces, by
-    /// today's rules: the word it wrote; else the one carried to it, which
-    /// carries on; else the bare scope.  It reaches the blocks below if this
-    /// statement says `inherit(relationship)`, before the word or after it,
-    /// or is a preamble ([`Self::is_global`]); with no word, also if it was
-    /// carried here.
+    /// The relationship that reaches a statement of this context's braces
+    /// which writes no word of its own.
+    ///
+    /// A WORD SAYS HOW ITS OWN STATEMENT IS REACHED, so the braces of a
+    /// statement are bare (any of the four relationships) unless something
+    /// carries a word into them:
+    ///
+    /// - `inherit(relationship)` on this statement carries the word this
+    ///   statement wrote, before `inherit` or after it, to every statement
+    ///   below it; a preamble ([`Self::is_global`]) carries what it writes
+    ///   to every statement in braces (both transitional: units L2a, L2b);
+    /// - a word carried to this statement carries on, unless this statement
+    ///   wrote its own, which ends the carry below it as it ends it for
+    ///   itself.  OPEN (L1c): the decisions are silent on how a carried word
+    ///   and a statement's own word meet below that statement; this keeps
+    ///   the reading the rewrite `S W { C }` -> `S { W C }` preserves, and
+    ///   `context` lines (L2b) replace both carriers.
     fn braces_relationship(&self) -> BlockRelationship {
         let carries = self.carries_relationship.get();
-        if let Some(written) = self.relationship.borrow().as_ref() {
-            return BlockRelationship::written(written.clone(), carries || self.is_global());
-        }
-        if self.context.relationship().carries() {
-            return self.context.relationship().carried();
-        }
         // The bare braces ask for every relationship, so that parent and
         // child relate whether the edge is containment or a reference.  The
         // top level, which a preamble writes for, is no braces: a top-level
@@ -203,7 +209,34 @@ impl ParserContext {
         } else {
             Edge::ALL
         };
+        if let Some(written) = self.relationship.borrow().as_ref() {
+            if carries || self.is_global() {
+                return BlockRelationship::written(written.clone(), true);
+            }
+            return BlockRelationship::bare(bare, false);
+        }
+        if self.context.relationship().carries() {
+            return self.context.relationship().carried();
+        }
         BlockRelationship::bare(bare, carries)
+    }
+
+    /// The relationship that reaches this context's statement from its
+    /// parent: the word it wrote, else what its block gives it.
+    fn own_relationship(&self) -> BlockRelationship {
+        match self.relationship.borrow().as_ref() {
+            // It carries below if `inherit(relationship)` says so
+            // ([`Self::braces_relationship`]).
+            Some(written) => {
+                BlockRelationship::written(written.clone(), self.carries_relationship.get())
+            }
+            None => self.context.relationship().clone(),
+        }
+    }
+
+    /// The word this statement wrote, if it wrote one, and where.
+    pub fn written_relationship(&self) -> Option<Setting<Relationship>> {
+        self.relationship.borrow().clone()
     }
 
     /// Finalize this context into the command of the statement being built,
@@ -223,7 +256,10 @@ impl ParserContext {
         let (mut command, context) = if self.redirects_to_global() {
             (Command::new(span.clone()), self.context.without_terms())
         } else {
-            (inherited, self.context.clone())
+            (
+                inherited,
+                self.context.with_relationship(self.own_relationship()),
+            )
         };
         if command.selectors().count() == 0 {
             command.extend(UnitVerb::new(span.clone()));
@@ -259,12 +295,14 @@ impl ParserContext {
     /// A relationship written on this statement, by a word or an expression
     /// of them, at `place`.  (In a preamble, the last one written holds.)
     ///
-    /// A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN.  It describes the edge
-    /// into this statement's braces, and it ends whatever an enclosing
-    /// statement was carrying down here.  It reaches the scopes below only if
-    /// this statement also says `inherit(relationship)`, before the word or
-    /// after it -- or if it is written in a preamble ([`Self::is_global`]).
-    /// See [`Self::braces_relationship`].
+    /// A WORD SAYS HOW ITS STATEMENT IS REACHED FROM ITS PARENT.  It
+    /// replaces, for this statement, whatever an enclosing statement was
+    /// carrying down here, and the braces of this statement are bare again.
+    /// It reaches the scopes below only if this statement also says
+    /// `inherit(relationship)`, before the word or after it -- or if it is
+    /// written in a preamble ([`Self::is_global`]).  A top-level statement
+    /// has no parent, and its word is refused where the statement is built
+    /// (`crate::statement::parse`).  See [`Self::braces_relationship`].
     pub fn write_relationship(&self, relationship: Relationship, place: Span) {
         *self.relationship.borrow_mut() = Some(Setting::relationship(relationship, place));
     }

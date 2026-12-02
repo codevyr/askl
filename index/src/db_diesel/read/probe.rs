@@ -275,7 +275,7 @@ impl Index {
 /// the probe does too.  Matching the symbol instead kept every instance of
 /// each symbol found in the container, and one name can have thousands: on the
 /// kernel `init_module` has 9,714, one per driver, so
-/// `file("…/bt-bmc.c") has { func("init_module") }` probed to "too many" with
+/// `file("…/bt-bmc.c") { has func("init_module") }` probed to "too many" with
 /// the file bound, and the statement stayed capped with no result.
 ///
 /// Spelled as a pair with the symbol on purpose.  The instance id alone is the

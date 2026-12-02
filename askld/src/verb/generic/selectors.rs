@@ -189,7 +189,7 @@ impl Display for UnitVerb {
 /// # Behavior Modes
 ///
 /// - **Constraint mode** (no name): Returns `None` from `select_from_all`,
-///   forcing derivation from parent. Much more efficient when used inside `has { }`.
+///   forcing derivation from parent. Much more efficient when used as `{ has func }`.
 ///   At root level (no parent), returns empty results.
 ///
 /// - **Selector mode** (with a name): Queries the named symbols of this type
@@ -207,7 +207,7 @@ impl Display for UnitVerb {
 /// # Examples
 ///
 /// ```text
-/// file("main.go") has { func }             // constraint: derives functions from file
+/// file("main.go") { has func }             // constraint: derives functions from file
 /// func("main")                              // selector: queries for "main" function
 /// func select                               // enumerates ALL functions (budget-bounded)
 /// func                                      // constraint: anchor error at root, derives in scopes
@@ -262,7 +262,7 @@ impl TypeSelector {
             bail!(
                 "`filter=` was removed: statements are cost-planned. Use `all where …` \
                  to make a statement binding (was filter=\"false\"); for namespace \
-                 scoping use composition (mod(\"x\") has {{ ... }}) or \
+                 scoping use composition (mod(\"x\") {{ has ... }}) or \
                  filter(\"compound_name\", ...) (was mod(\"x\", filter=\"true\") name)"
             );
         }
@@ -552,7 +552,7 @@ impl Filter for TypeSelector {
     fn get_composite_filter(&self) -> Option<CompositeFilter> {
         // Uniform: type ∧ name.  The old namespace mode (name-only predicate
         // under `filter="true"`) went with the `filter=` toggle; namespace
-        // scoping is composition (`mod("x") has { … }`) or
+        // scoping is composition (`mod("x") { has … }`) or
         // filter("compound_name", …) now.
         //
         // Bare `any` constrains neither, and says so with `None` rather than

@@ -5,10 +5,10 @@
 --                             (C has one symbol per name).
 --     probe_1 .. probe_12     twelve symbols, one per file.
 --
--- `file("/drv_3.c") has { "init_module" }` has one answer, the instance in
+-- `file("/drv_3.c") { has "init_module" }` has one answer, the instance in
 -- that file, although the name alone has twelve.  The mirror: the module
--- `drivers` has an instance in every file, and `mod("drivers") has
--- { "probe_3" }` has one answer too.
+-- `drivers` has an instance in every file, and `mod("drivers") { has
+-- "probe_3" }` has one answer too.
 
 SET search_path TO index, public;
 

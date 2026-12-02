@@ -19,15 +19,18 @@
 //! reference that states nothing; what a word passed over for that reason
 //! the answer says (`crate::statement::passed_over`).
 //!
-//! A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN: it describes the edge into
-//! that statement's braces, wherever it stands among the terms, and the
-//! scopes below are bare again.  `inherit(relationship)` on the same
-//! statement carries it into every scope below, until a statement writes its
-//! own (`crate::parser_context::ParserContext::write_relationship`).
+//! A WORD SAYS HOW ITS STATEMENT IS REACHED FROM ITS PARENT, wherever it
+//! stands among the statement's terms: `"vfs_read" { calls func }` is what
+//! `vfs_read` calls, `{ calls "kfree" }` who calls `kfree`.  Each child has
+//! its own word; one with none is reached by any of the four.  A top-level
+//! statement has no parent, and a word on it is refused.
+//! `inherit(relationship)` on the same statement carries the word to every
+//! statement below it, until one writes its own
+//! (`crate::parser_context::ParserContext::write_relationship`).
 //!
 //! `calls` is literal.  A call through a slot is a call of the slot; the
 //! functions stored in it are one more hop, written
-//! `calls { field holds { func } }`.
+//! `{ calls field { holds func } }`.
 //!
 //! A PAIR MATCHES IF ANY OF ITS ROWS DOES.  What the engine reads is the
 //! union of what the words ask for, one [`EdgeExpr`]; this type keeps the words

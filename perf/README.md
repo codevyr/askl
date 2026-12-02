@@ -168,6 +168,16 @@ What it compares, and what it cannot tell:
   unless `--ignore-index` is given (the difference is still printed).  The
   project id is not compared: the same upload has another id on another
   deployment.
+- **Respelled lines.**  A language unit that changes how a corpus line is
+  spelled lists the line in a file, `set | old | new` per line
+  (`corpus/respelled-l1c.txt`: unit L1c moved the relationship word to the
+  child, `S W { C }` became `S { W C }`).  `compare --respelled FILE` pairs
+  the old line of run A with the new line of run B; the pair is compared as
+  any other two answers, but for the query text an answer quotes (a node's
+  `query_statements`, the statements a warning quotes between backticks, a
+  warning's place in the query and the query line it carries), which is
+  read without the relationship words, the braces and the blanks.  A line that is not in the file is
+  compared by its text, as always.
 
 ## A production baseline
 

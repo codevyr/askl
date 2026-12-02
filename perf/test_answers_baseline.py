@@ -66,7 +66,7 @@ class Compare(unittest.TestCase):
 
     def compare(self, a, b, **flags):
         args = dict(runs_dir=str(self.tmp), a=a, b=b, verbose=False, ignore_settings=False,
-                    ignore_index=False, cold_threshold=5.0)
+                    ignore_index=False, cold_threshold=5.0, respelled=None)
         args.update(flags)
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
@@ -183,6 +183,78 @@ class Compare(unittest.TestCase):
         write_run(self.tmp, "a", [([0.1] * 3, a, 200)])
         write_run(self.tmp, "b", [([0.1] * 3, b, 200)])
         code, text = self.compare("a", "b")
+        self.assertEqual(code, 1, text)
+        self.assertIn("DIFFERENT", text)
+
+
+class Respelled(unittest.TestCase):
+    """A corpus line respelled by a language unit is paired with its old
+    spelling by an explicit file, and nothing else about the comparison
+    changes: only the query's own text, where an answer quotes it, is read
+    without the relationship words and braces the respelling moved."""
+
+    OLD, NEW = 'file("f") has { "x" }', 'file("f") { has "x" }'
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.pairs = self.tmp / "respelled.txt"
+        self.pairs.write_text(f"# set | old | new\nhot | {self.OLD} | {self.NEW}\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def run_pair(self, answer_a, answer_b, respelled=True):
+        for label in ("a", "b"):
+            shutil.rmtree(self.tmp / label, ignore_errors=True)
+        write_run(self.tmp, "a", [([0.1] * 3, answer_a, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, answer_b, 200)])
+        for label, text in (("a", self.OLD), ("b", self.NEW)):
+            meta_path = self.tmp / label / "run.json"
+            meta = json.loads(meta_path.read_text())
+            meta["queries"][0]["query"] = text
+            meta_path.write_text(json.dumps(meta))
+        args = dict(runs_dir=str(self.tmp), a="a", b="b", verbose=False, ignore_settings=False,
+                    ignore_index=False, cold_threshold=5.0,
+                    respelled=str(self.pairs) if respelled else None)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = answers.cmd_compare(types.SimpleNamespace(**args))
+        return code, out.getvalue()
+
+    @staticmethod
+    def answer(statement_text, message_quote, node="1"):
+        return {"nodes": [{"id": node, "query_statements": [
+                    {"start": 3, "end": 9, "text": statement_text}]}],
+                "edges": [],
+                "warnings": [{"message": f"too many results in `{message_quote}`: narrow it",
+                              "location": {"Span": [0, 9]}, "line": message_quote}]}
+
+    def test_without_the_file_the_two_spellings_are_two_queries(self):
+        code, text = self.run_pair(EMPTY, EMPTY, respelled=False)
+        self.assertEqual(code, 1, text)
+        self.assertIn("MISSING", text)
+
+    def test_the_old_line_is_compared_with_the_new_one(self):
+        code, text = self.run_pair(EMPTY, EMPTY)
+        self.assertEqual(code, 0, text)
+        self.assertIn("1 identical", text)
+        self.assertIn("1 respelled", text)
+        self.assertNotIn("MISSING", text)
+
+    def test_the_query_an_answer_quotes_is_read_without_the_moved_words(self):
+        a = self.answer('"x" ', 'file("f") has { "x" }')
+        b = self.answer('has "x" ', 'file("f") { has "x" }')
+        code, text = self.run_pair(a, b)
+        self.assertEqual(code, 0, text)
+        self.assertIn("1 identical", text)
+
+    def test_anything_else_that_differs_is_a_difference(self):
+        # Another node.
+        code, text = self.run_pair(self.answer('"x" ', "x"), self.answer('has "x" ', "x", "2"))
+        self.assertEqual(code, 1, text)
+        self.assertIn("DIFFERENT", text)
+        # Another name quoted.
+        code, text = self.run_pair(self.answer('"x" ', "x"), self.answer('has "y" ', "x"))
         self.assertEqual(code, 1, text)
         self.assertIn("DIFFERENT", text)
 

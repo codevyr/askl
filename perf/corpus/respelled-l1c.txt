@@ -1,0 +1,15 @@
+# Corpus lines respelled by unit L1c (the relationship word moved to the
+# child: `S W { C }` became `S { W C }`).  `answers.py compare --respelled
+# corpus/respelled-l1c.txt` pairs a run recorded with the old spelling with
+# one recorded with the new: the old line of the first run is compared with
+# the new line of the second.  One pair per line: set | old | new.
+set40 | file("/linux/drivers/char/ipmi/bt-bmc.c") has { } | file("/linux/drivers/char/ipmi/bt-bmc.c") { has }
+set40 | file("/linux/drivers/char/ipmi/bt-bmc.c") has { func("init_module") } | file("/linux/drivers/char/ipmi/bt-bmc.c") { has func("init_module") }
+set40 | file("/linux/drivers/char/ipmi/bt-bmc.c") has { "cleanup_module" or "init_module" } | file("/linux/drivers/char/ipmi/bt-bmc.c") { has "cleanup_module" or "init_module" }
+set40 | file("/linux/kernel/sched/core.c") has { func { "schedule" } } | file("/linux/kernel/sched/core.c") { has func { "schedule" } }
+set40 | mod("amdgpu") has { func("amdgpu_device_init") } | mod("amdgpu") { has func("amdgpu_device_init") }
+set40 | dir("/linux/drivers/char/ipmi") has { file has { func("init_module") } } | dir("/linux/drivers/char/ipmi") { has file { has func("init_module") } }
+set40 | type("task_struct") has { "pid" } | type("task_struct") { has "pid" }
+set40 | type("file_operations") has { field("open") { func } } | type("file_operations") { has field("open") { func } }
+set40 | file has { type("bt_bmc") } | file { has type("bt_bmc") }
+set40 | file has { "init_module" } | file { has "init_module" }

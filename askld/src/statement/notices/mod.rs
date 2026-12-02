@@ -4,7 +4,7 @@
 //! once, with a count and the rewrite.**
 //!
 //! A relationship word selects the edges drawn with its mark, and the four
-//! relationships are disjoint: `field("f") refs { func }` does not list what
+//! relationships are disjoint: `field("f") { refs func }` does not list what
 //! the slot holds.  That is the word doing its job, and it is also the one
 //! way an answer comes out empty with nothing wrong in the query.  So where a
 //! statement's answer is EMPTY and the word is why, the answer says:
@@ -163,7 +163,7 @@ fn bound(rows: &Operand<SymbolInstanceId>) -> &[SymbolInstanceId] {
 ///
 /// A cut selection is a subset, empty or not, and its statement is already
 /// said to be incomplete: nothing here explains it.  It is also the
-/// expensive case -- on the kernel `mod("amdgpu") refs { func }` leaves
+/// expensive case -- on the kernel `mod("amdgpu") { refs func }` leaves
 /// `func` cut and empty, and reading what 931 module instances declare and
 /// hold added 100 ms to a 250 ms query to say nothing.
 fn answered_nothing(statement: &Rc<Statement>, ctx: &ExecutionContext) -> bool {

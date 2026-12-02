@@ -10,7 +10,7 @@ answer:
     node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" calls { field holds { func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"via\" { func }"
@@ -80,7 +80,7 @@ answer:
     node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" calls { field holds { func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"via\" { func }"
@@ -153,7 +153,7 @@ answer:
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 30 -> 37: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" calls { field holds { func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" { calls field { holds func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" } }"
@@ -245,7 +245,7 @@ answer:
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 30 -> 37: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" calls { field holds { func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" { calls field { holds func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" } }"

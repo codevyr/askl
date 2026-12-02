@@ -3,16 +3,16 @@
 === query 1
 funnel: roots=all
 query:
-    file("/main.go") has { "foo" }
+    file("/main.go") { has "foo" }
 answer:
     has 51/510 > 2/20
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..29 "\"foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "file(\"/main.go\") has " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..29 "has \"foo\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has { \"foo\" }"
-    round=0 resolved=Some(1) "\"foo\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") { has \"foo\" }"
+    round=0 resolved=Some(1) "has \"foo\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,510]
@@ -35,14 +35,14 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    file("/main.go") refs { "foo" }
+    file("/main.go") { refs "foo" }
 answer:
 warnings:
-    Note at 24..29 "\"foo\"": "`\"foo\"` matched symbols, but none of them relate to `file(\"/main.go\") refs`" token=None suggestions=[] name_exists=false
+    Note at 24..29 "\"foo\"": "`refs \"foo\"` matched symbols, but none of them relate to `file(\"/main.go\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") refs { \"foo\" }"
-    round=0 resolved=Some(1) "\"foo\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") { refs \"foo\" }"
+    round=0 resolved=Some(1) "refs \"foo\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8 1001

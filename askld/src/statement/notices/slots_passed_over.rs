@@ -51,7 +51,7 @@ use crate::statement::{Role, Statement};
 ///    ([`kept_below`]).
 ///
 /// So it is said exactly when the query it offers, with the hop written
-/// (`"vfs_read" calls { field holds { func } }`), lists something this
+/// (`"vfs_read" { calls field { holds func } }`), lists something this
 /// answer lacks.  A called field that holds nothing is not counted: there is
 /// nothing to follow.  Neither is a field the parent only names: a
 /// reference that states no role is not a known call.
@@ -149,7 +149,7 @@ pub(super) async fn slots_passed_over(
     );
 
     // What they hold that the listing asked for: the derive's own read, as
-    // `field holds { … }` would make it.
+    // `field { holds … }` would make it.
     let holds = Edge::references(RefTest::relation(Relation::Holds));
     let held = related(
         Asked::Child,
@@ -224,14 +224,15 @@ pub(super) async fn slots_passed_over(
         .get_selection(ctx)
         .is_some_and(|selection| selection.cut());
     let at_least = called_cut || held_cut || subset || !holding.whole || parent_cut;
-    // The listing as the query wrote it.  (One that wrote nothing at all, a
-    // bare `{ }` under a carried filter, has the braces it stands in for a
-    // span, and is quoted as the nothing it wrote.)
+    // The listing as the query wrote it, less its own relationship word:
+    // the hop offered says how it is reached.  (One that wrote nothing at
+    // all, a bare `{ }` under a carried filter, has the braces it stands in
+    // for a span, and is quoted as the nothing it wrote.)
     let wrote_nothing = child.command().own_words().is_none() && child.children().next().is_none();
     let listing = if wrote_nothing {
         String::new()
     } else {
-        child.command().span().as_str().to_string()
+        without_own_word(child)
     };
     Ok(Some(slots_message(
         &names.into_iter().collect::<Vec<_>>(),
@@ -323,8 +324,25 @@ fn kept_below<'a>(
     })
 }
 
+/// The text of `statement` as written, less the relationship word it wrote
+/// for itself (a word carried to it stands elsewhere).
+fn without_own_word(statement: &Statement) -> String {
+    let span = statement.command().span();
+    let text = span.as_str();
+    match statement.context().relationship().setting() {
+        Some(word) if word.place().start() >= span.start() && word.place().end() <= span.end() => {
+            let (start, end) = (
+                word.place().start() - span.start(),
+                word.place().end() - span.start(),
+            );
+            format!("{} {}", &text[..start], &text[end..])
+        }
+        _ => text.to_string(),
+    }
+}
+
 /// "`func` passed over 3 slots that `"vfs_read"` calls through: `a`, `b`,
-/// `c`; follow them: `"vfs_read" calls { field holds { func } }`".
+/// `c`; follow them: `"vfs_read" { calls field { holds func } }`".
 ///
 /// What it offers is the parent's own words, the hop, and the listing as the
 /// query wrote it, braces and all: a query that runs.  Two things it cannot
@@ -387,12 +405,12 @@ fn slots_message(
         _ => String::new(),
     };
     let held = match inner.trim() {
-        "" => "{ }".to_string(),
-        inner => format!("{{ {inner} }}"),
+        "" => "holds".to_string(),
+        inner => format!("holds {inner}"),
     };
     format!(
         "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
-         `{source}calls {{ field holds {held} }}`",
+         `{source}{{ calls field {{ {held} }} }}`",
         if one { "it" } else { "them" },
     )
 }

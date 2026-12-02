@@ -3,20 +3,20 @@
 === query 1
 funnel: roots=all
 query:
-    dir("/src/util") has { file }
+    dir("/src/util") { has file }
 answer:
     has 103/1031 > 202/2020
     has 103/1032 > 203/2030
-    node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "dir(\"/src/util\") has " sym_lim=None list_lim=None]
-    node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "dir(\"/src/util\") has " sym_lim=None list_lim=None]
-    node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "dir(\"/src/util\") has " sym_lim=None list_lim=None]
-    node 2020 of 202 "/src/util/util.go" path=src.util.util_go type=2 scope=None leaf="util_go" folded=false layer=1000001 | itype=6 obj=2 "/src/util/util.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..28 "file " sym_lim=None list_lim=None]
-    node 2030 of 203 "/src/util/helper.go" path=src.util.helper_go type=2 scope=None leaf="helper_go" folded=false layer=1000001 | itype=6 obj=3 "/src/util/helper.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..28 "file " sym_lim=None list_lim=None]
+    node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
+    node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
+    node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
+    node 2020 of 202 "/src/util/util.go" path=src.util.util_go type=2 scope=None leaf="util_go" folded=false layer=1000001 | itype=6 obj=2 "/src/util/util.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..28 "has file " sym_lim=None list_lim=None]
+    node 2030 of 203 "/src/util/helper.go" path=src.util.helper_go type=2 scope=None leaf="helper_go" folded=false layer=1000001 | itype=6 obj=3 "/src/util/helper.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..28 "has file " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "dir(\"/src/util\") has { file }"
-    round=1 resolved=Some(2) "file "
+    round=0 resolved=Some(3) "dir(\"/src/util\") { has file }"
+    round=1 resolved=Some(2) "has file "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1030,1031,1032]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[2020,2030]; int8 1001

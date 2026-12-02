@@ -19,7 +19,7 @@
 //! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or in a preamble; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (a carried value is replaced by an own one of its kind, until unit L2b; a statement's own terms never replace each other) |
 //! | hidden | `ignore(…)` and an expression with no kind (`not "len"`), always | along the whole path, never replaced |
 //! | unit | `_`, always | along the whole path |
-//! | relationship | `inherit(relationship)`, a preamble; a word governs the braces of its own statement | until a statement writes its own |
+//! | relationship | `inherit(relationship)` (the statement's own word, to every statement below it), a preamble (to every statement in braces); a word says how its own statement is reached from its parent | until a statement writes its own |
 //! | limits | `limits(…)` unless `inherit=false` | per field, the nearest |
 //! | label | `@@x`, `label("x", inherit=true)` | along the whole path |
 //! | nesting | nothing: `unnest` and `nested` are never carried | |
@@ -308,6 +308,15 @@ impl BlockContext {
     /// ([`crate::parser_context::ParserContext::command`]).
     pub(crate) fn without_terms(&self) -> Self {
         Self::new(self.relationship.clone())
+    }
+
+    /// The same record, reached from its parent by `relationship`: what a
+    /// statement's own word makes of the record of its block.
+    pub(crate) fn with_relationship(&self, relationship: BlockRelationship) -> Self {
+        BlockContext {
+            relationship,
+            ..self.clone()
+        }
     }
 
     pub fn relationship(&self) -> &BlockRelationship {
@@ -642,9 +651,9 @@ mod tests {
     }
 
     #[test]
-    fn a_relationship_governs_its_braces_and_carries_with_inherit() {
+    fn a_relationship_is_its_statements_own_and_carries_with_inherit() {
         // A word is its own statement's: one block.
-        let q = r#""a" has { "b" { "c" } }"#;
+        let q = r#""a" { has "b" { "c" } }"#;
         let b = context(q, r#""b""#);
         written_at(b.relationship().setting().unwrap(), q, "has", 0);
         assert!(!b.relationship().carries());
@@ -653,13 +662,13 @@ mod tests {
         assert_eq!(c.relationship().relationship().expr().row_test(), Edge::ALL);
 
         // `inherit(relationship)` carries it until a statement writes its own.
-        let q = r#""a" has inherit(relationship) { "b" { "c" } }"#;
+        let q = r#""a" { has inherit(relationship) "b" { "c" } }"#;
         for words in [r#""b""#, r#""c""#] {
             let c = context(q, words);
             written_at(c.relationship().setting().unwrap(), q, "has", 0);
             assert!(c.relationship().carries());
         }
-        let q = r#""a" has inherit(relationship) { "b" refs { "c" } }"#;
+        let q = r#""a" { has inherit(relationship) "b" { refs "c" } }"#;
         written_at(
             context(q, r#""b""#).relationship().setting().unwrap(),
             q,

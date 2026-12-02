@@ -170,13 +170,13 @@ fn two_projects_or_two_packages_side_by_side_are_refused() {
 #[test]
 fn two_relationship_words_side_by_side_are_refused_with_both_ways_to_join_them() {
     refused_with_both_joins(
-        r#""foo" has refs { }"#,
+        r#""foo" { has refs }"#,
         "relationship",
         "has and refs",
         "has or refs",
     );
     refused_with_both_joins(
-        r#""foo" calls or writes holds { }"#,
+        r#""foo" { calls or writes holds }"#,
         "relationship",
         "(calls or writes) and holds",
         "calls or writes or holds",

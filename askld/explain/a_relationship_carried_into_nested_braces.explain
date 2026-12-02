@@ -1,16 +1,16 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
 query:
-   1 | "main" refs inherit(relationship) { "a" { } }
+   1 | "main" { refs inherit(relationship) "a" { } }
 
 statements:
-%1 = statement `"main" refs inherit(relationship) { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%1 = statement `"main" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
      role     core
      own      "main"
      relates  nothing (top level)
      context  nothing carried
-%2 = statement `"a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%2 = statement `refs inherit(relationship) "a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
      role     core
      own      "a"

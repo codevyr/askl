@@ -404,60 +404,60 @@ fn relationship_words_join_with_or() {
 
     for (q, edge, written) in [
         // One word is the expression of one word.
-        (r#"calls { "x" }"#, calls, "calls"),
-        (r#"(calls) { "x" }"#, calls, "calls"),
+        (r#"{ calls "x" }"#, calls, "calls"),
+        (r#"{ (calls) "x" }"#, calls, "calls"),
         // A PAIR MATCHES IF ANY OF ITS ROWS DOES: the union of the tests.
-        (r#"calls or has { "x" }"#, calls | Edge::HAS, "calls or has"),
+        (r#"{ calls or has "x" }"#, calls | Edge::HAS, "calls or has"),
         (
-            r#""vfs_read" calls or holds { func }"#,
+            r#""vfs_read" { calls or holds func }"#,
             calls | holds,
             "calls or holds",
         ),
         (
-            r#"calls or writes or takes { "x" }"#,
+            r#"{ calls or writes or takes "x" }"#,
             calls | writes | takes,
             "calls or writes or takes",
         ),
         (
-            r#"refs or declares { "x" }"#,
+            r#"{ refs or declares "x" }"#,
             refs | declares,
             "refs or declares",
         ),
         // Parentheses group and change nothing: there is one operator.
         (
-            r#"(calls or writes) or holds { "x" }"#,
+            r#"{ (calls or writes) or holds "x" }"#,
             calls | writes | holds,
             "calls or writes or holds",
         ),
         (
-            r#"has or (refs or (declares)) { "x" }"#,
+            r#"{ has or (refs or (declares)) "x" }"#,
             Edge::HAS | refs | declares,
             "has or refs or declares",
         ),
         // A trailing operator continues the expression on the next line.
         (
-            "\"a\" calls or\n  holds { \"x\" }",
+            "\"a\" { calls or\n  holds \"x\" }",
             calls | holds,
             "calls or holds",
         ),
         // `reads` is `takes`; each is quoted as it was written, once.
-        (r#"reads { "x" }"#, takes, "reads"),
-        (r#"takes or reads { "x" }"#, takes, "takes or reads"),
-        (r#"calls or calls { "x" }"#, calls, "calls"),
+        (r#"{ reads "x" }"#, takes, "reads"),
+        (r#"{ takes or reads "x" }"#, takes, "takes or reads"),
+        (r#"{ calls or calls "x" }"#, calls, "calls"),
         // A role word narrows `refs`, so `refs` beside it admits them all.
-        (r#"calls or refs { "x" }"#, refs, "calls or refs"),
+        (r#"{ calls or refs "x" }"#, refs, "calls or refs"),
     ] {
         assert_eq!(asked(q), vec![(edge, Some(written.to_string()))], "{q}");
     }
 
     // The four relationships are everything: the bare scope's edge.
-    let all = asked(r#""a" has or refs or declares or holds { "x" }"#);
+    let all = asked(r#""a" { has or refs or declares or holds "x" }"#);
     assert_eq!(all[0].0, Edge::ALL);
     assert_eq!(asked(r#""a" { "x" }"#), vec![(Edge::ALL, None)]);
 
-    // LAW 3: `func or data calls or holds { "x" }` is two expressions, a type
-    // group for the statement and a relationship group for the edge.
-    let ast = parse(r#"func or data calls or holds { "x" }"#).unwrap();
+    // LAW 3: `func or data { calls or holds "x" }` is two expressions, a type
+    // group for the parent and a relationship group for the child's line.
+    let ast = parse(r#"func or data { calls or holds "x" }"#).unwrap();
     let statement = ast.scope().statements().next().unwrap();
     assert!(statement.command().has_suppress_default_type_filter());
     let child = statement.children().next().unwrap();
@@ -524,23 +524,23 @@ fn an_edge_expression_is_the_edge_the_parser_builds() {
         );
     };
     for (query, edge) in [
-        (r#""a" calls { "x" }"#, calls),
-        (r#""a" writes { "x" }"#, writes),
-        (r#""a" takes { "x" }"#, takes),
-        (r#""a" reads { "x" }"#, takes),
-        (r#""a" refs { "x" }"#, refs),
-        (r#""a" has { "x" }"#, Edge::HAS),
-        (r#""a" declares { "x" }"#, declares),
-        (r#""a" holds { "x" }"#, holds),
-        (r#""a" calls or has { "x" }"#, calls | Edge::HAS),
+        (r#""a" { calls "x" }"#, calls),
+        (r#""a" { writes "x" }"#, writes),
+        (r#""a" { takes "x" }"#, takes),
+        (r#""a" { reads "x" }"#, takes),
+        (r#""a" { refs "x" }"#, refs),
+        (r#""a" { has "x" }"#, Edge::HAS),
+        (r#""a" { declares "x" }"#, declares),
+        (r#""a" { holds "x" }"#, holds),
+        (r#""a" { calls or has "x" }"#, calls | Edge::HAS),
         (
-            r#""a" calls or writes or takes { "x" }"#,
+            r#""a" { calls or writes or takes "x" }"#,
             calls | writes | takes,
         ),
-        (r#""a" calls or refs { "x" }"#, refs),
-        (r#""a" refs or declares { "x" }"#, refs | declares),
-        (r#""a" calls or holds { "x" }"#, calls | holds),
-        (r#""a" has or refs or declares or holds { "x" }"#, Edge::ALL),
+        (r#""a" { calls or refs "x" }"#, refs),
+        (r#""a" { refs or declares "x" }"#, refs | declares),
+        (r#""a" { calls or holds "x" }"#, calls | holds),
+        (r#""a" { has or refs or declares or holds "x" }"#, Edge::ALL),
         // The bare `{ }` asks for every relationship.
         (r#""a" { "x" }"#, Edge::ALL),
     ] {
@@ -558,7 +558,7 @@ fn an_edge_expression_is_the_edge_the_parser_builds() {
     }
 
     // `inherit(relationship)` carries the written expression, unchanged.
-    let carried = statements(r#""a" calls or holds inherit(relationship) { "b" { "c" } }"#);
+    let carried = statements(r#""a" { calls or holds inherit(relationship) "b" { "c" } }"#);
     assert_eq!(carried[2].edge_expr().row_test(), calls | holds);
 
     // Joining expressions is joining their row tests.
@@ -571,16 +571,16 @@ fn an_edge_expression_is_the_edge_the_parser_builds() {
 #[test]
 fn and_between_relationships_is_not_supported_yet() {
     for (q, quoted) in [
-        (r#"calls and writes { "n" }"#, "calls and writes"),
-        (r#""a" has and refs { func }"#, "has and refs"),
+        (r#"{ calls and writes "n" }"#, "calls and writes"),
+        (r#""a" { has and refs func }"#, "has and refs"),
         // `and` binds tighter than `or`: the conjunction is what is quoted.
-        (r#"has or calls and writes { "n" }"#, "calls and writes"),
+        (r#"{ has or calls and writes "n" }"#, "calls and writes"),
         (
-            r#"(calls or takes) and writes { "n" }"#,
+            r#"{ (calls or takes) and writes "n" }"#,
             "(calls or takes) and writes",
         ),
         // With a `not` inside, the `and` is met first.
-        (r#"refs and not calls { "x" }"#, "refs and not calls"),
+        (r#"{ refs and not calls "x" }"#, "refs and not calls"),
     ] {
         let err = parse_err(q);
         let expected = format!(
@@ -595,37 +595,37 @@ fn and_between_relationships_is_not_supported_yet() {
 fn not_on_a_relationship_is_not_supported_yet() {
     for (q, quoted, instead) in [
         (
-            r#"not calls { "x" }"#,
+            r#"{ not calls "x" }"#,
             "not calls",
             "`writes or takes`, `refs`, `declares`",
         ),
         (
-            r#"not writes { "x" }"#,
+            r#"{ not writes "x" }"#,
             "not writes",
             "`calls or takes`, `refs`, `declares`",
         ),
         (
-            r#"not reads { "x" }"#,
+            r#"{ not reads "x" }"#,
             "not reads",
             "`calls or writes`, `refs`, `declares`",
         ),
         (
-            r#"not (calls or writes) { "x" }"#,
+            r#"{ not (calls or writes) "x" }"#,
             "not (calls or writes)",
             "`takes`, `refs`, `declares`",
         ),
         (
-            r#"not has { "x" }"#,
+            r#"{ not has "x" }"#,
             "not has",
             "`refs`, `declares`, `holds`",
         ),
         (
-            r#"not refs { "x" }"#,
+            r#"{ not refs "x" }"#,
             "not refs",
             "`has`, `declares`, `holds`",
         ),
         (
-            r#"has or not holds { "x" }"#,
+            r#"{ has or not holds "x" }"#,
             "not holds",
             "`has`, `refs`, `declares`",
         ),
@@ -643,34 +643,34 @@ fn a_relationship_and_a_predicate_are_written_side_by_side() {
     // One expression is over predicates or over relationship words.
     for (q, expected) in [
         (
-            r#"func or calls { "x" }"#,
+            r#"{ func or calls "x" }"#,
             "`func` is a type, `calls` a relationship: write them side by side: \
-             `func calls { … }`",
+             `calls func`",
         ),
         (
-            r#"calls or func { "x" }"#,
+            r#"{ calls or func "x" }"#,
             "`func` is a type, `calls` a relationship: write them side by side: \
-             `func calls { … }`",
+             `calls func`",
         ),
         (
-            r#"func and has { "x" }"#,
+            r#"{ func and has "x" }"#,
             "`func` is a type, `has` a relationship: write them side by side: \
-             `func has { … }`",
+             `has func`",
         ),
         (
-            r#"func or data or calls or holds { "x" }"#,
+            r#"{ func or data or calls or holds "x" }"#,
             "`func` is a type, `calls` a relationship: write them side by side: \
-             `func or data calls or holds { … }`",
+             `calls or holds func or data`",
         ),
         (
-            r#""foo" or calls { "x" }"#,
+            r#"{ "foo" or calls }"#,
             "`\"foo\"` is a selector, `calls` a relationship: write them side by side: \
-             `\"foo\" calls { … }`",
+             `calls \"foo\"`",
         ),
         (
-            r#"project("p") or holds { "x" }"#,
+            r#"{ project("p") or holds "x" }"#,
             "`project(\"p\")` is a filter, `holds` a relationship: write them side by side: \
-             `project(\"p\") holds { … }`",
+             `holds project(\"p\")`",
         ),
     ] {
         let err = parse_err(q);
@@ -678,12 +678,12 @@ fn a_relationship_and_a_predicate_are_written_side_by_side() {
     }
 
     // What is not a predicate either says so itself.
-    let err = parse_err(r#"unnest or calls { "x" }"#);
+    let err = parse_err(r#"{ unnest or calls "x" }"#);
     assert!(err.contains("`unnest` is a relationship verb"), "{err}");
-    let err = parse_err(r#"@l or calls { "x" }"#);
+    let err = parse_err(r#"{ @l or calls "x" }"#);
     assert!(err.contains("label verb"), "{err}");
     // A relationship word takes no arguments, in an expression as outside.
-    let err = parse_err(r#"calls("x") or has { "x" }"#);
+    let err = parse_err(r#"{ calls("x") or has "x" }"#);
     assert!(err.contains("takes no positional arguments"), "{err}");
 }
 
@@ -693,22 +693,22 @@ fn a_relationship_word_stands_anywhere_in_its_statement() {
     // the other terms means nothing.  (What each order ANSWERS is the same:
     // `a_relationship_word_acts_on_its_statement_wherever_it_stands`.)
     for q in [
-        r#"func calls { "x" }"#,
-        r#"calls func { "x" }"#,
-        r#""a" has func { "x" }"#,
-        r#"has func "a" { "x" }"#,
-        r#"calls or holds func or data { "x" }"#,
-        r#"project("p") calls or holds func or data { "x" }"#,
-        r#"has @l "a" { "x" }"#,
-        r#"@l "a" has { "x" }"#,
+        r#"func { calls "x" }"#,
+        r#"func { calls "x" }"#,
+        r#""a" func { has "x" }"#,
+        r#"func "a" { has "x" }"#,
+        r#"func or data { calls or holds "x" }"#,
+        r#"project("p") func or data { calls or holds "x" }"#,
+        r#"@l "a" { has "x" }"#,
+        r#"@l "a" { has "x" }"#,
     ] {
         parse(q).unwrap_or_else(|e| panic!("`{}` failed to parse: {}", q, e));
     }
 }
 
-/// What each statement of the first top-level tree says of the edge into
-/// its braces, outermost first: the words, or `-` for a bare scope.  A
-/// statement's braces are read off its first child.
+/// How each statement below the first top-level one is reached from its
+/// parent, outermost first, following first children: the words, or `-`
+/// for the bare scope.
 fn edges_down(q: &str) -> Vec<String> {
     let ast = parse(q).unwrap_or_else(|e| panic!("`{}` failed to parse: {}", q, e));
     let mut edges = Vec::new();
@@ -743,19 +743,19 @@ fn filters_down(q: &str) -> Vec<Vec<String>> {
 
 #[test]
 fn a_relationship_word_governs_the_statement_it_is_written_in() {
-    // A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN.  The scopes below wrote
-    // none, so each is the bare scope.
+    // A WORD SAYS HOW ITS STATEMENT IS REACHED FROM ITS PARENT.  The
+    // statements below wrote none, so each is reached by the bare scope.
     for word in [
         "has", "refs", "declares", "holds", "calls", "writes", "takes", "reads",
     ] {
         assert_eq!(
-            edges_down(&format!(r#""a" {word} {{ "b" {{ "c" {{ "d" }} }} }}"#)),
+            edges_down(&format!(r#""a" {{ {word} "b" {{ "c" {{ "d" }} }} }}"#)),
             vec![word, "-", "-"],
             "{word}"
         );
     }
     assert_eq!(
-        edges_down(r#""a" calls or holds { "b" { "c" } }"#),
+        edges_down(r#""a" { calls or holds "b" { "c" } }"#),
         vec!["calls or holds", "-"]
     );
 }
@@ -765,26 +765,26 @@ fn inherit_carries_what_its_statement_writes() {
     // `inherit(relationship)` CARRIES THE STATEMENT'S RELATIONSHIP INTO
     // EVERY SCOPE BELOW, wherever it stands among the terms...
     for q in [
-        r#""a" calls inherit(relationship) { "b" { "c" { "d" } } }"#,
-        r#""a" inherit(relationship) calls { "b" { "c" { "d" } } }"#,
-        r#"inherit(relationship) "a" calls { "b" { "c" { "d" } } }"#,
-        r#"calls inherit( relationship ) "a" { "b" { "c" { "d" } } }"#,
+        r#""a" { calls inherit(relationship) "b" { "c" { "d" } } }"#,
+        r#""a" { inherit(relationship) calls "b" { "c" { "d" } } }"#,
+        r#""a" { "b" calls inherit(relationship) { "c" { "d" } } }"#,
+        r#""a" { inherit( relationship ) "b" calls { "c" { "d" } } }"#,
     ] {
         assert_eq!(edges_down(q), vec!["calls", "calls", "calls"], "{q}");
     }
     assert_eq!(
-        edges_down(r#""a" inherit(relationship) calls or holds { "b" { "c" } }"#),
+        edges_down(r#""a" { calls or holds inherit(relationship) "b" { "c" } }"#),
         vec!["calls or holds", "calls or holds"]
     );
     // ...UNTIL A STATEMENT WRITES ITS OWN, which governs that statement
     // alone unless it says `inherit` too.
     assert_eq!(
-        edges_down(r#""a" calls inherit(relationship) { "b" { "c" holds { "d" { "e" } } } }"#),
+        edges_down(r#""a" { calls inherit(relationship) "b" { "c" { holds "d" { "e" } } } }"#),
         vec!["calls", "calls", "holds", "-"]
     );
     assert_eq!(
         edges_down(
-            r#""a" calls inherit(relationship) { "b" holds inherit(relationship) { "c" { "d" } } }"#
+            r#""a" { calls inherit(relationship) "b" { holds inherit(relationship) "c" { "d" } } }"#
         ),
         vec!["calls", "holds", "holds"]
     );
@@ -792,7 +792,7 @@ fn inherit_carries_what_its_statement_writes() {
     // it carries what was carried.
     assert_eq!(
         edges_down(
-            r#""a" has inherit(relationship) { "b" inherit(relationship) { "c" { "d" } } }"#
+            r#""a" { has inherit(relationship) "b" { inherit(relationship) "c" { "d" } } }"#
         ),
         vec!["has", "has", "has"]
     );
@@ -803,13 +803,13 @@ fn inherit_carries_what_its_statement_writes() {
         vec!["-", "-"]
     );
     assert_eq!(
-        edges_down(r#""a" has { "b" inherit(relationship) { "c" { "d" } } }"#),
+        edges_down(r#""a" { has "b" { inherit(relationship) "c" { "d" } } }"#),
         vec!["has", "-", "-"]
     );
     // It copies words into the braces that exist; it adds none.
     assert_eq!(
-        edges_down(r#""a" calls inherit(relationship)"#),
-        Vec::<String>::new()
+        edges_down(r#""a" { calls inherit(relationship) "b" }"#),
+        vec!["calls"]
     );
 }
 
@@ -895,18 +895,18 @@ fn inherit_type_carries_the_statements_type_filter() {
         filters_down(r#""foo" { { "x" } }"#)
     );
     // Each kind carries its own; both are two verbs.
-    let both = r#""a" has inherit(relationship) data inherit(type) { { "x" } }"#;
+    let both = r#""a" data inherit(type) { has inherit(relationship) { "x" } }"#;
     assert_eq!(edges_down(both), vec!["has", "has"]);
     assert_eq!(
         filters_down(both)[1..],
         [vec![data.to_string()], vec![data.to_string()]]
     );
     assert_eq!(
-        edges_down(r#""a" has data inherit(type) { { "x" } }"#),
+        edges_down(r#""a" data inherit(type) { has { "x" } }"#),
         vec!["has", "-"]
     );
     assert_eq!(
-        filters_down(r#""a" has inherit(relationship) data { { "x" } }"#)[1..],
+        filters_down(r#""a" data { has inherit(relationship) { "x" } }"#)[1..],
         [Vec::<String>::new(), Vec::new()]
     );
 }
@@ -919,23 +919,23 @@ fn inherit_says_what_it_takes() {
                    write it beside the expression";
     for (q, expected) in [
         (
-            r#""a" has inherit { "b" }"#,
+            r#""a" inherit { has "b" }"#,
             format!("`inherit` needs what to carry: {kinds}"),
         ),
         (
-            r#""a" has inherit() { "b" }"#,
+            r#""a" inherit() { has "b" }"#,
             format!("`inherit` needs what to carry: {kinds}"),
         ),
         (
-            r#""a" has inherit(expression) { "b" }"#,
+            r#""a" inherit(expression) { has "b" }"#,
             format!("{not_a_kind} `expression`: {kinds}"),
         ),
         (
-            r#""a" has inherit(true) { "b" }"#,
+            r#""a" inherit(true) { has "b" }"#,
             format!("{not_a_kind} `true`: {kinds}"),
         ),
         (
-            r#""a" has inherit("relationship") { "b" }"#,
+            r#""a" inherit("relationship") { has "b" }"#,
             "the kind is a word, not a string: write `inherit(relationship)`".to_string(),
         ),
         (
@@ -958,11 +958,11 @@ fn inherit_says_what_it_takes() {
             format!("`inherit(type)` {no_part}"),
         ),
         (
-            r#""a" calls or inherit(relationship) { "b" }"#,
+            r#""a" { calls or inherit(relationship) "b" }"#,
             format!("`inherit(relationship)` {no_part}"),
         ),
         (
-            r#""a" not inherit(relationship) has { "b" }"#,
+            r#""a" { not inherit(relationship) has "b" }"#,
             format!("`inherit(relationship)` {no_part}"),
         ),
     ] {
@@ -988,22 +988,22 @@ fn two_relationship_words_are_joined_with_or() {
     // to join them (one expression per kind).
     for (q, and, or) in [
         (
-            r#"field("slot") has holds { }"#,
+            r#"field("slot") { has holds }"#,
             "`has and holds`",
             "`has or holds`",
         ),
         (
-            r#""caller" calls writes { }"#,
+            r#""caller" { calls writes }"#,
             "`calls and writes`",
             "`calls or writes`",
         ),
         (
-            r#""caller" calls or has (holds) { }"#,
+            r#""caller" { calls or has (holds) }"#,
             "`(calls or has) and (holds)`",
             "`calls or has or (holds)`",
         ),
         // Apart, they are still two.
-        (r#"has "a" refs { }"#, "`has and refs`", "`has or refs`"),
+        (r#"{ has "a" refs }"#, "`has and refs`", "`has or refs`"),
     ] {
         let err = parse_err(q);
         assert!(
@@ -1021,8 +1021,8 @@ fn two_relationship_words_are_joined_with_or() {
 
 #[test]
 fn a_relationship_reaches_below_only_when_carried() {
-    // A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN; `inherit(relationship)`
-    // CARRIES IT.  The same wherever the words stand.
+    // A WORD SAYS HOW ITS STATEMENT IS REACHED; `inherit(relationship)`
+    // CARRIES IT BELOW.  The same wherever the words stand.
     for (written, edges) in [
         ("has inherit(relationship)", vec!["has", "has"]),
         ("refs inherit(relationship)", vec!["refs", "refs"]),
@@ -1038,12 +1038,12 @@ fn a_relationship_reaches_below_only_when_carried() {
         ("refs or has", vec!["refs or has", "-"]),
     ] {
         assert_eq!(
-            edges_down(&format!(r#""a" {written} {{ "b" {{ "c" }} }}"#)),
+            edges_down(&format!(r#""a" {{ {written} "b" {{ "c" }} }}"#)),
             edges,
             "{written}"
         );
         assert_eq!(
-            edges_down(&format!(r#"{written} "a" {{ "b" {{ "c" }} }}"#)),
+            edges_down(&format!(r#""a" {{ "b" {written} {{ "c" }} }}"#)),
             edges,
             "{written}"
         );

@@ -3,15 +3,15 @@
 === query 1
 funnel: roots=all
 query:
-    field("slot") refs { "my_read" }
+    field("slot") { refs "my_read" }
 answer:
 warnings:
-    Note at 21..30 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -36,15 +36,15 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    field("slot") refs { "my_read" }
+    field("slot") { refs "my_read" }
 answer:
 warnings:
-    Note at 21..30 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -69,15 +69,15 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    field("slot") refs { func("my_read") }
+    field("slot") { refs func("my_read") }
 answer:
 warnings:
-    Note at 21..36 "func(\"my_read\")": "`func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..36 "func(\"my_read\")": "`refs func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { func(\"my_read\") }"
-    round=0 resolved=Some(1) "func(\"my_read\") "
+    round=0 resolved=Some(1) "field(\"slot\") { refs func(\"my_read\") }"
+    round=0 resolved=Some(1) "refs func(\"my_read\") "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -102,15 +102,15 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    field("slot") refs { func("my_read") }
+    field("slot") { refs func("my_read") }
 answer:
 warnings:
-    Note at 21..36 "func(\"my_read\")": "`func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..36 "func(\"my_read\")": "`refs func(\"my_read\")` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { func(\"my_read\") }"
-    round=0 resolved=Some(1) "func(\"my_read\") "
+    round=0 resolved=Some(1) "field(\"slot\") { refs func(\"my_read\") }"
+    round=0 resolved=Some(1) "refs func(\"my_read\") "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -135,15 +135,15 @@ sql:
 === query 5
 funnel: roots=all
 query:
-    field("slot") refs { g"my_*" }
+    field("slot") { refs g"my_*" }
 answer:
 warnings:
-    Note at 21..28 "g\"my_*\"": "`g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..28 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { g\"my_*\" }"
-    round=0 resolved=Some(1) "g\"my_*\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs g\"my_*\" }"
+    round=0 resolved=Some(1) "refs g\"my_*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -168,15 +168,15 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    field("slot") refs { g"my_*" }
+    field("slot") { refs g"my_*" }
 answer:
 warnings:
-    Note at 21..28 "g\"my_*\"": "`g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..19 "field(\"slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 21..28 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { g\"my_*\" }"
-    round=0 resolved=Some(1) "g\"my_*\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs g\"my_*\" }"
+    round=0 resolved=Some(1) "refs g\"my_*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -201,15 +201,15 @@ sql:
 === query 7
 funnel: roots=all
 query:
-    field("bare_slot") refs { }
+    field("bare_slot") { refs }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..27 "field(\"bare_slot\") refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..27 "field(\"bare_slot\") refs { }": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs }"
+    round=1 resolved=Some(0) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]
@@ -244,15 +244,15 @@ sql:
 === query 8
 funnel: roots=all
 query:
-    field("bare_slot") refs { }
+    field("bare_slot") { refs }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..27 "field(\"bare_slot\") refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..27 "field(\"bare_slot\") refs { }": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs }"
+    round=1 resolved=Some(0) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]
@@ -287,15 +287,15 @@ sql:
 === query 9
 funnel: roots=all
 query:
-    refs { "my_read" }
+    { refs "my_read" }
 answer:
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..17 "\"my_read\" " sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "refs \"my_read\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..5 "refs ": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"my_read\" "
-    round=1 resolved=Some(0) "refs { \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
+    round=1 resolved=Some(0) "{ refs \"my_read\" }"
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -330,15 +330,15 @@ sql:
 === query 10
 funnel: roots=all
 query:
-    refs { "my_read" }
+    { refs "my_read" }
 answer:
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..17 "\"my_read\" " sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "refs \"my_read\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..5 "refs ": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"my_read\" "
-    round=1 resolved=Some(0) "refs { \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
+    round=1 resolved=Some(0) "{ refs \"my_read\" }"
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -373,15 +373,15 @@ sql:
 === query 11
 funnel: roots=all
 query:
-    field refs { "kept" }
+    field { refs "kept" }
 answer:
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..20 "\"kept\" " sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..20 "refs \"kept\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..11 "field refs ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"kept\" "
-    round=1 resolved=Some(0) "field refs { \"kept\" }"
+    round=0 resolved=Some(1) "refs \"kept\" "
+    round=1 resolved=Some(0) "field { refs \"kept\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]
@@ -416,15 +416,15 @@ sql:
 === query 12
 funnel: roots=all
 query:
-    field refs { "kept" }
+    field { refs "kept" }
 answer:
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..20 "\"kept\" " sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..20 "refs \"kept\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..11 "field refs ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..6 "field ": "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"kept\" "
-    round=1 resolved=Some(0) "field refs { \"kept\" }"
+    round=0 resolved=Some(1) "refs \"kept\" "
+    round=1 resolved=Some(0) "field { refs \"kept\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]
@@ -459,15 +459,15 @@ sql:
 === query 13
 funnel: roots=all
 query:
-    macro("DEFINE_X") refs { data }
+    macro("DEFINE_X") { refs data }
 answer:
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..23 "macro(\"DEFINE_X\") refs " sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..23 "macro(\"DEFINE_X\") refs ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") refs { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
+    round=1 resolved=Some(0) "refs data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]
@@ -504,15 +504,15 @@ sql:
 === query 14
 funnel: roots=all
 query:
-    macro("DEFINE_X") refs { data }
+    macro("DEFINE_X") { refs data }
 answer:
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..23 "macro(\"DEFINE_X\") refs " sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..23 "macro(\"DEFINE_X\") refs ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") refs { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
+    round=1 resolved=Some(0) "refs data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]
@@ -549,15 +549,15 @@ sql:
 === query 15
 funnel: roots=all
 query:
-    refs { "lock" }
+    { refs "lock" }
 answer:
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"lock\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..5 "refs ": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
-    round=1 resolved=Some(0) "refs { \"lock\" }"
+    round=0 resolved=Some(1) "refs \"lock\" "
+    round=1 resolved=Some(0) "{ refs \"lock\" }"
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -592,15 +592,15 @@ sql:
 === query 16
 funnel: roots=all
 query:
-    refs { "lock" }
+    { refs "lock" }
 answer:
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"lock\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..5 "refs ": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "{ refs \"lock\" }": "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
-    round=1 resolved=Some(0) "refs { \"lock\" }"
+    round=0 resolved=Some(1) "refs \"lock\" "
+    round=1 resolved=Some(0) "{ refs \"lock\" }"
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -635,15 +635,15 @@ sql:
 === query 17
 funnel: roots=all read_cap=1
 query:
-    macro("DEFINE_X") refs { data }
+    macro("DEFINE_X") { refs data }
 answer:
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..23 "macro(\"DEFINE_X\") refs " sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_X\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..23 "macro(\"DEFINE_X\") refs ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "macro(\"DEFINE_X\") ": "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") refs { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs data }"
+    round=1 resolved=Some(0) "refs data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]
@@ -680,15 +680,15 @@ sql:
 === query 18
 funnel: roots=all
 query:
-    field("bare_slot") refs { unnest }
+    field("bare_slot") { refs unnest }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..24 "field(\"bare_slot\") refs " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..24 "field(\"bare_slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `holds { … }` or `{ … }` list them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `{ holds … }` or `{ … }` list them" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { unnest }"
-    round=1 resolved=Some(0) "unnest "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs unnest }"
+    round=1 resolved=Some(0) "refs unnest "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]
@@ -721,15 +721,15 @@ sql:
 === query 19
 funnel: roots=all
 query:
-    field("bare_slot") refs { "hidden" }
+    field("bare_slot") { refs "hidden" }
 answer:
 warnings:
-    Note at 26..34 "\"hidden\"": "`\"hidden\"` matched symbols, but none of them relate to `field(\"bare_slot\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..24 "field(\"bare_slot\") refs ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol that `\"hidden\"` matches (`⇢`): `hidden`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 26..34 "\"hidden\"": "`refs \"hidden\"` matched symbols, but none of them relate to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 symbol that `\"hidden\"` matches (`⇢`): `hidden`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { \"hidden\" }"
-    round=0 resolved=Some(1) "\"hidden\" "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs \"hidden\" }"
+    round=0 resolved=Some(1) "refs \"hidden\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int8 1001
@@ -756,14 +756,14 @@ sql:
 === query 20
 funnel: roots=all
 query:
-    refs { "gen_only" }
+    { refs "gen_only" }
 answer:
-    node 140 of 13 "gen_only" path=gen_only type=6 scope=Some(1) leaf="gen_only" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[2200,2250) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..18 "\"gen_only\" " sym_lim=None list_lim=None]
+    node 140 of 13 "gen_only" path=gen_only type=6 scope=Some(1) leaf="gen_only" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[2200,2250) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..18 "refs \"gen_only\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"gen_only\" "
-    round=1 resolved=Some(0) "refs { \"gen_only\" }"
+    round=0 resolved=Some(1) "refs \"gen_only\" "
+    round=1 resolved=Some(0) "{ refs \"gen_only\" }"
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[140]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -796,15 +796,15 @@ sql:
 === query 21
 funnel: roots=all
 query:
-    macro("GEN_Z") refs { "gen_only" }
+    macro("GEN_Z") { refs "gen_only" }
 answer:
 warnings:
-    Note at 22..32 "\"gen_only\"": "`\"gen_only\"` matched symbols, but none of them relate to `macro(\"GEN_Z\") refs`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..20 "macro(\"GEN_Z\") refs ": "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `declares { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    Note at 22..32 "\"gen_only\"": "`refs \"gen_only\"` matched symbols, but none of them relate to `macro(\"GEN_Z\")`" token=None suggestions=[] name_exists=false
+    PassedOver at 0..15 "macro(\"GEN_Z\") ": "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `{ declares … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"GEN_Z\") refs { \"gen_only\" }"
-    round=0 resolved=Some(1) "\"gen_only\" "
+    round=0 resolved=Some(1) "macro(\"GEN_Z\") { refs \"gen_only\" }"
+    round=0 resolved=Some(1) "refs \"gen_only\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[140]; int8 1001
@@ -829,19 +829,19 @@ sql:
 === query 22
 funnel: roots=all
 query:
-    "bare_slot" or "kept" or "lock" refs { }
+    "bare_slot" or "kept" or "lock" { refs }
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    PassedOver at 0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }": "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(3) "\"bare_slot\" or \"kept\" or \"lock\" refs { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(3) "\"bare_slot\" or \"kept\" or \"lock\" { refs }"
+    round=1 resolved=Some(0) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]
@@ -876,19 +876,19 @@ sql:
 === query 23
 funnel: roots=all read_cap=2
 query:
-    "bare_slot" or "kept" or "lock" refs { }
+    "bare_slot" or "kept" or "lock" { refs }
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
-    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..40 "\"bare_slot\" or \"kept\" or \"lock\" refs { }" sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
+    node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
     Truncation at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "too many results in `\"bare_slot\" or \"kept\" or \"lock\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
-    Truncation at 37..40 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 34..39 "refs ": "too many results in `refs`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "\"bare_slot\" or \"kept\" or \"lock\" refs { }"
+    round=0 resolved=None "\"bare_slot\" or \"kept\" or \"lock\" { refs }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]
@@ -911,17 +911,17 @@ sql:
 === query 24
 funnel: roots=all
 query:
-    field("slot") refs { }
+    field("slot") { refs }
 answer:
     edge 2/20 -> 4/40 at file 1 172..180
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "field(\"slot\") refs { }" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..22 "{ }" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "field(\"slot\") " sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..21 "refs " sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { }"
-    round=1 resolved=Some(1) "{ }"
+    round=0 resolved=Some(1) "field(\"slot\") { refs }"
+    round=1 resolved=Some(1) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,40]
@@ -950,17 +950,17 @@ sql:
 === query 25
 funnel: roots=all
 query:
-    field("slot") refs { func }
+    field("slot") { refs func }
 answer:
     edge 2/20 -> 4/40 at file 1 172..180
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"slot\") refs " sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..26 "func " sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "field(\"slot\") " sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..26 "refs func " sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { func }"
-    round=1 resolved=Some(1) "func "
+    round=0 resolved=Some(1) "field(\"slot\") { refs func }"
+    round=1 resolved=Some(1) "refs func "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,40]
@@ -991,7 +991,7 @@ sql:
 === query 26
 funnel: roots=all
 query:
-    refs { "plain" }
+    { refs "plain" }
 answer:
     edge 1/10 -> 4/40 at file 1 172..180
     edge 2/20 -> 4/40 at file 1 172..180
@@ -1005,12 +1005,12 @@ answer:
     has 51/510 > 1/10
     has 51/510 > 4/40
     has 51/510 > 5/60
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..15 "\"plain\" " sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..15 "refs \"plain\" " sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
+    node 60 of 5 "DEFINE_X" path=DEFINE_X type=7 scope=Some(1) leaf="DEFINE_X" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[900,1000) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "{ refs \"plain\" }" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -1019,8 +1019,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" "
-    round=1 resolved=Some(5) "refs { \"plain\" }"
+    round=0 resolved=Some(1) "refs \"plain\" "
+    round=1 resolved=Some(5) "{ refs \"plain\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,40,60,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,40,60,500,510]
@@ -1049,18 +1049,18 @@ sql:
 === query 27
 funnel: roots=all
 query:
-    macro("DEFINE_Y") refs { }
+    macro("DEFINE_Y") { refs }
 answer:
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..26 "macro(\"DEFINE_Y\") refs { }" sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "{ }" sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_Y\") " sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..25 "refs " sym_lim=None list_lim=None]
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") refs { }"
-    round=1 resolved=Some(1) "{ }"
+    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { refs }"
+    round=1 resolved=Some(1) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90]
@@ -1089,7 +1089,7 @@ sql:
 === query 28
 funnel: roots=all
 query:
-    refs { "both" }
+    { refs "both" }
 answer:
     edge 50/500 -> 8/90 at file 1 1330..1340
     edge 51/510 -> 8/90 at file 1 1330..1340
@@ -1098,18 +1098,18 @@ answer:
     has 50/500 > 51/510
     has 51/510 > 7/80
     has 51/510 > 8/90
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "refs " sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"both\" " sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"both\" " sym_lim=None list_lim=None]
     stated 50 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"both\" "
-    round=1 resolved=Some(3) "refs { \"both\" }"
+    round=0 resolved=Some(1) "refs \"both\" "
+    round=1 resolved=Some(3) "{ refs \"both\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90,500,510]
@@ -1138,14 +1138,14 @@ sql:
 === query 29
 funnel: roots=all
 query:
-    type("ops") refs { "my_read" }
+    type("ops") { refs "my_read" }
 answer:
 warnings:
-    Note at 19..28 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `type(\"ops\") refs`" token=None suggestions=[] name_exists=false
+    Note at 19..28 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `type(\"ops\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "type(\"ops\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1170,14 +1170,14 @@ sql:
 === query 30
 funnel: roots=all
 query:
-    type("ops") refs { "my_read" }
+    type("ops") { refs "my_read" }
 answer:
 warnings:
-    Note at 19..28 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `type(\"ops\") refs`" token=None suggestions=[] name_exists=false
+    Note at 19..28 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `type(\"ops\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "type(\"ops\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1202,14 +1202,14 @@ sql:
 === query 31
 funnel: roots=all
 query:
-    file("/ops.h") refs { "lock" }
+    file("/ops.h") { refs "lock" }
 answer:
 warnings:
-    Note at 22..28 "\"lock\"": "`\"lock\"` matched symbols, but none of them relate to `file(\"/ops.h\") refs`" token=None suggestions=[] name_exists=false
+    Note at 22..28 "\"lock\"": "`refs \"lock\"` matched symbols, but none of them relate to `file(\"/ops.h\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/ops.h\") refs { \"lock\" }"
-    round=0 resolved=Some(1) "\"lock\" "
+    round=0 resolved=Some(1) "file(\"/ops.h\") { refs \"lock\" }"
+    round=0 resolved=Some(1) "refs \"lock\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8 1001
@@ -1234,14 +1234,14 @@ sql:
 === query 32
 funnel: roots=all
 query:
-    file("/ops.h") refs { "lock" }
+    file("/ops.h") { refs "lock" }
 answer:
 warnings:
-    Note at 22..28 "\"lock\"": "`\"lock\"` matched symbols, but none of them relate to `file(\"/ops.h\") refs`" token=None suggestions=[] name_exists=false
+    Note at 22..28 "\"lock\"": "`refs \"lock\"` matched symbols, but none of them relate to `file(\"/ops.h\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/ops.h\") refs { \"lock\" }"
-    round=0 resolved=Some(1) "\"lock\" "
+    round=0 resolved=Some(1) "file(\"/ops.h\") { refs \"lock\" }"
+    round=0 resolved=Some(1) "refs \"lock\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8 1001
@@ -1266,14 +1266,14 @@ sql:
 === query 33
 funnel: roots=all
 query:
-    macro("DEFINE_X") refs { "my_read" }
+    macro("DEFINE_X") { refs "my_read" }
 answer:
 warnings:
-    Note at 25..34 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `macro(\"DEFINE_X\") refs`" token=None suggestions=[] name_exists=false
+    Note at 25..34 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `macro(\"DEFINE_X\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1300,14 +1300,14 @@ sql:
 === query 34
 funnel: roots=all
 query:
-    macro("DEFINE_X") refs { "my_read" }
+    macro("DEFINE_X") { refs "my_read" }
 answer:
 warnings:
-    Note at 25..34 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `macro(\"DEFINE_X\") refs`" token=None suggestions=[] name_exists=false
+    Note at 25..34 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `macro(\"DEFINE_X\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") refs { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { refs \"my_read\" }"
+    round=0 resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1334,14 +1334,14 @@ sql:
 === query 35
 funnel: roots=all
 query:
-    field("bare_slot") refs { data }
+    field("bare_slot") { refs data }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..24 "field(\"bare_slot\") refs " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs data }"
+    round=1 resolved=Some(0) "refs data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]
@@ -1376,14 +1376,14 @@ sql:
 === query 36
 funnel: roots=all
 query:
-    field("bare_slot") refs { data }
+    field("bare_slot") { refs data }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..24 "field(\"bare_slot\") refs " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs data }"
+    round=1 resolved=Some(0) "refs data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]
@@ -1418,14 +1418,14 @@ sql:
 === query 37
 funnel: roots=all
 query:
-    field("slot") refs { g"zz*" }
+    field("slot") { refs g"zz*" }
 answer:
 warnings:
     NoMatch at 21..27 "g\"zz*\"": "`g\"zz*\"` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { g\"zz*\" }"
-    round=0 resolved=Some(0) "g\"zz*\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs g\"zz*\" }"
+    round=0 resolved=Some(0) "refs g\"zz*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1446,14 +1446,14 @@ sql:
 === query 38
 funnel: roots=all
 query:
-    field("slot") refs { g"zz*" }
+    field("slot") { refs g"zz*" }
 answer:
 warnings:
     NoMatch at 21..27 "g\"zz*\"": "`g\"zz*\"` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") refs { g\"zz*\" }"
-    round=0 resolved=Some(0) "g\"zz*\" "
+    round=0 resolved=Some(1) "field(\"slot\") { refs g\"zz*\" }"
+    round=0 resolved=Some(0) "refs g\"zz*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1474,14 +1474,14 @@ sql:
 === query 39
 funnel: roots=all
 query:
-    field("bare_slot") refs { g"my_*" }
+    field("bare_slot") { refs g"my_*" }
 answer:
 warnings:
-    Note at 26..33 "g\"my_*\"": "`g\"my_*\"` matched symbols, but none of them relate to `field(\"bare_slot\") refs`" token=None suggestions=[] name_exists=false
+    Note at 26..33 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { g\"my_*\" }"
-    round=0 resolved=Some(1) "g\"my_*\" "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs g\"my_*\" }"
+    round=0 resolved=Some(1) "refs g\"my_*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1508,14 +1508,14 @@ sql:
 === query 40
 funnel: roots=all
 query:
-    field("bare_slot") refs { g"my_*" }
+    field("bare_slot") { refs g"my_*" }
 answer:
 warnings:
-    Note at 26..33 "g\"my_*\"": "`g\"my_*\"` matched symbols, but none of them relate to `field(\"bare_slot\") refs`" token=None suggestions=[] name_exists=false
+    Note at 26..33 "g\"my_*\"": "`refs g\"my_*\"` matched symbols, but none of them relate to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"bare_slot\") refs { g\"my_*\" }"
-    round=0 resolved=Some(1) "g\"my_*\" "
+    round=0 resolved=Some(1) "field(\"bare_slot\") { refs g\"my_*\" }"
+    round=0 resolved=Some(1) "refs g\"my_*\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -1542,14 +1542,14 @@ sql:
 === query 41
 funnel: roots=all
 query:
-    field("slot") holds { "plain" }
+    field("slot") { holds "plain" }
 answer:
 warnings:
-    Note at 22..29 "\"plain\"": "`\"plain\"` matched symbols, but none of them relate to `field(\"slot\") holds`" token=None suggestions=[] name_exists=false
+    Note at 22..29 "\"plain\"": "`holds \"plain\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") holds { \"plain\" }"
-    round=0 resolved=Some(1) "\"plain\" "
+    round=0 resolved=Some(1) "field(\"slot\") { holds \"plain\" }"
+    round=0 resolved=Some(1) "holds \"plain\" "
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[40]; int8 1001
@@ -1578,14 +1578,14 @@ sql:
 === query 42
 funnel: roots=all
 query:
-    field("slot") holds { "plain" }
+    field("slot") { holds "plain" }
 answer:
 warnings:
-    Note at 22..29 "\"plain\"": "`\"plain\"` matched symbols, but none of them relate to `field(\"slot\") holds`" token=None suggestions=[] name_exists=false
+    Note at 22..29 "\"plain\"": "`holds \"plain\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") holds { \"plain\" }"
-    round=0 resolved=Some(1) "\"plain\" "
+    round=0 resolved=Some(1) "field(\"slot\") { holds \"plain\" }"
+    round=0 resolved=Some(1) "holds \"plain\" "
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[40]; int8 1001

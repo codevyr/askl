@@ -31,6 +31,7 @@ pub fn build_statement<'a>(
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
+    let mut scope_built = false;
     // The statement's terms so far, where each stands, and where it stands
     // to the `where` (`Placed`).
     let mut terms: Vec<WrittenTerm> = Vec::new();
@@ -69,9 +70,13 @@ pub fn build_statement<'a>(
             Rule::scope => {
                 refuse_what_sources_refuse(&terms, &places, &placed, &wheres)?;
                 refuse_two_of_a_kind(&terms, &places)?;
+                if top_level {
+                    refuse_a_word_with_no_parent(&sub_ctx, &places, Some(&pair))?;
+                }
                 scope_has_real_children = pair.clone().into_inner().next().is_some();
-                // The statements of the braces relate to this one as this
-                // statement says, or as was carried to it
+                scope_built = true;
+                // The statements of the braces are reached from this one as
+                // each says, or by what was carried into the braces
                 // (`ParserContext::braces_relationship`).
                 scope = build_scope(sub_ctx.clone(), pair)?;
                 // Discard ghost children from layer scope — ops already collected
@@ -100,6 +105,9 @@ pub fn build_statement<'a>(
     }
     refuse_what_sources_refuse(&terms, &places, &placed, &wheres)?;
     refuse_two_of_a_kind(&terms, &places)?;
+    if top_level && !scope_built {
+        refuse_a_word_with_no_parent(&sub_ctx, &places, None)?;
+    }
 
     // `quiet` (decision 23): a top-level statement computed and not drawn,
     // the word in front of it.
@@ -161,8 +169,8 @@ pub fn build_statement<'a>(
 
 /// ONE EXPRESSION PER KIND PER STATEMENT (`crate::verb::kind`).  Like every
 /// other term, an expression acts on the statement it is written in, so its
-/// place among the terms means nothing: `calls func { … }` is `func calls
-/// { … }`, and two of one kind side by side are refused, with both ways to
+/// place among the terms means nothing: `calls func` is `func calls`, and
+/// two of one kind side by side are refused, with both ways to
 /// join them.  This replaces the slot cascade inside one statement, where a
 /// later term of a kind replaced an earlier one silently (`project("a")
 /// project("b")` ran as the second), or both held as two terms that each
@@ -177,6 +185,116 @@ fn refuse_two_of_a_kind(terms: &[WrittenTerm], places: &[pest::Span]) -> Result<
         )),
         None => Ok(()),
     }
+}
+
+/// A RELATIONSHIP WORD SAYS HOW ITS STATEMENT IS REACHED FROM ITS PARENT
+/// (`DECISIONS.md` §1), and a top-level statement has no parent: a word
+/// written on one is refused, and the message offers both directions in the
+/// query's own terms.  With the statement's other terms `X` and the word `W`,
+/// the two directions are `{ W X }` (what is reached from something by `W`)
+/// and `X { W }` (what `X` reaches by `W`).  A statement with braces `P W {
+/// C }` is the November form, where the word described the braces: the two
+/// directions are then `P { W C }` and, when `C` is one statement with no
+/// braces, `C { W P }`.
+fn refuse_a_word_with_no_parent(
+    ctx: &ParserContext,
+    places: &[pest::Span],
+    scope: Option<&pest::iterators::Pair<Rule>>,
+) -> Result<(), Error<Rule>> {
+    let Some(word) = ctx.written_relationship() else {
+        return Ok(());
+    };
+    let place = word.place();
+    // `inherit(relationship)` goes with the word it carries.
+    let carrier = |term: &pest::Span| {
+        let text: String = term.as_str().split_whitespace().collect();
+        text == "inherit(relationship)"
+    };
+    let said = place.as_str().trim();
+    let mut written = said.to_string();
+    if let Some(term) = places.iter().find(|term| carrier(term)) {
+        written = format!("{written} {}", term.as_str().trim());
+    }
+    let written = written.as_str();
+    // The statement's terms, without the word, as written.
+    let head = places
+        .iter()
+        .filter(|term| !carrier(term))
+        .flat_map(|term| {
+            let (start, end) = (term.start(), term.end());
+            let text = term.get_input();
+            if place.start() >= start && place.end() <= end {
+                vec![
+                    text[start..place.start()].to_string(),
+                    text[place.end()..end].to_string(),
+                ]
+            } else {
+                vec![text[start..end].to_string()]
+            }
+        })
+        .flat_map(|part| {
+            part.split_whitespace()
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let with = |parts: &[&str]| {
+        parts
+            .iter()
+            .filter(|part| !part.is_empty())
+            .copied()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let braced = |outer: &str, inner: &str| match outer {
+        "" => format!("{{ {inner} }}"),
+        outer => format!("{outer} {{ {inner} }}"),
+    };
+    let mut offers: Vec<String> = Vec::new();
+    // The braces' statements, as written, and whether they are one
+    // statement with no braces of its own.
+    let inner = scope.map(|scope| {
+        let statements: Vec<_> = scope.clone().into_inner().collect();
+        let text = scope.as_str();
+        let text = text[1..text.len() - 1]
+            .split_whitespace()
+            .collect::<Vec<_>>();
+        let one_plain = statements.len() == 1
+            && statements[0]
+                .clone()
+                .into_inner()
+                .all(|part| part.as_rule() != Rule::scope);
+        (text.join(" "), one_plain)
+    });
+    match inner {
+        Some((inner, one_plain)) if !inner.is_empty() => {
+            offers.push(braced(&head, &with(&[written, &inner])));
+            if one_plain {
+                offers.push(braced(&inner, &with(&[written, &head])));
+            }
+        }
+        _ => {
+            offers.push(braced("", &with(&[written, &head])));
+            if !head.is_empty() {
+                offers.push(braced(&head, written));
+            }
+        }
+    }
+    let offers = offers
+        .iter()
+        .map(|offer| format!("`{offer}`"))
+        .collect::<Vec<_>>()
+        .join(" or ");
+    Err(Error::new_from_span(
+        pest::error::ErrorVariant::CustomError {
+            message: format!(
+                "`{said}` says how a statement is reached from its parent, and a top-level \
+                 statement has none: write {offers}"
+            ),
+        },
+        place.as_pest_span(),
+    ))
 }
 
 /// Where a term stands to its statement's `where`.
@@ -274,8 +392,8 @@ fn refuse_what_sources_refuse(
             .collect::<Vec<_>>()
             .join(" ");
         Some(format!(
-            "a match of `{}` is never `{said}`: for the `{said}` holding one, write `{said} has \
-             {{ {} }}`",
+            "a match of `{}` is never `{said}`: for the `{said}` holding one, write `{said} {{ \
+             has {} }}`",
             source.text, source.text
         ))
     };
@@ -329,7 +447,7 @@ pub fn build_empty_statement(ctx: Rc<ParserContext>, span: Span) -> Rc<Statement
     let scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
     let sub_ctx = ParserContext::derive(ctx.clone(), span.clone());
     // The empty braces' one statement relates to their owner as the owner
-    // said (`has { }` is containment), in the record of its block.
+    // said (`{ has }` is containment), in the record of its block.
     let (command, context) = sub_ctx.command(span);
     let statement = Statement::new(command, context, scope.clone());
     scope.set_parent(Rc::downgrade(&statement));

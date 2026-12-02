@@ -14,7 +14,7 @@
 - **No published index states roles or has `declares` / `holds` rows yet.**
   `calls`, `writes`, `takes` / `reads`, `declares` and `holds` find nothing
   on today's projects and say so in `warnings` ("the `linux` index states no
-  roles; `calls` cannot match there. `refs { … }` lists its references").
+  roles; `calls` cannot match there. `{ refs … }` lists its references").
   That is not "nothing calls x": ask with a bare `{ }`, `refs` or `has`, and
   read the code for what a reference does.  Today's indices record what a
   macro declared and what a slot holds as ordinary references, so the bare
@@ -24,7 +24,7 @@
   `vfs_read` calls `file_operations.read`, and the functions are one hop
   further (`⇢`): `"vfs_read" { field { func } }`.  A listing that leaves
   such a slot out (`"vfs_read" { func }`) says so in `warnings` and gives the
-  query that follows it (`"vfs_read" calls { field holds { func } }`) only on
+  query that follows it (`"vfs_read" { calls field { holds func } }`) only on
   an index that states roles and what slots hold; today it says nothing, so
   ask for the fields yourself.  `fn = s->cb; fn()` is a call through no
   callee the index can name, and `*p = x` a write to no field it can name.

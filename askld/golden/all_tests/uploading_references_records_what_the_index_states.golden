@@ -3,15 +3,15 @@
 === query 1
 funnel: roots=all
 query:
-    calls { "target" }
+    { calls "target" }
 answer:
-    node 1 of 4294967299 "target" path=target type=1 scope=None leaf="target" folded=false layer=3 | itype=1 obj=4 "/test_project/f4.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [8..17 "\"target\" " sym_lim=None list_lim=None]
+    node 1 of 4294967299 "target" path=target type=1 scope=None leaf="target" folded=false layer=3 | itype=1 obj=4 "/test_project/f4.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [2..17 "calls \"target\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..6 "calls ": "the `test_project` index states no roles; `calls` cannot match there. `refs { … }` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"target\" }": "the `test_project` index states no roles; `calls` cannot match there. `{ refs … }` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"target\" "
-    round=1 resolved=Some(0) "calls { \"target\" }"
+    round=0 resolved=Some(1) "calls \"target\" "
+    round=1 resolved=Some(0) "{ calls \"target\" }"
 sql:
     1x cached/Persistent #1b278d0d0ce9cc41 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[]; int8 1001
@@ -46,18 +46,18 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    calls { "target" }
+    { calls "target" }
 answer:
     edge 4294967298/3 -> 4294967299/1 at file 6 10..16
-    node 1 of 4294967299 "target" path=target type=1 scope=None leaf="target" folded=false layer=3 | itype=1 obj=4 "/test_project/f4.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [8..17 "\"target\" " sym_lim=None list_lim=None]
-    node 3 of 4294967298 "new_user" path=new_user type=1 scope=None leaf="new_user" folded=false layer=3 | itype=1 obj=6 "/test_project/f2.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [0..6 "calls " sym_lim=None list_lim=None]
+    node 1 of 4294967299 "target" path=target type=1 scope=None leaf="target" folded=false layer=3 | itype=1 obj=4 "/test_project/f4.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [2..17 "calls \"target\" " sym_lim=None list_lim=None]
+    node 3 of 4294967298 "new_user" path=new_user type=1 scope=None leaf="new_user" folded=false layer=3 | itype=1 obj=6 "/test_project/f2.c" range=[0,100) nest=0 dfs=0..8192 name=- sig=- content=- | project=1 "test_project" root=3 | [0..18 "{ calls \"target\" }" sym_lim=None list_lim=None]
     stated 4294967298 -> 4294967299: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..6 "calls ": "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `refs { … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "{ calls \"target\" }": "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"target\" "
-    round=1 resolved=Some(1) "calls { \"target\" }"
+    round=0 resolved=Some(1) "calls \"target\" "
+    round=1 resolved=Some(1) "{ calls \"target\" }"
 sql:
     1x cached/Persistent #1b278d0d0ce9cc41 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3]; int8 1001

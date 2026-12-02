@@ -4,7 +4,7 @@ and compare two recorded runs query by query.
 
     answers.py record <label> [--sets hot,set40] [--pause S] [--runs-dir DIR]
     answers.py compare <label-a> <label-b> [--runs-dir DIR] [--ignore-settings]
-                       [--ignore-index] [--cold-threshold S]
+                       [--ignore-index] [--cold-threshold S] [--respelled FILE]
 
 `record` sends every query of `corpus/hot.txt` and `corpus/set40.txt`
 (prefixed `project("<project>") `) three times, one after the other, and
@@ -42,6 +42,16 @@ record them or could not read them (a remote server without
 2) two runs of different index uploads (root layer hashes), or a run that
 does not know its upload, unless `--ignore-index` is given: other data give
 other answers.
+
+A language unit that changes how a corpus line is spelled (unit L1c moved
+the relationship word to the child) lists each respelled line in a file,
+`set | old | new` per line (`corpus/respelled-l1c.txt`).  With `--respelled
+FILE`, `compare` pairs the old line of run A with the new line of run B,
+and compares their answers as it compares any other two, but for the query
+text an answer quotes (a node's `query_statements`, the statements a
+warning quotes between backticks, a warning's `location` and `line`): that is read
+without the relationship words and the braces, which are what a respelling
+moves.  A pair is counted as `respelled` beside its class.
 
 Runs live outside the repository (`--runs-dir`, default
 `docs/consortium-query-algebra/perf-runs/` of the workspace): answers are
@@ -284,6 +294,53 @@ def index_differences(a: dict, b: dict, a_label: str, b_label: str) -> list:
     return out
 
 
+RELATIONSHIP_WORDS = ("has", "refs", "declares", "holds", "calls", "writes", "takes", "reads")
+
+
+def read_respelled(path):
+    """{(set, old line): new line} from a respelling file (`set | old |
+    new`; `#` comments and blank lines skipped)."""
+    pairs = {}
+    for line in Path(path).read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split(" | ")]
+        if len(parts) != 3:
+            raise SystemExit(f"{path}: not `set | old | new`: {line}")
+        pairs[(parts[0], parts[1])] = parts[2]
+    return pairs
+
+
+def without_moved_words(text: str) -> str:
+    """Query text without the relationship words, the braces and the blanks:
+    what a respelling of the word's place leaves the same."""
+    tokens = text.replace("{", " ").replace("}", " ").split()
+    return "".join(t for t in tokens if t not in RELATIONSHIP_WORDS)
+
+
+def respelled_view(answer):
+    """The answer with the query text it quotes read by `without_moved_words`
+    (a node's statements, the statements a warning quotes between backticks)
+    and the warnings' places in the query left out."""
+    if not isinstance(answer, dict):
+        return answer
+    view = json.loads(json.dumps(answer))
+    for node in view.get("nodes") or []:
+        if "query_statements" in node:
+            node["query_statements"] = [without_moved_words(s.get("text", ""))
+                                        for s in node["query_statements"]]
+    for warning in view.get("warnings") or []:
+        for place in ("location", "line_col"):
+            warning.pop(place, None)
+        if isinstance(warning.get("line"), str):
+            warning["line"] = without_moved_words(warning["line"])
+        if isinstance(warning.get("message"), str):
+            parts = warning["message"].split("`")
+            warning["message"] = "`".join(
+                without_moved_words(p) if i % 2 else p for i, p in enumerate(parts))
+    return view
+
+
 def capped(answer) -> bool:
     """A limit cut the answer while it was computed (`incomplete`, the
     server's own flag, set with its "too many results" warning): the cut
@@ -350,8 +407,11 @@ def cmd_compare(args) -> int:
         return 2
     if same_build:
         print("NOTE: both runs are of the same build: any difference is instability")
-    qa = {(q["set"], q["query"]): q for q in a["queries"]}
+    respelled = read_respelled(args.respelled) if getattr(args, "respelled", None) else {}
+    qa = {(q["set"], respelled.get((q["set"], q["query"]), q["query"])): q
+          for q in a["queries"]}
     qb = {(q["set"], q["query"]): q for q in b["queries"]}
+    paired = {(s, new) for (s, _), new in respelled.items()}
     counts = Counter()
     for key in list(qa) + [k for k in qb if k not in qa]:
         x, y = qa.get(key), qb.get(key)
@@ -361,6 +421,12 @@ def cmd_compare(args) -> int:
             print(f"MISSING in {'A' if x is None else 'B'}  {label}")
             continue
         unstable = [r for r, q in (("A", x), ("B", y)) if not q["stable"]]
+        if key in paired and x["query"] != y["query"]:
+            counts["respelled"] += 1
+            label = f"{key[0]}: {x['query']}  ->  {y['query']}"
+            # Compared, and a difference printed, as the respelled view.
+            x = dict(x, answer=respelled_view(x["answer"]))
+            y = dict(y, answer=respelled_view(y["answer"]))
         same = answer_hash(x["answer"]) == answer_hash(y["answer"])
         if failed(x) or failed(y):
             counts["failed"] += 1
@@ -393,7 +459,8 @@ def cmd_compare(args) -> int:
             print("\n".join(diff_answers(x["answer"], y["answer"])))
     print(f"\n{counts['identical']} identical, {counts['different']} different, "
           f"{counts['capped']} capped (differs), {counts['unstable']} unstable, "
-          f"{counts['failed']} failed, {counts['missing']} missing")
+          f"{counts['failed']} failed, {counts['missing']} missing"
+          + (f"; {counts['respelled']} respelled" if respelled else ""))
     if counts["different"] == 0 and counts["missing"] == 0 and counts["failed"] == 0:
         print("identical" + (" (but for the unstable and capped queries above)"
                              if counts["unstable"] or counts["capped"] else ""))
@@ -432,6 +499,9 @@ def main() -> int:
     cmp_.add_argument("--ignore-index", action="store_true",
                       help="compare even when the runs are of other index uploads or one "
                            "does not know its upload")
+    cmp_.add_argument("--respelled", metavar="FILE",
+                      help="pair the old spelling of each listed line in A with its new "
+                           "spelling in B (`set | old | new`)")
     cmp_.add_argument("--cold-threshold", type=float, default=5.0,
                       help="list the queries whose first run took longer (default %(default)s s)")
     args = parser.parse_args()

@@ -3,22 +3,22 @@
 === query 1
 funnel: roots=all
 query:
-    dir("/") has { mod has { file("/main.go") has { "foo" } } }
+    dir("/") { has mod { has file("/main.go") { has "foo" } } }
 answer:
     has 1/10 > 51/510
     has 50/501 > 1/10
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..23 "mod has " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..54 "\"foo\" " sym_lim=None list_lim=None]
-    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "dir(\"/\") has " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..46 "file(\"/main.go\") has " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..19 "has mod " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..54 "has \"foo\" " sym_lim=None list_lim=None]
+    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..42 "has file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "dir(\"/\") has { mod has { file(\"/main.go\") has { \"foo\" } } }"
-    round=0 resolved=Some(1) "file(\"/main.go\") has { \"foo\" }"
-    round=0 resolved=Some(1) "\"foo\" "
-    round=1 resolved=Some(1) "mod has { file(\"/main.go\") has { \"foo\" } }"
+    round=0 resolved=Some(2) "dir(\"/\") { has mod { has file(\"/main.go\") { has \"foo\" } } }"
+    round=0 resolved=Some(1) "has file(\"/main.go\") { has \"foo\" }"
+    round=0 resolved=Some(1) "has \"foo\" "
+    round=1 resolved=Some(1) "has mod { has file(\"/main.go\") { has \"foo\" } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]

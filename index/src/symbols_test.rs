@@ -690,7 +690,7 @@ async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()>
 /// probe for the name inside ONE file has one answer.  The role used to hand
 /// over the SYMBOLS found in the container, and the probe then returned every
 /// instance of each -- so the file narrowed nothing, the probe answered
-/// `Capped`, and on the kernel `file("…/bt-bmc.c") has { func("init_module") }`
+/// `Capped`, and on the kernel `file("…/bt-bmc.c") { has func("init_module") }`
 /// (9,714 instances, one in that file) said "incomplete" with no result.
 #[tokio::test(flavor = "current_thread")]
 async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::Result<()> {
@@ -1482,7 +1482,7 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
 
 /// A probe walks from one neighbour and tests the others.
 ///
-/// `mod("modx") { refs { "lock" } }`, the middle statement: one function is
+/// `mod("modx") { { refs "lock" } }`, the middle statement: one function is
 /// inside modx AND calls lock.  Bound in as roles, neither neighbour fits a
 /// cap of one: what encloses a reference to `lock` is eleven rows (ten callers
 /// and the module around one of them) against a budget of ten, and modx holds

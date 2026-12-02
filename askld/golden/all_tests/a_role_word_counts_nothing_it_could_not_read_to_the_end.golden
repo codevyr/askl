@@ -3,23 +3,23 @@
 === query 1
 funnel: roots=all read_cap=1
 query:
-    "caller" calls { }
+    "caller" { calls }
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "\"caller\" calls { }" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 15..18 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"caller\" calls { }"
-    round=1 resolved=None "{ }"
+    round=0 resolved=Some(1) "\"caller\" { calls }"
+    round=1 resolved=None "calls "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,70,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,70,80]
@@ -56,23 +56,23 @@ sql:
 === query 2
 funnel: roots=all read_cap=1
 query:
-    "caller" calls { }
+    "caller" { calls }
 answer:
     edge 1/10 -> 7/70 at file 1 110..114
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "\"caller\" calls { }" sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 15..18 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"caller\" calls { }"
-    round=1 resolved=None "{ }"
+    round=0 resolved=Some(1) "\"caller\" { calls }"
+    round=1 resolved=None "calls "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,70,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,70,80]
@@ -109,15 +109,15 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    "noisy" calls { }
+    "noisy" { calls }
 answer:
-    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..17 "\"noisy\" calls { }" sym_lim=None list_lim=None]
+    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..17 "\"noisy\" calls { }": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `refs { … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"noisy\" calls { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "\"noisy\" { calls }"
+    round=1 resolved=Some(0) "calls "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[180]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[180]
@@ -156,15 +156,15 @@ sql:
 === query 4
 funnel: roots=all read_cap=1
 query:
-    "noisy" calls { }
+    "noisy" { calls }
 answer:
-    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..17 "\"noisy\" calls { }" sym_lim=None list_lim=None]
+    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..17 "\"noisy\" calls { }": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `refs { … }` lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `{ refs … }` lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"noisy\" calls { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "\"noisy\" { calls }"
+    round=1 resolved=Some(0) "calls "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[180]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[180]

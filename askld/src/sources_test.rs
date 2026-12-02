@@ -113,7 +113,7 @@ fn a_test_beside_a_source_is_refused_with_where() {
     // Statement words stand beside a source: they are no tests.
     accepted(r#"@x "e"; @y #x where func { }"#);
     accepted(r#"@x "e"; "main" { forced #x }"#);
-    accepted(r#"@x "e"; #x where func calls { }"#);
+    accepted(r#"@x "e"; #x where func { calls }"#);
 }
 
 /// `search` makes symbols of its own (one per project, an instance per
@@ -121,7 +121,7 @@ fn a_test_beside_a_source_is_refused_with_where() {
 /// that finds what holds a match.
 #[test]
 fn a_match_is_never_a_function() {
-    let said = r#"a match of `search("abc")` is never `func`: for the `func` holding one, write `func has { search("abc") }`"#;
+    let said = r#"a match of `search("abc")` is never `func`: for the `func` holding one, write `func { has search("abc") }`"#;
     refused_saying(r#"search("abc") func"#, said);
     refused_saying(r#"search("abc") where func"#, said);
     // A test that can hold of a match is a filter.
@@ -258,7 +258,7 @@ fn where_takes_one_filter_after_one_source() {
         "`where` takes the tests that filter `#x`",
     );
     refused_saying(
-        r#"@x "e"; #x where calls { }"#,
+        r#"@x "e"; "p" { #x where calls }"#,
         "`where` takes the tests that filter `#x`",
     );
     refused_saying(

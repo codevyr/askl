@@ -20,7 +20,7 @@ use index::db_diesel::{
     ChildReference, EphContext, ImplicitEdge, NodePredicate, Operand, ParentReference,
     ScopeContext, Selection, Set, TraversalMode, Whole,
 };
-use index::edge::EdgeExpr;
+use index::edge::{Edge, EdgeExpr};
 use index::roles::Stated;
 use index::symbols::{FileId, Occurrence, SymbolId, SymbolInstanceId};
 use std::cell::{Ref, RefCell, RefMut};
@@ -1483,14 +1483,18 @@ impl Statement {
             // fixpoint here.  Each carries its own role, because a listing
             // participant may seed the parent but may not narrow it
             // (`listing_notifier_blocks`).
-            let selections: Vec<(crate::span::Span, Role, Rc<Selection>)> = dependent
+            // And each its own relationship: a child's word says how THAT
+            // child is reached, so siblings with different words are each
+            // tested on their own line (`"a" { calls "b"; has "c" }`).
+            let selections: Vec<(crate::span::Span, Role, Edge, Rc<Selection>)> = dependent
                 .statement
                 .children()
                 .filter(|child| child.command().has_selectors() && !is_echo(child))
                 .filter_map(|child| {
                     let text = child.command().query_statement_span().clone();
                     let role = child.get_state().role;
-                    child.get_selection(ctx).map(|sel| (text, role, sel))
+                    let edge = child.edge_expr().row_test();
+                    child.get_selection(ctx).map(|sel| (text, role, edge, sel))
                 })
                 .collect();
 
@@ -1500,9 +1504,6 @@ impl Statement {
             if selections.is_empty() {
                 return Ok(PropagationResult { changed: false });
             }
-
-            // Use the notifying child's relationship type (all siblings share it).
-            let rel_type = self.edge_expr().row_test();
 
             let mode = dependent.statement.traversal_mode();
             let parent_scope = build_parent_scope(&dependent.statement, ctx);
@@ -1515,7 +1516,7 @@ impl Statement {
             // A participant that is cut is bound by the rows it has: the
             // scope says it holds only part of its side either way.
             let scope_ids =
-                index::db_diesel::canonical_ids(selections.iter().flat_map(|(_, _, sel)| {
+                index::db_diesel::canonical_ids(selections.iter().flat_map(|(_, _, _, sel)| {
                     match sel.instance_ids() {
                         Operand::Whole(rows) => rows.into_ids(),
                         Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
@@ -1549,7 +1550,7 @@ impl Statement {
             // the fixpoint is the intersection — and derivation runs at most
             // once, with no extra SQL for the conjunction.
             let mut changed = false;
-            for (child_text, child_role, selection) in &selections {
+            for (child_text, child_role, rel_type, selection) in &selections {
                 let res = dependent
                     .statement
                     .command()
@@ -1561,7 +1562,7 @@ impl Statement {
                         child_text,
                         *child_role,
                         DependencyRole::Parent,
-                        rel_type,
+                        *rel_type,
                         mode,
                         parent_scope.clone(),
                         children_scope.clone(),

@@ -44,10 +44,9 @@
 //!   meaningless: read on the pair as a whole ("it both calls and writes
 //!   it") they have a meaning, and one row filter cannot decide it.
 //! - A relationship word and a predicate in one expression is a type error
-//!   with the rewrite: they are written side by side (`func or data calls or
-//!   holds { … }` is two expressions, in either order: each acts on the
-//!   statement it is written in, and where it stands among the terms means
-//!   nothing).
+//!   with the rewrite: they are written side by side (`calls or holds func or
+//!   data` is two expressions, in either order: each acts on the statement
+//!   it is written in, and where it stands among the terms means nothing).
 
 use crate::parser::Rule;
 use crate::parser_context::ParserContext;
@@ -446,12 +445,17 @@ fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
                 .collect::<Vec<_>>()
                 .join(" or ")
         };
+        // OPEN (L1c): an `or` of a test and a relationship word (`func or
+        // calls`: a function, or anything reached by a call) asks of the
+        // node and of the line at once; the decisions do not say what it
+        // means now that the word is the statement's own line, so it stays
+        // refused, offering the two side by side (`and`).
         return Err(format!(
-            "`{}` is {what}, `{}` a relationship: write them side by side: `{} {} {{ … }}`",
+            "`{}` is {what}, `{}` a relationship: write them side by side: `{} {}`",
             text(other),
             text(word),
-            side(&others),
             side(&words),
+            side(&others),
         ));
     }
     expr.joined()

@@ -395,12 +395,12 @@ async fn the_trace_is_what_the_connections_sent() {
         ),
         (
             TEST_INPUT_MODULES,
-            r#"dir("/") has { mod has { file has { func } } }"#,
+            r#"dir("/") { has mod { has file { has func } } }"#,
         ),
-        (TEST_INPUT_REFERENCE_ROLES, r#""caller" has or calls { }"#),
+        (TEST_INPUT_REFERENCE_ROLES, r#""caller" { has or calls }"#),
         (
             TEST_INPUT_REFERENCE_ROLES,
-            r#""caller" refs { calls { "hook" } }"#,
+            r#""caller" { refs { calls "hook" } }"#,
         ),
     ] {
         let trace = traced(fixture, &fresh_cache(), query).await;
@@ -525,7 +525,7 @@ async fn every_statement_on_every_path_says_how_long_it_took() {
         ),
         (
             TEST_INPUT_MODULES,
-            r#"dir("/") has { mod has { file has { func } } }"#,
+            r#"dir("/") { has mod { has file { has func } } }"#,
         ),
     ] {
         let records = unfunnelled(fixture, &cache, query).await;

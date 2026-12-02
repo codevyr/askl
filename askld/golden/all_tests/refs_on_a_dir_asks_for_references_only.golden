@@ -3,22 +3,22 @@
 === query 1
 funnel: roots=all
 query:
-    dir("/") refs { dir }
+    dir("/") { refs dir }
 answer:
     edge 100/1000 -> 101/1010 at file 100 1..0
     edge 100/1000 -> 102/1020 at file 100 1..0
-    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "dir(\"/\") refs " sym_lim=None list_lim=None]
-    node 1010 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=4 obj=101 "/src" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "dir " sym_lim=None list_lim=None]
-    node 1011 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=5 obj=1 "/src/main.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "dir " sym_lim=None list_lim=None]
-    node 1020 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=4 obj=102 "/docs" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "dir " sym_lim=None list_lim=None]
-    node 1021 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=5 obj=5 "/docs/readme.md" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..20 "dir " sym_lim=None list_lim=None]
+    node 1000 of 100 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=100 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
+    node 1010 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=4 obj=101 "/src" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..20 "refs dir " sym_lim=None list_lim=None]
+    node 1011 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=5 obj=1 "/src/main.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..20 "refs dir " sym_lim=None list_lim=None]
+    node 1020 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=4 obj=102 "/docs" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..20 "refs dir " sym_lim=None list_lim=None]
+    node 1021 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=5 obj=5 "/docs/readme.md" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..20 "refs dir " sym_lim=None list_lim=None]
     stated 100 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 100 -> 102: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "dir(\"/\") refs { dir }"
-    round=1 resolved=Some(4) "dir "
+    round=0 resolved=Some(1) "dir(\"/\") { refs dir }"
+    round=1 resolved=Some(4) "refs dir "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1000,1010,1011,1020,1021]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000,1010,1011,1020,1021]

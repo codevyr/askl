@@ -3,20 +3,20 @@
 === query 1
 funnel: roots=all
 query:
-    type("Outer") refs { }
+    type("Outer") { refs }
 answer:
     edge 1/10 -> 4/40 at file 1 170..180
     edge 1/10 -> 5/45 at file 1 260..270
-    node 10 of 1 "Outer" path=Outer type=5 scope=None leaf="Outer" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[100,400) nest=2 dfs=3072..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "type(\"Outer\") refs { }" sym_lim=None list_lim=None]
-    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..22 "{ }" sym_lim=None list_lim=None]
-    node 45 of 5 "Helper" path=Helper type=1 scope=None leaf="Helper" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[700,800) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..22 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "Outer" path=Outer type=5 scope=None leaf="Outer" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[100,400) nest=2 dfs=3072..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "type(\"Outer\") " sym_lim=None list_lim=None]
+    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..21 "refs " sym_lim=None list_lim=None]
+    node 45 of 5 "Helper" path=Helper type=1 scope=None leaf="Helper" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[700,800) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..21 "refs " sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"Outer\") refs { }"
-    round=1 resolved=Some(2) "{ }"
+    round=0 resolved=Some(1) "type(\"Outer\") { refs }"
+    round=1 resolved=Some(2) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,40,45]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,40,45]

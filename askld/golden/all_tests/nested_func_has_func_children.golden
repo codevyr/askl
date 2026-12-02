@@ -3,18 +3,18 @@
 === query 1
 funnel: roots=all
 query:
-    "foo" has { func }
+    "foo" { has func }
 answer:
     has 2/20 > 5/25
     has 2/20 > 6/26
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,500) nest=3 dfs=4096..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "\"foo\" has " sym_lim=None list_lim=None]
-    node 25 of 5 "testmodule.foo:<anon150>" path=testmodule.foo.anon150 type=1 scope=Some(2) leaf="anon150" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[150,300) nest=4 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..17 "func " sym_lim=None list_lim=None]
-    node 26 of 6 "testmodule.foo:<anon350>" path=testmodule.foo.anon350 type=1 scope=Some(2) leaf="anon350" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[350,490) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..17 "func " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,500) nest=3 dfs=4096..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"foo\" " sym_lim=None list_lim=None]
+    node 25 of 5 "testmodule.foo:<anon150>" path=testmodule.foo.anon150 type=1 scope=Some(2) leaf="anon150" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[150,300) nest=4 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..17 "has func " sym_lim=None list_lim=None]
+    node 26 of 6 "testmodule.foo:<anon350>" path=testmodule.foo.anon350 type=1 scope=Some(2) leaf="anon350" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[350,490) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..17 "has func " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" has { func }"
-    round=1 resolved=Some(2) "func "
+    round=0 resolved=Some(1) "\"foo\" { has func }"
+    round=1 resolved=Some(2) "has func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[25,26]; int8 1001

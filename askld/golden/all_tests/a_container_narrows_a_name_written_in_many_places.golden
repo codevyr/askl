@@ -3,17 +3,17 @@
 === query 1
 funnel: roots=all read_cap=5
 query:
-    file("/drv_3.c") has { "init_module" }
+    file("/drv_3.c") { has "init_module" }
 answer:
     has 103/103 > 2/203
-    node 103 of 103 "/drv_3.c" path=drv_3_c type=2 scope=None leaf="drv_3_c" folded=false layer=1000001 | itype=6 obj=3 "/drv_3.c" range=[0,1000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "file(\"/drv_3.c\") has " sym_lim=None list_lim=None]
-    node 203 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..37 "\"init_module\" " sym_lim=None list_lim=None]
+    node 103 of 103 "/drv_3.c" path=drv_3_c type=2 scope=None leaf="drv_3_c" folded=false layer=1000001 | itype=6 obj=3 "/drv_3.c" range=[0,1000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/drv_3.c\") " sym_lim=None list_lim=None]
+    node 203 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/drv_3.c\") has { \"init_module\" }"
-    round=0 resolved=None "\"init_module\" "
-    round=1 resolved=Some(1) "\"init_module\" "
+    round=0 resolved=Some(1) "file(\"/drv_3.c\") { has \"init_module\" }"
+    round=0 resolved=None "has \"init_module\" "
+    round=1 resolved=Some(1) "has \"init_module\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,203]
@@ -79,17 +79,17 @@ sql:
 === query 3
 funnel: roots=all read_cap=5
 query:
-    mod("drivers") has { "probe_3" }
+    mod("drivers") { has "probe_3" }
 answer:
     has 1/503 > 303/303
-    node 303 of 303 "probe_3" path=probe_3 type=1 scope=Some(1) leaf="probe_3" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..31 "\"probe_3\" " sym_lim=None list_lim=None]
-    node 503 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=3 "/drv_3.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "mod(\"drivers\") has " sym_lim=None list_lim=None]
+    node 303 of 303 "probe_3" path=probe_3 type=1 scope=Some(1) leaf="probe_3" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..31 "has \"probe_3\" " sym_lim=None list_lim=None]
+    node 503 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=3 "/drv_3.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"drivers\") has { \"probe_3\" }"
-    round=0 resolved=Some(1) "\"probe_3\" "
-    round=1 resolved=Some(1) "mod(\"drivers\") has { \"probe_3\" }"
+    round=0 resolved=None "mod(\"drivers\") { has \"probe_3\" }"
+    round=0 resolved=Some(1) "has \"probe_3\" "
+    round=1 resolved=Some(1) "mod(\"drivers\") { has \"probe_3\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,503]

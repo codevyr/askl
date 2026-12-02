@@ -3,15 +3,15 @@
 === query 1
 funnel: roots=all
 query:
-    macro("OLD_DEFINE") declares { data }
+    macro("OLD_DEFINE") { declares data }
 answer:
-    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..29 "macro(\"OLD_DEFINE\") declares " sym_lim=None list_lim=None]
+    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..20 "macro(\"OLD_DEFINE\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..29 "macro(\"OLD_DEFINE\") declares ": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
+    PassedOver at 0..20 "macro(\"OLD_DEFINE\") ": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"OLD_DEFINE\") declares { data }"
-    round=1 resolved=Some(0) "data "
+    round=0 resolved=Some(1) "macro(\"OLD_DEFINE\") { declares data }"
+    round=1 resolved=Some(0) "declares data "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1040]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1040]
@@ -44,15 +44,15 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    declares { "old_lock" }
+    { declares "old_lock" }
 answer:
-    node 1050 of 105 "old_lock" path=old_lock type=6 scope=Some(1) leaf="old_lock" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[900,910) nest=0 dfs=5120..6144 name=- sig=- content=- | project=2 "silent" root=1000002 | [11..22 "\"old_lock\" " sym_lim=None list_lim=None]
+    node 1050 of 105 "old_lock" path=old_lock type=6 scope=Some(1) leaf="old_lock" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[900,910) nest=0 dfs=5120..6144 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..22 "declares \"old_lock\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..9 "declares ": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
+    PassedOver at 0..23 "{ declares \"old_lock\" }": "the `silent` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"old_lock\" "
-    round=1 resolved=Some(0) "declares { \"old_lock\" }"
+    round=0 resolved=Some(1) "declares \"old_lock\" "
+    round=1 resolved=Some(0) "{ declares \"old_lock\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1050]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1050]
@@ -83,15 +83,15 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    holds { "old_target" }
+    { holds "old_target" }
 answer:
-    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [8..21 "\"old_target\" " sym_lim=None list_lim=None]
+    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..21 "holds \"old_target\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..6 "holds ": "the `silent` index has no `holds` rows: nothing in it records what a slot holds" token=None suggestions=[] name_exists=false
+    PassedOver at 0..22 "{ holds \"old_target\" }": "the `silent` index has no `holds` rows: nothing in it records what a slot holds" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"old_target\" "
-    round=1 resolved=Some(0) "holds { \"old_target\" }"
+    round=0 resolved=Some(1) "holds \"old_target\" "
+    round=1 resolved=Some(0) "{ holds \"old_target\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1030]
@@ -122,15 +122,15 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    macro("M") declares { }
+    macro("M") { declares }
 answer:
-    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..23 "macro(\"M\") declares { }" sym_lim=None list_lim=None]
+    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..11 "macro(\"M\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..23 "macro(\"M\") declares { }": "the `stated` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
+    PassedOver at 0..11 "macro(\"M\") ": "the `stated` index has no `declares` rows: nothing in it records what a macro declares" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"M\") declares { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "macro(\"M\") { declares }"
+    round=1 resolved=Some(0) "declares "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[130]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[130]
@@ -163,14 +163,14 @@ sql:
 === query 5
 funnel: roots=all
 query:
-    holds { "plain" }
+    { holds "plain" }
 answer:
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..16 "\"plain\" " sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "holds \"plain\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" "
-    round=1 resolved=Some(0) "holds { \"plain\" }"
+    round=0 resolved=Some(1) "holds \"plain\" "
+    round=1 resolved=Some(0) "{ holds \"plain\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[90]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[90]
@@ -201,14 +201,14 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    field("slot") holds { "plain" }
+    field("slot") { holds "plain" }
 answer:
 warnings:
-    Note at 22..29 "\"plain\"": "`\"plain\"` matched symbols, but none of them relate to `field(\"slot\") holds`" token=None suggestions=[] name_exists=false
+    Note at 22..29 "\"plain\"": "`holds \"plain\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") holds { \"plain\" }"
-    round=0 resolved=Some(1) "\"plain\" "
+    round=0 resolved=Some(1) "field(\"slot\") { holds \"plain\" }"
+    round=0 resolved=Some(1) "holds \"plain\" "
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'plain'; int8[] ARRAY[90]; int8 1001
@@ -237,23 +237,23 @@ sql:
 === query 7
 funnel: roots=all
 query:
-    field("slot") holds { }
+    field("slot") { holds }
 answer:
     edge 5/50 -> 14/140 at file 1 1026..1027
     edge 5/50 -> 15/150 at file 1 1028..1029
     edge 5/50 -> 6/60 at file 1 1012..1019
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [20..23 "{ }" sym_lim=None list_lim=None]
-    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [20..23 "{ }" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..23 "field(\"slot\") holds { }" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [20..23 "{ }" sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..22 "holds " sym_lim=None list_lim=None]
+    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..22 "holds " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..14 "field(\"slot\") " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [16..22 "holds " sym_lim=None list_lim=None]
     stated 5 -> 14: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 5 -> 15: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") holds { }"
-    round=1 resolved=Some(3) "{ }"
+    round=0 resolved=Some(1) "field(\"slot\") { holds }"
+    round=1 resolved=Some(3) "holds "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[50,60,140,150]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,140,150]
@@ -282,17 +282,17 @@ sql:
 === query 8
 funnel: roots=all
 query:
-    holds { "my_read" }
+    { holds "my_read" }
 answer:
     edge 5/50 -> 6/60 at file 1 1012..1019
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "holds " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..18 "\"my_read\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..18 "holds \"my_read\" " sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"my_read\" "
-    round=1 resolved=Some(1) "holds { \"my_read\" }"
+    round=0 resolved=Some(1) "holds \"my_read\" "
+    round=1 resolved=Some(1) "{ holds \"my_read\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[50,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60]
@@ -321,14 +321,14 @@ sql:
 === query 9
 funnel: roots=all
 query:
-    macro("OLD_DEFINE") declares { "no_such_symbol" }
+    macro("OLD_DEFINE") { declares "no_such_symbol" }
 answer:
 warnings:
     NoMatch at 31..47 "\"no_such_symbol\"": "`\"no_such_symbol\"` matched no symbols" token=Some("no_such_symbol") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"OLD_DEFINE\") declares { \"no_such_symbol\" }"
-    round=0 resolved=Some(0) "\"no_such_symbol\" "
+    round=0 resolved=Some(1) "macro(\"OLD_DEFINE\") { declares \"no_such_symbol\" }"
+    round=0 resolved=Some(0) "declares \"no_such_symbol\" "
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'no_such_symbol'; int8[] ARRAY[]; int8 1001
@@ -369,15 +369,15 @@ sql:
 === query 10
 funnel: roots=all
 query:
-    "old_caller" holds { }
+    "old_caller" { holds }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..22 "\"old_caller\" holds { }" sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..13 "\"old_caller\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..22 "\"old_caller\" holds { }": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"old_caller\"` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 0..13 "\"old_caller\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"old_caller\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"old_caller\" holds { }"
-    round=1 resolved=Some(0) "{ }"
+    round=0 resolved=Some(1) "\"old_caller\" { holds }"
+    round=1 resolved=Some(0) "holds "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1010]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1010]
@@ -406,14 +406,14 @@ sql:
 === query 11
 funnel: roots=all
 query:
-    declares { "plain" }
+    { declares "plain" }
 answer:
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..19 "\"plain\" " sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..19 "declares \"plain\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" "
-    round=1 resolved=Some(0) "declares { \"plain\" }"
+    round=0 resolved=Some(1) "declares \"plain\" "
+    round=1 resolved=Some(0) "{ declares \"plain\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]
@@ -444,14 +444,14 @@ sql:
 === query 12
 funnel: roots=all
 query:
-    holds { "plain" }
+    { holds "plain" }
 answer:
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..16 "\"plain\" " sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..16 "holds \"plain\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" "
-    round=1 resolved=Some(0) "holds { \"plain\" }"
+    round=0 resolved=Some(1) "holds \"plain\" "
+    round=1 resolved=Some(0) "{ holds \"plain\" }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]

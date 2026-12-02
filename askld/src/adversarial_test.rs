@@ -19,10 +19,10 @@
 //! two cases that need nothing new (26 and 30) run today.  Case 17 needs
 //! nothing new either, and fails today; it is ignored with what fails.
 //!
-//! Unlike the other ignored tests, case 17 is written in today's spelling
-//! (its claim is about today's engine): unit L1c's mechanical rewrite
-//! (`S W { C }` to `S { W C }`) applies to it, and must leave the other
-//! tests of this file, already in the decided spelling, as they are.
+//! Case 17 was written in the November spelling (its claim is about today's
+//! engine); unit L1c, which put the relationship word on the child, rewrote
+//! it (`S W { C }` to `S { W C }`), so every case is now in the decided
+//! spelling.
 
 use crate::diagnostic::DiagnosticKind;
 use crate::statement::ExecutionResult;
@@ -546,9 +546,7 @@ fn has_and_not_refs_leaves_out_exported_and_recursive_functions() {
 /// chains of three functions in mm ending at kfree.
 ///
 /// Decided spelling: `dir("/mm") { has func { func { func { "kfree" } } } }`.
-/// This test runs today's spelling, which means the same (see the module
-/// doc): today the decided spelling parses with another meaning (`has` on
-/// the first `func` governs its braces) and answers nothing.
+/// Since unit L1c that is also today's spelling (see the module doc).
 ///
 /// /mm holds twelve functions and kfree has 24 referrers, both over a cap
 /// of 8; the only chain is m1 -> m2 -> m3 -> kfree, and each middle level
@@ -562,7 +560,7 @@ fn has_and_not_refs_leaves_out_exported_and_recursive_functions() {
 #[test]
 #[ignore = "fails today: at a cap of 8 the answer holds 19 symbols and three `too many results` warnings; vfs_write, both_1..8 and mm_f1..5 among them lie on no chain; exact uncapped and at a cap of 12"]
 fn a_chain_of_three_cut_levels_is_resolved_by_scoping_from_both_sides() {
-    let res = run_capped(r#"dir("/mm") has { func { func { func { "kfree" } } } }"#);
+    let res = run_capped(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
     assert_eq!(symbols(&res), vec![KFREE, M1, M2, M3, MM]);
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }

@@ -27,6 +27,8 @@ mod adversarial_test;
 #[cfg(test)]
 mod all_tests;
 #[cfg(test)]
+mod child_word_test;
+#[cfg(test)]
 mod compound_test;
 #[cfg(test)]
 mod dependency_test;
