@@ -82,7 +82,7 @@ error:
     1 | func
       | ^--^
       |
-      = this component selects nothing: no statement in it has a selecting predicate.  Add an anchor — a name ("foo", g"pat*", func("foo")), search(...), loc(...) — or start from `all where` and the tests (`all where func`) for an explicit budget-bounded enumeration
+      = `func` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func` (budget-bounded)
 layers:
 probes:
 sql:

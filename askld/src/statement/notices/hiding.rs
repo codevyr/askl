@@ -24,7 +24,7 @@ use std::rc::Rc;
 use index::db_diesel::{CompositeFilter, NodePredicate, ReadLimit};
 use index::symbols::SymbolInstanceId;
 
-use super::{answered_nothing, bound, ids_leaf, is_listing, related, rows, Asked};
+use super::{answered_nothing, bound, ids_leaf, names_nothing, related, rows, Asked};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
@@ -560,11 +560,16 @@ fn hidden_in_braces(statement: &Statement) -> Vec<(crate::statement::context::Id
 /// (their identity), not by where they are written; `unhide`s are not
 /// compared.  Top-level statements are not compared (siblings in braces
 /// only).
+///
+/// OPEN (L4): "general" is a child whose words name nothing
+/// ([`crate::statement::Statement::names_a_start`]), so a `some { … }` child
+/// is one too: `some` makes it a condition, and it still lists what the
+/// named sibling hid.
 pub(super) fn listed_by_a_general_sibling(
     general: &Rc<Statement>,
     ctx: &ExecutionContext,
 ) -> Option<String> {
-    if !is_listing(general) || general.written_children().next().is_none() {
+    if !names_nothing(general) || general.written_children().next().is_none() {
         return None;
     }
     let parent = general.parent()?.upgrade()?;
@@ -579,7 +584,7 @@ pub(super) fn listed_by_a_general_sibling(
         .map(|(identity, _)| identity)
         .collect();
     for named in parent.children() {
-        if Rc::ptr_eq(&named, general) || is_listing(&named) || !named.predicate().constraining() {
+        if Rc::ptr_eq(&named, general) || names_nothing(&named) {
             continue;
         }
         let differs: Vec<String> = hidden_in_braces(&named)

@@ -220,7 +220,7 @@ impl Selector for UserVerb {
         notif_ctx: &NotificationContext,
         notifier: &Statement,
         _own: &Span,
-        _asked: Option<&index::db_diesel::Related>,
+        asked: Option<&index::db_diesel::Related>,
     ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
         // The listing rule holds here as well: a listing provider or parent
         // may seed this selector, but must not narrow one that has already
@@ -236,13 +236,20 @@ impl Selector for UserVerb {
         let constrained = selector_state_with(registry, self, |state| {
             if state.selection.is_some() {
                 // A statement that becomes a subset here says so, as it
-                // does on the default path.
+                // does on the default path.  And what the index said about
+                // the rows the lists leave open decides them, as it does
+                // there: a label's rows carry the families of the label's
+                // own statement, not of this one's neighbours, so without
+                // the answer every row was dropped as unproven and the use
+                // was called cut, which also kept it from narrowing its
+                // parent (`quiet @k "g"; "main" { #k }` kept main).
                 (changed, warnings) = state.constrain_saying_cut(
                     dependency,
                     &notif_ctx.role,
                     notif_ctx.rel_type,
                     span,
                     notif_ctx.receiver_is_echo,
+                    asked,
                 );
                 true
             } else {

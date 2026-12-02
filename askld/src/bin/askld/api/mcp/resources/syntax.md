@@ -142,6 +142,34 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `"truncated"` alone means everything was found and `limits(symbols=)`
   shows more of it.
 
+## Conditions and listings — which children filter, `some`
+- **A child is a condition on its parent when it starts from something
+  definite**: a name, a glob, or a source (`#x`, `search(…)`, `loc(…)`).
+  The parent is kept only if it relates to a row of it. Several conditions
+  must all hold.
+- **Any other child is a listing**: only a type, a project, a package, a
+  relationship word, a `not` of a name, or nothing. It shows what the
+  parent relates to and never removes it: `"main" { data }` is main, with
+  the data it relates to if any. `{ not "printf" }` lists what the parent
+  relates to that is not named printf. An `or` starts from something only
+  when every part does: `"p" { "x" or macro }` is a listing.
+- **A statement between two that start is a condition too**: in
+  `dir("/linux/mm") { has func { calls "kfree" } }` the functions are kept
+  only if they call kfree, and the directory only if it has such a function.
+- **`some`** in front of a child makes it a condition whatever it names:
+  `"main" { some writes data }` is main only if it writes some data (and
+  that data is drawn). `some` tests the line its own statement names. It is
+  read from the parent's rows: `"vfs_read" { some func }` does not read
+  every function. `some` beside a name changes nothing. `some` on a
+  top-level statement is an error (it has no parent).
+- **A top-level statement, with its children, must start from something
+  definite somewhere.** `func { package("k8s.io/klog") }` names nothing and
+  is an error that offers both forms that start from every match:
+  `all where func { some package("k8s.io/klog") }` (functions that relate to
+  klog) and `all where func { package("k8s.io/klog") }` (every function, with
+  what it relates to in klog). Braces alone (`{ }`) are refused the same way.
+- `select` is not a word: `all where` at the top level, `some` in braces.
+
 ## Relationship words — how a statement is reached from its parent
 - **A word says how the statement it is written on is reached from its
   parent**, wherever it stands among that statement's terms (`func { calls
@@ -342,8 +370,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   with `or`/`and` is a new statement and errors. Newlines are free inside
   `( )`.
 - Not allowed inside expressions: `search`/`loc`/`layer` (not a single
-  predicate query), labels (not predicates), `select` (constrains
-  nothing), `forced` (a word of the statement: write it
+  predicate query), labels (not predicates), `all` (constrains
+  nothing), `some` and `forced` (words of the statement: write them
   beside the expression). Sources join with `union` instead:
   `search("a") union search("b")` (see Sources).
 - Relationship words are an expression of their own, joined with `or` only
@@ -361,7 +389,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - `dir("kueue", match="contains")` matches "kueue" anywhere in the path.
 
 ## Rules
-- Every statement must contain at least one selector at some nesting level.
+- Every top-level statement must start from something definite (a name, a
+  glob, a source) at some nesting level; see Conditions and listings.
 - A scope only yields results if the relationship actually exists in the code.
 
 ## Reading an edge

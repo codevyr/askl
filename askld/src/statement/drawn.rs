@@ -42,6 +42,10 @@ use std::rc::Rc;
 pub enum ChildKind {
     /// A condition or a listing, as law 8 decides ([`super::Role`]).
     Plain,
+    /// Written with `some` (decision 7): a condition on its parent whatever
+    /// it names; the parent is kept only if it relates to some row of it by
+    /// the line the statement names ([`super::condition::starts`]).
+    Some,
     /// Written with `forced`: the line from the parent is drawn, and states
     /// this.
     Drawn(DrawnLine),

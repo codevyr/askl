@@ -16,8 +16,9 @@
 //! decided language changed what a case asks, the doc comment says so.
 //!
 //! A case whose unit has not landed is ignored with the unit it needs.  The
-//! two cases that need nothing new (26 and 30) run today.  Case 17 needs
-//! nothing new either, and fails today; it is ignored with what fails.
+//! two cases that need nothing new (26 and 30) run today, and cases 21 and
+//! 22 since unit L4.  Case 17 needs nothing new either, and fails today; it
+//! is ignored with what fails.
 //!
 //! Case 17 was written in the November spelling (its claim is about today's
 //! engine); unit L1c, which put the relationship word on the child, rewrote
@@ -637,9 +638,8 @@ fn a_listing_inside_no_is_refused() {
 /// from nothing definite is refused, offering `some` and `all where`).  The
 /// test asks for a refusal that says what to start from.
 ///
-/// Needs L4.
+/// Landed with L4.
 #[test]
-#[ignore = "needs L4: `some`; a top-level statement that starts from nothing definite is refused"]
 fn some_alone_is_refused_as_a_start() {
     let said = refusal(r#"func { some data }"#);
     assert!(said.contains("start from"), "{said}");
@@ -655,9 +655,8 @@ fn some_alone_is_refused_as_a_start() {
 /// rw_verify_area.  rw_verify_area relates to no function: `some` gives
 /// nothing, the listing gives rw_verify_area alone.
 ///
-/// Needs L4 (`some`).
+/// Landed with L4 (`some`).
 #[test]
-#[ignore = "needs L4: `some` makes a listing a condition"]
 fn some_makes_a_listing_a_condition() {
     assert_eq!(
         symbols(&run(r#""vfs_read" { some func }"#)),

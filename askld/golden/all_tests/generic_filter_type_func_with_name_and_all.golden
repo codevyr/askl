@@ -1,5 +1,5 @@
-# golden answers of all_tests::generic_filter_type_func_with_name_and_select; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::generic_filter_type_func_with_name_and_select ) </dev/null
+# golden answers of all_tests::generic_filter_type_func_with_name_and_all; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::generic_filter_type_func_with_name_and_all ) </dev/null
 === query 1
 funnel: roots=all
 query:

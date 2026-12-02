@@ -23,19 +23,20 @@
 //! askl explain
 //! limits: read cap 5, probe cap 5, edge cap 0
 //! query:
-//!    1 | mod("modx") { select { "lock" } }
+//!    1 | mod("modx") { some { "lock" } }
 //!
 //! statements:
 //! %1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
 //!      in       top level
-//!      role     core
+//!      role     core: names a start
 //!      own      mod("modx")
 //!      relates  nothing (top level)
 //!      context  nothing carried
-//! %2 = statement `select { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+//! %2 = statement `some { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
 //!      in       %1
-//!      role     core
-//!      own      select
+//!      some     a condition on its parent, whatever it names
+//!      role     core: some
+//!      own      nothing
 //!      relates  has or refs (bare)
 //!      context  nothing carried
 //! %3 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
@@ -43,16 +44,15 @@
 //!
 //! probes:
 //! %4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %5 = probe of %2, attempt 1, round 0: own words -> capped at 5 : Set<Instance, cut>
-//! %6 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %7 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
-//! %8 = probe of %2, attempt 3, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+//! %5 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+//! %6 = probe of %2, attempt 1, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
+//! %7 = probe of %2, attempt 2, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
 //!
 //! reads:
-//! %9 = read for %1, probe %4: cached_read plain #b923c5f730feb3b9 limit 6 rows 1 : whole
-//! %10 = read for %1, own read: cached_read persistent #50008bd0c2c1c92c limit 6 rows 1 : whole
-//! %13 = read for %2, probe %5: cached_read plain #bacddc55a1e623e6 limit 6 rows 6 : cut unordered
-//! %16 = read for %2, probe %8: cached_read plain #d0583d345f4f3576 limit 6 rows 1 : whole
+//! %8 = read for %1, probe %4: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
+//! %9 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
+//! %12 = read for %2, probe %6: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole
+//! %15 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
 //! …
 //!
 //! not for one statement:
@@ -97,8 +97,10 @@
 //!   count, or `no selection`.  Then its record: `in` the statement whose
 //!   braces hold it (or `top level`); `quiet` when the statement is
 //!   written with `quiet`, computed and not drawn, its braces neither
-//!   (decision 23); `drawn` for a statement written with `forced`; `role`
-//!   core or listing (law 8); `own`
+//!   (decision 23); `drawn` for a statement written with `forced`; `some`
+//!   for a statement written with `some`; `role` core or listing, and for
+//!   the core which part of the rule put it there (`names a start`,
+//!   `some`, `between two that start`; decision 7); `own`
 //!   the terms it wrote itself; `relates` its relationship to the statement
 //!   it is in: the words that asked for it with their line, and `carried`
 //!   when it reaches the braces below too, or `bare` with the edge read
@@ -225,7 +227,7 @@ fn line(span: &Span) -> usize {
 fn kind_word(kind: Dimension) -> &'static str {
     match kind {
         Dimension::Project => "project",
-        Dimension::Select => "select",
+        Dimension::All => "all",
         Dimension::Type => "type",
         Dimension::Package => "package",
     }
@@ -236,7 +238,7 @@ const KINDS: [Dimension; 4] = [
     Dimension::Project,
     Dimension::Package,
     Dimension::Type,
-    Dimension::Select,
+    Dimension::All,
 ];
 
 /// The edge a bare scope reads, in the query's words.
@@ -507,11 +509,18 @@ impl Explanation<'_> {
                 ),
             );
         }
+        if let crate::statement::ChildKind::Some = statement.kind() {
+            field(out, "some", "a condition on its parent, whatever it names");
+        }
+        // The role, and which part of the rule gave it
+        // (`crate::statement::condition`).
         field(
             out,
             "role",
             match statement.get_state().role {
-                Role::Core => "core",
+                Role::Core if statement.names_a_start() => "core: names a start",
+                Role::Core if statement.starts() => "core: some",
+                Role::Core => "core: between two that start",
                 Role::Listing => "listing",
             },
         );

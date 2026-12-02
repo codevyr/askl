@@ -417,13 +417,13 @@ fn anchor_classification_table() {
     assert!(first_statement_anchored(r#"g"foo*""#));
     assert!(first_statement_anchored(r#"func("foo")"#));
     assert!(first_statement_anchored(r#""a::b""#));
-    // Anchored: `select`, the bindness verb, carries the All anchor.
+    // Anchored: `all`, the default source written out, carries the All anchor.
     assert!(first_statement_anchored("all"));
     assert!(first_statement_anchored("all where func"));
     // Anchored: content and location predicates.
     assert!(first_statement_anchored(r#"search("needle")"#));
     assert!(first_statement_anchored(r#"loc("main.c", 1)"#));
-    // Pure constraints: type predicates, project, bare select.
+    // Pure constraints: type predicates, project.
     assert!(!first_statement_anchored("func"));
     assert!(!first_statement_anchored(r#"project("linux")"#));
     assert!(!first_statement_anchored(r#"func project("linux")"#));

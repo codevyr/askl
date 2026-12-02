@@ -5,10 +5,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -17,15 +22,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -37,10 +44,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -49,15 +61,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -69,10 +83,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -81,15 +100,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -101,10 +122,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -113,15 +139,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -133,10 +161,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -145,15 +178,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -165,10 +200,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -177,15 +217,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -197,10 +239,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -209,15 +256,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -229,10 +278,15 @@ funnel: roots=all
 query:
     quiet @x "a"; "main" { #x }
 answer:
+    edge 142/242 -> 101/201 at file 3 2421..2422
+    edge 42/942 -> 1/91 at file 1 9421..9422
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..26 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..21 "\"main\" " sym_lim=None list_lim=None]
+    stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 23..25 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "quiet @x \"a\""
@@ -241,15 +295,17 @@ sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,242,942]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8[] ARRAY[91,201,301]; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'main'; int8[] ARRAY[242,942]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[91,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -263,15 +319,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -289,6 +344,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -302,15 +359,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -328,6 +384,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -341,15 +399,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -367,6 +424,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -380,15 +439,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -406,6 +464,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -419,15 +479,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -445,6 +504,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -458,15 +519,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -484,6 +544,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -497,15 +559,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -523,6 +584,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -536,15 +599,14 @@ query:
 answer:
     edge 142/242 -> 101/201 at file 3 2421..2422
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 242 of 142 "other.main" path=other.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2420,2429) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@x \"a\"" sym_lim=None list_lim=None] [17..20 "#x " sym_lim=None list_lim=None]
     node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"main\" " sym_lim=None list_lim=None]
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 17..19 "#x": "too many results in `#x`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(3) "@x \"a\""
@@ -562,6 +624,8 @@ sql:
         binds: int8[] ARRAY[91,201,242,301,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #6ec18ec20538d4b4 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #881c9771f649a6a8 "WITH ask_parents AS MATERIALIZED (SELECT x.id AS id, x.objec"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'a'; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"

@@ -272,8 +272,8 @@ fn where_takes_one_filter_after_one_source() {
     );
 }
 
-/// `all` is the default source written out; it replaces the top-level
-/// `select`.
+/// `all` is the default source written out; it replaced the top-level
+/// `select`, and `some` the one in braces.
 #[test]
 fn all_replaces_the_top_level_select() {
     let all = answer(TEST_INPUT_B, "all where func");
@@ -285,9 +285,11 @@ fn all_replaces_the_top_level_select() {
     assert!(err.contains("unknown verb : select"), "{err}");
     let err = refusal("select");
     assert!(err.contains("unknown verb : select"), "{err}");
-    // In braces it stays until L4.
-    accepted(r#""e" { select }"#);
-    accepted(r#"all { select ; "g" }"#);
+    // In braces too (unit L4): there it was `some`.
+    let err = refusal(r#""e" { select }"#);
+    assert!(err.contains("unknown verb : select"), "{err}");
+    accepted(r#""e" { some }"#);
+    accepted(r#"all { some ; "g" }"#);
     // `all` stands at top level only.
     refused_saying(r#""e" { all where func }"#, "`all` stands at top level");
     // A statement that selects nothing offers `all where`.

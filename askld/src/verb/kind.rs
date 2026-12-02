@@ -18,7 +18,7 @@
 //! what the engine would run.
 //!
 //! What has no kind is outside the rule: sources (`#x`, `search(…)`,
-//! `loc(…)`, `layer { }`, `all`; [`super::source`]), `select` in braces, a
+//! `loc(…)`, `layer { }`, `all`; [`super::source`]), a
 //! hiding word (`hide(…)`, `unhide(…)`, a bare `unhide`, on a statement or a
 //! `context` line: hidings add up),
 //! and the statement words (labels, limits, `nested` / `unnest`, `forced`,

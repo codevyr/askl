@@ -14,7 +14,9 @@ use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
-use super::{bound, ids_leaf, is_listing, predicate, related, rows, rows_not_read_through, Asked};
+use super::{
+    bound, ids_leaf, names_nothing, predicate, related, rows, rows_not_read_through, Asked,
+};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
@@ -65,7 +67,7 @@ pub(super) async fn slots_passed_over(
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Option<String>> {
-    if !is_listing(child) {
+    if !names_nothing(child) {
         return Ok(None);
     }
     // No filter, nothing left out.

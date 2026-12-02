@@ -32,6 +32,7 @@ use std::pin::Pin;
 use std::rc::{Rc, Weak};
 
 mod anchor;
+pub(crate) mod condition;
 pub(crate) mod context;
 mod core;
 mod drawn;
@@ -430,6 +431,13 @@ pub struct Statement {
     /// Written with `quiet` (decision 23): a top-level statement computed,
     /// its labels included, of which nothing is drawn.
     quiet: bool,
+    /// A `context` line: no statement of its own, kept among the top-level
+    /// statements in the order written (`crate::parser`).
+    context_line: bool,
+    /// The refusal of a statement that starts from nothing definite
+    /// ([`anchor`]), made when it was parsed and given when the query runs,
+    /// before anything is read.
+    refused: RefCell<Option<pest::error::Error<Rule>>>,
 }
 
 impl Statement {
@@ -441,6 +449,7 @@ impl Statement {
             TraversalMode::Unfolded,
             ChildKind::Plain,
             false,
+            false,
         )
     }
 
@@ -451,6 +460,7 @@ impl Statement {
         mode: TraversalMode,
         kind: ChildKind,
         quiet: bool,
+        context_line: bool,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
         // finished (the terms its block holds cloned, those its own replace
@@ -476,7 +486,26 @@ impl Statement {
             mode,
             kind,
             quiet,
+            context_line,
+            refused: RefCell::new(None),
         })
+    }
+
+    /// Refuse to run this statement, with `error`, when the query runs.
+    pub(super) fn refuse_when_run(&self, error: pest::error::Error<Rule>) {
+        *self.refused.borrow_mut() = Some(error);
+    }
+
+    /// The refusal made when the statement was parsed, if one was.
+    pub(super) fn refused(&self) -> Option<pest::error::Error<Rule>> {
+        self.refused.borrow().clone()
+    }
+
+    /// A `context` line: it holds words for its block and is no statement
+    /// of its own, so nothing is asked of it as of a statement (the
+    /// top-level refusal, [`anchor`]).
+    pub fn is_context_line(&self) -> bool {
+        self.context_line
     }
 
     /// Written with `quiet`: computed and not drawn.
@@ -505,12 +534,26 @@ impl Statement {
         &self.kind
     }
 
+    /// Whether this statement starts something: its words name a start, or
+    /// it is written with `some` ([`condition::starts`]).  A statement that
+    /// starts is in its component's core.
+    pub fn starts(&self) -> bool {
+        condition::starts(self.predicate.names_a_start(), &self.kind)
+    }
+
+    /// Whether this statement's words name a start -- a name, a glob, a
+    /// source ([`condition::names_a_start`]).  One that names nothing is
+    /// derived from a neighbour, whatever its role.
+    pub fn names_a_start(&self) -> bool {
+        self.predicate.names_a_start()
+    }
+
     /// The parent a drawn statement's line is drawn from; `None` for every
     /// other statement, whose parent is [`Hierarchy::parent`].
     pub fn drawn_from(&self) -> Option<Rc<Statement>> {
         match self.kind {
             ChildKind::Drawn(_) => self.written_parent(),
-            ChildKind::Plain => None,
+            ChildKind::Plain | ChildKind::Some => None,
         }
     }
 
@@ -967,13 +1010,13 @@ impl Statement {
         Ok(())
     }
 
-    /// Give every statement its role (law 8, [`core`]): the core of each
-    /// top-level statement, and the listings around it.  The records are
-    /// read off the statement tree ([`core_records`]); the roles are a pure
-    /// function of them ([`core::core_roles`]).
+    /// Give every statement its role (decision 7, [`condition`]): the core
+    /// of each top-level statement, and the listings around it.  The records
+    /// are read off the statement tree ([`core_records`]); the roles are a
+    /// pure function of them ([`condition::roles`]).
     fn mark_roles(&self, statements: &[Rc<Statement>]) {
         let _span = tracing::debug_span!("mark_roles").entered();
-        let roles = core::core_roles(&core_records(statements));
+        let roles = condition::roles(&core_records(statements));
         for (s, role) in statements.iter().zip(roles) {
             s.get_state_mut().role = role;
         }
@@ -1165,10 +1208,12 @@ impl Statement {
         // `Self::build_dependency_graph`.
         self.build_dependency_graph(&labeled_statements)?;
 
-        // Every component (top-level tree ∪ label-connected trees) must
-        // carry at least one anchor — a component without one cannot
-        // produce anything, and used to return empty silently.
-        anchor::check_anchor_completeness(self)?;
+        // A top-level statement that starts from nothing definite, or a drawn
+        // one, is refused before anything runs (`anchor`): the first of them,
+        // in the order written.
+        if let Some(refused) = statements.iter().find_map(|s| s.refused()) {
+            return Err(refused);
+        }
 
         self.mark_roles(&statements);
 
@@ -1903,7 +1948,7 @@ fn implicit_reference(
 }
 
 /// What law 8 reads of each statement ([`core::CoreRecord`]), in the order
-/// of `statements`: whether it constrains on its own (its predicate says),
+/// of `statements`: whether it starts something ([`Statement::starts`]),
 /// its parent's position and the positions of the statements whose labels
 /// it uses.  A parent or a provider outside `statements` has no position:
 /// the query's own root wraps every top-level statement and must not join
@@ -1917,7 +1962,7 @@ fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
     statements
         .iter()
         .map(|s| core::CoreRecord {
-            constraining: s.predicate().constraining(),
+            starts: s.starts(),
             parent: s
                 .parent()
                 .and_then(|p| p.upgrade())
@@ -1991,7 +2036,7 @@ pub(crate) fn canonical_ids(ids: impl Iterator<Item = i64>) -> Vec<i64> {
 impl Hierarchy for Statement {
     fn parent(&self) -> Option<Weak<Statement>> {
         match self.kind {
-            ChildKind::Plain => self.parent.borrow().clone(),
+            ChildKind::Plain | ChildKind::Some => self.parent.borrow().clone(),
             ChildKind::Drawn(_) => None,
         }
     }
@@ -2004,7 +2049,7 @@ impl Hierarchy for Statement {
         Box::new(
             self.scope()
                 .statements()
-                .filter(|child| child.kind == ChildKind::Plain),
+                .filter(|child| !matches!(child.kind, ChildKind::Drawn(_))),
         )
     }
 }

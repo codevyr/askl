@@ -7,7 +7,9 @@ use std::rc::Rc;
 use index::db_diesel::NodePredicate;
 use index::roles::Relation;
 
-use super::{answered_nothing, bound, ids_leaf, is_listing, predicate, recorded_by, rows, words};
+use super::{
+    answered_nothing, bound, ids_leaf, names_nothing, predicate, recorded_by, rows, words,
+};
 use crate::cfg::ControlFlowGraph;
 use crate::execution_context::ExecutionContext;
 use crate::relationship::Word;
@@ -30,7 +32,7 @@ pub(super) async fn no_such_rows(
     // An end that answered nothing because its own words match nothing
     // anywhere is told that, and the index is not why.
     for statement in [child, parent] {
-        if !answered_nothing(statement, ctx) || is_listing(statement) {
+        if !answered_nothing(statement, ctx) || names_nothing(statement) {
             continue;
         }
         if let Some(own) = predicate(statement) {

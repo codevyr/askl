@@ -1,0 +1,82 @@
+# golden answers of condition_test::a_top_level_statement_that_starts_from_nothing_definite_is_refused; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact condition_test::a_top_level_statement_that_starts_from_nothing_definite_is_refused ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func { data }
+error:
+     --> 1:1
+      |
+    1 | func { data }
+      | ^-----------^
+      |
+      = `func { data }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { some data }` (each kept only if its braces find something) or `all where func { data }` (each, with what its braces find)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    func
+error:
+     --> 1:1
+      |
+    1 | func
+      | ^--^
+      |
+      = `func` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func` (budget-bounded)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    func { some data }
+error:
+     --> 1:1
+      |
+    1 | func { some data }
+      | ^----------------^
+      |
+      = `func { some data }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { some data }`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 4
+funnel: roots=all
+query:
+    { }
+error:
+     --> 1:1
+      |
+    1 | { }
+      | ^-^
+      |
+      = `{ }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all { some }` (each kept only if its braces find something) or `all { }` (each, with what its braces find)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 5
+funnel: roots=all
+query:
+    { { } }
+error:
+     --> 1:1
+      |
+    1 | { { } }
+      | ^-----^
+      |
+      = `{ { } }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all { some { } }` (each kept only if its braces find something) or `all { { } }` (each, with what its braces find)
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

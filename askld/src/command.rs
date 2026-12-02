@@ -205,7 +205,7 @@ impl Command {
     /// All verbs across every aspect, predicate first.  For aspect-agnostic
     /// set-properties (anchoring, tags); relative order across aspects is
     /// not source order and nothing may depend on it.
-    fn all_verbs<'a>(&'a self) -> impl Iterator<Item = &'a Arc<dyn Verb>> + 'a {
+    pub(crate) fn all_verbs<'a>(&'a self) -> impl Iterator<Item = &'a Arc<dyn Verb>> + 'a {
         self.predicate
             .iter()
             .chain(self.relationship.iter())
@@ -426,25 +426,10 @@ impl Command {
     /// True when any verb contributes an anchor (see [`Verb::anchor_kind`]):
     /// the statement denotes a set narrow enough in principle to drive
     /// execution on its own.  Non-anchored statements only ever derive from
-    /// their neighbours.
+    /// their neighbours.  Every anchored statement names a start, so it is in
+    /// its component's core ([`crate::statement::condition`]).
     pub fn is_anchored(&self) -> bool {
         self.all_verbs().any(|v| v.anchor_kind().is_some())
-    }
-
-    /// True when this command carries a real constraint: a filter verb, or
-    /// a selector that constrains.  Unit verbs (and other non-constraining
-    /// selectors) are pure structure — a component made only of those is a
-    /// harmless degenerate query, not an anchoring error.  A `context` line
-    /// ends up unit-only by construction (its words are redirected to the
-    /// query's context), so it never demands.
-    pub fn demands_anchoring(&self) -> bool {
-        self.all_verbs().any(|v| {
-            v.as_filter().is_some()
-                || (v.as_selector().is_some() && !v.is_non_constraining_selector())
-                // A `hide` is a term of the statement's filter, compiled
-                // there; an `unhide` never constrains.
-                || matches!(v.hiding(), Some(crate::verb::Hiding::Hide { .. }))
-        })
     }
 
     /// Whether any verb gives this statement a type answer of its own
@@ -481,32 +466,6 @@ impl Command {
 
     pub fn is_unit(&self) -> bool {
         self.selectors().all(|verb| verb.is_unit())
-    }
-
-    /// Whether this command constrains nothing of its own — the listing
-    /// candidate test (see `Statement::mark_roles`).  Two
-    /// conditions, because a constraint can arrive as either kind of verb:
-    /// every selector is non-constraining (units, bare type selectors), AND
-    /// no verb carries a name constraint.
-    ///
-    /// The second clause is what a selector-only scan missed: a filter-only
-    /// command (`("foo" or "bar") { … }`) has no selector but the
-    /// parser's `UnitVerb`, so it used to come out non-constraining — and
-    /// therefore a listing — while `is_anchored` reported it as anchored on
-    /// the very same name.  A listing "does not constrain the selection of
-    /// its dependencies", yet the probe path binds a resolved neighbour's
-    /// role whether or not the statement is a listing, so the two disagreed
-    /// about one query.  Requiring "no name constraint" makes `anchored ⇒ in the
-    /// core` hold by construction: every other [`crate::verb::AnchorKind`]
-    /// belongs to a verb that is already a constraining selector.
-    ///
-    /// Type predicates stay structural — bare `func` and `func or data`
-    /// carry no name constraint and remain listing candidates, so a caller
-    /// chain typed from the top still derives instead of pruning itself.
-    pub fn is_non_constraining(&self) -> bool {
-        self.selectors()
-            .all(|verb| verb.is_non_constraining_selector())
-            && !self.all_verbs().any(|verb| verb.has_name_constraint())
     }
 
     fn labels<'a>(&'a self) -> Box<dyn Iterator<Item = &'a dyn Labeler> + 'a> {

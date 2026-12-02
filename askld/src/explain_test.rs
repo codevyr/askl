@@ -225,7 +225,7 @@ fn a_probe_that_walks_one_neighbour_and_tests_the_other() {
     explained(
         "a_probe_that_walks_one_neighbour_and_tests_the_other",
         TEST_INPUT_ESCALATION,
-        r#"mod("modx") { select { "lock" } }"#,
+        r#"mod("modx") { some { "lock" } }"#,
         Some(5),
     );
 }
@@ -253,7 +253,7 @@ fn a_timed_explanation_ends_with_the_slowest_reads() {
             Some((Duration::from_micros(880_412), &took)),
         )
     };
-    let query = r#"mod("modx") { select { "lock" } }"#;
+    let query = r#"mod("modx") { some { "lock" } }"#;
     let first = timed(query);
     assert_eq!(
         first,

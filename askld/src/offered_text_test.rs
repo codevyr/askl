@@ -244,3 +244,65 @@ fn a_spelling_offered_for_a_name_runs_in_its_place() {
         }
     }
 }
+
+/// The offered text between the backquotes after `write`, in order.
+fn written_offers(said: &str) -> Vec<String> {
+    let mut offers = Vec::new();
+    let mut rest = said;
+    while let Some(at) = rest.find("write `") {
+        rest = &rest[at + "write `".len()..];
+        let end = rest.find('`').expect("closed");
+        offers.push(rest[..end].to_string());
+        rest = &rest[end + 1..];
+        // `… or `<second>` (…)`: the second form of the same offer.
+        if let Some(second) =
+            rest.strip_prefix(" (each kept only if its braces find something) or `")
+        {
+            let end = second.find('`').expect("closed");
+            offers.push(second[..end].to_string());
+            rest = &second[end + 1..];
+        }
+    }
+    offers
+}
+
+/// A top-level statement that starts from nothing definite is refused,
+/// offering the statement started from every match, with `some` in front
+/// of the statements of its braces and without: each offer runs, and what
+/// `some` keeps is among what the listing keeps (unit L4).
+#[test]
+fn the_start_from_all_offers_run() {
+    for (q, expected) in [
+        (
+            r#"func { func }"#,
+            vec!["all where func { some func }", "all where func { func }"],
+        ),
+        (r#"func"#, vec!["all where func"]),
+        (r#"{ func }"#, vec!["all { some func }", "all { func }"]),
+        (r#"_ { }"#, vec!["all { some }", "all { }"]),
+        (
+            r#"func { context func; { } }"#,
+            vec![
+                "all where func { context func; some { } }",
+                "all where func { context func; { } }",
+            ],
+        ),
+        (
+            r#"func { some func }"#,
+            vec!["all where func { some func }"],
+        ),
+        (r#"some func"#, vec!["all where func"]),
+    ] {
+        let said = match run_query_err(TEST_INPUT_A, q) {
+            Ok(_) => panic!("`{q}` must be refused"),
+            Err(e) => e.to_string(),
+        };
+        let offers = written_offers(&said);
+        assert_eq!(offers, expected, "`{q}`: {said}");
+        let found: Vec<Vec<i64>> = offers.iter().map(|o| ids(TEST_INPUT_A, o)).collect();
+        assert!(!found[0].is_empty(), "`{}`", offers[0]);
+        if let [some, listed] = found.as_slice() {
+            assert!(some.iter().all(|id| listed.contains(id)), "`{q}`");
+        }
+    }
+}
