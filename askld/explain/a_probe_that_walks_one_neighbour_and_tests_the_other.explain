@@ -41,22 +41,20 @@ reads:
 %15 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
 %16 = read for %2, notified by %1: cached_read persistent #6dd7c0d42956573b limit 6 rows 0 : whole
 %17 = read for %2, notified by %1: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole
-%18 = read for %2, notified by %1: cached_read persistent #ad3d96afb188a157 limit 6 rows 0 : whole
-%19 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 6 rows 1 : whole
-%20 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole
-%21 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole
-%22 = read for %2, notified by %1: cached_read plain #455f43fc0dc60017 no limit
-%23 = read for %2, notified by %1: cached_read plain #a41a34789cf9aa5e limit 6 rows 0 : whole
-%24 = read for %2, notified by %1: cached_read plain #e2e5f691d3814fea limit 6 rows 0 : whole
-%25 = read for %3, probe %5: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
-%26 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole
-%27 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole
-%28 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole
+%18 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 6 rows 1 : whole
+%19 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole
+%20 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole
+%21 = read for %2, notified by %1: cached_read plain #455f43fc0dc60017 no limit
+%22 = read for %2, notified by %1: cached_read plain #a41a34789cf9aa5e limit 6 rows 0 : whole
+%23 = read for %3, probe %5: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
+%24 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole
+%25 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole
+%26 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole
 
 not for one statement:
-%29 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%30 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%31 = read: cached_read plain #bfc7f4e051b644ca no limit
+%27 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%28 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%29 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge

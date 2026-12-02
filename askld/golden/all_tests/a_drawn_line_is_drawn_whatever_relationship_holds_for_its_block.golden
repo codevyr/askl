@@ -1,5 +1,5 @@
-# golden answers of all_tests::a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing ) </dev/null
+# golden answers of all_tests::a_drawn_line_is_drawn_whatever_relationship_holds_for_its_block; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_drawn_line_is_drawn_whatever_relationship_holds_for_its_block ) </dev/null
 === query 1
 funnel: roots=all
 query:
@@ -32,17 +32,17 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    "other" { refs forced "my_read" }
+    "other" { context refs; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..32 "refs forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [24..41 "forced \"my_read\" " sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { refs forced \"my_read\" }"
-    round=0 resolved=Some(1) "refs forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context refs; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -61,16 +61,17 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    "other" { has forced "my_read" }
+    "other" { context has; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..31 "has forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [23..40 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..31 "has forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `has` passed over it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { has forced \"my_read\" }"
-    round=0 resolved=Some(1) "has forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context has; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -89,16 +90,17 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    "other" { holds forced "my_read" }
+    "other" { context holds; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..33 "holds forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..33 "holds forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `holds` passed over it: write `forced(holds) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { holds forced \"my_read\" }"
-    round=0 resolved=Some(1) "holds forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context holds; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -117,16 +119,17 @@ sql:
 === query 5
 funnel: roots=all
 query:
-    "other" { declares forced "my_read" }
+    "other" { context declares; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..36 "declares forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [28..45 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..36 "declares forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `declares` passed over it: write `forced(declares) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { declares forced \"my_read\" }"
-    round=0 resolved=Some(1) "declares forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context declares; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -145,16 +148,17 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    "other" { calls forced "my_read" }
+    "other" { context calls; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..33 "calls forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..33 "calls forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `calls` passed over it: write `forced(calls) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { calls forced \"my_read\" }"
-    round=0 resolved=Some(1) "calls forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context calls; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -173,16 +177,17 @@ sql:
 === query 7
 funnel: roots=all
 query:
-    "other" { writes forced "my_read" }
+    "other" { context writes; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..34 "writes forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [26..43 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..34 "writes forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `writes` passed over it: write `forced(writes) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { writes forced \"my_read\" }"
-    round=0 resolved=Some(1) "writes forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context writes; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -201,16 +206,17 @@ sql:
 === query 8
 funnel: roots=all
 query:
-    "other" { takes forced "my_read" }
+    "other" { context takes; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..33 "takes forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..33 "takes forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `takes` passed over it: write `forced(takes) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { takes forced \"my_read\" }"
-    round=0 resolved=Some(1) "takes forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context takes; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -229,16 +235,17 @@ sql:
 === query 9
 funnel: roots=all
 query:
-    "other" { reads forced "my_read" }
+    "other" { context reads; forced "my_read" }
 answer:
+    edge 2/20 -> 6/60 at file 1 600..700
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..33 "reads forced \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..33 "reads forced \"my_read\" ": "`forced \"my_read\"` draws a line that states nothing, and `reads` passed over it: write `forced(reads) \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { reads forced \"my_read\" }"
-    round=0 resolved=Some(1) "reads forced \"my_read\" "
+    round=0 resolved=Some(1) "\"other\" { context reads; forced \"my_read\" }"
+    round=0 resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]

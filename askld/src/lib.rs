@@ -37,6 +37,8 @@ mod context_line_test;
 #[cfg(test)]
 mod dependency_test;
 #[cfg(test)]
+mod drawn_word_test;
+#[cfg(test)]
 mod eph_placement_test;
 #[cfg(test)]
 mod explain_test;
@@ -44,6 +46,8 @@ mod explain_test;
 mod golden;
 #[cfg(test)]
 mod hiding_notice_test;
+#[cfg(test)]
+mod hiding_order_test;
 #[cfg(test)]
 mod label_order_test;
 #[cfg(test)]

@@ -373,6 +373,108 @@ fn instead_of(negated: &[Word]) -> String {
     items.join(", ")
 }
 
+/// `func or calls`: a test and a relationship word joined by `or`, which IS A
+/// TEST ON THE ROW, "keep a child that is a function or that is reached by a
+/// call" (`DECISIONS.md` §4b, decided by the user on 2026-12-02).  It stays
+/// refused until the executor units can test the line and the symbol in one
+/// read, and the refusal offers both spellings as query text that runs
+/// spliced into the query in place of the statement: the two side by side
+/// for a child that is both (`calls func`), and two sibling statements for
+/// either (`func; calls`).  `None` for an expression that is not an `or` of
+/// tests and words alone (`and`, `not`, a group that mixes them): those keep
+/// the refusal of [`relationship_of`].
+///
+/// OPEN (L4b): on a `context` line only the side-by-side form is offered
+/// (two `context` lines are two settings for every statement, not
+/// "either"); at the top level nothing is offered, since a relationship word
+/// there has no parent to be reached from; a statement whose text is longer
+/// than one short line is described, not quoted.
+fn a_test_or_a_word(
+    ctx: &ParserContext,
+    expr: &PredicateExpr,
+    term: pest::Span<'_>,
+) -> Option<String> {
+    fn flat<'e>(expr: &'e PredicateExpr, out: &mut Vec<&'e Arc<dyn Verb>>) -> bool {
+        match expr {
+            PredicateExpr::Atom(verb) => {
+                out.push(verb);
+                true
+            }
+            PredicateExpr::Or(parts) => parts.iter().all(|part| flat(part, out)),
+            PredicateExpr::And(_) | PredicateExpr::Not(_) => false,
+        }
+    }
+    if !matches!(expr, PredicateExpr::Or(_)) {
+        return None;
+    }
+    let mut atoms = Vec::new();
+    if !flat(expr, &mut atoms) {
+        return None;
+    }
+    let text = |v: &Arc<dyn Verb>| v.span().as_str().trim().to_string();
+    let (words, tests): (Vec<_>, Vec<_>) = atoms
+        .into_iter()
+        .partition(|verb| verb.relationship().is_some());
+    if words.is_empty() || tests.is_empty() {
+        return None;
+    }
+    let side = |verbs: &[&Arc<dyn Verb>]| {
+        verbs
+            .iter()
+            .map(|v| text(v))
+            .collect::<Vec<_>>()
+            .join(" or ")
+    };
+    let (word_side, test_side) = (side(&words), side(&tests));
+    let written = term.as_str().trim();
+    let head = format!(
+        "`{written}` joins a test and a relationship word with `or`, which is not supported \
+         yet: it would keep a child that `{test_side}` selects or that is reached by \
+         `{word_side}`"
+    );
+    if ctx.statement_is_top_level() && !ctx.is_context_line() {
+        return Some(format!(
+            "{head}, and a top-level statement is reached from nothing"
+        ));
+    }
+    let both = format!("{word_side} {test_side}");
+    if ctx.is_context_line() {
+        return Some(format!(
+            "{head}. For every statement of the block to be both, write `{both}`"
+        ));
+    }
+    // The statement, as written, with `with` in place of the expression.
+    let statement = ctx.statement_span();
+    let whole = statement.as_str();
+    // The expression without the blanks around it.
+    let raw = term.as_str();
+    let lead = raw.len() - raw.trim_start().len();
+    let (from, to) = (
+        (term.start() + lead).saturating_sub(statement.start()),
+        (term.start() + lead + written.len()).saturating_sub(statement.start()),
+    );
+    let short = !whole.contains('\n') && whole.trim().chars().count() <= 80;
+    if !short || to > whole.len() || from > to {
+        return Some(format!(
+            "{head}. For a child that is both, write `{both}` in its place; for either, write \
+             the statement twice, once with `{test_side}` and once with `{word_side}`, as two \
+             statements of the braces"
+        ));
+    }
+    let with = |part: &str| {
+        format!("{}{}{}", &whole[..from], part, &whole[to..])
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    Some(format!(
+        "{head}. For a child that is both, write `{}`; for either, write two statements: `{}; {}`",
+        with(&both),
+        with(&test_side),
+        with(&word_side),
+    ))
+}
+
 /// The relationship an expression that names a relationship word asks for.
 ///
 /// Refused, with what to write instead: a predicate in the same expression
@@ -402,11 +504,10 @@ fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
                 .collect::<Vec<_>>()
                 .join(" or ")
         };
-        // OPEN (L1c): an `or` of a test and a relationship word (`func or
-        // calls`: a function, or anything reached by a call) asks of the
-        // node and of the line at once; the decisions do not say what it
-        // means now that the word is the statement's own line, so it stays
-        // refused, offering the two side by side (`and`).
+        // A test and a word joined by `and` are the two side by side; one
+        // joined by `or` is refused first, offering both readings
+        // (`a_test_or_a_word`).  Reached here: `and`, and the `or` forms that
+        // refusal cannot spell out (a part under `not`, a group mixing both).
         return Err(format!(
             "`{}` is {what}, `{}` a relationship: write them side by side: `{} {}`",
             text(other),
@@ -822,6 +923,9 @@ pub(crate) fn build_compound_filter(
         refuse_not_on_a_context_line(&expr, pest_span)?;
     }
     if expr.names_a_relationship() {
+        if let Some(reason) = a_test_or_a_word(&ctx, &expr, pest_span) {
+            return Err(span_err(reason, pest_span));
+        }
         let relationship = relationship_of(&expr).map_err(|reason| span_err(reason, pest_span))?;
         install_verb(
             &ctx,

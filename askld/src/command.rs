@@ -677,6 +677,7 @@ impl Command {
         role: DependencyRole,
         rel_type: Edge,
         mode: TraversalMode,
+        lists: bool,
         parent_scope: ScopeContext,
         children_scope: ScopeContext,
         demands: FamilyDemands,
@@ -831,7 +832,9 @@ impl Command {
             // read with the listing filter's complement, once per statement,
             // and only when the listing itself was not cut (see
             // `accept_notification`).
-            if mode == TraversalMode::Unfolded && !left_out_said && !selection.cut() {
+            //
+            // Said of a listing only (`lists`, see `Selector::left_out_of_parent`).
+            if lists && mode == TraversalMode::Unfolded && !left_out_said && !selection.cut() {
                 left_out_said = true;
                 let to_pest = |e: anyhow::Error| {
                     pest::error::Error::new_from_span(
@@ -1037,6 +1040,7 @@ impl Command {
             // limit spared it.  That answer already says it is incomplete.
             if selection.as_ref().is_some_and(|sel| !sel.cut())
                 && notif_ctx.role == DependencyRole::Child
+                && notif_ctx.receiver_lists
                 && !left_out_said
             {
                 let left_out = selector
@@ -1058,6 +1062,32 @@ impl Command {
                         left_out.at_least,
                     ));
                 }
+            }
+            // A `some` condition that fails says why, in the manner of the
+            // no-match notices (roadmap unit L4b): its rows are derived from
+            // every row its parent has, and none relates to it.  True or not
+            // said: the parent had rows and neither side is cut, so no row
+            // of the parent relates to anything the statement asks for, and
+            // the condition leaves every one of them out.  Nothing is read:
+            // it is said of the derive that just ran, and a later derive from
+            // a narrower parent says the same of the same span, which the
+            // answer's notes say once.
+            if notif_ctx.receiver_is_some
+                && notif_ctx.role == DependencyRole::Child
+                && !dependency.nodes.is_empty()
+                && !dependency.cut()
+                && selection
+                    .as_ref()
+                    .is_some_and(|sel| sel.nodes.is_empty() && !sel.cut())
+            {
+                let parent = notifier.command().query_statement_span().as_str().trim();
+                warnings.push(Diagnostic::note(
+                    self.query_statement_span().clone(),
+                    format!(
+                        "`{}` found nothing that relates to `{parent}`, so `{parent}` is left out",
+                        self.query_statement_span().as_str().trim(),
+                    ),
+                ));
             }
             let changed_here = selector_state_with(&mut ctx.registry, selector, |state| {
                 state.set_selection_reporting_change(selection)

@@ -8,9 +8,11 @@
 //!     (`"Sprintf" unhide`), and, where it reaches, the `context` form for
 //!     its block ([`emptied_by_hiding`]).  Read only when the answer is empty
 //!     and a hiding is in force.
-//!  8. An `unhide` that reaches nothing: nothing is hidden farther out, or
-//!     what it selects is never what is hidden there, as far as the words
-//!     say ([`unhides_that_reach_nothing`]).  Nothing is read.
+//!  8. An `unhide` that reaches nothing: no `hide` comes before it in the
+//!     order hiding words apply, or a bare `unhide` before it already shows
+//!     everything, or what it selects is never what the hidings before it
+//!     hide, as far as the words say ([`unhides_that_reach_nothing`]).
+//!     Nothing is read.  Said at the top level too (roadmap unit L4b).
 //!  9. A `hide` on a statement that cannot matter there, where the user
 //!     plainly meant the braces: it hides nothing the statement would find
 //!     ([`hide_that_cannot_matter`]).  One existence read, `LIMIT 1`.
@@ -34,10 +36,12 @@ use crate::statement::hidden::compile;
 use crate::statement::{Role, Statement, StatementPredicate};
 use crate::verb::{never_matches, Hiding, VerbClass};
 
-/// Where a hiding word stands, seen from the statement it acts on.  DEPTH IS
-/// THE ONLY ORDER: an `unhide` on the statement meets what is hidden by its
-/// block and farther out; a `context unhide` in its block meets only what is
-/// hidden farther out than the block.
+/// Where a hiding word stands, seen from the statement it acts on.  The
+/// words apply farther out first, then as written (`crate::statement::
+/// hidden`): an `unhide` on the statement comes after everything its block
+/// and the blocks farther out hide; a `context unhide` added to its block
+/// comes after what is hidden farther out than the block, wherever it is
+/// written among the lines of the block.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Depth {
     /// The statement's own word.
@@ -81,8 +85,15 @@ impl Written {
     }
 }
 
-/// The hiding words in force for `statement`, outside in, then its own.
+/// The hiding words in force for `statement`, in the order they apply.
 fn written(statement: &Statement) -> Vec<Written> {
+    let mut words = written_as_held(statement);
+    words.sort_by_key(|w| (w.hiding.level(), w.hiding.at()));
+    words
+}
+
+/// The hiding words in force for `statement`, as its command holds them.
+fn written_as_held(statement: &Statement) -> Vec<Written> {
     let command = statement.command();
     let source = command.span().input();
     let inherited = command.inherited_hiding_terms().len();
@@ -303,7 +314,14 @@ pub(super) async fn emptied_by_hiding(
         for hide in &hides {
             let mut alone = vec![hide.hiding.clone()];
             alone.extend(unhides.iter().cloned());
-            let shown = CompositeFilter::and(compile(alone));
+            let visible = compile(alone);
+            // Shown again by a bare `unhide` after it: it hides nothing.
+            // (An empty conjunction is TRUE, and its `not` composes to no
+            // test at all, which would call the hiding guilty.)
+            if visible.is_empty() {
+                continue;
+            }
+            let shown = CompositeFilter::and(visible);
             let hidden_by_it =
                 NodePredicate::and(vec![ids_leaf(&found), CompositeFilter::not(shown)]);
             if cfg
@@ -397,52 +415,54 @@ pub(super) async fn emptied_by_hiding(
 /// Notice 8: every `unhide` of the query that shows nothing again, as far
 /// as can be told without a read, as (where, what).  Once per word.
 ///
-/// An `unhide` meets what is hidden at a smaller depth only, and a bare
-/// `unhide` shows all of that again, so what an `unhide` can show is what
-/// the `hide`s farther out than it hide, from the last bare `unhide` farther
-/// out on (a `hide` beside that one is not met by it).  When there is none,
-/// nothing is hidden farther out.  When there are some and the `unhide`
-/// names what it shows, it reaches nothing when what it selects is never
-/// what any of them hides: the engine's own static test of two predicates
+/// The words apply in order (`crate::statement::hidden`): an `unhide` can
+/// show only what the `hide`s before it hide, from the last bare `unhide`
+/// before it on (a bare `unhide` shows everything again).  When there is no
+/// `hide` before it, it shows nothing: said as "no `hide` comes before it",
+/// or, where a bare `unhide` stands between, as "`unhide` (line N) before it
+/// already shows everything".  When there are some and the `unhide` names
+/// what it shows, it reaches nothing when what it selects is never what any
+/// of them hides: the engine's own static test of two predicates
 /// ([`never_matches`]), which tells apart names, types, projects and
-/// packages; anything it cannot decide is taken to meet.
+/// packages; anything it cannot decide is taken to meet.  The words before a
+/// `context` word are the same for every statement of its block (farther-out
+/// words and the earlier words of the block; a statement's own words come
+/// after), so the first statement that sees a word decides for all.
 pub(super) fn unhides_that_reach_nothing(statements: &[Rc<Statement>]) -> Vec<(Span, String)> {
     let mut said: Vec<(Span, String)> = Vec::new();
     let mut seen: HashSet<usize> = HashSet::new();
     for statement in statements {
         let words = written(statement);
-        for word in &words {
-            let Hiding::Unhide { level, shown } = &word.hiding else {
+        for (at, word) in words.iter().enumerate() {
+            let Hiding::Unhide { shown, .. } = &word.hiding else {
                 continue;
             };
             if !seen.insert(word.place.start()) {
                 continue;
             }
-            let from = words
+            let before = &words[..at];
+            let last_bare = before
                 .iter()
-                .filter_map(|w| match &w.hiding {
-                    Hiding::Unhide {
-                        level: l,
-                        shown: None,
-                    } if l < level => Some(*l),
-                    _ => None,
-                })
-                .max()
-                .unwrap_or(0);
-            let farther: Vec<&Written> = words
-                .iter()
-                .filter(|w| w.is_hide() && w.hiding.level() < *level && w.hiding.level() >= from)
-                .collect();
-            let message = if farther.is_empty() {
-                format!(
-                    "{} shows nothing again: nothing is hidden farther out",
-                    word.cited()
-                )
+                .rposition(|w| matches!(w.hiding, Hiding::Unhide { shown: None, .. }));
+            let from = last_bare.map_or(0, |bare| bare + 1);
+            let hides: Vec<&Written> = before[from..].iter().filter(|w| w.is_hide()).collect();
+            let message = if hides.is_empty() {
+                match last_bare.map(|bare| &before[bare]) {
+                    Some(bare) => format!(
+                        "{} shows nothing again: {} before it already shows everything",
+                        word.cited(),
+                        bare.cited()
+                    ),
+                    None => format!(
+                        "{} shows nothing again: no `hide` comes before it",
+                        word.cited()
+                    ),
+                }
             } else {
                 let Some(shown) = shown else {
                     continue;
                 };
-                let meets = farther.iter().any(|hide| match hide.hiding.hides() {
+                let meets = hides.iter().any(|hide| match hide.hiding.hides() {
                     Some(hidden) => {
                         never_matches(&CompositeFilter::and(vec![hidden.clone(), shown.clone()]))
                             .is_none()
@@ -455,8 +475,8 @@ pub(super) fn unhides_that_reach_nothing(statements: &[Rc<Statement>]) -> Vec<(S
                 format!(
                     "{} shows nothing again: what it selects is never what {} {}",
                     word.cited(),
-                    listed(&farther.iter().map(|w| w.cited()).collect::<Vec<_>>()),
-                    if farther.len() == 1 { "hides" } else { "hide" },
+                    listed(&hides.iter().map(|w| w.cited()).collect::<Vec<_>>()),
+                    if hides.len() == 1 { "hides" } else { "hide" },
                 )
             };
             said.push((word.place.clone(), message));

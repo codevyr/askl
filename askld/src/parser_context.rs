@@ -250,11 +250,17 @@ impl ParserContext {
         self.context_line.get()
     }
 
+    /// Where the statement this context builds is written, whole.
+    pub fn statement_span(&self) -> Span {
+        self.command.borrow().span().clone()
+    }
+
     /// The depth a hiding word written in this context's statement holds
-    /// at (`crate::verb::Hiding`).  DEPTH IS THE ONLY ORDER: on a `context`
-    /// line, the depth of the line's block (0 for the whole query); on a
+    /// at (`crate::verb::Hiding`).  Hiding words apply farther out first,
+    /// then as written (`crate::statement::hidden`): on a `context` line,
+    /// the depth of the line's block (0 for the whole query); on a
     /// statement, one deeper than the lines of the block it is written in,
-    /// so that its own `unhide` shows again what its block hides.  A
+    /// so that its own words come after what its block hides.  A
     /// statement's own words and the lines of its braces share a depth and
     /// never meet: the first hold for the statement alone, the second for
     /// the statements of its braces alone.
@@ -386,9 +392,19 @@ impl ParserContext {
 
     /// The relationship that reaches this context's statement from its
     /// parent: the word it wrote, else what its block gives it.
+    ///
+    /// A FORCED STATEMENT TAKES NO RELATIONSHIP FROM ITS BLOCK
+    /// (`DECISIONS.md` §4b): its line is drawn as its `forced( … )` says, so
+    /// a `context` relationship of the block does not apply to it, and it is
+    /// reached by every relationship, as bare braces are.  (A word written on
+    /// it is refused where the statement is built.)  What else of the block
+    /// it takes -- project, type, package, hiding, nesting, limits -- it
+    /// takes as every statement of the block does: they say what it selects,
+    /// and it is selected by its own words.
     fn own_relationship(&self) -> BlockRelationship {
         match self.relationship.borrow().as_ref() {
             Some(written) => BlockRelationship::written(written.clone(), false),
+            None if self.forced.borrow().is_some() => BlockRelationship::bare(Edge::ALL, false),
             None => self.context.relationship().clone(),
         }
     }

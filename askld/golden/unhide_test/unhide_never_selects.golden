@@ -10,7 +10,7 @@ answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 6..17 "unhide(\"d\")": "`unhide(\"d\")` (line 1) shows nothing again: nothing is hidden farther out" token=None suggestions=[] name_exists=false
+    PassedOver at 6..17 "unhide(\"d\")": "`unhide(\"d\")` (line 1) shows nothing again: no `hide` comes before it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" { unhide(\"d\") }"
@@ -106,7 +106,7 @@ query:
 answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "\"c\" unhide(\"a\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 4..15 "unhide(\"a\")": "`unhide(\"a\")` (line 1) shows nothing again: nothing is hidden farther out" token=None suggestions=[] name_exists=false
+    PassedOver at 4..15 "unhide(\"a\")": "`unhide(\"a\")` (line 1) shows nothing again: no `hide` comes before it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" unhide(\"a\")"
@@ -134,7 +134,7 @@ answer:
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 14..20 "unhide": "`unhide` (line 1) shows nothing again: nothing is hidden farther out" token=None suggestions=[] name_exists=false
+    PassedOver at 14..20 "unhide": "`unhide` (line 1) shows nothing again: no `hide` comes before it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" { context unhide; { } }"

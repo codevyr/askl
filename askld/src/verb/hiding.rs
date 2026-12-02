@@ -1,25 +1,29 @@
 //! `hide( … )`, `unhide( … )`, a bare `unhide`, and `any(kind)`
-//! (`DECISIONS.md` §2 "Carrying", decisions 18, 20, 22 and 27).
+//! (`DECISIONS.md` §2 "Carrying" and §4b, decisions 18, 20, 22 and 27).
 //!
 //! HIDING IS PART OF THE CONTEXT.  `hide(E)` says what not to select:
 //! written on a statement it covers that statement alone, on a `context`
 //! line every statement of the line's block, at any depth.  `unhide(B)`
-//! shows again what B selects of what is hidden farther out (by set: `"b"`
-//! out of a hidden `package("test")`); a bare `unhide` shows again
-//! everything hidden farther out.  Hidings add up: a different `hide` never
-//! replaces one.  None of them selects anything.
+//! shows again what B selects (by set: `"b"` out of a hidden
+//! `package("test")`); a bare `unhide` shows everything again.  Hidings add
+//! up: a different `hide` never replaces one.  None of them selects
+//! anything.
 //!
 //! A hiding word is no filter of its statement and no setting of a kind: it
 //! is a term of the statement's hidden set ([`VerbClass::Hiding`]), kept with
-//! the DEPTH it was written at ([`HidingVerb::level`]).  The hidden set of a
-//! statement, what its block's record holds and what it writes itself, is
-//! compiled into its filter in one place
-//! ([`crate::statement::hidden::hidden_set`]), as `NOT X OR B`.
+//! the DEPTH it was written at ([`HidingVerb::level`]) and its place in the
+//! query.  The hidden set of a statement, what its block's record holds and
+//! what it writes itself, is compiled into its filter in one place
+//! ([`crate::statement::hidden::hidden_set`]).
 //!
-//! DEPTH IS THE ONLY ORDER.  The depth of a word on a `context` line is its
-//! block's; the depth of a statement's own word is one deeper than the lines
-//! of the block it is written in, so `"Sprintf" unhide` shows again what its
-//! block hides.  An `unhide` acts on what is hidden at a smaller depth.
+//! THE LAST WORD THAT COVERS A SYMBOL DECIDES (`DECISIONS.md` §4b): the
+//! words apply farther-out blocks first, then in written order within a
+//! block, then the statement's own words in written order.  The depth of a
+//! word on a `context` line is its block's; the depth of a statement's own
+//! word is one deeper than the lines of the block it is written in, so
+//! `"Sprintf" unhide` shows again what its block hides.  An `unhide` with
+//! nothing hidden before it is accepted everywhere, the top level included,
+//! and gets a notice (`crate::statement::notices::hiding`).
 //!
 //! `any(kind)` cancels the setting of a kind that holds for a block: a
 //! nearer `context` line, or a statement's own word, as any setting does.
@@ -46,11 +50,13 @@ pub enum Hiding {
     /// hidden.
     Hide {
         level: usize,
+        at: usize,
         hidden: CompositeFilter,
     },
     /// `unhide(B)` (`shown` is `B`), or a bare `unhide` (`None`: everything).
     Unhide {
         level: usize,
+        at: usize,
         shown: Option<CompositeFilter>,
     },
 }
@@ -60,6 +66,14 @@ impl Hiding {
     pub fn level(&self) -> usize {
         match self {
             Hiding::Hide { level, .. } | Hiding::Unhide { level, .. } => *level,
+        }
+    }
+
+    /// Where the word was written in the query: at one depth, the words
+    /// apply in this order ([`crate::statement::hidden`]).
+    pub fn at(&self) -> usize {
+        match self {
+            Hiding::Hide { at, .. } | Hiding::Unhide { at, .. } => *at,
         }
     }
 
@@ -119,15 +133,18 @@ impl Verb for HidingVerb {
 
     fn hiding(&self) -> Option<Hiding> {
         let level = self.level;
+        let at = self.span.start();
         let compiled = self.expr.as_ref().map(PredicateExpr::compile);
         Some(if self.unhide {
             Hiding::Unhide {
                 level,
+                at,
                 shown: compiled,
             }
         } else {
             Hiding::Hide {
                 level,
+                at,
                 hidden: CompositeFilter::not(compiled.expect("a `hide` holds what it hides")),
             }
         })
@@ -245,25 +262,18 @@ pub(super) fn build_hide(
     }))
 }
 
-/// `unhide(B)` shows again what B selects of what is hidden farther out, by
-/// set, of any kind; a bare `unhide` shows again everything hidden farther
-/// out.  On a statement it covers that statement only (`"Sprintf" unhide`
+/// `unhide(B)` shows again what B selects of what is hidden before it, by
+/// set, of any kind; a bare `unhide` shows again everything hidden before
+/// it.  On a statement it covers that statement only (`"Sprintf" unhide`
 /// finds a hidden Sprintf there); on a `context` line every statement of the
-/// block.  It never selects.
-///
-/// A TOP-LEVEL `context unhide` IS REFUSED (`DECISIONS.md` §4): nothing is
-/// hidden outside the query.  OPEN (L2d): the decisions name the bare form;
-/// `context unhide(B)` at the top level reaches nothing either, and is
-/// refused the same way.
+/// block.  It never selects, and it is never refused for having nothing to
+/// show: at the top level, or before any `hide`, it gets a notice
+/// (`DECISIONS.md` §4b).
 pub(super) fn build_unhide(
     ctx: &Rc<ParserContext>,
     span: Span,
     pair: Pair<Rule>,
 ) -> Result<Arc<dyn Verb>, Error<Rule>> {
-    let pest_span = pair.as_span();
-    if ctx.is_context_line() && ctx.statement_is_top_level() {
-        return Err(span_err(TOP_LEVEL_UNHIDE.to_string(), pest_span));
-    }
     let expr = tests_of(ctx, "unhide", pair)?;
     Ok(Arc::new(HidingVerb {
         span,
@@ -272,13 +282,6 @@ pub(super) fn build_unhide(
         level: ctx.hiding_level(),
     }))
 }
-
-pub(crate) const TOP_LEVEL_UNHIDE: &str =
-    "`context unhide` at the top level: nothing is hidden outside the query, so there is \
-     nothing to show again. To hide less, say so in the hiding (`context \
-     hide(package(\"k8s.io\") and not package(\"k8s.io/klog\"))`); to show what is hidden \
-     for one statement, write `unhide` on it (`\"Sprintf\" unhide`), or for a block, \
-     `context unhide` in its braces";
 
 /// `any(type)`, `any(project)`, `any(package)`: the setting of the kind
 /// cancelled, for the statement it is written on or, on a `context` line,
@@ -344,9 +347,9 @@ impl Display for AnySetting {
 /// that reaches a statement by any of the four, as a word or a `context`
 /// line sets one.
 ///
-/// OPEN (L2d): a top-level `context any(kind)` cancels nothing (nothing is
-/// set outside the query), and is accepted, doing nothing; the decisions
-/// refuse a top-level `context unhide` only.
+/// A top-level `context any(kind)` cancels nothing (nothing is set outside
+/// the query), and is accepted, silently (`DECISIONS.md` §4b: `any(kind)`
+/// with no setting of that kind to cancel stays silent).
 pub(super) fn build_any_kind(span: Span, pair: Pair<Rule>) -> Result<Arc<dyn Verb>, Error<Rule>> {
     let pest_span = pair.as_span();
     let word = pair

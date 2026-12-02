@@ -18,11 +18,12 @@
 //!   drawing.
 //! - `context any(type)` cancels a type that reaches a block from outside;
 //!   `any(kind)` for the other kinds of setting.
-//! - A top-level `context unhide` is refused: nothing is hidden outside the
-//!   query.
+//! - A top-level `context unhide` is accepted (roadmap unit L4b): an
+//!   `unhide` with nothing hidden before it gets a notice, never a refusal.
 //! - The hidden set is compiled from the record into each statement's filter
-//!   as `NOT X OR B`, with the depth of each entry: two blocks with different
-//!   hidden sets never share a predicate, and so never a key.
+//!   as `NOT X OR B`, in the order the words apply (farther out first, then
+//!   as written: `hiding_order_test.rs`): two blocks with different hidden
+//!   sets never share a predicate, and so never a key.
 
 use crate::parser::parse;
 use crate::statement::Statement;
@@ -221,8 +222,8 @@ fn hidings_add_up_and_an_unhide_takes_out_only_its_own_set() {
     );
 }
 
-/// DEPTH IS THE ONLY ORDER: an `unhide` shows again what is hidden farther
-/// out, and a hiding nearer in hides again.
+/// An `unhide` shows again what is hidden farther out, and a hiding nearer
+/// in hides again: farther-out blocks apply first.
 #[test]
 fn a_hiding_nearer_in_hides_again() {
     assert_eq!(
@@ -463,14 +464,10 @@ fn any_kind_cancels_the_setting_of_its_kind() {
 /// What the design text refuses, each refusal saying what to write.
 #[test]
 fn what_unhide_and_any_refuse() {
-    refused_saying(
-        r#"context unhide; "a""#,
-        "`context unhide` at the top level: nothing is hidden outside the query",
-    );
-    refused_saying(
-        r#"context unhide(package("fmt")); "a""#,
-        "`context unhide` at the top level: nothing is hidden outside the query",
-    );
+    // An `unhide` with nothing hidden before it is never refused, at the top
+    // level either (`DECISIONS.md` §4b): it gets a notice.
+    accepted(r#"context unhide; "a""#);
+    accepted(r#"context unhide(package("fmt")); "a""#);
     // A top-level statement's own `unhide` is no `context` line.
     accepted(r#"context hide(package("fmt")); "Sprintf" unhide"#);
     accepted(r#""a" { context unhide }"#);

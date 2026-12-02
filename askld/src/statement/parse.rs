@@ -235,6 +235,9 @@ pub fn build_statement<'a>(
             command.set_verb_span(statement_span.sub_span(statement_span.start(), end));
         }
     }
+    if let ChildKind::Drawn(line) = &kind {
+        refuse_a_word_beside_forced(&sub_ctx, line, &command)?;
+    }
     let mode = command.traversal_mode();
     let statement = Statement::new_full(
         command,
@@ -385,6 +388,61 @@ fn refuse_context_after_a_term(statement: &pest::iterators::Pair<Rule>) -> Resul
         )),
         None => Ok(()),
     }
+}
+
+/// A RELATIONSHIP WORD BESIDE `forced` IS REFUSED (`DECISIONS.md` §4b,
+/// decided by the user on 2026-12-02): a drawn line states what its
+/// `forced( … )` says, and there is one way to say it.  Before `forced` or
+/// after it, the word is refused, offering the statement with the words in
+/// the parentheses: `calls forced "x"` -> `forced(calls) "x"`, and `has`,
+/// which cannot be drawn, left out.
+///
+/// OPEN (L4b): a word beside `forced(V)` is offered as `forced(V and W)`
+/// (the line states both), and an `or` of words as their `and`: the one
+/// spelling that keeps every word the user wrote that a line can state.
+fn refuse_a_word_beside_forced(
+    ctx: &ParserContext,
+    line: &crate::relationship::DrawnLine,
+    command: &crate::command::Command,
+) -> Result<(), Error<Rule>> {
+    let Some(word) = ctx.written_relationship() else {
+        return Ok(());
+    };
+    let words = word.value().words();
+    let has = words.iter().any(|w| w.is_has());
+    let offered = crate::relationship::DrawnLine::of(
+        line.words()
+            .iter()
+            .copied()
+            .chain(words.iter().copied().filter(|w| !w.is_has())),
+    )
+    .expect("`has` is left out");
+    let own: Vec<String> = command
+        .own_terms()
+        .filter(|term| !term.is_unit())
+        .map(|term| term.span().as_str().trim().to_string())
+        .collect();
+    let offer = std::iter::once(offered.written())
+        .chain(own)
+        .collect::<Vec<_>>()
+        .join(" ");
+    let written = word.place().as_str().trim();
+    let message = if has {
+        format!(
+            "`{written}` beside `forced`: containment cannot be drawn (it is the tree the \
+             answer nests by, not a line a query adds), and a drawn line states what its \
+             `forced( … )` says: write `{offer}`"
+        )
+    } else {
+        format!(
+            "`{written}` beside `forced`: a drawn line states what its `forced( … )` says, \
+             and a relationship word says nothing more of it: write `{offer}`"
+        )
+    };
+    Err(Error::new_from_span(
+        pest::error::ErrorVariant::CustomError { message },
+        word.place().as_pest_span(),
+    ))
 }
 
 /// The refusal of a `context` word that does not begin its line.

@@ -5,8 +5,10 @@
 //! its neighbour relates to; `nested` shows the one level next to it,
 //! `unnest` the folded symbols too.  A statement in the core (one that names
 //! what to start from, or lies between two that do) is matched, and its
-//! lines mean what their words mean, at any depth: a marker written on it
-//! changes nothing.
+//! lines mean what their words mean, at any depth: `nested` written on it
+//! changes nothing, and neither does any marker on a statement that names a
+//! start.  `unnest` on an unnamed statement in the core lets folded symbols
+//! take part, as on a listing (roadmap unit L4b, `DECISIONS.md` §4b).
 
 use crate::test_util::{run_query, TEST_INPUT_TYPE_FILTER};
 
@@ -37,16 +39,76 @@ fn nested_on_a_statement_in_the_core_changes_nothing() {
     }
 }
 
-/// The same for `unnest`: a folded function between two named ones is no
-/// more found with the marker than without it.
+/// `unnest` acts on any unnamed statement, a listing or one that lies
+/// between two names (`DECISIONS.md` §4b, decided by the user on 2026-12-02;
+/// roadmap unit L4b): folded symbols stay out by default, and `unnest`
+/// brings them in.  The folded `gen_g` (108) lies between `func_b` and
+/// `data_g`.
 #[test]
-fn unnest_on_a_statement_in_the_core_changes_nothing() {
-    let plain = ids(r#"func("func_b") { has func { has "data_g" } }"#);
+fn unnest_on_an_unnamed_statement_in_the_core_brings_folded_symbols_in() {
+    assert_eq!(
+        ids(r#"func("func_b") { has func { has "data_g" } }"#),
+        Vec::<i64>::new()
+    );
     for marked in [
         r#"func("func_b") { has unnest func { has "data_g" } }"#,
         r#"func("func_b") { context unnest; has func { has "data_g" } }"#,
     ] {
-        assert_eq!(ids(marked), plain, "`{marked}`");
+        assert_eq!(ids(marked), vec![104, 108, 109], "`{marked}`");
+    }
+}
+
+/// The folded notice is true wherever it is said.  On a listing, "Add
+/// `unnest` to list them" holds: the listing with `unnest` lists them and
+/// does not say it again.  On an unnamed statement in the core it is not
+/// said (roadmap unit L4b, OPEN): what `unnest` lets in there is kept only
+/// if it relates to the statements around it, which the notice cannot tell
+/// without a read of its own.
+#[test]
+fn what_the_folded_notice_offers_lists_them() {
+    use crate::test_util::run_query;
+    let folded_said = |q: &str| -> Vec<String> {
+        run_query(TEST_INPUT_TYPE_FILTER, q)
+            .warnings
+            .iter()
+            .map(|w| w.message.clone())
+            .filter(|m| m.contains("folded (macro-generated)"))
+            .collect()
+    };
+    for (q, statement) in [
+        (r#"func("func_b") { func }"#, "func }"),
+        (r#"file("file_x") { func }"#, "func }"),
+    ] {
+        let said = folded_said(q);
+        assert_eq!(said.len(), 1, "`{q}`: {said:?}");
+        let said = &said[0];
+        assert!(said.contains("Add `unnest` to list"), "{said}");
+        let offered = q.replacen(statement, &format!("unnest {statement}"), 1);
+        let again = run_query(TEST_INPUT_TYPE_FILTER, &offered);
+        let names: Vec<String> = again
+            .nodes
+            .0
+            .iter()
+            .map(|node| node.symbol.name.clone())
+            .collect();
+        let listed = said
+            .split_once(": ")
+            .and_then(|(_, rest)| rest.split_once(". Add"))
+            .map(|(names, _)| names)
+            .expect("the notice names what it left out");
+        for left_out in listed.split('`').skip(1).step_by(2) {
+            assert!(
+                names.iter().any(|n| n == left_out),
+                "`{offered}` lists `{left_out}` ({said}): {names:?}"
+            );
+        }
+        assert!(folded_said(&offered).is_empty(), "`{offered}`");
+    }
+    for q in [
+        r#"func("func_b") { has func { has "data_g" } }"#,
+        r#"file("file_x") { func { has "data_g" } }"#,
+    ] {
+        assert!(folded_said(q).is_empty(), "`{q}`: {:?}", folded_said(q));
     }
 }
 
