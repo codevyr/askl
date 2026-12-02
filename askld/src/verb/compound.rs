@@ -64,8 +64,8 @@ use std::sync::{Arc, OnceLock};
 use super::generic::RelationshipVerb;
 use super::kind::{add_kinds, never_matches, Kind, WrittenTerm};
 use super::{
-    construct_verb, install_verb, AnchorKind, DeriveMethod, Dimension, Filter, OwnPredicate,
-    Selector, Verb, VerbClass,
+    construct_verb, install_verb, AnchorKind, Dimension, Filter, OwnPredicate, Selector, Verb,
+    VerbClass,
 };
 use async_trait::async_trait;
 
@@ -130,30 +130,6 @@ impl PredicateExpr {
                 .collect::<Option<Vec<_>>>()
                 .and_then(|kinds| kinds.into_iter().next()),
             PredicateExpr::Not(_) => None,
-        }
-    }
-
-    /// The expression with every positive atom that says a type carried
-    /// below ([`Verb::carried_below`]): `func or method inherit(type)`
-    /// carries `func` and carries `method`.  A negated atom is an exclusion,
-    /// which is carried whatever it is.
-    fn carried_below(&self, positive: bool) -> PredicateExpr {
-        let each = |parts: &[PredicateExpr]| {
-            parts
-                .iter()
-                .map(|part| part.carried_below(positive))
-                .collect()
-        };
-        match self {
-            PredicateExpr::Atom(verb) => PredicateExpr::Atom(
-                Some(verb)
-                    .filter(|verb| positive && verb.writes().contains(&Dimension::Type))
-                    .and_then(|verb| verb.carried_below())
-                    .unwrap_or_else(|| verb.clone()),
-            ),
-            PredicateExpr::And(parts) => PredicateExpr::And(each(parts)),
-            PredicateExpr::Or(parts) => PredicateExpr::Or(each(parts)),
-            PredicateExpr::Not(inner) => PredicateExpr::Not(Box::new(inner.carried_below(false))),
         }
     }
 
@@ -263,29 +239,6 @@ impl PredicateExpr {
                 ))
             }
         }
-    }
-
-    /// Whether the compound, used as a filter, inherits into child scopes.
-    /// A pure exclusion (no positive atom) accumulates AND inherits
-    /// unconditionally, like `ignore`; a slot-holding compound inherits iff
-    /// all its atoms would.
-    fn inherits_as_filter(&self) -> bool {
-        let mut any_positive = false;
-        let mut all_clone = true;
-        self.for_each_atom(true, &mut |v, positive| {
-            // Only POSITIVE atoms gate inheritance.  A negated atom is an
-            // exclusion, and exclusions inherit unconditionally (like
-            // `ignore`) regardless of what the atom would do on its own —
-            // a name selector's own `Skip` says "anchors don't inherit",
-            // which has nothing to say about excluding that name.
-            if positive {
-                any_positive = true;
-                if !matches!(v.derive_method(), DeriveMethod::Clone) {
-                    all_clone = false;
-                }
-            }
-        });
-        !any_positive || all_clone
     }
 
     /// True when a `not` directly wraps another `not` (either spelling:
@@ -500,8 +453,9 @@ impl Display for PredicateExpr {
 pub(crate) struct CompoundVerb {
     span: Span,
     expr: PredicateExpr,
-    /// Written as `hide(E)` on a `context` line: the expression is `not E`,
-    /// and it holds no kind, so that hidings add up ([`build_hide`]).
+    /// Written as `hide(E)`, on a statement or on a `context` line: the
+    /// expression is `not E`, and it holds no kind, so that hidings add up
+    /// ([`build_hide`]).
     hiding: bool,
 }
 
@@ -540,9 +494,9 @@ impl Verb for CompoundVerb {
         }
     }
 
-    /// A branch holds no slot, and still replaces the type it inherited:
-    /// `func inherit(type) { data("a") or data("b") }` finds the two as
-    /// data, exactly as `{ data("a") }` alone does.
+    /// A branch holds no slot, and still replaces the type that holds for
+    /// its block: `"p" { context func; data("a") or data("b") }` finds the
+    /// two as data, exactly as `{ data("a") }` alone does.
     fn writes(&self) -> Vec<Dimension> {
         self.expr.positive_writes()
     }
@@ -567,7 +521,7 @@ impl Verb for CompoundVerb {
     fn compound_admission(&self) -> Result<(), String> {
         Err(if self.hiding {
             "`hide( … )` is no part of an expression: write it beside the other words of \
-             its `context` line, and what it hides inside it (`hide(package(\"a\") or \
+             its statement or `context` line, and what it hides inside it (`hide(package(\"a\") or \
              package(\"b\"))`)"
                 .to_string()
         } else {
@@ -595,24 +549,6 @@ impl Verb for CompoundVerb {
             }
         });
         token
-    }
-
-    fn carried_below(&self) -> Option<Arc<dyn Verb>> {
-        Some(Arc::new(CompoundVerb {
-            span: self.span.clone(),
-            expr: self.expr.carried_below(true),
-            hiding: self.hiding,
-        }))
-    }
-
-    /// A branch never inherits; a filter compound follows
-    /// [`PredicateExpr::inherits_as_filter`].
-    fn derive_method(&self) -> DeriveMethod {
-        if self.anchor_kind().is_none() && self.expr.inherits_as_filter() {
-            DeriveMethod::Clone
-        } else {
-            DeriveMethod::Skip
-        }
     }
 
     /// A compound occupying the type dimension provides the statement's type
@@ -932,16 +868,16 @@ pub(crate) fn build_compound_filter(
     };
 
     // The same rule `install_verb` applies: a `context` line holds for every
-    // statement and cannot select, so an anchor-capable expression is
-    // refused there.
-    if ctx.redirects_to_global()
+    // statement of its block and cannot select, so an anchor-capable
+    // expression is refused there.
+    if ctx.redirects_to_block()
         && (verb.anchor_kind().is_some() || term.kinds.contains(&Kind::Name))
     {
         return Err(span_err(
             format!(
                 "`{}` names a symbol, and a name cannot be put in a context: a \
                  `context` line holds words a statement could write for itself, for \
-                 every statement of the query (a type, a project, a package, a \
+                 every statement of its block (a type, a project, a package, a \
                  relationship, a limit, nesting).  Write the name on a statement of its \
                  own",
                 pest_span.as_str().trim()
@@ -988,39 +924,36 @@ fn refuse_not_on_a_context_line(
     ))
 }
 
-/// `hide(E)`, a word of a `context` line: what `E` selects is left out of
-/// every statement of the query (`DECISIONS.md` §2 "Hiding").  It is built
-/// as `not E` with no kind, so it reaches every statement exactly as an
-/// exclusion on a `context` line does, and hidings add up: a second `hide`
-/// never replaces the first.  `E` is an expression of tests, as a statement
+/// `hide(E)`: what `E` selects is left out (`DECISIONS.md` §2 "Hiding").
+/// ONE RULE FOR WHERE A WORD ACTS: written on a statement it covers that
+/// statement only; on a `context` line it covers every statement of the
+/// line's block, at any depth.  It is built as `not E` with no kind, so that
+/// hidings add up: a second `hide` never replaces the first, on a statement
+/// or along the nesting.  `E` is an expression of tests, as a statement
 /// writes them (a name, a glob, a type word, `project(…)`, `package(…)`); a
-/// source, a relationship and a statement word are refused.  On a statement
-/// `hide` is refused, offering the `context` line: OPEN (L2a), `hide` on a
-/// statement has its own meaning from L2b on (that statement only), and
-/// nothing gives it one before.
+/// source, a relationship and a statement word are refused.
+///
+/// On a statement, the reading taken (L2b) is the one a block's hiding has
+/// in each statement it covers: an exclusion in the statement's own filter,
+/// beside whatever the statement selects, so `"Sprintf" hide(package("fmt"))`
+/// finds the Sprintf of every other package.  Unit L2d builds the hidden
+/// set of a statement from both, its own and its block's, in one place.
 ///
 /// What a name in `E` hides is what the name selects (`DECISIONS.md` §2:
-/// "hides what E selects"), the leaf name for a plain `"x"`; `ignore("x")`
-/// matched the label `x` anywhere in a dotted name.
+/// "hides what E selects"), the leaf name for a plain `"x"`; the label `x`
+/// anywhere in a dotted name is `filter("compound_name", "x")`.
 pub(super) fn build_hide(
     ctx: &Rc<ParserContext>,
     span: Span,
     pair: Pair<Rule>,
 ) -> Result<Arc<dyn Verb>, Error<Rule>> {
     let pest_span = pair.as_span();
-    let written = pest_span.as_str().trim().to_string();
     let mut inner = pair.into_inner();
     let _keyword = inner.next();
     let parts: Vec<Pair<Rule>> = inner.collect();
     if parts.is_empty() {
         return Err(span_err(
             "`hide` takes what it hides: `context hide(package(\"fmt\"))`".to_string(),
-            pest_span,
-        ));
-    }
-    if !ctx.is_context_line() {
-        return Err(span_err(
-            format!("`hide( … )` stands on a `context` line: write `context {written}`"),
             pest_span,
         ));
     }

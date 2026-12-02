@@ -46,7 +46,7 @@ fn parse_child_query() {
 
 #[test]
 fn parse_unit_verb() {
-    const QUERY: &str = r#"ignore(package="k8s.io/klog");; "a""#;
+    const QUERY: &str = r#"hide(package("k8s.io/klog"));; "a""#;
     let ast = parse(QUERY).unwrap();
     println!("{:?}", ast);
 }
@@ -193,7 +193,7 @@ fn context_line_rejects_every_name_and_source() {
     for query in [
         "context g\"foo*\"\n\"bar\"",
         "context func(\"foo\")\n\"bar\"",
-        "context filter(\"compound_name\", \"test\", inherit=true)\n\"bar\"",
+        "context filter(\"compound_name\", \"test\")\n\"bar\"",
         "context filter(\"exact_name\", \"foo\")\n\"bar\"",
     ] {
         let msg = format!("{}", parse(query).unwrap_err());
@@ -239,11 +239,7 @@ fn context_line_rejects_label_plumbing() {
     // Until that check existed they were swallowed exactly as the names once
     // were: the label ran as though it had never been written, undefined
     // label and all.
-    for query in [
-        "context @x\n\"bar\"",
-        "context @@x\n\"bar\"",
-        "context label(\"x\")\n\"bar\"",
-    ] {
+    for query in ["context @x\n\"bar\"", "context label(\"x\")\n\"bar\""] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
             msg.contains("is a label, and a `context` line is not a statement"),
@@ -279,28 +275,24 @@ fn context_lines_may_stand_at_any_top_level_position() {
 }
 
 #[test]
-fn context_line_must_stand_at_the_top_level() {
-    // Inside braces, a `context` line is refused rather than silently
-    // narrowed to the block or widened to the query.
+fn context_lines_stand_in_braces_too() {
+    // Inside braces, a `context` line holds for the statements of the block;
+    // braces that hold only `context` lines are empty braces.
     for query in [
         "\"a\" { context project(\"p\") }",
         "\"a\" { \"b\" { context } }",
         "{ context }",
+        "\"a\" {\n  context calls\n  { }\n}",
     ] {
-        let msg = format!("{}", parse(query).unwrap_err());
-        assert!(
-            msg.contains("a `context` line inside braces is not supported"),
-            "expected a placement error for {query}, got: {msg}"
-        );
+        assert!(parse(query).is_ok(), "must parse: {query}");
     }
 }
 
 #[test]
 fn context_is_written_once_on_its_line() {
-    // Once `context` is in effect its words are redirected to the query's
-    // context, so a second `context` is handed that context and finds no
-    // predecessor.  That case once panicked — parsing untrusted input must
-    // never abort the process.
+    // Once `context` is in effect its words are redirected to its block, so
+    // a second `context` on the line is refused.  That case once panicked —
+    // parsing untrusted input must never abort the process.
     for query in ["context context", "context hide(package(\"f\")) context"] {
         let msg = format!("{}", parse(query).unwrap_err());
         assert!(
@@ -323,19 +315,13 @@ fn multiline_positional_args() {
 
 #[test]
 fn multiline_named_args() {
-    let ast = parse("ignore(\npackage=\"foo\"\n)").unwrap();
+    let ast = parse("limits(\nsymbols=5\n)").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
 #[test]
 fn label_shortcut_parses() {
     let ast = parse("@foo").unwrap();
-    assert_eq!(ast.scope().statements().count(), 1);
-}
-
-#[test]
-fn inherit_label_shortcut_parses() {
-    let ast = parse("@@foo").unwrap();
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
@@ -475,8 +461,8 @@ fn boolean_keywords_do_not_split_longer_words() {
     // !XID_CONTINUE guard on or/and/not.  `truthy` is not `true` followed by
     // garbage; it is not a value at all.
     for query in [
-        r#"filter("type", "func", inherit=truthy)"#,
-        r#"filter("type", "func", inherit=falsey)"#,
+        r#"search("abc", whole_word=truthy)"#,
+        r#"search("abc", whole_word=falsey)"#,
     ] {
         assert!(parse(query).is_err(), "must not parse: {query}");
     }
@@ -520,11 +506,10 @@ fn whitespace_may_surround_a_named_argument_equals() {
         r#"search("abc", limit = 5)"#,
         r#"search("abc", limit =5)"#,
         r#"search("abc", limit= 5)"#,
-        r#"filter("type", "func", inherit = true)"#,
-        r#"ignore("a", package = "p")"#,
+        r#"search("abc", whole_word = true)"#,
         r#"func limits(symbols=200)"#,
         r#"func limits(symbols = 200, listing = 50)"#,
-        r#"mod("amdgpu") { func limits(listing=100, inherit=false) }"#,
+        r#"mod("amdgpu") { func limits(listing = 100) }"#,
     ] {
         assert!(parse(query).is_ok(), "must parse: {query}");
     }
@@ -537,10 +522,9 @@ fn unknown_arguments_are_rejected_not_swallowed() {
     for (query, needle) in [
         (r#"func("a", bogus=1)"#, "unknown argument 'bogus'"),
         (r#"project("p", bogus=1)"#, "takes no named arguments"),
-        (r#"ignore("a", bogus=1)"#, "unknown argument 'bogus'"),
         (
             r#"filter("exact_name", "a", bogus=1)"#,
-            "unknown argument 'bogus'",
+            "takes no named arguments",
         ),
         (r#"search("abc", limt=1)"#, "unknown argument 'limt'"),
         (r#"unnest(bogus=1)"#, "takes no named arguments"),
@@ -550,10 +534,7 @@ fn unknown_arguments_are_rejected_not_swallowed() {
         (r#"all("a")"#, "takes no positional arguments"),
         (r#"limits(symbol=1)"#, "unknown argument 'symbol'"),
         (r#"limits(symbols=1, bogus=2)"#, "unknown argument 'bogus'"),
-        (
-            r#"limits(inherit=true)"#,
-            "at least one of 'symbols' or 'listing'",
-        ),
+        (r#"limits(inherit=true)"#, "unknown argument 'inherit'"),
     ] {
         let err = parse(query).unwrap_err();
         let msg = format!("{err}");
@@ -801,12 +782,11 @@ fn length_error(query: &str) -> pest::error::Error<crate::parser::Rule> {
 
 /// Every way a statement grows by one term: `(term, joiner)`.
 // Side by side, one statement holds one expression of each kind; what
-// stands beside anything is a hiding (`ignore`) or a statement word (a
-// label), so those are the terms side by side.
-const WAYS_TO_ADD_A_TERM: [(&str, &str); 9] = [
+// stands beside anything is a statement word (a label) or a hiding (two
+// terms, `hide` and what it hides), so a label is the term side by side.
+const WAYS_TO_ADD_A_TERM: [(&str, &str); 8] = [
     ("\"a\"", " or "),
     ("\"a\"", " and "),
-    ("ignore(\"a\")", " "),
     // Side by side needs no space at all: two bytes a term.
     ("@l", ""),
     ("not \"a\"", " and "),
@@ -845,7 +825,7 @@ fn terms_are_counted_wherever_they_stand() {
         format!(
             "({}) {}",
             terms("\"a\"", " or ", half),
-            terms("ignore(\"b\")", " ", side_by_side)
+            terms("@l", " ", side_by_side)
         )
     };
     assert!(parse(&statement(MAX_STATEMENT_TERMS - half)).is_ok());
@@ -891,7 +871,7 @@ fn what_is_not_a_term_is_not_counted() {
     let wordy = "a or b and not c ( d ) ".repeat(100);
     for term in [
         "func(match=\"a\")".to_string(),
-        "filter(\"compound_name\", \"a\", inherit=true)".to_string(),
+        "filter(\"compound_name\", \"a\")".to_string(),
         format!("\"{wordy}\""),
         format!("\"a\" /* {wordy} */"),
     ] {
@@ -940,16 +920,12 @@ fn a_huge_argument_list_is_refused_by_its_verb() {
             "takes at most 1 positional arguments",
         ),
         (
-            format!("ignore({})", terms("\"a\"", ", ", HUGE)),
+            format!("project({})", terms("\"a\"", ", ", HUGE)),
             "takes at most 1 positional arguments",
         ),
         (
             format!("func(\"a\", {})", terms("bogus=\"a\"", ", ", HUGE)),
             "unknown argument 'bogus'",
-        ),
-        (
-            format!("func inherit({}) {{ }}", terms("type", ", ", HUGE)),
-            "`inherit` carries one kind",
         ),
     ] {
         let msg = format!("{}", parse(&query).unwrap_err().variant.message());

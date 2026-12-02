@@ -20,7 +20,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 /// on every `loc(...)` call, which drowned operator logs.
 static CRLF_WARNED: LazyLock<Mutex<HashSet<i32>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
 
-use super::super::{AnchorKind, DeriveMethod, Selector, Verb, VerbClass};
+use super::super::{AnchorKind, Selector, Verb, VerbClass};
 
 /// LocSelector - creates an ephemeral symbol at a specific file location.
 ///
@@ -82,10 +82,6 @@ impl Verb for LocSelector {
 
     fn anchor_kind(&self) -> Option<AnchorKind> {
         Some(AnchorKind::Location)
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn class(&self) -> VerbClass {

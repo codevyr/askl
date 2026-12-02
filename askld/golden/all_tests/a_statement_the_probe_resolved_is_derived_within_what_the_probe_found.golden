@@ -141,20 +141,20 @@ sql:
 === query 3
 funnel: roots=all read_cap=5
 query:
-    project("test_project") mod("modx") { { "lock" } }
+    context project("test_project"); mod("modx") { { "lock" } }
 answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..36 "project(\"test_project\") mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [38..48 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..47 "\"lock\" " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..45 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..57 "{ \"lock\" }" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [49..56 "\"lock\" " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "project(\"test_project\") mod(\"modx\") { { \"lock\" } }"
+    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
     round=0 resolved=Some(1) "\"lock\" "
     round=1 resolved=None "{ \"lock\" }"
     round=2 resolved=Some(1) "{ \"lock\" }"

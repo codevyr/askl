@@ -112,11 +112,24 @@ fn a_bare_name() {
 }
 
 #[test]
-fn a_relationship_carried_into_nested_braces() {
+fn a_relationship_a_context_line_holds_in_nested_braces() {
     explained(
-        "a_relationship_carried_into_nested_braces",
+        "a_relationship_a_context_line_holds_in_nested_braces",
         TEST_INPUT_A,
-        r#""main" { refs inherit(relationship) "a" { } }"#,
+        r#""main" { refs "a" { context refs } }"#,
+        None,
+    );
+}
+
+/// Each block's record: the settings in force by kind, with the line each
+/// came from, the nearer replacing the farther, and the hidden list adding
+/// up along the nesting.
+#[test]
+fn a_context_line_in_braces_is_in_the_record_of_its_block() {
+    explained(
+        "a_context_line_in_braces_is_in_the_record_of_its_block",
+        TEST_INPUT_MODULES,
+        "context project(\"test_project\") hide(\"c\")\n\"a\" {\n  context package(\"test\") refs hide(\"d\")\n  { context project(\"other_project\") }\n}",
         None,
     );
 }
@@ -158,7 +171,7 @@ fn a_hidden_term_is_in_the_context_below() {
     explained(
         "a_hidden_term_is_in_the_context_below",
         TEST_INPUT_A,
-        "\"main\" ignore(\"b\") {\n  { }\n}",
+        "\"main\" hide(\"b\") {\n  context hide(\"b\")\n  { }\n}",
         None,
     );
 }

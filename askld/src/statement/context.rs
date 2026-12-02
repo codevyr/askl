@@ -5,24 +5,31 @@
 //! entries, and the relationship of the block's statements to the block's
 //! owner, each with the place it was written and its structural identity.
 //!
-//! The record is filled by today's rules and by nothing else: by the
-//! clone-or-skip that decides what a statement inherits
+//! The record is filled by the rules of carrying and by nothing else: by
+//! the clone that gives a statement what holds for its block
 //! ([`crate::command::Command::derive`], which hands every term it clones to
 //! [`BlockContext::carry`]), and by the relationship rules of
-//! [`crate::parser_context::ParserContext`].  It describes; the command is
-//! still derived as it always was, and everything executed is read from the
-//! command.  [`BlockContext::describes`] says whether the two agree, and
-//! every statement is checked against it when it is made.
+//! [`crate::parser_context::ParserContext`].  It describes; everything
+//! executed is read from the command.  [`BlockContext::describes`] says
+//! whether the two agree, and every statement is checked against it when it
+//! is made.
 //!
-//! | kind | carried today by | in force |
+//! NOTHING CARRIES BY ITSELF (`DECISIONS.md` §2): a word written on a
+//! statement acts on that statement only, and what holds for a block is
+//! written on a `context` line of it.  Such a line holds for every statement
+//! of its block at any depth, and not for the statement that owns the
+//! braces.
+//!
+//! | kind | held for a block by | in force |
 //! |---|---|---|
-//! | a predicate kind ([`Dimension`]: type, project, package, the two name filters; `select` is one and is never carried) | `project(…)`, `package(…)` always; a type word with `inherit(type)` or on a `context` line; `filter(…, inherit=true)`; an expression whose positive atoms all carry | until a statement writes its own of the kind (a carried value is replaced by an own one of its kind, until unit L2b; a statement's own terms never replace each other) |
-//! | hidden | `ignore(…)`, an expression with no kind (`not "len"`) and `hide(…)` on a `context` line, always | along the whole path, never replaced |
-//! | unit | `_`, always | along the whole path |
-//! | relationship | `inherit(relationship)` (the statement's own word, to every statement below it), a `context` line (to every statement in braces); a word says how its own statement is reached from its parent | until a statement writes its own |
-//! | limits | `limits(…)` unless `inherit=false` | per field, the nearest |
-//! | label | `@@x`, `label("x", inherit=true)` | along the whole path |
-//! | nesting | nothing: `unnest` and `nested` are never carried | |
+//! | a predicate kind ([`Dimension`]: type, project, package) | a `context` line | until a nearer `context` line sets the kind; a statement's own term of the kind replaces it for that statement only |
+//! | hidden | `hide(…)` on a `context` line | along the whole path, never replaced; hidings add up |
+//! | relationship | a `context` line | until a nearer `context` line sets it; a statement's own word replaces it for that statement only |
+//! | limits | `limits(…)` on a `context` line | per field, the nearest |
+//! | nesting | `unnest` or `nested` on a `context` line | until a nearer `context` line sets it |
+//!
+//! A name, a source, a label, a unit (`_`) and `not E` are never on a
+//! `context` line, so never in a record.
 
 use crate::command::Command;
 use crate::relationship::Relationship;
@@ -161,9 +168,9 @@ impl Setting<Relationship> {
 #[derive(Clone, Debug)]
 pub struct CarriedTerm {
     setting: Setting<Arc<dyn Verb>>,
-    /// The kinds it is the setting of: what it holds in the slot cascade
-    /// ([`Verb::dimensions`]), so what a statement's own term of one of them
-    /// replaces.  None for a hidden entry or a unit.
+    /// The kinds it is the setting of ([`Verb::dimensions`]), so what a
+    /// nearer `context` line, or a statement's own term, of one of them
+    /// replaces.  None for a hidden entry.
     kinds: Vec<Dimension>,
 }
 
@@ -185,7 +192,7 @@ impl CarriedTerm {
 /// The relationship in force in a block.
 #[derive(Clone, Debug)]
 pub enum InForce {
-    /// Words written on the owner of the braces, or carried from above.
+    /// Words written: the statement's own, or a `context` line's.
     Written(Setting<Relationship>),
     /// No word: the bare scope.  Its edge is every relationship inside
     /// braces, and every reference at the top level.
@@ -196,8 +203,8 @@ pub enum InForce {
 #[derive(Clone, Debug)]
 pub struct BlockRelationship {
     in_force: InForce,
-    /// It reaches the blocks below as well, until a statement writes its
-    /// own: `inherit(relationship)`, or a `context` line.
+    /// It holds for the blocks below as well, until a nearer `context` line
+    /// sets one: it is a `context` line's.
     carries: bool,
 }
 
@@ -253,6 +260,10 @@ impl BlockRelationship {
 #[derive(Clone, Debug)]
 pub struct BlockContext {
     relationship: BlockRelationship,
+    /// The relationship a `context` line holds for the block, with its
+    /// place; kept when a statement's own word replaces it for that
+    /// statement ([`Self::with_relationship`]).
+    line_relationship: Option<Setting<Relationship>>,
     /// The predicate terms carried into the block, in the order the command
     /// keeps (and conjoins) them: the settings of the predicate kinds, the
     /// hidden entries and the units.  Kept in one list because the order of
@@ -263,8 +274,7 @@ pub struct BlockContext {
     /// Carried limits, in order: each field is set by the last that sets it
     /// ([`Command::limits`]), so an earlier one may be in force for no field.
     limits: Vec<Setting<Arc<dyn Verb>>>,
-    /// A carried traversal marker.  None today: `unnest` and `nested` are
-    /// never carried.
+    /// The traversal marker a `context` line holds for the block.
     nesting: Option<Setting<Arc<dyn Verb>>>,
 }
 
@@ -276,9 +286,14 @@ impl BlockContext {
     }
 
     /// The record of a block whose relationship is `relationship`; its terms
-    /// are those the clone-or-skip hands to [`Self::carry`].
+    /// are those the clone hands to [`Self::carry`].
     pub(crate) fn new(relationship: BlockRelationship) -> Self {
+        let line_relationship = relationship
+            .setting()
+            .filter(|_| relationship.carries())
+            .cloned();
         BlockContext {
+            line_relationship,
             relationship,
             predicate: Vec::new(),
             labels: Vec::new(),
@@ -287,7 +302,7 @@ impl BlockContext {
         }
     }
 
-    /// `term` is carried into the block (it was cloned into the command of a
+    /// `term` holds for the block (it was cloned into the command of a
     /// statement written there), as written in `source`.  Each term goes to
     /// the entry of its aspect, which is the aspect the command keeps it in.
     pub(crate) fn carry(&mut self, term: &Arc<dyn Verb>, source: &Arc<String>) {
@@ -323,9 +338,14 @@ impl BlockContext {
         &self.relationship
     }
 
-    /// The setting of `kind` in force in the block.  A kind has one: a
-    /// statement holds one expression of each kind, and its own replaces
-    /// what was carried of the kind.
+    /// The relationship a `context` line holds for the block, if one does,
+    /// whatever the statement wrote for itself.
+    pub fn line_relationship(&self) -> Option<&Setting<Relationship>> {
+        self.line_relationship.as_ref()
+    }
+
+    /// The setting of `kind` in force in the block.  A kind has one: the
+    /// nearest `context` line's.
     pub fn setting(&self, kind: Dimension) -> Option<&Setting<Arc<dyn Verb>>> {
         self.settings(kind).next()
     }
@@ -338,20 +358,12 @@ impl BlockContext {
             .map(|term| &term.setting)
     }
 
-    /// The hidden entries: the carried predicate terms that hold no kind and
-    /// select nothing, in the order they are carried.
+    /// The hidden entries: the predicate terms that hold no kind, in the
+    /// order the lines that hold them stand from the outside in.
     pub fn hidden(&self) -> impl Iterator<Item = &Setting<Arc<dyn Verb>>> {
         self.predicate
             .iter()
-            .filter(|term| term.kinds.is_empty() && !term.setting.value.is_unit())
-            .map(|term| &term.setting)
-    }
-
-    /// The carried units (`_`).
-    pub fn units(&self) -> impl Iterator<Item = &Setting<Arc<dyn Verb>>> {
-        self.predicate
-            .iter()
-            .filter(|term| term.setting.value.is_unit())
+            .filter(|term| term.kinds.is_empty())
             .map(|term| &term.setting)
     }
 
@@ -419,24 +431,21 @@ impl BlockContext {
             ));
         }
 
-        // The other aspects accumulate: what was carried stays, first.
+        // The other aspects accumulate: what holds for the block stays, first.
         let nesting: Vec<_> = self.nesting.iter().cloned().collect();
         for (aspect, record, terms) in [
-            ("label", &self.labels[..], command.binding_terms()),
-            ("limit", &self.limits[..], command.env_terms()),
-            ("nesting", &nesting[..], command.relationship_terms()),
+            ("label", &self.labels[..], command.inherited_binding_terms()),
+            ("limit", &self.limits[..], command.inherited_env_terms()),
+            (
+                "nesting",
+                &nesting[..],
+                command.inherited_relationship_terms(),
+            ),
         ] {
-            let carried = terms
-                .iter()
-                .take_while(|term| {
-                    let span = term.span();
-                    let whole = command.span();
-                    span.start() < whole.start() || span.end() > whole.end()
-                })
-                .count();
-            if carried != record.len() {
+            if terms.len() != record.len() {
                 return Err(format!(
-                    "the command inherited {carried} {aspect} terms and the record carries {}",
+                    "the command inherited {} {aspect} terms and the record carries {}",
+                    terms.len(),
                     record.len()
                 ));
             }
@@ -505,137 +514,74 @@ mod tests {
             .expect("the record describes it")
     }
 
-    /// A kind carried by every block, and replaced by a statement's own term
-    /// of the kind: below that statement, the record shows the place of the
-    /// term in force, the statement's own.  `outer` and `inner` are the
-    /// words, and the term of the kind among them.
-    fn carried_and_replaced(kind: Dimension, outer: (&str, &str), inner: (&str, &str)) {
-        let carried = format!(r#"{} "x" {{ "y" {{ "z" }} }}"#, outer.0);
+    /// A kind held for a block by its `context` line: for every statement
+    /// of the braces at any depth, not for their owner; a statement's own
+    /// term of the kind replaces it for that statement only; a nearer line
+    /// replaces it for its block.  `outer` and `inner` are two terms of the
+    /// kind.
+    fn held_for_the_block(kind: Dimension, outer: &str, inner: &str) {
+        let q = format!(r#""x" {{ context {outer}; "y" {{ "z" }} }}"#);
+        assert!(context(&q, r#""x""#).setting(kind).is_none());
         for words in [r#""y""#, r#""z""#] {
-            let c = context(&carried, words);
-            written_at(c.setting(kind).unwrap(), &carried, outer.1, 0);
+            let c = context(&q, words);
+            written_at(c.setting(kind).unwrap(), &q, outer, 0);
+            assert_eq!(c.settings(kind).count(), 1);
         }
-        assert_eq!(replaced(&carried, r#""y""#), 0);
+        assert_eq!(replaced(&q, r#""y""#), 0);
 
-        let replacing = format!(r#"{} "x" {{ {} "y" {{ "z" }} }}"#, outer.0, inner.0);
-        let own = format!(r#"{} "y""#, inner.0);
-        // The statement that writes its own still has the carried one in
-        // its record; its own term replaced it in the command.
-        let y = context(&replacing, &own);
-        written_at(y.setting(kind).unwrap(), &replacing, outer.1, 0);
-        assert_eq!(replaced(&replacing, &own), 1);
-        let z = context(&replacing, r#""z""#);
-        written_at(z.setting(kind).unwrap(), &replacing, inner.1, 0);
+        // A statement's own term replaces it for that statement, and not
+        // below it.
+        let q = format!(r#""x" {{ context {outer}; {inner} "y" {{ "z" }} }}"#);
+        let own = format!(r#"{inner} "y""#);
+        written_at(context(&q, &own).setting(kind).unwrap(), &q, outer, 0);
+        assert_eq!(replaced(&q, &own), 1);
+        written_at(context(&q, r#""z""#).setting(kind).unwrap(), &q, outer, 0);
+        assert_eq!(replaced(&q, r#""z""#), 0);
+
+        // A nearer line replaces it for its block.
+        let q = format!(r#""x" {{ context {outer}; "y" {{ context {inner}; "z" }} }}"#);
+        written_at(context(&q, r#""y""#).setting(kind).unwrap(), &q, outer, 0);
+        let z = context(&q, r#""z""#);
+        written_at(z.setting(kind).unwrap(), &q, inner, 0);
         assert_eq!(z.settings(kind).count(), 1);
-    }
 
-    /// A term that is all of its words.
-    fn term(words: &str) -> (&str, &str) {
-        (words, words)
-    }
-
-    #[test]
-    fn a_project_is_carried_until_a_statement_writes_its_own() {
-        carried_and_replaced(
-            Dimension::Project,
-            term(r#"project("a")"#),
-            term(r#"project("b")"#),
-        );
-    }
-
-    #[test]
-    fn a_package_is_carried_until_a_statement_writes_its_own() {
-        carried_and_replaced(
-            Dimension::Package,
-            term(r#"package("fmt")"#),
-            term(r#"package("os")"#),
-        );
-    }
-
-    #[test]
-    fn a_type_carried_by_inherit_holds_until_a_statement_writes_its_own() {
-        carried_and_replaced(
-            Dimension::Type,
-            ("func inherit(type)", "func"),
-            ("data inherit(type)", "data"),
-        );
-        // Without `inherit(type)` a type word is its own statement's.
-        assert!(context(r#"func "x" { "y" }"#, r#""y""#)
-            .setting(Dimension::Type)
-            .is_none());
-        // A `context` line holds for every statement.
-        let q = r#"context func; "x" { "y" }"#;
-        written_at(
-            context(q, r#""y""#).setting(Dimension::Type).unwrap(),
-            q,
-            "func",
-            0,
-        );
-    }
-
-    #[test]
-    fn a_type_filter_carried_by_inherit_true_holds_until_replaced() {
-        carried_and_replaced(
-            Dimension::Type,
-            term(r#"filter("type", "func", inherit=true)"#),
-            term(r#"filter("type", "data", inherit=true)"#),
-        );
-    }
-
-    /// A name filter is a name expression, so it stands on a statement with
-    /// no other name (one expression per kind); carried, it is replaced by a
-    /// statement's own of its kind.
-    #[test]
-    fn a_name_filter_carried_by_inherit_true_holds_until_replaced() {
-        for (kind, outer, inner) in [
-            (
-                Dimension::FilterCompoundName,
-                r#"filter("compound_name", "a", inherit=true)"#,
-                r#"filter("compound_name", "b", inherit=true)"#,
-            ),
-            (
-                Dimension::FilterExactName,
-                r#"filter("exact_name", "a", inherit=true)"#,
-                r#"filter("exact_name", "b", inherit=true)"#,
-            ),
-        ] {
-            let carried = format!(r#"{outer} {{ func {{ "z" }} }}"#);
-            for words in ["func", r#""z""#] {
-                written_at(
-                    context(&carried, words).setting(kind).unwrap(),
-                    &carried,
-                    outer,
-                    0,
-                );
-            }
-            let replacing = format!(r#"{outer} {{ {inner} {{ "z" }} }}"#);
-            let own = context(&replacing, inner);
-            written_at(own.setting(kind).unwrap(), &replacing, outer, 0);
-            assert_eq!(replaced(&replacing, inner), 1);
-            let z = context(&replacing, r#""z""#);
-            written_at(z.setting(kind).unwrap(), &replacing, inner, 0);
-            assert_eq!(z.settings(kind).count(), 1);
+        // Nothing carries by itself: a statement's own term is its own.
+        let q = format!(r#"{outer} "x" {{ "y" {{ "z" }} }}"#);
+        for words in [r#""y""#, r#""z""#] {
+            assert!(context(&q, words).setting(kind).is_none());
         }
     }
 
-    /// Two type words of one statement are two type expressions side by
-    /// side, refused (one expression per kind): they are never carried
-    /// together, and a kind holds one carried term.  (`func("a") func
-    /// inherit(type)` used to carry both, conjoined below.)
     #[test]
-    fn two_type_words_are_never_carried_together() {
-        assert!(parse(r#"func("a") func inherit(type) { "y" }"#).is_err());
-        let q = r#"func("a") or func inherit(type) { "y" }"#;
-        let c = context(q, r#""y""#);
-        let types: Vec<_> = c.settings(Dimension::Type).collect();
-        assert_eq!(types.len(), 1);
-        written_at(types[0], q, r#"func("a") or func"#, 0);
+    fn a_project_holds_for_the_block_of_its_context_line() {
+        held_for_the_block(Dimension::Project, r#"project("a")"#, r#"project("b")"#);
+    }
+
+    #[test]
+    fn a_package_holds_for_the_block_of_its_context_line() {
+        held_for_the_block(Dimension::Package, r#"package("fmt")"#, r#"package("os")"#);
+    }
+
+    #[test]
+    fn a_type_holds_for_the_block_of_its_context_line() {
+        held_for_the_block(Dimension::Type, "func", "data");
+        held_for_the_block(Dimension::Type, r#"filter("type", "func")"#, "data");
+        // At the top level the block is the whole query.
+        let q = r#"context func; "x" { "y" }"#;
+        for words in [r#""x""#, r#""y""#] {
+            written_at(
+                context(q, words).setting(Dimension::Type).unwrap(),
+                q,
+                "func",
+                0,
+            );
+        }
     }
 
     #[test]
     fn two_writings_of_one_term_have_one_identity() {
-        let q = r#"project("a") "x" { project("a") "y" { "z" } }"#;
-        let y = context(q, r#"project("a") "y""#);
+        let q = r#""x" { context project("a"); "y" { context project("a"); "z" } }"#;
+        let y = context(q, r#""y""#);
         let z = context(q, r#""z""#);
         let (outer, inner) = (
             y.setting(Dimension::Project).unwrap(),
@@ -643,7 +589,7 @@ mod tests {
         );
         assert_eq!(outer.identity(), inner.identity());
         assert_ne!(outer.place().start(), inner.place().start());
-        let other = context(r#"project("b") "x" { "y" }"#, r#""y""#);
+        let other = context(r#""x" { context project("b"); "y" }"#, r#""y""#);
         assert_ne!(
             other.setting(Dimension::Project).unwrap().identity(),
             outer.identity()
@@ -651,39 +597,53 @@ mod tests {
     }
 
     #[test]
-    fn a_relationship_is_its_statements_own_and_carries_with_inherit() {
+    fn a_relationship_is_its_statements_own_and_a_context_line_holds_it_for_a_block() {
         // A word is its own statement's: one block.
         let q = r#""a" { has "b" { "c" } }"#;
         let b = context(q, r#""b""#);
         written_at(b.relationship().setting().unwrap(), q, "has", 0);
         assert!(!b.relationship().carries());
+        assert!(b.line_relationship().is_none());
         let c = context(q, r#""c""#);
         assert!(matches!(c.relationship().in_force(), InForce::Bare(_)));
         assert_eq!(c.relationship().relationship().expr().row_test(), Edge::ALL);
 
-        // `inherit(relationship)` carries it until a statement writes its own.
-        let q = r#""a" { has inherit(relationship) "b" { "c" } }"#;
+        // A `context` line holds it for every statement of its block.
+        let q = r#""a" { context has; "b" { "c" } }"#;
+        assert!(context(q, r#""a""#).relationship().setting().is_none());
         for words in [r#""b""#, r#""c""#] {
             let c = context(q, words);
             written_at(c.relationship().setting().unwrap(), q, "has", 0);
             assert!(c.relationship().carries());
+            written_at(c.line_relationship().unwrap(), q, "has", 0);
         }
-        let q = r#""a" { has inherit(relationship) "b" { refs "c" } }"#;
+        // A statement's own word replaces it for that statement only.
+        let q = r#""a" { context has; refs "b" { "c" } }"#;
+        let b = context(q, r#""b""#);
+        written_at(b.relationship().setting().unwrap(), q, "refs", 0);
+        written_at(b.line_relationship().unwrap(), q, "has", 0);
         written_at(
-            context(q, r#""b""#).relationship().setting().unwrap(),
+            context(q, r#""c""#).relationship().setting().unwrap(),
             q,
             "has",
             0,
         );
-        let c = context(q, r#""c""#);
-        written_at(c.relationship().setting().unwrap(), q, "refs", 0);
-        assert!(!c.relationship().carries());
-
         // The statement's relationship to its parent is read from the record.
-        let s = statement(q, r#""c""#);
         assert_eq!(
-            s.edge_expr().row_test(),
+            statement(q, r#""b""#).edge_expr().row_test(),
             Word::named("refs").unwrap().edge()
+        );
+        assert_eq!(
+            statement(q, r#""c""#).edge_expr().row_test(),
+            Word::named("has").unwrap().edge()
+        );
+        // A nearer line replaces it for its block.
+        let q = r#""a" { context has; "b" { context refs; "c" } }"#;
+        written_at(
+            context(q, r#""c""#).relationship().setting().unwrap(),
+            q,
+            "refs",
+            0,
         );
     }
 
@@ -695,7 +655,8 @@ mod tests {
             c.relationship().relationship().expr().row_test(),
             Edge::EVERY_REFERENCE
         );
-        // A `context` line's word carries to every statement in braces.
+        // A top-level `context` line's word holds for every statement in
+        // braces.
         let q = r#"context has; "a" { "b" { "c" } }"#;
         let c = context(q, r#""c""#);
         written_at(c.relationship().setting().unwrap(), q, "has", 0);
@@ -703,17 +664,16 @@ mod tests {
     }
 
     #[test]
-    fn a_limit_is_carried_and_the_nearest_sets_each_field() {
-        let q = r#"limits(symbols=5) "a" { "b" { "c" } }"#;
+    fn a_limit_holds_for_its_block_and_the_nearest_sets_each_field() {
+        let q = r#""a" { context limits(symbols=5); "b" { "c" } }"#;
+        assert!(context(q, r#""a""#).limits().is_empty());
         let c = context(q, r#""c""#);
         written_at(c.symbols_limit().unwrap(), q, "limits(symbols=5)", 0);
         assert!(c.listing_limit().is_none());
 
-        let q = r#"limits(symbols=5, listing=9) "a" { limits(symbols=3) "b" { "c" } }"#;
-        // A limit is not among a statement's own words.
-        let own = r#""b""#;
+        let q = r#""a" { context limits(symbols=5, listing=9); "b" { context limits(symbols=3); "c" } }"#;
         written_at(
-            context(q, own).symbols_limit().unwrap(),
+            context(q, r#""b""#).symbols_limit().unwrap(),
             q,
             "limits(symbols=5, listing=9)",
             0,
@@ -728,48 +688,35 @@ mod tests {
             0,
         );
 
-        // `inherit=false` keeps it on its statement.
-        let q = r#"limits(symbols=5, inherit=false) "a" { "b" }"#;
+        // A statement's own limit is its own.
+        let q = r#"limits(symbols=5) "a" { "b" }"#;
         assert!(context(q, r#""b""#).limits().is_empty());
     }
 
     #[test]
-    fn a_label_with_inherit_is_carried_to_every_block() {
-        let q = r#""a" @@l { "b" @@m { "c" } }"#;
-        let b = context(q, r#""b" @@m"#);
-        assert_eq!(b.labels().len(), 1);
-        written_at(&b.labels()[0], q, "@@l", 0);
-        let c = context(q, r#""c""#);
-        assert_eq!(c.labels().len(), 2);
-        written_at(&c.labels()[0], q, "@@l", 0);
-        written_at(&c.labels()[1], q, "@@m", 0);
+    fn a_label_is_never_held_for_a_block() {
         assert!(context(r#""a" @l { "b" }"#, r#""b""#).labels().is_empty());
     }
 
     #[test]
-    fn an_exclusion_is_hidden_along_the_whole_path() {
-        // (Written `"a" not "len" { "b" not "make" … }` before one statement
-        // held one name expression: a name and an exclusion side by side are
-        // two.  On statements that name nothing, each exclusion is all the
-        // statement writes.)
-        let q = r#""a" { not "len" { not "make" { "c" { "d" } } } }"#;
+    fn hidings_add_up_along_the_nesting() {
+        let q = r#""a" { context hide("len"); "b" { context hide("make"); "c" { "d" } } }"#;
+        assert!(context(q, r#""a""#).hidden().next().is_none());
+        let b: Vec<_> = context(q, r#""b""#).hidden().cloned().collect();
+        assert_eq!(b.len(), 1);
+        written_at(&b[0], q, r#"hide("len")"#, 0);
         for words in [r#""c""#, r#""d""#] {
             let c = context(q, words);
             let hidden: Vec<_> = c.hidden().collect();
-            assert_eq!(hidden.len(), 2, "two exclusions reach `{words}`");
-            written_at(hidden[0], q, r#"not "len""#, 0);
-            written_at(hidden[1], q, r#"not "make""#, 0);
+            assert_eq!(hidden.len(), 2, "two hidings reach `{words}`");
+            written_at(hidden[0], q, r#"hide("len")"#, 0);
+            written_at(hidden[1], q, r#"hide("make")"#, 0);
             // Hidden entries hold no kind.
             assert!(c.predicate().iter().all(|t| t.kinds().is_empty()));
         }
 
-        let q = r#"ignore("test") "a" { "b" { "c" } }"#;
-        let hidden: Vec<_> = context(q, r#""c""#).hidden().cloned().collect();
-        assert_eq!(hidden.len(), 1);
-        written_at(&hidden[0], q, r#"ignore("test")"#, 0);
-
-        // From a `context` line, to every statement, before it or after it;
-        // the line's own statement keeps nothing.
+        // From a top-level `context` line, to every statement, before it or
+        // after it; the line's own statement keeps nothing.
         for q in [
             r#"context hide("len"); "a" { "b" }"#,
             r#""a" { "b" }; context hide("len")"#,
@@ -781,30 +728,38 @@ mod tests {
         }
     }
 
+    /// What a statement writes for itself reaches none of its braces: a
+    /// `not E`, a `hide(E)`, a unit, a nesting word.
     #[test]
-    fn a_unit_is_carried() {
-        let q = r#"_ { "b" }"#;
-        let c = context(q, r#""b""#);
-        let units: Vec<_> = c.units().collect();
-        assert_eq!(units.len(), 1);
-        written_at(units[0], q, "_", 0);
-        assert!(c.hidden().next().is_none());
-        assert!(units[0].value().is_unit());
+    fn a_statements_own_words_stay_on_it() {
+        for (q, below) in [
+            (r#""a" { not "len" { "c" } }"#, r#""c""#),
+            (r#""a" hide("len") { "b" }"#, r#""b""#),
+            (r#"_ { "b" }"#, r#""b""#),
+            (r#""a" unnest { "b" { "c" } }"#, r#""c""#),
+            (r#""a" nested { "b" }"#, r#""b""#),
+        ] {
+            let c = context(q, below);
+            assert!(c.predicate().is_empty(), "`{q}`: nothing reaches `{below}`");
+            assert!(c.nesting().is_none(), "`{q}`: no nesting reaches `{below}`");
+        }
     }
 
     #[test]
-    fn nesting_is_not_carried() {
+    fn nesting_holds_for_the_block_of_its_context_line() {
         for marker in ["unnest", "nested"] {
-            let q = format!(r#""a" {marker} {{ "b" {{ "c" }} }}"#);
-            assert!(context(&q, r#""b""#).nesting().is_none());
-            assert!(context(&q, r#""c""#).nesting().is_none());
+            let q = format!(r#""a" {{ context {marker}; "b" {{ "c" }} }}"#);
+            assert!(context(&q, r#""a""#).nesting().is_none());
+            for words in [r#""b""#, r#""c""#] {
+                written_at(context(&q, words).nesting().unwrap(), &q, marker, 0);
+            }
         }
     }
 
     /// The record holds the term the command holds, not a copy of it.
     #[test]
-    fn a_setting_is_the_carried_term() {
-        let q = r#"project("a") "x" { "y" }"#;
+    fn a_setting_is_the_held_term() {
+        let q = r#""x" { context project("a"); "y" }"#;
         let y = statement(q, r#""y""#);
         let held: &Arc<dyn Verb> = &y.command().inherited_predicate()[0];
         let recorded = y.context().setting(Dimension::Project).unwrap().value();

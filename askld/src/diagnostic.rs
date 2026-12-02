@@ -119,7 +119,7 @@ impl Diagnostic {
     pub fn incomplete(span: Span) -> Self {
         let message = format!(
             "too many results in `{}`: this part of the graph is incomplete. Narrow it \
-             with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops",
+             with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops",
             Self::quote(span.as_str())
         );
         Self::truncation(span, message)

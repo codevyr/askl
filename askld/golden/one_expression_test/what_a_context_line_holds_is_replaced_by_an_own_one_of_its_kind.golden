@@ -1,18 +1,18 @@
-# golden answers of one_expression_test::a_carried_value_is_still_replaced_by_an_own_one_of_its_kind; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact one_expression_test::a_carried_value_is_still_replaced_by_an_own_one_of_its_kind ) </dev/null
+# golden answers of one_expression_test::what_a_context_line_holds_is_replaced_by_an_own_one_of_its_kind; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact one_expression_test::what_a_context_line_holds_is_replaced_by_an_own_one_of_its_kind ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    func inherit(type) "foo" { data }
+    func "foo" { context func; data }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..25 "func inherit(type) \"foo\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func \"foo\" " sym_lim=None list_lim=None]
     node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [27..32 "data " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func inherit(type) \"foo\" { data }"
+    round=0 resolved=Some(1) "func \"foo\" { context func; data }"
     round=1 resolved=Some(1) "data "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -54,13 +54,13 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    project("test_project") "foo" { project("no_such_project") }
+    project("test_project") "foo" { context project("test_project"); project("no_such_project") }
 answer:
     node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..30 "project(\"test_project\") \"foo\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "project(\"test_project\") \"foo\" { project(\"no_such_project\") }"
+    round=0 resolved=Some(1) "project(\"test_project\") \"foo\" { context project(\"test_project\"); project(\"no_such_project\") }"
     round=1 resolved=Some(0) "project(\"no_such_project\") "
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

@@ -1,6 +1,6 @@
 # The hot-query batch: 33 kernel queries, verbatim from the scratchpad's
 # batch.sh (each was sent as `project("linux") <query>` by t2.sh; the tools
-# prefix `project("<project>") ` the same way).  One query per line; blank
+# send `context project("<project>"); <query>`, the same question).  One query per line; blank
 # lines and lines starting with '#' are ignored.
 { "task_struct" }
 { "inode" }

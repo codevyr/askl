@@ -296,28 +296,27 @@ fn a_conjunction_that_can_never_match_is_refused_with_the_or_to_write() {
 
 #[test]
 fn what_has_no_kind_stays_beside_anything() {
-    // `ignore` is a hiding (unit L2b makes it `context hide(…)`), and
-    // hidings add up.
-    accepted(r#""foo" ignore("tar")"#);
-    accepted(r#"ignore("a") ignore("b") "foo""#);
+    // A hiding has no kind, and hidings add up.
+    accepted(r#""foo" hide("tar")"#);
+    accepted(r#"hide("a") hide("b") "foo""#);
     // Statement words.
     accepted(r#""foo" @l limits(symbols=5) unnest { }"#);
-    accepted(r#"func inherit(type) "foo" { data }"#);
+    accepted(r#"func "foo" { context func; data }"#);
 }
 
 #[test]
-fn a_carried_value_is_still_replaced_by_an_own_one_of_its_kind() {
-    // Until unit L2b: `inherit(type)` carries `func`, and the child's own
-    // `data` replaces it.
+fn what_a_context_line_holds_is_replaced_by_an_own_one_of_its_kind() {
+    // `context func` holds `func` for the braces, and the child's own `data`
+    // replaces it for the child.
     assert_eq!(
-        ids(VERB_TEST, r#"func inherit(type) "foo" { data }"#),
+        ids(VERB_TEST, r#"func "foo" { context func; data }"#),
         vec![91, 97]
     );
-    // A project carries, and a child's own project replaces it.
+    // A project too.
     assert_eq!(
         ids(
             VERB_TEST,
-            r#"project("test_project") "foo" { project("no_such_project") }"#
+            r#"project("test_project") "foo" { context project("test_project"); project("no_such_project") }"#
         ),
         vec![91]
     );

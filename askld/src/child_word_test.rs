@@ -78,10 +78,10 @@ fn a_word_on_a_top_level_statement_is_refused_with_both_directions() {
         r#"calls "kfree""#,
         r#"`calls` says how a statement is reached from its parent, and a top-level statement has none: write `{ calls "kfree" }` or `"kfree" { calls }`"#,
     );
-    // `inherit(relationship)` moves with the word it carries.
+    // A `context` line of the braces stays in front of their statements.
     refused_saying(
-        r#""a" has inherit(relationship) { "b" { "c" } }"#,
-        r#"`has` says how a statement is reached from its parent, and a top-level statement has none: write `"a" { has inherit(relationship) "b" { "c" } }`"#,
+        r#""a" has { context calls; "b" }"#,
+        r#"`has` says how a statement is reached from its parent, and a top-level statement has none: write `"a" { context calls; has "b" }`"#,
     );
 }
 
@@ -165,26 +165,24 @@ fn the_november_nested_form_has_the_new_meaning() {
     );
 }
 
-/// `inherit(relationship)` (transitional, removed in L2b) carries the word
-/// of the statement it is written on to every statement below it, until one
-/// writes its own; a `context` line reaches every statement in braces.
+/// A `context` line gives its word to every statement of its block that
+/// writes none, at any depth, and never to a top-level statement, which
+/// relates to nothing.
 #[test]
-fn the_transitional_carriers_carry_the_childs_own_word() {
+fn a_context_line_gives_its_word_to_every_statement_of_its_block() {
     assert_eq!(
-        answer(r#""ops" { has inherit(relationship) "slot" { "my_read" } }"#),
+        answer(r#""ops" { has "slot" { context has; "my_read" } }"#),
         names(&[])
     );
     assert_eq!(
-        answer(r#""ops" { has inherit(relationship) "slot" { holds "my_read" } }"#),
+        answer(r#""ops" { has "slot" { context has; holds "my_read" } }"#),
         names(&["ops", "slot", "my_read"])
     );
-    // Without `inherit`, the grandchild is bare again.
+    // Without the line, the grandchild is bare.
     assert_eq!(
         answer(r#""ops" { has "slot" { "my_read" } }"#),
         names(&["ops", "slot", "my_read"])
     );
-    // A `context` line's word holds for every statement in braces, never for
-    // a top-level one, which relates to nothing.
     assert_eq!(
         answer(r#"context calls; "caller" { }"#),
         names(&["caller", "hook"])

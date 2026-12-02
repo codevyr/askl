@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::fmt::Display;
 use std::sync::{Arc, Mutex};
 
-use super::super::{AnchorKind, DeriveMethod, Selector, Verb, VerbClass};
+use super::super::{AnchorKind, Selector, Verb, VerbClass};
 
 /// Resolved selections for labels referenced by ephemeral verbs.  An
 /// ephemeral verb that takes `symbol="@foo"` looks up the symbol IDs of
@@ -501,9 +501,6 @@ impl Verb for LayerVerb {
     }
     fn anchor_kind(&self) -> Option<AnchorKind> {
         Some(AnchorKind::LayerLiteral)
-    }
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
     fn class(&self) -> VerbClass {
         VerbClass::Predicate

@@ -75,7 +75,7 @@ def add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--compose-dir", default=os.environ.get("ASKL_PERF_COMPOSE", DEFAULT_COMPOSE),
                         help="directory of the compose deployment (default %(default)s)")
     parser.add_argument("--project", default=os.environ.get("ASKL_PERF_PROJECT", DEFAULT_PROJECT),
-                        help="project every query is prefixed with (default %(default)s)")
+                        help="project a `context` line in front of every query holds (default %(default)s)")
     parser.add_argument("--db-user", default=DB_USER,
                         help="role psql runs as; use a read-only one, see README "
                              "(default %(default)s, ASKL_PERF_DB_USER)")
@@ -172,9 +172,11 @@ def read_queries(name: str) -> list:
 
 
 def full_query(project: str, query: str) -> str:
-    """What is sent: the query prefixed with its project, as the old
-    scripts did."""
-    return f'project("{project}") {query}'
+    """What is sent: a `context` line that holds the project for every
+    statement of the query, then the query.  (The old scripts wrote the
+    project on the query's first statement, which reached its braces when a
+    statement's words still carried, and never a second statement.)"""
+    return f'context project("{project}"); {query}'
 
 
 def sha16(text: str) -> str:

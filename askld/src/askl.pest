@@ -16,7 +16,7 @@ prefixed_string = ${ string_prefix ~ "\"" ~ string ~ "\"" }
 // Primitive literals.  `integer` is 64-bit; the optional sign is accepted by
 // the grammar so a nonsensical `limit=-1` fails with the verb's own range
 // error rather than an "expected ..." parse dump.  `boolean` is guarded with
-// !XID_CONTINUE like or_kw/and_kw/not_kw below, so `inherit=truthy` is a parse
+// !XID_CONTINUE like or_kw/and_kw/not_kw below, so `flag=truthy` is a parse
 // error instead of `true` followed by garbage; the keywords cannot collide
 // with verb idents because they are reachable only from `value`.
 integer = @{ "-"? ~ ASCII_DIGIT+ }
@@ -38,21 +38,10 @@ positional_argument = { value }
 positional_arguments = _{positional_argument ~ (nl ~ "," ~ nl ~ positional_argument)* }
 verb_arguments = _{ nl ~ ((positional_arguments ~ nl ~ "," ~ nl ~ named_arguments) | positional_arguments | named_arguments) ~ nl }
 generic_verb = { ident ~ ("(" ~ verb_arguments ~ ")")?}
-inherit_label_shortcut = ${ "@@" ~ ident }
 label_shortcut = ${ "@" ~ ident }
 use_shortcut = ${ "#" ~ ident }
 plain_filter = { string_value }
 special_verb = _{ plain_filter }
-// `inherit(relationship)` / `inherit(type)`: what a statement writes, carried
-// into the scopes below.  The kind is a WORD, which no other argument is
-// (a bare word in value position is a forgotten quote everywhere else), so
-// the verb has a rule of its own.  The rule is wider than the two sentences
-// it means -- no parentheses, none or several kinds, a quoted kind -- so that
-// each of those reaches the builder and is told what to write, instead of
-// "expected quoted_string".
-inherit_kw = @{ "inherit" ~ !XID_CONTINUE }
-inherit_kind = { ident | value }
-inherit_verb = { inherit_kw ~ ("(" ~ nl ~ (inherit_kind ~ (nl ~ "," ~ nl ~ inherit_kind)*)? ~ nl ~ ")")? }
 // `forced` / `forced(calls and writes)`: a word of the statement, saying that
 // the line from its parent is drawn by the query and what that line states.
 // What stands in the parentheses is wider than what it means -- `or`, `not`,
@@ -64,8 +53,8 @@ forced_comma = { "," }
 forced_word = { named_argument | ident | value }
 forced_words = _{ not_kw* ~ forced_word ~ (nl ~ (and_kw | or_kw | forced_comma) ~ nl ~ not_kw* ~ forced_word)* }
 forced_verb = { forced_kw ~ ("(" ~ nl ~ forced_words? ~ nl ~ ")")? }
-// `hide( … )`: on a `context` line, what is left out of every statement of
-// the query.  What stands in the parentheses is an expression of tests, as a
+// `hide( … )`: what is left out of the statement it is written on, or, on a
+// `context` line, of every statement of the line's block.  What stands in the parentheses is an expression of tests, as a
 // statement writes them, so the parentheses are no argument list.  They are
 // optional in the grammar so that a bare `hide` reaches the builder and is
 // told what to write.  `nest_in` stands behind `nl`, as in `group`.
@@ -73,10 +62,9 @@ hide_kw = @{ "hide" ~ !XID_CONTINUE }
 hide_verb = { hide_kw ~ ("(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")")? }
 // special_verb must precede generic_verb so a prefixed string like g"foo"
 // parses as a filter rather than as verb ident `g` followed by a string.
-// inherit_verb, forced_verb and hide_verb must precede it too:
-// `inherit(type)`, `forced(calls)` and `hide(package("fmt"))` are no
-// argument lists.
-verb = { inherit_label_shortcut | label_shortcut | use_shortcut | special_verb | inherit_verb | forced_verb | hide_verb | generic_verb }
+// forced_verb and hide_verb must precede it too: `forced(calls)` and
+// `hide(package("fmt"))` are no argument lists.
+verb = { label_shortcut | use_shortcut | special_verb | forced_verb | hide_verb | generic_verb }
 // Boolean operators over predicate verbs.  The keywords are guarded with
 // !XID_CONTINUE so idents like `order` don't split; verb names stay ordinary
 // idents classified in the builder.  Precedence (not > and > or) lives in

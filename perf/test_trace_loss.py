@@ -14,7 +14,7 @@ import askl_perf as ap
 import plans
 from test_plans_gate import head, line, logger_line, statement
 
-TEXT = 'project("linux") "kfree" { }'
+TEXT = 'context project("linux"); "kfree" { }'
 
 
 def block(request, statements=2, text=TEXT, keep=None, endpoint="/query"):

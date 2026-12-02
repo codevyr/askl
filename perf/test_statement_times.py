@@ -15,7 +15,7 @@ import askl_perf as ap
 import timings
 from test_plans_gate import head, line, logger_line, statement
 
-TEXT = 'project("linux") macro { "task_struct" }'
+TEXT = 'context project("linux"); macro { "task_struct" }'
 
 # Three statements of one request as the server logs them: a parents read
 # (cut), a probe of the roles, a cache hit; and another request's block.

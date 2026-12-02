@@ -1,6 +1,6 @@
 # Anchors of the plan corpus (perf/plans.py).  One per line:
 #   name | kind | query | what it covers
-# kind: `query` sends the query (prefixed `project("<project>") `);
+# kind: `query` sends the query (after `context project("<project>"); `);
 # `refs-more`, `instances-more`, `occurrences-more`, `has-more`,
 # `instances-under-more` send the query, then the "load more" request a
 # client would send for its answer (the lowest truncated symbol id; the edge
@@ -31,7 +31,7 @@ pair-vfs_read-rw | query | "vfs_read" { "rw_verify_area" } | both sides named an
 pair-vfs_read-kfree | query | "vfs_read" { "kfree" } | small parent, huge child, no relation: an absence the lists must prove
 pair-mm-kfree | query | dir("mm") { "kfree" } | huge scope, huge target
 pair-fs.h-u32 | query | file("/linux/include/linux/fs.h") { "u32" } | big file, huge type
-ignore-vfs_read | query | "vfs_read" { ignore("rw_verify_area") } | children with an exclusion (probe roles)
+hide-vfs_read | query | "vfs_read" { hide("rw_verify_area") } | children with a hiding (probe roles)
 more-refs | refs-more | "x64_sys_call" { func } | fetch more: references of a node whose out-edges were cut
 more-instances | instances-more | macro("pr_fmt") | fetch more: instances of a macro defined in hundreds of files
 more-occurrences | occurrences-more | "vfs_read" { } | fetch more: call sites of one edge

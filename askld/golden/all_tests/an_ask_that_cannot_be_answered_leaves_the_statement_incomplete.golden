@@ -551,7 +551,7 @@ answer:
     node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..39 "\"knob\" or \"spare\" " sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..18 "\"flood\" or \"brook\"": "too many results in `\"flood\" or \"brook\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..18 "\"flood\" or \"brook\"": "too many results in `\"flood\" or \"brook\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"flood\" or \"brook\" { \"knob\" or \"spare\" }"

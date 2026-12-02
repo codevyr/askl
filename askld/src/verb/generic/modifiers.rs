@@ -7,7 +7,7 @@ use index::db_diesel::TraversalMode;
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{DeriveMethod, Kind, Limits, Verb, VerbClass};
+use super::super::{Kind, Limits, Verb, VerbClass};
 
 /// RelationshipVerb - how a statement is reached from its parent: one
 /// relationship word, or several joined with `or`.
@@ -59,10 +59,6 @@ impl Verb for RelationshipVerb {
 
     fn class(&self) -> VerbClass {
         VerbClass::Relationship
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn relationship(&self) -> Option<&Relationship> {
@@ -195,10 +191,6 @@ impl Verb for ForcedWord {
         VerbClass::Relationship
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
-    }
-
     /// It says how its statement stands to its parent, nothing true or false
     /// of a symbol, so it joins no expression.
     fn compound_admission(&self) -> std::result::Result<(), String> {
@@ -255,10 +247,6 @@ impl Verb for QuietWord {
         VerbClass::Env
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
-    }
-
     fn compound_admission(&self) -> std::result::Result<(), String> {
         Err(
             "`quiet` is a word of its statement and cannot appear in a filter expression: \
@@ -276,149 +264,6 @@ impl Verb for QuietWord {
 impl Display for QuietWord {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "QuietWord")
-    }
-}
-
-/// What a statement writes that `inherit` can carry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::verb) enum Carried {
-    /// The relationship: how the statement is reached from its parent.
-    Relationship,
-    /// The type filter.
-    Type,
-}
-
-impl Carried {
-    const ALL: [Carried; 2] = [Carried::Relationship, Carried::Type];
-
-    /// The kind as it is written between the parentheses.
-    fn word(self) -> &'static str {
-        match self {
-            Carried::Relationship => "relationship",
-            Carried::Type => "type",
-        }
-    }
-
-    fn named(word: &str) -> Option<Carried> {
-        Carried::ALL.into_iter().find(|kind| kind.word() == word)
-    }
-}
-
-/// InheritVerb - `inherit(relationship)` / `inherit(type)`.
-///
-/// A WORD BELONGS TO THE STATEMENT IT IS WRITTEN IN; `inherit(kind)` CARRIES
-/// IT.
-///
-/// `inherit(relationship)` carries the word that says how the statement is
-/// reached to every statement below it, and `inherit(type)` its type filter,
-/// until a statement writes its own.  It copies words into statements that
-/// exist and adds no hop: `"a" { calls inherit(relationship) "b" { "c" } }`
-/// is `"a" { calls "b" { calls "c" } }`.  Carrying both is two verbs.
-///
-/// Like every term it acts on the statement it is written in, wherever it
-/// stands among the others: before the word it carries or after it.  A
-/// statement that wrote nothing of the kind has nothing to carry, and that
-/// is no error: the scopes below are what they would be anyway.
-#[derive(Debug)]
-pub(in crate::verb) struct InheritVerb {
-    span: Span,
-    carried: Carried,
-    /// `inherit(type)`: the verb as it is written, for messages.
-    written: String,
-}
-
-impl InheritVerb {
-    /// Build from the grammar's `inherit_verb`.  The rule admits more than
-    /// the two sentences that mean something, so that each mistake is told
-    /// here what to write.
-    pub fn build(
-        span: Span,
-        pair: pest::iterators::Pair<crate::parser::Rule>,
-    ) -> std::result::Result<Arc<dyn Verb>, String> {
-        use crate::parser::Rule;
-        let either = format!(
-            "write `inherit({})` or `inherit({})`",
-            Carried::Relationship.word(),
-            Carried::Type.word()
-        );
-        let kinds: Vec<_> = pair
-            .into_inner()
-            .filter(|inner| inner.as_rule() == Rule::inherit_kind)
-            .collect();
-        let kind = match kinds.as_slice() {
-            [] => return Err(format!("`inherit` needs what to carry: {either}")),
-            [kind] => kind,
-            _ => {
-                return Err(format!(
-                    "`inherit` carries one kind: write `inherit({}) inherit({})` to carry both",
-                    Carried::Relationship.word(),
-                    Carried::Type.word()
-                ))
-            }
-        };
-        let written = kind.as_str().trim();
-        let word = kind.clone().into_inner().next();
-        let is_word = word.as_ref().map(|w| w.as_rule()) == Some(Rule::ident);
-        let Some(carried) = Carried::named(written).filter(|_| is_word) else {
-            // The kind in quotes is the one mistake with one right answer.
-            if let Some(meant) = Carried::named(written.trim_matches('"')) {
-                return Err(format!(
-                    "the kind is a word, not a string: write `inherit({})`",
-                    meant.word()
-                ));
-            }
-            return Err(format!(
-                "`inherit` carries a statement's relationship or its type, not `{written}`: \
-                 {either}"
-            ));
-        };
-        Ok(Arc::new(Self {
-            span,
-            carried,
-            written: format!("inherit({})", carried.word()),
-        }))
-    }
-}
-
-impl Verb for InheritVerb {
-    fn name(&self) -> &str {
-        &self.written
-    }
-
-    fn span(&self) -> pest::Span<'_> {
-        self.span.as_pest_span()
-    }
-
-    fn class(&self) -> VerbClass {
-        VerbClass::Relationship
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
-    }
-
-    /// It says nothing true or false of a symbol, so it joins no expression:
-    /// `func or inherit(type)` has no reading.
-    fn compound_admission(&self) -> std::result::Result<(), String> {
-        Err(format!(
-            "`{}` carries what its statement writes and is no part of an expression: \
-             write it beside the expression",
-            self.written
-        ))
-    }
-
-    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
-        match self.carried {
-            Carried::Relationship => ctx.carry_relationship(),
-            Carried::Type => ctx.carry_type(),
-        }
-        Ok(true) // consumed - don't add to command
-    }
-}
-
-impl Display for InheritVerb {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "InheritVerb({})", self.carried.word())
     }
 }
 
@@ -452,10 +297,6 @@ impl Verb for UnnestModifier {
 
     fn class(&self) -> VerbClass {
         VerbClass::Relationship
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn traversal_mode(&self) -> Option<TraversalMode> {
@@ -504,10 +345,6 @@ impl Verb for NestedModifier {
         VerbClass::Relationship
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
-    }
-
     fn traversal_mode(&self) -> Option<TraversalMode> {
         Some(TraversalMode::Nested)
     }
@@ -521,33 +358,31 @@ impl Display for NestedModifier {
 
 /// LimitsVerb — per-command result limits (`limits(symbols=N, listing=M)`).
 ///
-/// Stays on the command (class `Env`) and inherits into child scopes by
-/// cloning (unless `inherit=false`), so [`crate::command::Command::limits`]
+/// Stays on the command (class `Env`).  Written on a statement it limits
+/// that statement only; on a `context` line it holds for every statement
+/// of the block, cloned into each, so [`crate::command::Command::limits`]
 /// reads the effective value at each selecting command.  Each field is
-/// optional: an unset field inherits from the parent or falls back to the
-/// server default.
+/// optional: an unset field is the nearest `context` line's, or the server
+/// default.
 #[derive(Debug, Clone)]
 pub(in crate::verb) struct LimitsVerb {
     span: Span,
     limits: Limits,
-    inherit: bool,
 }
 
 impl LimitsVerb {
     pub(in crate::verb) const NAME: &'static str = "limits";
 
     pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        args.accepts(0, &["symbols", "listing", "inherit"])?;
+        args.accepts(0, &["symbols", "listing"])?;
         let symbols = args.named_usize("symbols")?;
         let listing = args.named_usize("listing")?;
         if symbols.is_none() && listing.is_none() {
             bail!("limits requires at least one of 'symbols' or 'listing'");
         }
-        let inherit = args.named_bool("inherit")?.unwrap_or(true);
         Ok(Arc::new(Self {
             span,
             limits: Limits { symbols, listing },
-            inherit,
         }))
     }
 }
@@ -563,22 +398,6 @@ impl Verb for LimitsVerb {
 
     fn class(&self) -> VerbClass {
         VerbClass::Env
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        if self.inherit {
-            DeriveMethod::Clone
-        } else {
-            DeriveMethod::Skip
-        }
-    }
-
-    fn derive_new_instance(&self) -> Option<Arc<dyn Verb>> {
-        if self.inherit {
-            Some(Arc::new(self.clone()))
-        } else {
-            None
-        }
     }
 
     fn as_limits(&self) -> Option<Limits> {

@@ -398,7 +398,8 @@ impl Statement {
         quiet: bool,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
-        // finished (inherited terms cloned or skipped, the cascade applied),
+        // finished (the terms its block holds cloned, those its own replace
+        // removed),
         // so this is the one place its predicate is folded, and the one
         // place its record is held to its command.
         if cfg!(debug_assertions) {

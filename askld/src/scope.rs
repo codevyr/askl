@@ -2,7 +2,7 @@ use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 use crate::parser_context::ParserContext;
 use crate::span::Span;
-use crate::statement::{build_empty_statement, build_statement, Statement};
+use crate::statement::{build_empty_statement, build_statement, is_context_line, Statement};
 use anyhow::Result;
 use async_trait::async_trait;
 use core::fmt::Debug;
@@ -14,8 +14,21 @@ pub fn build_scope(
     pair: pest::iterators::Pair<Rule>,
 ) -> Result<Rc<dyn Scope>, pest::error::Error<Rule>> {
     let scope_span = Span::from_pest(pair.as_span(), ctx.source());
-    let statements: Result<Vec<Rc<Statement>>, _> = pair
-        .into_inner()
+    let pairs: Vec<_> = pair.into_inner().collect();
+
+    // POSITION DECIDES NOTHING IN A BLOCK (decision 27).  Every `context`
+    // line of these braces is installed on the block before any of its
+    // statements is built, so a line holds for the statements before it as
+    // for those after it, and two lines of one kind are refused whatever
+    // their order.  A `context` line is no statement of the braces: braces
+    // that hold only `context` lines are empty braces, one level of unnamed
+    // children.
+    for line in pairs.iter().filter(|p| is_context_line(p)) {
+        build_statement(ctx.clone(), line.clone())?;
+    }
+    let statements: Result<Vec<Rc<Statement>>, _> = pairs
+        .into_iter()
+        .filter(|p| !is_context_line(p))
         .map(|p| build_statement(ctx.clone(), p))
         .collect();
 

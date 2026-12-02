@@ -16,24 +16,21 @@ use std::sync::Arc;
 use crate::{cfg::ControlFlowGraph, execution_context::ExecutionContext, statement::Statement};
 
 use super::{
-    listing_notifier_blocks, ConstraintAction, DeriveMethod, Labeler, NotificationContext,
-    Selector, Verb, VerbClass,
+    listing_notifier_blocks, ConstraintAction, Labeler, NotificationContext, Selector, Verb,
+    VerbClass,
 };
 
 #[derive(Debug)]
 pub(super) struct LabelVerb {
     span: Span,
     pub(super) label: String,
-    inherit: bool,
 }
 
 impl LabelVerb {
     pub(super) const NAME: &'static str = "label";
 
     pub(super) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        args.accepts(1, &["inherit"])?;
-
-        let inherit = args.named_bool("inherit")?.unwrap_or(false);
+        args.accepts(1, &[])?;
 
         if args.no_positional() {
             bail!("Expected a positional argument");
@@ -41,7 +38,6 @@ impl LabelVerb {
         Ok(Arc::new(Self {
             span,
             label: args.str_at(0, "label name")?.to_string(),
-            inherit,
         }))
     }
 }
@@ -57,14 +53,6 @@ impl Verb for LabelVerb {
 
     fn class(&self) -> VerbClass {
         VerbClass::Binding
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        if self.inherit {
-            DeriveMethod::Clone
-        } else {
-            DeriveMethod::Skip
-        }
     }
 
     fn as_labeler<'a>(&'a self) -> Option<&'a dyn Labeler> {
@@ -111,10 +99,6 @@ impl Verb for UserVerb {
 
     fn class(&self) -> VerbClass {
         VerbClass::Binding
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn as_selector<'a>(&'a self) -> Option<&'a dyn Selector> {

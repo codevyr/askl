@@ -99,7 +99,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   hides — `X { }` still lists what sits *inside* a folded declaration.
 - `X { unnest }` lists the folded symbols too.  `X { nested }` lists exactly
   one level down.  The mode goes **inside** the braces, on the statement whose
-  reach it bounds (upward: `unnest { "x" }`), and does not inherit.
+  reach it bounds (upward: `unnest { "x" }`), and acts on that statement
+  only; `context nested` in braces holds it for every statement of them.
 - Naming a symbol always finds it, folded or not: `X { "__compiletime_assert_7" }`.
 - A listing that passed over folded symbols says so in `warnings`: "`{ }` leaves
   out 1 folded (macro-generated) symbol: `__se_sys_read`. Add `unnest` …".
@@ -181,13 +182,14 @@ separate statements; a `{` must be on the same line as its verb to attach.
   one relationship expression per statement).
 - **A word belongs to its own statement, and no other** (as a type word
   does): in `file { has "foo" { "bar" } }` the file contains `foo`, and
-  `bar` is reached from `foo` by any relationship. `inherit(relationship)`
-  on the same statement carries its word to every statement below it, until
-  one writes its own: `"a" { refs inherit(relationship) "b" { "c" } }` =
-  `"a" { refs "b" { refs "c" } }`;
-  `dir("/proj/d") { has inherit(relationship) file { func("init_module") } }`
+  `bar` is reached from `foo` by any relationship. A `context` line in
+  braces holds a word for every statement of them, at any depth; a
+  statement's own word replaces it for that statement only:
+  `"a" { refs "b" { context refs; "c" } }` = `"a" { refs "b" { refs "c" } }`;
+  `"main" { context calls; { } }` is two levels of calls;
+  `dir("/proj/d") { context has; file { func("init_module") } }`
   is the files that contain `init_module`, not the ones that mention it. It
-  copies the word into statements that exist; it adds no hop.
+  gives the word to statements that exist; it adds no hop.
 - **What `warnings` says about a word, and what to do:**
   - "the `linux` index states no roles; `calls` cannot match there. `{ refs
     … }` lists its references" → the empty answer says nothing about the
@@ -240,29 +242,37 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `mod`, `file`, `dir`, and `any`. **It filters the statement it is written
   in, and no other.** `func { "x" }` is the functions that use `x`, whatever
   `x` is (data, a macro, a type); `"x" { func { } }` leaves the innermost
-  scope open to every type. To carry a type into every scope below, ask:
-  `data inherit(type) { { "x" } }` (both kinds are two verbs:
-  `has inherit(relationship) data inherit(type)`).
+  scope open to every type. To hold a type for every statement of a block,
+  write it on a `context` line in the braces: `data { context data; { "x" } }`
+  (several kinds on one line: `context has data`).
 - **`any` is the type verb that constrains no type.** With a name it matches
   that name at every type: `any("ioctl")` finds the function, the macro and
-  the struct. Bare, it drops a type carried down by `inherit(type)`.
+  the struct. Bare, it drops for its statement a type a `context` line holds.
 - **Duality:** `func("x")` (with a name) is a *selector* that queries; bare `func`
   is a *filter* that constrains. This is the most common point of confusion.
   `any` follows the same rule: `any("x")` queries, bare `any` constrains.
 - `project("name")` restrict to one project (list names with the `askl_projects`
   tool). `package("path")` keep only symbols under a package path.
-  `ignore("pat")` exclude matches.
-- `context <words>` (a top-level line of its own, anywhere in the query) holds
-  its words for every statement of the query, at every depth, with no
-  `inherit(…)`: `context func hide(package("test")); "vfs_read" { }` keeps
-  functions and leaves the `test` package out of every scope; `context has; …`
-  makes every statement in braces reached by containment. `hide(E)` leaves out
-  what `E` selects; hidings add up. One setting of each kind: two `context`
-  lines that both set a project (or a type, a relationship, …) are refused;
-  `project("a") or project("b")` is one setting. A statement that writes its
-  own word of a kind replaces the setting for itself. A `context` line selects
-  nothing: no names, sources or labels in it, no braces, and no `not E` (write
-  `hide(E)`).
+  `hide(E)` leaves out what `E` selects (`hide("x")`: what the name `"x"`
+  selects, its leaf). **Every word acts on the statement it is written on,
+  and no other**: `project("linux") "main" { }` restricts `main`, not what
+  it relates to.
+- `context <words>`, a line of its own, holds its words for every statement
+  of its block, at every depth: at the top level the whole query, in braces
+  every statement of the braces and not the statement that owns them.
+  `context func hide(package("test")); "vfs_read" { }` keeps functions and
+  leaves the `test` package out of every scope; `"main" { context calls;
+  { } }` is two levels of calls; `"main" hide(package("fmt")) { context
+  hide(package("fmt")) }` leaves `fmt` out of `main` and of everything
+  below it. On a `context` line `hide(E)` hides for the block, on a
+  statement for that statement only; hidings add up along the nesting. One
+  setting of each kind in force: a nearer `context` line, or a statement's
+  own word, replaces a farther one of its kind; two `context` lines in one
+  block that both set a project (or a type, a relationship, …) are refused,
+  wherever they stand; `project("a") or project("b")` is one setting.
+  Braces that hold only `context` lines are empty braces. A `context` line
+  selects nothing: no names, sources or labels in it, no braces, and no
+  `not E` (write `hide(E)`).
 - **Scoping to a project is cheaper as an argument than as a verb:** pass
   `projects: ["linux"]` to `askl_run` and the other projects stop existing for
   that call, instead of being filtered out of the results afterwards. Use
@@ -282,18 +292,14 @@ separate statements; a `{` must be on the same line as its verb to attach.
   is every function and main, and alone at the top it selects nothing, as
   `func` alone does.
 - `not` excludes by negating the SAME predicate the positive verb uses:
-  `not "test"` excludes symbols whose **leaf** is `test`, while
-  `ignore("test")` is broader — it excludes anything carrying the path label
-  `test` anywhere (so `ignore("foo")` drops `foo.bar`, `not "foo"` keeps it).
-  They coincide on plain leaf names. `func and not g"test_*"` = functions
-  except test_*. Beside a name, `not` joins with `and`: `"main" and not
-  "len"`. An exclusion that is all a statement writes accumulates and
-  inherits; `ignore(…)` stands beside anything.
-- A filter group inherits into `{ }` as a unit, when every positive member
-  would on its own: `project("a") or project("b")` does, `func or method`
-  does not (a type word stays in its statement) unless `inherit(type)`
-  carries it: `func or method inherit(type)`. An inherited group is
-  **replaced wholesale** by a child's own term of the same kind.
+  `not "test"` excludes symbols whose **leaf** is `test` (so `not "foo"`
+  keeps `foo.bar`). `func and not g"test_*"` = functions except test_*.
+  Beside a name, `not` joins with `and`: `"main" and not "len"`. `not E`
+  tests the one statement it is written on; `hide(…)` stands beside
+  anything.
+- A `context` line holds a group as one setting: `context project("a") or
+  project("b")`, `context func or method`. It is **replaced wholesale** by a
+  statement's own term of the same kind.
 - **One line per expression, unless a `(` is open**: an operator at the END
   of a line continues onto the next (`"a" or` ⏎ `"b"`), but a line STARTING
   with `or`/`and` is a new statement and errors. Newlines are free inside

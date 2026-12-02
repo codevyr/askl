@@ -102,10 +102,11 @@
 //!   the terms it wrote itself; `relates` its relationship to the statement
 //!   it is in: the words that asked for it with their line, and `carried`
 //!   when it reaches the braces below too, or `bare` with the edge read
-//!   when no word was written; `context` the record of its block: the
-//!   settings in force by kind (`project`, `type`, `package`, …), then the
-//!   hidden entries, the units, the limits, the labels and a nesting
-//!   marker, one per line as `line N  kind: term`, or `nothing carried`.
+//!   when no word was written; `context` the record of its block, what the
+//!   `context` lines of the blocks around it hold for it: the settings in
+//!   force by kind (`project`, `type`, `package`, `relationship`), then the
+//!   hidden entries, the limits and a nesting marker, one per line as `line
+//!   N  kind: term`, or `nothing carried`.
 //! - **A probe** (`%n = probe of %s, attempt a, round r: …`): the
 //!   statement probed, the attempt's number among that statement's
 //!   attempts, the round (0 is wave 0), how it was asked (`own words`;
@@ -567,11 +568,11 @@ impl Explanation<'_> {
                 entry(kind_word(kind), setting.place());
             }
         }
+        if let Some(setting) = context.line_relationship() {
+            entry("relationship", setting.place());
+        }
         for setting in context.hidden() {
             entry("hidden", setting.place());
-        }
-        for setting in context.units() {
-            entry("unit", setting.place());
         }
         for setting in context.limits() {
             entry("limits", setting.place());

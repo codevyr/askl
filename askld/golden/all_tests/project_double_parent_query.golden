@@ -3,23 +3,23 @@
 === query 1
 funnel: roots=all
 query:
-    all where filter("compound_name", "test", inherit=true) {{"b"}}
+    all where filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 42/942 -> 1/91 at file 1 9421..9422
     edge 42/942 -> 2/92 at file 1 9422..9423
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [57..62 "{\"b\"}" sym_lim=None list_lim=None]
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [58..61 "\"b\"" sym_lim=None list_lim=None]
-    node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..56 "all where filter(\"compound_name\", \"test\", inherit=true) " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..76 "filter(\"compound_name\", \"test\") " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [78..118 "filter(\"compound_name\", \"test\") and \"b\" " sym_lim=None list_lim=None]
+    node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..42 "all where filter(\"compound_name\", \"test\") " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(9) "all where filter(\"compound_name\", \"test\", inherit=true) {{\"b\"}}"
-    round=0 resolved=Some(1) "\"b\""
-    round=1 resolved=Some(3) "{\"b\"}"
+    round=0 resolved=Some(9) "all where filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") and \"b\" } }"
+    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") and \"b\" "
+    round=1 resolved=Some(3) "filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") and \"b\" }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,93,942]; int8 1001
@@ -74,23 +74,23 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    filter("compound_name", "test", inherit=true) {{"b"}}
+    filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 42/942 -> 1/91 at file 1 9421..9422
     edge 42/942 -> 2/92 at file 1 9422..9423
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..52 "{\"b\"}" sym_lim=None list_lim=None]
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..51 "\"b\"" sym_lim=None list_lim=None]
-    node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..46 "filter(\"compound_name\", \"test\", inherit=true) " sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..66 "filter(\"compound_name\", \"test\") " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [68..108 "filter(\"compound_name\", \"test\") and \"b\" " sym_lim=None list_lim=None]
+    node 942 of 42 "test.main" path=test.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..32 "filter(\"compound_name\", \"test\") " sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"b\""
-    round=1 resolved=Some(3) "{\"b\"}"
-    round=2 resolved=Some(1) "filter(\"compound_name\", \"test\", inherit=true) {{\"b\"}}"
+    round=0 resolved=Some(1) "filter(\"compound_name\", \"test\") and \"b\" "
+    round=1 resolved=Some(3) "filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") and \"b\" }"
+    round=2 resolved=Some(1) "filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") { filter(\"compound_name\", \"test\") and \"b\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91,93,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
