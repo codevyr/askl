@@ -3,17 +3,17 @@
 === query 1
 funnel: roots=all
 query:
-    type("Wrapper") refs { }
+    type("Wrapper") { refs }
 answer:
     edge 6/60 -> 4/40 at file 1 1150..1160
-    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None]
-    node 60 of 6 "Wrapper" path=Wrapper type=5 scope=None leaf="Wrapper" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1000,1400) nest=2 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..24 "type(\"Wrapper\") refs { }" sym_lim=None list_lim=None]
+    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..23 "refs " sym_lim=None list_lim=None]
+    node 60 of 6 "Wrapper" path=Wrapper type=5 scope=None leaf="Wrapper" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1000,1400) nest=2 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "type(\"Wrapper\") " sym_lim=None list_lim=None]
     stated 6 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"Wrapper\") refs { }"
-    round=1 resolved=Some(1) "{ }"
+    round=0 resolved=Some(1) "type(\"Wrapper\") { refs }"
+    round=1 resolved=Some(1) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40,60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40,60]
@@ -42,17 +42,17 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    type("Wrapper.Nested") refs { }
+    type("Wrapper.Nested") { refs }
 answer:
     edge 7/70 -> 4/40 at file 1 1150..1160
-    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [28..31 "{ }" sym_lim=None list_lim=None]
-    node 70 of 7 "Wrapper.Nested" path=Wrapper.Nested type=5 scope=None leaf="Nested" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1200) nest=3 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "type(\"Wrapper.Nested\") refs { }" sym_lim=None list_lim=None]
+    node 40 of 4 "Inner" path=Inner type=5 scope=None leaf="Inner" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[500,600) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [25..30 "refs " sym_lim=None list_lim=None]
+    node 70 of 7 "Wrapper.Nested" path=Wrapper.Nested type=5 scope=None leaf="Nested" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1200) nest=3 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..23 "type(\"Wrapper.Nested\") " sym_lim=None list_lim=None]
     stated 7 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"Wrapper.Nested\") refs { }"
-    round=1 resolved=Some(1) "{ }"
+    round=0 resolved=Some(1) "type(\"Wrapper.Nested\") { refs }"
+    round=1 resolved=Some(1) "refs "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40,70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40,70]

@@ -9,19 +9,19 @@ use std::sync::Arc;
 
 use super::super::{DeriveMethod, Kind, Limits, Verb, VerbClass};
 
-/// RelationshipVerb - what a scope asks of the edge to the statements in its
-/// braces: one relationship word, or several joined with `or`.
+/// RelationshipVerb - how a statement is reached from its parent: one
+/// relationship word, or several joined with `or`.
 ///
 /// The words and what each selects are [`crate::relationship`]'s.  A word is
-/// written with no arguments and GOVERNS THE STATEMENT IT IS WRITTEN IN: it
-/// describes the edge into that statement's braces and no other.  What
-/// carries it into the scopes below is [`InheritVerb`].
+/// written with no arguments and SAYS HOW THE STATEMENT IT IS WRITTEN ON IS
+/// REACHED FROM ITS PARENT, and no other.  What carries it to the statements
+/// below is [`InheritVerb`].
 ///
 /// One word comes here from the verb table ([`RelationshipVerb::word`]); an
 /// expression of them comes from the expression builder, already joined
 /// ([`RelationshipVerb::joined`], see `verb/compound.rs`).  Either way the
-/// verb consumes itself into the parser context: it describes the scope, and
-/// is no part of the statement's command.
+/// verb consumes itself into the parser context: it describes the line from
+/// the parent, and is no part of the statement's command.
 #[derive(Debug)]
 pub(in crate::verb) struct RelationshipVerb {
     span: Span,
@@ -282,7 +282,7 @@ impl Display for QuietWord {
 /// What a statement writes that `inherit` can carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::verb) enum Carried {
-    /// The relationship: the edge into the statement's braces.
+    /// The relationship: how the statement is reached from its parent.
     Relationship,
     /// The type filter.
     Type,
@@ -306,13 +306,14 @@ impl Carried {
 
 /// InheritVerb - `inherit(relationship)` / `inherit(type)`.
 ///
-/// A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN; `inherit(kind)` CARRIES IT.
+/// A WORD BELONGS TO THE STATEMENT IT IS WRITTEN IN; `inherit(kind)` CARRIES
+/// IT.
 ///
-/// `inherit(relationship)` carries the statement's relationship into every
-/// scope below it, and `inherit(type)` its type filter, until a statement
-/// writes its own.  It copies words into the braces that exist and adds no
-/// hop: `"a" calls inherit(relationship) { "b" { "c" } }` is
-/// `"a" calls { "b" calls { "c" } }`.  Carrying both is two verbs.
+/// `inherit(relationship)` carries the word that says how the statement is
+/// reached to every statement below it, and `inherit(type)` its type filter,
+/// until a statement writes its own.  It copies words into statements that
+/// exist and adds no hop: `"a" { calls inherit(relationship) "b" { "c" } }`
+/// is `"a" { calls "b" { calls "c" } }`.  Carrying both is two verbs.
 ///
 /// Like every term it acts on the statement it is written in, wherever it
 /// stands among the others: before the word it carries or after it.  A

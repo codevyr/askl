@@ -3,17 +3,17 @@
 === query 1
 funnel: roots=all
 query:
-    "foo" refs { "bar" }
+    "foo" { refs "bar" }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "\"foo\" refs " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..19 "\"bar\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"foo\" " sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..19 "refs \"bar\" " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" refs { \"bar\" }"
-    round=0 resolved=Some(1) "\"bar\" "
+    round=0 resolved=Some(1) "\"foo\" { refs \"bar\" }"
+    round=0 resolved=Some(1) "refs \"bar\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30]
@@ -38,16 +38,16 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    file("/main.go") has { "foo" }
+    file("/main.go") { has "foo" }
 answer:
     has 51/510 > 2/20
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..29 "\"foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "file(\"/main.go\") has " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..29 "has \"foo\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has { \"foo\" }"
-    round=0 resolved=Some(1) "\"foo\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") { has \"foo\" }"
+    round=0 resolved=Some(1) "has \"foo\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,510]
@@ -70,16 +70,16 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    file("/main.go") refs or has { "foo" }
+    file("/main.go") { refs or has "foo" }
 answer:
     has 51/510 > 2/20
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..37 "\"foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..29 "file(\"/main.go\") refs or has " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "refs or has \"foo\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") refs or has { \"foo\" }"
-    round=0 resolved=Some(1) "\"foo\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") { refs or has \"foo\" }"
+    round=0 resolved=Some(1) "refs or has \"foo\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,510]
@@ -106,17 +106,17 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    "foo" refs or has { "bar" }
+    "foo" { refs or has "bar" }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"foo\" refs or has " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..26 "\"bar\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"foo\" " sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..26 "refs or has \"bar\" " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" refs or has { \"bar\" }"
-    round=0 resolved=Some(1) "\"bar\" "
+    round=0 resolved=Some(1) "\"foo\" { refs or has \"bar\" }"
+    round=0 resolved=Some(1) "refs or has \"bar\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30]
@@ -145,15 +145,15 @@ sql:
 === query 5
 funnel: roots=all
 query:
-    file("/main.go") has inherit(relationship) { func { "foo" } }
+    file("/main.go") { has inherit(relationship) func { "foo" } }
 answer:
 warnings:
-    Note at 45..59 "func { \"foo\" }": "`func` matched symbols, but none of them also relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 19..59 "has inherit(relationship) func { \"foo\" }": "`has inherit(relationship) func` matched symbols, but none of them also relate to `\"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has inherit(relationship) { func { \"foo\" } }"
+    round=0 resolved=Some(1) "file(\"/main.go\") { has inherit(relationship) func { \"foo\" } }"
     round=0 resolved=Some(1) "\"foo\" "
-    round=1 resolved=Some(3) "func { \"foo\" }"
+    round=1 resolved=Some(3) "has inherit(relationship) func { \"foo\" }"
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001
@@ -184,14 +184,14 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    file("/main.go") has inherit(relationship) { "foo" { "bar" } }
+    file("/main.go") { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 45..50 "\"foo\"": "`\"foo\"` matched symbols, but none of them also relate to `\"bar\"`" token=None suggestions=[] name_exists=false
+    Note at 45..50 "\"foo\"": "`has inherit(relationship) \"foo\"` matched symbols, but none of them also relate to `\"bar\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has inherit(relationship) { \"foo\" { \"bar\" } }"
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "file(\"/main.go\") { has inherit(relationship) \"foo\" { \"bar\" } }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -219,22 +219,22 @@ sql:
 === query 7
 funnel: roots=all
 query:
-    file("/main.go") has { "foo" { "bar" } }
+    file("/main.go") { has "foo" { "bar" } }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
     edge 51/510 -> 3/30 at file 1 150..160
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..29 "\"foo\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..29 "has \"foo\" " sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..37 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "file(\"/main.go\") has " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has { \"foo\" { \"bar\" } }"
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "file(\"/main.go\") { has \"foo\" { \"bar\" } }"
+    round=0 resolved=Some(1) "has \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"

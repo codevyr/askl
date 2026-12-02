@@ -83,7 +83,7 @@ pub(super) async fn passed_over_relations(
     // A statement whose own words match nothing anywhere would not have
     // answered under any relationship, and is told so ("matched no
     // symbols").  One row decides it, before reads that enter the reference
-    // table by the neighbour: on the kernel `func("typo") refs { "u32" }`
+    // table by the neighbour: on the kernel `func("typo") { refs "u32" }`
     // spent 160 ms reading what holds and declares `u32`.
     if !cfg.index.has_symbol_matching(&own, &ctx.eph).await? {
         return Ok(None);
@@ -134,7 +134,7 @@ pub(super) async fn passed_over_relations(
     let one = found.len() == 1 && found[0].names.len() == 1 && !found[0].at_least;
     let rewrites: Vec<String> = found
         .iter()
-        .map(|f| format!("`{} {{ … }}`", words(f.relation).0))
+        .map(|f| format!("`{{ {} … }}`", words(f.relation).0))
         .collect();
     Ok(Some(format!(
         "`{written}` lists only {}; {}. {} or `{{ … }}` {} {}",

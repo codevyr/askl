@@ -55,20 +55,20 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    field("slot") has or refs or declares or holds { }
+    field("slot") { has or refs or declares or holds }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
     edge 2/20 -> 4/40 at file 1 172..180
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..50 "field(\"slot\") has or refs or declares or holds { }" sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..50 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..50 "{ }" sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "field(\"slot\") " sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..49 "has or refs or declares or holds " sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..49 "has or refs or declares or holds " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") has or refs or declares or holds { }"
-    round=1 resolved=Some(2) "{ }"
+    round=0 resolved=Some(1) "field(\"slot\") { has or refs or declares or holds }"
+    round=1 resolved=Some(2) "has or refs or declares or holds "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]
@@ -161,22 +161,22 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    holds or declares or refs or has { "my_read" }
+    { holds or declares or refs or has "my_read" }
 answer:
     edge 2/20 -> 3/30 at file 1 160..170
     has 50/500 > 51/510
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "holds or declares or refs or has " sym_lim=None list_lim=None]
-    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..45 "\"my_read\" " sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "holds or declares or refs or has " sym_lim=None list_lim=None]
-    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "holds or declares or refs or has " sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..46 "{ holds or declares or refs or has \"my_read\" }" sym_lim=None list_lim=None]
+    node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..45 "holds or declares or refs or has \"my_read\" " sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..46 "{ holds or declares or refs or has \"my_read\" }" sym_lim=None list_lim=None]
+    node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..46 "{ holds or declares or refs or has \"my_read\" }" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"my_read\" "
-    round=1 resolved=Some(3) "holds or declares or refs or has { \"my_read\" }"
+    round=0 resolved=Some(1) "holds or declares or refs or has \"my_read\" "
+    round=1 resolved=Some(3) "{ holds or declares or refs or has \"my_read\" }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -296,24 +296,24 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    type("ops") has or refs or declares or holds { { } }
+    type("ops") { has or refs or declares or holds { } }
 answer:
     edge 1/10 -> 4/40 at file 1 172..180
     edge 2/20 -> 3/30 at file 1 160..170
     edge 2/20 -> 4/40 at file 1 172..180
     has 1/10 > 2/20
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..45 "type(\"ops\") has or refs or declares or holds " sym_lim=None list_lim=None]
-    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..50 "{ }" sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "type(\"ops\") " sym_lim=None list_lim=None]
+    node 20 of 2 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[150,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..50 "has or refs or declares or holds { }" sym_lim=None list_lim=None]
     node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..50 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [47..50 "{ }" sym_lim=None list_lim=None] [47..50 "{ }" sym_lim=None list_lim=None]
+    node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..50 "has or refs or declares or holds { }" sym_lim=None list_lim=None] [47..50 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") has or refs or declares or holds { { } }"
-    round=1 resolved=Some(2) "{ }"
+    round=0 resolved=Some(1) "type(\"ops\") { has or refs or declares or holds { } }"
+    round=1 resolved=Some(2) "has or refs or declares or holds { }"
     round=2 resolved=Some(2) "{ }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -477,7 +477,7 @@ sql:
 === query 8
 funnel: roots=all
 query:
-    "via" has or refs or (declares or holds) { field { func } }
+    "via" { has or refs or (declares or holds) field { func } }
 answer:
     edge 3/30 -> 14/140 at file 1 820..826
     edge 3/30 -> 5/50 at file 1 810..814
@@ -487,8 +487,8 @@ answer:
     edge 5/50 -> 9/90 at file 1 1020..1025
     node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [51..56 "func " sym_lim=None list_lim=None]
     node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [51..56 "func " sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..40 "\"via\" has or refs or (declares or holds)" sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [43..49 "field " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..49 "has or refs or (declares or holds) field " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [51..56 "func " sym_lim=None list_lim=None]
     node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [51..56 "func " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
@@ -500,8 +500,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" has or refs or (declares or holds) { field { func } }"
-    round=1 resolved=Some(1) "field { func }"
+    round=0 resolved=Some(1) "\"via\" { has or refs or (declares or holds) field { func } }"
+    round=1 resolved=Some(1) "has or refs or (declares or holds) field { func }"
     round=2 resolved=Some(4) "func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

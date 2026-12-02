@@ -354,11 +354,11 @@ fn upward_from_func_b() {
 
 #[test]
 fn has_only_upward_innermost() {
-    // has { "data_macro_only" } — upward using only HAS (containment), no REFS.
+    // { has "data_macro_only" } — upward using only HAS (containment), no REFS.
     //
     // The containment chain comes back, every container whose symbol is not
     // folded: macro_m and func_a above it.
-    const QUERY: &str = r#"has { "data_macro_only" }"#;
+    const QUERY: &str = r#"{ has "data_macro_only" }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
 
     let nodes = res.nodes.as_vec();

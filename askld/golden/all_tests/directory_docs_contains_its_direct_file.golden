@@ -3,17 +3,17 @@
 === query 1
 funnel: roots=all
 query:
-    dir("/docs") has { file }
+    dir("/docs") { has file }
 answer:
     has 102/1021 > 205/2050
-    node 1020 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=4 obj=102 "/docs" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/docs\") has " sym_lim=None list_lim=None]
-    node 1021 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=5 obj=5 "/docs/readme.md" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/docs\") has " sym_lim=None list_lim=None]
-    node 2050 of 205 "/docs/readme.md" path=docs.readme_md type=2 scope=None leaf="readme_md" folded=false layer=1000001 | itype=6 obj=5 "/docs/readme.md" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..24 "file " sym_lim=None list_lim=None]
+    node 1020 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=4 obj=102 "/docs" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "dir(\"/docs\") " sym_lim=None list_lim=None]
+    node 1021 of 102 "/docs" path=docs type=4 scope=None leaf="docs" folded=false layer=1000001 | itype=5 obj=5 "/docs/readme.md" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "dir(\"/docs\") " sym_lim=None list_lim=None]
+    node 2050 of 205 "/docs/readme.md" path=docs.readme_md type=2 scope=None leaf="readme_md" folded=false layer=1000001 | itype=6 obj=5 "/docs/readme.md" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..24 "has file " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "dir(\"/docs\") has { file }"
-    round=1 resolved=Some(1) "file "
+    round=0 resolved=Some(2) "dir(\"/docs\") { has file }"
+    round=1 resolved=Some(1) "has file "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1020,1021]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[2050]; int8 1001

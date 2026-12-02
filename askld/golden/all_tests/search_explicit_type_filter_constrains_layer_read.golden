@@ -10,7 +10,7 @@ error:
     1 | func search("foo")
       | ^---^
       |
-      = a match of `search("foo")` is never `func`: for the `func` holding one, write `func has { search("foo") }`
+      = a match of `search("foo")` is never `func`: for the `func` holding one, write `func { has search("foo") }`
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | search("foo") where func
       |                     ^--^
       |
-      = a match of `search("foo")` is never `func`: for the `func` holding one, write `func has { search("foo") }`
+      = a match of `search("foo")` is never `func`: for the `func` holding one, write `func { has search("foo") }`
 layers:
 probes:
 sql:

@@ -87,7 +87,7 @@ pub(super) async fn held_by_a_slot(
     let source = source.as_deref().map(Diagnostic::quote);
     Ok(Some(format!(
         "nothing{} {} `{target}` directly; {listed} {} it (`⇢`): \
-         `{}{} {{ field holds {{ {target} }} }}` goes through the slot",
+         `{}{{ {} field {{ holds {target} }} }}` goes through the slot",
         source
             .as_deref()
             .map(|s| format!(" matching `{s}`"))

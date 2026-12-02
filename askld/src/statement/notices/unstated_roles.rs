@@ -52,9 +52,9 @@ pub(super) async fn unstated_roles(
     // the other: what the parent's rows name (the targets passed over), or
     // what names the child's rows (the sources).  One sentence per edge.
     // An end that wrote no words of its own is the one the word fills in, so
-    // it is asked about first (`calls { "hook" }` lists callers); between two
+    // it is asked about first (`{ calls "hook" }` lists callers); between two
     // that wrote some, the targets first.  The other end is asked about only
-    // when nothing was passed over at the first (`func calls { "hook" }`:
+    // when nothing was passed over at the first (`func { calls "hook" }`:
     // `hook` was found, and a function that only names it was not).
     let targets = (rows_not_read_through(parent, child, ctx), Asked::Child);
     let sources = (rows_not_read_through(child, parent, ctx), Asked::Parent);
@@ -147,7 +147,7 @@ async fn undecided_from(
             if !instances.is_empty() || instances.is_cut() {
                 said.push(format!(
                     "the `{project}` index states no roles; `{}` cannot match there. \
-                     `refs {{ … }}` lists its references",
+                     `{{ refs … }}` lists its references",
                     words.roles
                 ));
             }
@@ -352,13 +352,13 @@ fn uncounted(words: &RoleWords, asked: Asked, parent: Option<&str>, child: Optio
     };
     format!(
         "`{expression}` passed over more references than could be read here, {whose} {why}. \
-         Whether they are what `{roles}` asks for is not known; `refs {{ … }}` lists them"
+         Whether they are what `{roles}` asks for is not known; `{{ refs … }}` lists them"
     )
 }
 
 /// "`calls` passed over 2 symbols that `"caller"` names without stating a
 /// role: `maybe`, `plain`. Whether it calls
-/// them is not known; `refs { … }` lists them".
+/// them is not known; `{ refs … }` lists them".
 fn undecided(
     words: &RoleWords,
     asked: Asked,
@@ -406,7 +406,7 @@ fn undecided(
             let source = parent.map(quoted).unwrap_or_else(|| "it".to_string());
             format!(
                 "`{expression}` passed over {how_many}{} that {source} names {why}: {listed}. \
-                 Whether it {roles} {them} is not known; `refs {{ … }}` {lists}",
+                 Whether it {roles} {them} is not known; `{{ refs … }}` {lists}",
                 matching(child),
             )
         }
@@ -414,7 +414,7 @@ fn undecided(
             let target = child.map(quoted).unwrap_or_else(|| "it".to_string());
             format!(
                 "`{expression}` passed over {how_many}{} that {} {target} {why}: {listed}. \
-                 Whether {} {target} is not known; `refs {{ … }}` {lists}",
+                 Whether {} {target} is not known; `{{ refs … }}` {lists}",
                 matching(parent),
                 if one { "names" } else { "name" },
                 if one {

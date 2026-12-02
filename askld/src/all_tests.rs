@@ -439,7 +439,7 @@ fn forced_says_what_its_line_states() {
         res.edges.stated(SymbolId::new(2), SymbolId::new(6))
     };
     // `forced(calls)` draws a call, which `calls` admits.
-    let res = run(r#""other" calls { forced(calls) "my_read" }"#);
+    let res = run(r#""other" { calls forced(calls) "my_read" }"#);
     assert_eq!(sorted_ids(&res), vec![20, 60]);
     assert_eq!(stated(&res), Stated::of(1, 0));
     assert_eq!(format_edges(res.edges), vec!["20-60"]);
@@ -457,9 +457,9 @@ fn forced_says_what_its_line_states() {
     let res = run(r#""other" { forced(refs) "my_read" }"#);
     assert_eq!(stated(&res), Stated::of(0, 0));
     // A `holds` line is not an ordinary reference: `refs` passes it over.
-    let res = run(r#""other" holds { forced(holds) "my_read" }"#);
+    let res = run(r#""other" { holds forced(holds) "my_read" }"#);
     assert_eq!(format_edges(res.edges), vec!["20-60"]);
-    let res = run(r#""other" refs { forced(holds) "my_read" }"#);
+    let res = run(r#""other" { refs forced(holds) "my_read" }"#);
     assert_eq!(sorted_ids(&res), vec![20, 60]);
     assert!(format_edges(res.edges).is_empty());
 }
@@ -475,7 +475,7 @@ fn a_word_that_passes_over_a_drawn_line_says_so() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        said(r#""other" calls { forced "my_read" }"#),
+        said(r#""other" { calls forced "my_read" }"#),
         vec![
             "`forced \"my_read\"` draws a line that states nothing, and `calls` passed \
              over it: write `forced(calls) \"my_read\"`"
@@ -483,14 +483,14 @@ fn a_word_that_passes_over_a_drawn_line_says_so() {
         ]
     );
     assert_eq!(
-        said(r#""other" holds { forced(calls) "my_read" }"#),
+        said(r#""other" { holds forced(calls) "my_read" }"#),
         vec![
             "`forced(calls) \"my_read\"` draws a line that states `calls`, and `holds` \
              passed over it"
                 .to_string()
         ]
     );
-    assert!(said(r#""other" calls { forced(calls) "my_read" }"#).is_empty());
+    assert!(said(r#""other" { calls forced(calls) "my_read" }"#).is_empty());
     assert!(said(r#""other" { forced "my_read" }"#).is_empty());
 }
 
@@ -1796,7 +1796,7 @@ fn a_cut_statement_is_a_subset_of_the_answer() {
 
 #[test]
 fn a_probe_walks_from_one_neighbour_and_tests_the_other() {
-    // `mod("modx") { refs { "lock" } }`: what modx holds or refers to, and
+    // `mod("modx") { { refs "lock" } }`: what modx holds or refers to, and
     // which refers to lock.  One function, `in_1`.
     //
     // At a cap of one a role may read ten rows.  As roles neither neighbour
@@ -1805,11 +1805,11 @@ fn a_probe_walks_from_one_neighbour_and_tests_the_other() {
     // composing the two answered "too many" as well, and the statement was
     // left cut.  Walking from `lock` reads its ten references, and each
     // declaration reached is tested against modx.
-    const QUERY: &str = r#"mod("modx") { refs { "lock" } }"#;
+    const QUERY: &str = r#"mod("modx") { { refs "lock" } }"#;
     let (res, acts) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 1);
     let middle: Vec<_> = acts
         .iter()
-        .filter(|a| a.query_statement.trim() == r#"refs { "lock" }"#)
+        .filter(|a| a.query_statement.trim() == r#"{ refs "lock" }"#)
         .collect();
     assert!(
         middle.iter().any(|a| a.round == 1 && a.resolved.is_none()),
@@ -2028,13 +2028,13 @@ fn a_typed_derive_reads_only_matching_rows() {
 
 #[test]
 fn a_typed_has_derive_targets_the_contained_symbol() {
-    // M4 has-direction: `mod("modx") has { func }` derives modx's CONTAINED
+    // M4 has-direction: `mod("modx") { has func }` derives modx's CONTAINED
     // children and must filter them by the receiver's type on the CONTAINED
     // symbol (`contained_symbols`), not on modx itself.  modx contains ten
     // functions, so the answer is modx + 10.  If the predicate landed on the
     // source (modx) instead it would ask "modx.type = func" and return
     // nothing — the mutation guard for the has-child alias.
-    let funcs = run_query(TEST_INPUT_ESCALATION, r#"mod("modx") has { func }"#);
+    let funcs = run_query(TEST_INPUT_ESCALATION, r#"mod("modx") { has func }"#);
     assert_eq!(
         funcs.nodes.as_vec().len(),
         11,
@@ -2042,7 +2042,7 @@ fn a_typed_has_derive_targets_the_contained_symbol() {
     );
     // modx contains no data symbols, so a typed has-derive for data is modx
     // alone.  A wrong-side filter would instead pass modx through regardless.
-    let data = run_query(TEST_INPUT_ESCALATION, r#"mod("modx") has { data }"#);
+    let data = run_query(TEST_INPUT_ESCALATION, r#"mod("modx") { has data }"#);
     assert_eq!(
         data.nodes.as_vec().len(),
         1,
@@ -2205,14 +2205,14 @@ fn containment_does_not_depend_on_how_the_query_was_phrased() {
     //
     // They did not used to. Containment was read off each statement's
     // neighbourhood family, and those families are narrowed by the statement's
-    // own scope — so `file(...) has { foo }` recorded (file, foo) while the
+    // own scope — so `file(...) { has foo }` recorded (file, foo) while the
     // other spellings recorded (module, foo), and the graph disagreed with
     // itself about who contains foo. Asking the index for the containment
     // BETWEEN answer nodes removes the phrasing from the answer.
     const QUERIES: [&str; 4] = [
         r#""testmodule" ; file("/main.go") ; "testmodule.foo""#,
-        r#"mod("testmodule") has { "testmodule.foo" } ; file("/main.go")"#,
-        r#"file("/main.go") has { "testmodule.foo" } ; "testmodule""#,
+        r#"mod("testmodule") { has "testmodule.foo" } ; file("/main.go")"#,
+        r#"file("/main.go") { has "testmodule.foo" } ; "testmodule""#,
         r#"mod("testmodule") { "testmodule.foo" } ; file("/main.go")"#,
     ];
 
@@ -2250,27 +2250,27 @@ fn sorted_ids(res: &crate::statement::ExecutionResult) -> Vec<i64> {
 
 #[test]
 fn has_children_query() {
-    // mod("testmodule") has { file has { "foo" } }
+    // mod("testmodule") { has file { has "foo" } }
     // The word `file` filters its own statement.  It says nothing about
     // "foo", which is a function the file contains.
-    const QUERY: &str = r#"mod("testmodule") has { file has { "foo" } }"#;
+    const QUERY: &str = r#"mod("testmodule") { has file { has "foo" } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
     assert_eq!(sorted_ids(&res), vec![10, 20, 510]);
 }
 
 #[test]
 fn has_parents_query() {
-    // file has { "foo" }: the file that contains the function foo.
-    const QUERY: &str = r#"file has { "foo" }"#;
+    // file { has "foo" }: the file that contains the function foo.
+    const QUERY: &str = r#"file { has "foo" }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
     assert_eq!(sorted_ids(&res), vec![20, 510]);
 }
 
 #[test]
 fn mixed_has_refs_query() {
-    // mod("testmodule") has { file has { "foo" refs {} } }
+    // mod("testmodule") { has file { has "foo" { refs } } }
     // Containment down to foo, then what foo refers to (bar).
-    const QUERY: &str = r#"mod("testmodule") has { file has { "foo" refs {} } }"#;
+    const QUERY: &str = r#"mod("testmodule") { has file { has "foo" { refs } } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
     assert_eq!(sorted_ids(&res), vec![10, 20, 30, 510]);
 }
@@ -2334,11 +2334,10 @@ fn type_selector_module_query() {
 
 #[test]
 fn has_reaches_nested_scopes_only_when_carried() {
-    // file has { "foo" { "bar" } }
-    // `has` governs the statement it is written in: the file contains foo.
-    // The braces under foo wrote no word, so they are the bare scope, and
-    // foo calls bar.
-    let res = run_query(TEST_INPUT_CONTAINMENT, r#"file has { "foo" { "bar" } }"#);
+    // file { has "foo" { "bar" } }
+    // `has` says how `foo` is reached: the file contains foo.  `bar` wrote
+    // no word, so it is reached by the bare scope, and foo calls bar.
+    let res = run_query(TEST_INPUT_CONTAINMENT, r#"file { has "foo" { "bar" } }"#);
     assert_eq!(sorted_ids(&res), vec![20, 30, 510]);
 
     // Carried, `has` is asked of foo and bar too.  foo does NOT contain bar
@@ -2347,15 +2346,15 @@ fn has_reaches_nested_scopes_only_when_carried() {
     // carrying by default.
     let res = run_query(
         TEST_INPUT_CONTAINMENT,
-        r#"file has inherit(relationship) { "foo" { "bar" } }"#,
+        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
     );
     assert_eq!(res.nodes.as_vec().len(), 0);
 }
 
 #[test]
 fn has_with_explicit_refs_override() {
-    // file has { "foo" refs { "bar" } }: `has` reaches foo, `refs` reaches bar.
-    const QUERY: &str = r#"file has { "foo" refs { "bar" } }"#;
+    // file { has "foo" { refs "bar" } }: `has` reaches foo, `refs` reaches bar.
+    const QUERY: &str = r#"file { has "foo" { refs "bar" } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
     assert_eq!(sorted_ids(&res), vec![20, 30, 510]);
 }
@@ -2373,7 +2372,7 @@ fn has_with_explicit_refs_override() {
 fn has_vs_refs_module_to_function() {
     // With direct-children-only: test file(2) → function(1)
     // has: file CONTAINS foo (offset ranges)
-    const HAS_QUERY: &str = r#"file("/main.go") has { "foo" }"#;
+    const HAS_QUERY: &str = r#"file("/main.go") { has "foo" }"#;
     let has_res = run_query(TEST_INPUT_CONTAINMENT, HAS_QUERY);
 
     println!("has result: {:#?}", has_res.nodes);
@@ -2384,7 +2383,7 @@ fn has_vs_refs_module_to_function() {
     assert!(has_res.nodes.as_vec().contains(&SymbolInstanceId::new(20))); // foo
 
     // refs: file CALLS foo? No refs from file to foo exist
-    const REFS_QUERY: &str = r#"file("/main.go") refs { "foo" }"#;
+    const REFS_QUERY: &str = r#"file("/main.go") { refs "foo" }"#;
     let refs_res = run_query(TEST_INPUT_CONTAINMENT, REFS_QUERY);
 
     println!("refs result: {:#?}", refs_res.nodes);
@@ -2397,7 +2396,7 @@ fn has_vs_refs_module_to_function() {
 #[test]
 fn has_vs_refs_function_to_function() {
     // has: foo CONTAINS bar? No - foo [100,200) doesn't contain bar [200,300)
-    const HAS_QUERY: &str = r#""foo" has { "bar" }"#;
+    const HAS_QUERY: &str = r#""foo" { has "bar" }"#;
     let has_res = run_query(TEST_INPUT_CONTAINMENT, HAS_QUERY);
 
     println!("has result: {:#?}", has_res.nodes);
@@ -2407,7 +2406,7 @@ fn has_vs_refs_function_to_function() {
     assert_eq!(has_res.nodes.as_vec().len(), 0);
 
     // refs: foo CALLS bar? Yes - there's a ref from foo to bar
-    const REFS_QUERY: &str = r#""foo" refs { "bar" }"#;
+    const REFS_QUERY: &str = r#""foo" { refs "bar" }"#;
     let refs_res = run_query(TEST_INPUT_CONTAINMENT, REFS_QUERY);
 
     println!("refs result: {:#?}", refs_res.nodes);
@@ -2423,7 +2422,7 @@ fn has_vs_refs_all_children() {
     // Test has vs refs behavior comparison
     // has: Bare `func` replaces inherited `file` type filter, finds functions.
     // dir(2 instances) + file + func(3: foo,bar,baz) = 6 nodes.
-    const HAS_QUERY: &str = r#"dir("/") has { file has { func } }"#;
+    const HAS_QUERY: &str = r#"dir("/") { has file { has func } }"#;
     let has_res = run_query(TEST_INPUT_CONTAINMENT, HAS_QUERY);
 
     println!("has result: {:#?}", has_res.nodes);
@@ -2432,7 +2431,7 @@ fn has_vs_refs_all_children() {
 
     // refs: test function-to-function refs
     // foo calls bar, bar calls baz
-    const REFS_QUERY: &str = r#""foo" refs { func }"#;
+    const REFS_QUERY: &str = r#""foo" { refs func }"#;
     let refs_res = run_query(TEST_INPUT_CONTAINMENT, REFS_QUERY);
 
     println!("refs result: {:#?}", refs_res.nodes);
@@ -2448,7 +2447,7 @@ fn refs_is_default_relationship() {
     let default_res = run_query(TEST_INPUT_CONTAINMENT, DEFAULT_QUERY);
 
     // Explicit refs should give same result
-    const EXPLICIT_QUERY: &str = r#""foo" refs { "bar" }"#;
+    const EXPLICIT_QUERY: &str = r#""foo" { refs "bar" }"#;
     let explicit_res = run_query(TEST_INPUT_CONTAINMENT, EXPLICIT_QUERY);
 
     println!("default {{}} result: {:#?}", default_res.nodes);
@@ -2461,10 +2460,10 @@ fn refs_is_default_relationship() {
 
 #[test]
 fn refs_overrides_inherited_has() {
-    // has { refs { } } - outer uses has, but inner explicitly uses refs
+    // file { has "foo" { refs "bar" } } - foo is reached by has, bar by refs
     // With direct-children-only: file(2) → function(1)
     // File contains foo (has), foo calls bar (refs)
-    const QUERY: &str = r#"file("/main.go") has { "foo" refs { "bar" } }"#;
+    const QUERY: &str = r#"file("/main.go") { has "foo" { refs "bar" } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2627,9 +2626,9 @@ fn default_type_inheritance_nested_scopes() {
 
 #[test]
 fn file_contains_function() {
-    // file("/main.go") has { func }
+    // file("/main.go") { has func }
     // Returns: file /main.go and all functions it contains
-    const QUERY: &str = r#"file("/main.go") has { func }"#;
+    const QUERY: &str = r#"file("/main.go") { has func }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2641,9 +2640,9 @@ fn file_contains_function() {
 
 #[test]
 fn file_contains_specific_function() {
-    // file("/main.go") has { "foo" }
+    // file("/main.go") { has "foo" }
     // Returns: file /main.go and function foo
-    const QUERY: &str = r#"file("/main.go") has { "foo" }"#;
+    const QUERY: &str = r#"file("/main.go") { has "foo" }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2655,10 +2654,10 @@ fn file_contains_specific_function() {
 
 #[test]
 fn directory_contains_file() {
-    // dir("/") has { mod has { file } }
+    // dir("/") { has mod { has file } }
     // Bare `file` replaces inherited `mod` type filter, so it finds /main.go.
     // dir(2 instances) + module + file = 4 nodes.
-    const QUERY: &str = r#"dir("/") has { mod has { file } }"#;
+    const QUERY: &str = r#"dir("/") { has mod { has file } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2669,11 +2668,11 @@ fn directory_contains_file() {
 
 #[test]
 fn directory_contains_module() {
-    // dir("/") has { mod }
+    // dir("/") { has mod }
     // dir("/") has 2 instances (self-instance 500 and containment instance 501).
     // Bare `mod` filters to MODULE type, finding testmodule(10).
     // Result: dir(2 instances) + module = 3 nodes.
-    const QUERY: &str = r#"dir("/") has { mod }"#;
+    const QUERY: &str = r#"dir("/") { has mod }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2684,11 +2683,11 @@ fn directory_contains_module() {
 
 #[test]
 fn directory_contains_function() {
-    // dir("/") has { mod has { file has { func } } }
+    // dir("/") { has mod { has file { has func } } }
     // Each bare type selector replaces the inherited one from its parent scope:
     // file replaces mod, func replaces file.
     // dir(2 instances) + mod + file + func(3: foo,bar,baz) = 7 nodes.
-    const QUERY: &str = r#"dir("/") has { mod has { file has { func } } }"#;
+    const QUERY: &str = r#"dir("/") { has mod { has file { has func } } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2699,10 +2698,10 @@ fn directory_contains_function() {
 
 #[test]
 fn full_hierarchy_query() {
-    // dir("/") has { mod has { file("/main.go") has { "foo" } } }
+    // dir("/") { has mod { has file("/main.go") { has "foo" } } }
     // Named file("/main.go") replaces inherited mod type filter, finds /main.go.
     // "foo" found inside the file. dir(2 instances) + mod + file + foo = 4 nodes.
-    const QUERY: &str = r#"dir("/") has { mod has { file("/main.go") has { "foo" } } }"#;
+    const QUERY: &str = r#"dir("/") { has mod { has file("/main.go") { has "foo" } } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2771,12 +2770,12 @@ fn directory_type_selector_filter_at_root() {
 
 #[test]
 fn directory_src_util_contains_its_direct_files() {
-    // dir("/src/util") has { file }
+    // dir("/src/util") { has file }
     // /src/util has instances: 1030 (self on obj 103), 1031 (on obj 2), 1032 (on obj 3).
     // Files: util.go(2020 on obj 2), helper.go(2030 on obj 3).
     // Bare `file` filters its own statement; a file is a leaf here anyway.
     // Result: dir(3 instances) + 2 files = 5 nodes.
-    const QUERY: &str = r#"dir("/src/util") has { file }"#;
+    const QUERY: &str = r#"dir("/src/util") { has file }"#;
     let res = run_query(TEST_INPUT_TREE_BROWSER, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2792,12 +2791,12 @@ fn directory_src_util_contains_its_direct_files() {
 
 #[test]
 fn directory_docs_contains_its_direct_file() {
-    // dir("/docs") has { file }
+    // dir("/docs") { has file }
     // /docs has instances: 1020 (self on obj 102) and 1021 (on obj 5).
     // File: readme.md(2050 on obj 5).
     // Bare `file` filters its own statement; a file is a leaf here anyway.
     // Result: dir(2 instances) + 1 file = 3 nodes.
-    const QUERY: &str = r#"dir("/docs") has { file }"#;
+    const QUERY: &str = r#"dir("/docs") { has file }"#;
     let res = run_query(TEST_INPUT_TREE_BROWSER, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2813,14 +2812,14 @@ fn directory_docs_contains_its_direct_file() {
 
 #[test]
 fn directory_has_empty_scope_returns_children() {
-    // dir("/src/util") has {}
+    // dir("/src/util") { has }
     // Empty scope should inherit has relationship and return all direct children
     // /src/util has instances in objects 2,3 (util.go, helper.go)
     // With default type inheritance [DIRECTORY, FUNCTION], we get:
     // - Directory instances for /src/util
     // - Function instances in those objects (none in test data)
     // - Any other directories contained (none)
-    const QUERY: &str = r#"dir("/src/util") has {}"#;
+    const QUERY: &str = r#"dir("/src/util") { has }"#;
     let res = run_query(TEST_INPUT_TREE_BROWSER, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2834,24 +2833,24 @@ fn directory_has_empty_scope_returns_children() {
     // So we expect at least 2 nodes for the directory itself
     assert!(
         res.nodes.as_vec().len() >= 2,
-        "dir('/src/util') has {{}} should return directory + any children. Got {} nodes.",
+        "dir('/src/util') {{ has }} should return directory + any children. Got {} nodes.",
         res.nodes.as_vec().len()
     );
 }
 
 #[test]
 fn directory_has_empty_scope_with_file_test_data() {
-    // mod("testmodule") has {}
+    // mod("testmodule") { has }
     // Empty scope should inherit has relationship and return all direct children
     // In TEST_INPUT_CONTAINMENT, module has instances and contains file/functions
-    const QUERY: &str = r#"mod("testmodule") has {}"#;
+    const QUERY: &str = r#"mod("testmodule") { has }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
     println!("{:#?}", res.edges);
 
     // module "testmodule" has 1 instance [0,1000)
-    // With default type filter [MODULE, FUNCTION], the empty has {} should find:
+    // With default type filter [MODULE, FUNCTION], the word-only `{ has }` should find:
     // - The module instance itself
     // - Functions contained in it (foo, bar, baz - but depends on type hierarchy)
     // The module contains file (level 2), file contains functions (level 1)
@@ -2861,20 +2860,20 @@ fn directory_has_empty_scope_with_file_test_data() {
     // - functions if they match the type filter
     assert!(
         res.nodes.as_vec().len() >= 1,
-        "mod('testmodule') has {{}} should return module + any matching children. Got {} nodes.",
+        "mod('testmodule') {{ has }} should return module + any matching children. Got {} nodes.",
         res.nodes.as_vec().len()
     );
 }
 
 #[test]
 fn has_sibling_children_of_different_types_conjoin() {
-    // dir("/") has { mod ; file }
+    // dir("/") { has mod ; has file }
     // Sibling children CONJOIN: the directory is kept because it contains a
     // module AND a file — not because it contains either.  "/" in
     // TEST_INPUT_CONTAINMENT contains both (the module testmodule and the
     // file /main.go, on different instances), so it satisfies both
     // conjuncts and survives together with the two children it matched.
-    const QUERY: &str = r#"dir("/") has { mod ; file }"#;
+    const QUERY: &str = r#"dir("/") { has mod ; has file }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -2884,7 +2883,7 @@ fn has_sibling_children_of_different_types_conjoin() {
     for expected in ["/", "testmodule", "/main.go"] {
         assert!(
             names.contains(&expected),
-            "dir('/') has {{ mod ; file }} keeps the directory only if it \
+            "dir('/') {{ has mod ; has file }} keeps the directory only if it \
              contains a module AND a file, and shows both: {expected} \
              missing from {names:?}",
         );
@@ -2901,8 +2900,8 @@ fn has_sibling_children_of_different_types_conjoin() {
 
 #[test]
 fn directory_refs_children() {
-    // dir("/src") refs { dir } should return /src + child dirs
-    const QUERY: &str = r#"dir("/src") refs { dir }"#;
+    // dir("/src") { refs dir } should return /src + child dirs
+    const QUERY: &str = r#"dir("/src") { refs dir }"#;
     let res = run_query(TEST_INPUT_TREE_BROWSER, QUERY);
 
     let names: Vec<_> = res.nodes.0.iter().map(|n| n.symbol.name.as_str()).collect();
@@ -3355,32 +3354,32 @@ fn a_relationship_is_asked_of_its_own_edge_and_below_when_carried() {
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
 
     // `refs`: foo and bar.  `has`: the file and foo.
-    assert_eq!(ids(r#""foo" refs { "bar" }"#), vec![20, 30]);
-    assert_eq!(ids(r#"file("/main.go") has { "foo" }"#), vec![20, 510]);
+    assert_eq!(ids(r#""foo" { refs "bar" }"#), vec![20, 30]);
+    assert_eq!(ids(r#"file("/main.go") { has "foo" }"#), vec![20, 510]);
 
     // Either.  The file contains foo and calls nothing; foo calls bar and
     // contains nothing.
     assert_eq!(
-        ids(r#"file("/main.go") refs or has { "foo" }"#),
+        ids(r#"file("/main.go") { refs or has "foo" }"#),
         vec![20, 510]
     );
-    assert_eq!(ids(r#""foo" refs or has { "bar" }"#), vec![20, 30]);
+    assert_eq!(ids(r#""foo" { refs or has "bar" }"#), vec![20, 30]);
 
     // Carried into the scopes below: file has→ func has→ foo, and file has→
     // foo has→ bar.  A function contains no function, so both are empty.
     assert_eq!(
-        ids(r#"file("/main.go") has inherit(relationship) { func { "foo" } }"#),
+        ids(r#"file("/main.go") { has inherit(relationship) func { "foo" } }"#),
         Vec::<i64>::new()
     );
     assert_eq!(
-        ids(r#"file("/main.go") has inherit(relationship) { "foo" { "bar" } }"#),
+        ids(r#"file("/main.go") { has inherit(relationship) "foo" { "bar" } }"#),
         Vec::<i64>::new()
     );
 
     // Not carried, the scope below is bare: file has→ foo, and foo calls
     // bar.  All three.
     assert_eq!(
-        ids(r#"file("/main.go") has { "foo" { "bar" } }"#),
+        ids(r#"file("/main.go") { has "foo" { "bar" } }"#),
         vec![20, 30, 510]
     );
 }
@@ -3484,7 +3483,7 @@ fn func_overrides_has_in_nested_scope() {
     // TypeSelector (func) does NOT override the inherited relationship type.
     // Use explicit `refs` to switch from inherited HAS back to REFS.
     // foo calls bar → result is file + foo + bar.
-    const QUERY: &str = r#"file("/main.go") has { func refs { "bar" } }"#;
+    const QUERY: &str = r#"file("/main.go") { has func { refs "bar" } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3501,7 +3500,7 @@ fn func_overrides_has_in_nested_scope() {
 fn refs_on_a_dir_asks_for_references_only() {
     // `refs` on a dir narrows its bare scope (every relationship) to
     // references only.
-    const QUERY: &str = r#"dir("/") refs { dir }"#;
+    const QUERY: &str = r#"dir("/") { refs dir }"#;
     let res = run_query(TEST_INPUT_TREE_BROWSER, QUERY);
 
     let names: Vec<_> = res.nodes.0.iter().map(|n| n.symbol.name.as_str()).collect();
@@ -3541,8 +3540,8 @@ fn file_implicit_has_shows_functions() {
 
 #[test]
 fn nested_func_has_children() {
-    // "foo" has {} should return foo and its nested anonymous functions
-    const QUERY: &str = r#""foo" has {}"#;
+    // "foo" { has } should return foo and its nested anonymous functions
+    const QUERY: &str = r#""foo" { has }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3560,8 +3559,8 @@ fn nested_func_has_children() {
 
 #[test]
 fn nested_func_has_func_children() {
-    // "foo" has { func } should return foo and nested functions matching func
-    const QUERY: &str = r#""foo" has { func }"#;
+    // "foo" { has func } should return foo and nested functions matching func
+    const QUERY: &str = r#""foo" { has func }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3579,8 +3578,8 @@ fn nested_func_has_func_children() {
 
 #[test]
 fn nested_func_has_parent() {
-    // func has { "anon150" } should find foo as a container of anon150
-    const QUERY: &str = r#"func has { "anon150" }"#;
+    // func { has "anon150" } should find foo as a container of anon150
+    const QUERY: &str = r#"func { has "anon150" }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3727,11 +3726,11 @@ fn non_constraining_inside_selector_scope_extra_depth_is_empty() {
 
 #[test]
 fn non_constraining_containment_still_works() {
-    // dir("/") has { func } — func as a leaf filter inside containment
+    // dir("/") { has func } — func as a leaf filter inside containment
     // should still constrain the parent (dir contains functions).
     // func is NOT non-constraining here because its ancestor dir("/")
     // has an initial selection.
-    const QUERY: &str = r#"dir("/") has { func }"#;
+    const QUERY: &str = r#"dir("/") { has func }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3873,7 +3872,7 @@ fn unfolded_has_file_reaches_nested_funcs() {
     // rule cannot survive module -> directory -> file -> declarations being a
     // real chain: it would make `mod { func }` empty.  Hiding is folding's
     // job, a property of the symbol, pinned in `type_filter_test.rs`.
-    const QUERY: &str = r#"file("/main.go") has { func }"#;
+    const QUERY: &str = r#"file("/main.go") { has func }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3894,8 +3893,8 @@ fn unfolded_has_file_reaches_nested_funcs() {
 
 #[test]
 fn unnest_has_file_shows_all_children() {
-    // file has { unnest func } — all function children including nested
-    const QUERY: &str = r#"file("/main.go") has { unnest func }"#;
+    // file { has unnest func } — all function children including nested
+    const QUERY: &str = r#"file("/main.go") { has unnest func }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3942,9 +3941,9 @@ fn unnest_refs_shows_all_refs() {
 
 #[test]
 fn direct_only_has_foo_shows_nested_funcs() {
-    // foo has { } — foo's direct HAS children are anon150 and anon350
+    // foo { has } — foo's direct HAS children are anon150 and anon350
     // (no intermediary between foo and its nested functions)
-    const QUERY: &str = r#""foo" has { }"#;
+    const QUERY: &str = r#""foo" { has }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3956,14 +3955,14 @@ fn direct_only_has_foo_shows_nested_funcs() {
 
 #[test]
 fn unfolded_nested_scope_chains_through_levels() {
-    // "foo" refs { refs { } } — REFS at both levels.  The ref at [160,170) sits
+    // "foo" { refs { refs } } — REFS at both levels.  The ref at [160,170) sits
     // inside anon150, which is inside foo, so bar is foo's reference; bar ->
     // baz then follows at the second level.
     //
     // Previously bar was hidden here and baz could not be discovered through
     // it.  That was the strict depth+1 rule; see the comment on
     // `unfolded_has_file_reaches_nested_funcs`.
-    const QUERY: &str = r#""foo" refs { refs { } }"#;
+    const QUERY: &str = r#""foo" { refs { refs } }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3981,9 +3980,9 @@ fn unfolded_nested_scope_chains_through_levels() {
 
 #[test]
 fn unnest_nested_scope_shows_transitive_children() {
-    // "foo" refs { unnest refs { } } — unnest lifts the direct-only filter at level 1,
+    // "foo" { refs unnest { refs } } — unnest lifts the direct-only filter at level 1,
     // so bar appears. Then level 2 (direct-only) finds bar's direct ref to baz.
-    const QUERY: &str = r#""foo" refs { unnest refs { } }"#;
+    const QUERY: &str = r#""foo" { refs unnest { refs } }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4032,7 +4031,7 @@ fn direct_only_refs_module_shows_all_refs() {
 fn direct_only_refs_module_isolates_refs_half() {
     // REFS only: every ref in the fixture sits inside a function, so if functions
     // shadowed the module this returns the module and nothing else.
-    const QUERY: &str = r#"mod("testmodule") refs { }"#;
+    const QUERY: &str = r#"mod("testmodule") { refs }"#;
     let res = run_query(TEST_INPUT_NESTED_FUNC, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4051,7 +4050,7 @@ fn direct_only_refs_module_isolates_refs_half() {
 fn direct_only_refs_type_sees_refs_inside_its_fields() {
     // struct Outer { Inner a; Helper b; } — both refs live inside fields (level 1),
     // which are narrower than the type (level 2) and so must not shadow it.
-    const QUERY: &str = r#"type("Outer") refs { }"#;
+    const QUERY: &str = r#"type("Outer") { refs }"#;
     let res = run_query(TEST_INPUT_STRUCT_FIELDS, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4077,7 +4076,7 @@ fn unfolded_refs_type_reaches_through_nested_type() {
     // dropping the filter entirely.  With nothing folded here the default is
     // plain transitive descent; that the filter exists at all is pinned where
     // a fixture does fold a symbol (`type_filter_test.rs`).
-    let outer = run_query(TEST_INPUT_STRUCT_FIELDS, r#"type("Wrapper") refs { }"#);
+    let outer = run_query(TEST_INPUT_STRUCT_FIELDS, r#"type("Wrapper") { refs }"#);
     let outer_nodes = outer.nodes.as_vec();
     println!("Wrapper refs-only: {:?}", outer_nodes);
     assert!(
@@ -4087,7 +4086,7 @@ fn unfolded_refs_type_reaches_through_nested_type() {
 
     let inner = run_query(
         TEST_INPUT_STRUCT_FIELDS,
-        r#"type("Wrapper.Nested") refs { }"#,
+        r#"type("Wrapper.Nested") { refs }"#,
     );
     let inner_nodes = inner.nodes.as_vec();
     println!("Wrapper.Nested refs-only: {:?}", inner_nodes);
@@ -4290,9 +4289,9 @@ fn label_parent_derivation_scoped() {
 
 #[test]
 fn label_with_has_derivation() {
-    // Use HAS derivation with labels: dir has { file has { @funcs func } }; #funcs
+    // Use HAS derivation with labels: dir { has file { has @funcs func } }; #funcs
     // The labeled @funcs should contain functions found via containment.
-    const QUERY: &str = r#"dir("/") has { file has { @funcs func } }; #funcs"#;
+    const QUERY: &str = r#"dir("/") { has file { has @funcs func } }; #funcs"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4304,9 +4303,9 @@ fn label_with_has_derivation() {
 
 #[test]
 fn label_with_unnest_has_derivation() {
-    // Use unnest HAS: dir has { unnest @all }; #all
+    // Use unnest HAS: dir { has unnest @all }; #all
     // Unnest should find all descendants, not just direct children.
-    const QUERY: &str = r#"dir("/") has { unnest @all }; #all"#;
+    const QUERY: &str = r#"dir("/") { has unnest @all }; #all"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4359,8 +4358,8 @@ fn scoped_children_unnest_m() {
 #[test]
 fn scoped_parent_derivation_from_child() {
     // Derive parent from child: "M" scoped under "e" should find e as parent.
-    // "e" has { "M" } — M constrained to M-in-e, check e is the parent.
-    const QUERY: &str = r#""e" has { "M" }"#;
+    // "e" { has "M" } — M constrained to M-in-e, check e is the parent.
+    const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4374,10 +4373,10 @@ fn scoped_parent_derivation_from_child() {
 
 #[test]
 fn scoped_children_refs_only() {
-    // "e" refs { "f" } — REFS-only derivation. e calls f, so f appears.
+    // "e" { refs "f" } — REFS-only derivation. e calls f, so f appears.
     // M is not a ref child of e — it's only a HAS child (macro expansion),
     // so M should not appear.
-    const QUERY: &str = r#""e" refs { "f" }"#;
+    const QUERY: &str = r#""e" { refs "f" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4396,9 +4395,9 @@ fn scoped_children_refs_only() {
 
 #[test]
 fn scoped_has_children_only() {
-    // "e" has { "M" } — HAS-only derivation. M is a macro expansion inside e,
+    // "e" { has "M" } — HAS-only derivation. M is a macro expansion inside e,
     // so M-in-e should appear.
-    const QUERY: &str = r#""e" has { "M" }"#;
+    const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4415,10 +4414,10 @@ fn scoped_has_children_only() {
 
 #[test]
 fn nested_has_refs_scope_isolation() {
-    // Three-level query: dir has { mod has { func } }.
+    // Three-level query: dir { has mod { has func } }.
     // Each level uses HAS derivation. Functions should be scoped to the module,
     // which is scoped to the directory.
-    const QUERY: &str = r#"dir("/") has { mod has { func } }"#;
+    const QUERY: &str = r#"dir("/") { has mod { has func } }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4432,8 +4431,8 @@ fn nested_has_refs_scope_isolation() {
 #[test]
 fn label_scoped_nested_has_chain() {
     // Label at the deepest HAS level, verify scope isolation through the chain.
-    // dir("/") has { mod has { @fns func } }; #fns
-    const QUERY: &str = r#"dir("/") has { mod has { @fns func } }; #fns"#;
+    // dir("/") { has mod { has @fns func } }; #fns
+    const QUERY: &str = r#"dir("/") { has mod { has @fns func } }; #fns"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -4730,14 +4729,14 @@ fn eph_ref_parent_traversal() {
 fn eph_instance_in_containment() {
     // A2: Ephemeral instance participates in HAS (offset containment) queries.
     // Create eph instance of tar (symbol 4) at [911,912), which is inside
-    // foo's range [910,919). Query "foo" has { "tar" } — the eph instance
+    // foo's range [910,919). Query "foo" { has "tar" } — the eph instance
     // should appear as a containment child of foo.
     const QUERY: &str = concat!(
         r#"layer { "#,
         r#"ephemeral_instance(symbol_id=4, object_id=1, "#,
         r#"start=911, end=912, instance_type=1) "#,
         r#"}; "#,
-        r#""foo" has { "tar" }"#,
+        r#""foo" { has "tar" }"#,
     );
     let res = run_query(VERB_TEST, QUERY);
 
@@ -6149,7 +6148,7 @@ fn search_explicit_type_filter_constrains_layer_read() {
             .expect("a match is never a function")
             .to_string();
         assert!(
-            err.contains(r#"write `func has { search("foo") }`"#),
+            err.contains(r#"write `func { has search("foo") }`"#),
             "{query}: {err}"
         );
     }
@@ -6342,17 +6341,17 @@ fn a_relation_belongs_to_its_source_only() {
     // The slot holds it.
     assert_eq!(ids(r#"field("slot") { func }"#), vec![20, 30, 40]);
     // The struct does not: only what a token inside it names.
-    assert_eq!(ids(r#"type("ops") refs { func }"#), vec![10, 40]);
+    assert_eq!(ids(r#"type("ops") { refs func }"#), vec![10, 40]);
     // Asked from the other end: what holds my_read is the slot alone ...
-    assert_eq!(ids(r#"holds { "my_read" }"#), vec![20, 30]);
+    assert_eq!(ids(r#"{ holds "my_read" }"#), vec![20, 30]);
     assert_eq!(ids(r#"{ "my_read" }"#), vec![20, 30, 500, 510]);
     // ... while an ordinary reference at the same place still belongs to
     // everything around it (the macro body names `plain` too).
-    assert_eq!(ids(r#"refs { "plain" }"#), vec![10, 20, 40, 60, 500, 510]);
+    assert_eq!(ids(r#"{ refs "plain" }"#), vec![10, 20, 40, 60, 500, 510]);
 
     // The same for what a macro's invocation declared: the row sits on the
     // `#define`, and the file around the `#define` declares nothing.
-    assert_eq!(ids(r#"declares { "lock" }"#), vec![60, 70]);
+    assert_eq!(ids(r#"{ declares "lock" }"#), vec![60, 70]);
     assert_eq!(ids(r#"macro("DEFINE_X") { }"#), vec![40, 60, 70]);
 
     // And in the edges drawn among an answer's nodes: one edge to my_read.
@@ -6410,38 +6409,38 @@ fn a_relationship_word_selects_the_edges_drawn_with_its_mark() {
 
     // refs: a token names it.  Not what the slot holds, in either direction
     // (a statement that names something shows it; the unnamed one is empty).
-    assert_eq!(ids(r#"field("slot") refs { }"#), vec![20, 40]);
-    assert_eq!(ids(r#"field("slot") refs { func }"#), vec![20, 40]);
-    assert_eq!(ids(r#"field("bare_slot") refs { }"#), vec![100]);
-    assert_eq!(ids(r#"refs { "my_read" }"#), vec![30]);
-    assert_eq!(ids(r#"macro("DEFINE_X") refs { }"#), vec![40, 60]);
-    assert_eq!(ids(r#"refs { "lock" }"#), vec![70]);
-    assert_eq!(ids(r#"refs { "plain" }"#), vec![10, 20, 40, 60, 500, 510]);
+    assert_eq!(ids(r#"field("slot") { refs }"#), vec![20, 40]);
+    assert_eq!(ids(r#"field("slot") { refs func }"#), vec![20, 40]);
+    assert_eq!(ids(r#"field("bare_slot") { refs }"#), vec![100]);
+    assert_eq!(ids(r#"{ refs "my_read" }"#), vec![30]);
+    assert_eq!(ids(r#"macro("DEFINE_X") { refs }"#), vec![40, 60]);
+    assert_eq!(ids(r#"{ refs "lock" }"#), vec![70]);
+    assert_eq!(ids(r#"{ refs "plain" }"#), vec![10, 20, 40, 60, 500, 510]);
 
     // holds: exactly the slot and what is stored in it.
-    assert_eq!(ids(r#"field("slot") holds { }"#), vec![20, 30]);
-    assert_eq!(ids(r#"holds { "my_read" }"#), vec![20, 30]);
-    assert_eq!(ids(r#"field("bare_slot") holds { }"#), vec![100, 110]);
+    assert_eq!(ids(r#"field("slot") { holds }"#), vec![20, 30]);
+    assert_eq!(ids(r#"{ holds "my_read" }"#), vec![20, 30]);
+    assert_eq!(ids(r#"field("bare_slot") { holds }"#), vec![100, 110]);
     assert_eq!(
-        ids(r#"field holds { "my_read" or "kept" }"#),
+        ids(r#"field { holds "my_read" or "kept" }"#),
         vec![20, 30, 100, 110]
     );
-    assert_eq!(ids(r#"field("slot") holds { "plain" }"#), Vec::<i64>::new());
-    assert_eq!(ids(r#"holds { "plain" }"#), vec![40]);
-    assert_eq!(ids(r#"holds { "lock" }"#), vec![70]);
+    assert_eq!(ids(r#"field("slot") { holds "plain" }"#), Vec::<i64>::new());
+    assert_eq!(ids(r#"{ holds "plain" }"#), vec![40]);
+    assert_eq!(ids(r#"{ holds "lock" }"#), vec![70]);
 
     // declares: exactly the macro and what its invocation declared.
-    assert_eq!(ids(r#"macro("DEFINE_X") declares { }"#), vec![60, 70]);
-    assert_eq!(ids(r#"declares { "lock" }"#), vec![60, 70]);
+    assert_eq!(ids(r#"macro("DEFINE_X") { declares }"#), vec![60, 70]);
+    assert_eq!(ids(r#"{ declares "lock" }"#), vec![60, 70]);
     assert_eq!(
-        ids(r#"macro declares { "lock" or "both" }"#),
+        ids(r#"macro { declares "lock" or "both" }"#),
         vec![60, 70, 80, 90]
     );
-    assert_eq!(ids(r#"declares { "plain" }"#), vec![40]);
-    assert_eq!(ids(r#"declares { "my_read" }"#), vec![30]);
+    assert_eq!(ids(r#"{ declares "plain" }"#), vec![40]);
+    assert_eq!(ids(r#"{ declares "my_read" }"#), vec![30]);
 
     // has is containment, as it was.
-    assert_eq!(ids(r#"type("ops") has { }"#), vec![10, 20]);
+    assert_eq!(ids(r#"type("ops") { has }"#), vec![10, 20]);
 
     // A bare scope is all four.
     assert_eq!(ids(r#"field("slot") { }"#), vec![20, 30, 40]);
@@ -6453,14 +6452,14 @@ fn a_relationship_word_selects_the_edges_drawn_with_its_mark() {
 
     // The words carry into nested scopes as `has` and `refs` do.
     assert_eq!(
-        ids(r#"type("ops") has { field holds { } }"#),
+        ids(r#"type("ops") { has field { holds } }"#),
         vec![10, 20, 30]
     );
     // Two relationship words on one statement mean either, and are joined
     // with `or`.  (Side by side they used to run as the second alone; that
     // is an error now, `two_relationship_words_are_joined_with_or`.)
-    assert_eq!(ids(r#"field("slot") has or holds { }"#), vec![20, 30]);
-    assert_eq!(ids(r#"field("slot") holds or refs { }"#), vec![20, 30, 40]);
+    assert_eq!(ids(r#"field("slot") { has or holds }"#), vec![20, 30]);
+    assert_eq!(ids(r#"field("slot") { holds or refs }"#), vec![20, 30, 40]);
 }
 
 #[test]
@@ -6471,11 +6470,11 @@ fn a_pair_with_two_relationships_is_listed_by_either_word_and_drawn_with_both() 
     // `DEFINE_Y` declares `both`, and its body names it too.
     let (define_y, both) = (SymbolId::new(7), SymbolId::new(8));
     for q in [
-        r#"macro("DEFINE_Y") refs { }"#,
-        r#"macro("DEFINE_Y") declares { }"#,
+        r#"macro("DEFINE_Y") { refs }"#,
+        r#"macro("DEFINE_Y") { declares }"#,
         r#"macro("DEFINE_Y") { }"#,
-        r#"refs { "both" }"#,
-        r#"declares { "both" }"#,
+        r#"{ refs "both" }"#,
+        r#"{ declares "both" }"#,
     ] {
         let res = run_query(crate::test_util::TEST_INPUT_RELATION_ROWS, q);
         let mut ids: Vec<i64> = res.nodes.as_vec().iter().map(|i| (*i).into()).collect();
@@ -6496,7 +6495,7 @@ fn a_pair_with_two_relationships_is_listed_by_either_word_and_drawn_with_both() 
         assert!(stated.refers(), "{q}: a token of the macro names it too");
     }
     // `holds` is neither of the two.
-    assert_eq!(relation_ids(r#"macro("DEFINE_Y") holds { }"#), vec![80]);
+    assert_eq!(relation_ids(r#"macro("DEFINE_Y") { holds }"#), vec![80]);
 }
 
 #[test]
@@ -6506,55 +6505,55 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     // statement that was named still shows what it named.)
     for (q, shown, expected) in [
         (
-            r#"field("slot") refs { "my_read" }"#,
+            r#"field("slot") { refs "my_read" }"#,
             vec![],
             "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `\"my_read\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it",
+             that `\"my_read\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it",
         ),
         (
-            r#"field("slot") refs { func("my_read") }"#,
+            r#"field("slot") { refs func("my_read") }"#,
             vec![],
             "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `func(\"my_read\")` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` \
+             that `func(\"my_read\")` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` \
              lists it",
         ),
         (
             // A glob is not a predicate the read itself applies: the names
             // are those the statement's whole predicate matches.
-            r#"field("slot") refs { g"my_*" }"#,
+            r#"field("slot") { refs g"my_*" }"#,
             vec![],
             "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol \
-             that `g\"my_*\"` matches (`⇢`): `my_read`. `holds { … }` or `{ … }` lists it",
+             that `g\"my_*\"` matches (`⇢`): `my_read`. `{ holds … }` or `{ … }` lists it",
         ),
         (
-            r#"field("bare_slot") refs { }"#,
+            r#"field("bare_slot") { refs }"#,
             vec![100],
             "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 \
-             symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it",
+             symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it",
         ),
         (
-            r#"refs { "my_read" }"#,
+            r#"{ refs "my_read" }"#,
             vec![30],
             "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` \
-             (`⇢`): `slot`. `holds { … }` or `{ … }` lists it",
+             (`⇢`): `slot`. `{ holds … }` or `{ … }` lists it",
         ),
         (
-            r#"field refs { "kept" }"#,
+            r#"field { refs "kept" }"#,
             vec![110],
             "`refs` lists only ordinary references (`→`); 1 symbol that `field` matches \
-             holds `\"kept\"` (`⇢`): `bare_slot`. `holds { … }` or `{ … }` lists it",
+             holds `\"kept\"` (`⇢`): `bare_slot`. `{ holds … }` or `{ … }` lists it",
         ),
         (
-            r#"macro("DEFINE_X") refs { data }"#,
+            r#"macro("DEFINE_X") { refs data }"#,
             vec![60],
             "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 \
-             symbol that `data` matches (`↦`): `lock`. `declares { … }` or `{ … }` lists it",
+             symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it",
         ),
         (
-            r#"refs { "lock" }"#,
+            r#"{ refs "lock" }"#,
             vec![70],
             "`refs` lists only ordinary references (`→`); 1 symbol declares `\"lock\"` \
-             (`↦`): `DEFINE_X`. `declares { … }` or `{ … }` lists it",
+             (`↦`): `DEFINE_X`. `{ declares … }` or `{ … }` lists it",
         ),
     ] {
         assert_eq!(passed_over(q), vec![expected.to_string()], "{q}");
@@ -6563,11 +6562,11 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
 
     // The same when the statement asked about is too broad to be read on its
     // own and was resolved through its neighbour (the kernel's
-    // `field("file_operations.read") refs { func }`): with a cap of one,
+    // `field("file_operations.read") { refs func }`): with a cap of one,
     // `data` (two symbols) is found only through the macro.
     let through_neighbour = run_query_with_read_cap(
         crate::test_util::TEST_INPUT_RELATION_ROWS,
-        r#"macro("DEFINE_X") refs { data }"#,
+        r#"macro("DEFINE_X") { refs data }"#,
         1,
     );
     let said: Vec<&str> = through_neighbour
@@ -6580,55 +6579,55 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
         said,
         vec![
             "`refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` declares 1 \
-             symbol that `data` matches (`↦`): `lock`. `declares { … }` or `{ … }` lists it"
+             symbol that `data` matches (`↦`): `lock`. `{ declares … }` or `{ … }` lists it"
         ]
     );
 
     // A listing passes over folded symbols, and so does what is said of it:
     // the slot also holds `hidden` (folded), which `{ }` would not list ...
     assert_eq!(
-        passed_over(r#"field("bare_slot") refs { unnest }"#),
+        passed_over(r#"field("bare_slot") { refs unnest }"#),
         vec![
             "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 \
-             symbols (`⇢`): `hidden`, `kept`. `holds { … }` or `{ … }` list them"
+             symbols (`⇢`): `hidden`, `kept`. `{ holds … }` or `{ … }` list them"
         ]
     );
     // ... but a statement that names it shows it, folded or not.
     assert_eq!(
-        passed_over(r#"field("bare_slot") refs { "hidden" }"#),
+        passed_over(r#"field("bare_slot") { refs "hidden" }"#),
         vec![
             "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 1 \
-             symbol that `\"hidden\"` matches (`⇢`): `hidden`. `holds { … }` or `{ … }` \
+             symbol that `\"hidden\"` matches (`⇢`): `hidden`. `{ holds … }` or `{ … }` \
              lists it"
         ]
     );
     // Upward the same: `gen_only` is declared by a folded macro alone, which
     // `{ "gen_only" }` does not list, and `macro("GEN_Z")` does.
-    assert_eq!(passed_over(r#"refs { "gen_only" }"#), Vec::<String>::new());
+    assert_eq!(passed_over(r#"{ refs "gen_only" }"#), Vec::<String>::new());
     assert_eq!(
-        passed_over(r#"macro("GEN_Z") refs { "gen_only" }"#),
+        passed_over(r#"macro("GEN_Z") { refs "gen_only" }"#),
         vec![
             "`refs` lists only ordinary references (`→`); `macro(\"GEN_Z\")` declares 1 \
-             symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `declares { … }` or \
+             symbol that `\"gen_only\"` matches (`↦`): `gen_only`. `{ declares … }` or \
              `{ … }` lists it"
         ]
     );
 
     // An answer a limit cut is not an empty answer: it is said to be
     // incomplete, and nothing is read to explain it.
-    let three = r#""bare_slot" or "kept" or "lock" refs { }"#;
+    let three = r#""bare_slot" or "kept" or "lock" { refs }"#;
     assert_eq!(
         passed_over(three),
         vec![
             "`refs` lists only ordinary references (`→`); `\"bare_slot\" or \"kept\" or \"lock\"` \
-             holds 1 symbol (`⇢`): `kept`. `holds { … }` or `{ … }` lists it"
+             holds 1 symbol (`⇢`): `kept`. `{ holds … }` or `{ … }` lists it"
         ]
     );
     let cut = run_query_with_read_cap(crate::test_util::TEST_INPUT_RELATION_ROWS, three, 2);
     assert!(
         cut.warnings
             .iter()
-            .any(|w| w.message.contains("too many results in `{ }`")),
+            .any(|w| w.message.contains("too many results in `refs`")),
         "the listing is cut: {:?}",
         cut.warnings
     );
@@ -6639,11 +6638,11 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
 
     // Nothing is said when the answer is not empty ...
     for q in [
-        r#"field("slot") refs { }"#,
-        r#"field("slot") refs { func }"#,
-        r#"refs { "plain" }"#,
-        r#"macro("DEFINE_Y") refs { }"#,
-        r#"refs { "both" }"#,
+        r#"field("slot") { refs }"#,
+        r#"field("slot") { refs func }"#,
+        r#"{ refs "plain" }"#,
+        r#"macro("DEFINE_Y") { refs }"#,
+        r#"{ refs "both" }"#,
     ] {
         assert_eq!(passed_over(q), Vec::<String>::new(), "{q}");
     }
@@ -6652,13 +6651,13 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     // holds is not data, so `data` would not have listed it either; and a
     // bare scope or a relation word passes over no relation.
     for (q, shown) in [
-        (r#"type("ops") refs { "my_read" }"#, vec![]),
-        (r#"file("/ops.h") refs { "lock" }"#, vec![]),
-        (r#"macro("DEFINE_X") refs { "my_read" }"#, vec![]),
-        (r#"field("bare_slot") refs { data }"#, vec![100]),
-        (r#"field("slot") refs { g"zz*" }"#, vec![]),
-        (r#"field("bare_slot") refs { g"my_*" }"#, vec![]),
-        (r#"field("slot") holds { "plain" }"#, vec![]),
+        (r#"type("ops") { refs "my_read" }"#, vec![]),
+        (r#"file("/ops.h") { refs "lock" }"#, vec![]),
+        (r#"macro("DEFINE_X") { refs "my_read" }"#, vec![]),
+        (r#"field("bare_slot") { refs data }"#, vec![100]),
+        (r#"field("slot") { refs g"zz*" }"#, vec![]),
+        (r#"field("bare_slot") { refs g"my_*" }"#, vec![]),
+        (r#"field("slot") { holds "plain" }"#, vec![]),
         (r#"field("slot") { "lock" }"#, vec![]),
     ] {
         assert_eq!(passed_over(q), Vec::<String>::new(), "{q}");
@@ -6672,25 +6671,25 @@ fn a_relation_word_asked_of_what_cannot_be_its_source_says_so() {
     // the scope is empty for a reason the reader can be told.
     for (q, shown, expected) in [
         (
-            r#"type("ops") holds { }"#,
+            r#"type("ops") { holds }"#,
             vec![10],
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `type(\"ops\")` selects none",
         ),
         (
-            r#""plain" holds { func }"#,
+            r#""plain" { holds func }"#,
             vec![40],
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `\"plain\"` selects none",
         ),
         (
-            r#"macro("DEFINE_Y") holds { "both" }"#,
+            r#"macro("DEFINE_Y") { holds "both" }"#,
             vec![],
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `macro(\"DEFINE_Y\")` selects none",
         ),
         (
-            r#"field("slot") declares { }"#,
+            r#"field("slot") { declares }"#,
             vec![20],
             "`declares` related nothing: only a macro declares, and `field(\"slot\")` \
              selects none",
@@ -6701,21 +6700,21 @@ fn a_relation_word_asked_of_what_cannot_be_its_source_says_so() {
     }
     // Not said of a source of the right kind, whether it relates ...
     for q in [
-        r#"field("slot") holds { }"#,
-        r#"macro("DEFINE_X") declares { }"#,
-        r#"holds { "my_read" }"#,
+        r#"field("slot") { holds }"#,
+        r#"macro("DEFINE_X") { declares }"#,
+        r#"{ holds "my_read" }"#,
     ] {
         assert_eq!(passed_over(q), Vec::<String>::new(), "{q}");
     }
     // ... or not: the slot is a slot, it just does not hold `plain`.
     assert_eq!(
-        passed_over(r#"field("slot") holds { "plain" }"#),
+        passed_over(r#"field("slot") { holds "plain" }"#),
         Vec::<String>::new()
     );
     // And never of a source nobody named: there is nothing to say about it.
-    assert_eq!(passed_over(r#"holds { "plain" }"#), Vec::<String>::new());
+    assert_eq!(passed_over(r#"{ holds "plain" }"#), Vec::<String>::new());
     assert_eq!(
-        passed_over(r#"declares { "my_read" }"#),
+        passed_over(r#"{ declares "my_read" }"#),
         Vec::<String>::new()
     );
 }
@@ -6737,8 +6736,8 @@ fn a_passed_over_notice_survives_a_cache_hit() {
                 .collect()
         };
         for q in [
-            r#"field("slot") refs { "my_read" }"#,
-            r#"type("ops") holds { }"#,
+            r#"field("slot") { refs "my_read" }"#,
+            r#"type("ops") { holds }"#,
         ] {
             let (cold, _) = crate::test_util::run_query_traced_on(index.clone(), q)
                 .await
@@ -6786,36 +6785,36 @@ fn role_said(q: &str) -> Vec<String> {
 
 #[test]
 fn a_word_governs_its_statement_and_inherit_carries_it() {
-    // A WORD GOVERNS THE STATEMENT IT IS WRITTEN IN; `inherit(kind)` CARRIES
-    // IT.
+    // A WORD SAYS HOW ITS OWN STATEMENT IS REACHED; `inherit(kind)` CARRIES
+    // IT BELOW.
     //
     // file ▸ foo → bar → baz: the file contains the three functions, and
     // they call one another in a chain.  No function contains a function.
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
     let nothing = Vec::<i64>::new();
 
-    // `has` is about the file and `foo`.  The braces under `foo` wrote no
-    // word: they are the bare scope, and `foo` calls `bar`.
-    assert_eq!(ids(r#"file has { "foo" { "bar" } }"#), vec![20, 30, 510]);
+    // `has` is about the file and `foo`.  `bar` wrote no word: it is
+    // reached by the bare scope, and `foo` calls `bar`.
+    assert_eq!(ids(r#"file { has "foo" { "bar" } }"#), vec![20, 30, 510]);
     assert_eq!(
-        ids(r#"file has { "foo" { "bar" } }"#),
-        ids(r#"file has { "foo" has or refs or declares or holds { "bar" } }"#)
+        ids(r#"file { has "foo" { "bar" } }"#),
+        ids(r#"file { has "foo" { has or refs or declares or holds "bar" } }"#)
     );
     // Carried, `has` is asked of `foo` and `bar` too, and `foo` contains
     // nothing: the chain breaks and the answer is empty.
     assert_eq!(
-        ids(r#"file has inherit(relationship) { "foo" { "bar" } }"#),
+        ids(r#"file { has inherit(relationship) "foo" { "bar" } }"#),
         nothing
     );
     assert_eq!(
-        ids(r#"file has inherit(relationship) { "foo" { "bar" } }"#),
-        ids(r#"file has { "foo" has { "bar" } }"#)
+        ids(r#"file { has inherit(relationship) "foo" { "bar" } }"#),
+        ids(r#"file { has "foo" { has "bar" } }"#)
     );
     // Wherever the verb stands.
     for q in [
-        r#"inherit(relationship) file has { "foo" { "bar" } }"#,
-        r#"file inherit(relationship) has { "foo" { "bar" } }"#,
-        r#"has inherit(relationship) file { "foo" { "bar" } }"#,
+        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
+        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
+        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
     ] {
         assert_eq!(ids(q), nothing, "{q}");
     }
@@ -6823,34 +6822,34 @@ fn a_word_governs_its_statement_and_inherit_carries_it() {
     // UNTIL A STATEMENT WRITES ITS OWN.  The module's `has` is carried into
     // the file's braces, where it holds (the file contains `foo`)...
     assert_eq!(
-        ids(r#"mod("testmodule") has inherit(relationship) { file { "foo" } }"#),
+        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" } }"#),
         vec![10, 20, 510]
     );
     // ...and one level further it breaks the chain, as above...
     assert_eq!(
-        ids(r#"mod("testmodule") has inherit(relationship) { file { "foo" { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" { "bar" } } }"#),
         nothing
     );
     // ...unless `foo` writes its own word, which ends it there.
     assert_eq!(
-        ids(r#"mod("testmodule") has inherit(relationship) { file { "foo" refs { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" { refs "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
     // With nothing carried, the module's `has` is the file's edge alone and
     // the two scopes below are bare.
     assert_eq!(
-        ids(r#"mod("testmodule") has { file { "foo" { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has file { "foo" { "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
     // A statement's own word ends what was carried, and is not itself
     // carried: under the file's own `has`, `foo { "bar" }` is bare.
     assert_eq!(
-        ids(r#"mod("testmodule") has inherit(relationship) { file has { "foo" { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has inherit(relationship) file { has "foo" { "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
     assert_eq!(
         ids(
-            r#"mod("testmodule") has inherit(relationship) { file has inherit(relationship) { "foo" { "bar" } } }"#
+            r#"mod("testmodule") { has inherit(relationship) file { has inherit(relationship) "foo" { "bar" } } }"#
         ),
         nothing
     );
@@ -6860,21 +6859,21 @@ fn a_word_governs_its_statement_and_inherit_carries_it() {
     // `via` calls the slot.  Below the slot the scope is bare: what the slot
     // holds is there (60, 140, 150), and `plain` (90), which it names.
     assert_eq!(
-        ids(r#""via" calls { field { func } }"#),
+        ids(r#""via" { calls field { func } }"#),
         vec![30, 50, 60, 90, 140, 150]
     );
     assert_eq!(
-        ids(r#""via" calls { field { func } }"#),
-        ids(r#""via" calls { field has or refs or declares or holds { func } }"#)
+        ids(r#""via" { calls field { func } }"#),
+        ids(r#""via" { calls field { has or refs or declares or holds func } }"#)
     );
     // Carried, `calls` is asked of the slot, which calls nothing.
     assert_eq!(
-        ids(r#""via" calls inherit(relationship) { field { func } }"#),
+        ids(r#""via" { calls inherit(relationship) field { func } }"#),
         vec![30, 50]
     );
     assert_eq!(
-        ids(r#""via" calls inherit(relationship) { field { func } }"#),
-        ids(r#""via" calls { field calls { func } }"#)
+        ids(r#""via" { calls inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls field { calls func } }"#)
     );
 }
 
@@ -6928,7 +6927,7 @@ fn a_preamble_carries_what_it_writes() {
     let ids = role_ids;
     assert_eq!(
         ids(r#""via" { field { func } }"#),
-        ids(r#""via" has or refs or declares or holds { field { func } }"#)
+        ids(r#""via" { has or refs or declares or holds field { func } }"#)
     );
     assert_eq!(
         ids(r#"preamble calls; "via" { field { func } }"#),
@@ -6936,7 +6935,7 @@ fn a_preamble_carries_what_it_writes() {
     );
     assert_eq!(
         ids(r#"preamble calls; "via" { field { func } }"#),
-        ids(r#""via" calls inherit(relationship) { field { func } }"#)
+        ids(r#""via" { calls inherit(relationship) field { func } }"#)
     );
     // Saying it changes nothing.
     assert_eq!(
@@ -6945,8 +6944,8 @@ fn a_preamble_carries_what_it_writes() {
     );
     // Until a statement writes its own.
     assert_eq!(
-        ids(r#"preamble calls; "via" { field holds { func } }"#),
-        ids(r#""via" calls { field holds { func } }"#)
+        ids(r#"preamble calls; "via" { field { holds func } }"#),
+        ids(r#""via" { calls field { holds func } }"#)
     );
     // `has`, the word that used to reach every scope from a preamble.
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
@@ -6956,7 +6955,7 @@ fn a_preamble_carries_what_it_writes() {
         Vec::<i64>::new()
     );
     assert_eq!(
-        ids(r#"preamble has; file { "foo" refs { "bar" } }"#),
+        ids(r#"preamble has; file { "foo" { refs "bar" } }"#),
         vec![20, 30, 510]
     );
 
@@ -6990,33 +6989,33 @@ fn a_preamble_carries_what_it_writes() {
 #[test]
 fn a_relationship_word_acts_on_its_statement_wherever_it_stands() {
     // A TERM ACTS ON THE STATEMENT IT IS WRITTEN IN.  A relationship word
-    // describes the edge into that statement's braces whether it is written
-    // first, last or between the other terms.
+    // says how that statement is reached from its parent whether it is
+    // written first, last or between the other terms.
     let ids = role_ids;
     // The word is doing something in each of these: without it the answer
     // is another one.
-    assert_ne!(ids(r#""caller" calls { }"#), ids(r#""caller" { }"#));
-    assert_ne!(ids(r#"func writes { "hook" }"#), ids(r#"func { "hook" }"#));
+    assert_ne!(ids(r#""caller" { calls }"#), ids(r#""caller" { }"#));
+    assert_ne!(ids(r#"func { writes "hook" }"#), ids(r#"func { "hook" }"#));
     for (last, elsewhere) in [
-        (r#""caller" calls { }"#, r#"calls "caller" { }"#),
-        (r#"func calls { "hook" }"#, r#"calls func { "hook" }"#),
-        (r#"func writes { "hook" }"#, r#"writes func { "hook" }"#),
-        (r#"func "caller" calls { }"#, r#"func calls "caller" { }"#),
+        (r#""caller" { calls }"#, r#""caller" { calls }"#),
+        (r#"func { calls "hook" }"#, r#"func { calls "hook" }"#),
+        (r#"func { writes "hook" }"#, r#"func { writes "hook" }"#),
+        (r#"func "caller" { calls }"#, r#"func "caller" { calls }"#),
         (
-            r#""caller" writes or takes { }"#,
-            r#"writes or takes "caller" { }"#,
+            r#""caller" { writes or takes }"#,
+            r#""caller" { writes or takes }"#,
         ),
         // In a nested statement as in the first.
         (
-            r#""via" calls { field holds { func } }"#,
-            r#"calls "via" { holds field { func } }"#,
+            r#""via" { calls field { holds func } }"#,
+            r#""via" { calls field { holds func } }"#,
         ),
     ] {
         assert!(!ids(last).is_empty(), "{last}");
         assert_eq!(ids(elsewhere), ids(last), "{elsewhere}");
     }
     assert_eq!(
-        ids(r#"calls "via" { holds field { func } }"#),
+        ids(r#""via" { calls field { holds func } }"#),
         vec![30, 50, 60, 140, 150]
     );
 }
@@ -7027,69 +7026,70 @@ fn a_role_word_narrows_refs_to_the_references_that_state_it() {
     // `caller` calls `hook` and `shared`, takes `hook`, and `counter++`es;
     // it names `plain`, `maybe`, `T` and `M` with nothing stated.
     assert_eq!(
-        ids(r#""caller" refs { }"#),
+        ids(r#""caller" { refs }"#),
         vec![10, 70, 80, 90, 100, 110, 120, 130]
     );
 
     // calls: downward and upward.
-    assert_eq!(ids(r#""caller" calls { }"#), vec![10, 70, 80]);
-    assert_eq!(ids(r#"calls { "hook" }"#), vec![10, 70]);
-    assert_eq!(ids(r#"func calls { "hook" }"#), vec![10, 70]);
-    assert_eq!(ids(r#""caller" calls { "hook" }"#), vec![10, 70]);
+    assert_eq!(ids(r#""caller" { calls }"#), vec![10, 70, 80]);
+    assert_eq!(ids(r#"{ calls "hook" }"#), vec![10, 70]);
+    assert_eq!(ids(r#"func { calls "hook" }"#), vec![10, 70]);
+    assert_eq!(ids(r#""caller" { calls "hook" }"#), vec![10, 70]);
     // writes.
-    assert_eq!(ids(r#""caller" writes { }"#), vec![10, 110]);
-    assert_eq!(ids(r#"writes { "counter" }"#), vec![10, 110]);
+    assert_eq!(ids(r#""caller" { writes }"#), vec![10, 110]);
+    assert_eq!(ids(r#"{ writes "counter" }"#), vec![10, 110]);
     // takes, also spelled reads: one bit, either word, any target.
-    assert_eq!(ids(r#""caller" takes { }"#), vec![10, 70, 110]);
-    assert_eq!(ids(r#""caller" reads { }"#), vec![10, 70, 110]);
-    assert_eq!(ids(r#"takes { "hook" }"#), vec![10, 70]);
-    assert_eq!(ids(r#"reads { "hook" }"#), vec![10, 70]);
-    assert_eq!(ids(r#"reads { "counter" }"#), vec![10, 110]);
+    assert_eq!(ids(r#""caller" { takes }"#), vec![10, 70, 110]);
+    assert_eq!(ids(r#""caller" { reads }"#), vec![10, 70, 110]);
+    assert_eq!(ids(r#"{ takes "hook" }"#), vec![10, 70]);
+    assert_eq!(ids(r#"{ reads "hook" }"#), vec![10, 70]);
+    assert_eq!(ids(r#"{ reads "counter" }"#), vec![10, 110]);
 
     // `counter++` is one token that states two roles: both words find it.
     assert_eq!(
-        ids(r#"writes { "counter" }"#),
-        ids(r#"takes { "counter" }"#)
+        ids(r#"{ writes "counter" }"#),
+        ids(r#"{ takes "counter" }"#)
     );
     // A role is a role: the call of `hook` is not a write of it.
-    assert_eq!(ids(r#"writes { "hook" }"#), vec![70]);
+    assert_eq!(ids(r#"{ writes "hook" }"#), vec![70]);
 
     // AN UNSTATED ROLE IS UNKNOWN, NEVER "NO" -- and never "yes": no role
     // word matches a reference that states nothing.  (A statement that names
     // something shows it; the unnamed one is empty.)
     for word in ["calls", "writes", "takes", "reads"] {
-        assert_eq!(ids(&format!(r#"{word} {{ "plain" }}"#)), vec![90], "{word}");
-        assert_eq!(ids(&format!(r#""other" {word} {{ }}"#)), vec![20], "{word}");
+        assert_eq!(ids(&format!(r#"{{ {word} "plain" }}"#)), vec![90], "{word}");
+        assert_eq!(ids(&format!(r#""other" {{ {word} }}"#)), vec![20], "{word}");
         assert_eq!(
-            ids(&format!(r#""old_caller" {word} {{ }}"#)),
+            ids(&format!(r#""old_caller" {{ {word} }}"#)),
             vec![1010],
             "{word}"
         );
     }
     // A relation row is no token and states no role.
-    assert_eq!(ids(r#"calls { "my_read" }"#), vec![60]);
-    assert_eq!(ids(r#"field("slot") calls { }"#), vec![50]);
+    assert_eq!(ids(r#"{ calls "my_read" }"#), vec![60]);
+    assert_eq!(ids(r#"field("slot") { calls }"#), vec![50]);
 
     // `calls` is literal: `via` calls the slot.  What the slot holds is one
     // more hop, and it is written.
-    assert_eq!(ids(r#""via" calls { }"#), vec![30, 50, 140]);
-    assert_eq!(ids(r#""via" calls { func }"#), vec![30, 140]);
-    assert_eq!(ids(r#""via" calls { field }"#), vec![30, 50]);
+    assert_eq!(ids(r#""via" { calls }"#), vec![30, 50, 140]);
+    assert_eq!(ids(r#""via" { calls func }"#), vec![30, 140]);
+    assert_eq!(ids(r#""via" { calls field }"#), vec![30, 50]);
     assert_eq!(
-        ids(r#""via" calls { field holds { func } }"#),
+        ids(r#""via" { calls field { holds func } }"#),
         vec![30, 50, 60, 140, 150]
     );
-    // The word governs its own statement.  The scope under the slot wrote
-    // none, so it is bare: what the slot holds, and `plain`, which it names.
+    // The word says how its own statement is reached.  The statement under
+    // the slot wrote none, so it is bare: what the slot holds, and `plain`,
+    // which it names.
     assert_eq!(
-        ids(r#""via" calls { field { func } }"#),
+        ids(r#""via" { calls field { func } }"#),
         vec![30, 50, 60, 90, 140, 150]
     );
     // Carried on request, `calls` is asked of the slot too, and the slot
     // calls nothing.
-    assert_eq!(ids(r#""via" calls { field calls { func } }"#), vec![30, 50]);
+    assert_eq!(ids(r#""via" { calls field { calls func } }"#), vec![30, 50]);
     assert_eq!(
-        ids(r#""via" calls inherit(relationship) { field { func } }"#),
+        ids(r#""via" { calls inherit(relationship) field { func } }"#),
         vec![30, 50]
     );
 
@@ -7098,9 +7098,9 @@ fn a_role_word_narrows_refs_to_the_references_that_state_it() {
 
     // The words take no arguments.
     for q in [
-        r#"calls(inherit=true) { "hook" }"#,
-        r#"writes("x") { "hook" }"#,
-        r#"reads(inherit=false) { "hook" }"#,
+        r#"{ calls(inherit=true) "hook" }"#,
+        r#"{ writes("x") "hook" }"#,
+        r#"{ reads(inherit=false) "hook" }"#,
     ] {
         assert!(
             crate::test_util::run_query_err(crate::test_util::TEST_INPUT_ROLE_WORDS, q).is_err(),
@@ -7122,7 +7122,7 @@ fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
     let drawn = |word: &str| {
         let res = run_query(
             crate::test_util::TEST_INPUT_ROLE_WORDS,
-            &format!(r#""other" {word} {{ forced "my_read" }}"#),
+            &format!(r#""other" {{ {word} forced "my_read" }}"#),
         );
         (sorted_ids(&res), format_edges(res.edges))
     };
@@ -7144,7 +7144,7 @@ fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
     // `other`.  A word that reads the reference table and does not admit the
     // row leaves `other` as it was, role words exactly as `holds` and
     // `declares` do.  (`has`, which reads no reference at all, drops it.)
-    let labelled = |word: &str| ids(&format!(r#"@l "my_read"; "other" {word} {{ #l }}"#));
+    let labelled = |word: &str| ids(&format!(r#"@l "my_read"; "other" {{ {word} #l }}"#));
     assert_eq!(labelled(""), vec![20, 60]);
     assert_eq!(labelled("refs"), vec![20, 60]);
     for word in ["holds", "declares", "calls", "writes", "takes", "reads"] {
@@ -7161,48 +7161,48 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     // role to state.  `counter` is not counted: its reference states what it
     // does, and that is not a call.
     assert_eq!(
-        role_said(r#""caller" calls { }"#),
+        role_said(r#""caller" { calls }"#),
         vec![
             "`calls` passed over 2 symbols that `\"caller\"` names without stating a role: \
             `maybe`, `plain`. Whether it calls them is not \
-             known; `refs { … }` lists them"
+             known; `{ refs … }` lists them"
                 .to_string()
         ]
     );
     // By default: the answer is not empty (it lists `hook` and `shared`).
-    assert_eq!(role_ids(r#""caller" calls { }"#), vec![10, 70, 80]);
+    assert_eq!(role_ids(r#""caller" { calls }"#), vec![10, 70, 80]);
 
     // Upward: `other` names `hook`, role unstated.
     assert_eq!(
-        role_said(r#"calls { "hook" }"#),
+        role_said(r#"{ calls "hook" }"#),
         vec![
             "`calls` passed over 1 symbol that names `\"hook\"` without stating a role: \
             `other`. Whether it calls `\"hook\"` is not \
-             known; `refs { … }` lists it"
+             known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     // The statement's own words are part of what would have been listed.
     assert_eq!(
-        role_said(r#""caller" writes { data }"#),
+        role_said(r#""caller" { writes data }"#),
         vec![
             "`writes` passed over 1 symbol matching `data` that `\"caller\"` names without \
              stating a role: `maybe`. Whether it writes it is \
-             not known; `refs { … }` lists it"
+             not known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     // The word as it was written.
     assert_eq!(
-        role_said(r#""caller" reads { func }"#),
+        role_said(r#""caller" { reads func }"#),
         vec![
             "`reads` passed over 2 symbols matching `func` that `\"caller\"` names without \
              stating a role: `plain`, `shared`. Whether it \
-             reads them is not known; `refs { … }` lists them"
+             reads them is not known; `{ refs … }` lists them"
                 .to_string()
         ]
     );
-    assert!(role_said(r#""caller" takes { func }"#)[0].starts_with("`takes` passed over 2 symbols"));
+    assert!(role_said(r#""caller" { takes func }"#)[0].starts_with("`takes` passed over 2 symbols"));
     // `caller` names `shared` where nothing is stated and CALLS it somewhere
     // else: `calls` found it, so it did not pass it over (above); `reads`
     // did not find it, and did.
@@ -7210,77 +7210,77 @@ fn a_role_word_says_how_many_symbols_it_could_not_decide() {
     // Between two statements that both name something, the target is the one
     // spoken of; when the target was found, the sources are.
     assert_eq!(
-        role_said(r#""other" calls { "hook" }"#),
+        role_said(r#""other" { calls "hook" }"#),
         vec![
             "`calls` passed over 1 symbol matching `\"hook\"` that `\"other\"` names without \
              stating a role: `hook`. Whether it calls it is \
-             not known; `refs { … }` lists it"
+             not known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     assert_eq!(
-        role_said(r#"func calls { "hook" }"#),
+        role_said(r#"func { calls "hook" }"#),
         vec![
             "`calls` passed over 1 symbol matching `func` that names `\"hook\"` without \
              stating a role: `other`. Whether it calls \
-             `\"hook\"` is not known; `refs { … }` lists it"
+             `\"hook\"` is not known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     // Two sources in one statement: `caller` calls `hook`, so `hook` was
     // found; `other` only names it, and is what was passed over.
     assert_eq!(
-        role_said(r#""caller" or "other" calls { "hook" }"#),
+        role_said(r#""caller" or "other" { calls "hook" }"#),
         vec![
             "`calls` passed over 1 symbol matching `\"caller\" or \"other\"` that names \
              `\"hook\"` without stating a role: `other`. \
-            Whether it calls `\"hook\"` is not known; `refs { … }` lists it"
+            Whether it calls `\"hook\"` is not known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     // Two symbols of one name: `M` calls one `twin` and names the other.
     // The one it only names is the one passed over.
     assert_eq!(
-        role_ids(r#"macro("M") calls { "twin" }"#),
+        role_ids(r#"macro("M") { calls "twin" }"#),
         vec![130, 160, 165]
     );
     assert_eq!(
-        role_ids(r#"macro("M") refs { "twin" }"#),
+        role_ids(r#"macro("M") { refs "twin" }"#),
         vec![130, 160, 165, 170]
     );
     assert_eq!(
-        role_said(r#"macro("M") calls { "twin" }"#),
+        role_said(r#"macro("M") { calls "twin" }"#),
         vec![
             "`calls` passed over 1 symbol matching `\"twin\"` that `macro(\"M\")` names \
              without stating a role: `twin`. Whether it calls \
-             it is not known; `refs { … }` lists it"
+             it is not known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
 
     // Nothing passed over, nothing said: every reference states its role ...
     for q in [
-        r#""via" calls { }"#,
-        r#"writes { "counter" }"#,
-        r#""caller" calls { "hook" }"#,
+        r#""via" { calls }"#,
+        r#"{ writes "counter" }"#,
+        r#""caller" { calls "hook" }"#,
         // ... or the only unstated ones name a type or a macro ...
-        r#"calls { "T" }"#,
-        r#"calls { "M" }"#,
-        r#""caller" calls { type }"#,
+        r#"{ calls "T" }"#,
+        r#"{ calls "M" }"#,
+        r#""caller" { calls type }"#,
         // ... or the statement would not have listed them anyway ...
-        r#""caller" calls { "counter" }"#,
-        r#""caller" calls { field }"#,
+        r#""caller" { calls "counter" }"#,
+        r#""caller" { calls field }"#,
         // ... or its own words match nothing anywhere (it is told that).
-        r#""caller" calls { "no_such_symbol" }"#,
-        r#""no_such_symbol" calls { "plain" }"#,
+        r#""caller" { calls "no_such_symbol" }"#,
+        r#""no_such_symbol" { calls "plain" }"#,
     ] {
         assert_eq!(role_said(q), Vec::<String>::new(), "{q}");
     }
     // A word that is not a role word passes over no role.
     for q in [
-        r#""caller" refs { }"#,
+        r#""caller" { refs }"#,
         r#""caller" { }"#,
-        r#""caller" has { }"#,
+        r#""caller" { has }"#,
     ] {
         assert_eq!(role_said(q), Vec::<String>::new(), "{q}");
     }
@@ -7293,14 +7293,14 @@ fn what_a_role_word_passed_over_is_what_refs_would_have_listed_there() {
     // and `plain` calls nothing: the outer `calls` passed `plain` over only
     // if the inner scope would have kept it.
     assert_eq!(
-        role_said(r#""caller" calls { calls { "hook" } }"#),
+        role_said(r#""caller" { calls { calls "hook" } }"#),
         Vec::<String>::new(),
         "`plain` and `maybe` do not call `hook`: `refs` there lists neither"
     );
     // From the far end too: `other` names `hook` with nothing stated, but
     // `caller` does not call `other`, so it was never going to be listed.
     assert_eq!(
-        role_ids(r#""caller" refs { calls { "hook" } }"#),
+        role_ids(r#""caller" { refs { calls "hook" } }"#),
         Vec::<i64>::new(),
         "nothing `caller` names calls `hook`, whatever the outer word"
     );
@@ -7309,7 +7309,7 @@ fn what_a_role_word_passed_over_is_what_refs_would_have_listed_there() {
     // middle scopes name nothing and came out empty), so nothing can be said
     // to have been passed over: silence, not a guess.
     assert_eq!(
-        role_said(r#"calls { calls { calls { "plain" } } }"#),
+        role_said(r#"{ calls { calls { calls "plain" } } }"#),
         Vec::<String>::new()
     );
 
@@ -7318,16 +7318,16 @@ fn what_a_role_word_passed_over_is_what_refs_would_have_listed_there() {
     // passed it over.  `caller` names `plain` too and is not counted: `via`
     // does not call `caller`.
     assert_eq!(
-        role_said(r#""via" calls { calls { "plain" } }"#),
+        role_said(r#""via" { calls { calls "plain" } }"#),
         vec![
             "`calls` passed over 1 symbol that names `\"plain\"` without stating a role: \
             `slot`. Whether it calls `\"plain\"` is not \
-             known; `refs { … }` lists it"
+             known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     assert_eq!(
-        role_ids(r#""via" calls { refs { "plain" } }"#),
+        role_ids(r#""via" { calls { refs "plain" } }"#),
         vec![30, 50, 90]
     );
 }
@@ -7350,7 +7350,7 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
     // what it passed over is what it did not find: nothing is counted.
     let cut = crate::test_util::run_query_with_read_cap(
         crate::test_util::TEST_INPUT_ROLE_WORDS,
-        r#""caller" calls { }"#,
+        r#""caller" { calls }"#,
         1,
     );
     assert!(
@@ -7361,18 +7361,18 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
         cut.warnings
     );
     assert_eq!(
-        role_said_with_read_cap(r#""caller" calls { }"#, 1),
+        role_said_with_read_cap(r#""caller" { calls }"#, 1),
         Vec::<String>::new()
     );
 
     // `noisy` names `maybe` eleven times with nothing stated.  Read whole,
     // that is one symbol passed over ...
     assert_eq!(
-        role_said(r#""noisy" calls { }"#),
+        role_said(r#""noisy" { calls }"#),
         vec![
             "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: \
             `maybe`. Whether it calls it is not known; \
-             `refs { … }` lists it"
+             `{ refs … }` lists it"
                 .to_string()
         ]
     );
@@ -7380,11 +7380,11 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
     // row.  There is then nothing to count or to name, and silence would
     // pass the eleven over without a word.
     assert_eq!(
-        role_said_with_read_cap(r#""noisy" calls { }"#, 1),
+        role_said_with_read_cap(r#""noisy" { calls }"#, 1),
         vec![
             "`calls` passed over more references than could be read here, which `\"noisy\"` \
              makes without stating a role. Whether they are \
-             what `calls` asks for is not known; `refs { … }` lists them"
+             what `calls` asks for is not known; `{ refs … }` lists them"
                 .to_string()
         ]
     );
@@ -7403,7 +7403,7 @@ fn what_a_role_word_passed_over_is_read_from_rows_the_word_did_not_choose() {
     // read from, and reading from there the `twin` that `M` only names is
     // what `calls` passed over.  (Read from the chosen rows, the answer
     // would speak of `M2` instead and never look at what the macros name.)
-    let q = r#""user_of_m" refs { calls { "twin" } }"#;
+    let q = r#""user_of_m" { refs { calls "twin" } }"#;
     assert_eq!(
         role_said_with_read_cap(q, 2),
         vec![
@@ -7411,7 +7411,7 @@ fn what_a_role_word_passed_over_is_read_from_rows_the_word_did_not_choose() {
             // three.
             "`calls` passed over at least 1 symbols matching `\"twin\"` that it names \
              without stating a role: `twin`. Whether it calls \
-             them is not known; `refs { … }` lists them"
+             them is not known; `{ refs … }` lists them"
                 .to_string()
         ]
     );
@@ -7423,53 +7423,53 @@ fn an_index_that_states_no_roles_says_a_role_word_cannot_match_there() {
     // references are all "refers to": a role word answers nothing there, and
     // that is a fact about the index, not about the code.
     let silent = "the `silent` index states no roles; `calls` cannot match there. \
-                 `refs { … }` lists its references";
+                 `{ refs … }` lists its references";
     assert_eq!(
-        role_said(r#""old_caller" calls { }"#),
+        role_said(r#""old_caller" { calls }"#),
         vec![silent.to_string()]
     );
     assert_eq!(
-        role_said(r#"calls { "old_target" }"#),
+        role_said(r#"{ calls "old_target" }"#),
         vec![silent.to_string()]
     );
     assert_eq!(
-        role_said(r#"writes { "old_target" }"#),
+        role_said(r#"{ writes "old_target" }"#),
         vec![silent.replace("`calls`", "`writes`")]
     );
     // Said once, however many scopes carry the word: both edges of this
     // query run into the same index.
     assert_eq!(
-        role_said(r#""old_caller" calls { calls { "old_target" } }"#),
+        role_said(r#""old_caller" { calls { calls "old_target" } }"#),
         vec![silent.to_string()]
     );
 
     // `shared` is a name in both projects.  Each index is spoken of for what
     // it is: one states no roles; in the other `other` names `shared`
     // without stating one.
-    assert_eq!(role_ids(r#"calls { "shared" }"#), vec![10, 80, 1020]);
+    assert_eq!(role_ids(r#"{ calls "shared" }"#), vec![10, 80, 1020]);
     assert_eq!(
-        role_said(r#"calls { "shared" }"#),
+        role_said(r#"{ calls "shared" }"#),
         vec![
             silent.to_string(),
             "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: \
             `other`. Whether it calls `\"shared\"` is not \
-             known; `refs { … }` lists it"
+             known; `{ refs … }` lists it"
                 .to_string(),
         ]
     );
     // With only the stating project in view, nothing is said of the other.
     assert_eq!(
-        role_said(r#"project("stated") calls { "shared" }"#).len(),
+        role_said(r#"project("stated") { calls "shared" }"#).len(),
         1
     );
-    assert!(role_said(r#"project("stated") calls { "shared" }"#)[0].starts_with("`calls` passed"));
+    assert!(role_said(r#"project("stated") { calls "shared" }"#)[0].starts_with("`calls` passed"));
 
     // Not said where the word passed nothing over in that index: nothing
     // there names `OLD_DEFINE`, and `old_target` names nothing.
     for q in [
-        r#"calls { "OLD_DEFINE" }"#,
-        r#""old_target" calls { }"#,
-        r#""old_caller" refs { }"#,
+        r#"{ calls "OLD_DEFINE" }"#,
+        r#""old_target" { calls }"#,
+        r#""old_caller" { refs }"#,
     ] {
         assert_eq!(role_said(q), Vec::<String>::new(), "{q}");
     }
@@ -7480,38 +7480,38 @@ fn a_role_word_that_found_nothing_says_which_slot_holds_the_target() {
     // Nothing calls `my_read` by name: it is stored in `ops.slot` and called
     // through it.  `calls` is literal, so the answer is empty -- and says
     // where the function went.
-    assert_eq!(role_ids(r#"calls { "my_read" }"#), vec![60]);
+    assert_eq!(role_ids(r#"{ calls "my_read" }"#), vec![60]);
     assert_eq!(
-        role_said(r#"calls { "my_read" }"#),
+        role_said(r#"{ calls "my_read" }"#),
         vec![
             "nothing calls `\"my_read\"` directly; `slot` holds it (`⇢`): \
-            `calls { field holds { \"my_read\" } }` goes through the slot"
+            `{ calls field { holds \"my_read\" } }` goes through the slot"
                 .to_string()
         ]
     );
     assert_eq!(
-        role_said(r#"func takes { "my_read" }"#),
+        role_said(r#"func { takes "my_read" }"#),
         vec![
             "nothing matching `func` takes `\"my_read\"` directly; `slot` holds it (`⇢`): \
-            `func takes { field holds { \"my_read\" } }` goes through the slot"
+            `func { takes field { holds \"my_read\" } }` goes through the slot"
                 .to_string()
         ]
     );
     // The rewrite is a query, and it answers.
     assert_eq!(
-        role_ids(r#"calls { field holds { "my_read" } }"#),
+        role_ids(r#"{ calls field { holds "my_read" } }"#),
         vec![30, 50, 60]
     );
 
     // Not said when something does call it, when no slot holds it, or when
     // the word is not a role word.
     for q in [
-        r#"calls { "hook" }"#,
-        r#"writes { "counter" }"#,
-        r#"calls { "T" }"#,
-        r#"refs { "my_read" }"#,
-        r#"has { "my_read" }"#,
-        r#""no_such_symbol" calls { "my_read" }"#,
+        r#"{ calls "hook" }"#,
+        r#"{ writes "counter" }"#,
+        r#"{ calls "T" }"#,
+        r#"{ refs "my_read" }"#,
+        r#"{ has "my_read" }"#,
+        r#""no_such_symbol" { calls "my_read" }"#,
     ] {
         assert!(
             role_said(q).iter().all(|m| !m.contains("directly")),
@@ -7521,23 +7521,23 @@ fn a_role_word_that_found_nothing_says_which_slot_holds_the_target() {
     }
     // `direct` is held by the slot too, and `via` calls it by name: the
     // answer is not empty and there is nothing to explain.
-    assert_eq!(role_ids(r#"calls { "direct" }"#), vec![30, 140]);
-    assert_eq!(role_said(r#"calls { "direct" }"#), Vec::<String>::new());
+    assert_eq!(role_ids(r#"{ calls "direct" }"#), vec![30, 140]);
+    assert_eq!(role_said(r#"{ calls "direct" }"#), Vec::<String>::new());
     // `stored` is held by the slot, and `other` names it without stating a
     // role.  "Nothing calls it" is then not known, and the answer says that
     // and no more.
-    assert_eq!(role_ids(r#"calls { "stored" }"#), vec![150]);
+    assert_eq!(role_ids(r#"{ calls "stored" }"#), vec![150]);
     assert_eq!(
-        role_said(r#"calls { "stored" }"#),
+        role_said(r#"{ calls "stored" }"#),
         vec![
             "`calls` passed over 1 symbol that names `\"stored\"` without stating a role: \
             `other`. Whether it calls `\"stored\"` is not \
-             known; `refs { … }` lists it"
+             known; `{ refs … }` lists it"
                 .to_string()
         ]
     );
     // Likewise of an index that states no roles.
-    assert!(role_said(r#"calls { "old_target" }"#)
+    assert!(role_said(r#"{ calls "old_target" }"#)
         .iter()
         .all(|m| !m.contains("directly")));
 }
@@ -7547,7 +7547,7 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
     // `silent` records no relation of either kind; `stated` has `holds`
     // rows and no `declares` rows.
     assert_eq!(
-        role_said(r#"macro("OLD_DEFINE") declares { data }"#),
+        role_said(r#"macro("OLD_DEFINE") { declares data }"#),
         vec![
             "the `silent` index has no `declares` rows: nothing in it records what a macro \
              declares"
@@ -7555,7 +7555,7 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
         ]
     );
     assert_eq!(
-        role_said(r#"declares { "old_lock" }"#),
+        role_said(r#"{ declares "old_lock" }"#),
         vec![
             "the `silent` index has no `declares` rows: nothing in it records what a macro \
              declares"
@@ -7563,14 +7563,14 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
         ]
     );
     assert_eq!(
-        role_said(r#"holds { "old_target" }"#),
+        role_said(r#"{ holds "old_target" }"#),
         vec![
             "the `silent` index has no `holds` rows: nothing in it records what a slot holds"
                 .to_string()
         ]
     );
     assert_eq!(
-        role_said(r#"macro("M") declares { }"#),
+        role_said(r#"macro("M") { declares }"#),
         vec![
             "the `stated` index has no `declares` rows: nothing in it records what a macro \
              declares"
@@ -7580,13 +7580,13 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
 
     // An index that has such rows is asked, and its silence is its answer.
     for q in [
-        r#"holds { "plain" }"#,
-        r#"field("slot") holds { "plain" }"#,
+        r#"{ holds "plain" }"#,
+        r#"field("slot") { holds "plain" }"#,
         // Not empty.
-        r#"field("slot") holds { }"#,
-        r#"holds { "my_read" }"#,
+        r#"field("slot") { holds }"#,
+        r#"{ holds "my_read" }"#,
         // Its own words match nothing anywhere (it is told that).
-        r#"macro("OLD_DEFINE") declares { "no_such_symbol" }"#,
+        r#"macro("OLD_DEFINE") { declares "no_such_symbol" }"#,
     ] {
         assert!(
             role_said(q).iter().all(|m| !m.contains("rows")),
@@ -7597,7 +7597,7 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
     // The source is the wrong kind of thing: that is the reason, and the
     // only one given.
     assert_eq!(
-        role_said(r#""old_caller" holds { }"#),
+        role_said(r#""old_caller" { holds }"#),
         vec![
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `\"old_caller\"` selects none"
@@ -7606,7 +7606,7 @@ fn a_relation_word_says_when_the_index_has_no_such_rows() {
     );
     // On the relation fixture, whose index has both kinds, nothing is said
     // of the index.
-    for q in [r#"declares { "plain" }"#, r#"holds { "plain" }"#] {
+    for q in [r#"{ declares "plain" }"#, r#"{ holds "plain" }"#] {
         assert!(passed_over(q).iter().all(|m| !m.contains("rows")), "{q}");
     }
 }
@@ -7626,10 +7626,10 @@ fn what_a_role_word_says_survives_a_cache_hit() {
                 .collect()
         };
         for (q, notices) in [
-            (r#""caller" calls { }"#, 1),
-            (r#"calls { "shared" }"#, 2),
-            (r#"calls { "my_read" }"#, 1),
-            (r#"macro("OLD_DEFINE") declares { data }"#, 1),
+            (r#""caller" { calls }"#, 1),
+            (r#"{ calls "shared" }"#, 2),
+            (r#"{ calls "my_read" }"#, 1),
+            (r#"macro("OLD_DEFINE") { declares data }"#, 1),
         ] {
             let (cold, _) = crate::test_util::run_query_traced_on(index.clone(), q)
                 .await
@@ -7671,7 +7671,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // more are one hop away, behind a field `func` passed over.
     assert_eq!(ids(r#""via" { func }"#), vec![30, 140]);
     let one = "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: \
-              `\"via\" calls { field holds { func } }`";
+              `\"via\" { calls field { holds func } }`";
     assert_eq!(slots_said(r#""via" { func }"#), vec![one.to_string()]);
     // It is about the listing, and is said at it.
     let at: Vec<String> = run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, r#""via" { func }"#)
@@ -7683,18 +7683,18 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     assert_eq!(at, vec!["func".to_string()]);
     // What it offers is a query, and reaches them.
     assert_eq!(
-        ids(r#""via" calls { field holds { func } }"#),
+        ids(r#""via" { calls field { holds func } }"#),
         vec![30, 50, 60, 140, 150]
     );
 
     // Under every edge that admits the call: the bare scope, `refs`, `calls`
     // and an expression with one of them.
     for q in [
-        r#""via" refs { func }"#,
-        r#""via" calls { func }"#,
-        r#"calls "via" { func }"#,
-        r#""via" has or calls { func }"#,
-        r#""via" calls or holds { func }"#,
+        r#""via" { refs func }"#,
+        r#""via" { calls func }"#,
+        r#""via" { calls func }"#,
+        r#""via" { has or calls func }"#,
+        r#""via" { calls or holds func }"#,
     ] {
         assert_eq!(slots_said(q), vec![one.to_string()], "{q}");
     }
@@ -7711,12 +7711,12 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         slots_said(r#""multi" { func }"#),
         vec![
             "`func` passed over 4 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, \
-             `slot_e` and 1 more; follow them: `\"multi\" calls { field holds { func } }`"
+             `slot_e` and 1 more; follow them: `\"multi\" { calls field { holds func } }`"
                 .to_string()
         ]
     );
     assert_eq!(
-        ids(r#""multi" calls { field holds { func } }"#),
+        ids(r#""multi" { calls field { holds func } }"#),
         vec![210, 230, 240, 250, 260, 270, 280, 300, 310, 320, 330, 340, 350]
     );
 
@@ -7724,7 +7724,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // the slots only `b_read` calls `leaf` and is not listed already, so one
     // slot was passed over, not four.
     assert_eq!(ids(r#""multi" { func { "leaf" } }"#), vec![210, 300, 370]);
-    let offered = r#""multi" calls { field holds { func { "leaf" } } }"#;
+    let offered = r#""multi" { calls field { holds func { "leaf" } } }"#;
     assert_eq!(
         slots_said(r#""multi" { func { "leaf" } }"#),
         vec![format!(
@@ -7742,7 +7742,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         vec![
             "`func` passed over 4 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, \
              `slot_e` and 1 more; follow them: \
-            `\"multi\" calls { field holds { func { func } } }`"
+            `\"multi\" { calls field { holds func { func } } }`"
                 .to_string()
         ]
     );
@@ -7752,7 +7752,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         slots_said(long),
         vec![
             "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: \
-            `\"multi\" calls { field holds { func { … } } }`"
+            `\"multi\" { calls field { holds func { … } } }`"
                 .to_string()
         ]
     );
@@ -7764,7 +7764,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         vec![
             "`func` passed over 5 slots that `\"multi\" or \"via\"` calls through: `slot`, \
              `slot_b`, `slot_c` and 2 more; follow them: \
-            `\"multi\" or \"via\" calls { field holds { func } }`"
+            `\"multi\" or \"via\" { calls field { holds func } }`"
                 .to_string()
         ]
     );
@@ -7773,7 +7773,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         slots_said(r#"func { func { "leaf" } }"#),
         vec![
             "`func` passed over 1 slot that `func` calls through: `slot_b`; follow it: \
-            `func calls { field holds { func { \"leaf\" } } }`"
+            `func { calls field { holds func { \"leaf\" } } }`"
                 .to_string()
         ]
     );
@@ -7786,13 +7786,14 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         slots_said(r#""user_of_m" { { func } }"#),
         Vec::<String>::new()
     );
-    // A parent whose words stand around its relationship word: the hop is
-    // offered as what to put in place of the braces.
+    // A parent of several words, and a listing reached by a word of its
+    // own: the hop offered says how the field is reached, and the word of
+    // the listing is not said twice.
     assert_eq!(
-        slots_said(r#"func calls "via" or "multi" { func { "leaf" } }"#),
+        slots_said(r#"func "via" or "multi" { calls func { "leaf" } }"#),
         vec![
-            "`func` passed over 1 slot that `func calls \"via\" or \"multi\"` calls through: \
-            `slot_b`; follow it: `calls { field holds { func { \"leaf\" } } }`"
+            "`func` passed over 1 slot that `func \"via\" or \"multi\"` calls through: \
+            `slot_b`; follow it: `func \"via\" or \"multi\" { calls field { holds func { \"leaf\" } } }`"
                 .to_string()
         ]
     );
@@ -7802,12 +7803,12 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         vec![
             "the filter carried into this scope passed over 1 slot that \
              `func inherit(type) \"via\"` calls through: `slot`; follow it: \
-            `func inherit(type) \"via\" calls { field holds { } }`"
+            `func inherit(type) \"via\" { calls field { holds } }`"
                 .to_string()
         ]
     );
     assert_eq!(
-        ids(r#"func inherit(type) "via" calls { field holds { } }"#),
+        ids(r#"func inherit(type) "via" { calls field { holds } }"#),
         vec![30, 50, 60, 140, 150]
     );
 }
@@ -7818,14 +7819,14 @@ fn a_listing_says_nothing_of_slots_it_did_not_pass_over() {
         // Nothing was left out: the slot is listed.
         r#""via" { }"#,
         r#""via" { field }"#,
-        r#""via" calls { }"#,
+        r#""via" { calls }"#,
         r#""via" { func or field }"#,
         // The edge does not admit a call.
-        r#""via" has { func }"#,
-        r#""via" holds { func }"#,
-        r#""via" declares { func }"#,
-        r#""via" writes { func }"#,
-        r#""via" takes { func }"#,
+        r#""via" { has func }"#,
+        r#""via" { holds func }"#,
+        r#""via" { declares func }"#,
+        r#""via" { writes func }"#,
+        r#""via" { takes func }"#,
         // What the slot holds is not what was asked for.
         r#""via" { data }"#,
         r#""via" { macro }"#,
@@ -7930,96 +7931,97 @@ fn relationship_words_joined_with_or_match_a_pair_by_any_of_its_rows() {
     let ids = role_ids;
 
     // Two role words: either role.
-    assert_eq!(ids(r#""caller" calls { }"#), vec![10, 70, 80]);
-    assert_eq!(ids(r#""caller" writes { }"#), vec![10, 110]);
+    assert_eq!(ids(r#""caller" { calls }"#), vec![10, 70, 80]);
+    assert_eq!(ids(r#""caller" { writes }"#), vec![10, 110]);
     assert_eq!(
-        ids(r#""caller" calls or writes { }"#),
+        ids(r#""caller" { calls or writes }"#),
         vec![10, 70, 80, 110]
     );
     assert_eq!(
-        ids(r#""caller" writes or calls { }"#),
+        ids(r#""caller" { writes or calls }"#),
         vec![10, 70, 80, 110]
     );
     assert_eq!(
-        ids(r#""caller" (calls or writes) { }"#),
+        ids(r#""caller" { (calls or writes) }"#),
         vec![10, 70, 80, 110]
     );
     // A role word or a relation: downward ...
     assert_eq!(
-        ids(r#"field("slot") calls or holds { }"#),
+        ids(r#"field("slot") { calls or holds }"#),
         vec![50, 60, 140, 150]
     );
-    assert_eq!(ids(r#""via" calls or holds { }"#), vec![30, 50, 140]);
+    assert_eq!(ids(r#""via" { calls or holds }"#), vec![30, 50, 140]);
     // ... and upward: `via` calls `direct`, `slot` holds it.
-    assert_eq!(ids(r#"calls { "direct" }"#), vec![30, 140]);
-    assert_eq!(ids(r#"holds { "direct" }"#), vec![50, 140]);
-    assert_eq!(ids(r#"calls or holds { "direct" }"#), vec![30, 50, 140]);
-    assert_eq!(ids(r#"calls or holds { "my_read" }"#), vec![50, 60]);
+    assert_eq!(ids(r#"{ calls "direct" }"#), vec![30, 140]);
+    assert_eq!(ids(r#"{ holds "direct" }"#), vec![50, 140]);
+    assert_eq!(ids(r#"{ calls or holds "direct" }"#), vec![30, 50, 140]);
+    assert_eq!(ids(r#"{ calls or holds "my_read" }"#), vec![50, 60]);
     // A role word or containment.
-    assert_eq!(ids(r#"type("ops") calls { }"#), vec![40]);
-    assert_eq!(ids(r#"type("ops") has or calls { }"#), vec![40, 50]);
-    assert_eq!(ids(r#"calls or has { "slot" }"#)[..3], [30, 40, 50]);
+    assert_eq!(ids(r#"type("ops") { calls }"#), vec![40]);
+    assert_eq!(ids(r#"type("ops") { has or calls }"#), vec![40, 50]);
+    assert_eq!(ids(r#"{ calls or has "slot" }"#)[..3], [30, 40, 50]);
 
     // LAW 3: a type group for the statement, a relationship group for the
     // edge, side by side.
     assert_eq!(
-        ids(r#"func or field calls or holds { "direct" }"#),
+        ids(r#"func or field { calls or holds "direct" }"#),
         vec![30, 50, 140]
     );
     assert_eq!(
-        ids(r#"func or data calls or holds { "direct" }"#),
+        ids(r#"func or data { calls or holds "direct" }"#),
         vec![30, 140]
     );
     assert_eq!(
-        ids(r#"field or data calls or holds { "direct" }"#),
+        ids(r#"field or data { calls or holds "direct" }"#),
         vec![50, 140]
     );
 
     // A role word narrows `refs`: beside `refs` it adds nothing.
     assert_eq!(
-        ids(r#""caller" calls or refs { }"#),
-        ids(r#""caller" refs { }"#)
+        ids(r#""caller" { calls or refs }"#),
+        ids(r#""caller" { refs }"#)
     );
     // One bit, two spellings.
     assert_eq!(
-        ids(r#""caller" reads or takes { }"#),
-        ids(r#""caller" takes { }"#)
+        ids(r#""caller" { reads or takes }"#),
+        ids(r#""caller" { takes }"#)
     );
 
     // The expression is carried into nested scopes as one word is, when the
     // statement asks: `via` calls the slot, and the slot holds the three
     // functions.
     assert_eq!(
-        ids(r#""via" calls or holds inherit(relationship) { field { func } }"#),
+        ids(r#""via" { calls or holds inherit(relationship) field { func } }"#),
         vec![30, 50, 60, 140, 150]
     );
     assert_eq!(
-        ids(r#""via" calls or holds inherit(relationship) { field { func } }"#),
-        ids(r#""via" calls { field holds { func } }"#)
+        ids(r#""via" { calls or holds inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls field { holds func } }"#)
     );
-    // Not asked, it governs `via` alone, and the slot's scope is bare: it
-    // lists `plain` too, which the slot names.
+    // Not asked, it says how the slot is reached and no more, and what is
+    // below the slot is reached by the bare scope: it lists `plain` too,
+    // which the slot names.
     assert_eq!(
-        ids(r#""via" calls or holds { field { func } }"#),
+        ids(r#""via" { calls or holds field { func } }"#),
         vec![30, 50, 60, 90, 140, 150]
     );
 
     // On the relation fixture: `slot` HOLDS `my_read` and names `plain`;
     // `DEFINE_X` DECLARES `lock` and names `plain`; `ops` contains `slot`.
     let ids = relation_ids;
-    assert_eq!(ids(r#"field("slot") refs or holds { }"#), vec![20, 30, 40]);
-    assert_eq!(ids(r#"refs or holds { "my_read" }"#), vec![20, 30]);
+    assert_eq!(ids(r#"field("slot") { refs or holds }"#), vec![20, 30, 40]);
+    assert_eq!(ids(r#"{ refs or holds "my_read" }"#), vec![20, 30]);
     assert_eq!(
-        ids(r#"macro("DEFINE_X") refs or declares { }"#),
+        ids(r#"macro("DEFINE_X") { refs or declares }"#),
         vec![40, 60, 70]
     );
     assert_eq!(
-        ids(r#"macro("DEFINE_X") holds or declares { }"#),
+        ids(r#"macro("DEFINE_X") { holds or declares }"#),
         vec![60, 70]
     );
-    assert_eq!(ids(r#"type("ops") has or refs { }"#), vec![10, 20, 40]);
-    assert_eq!(ids(r#"type("ops") has or holds { }"#), vec![10, 20]);
-    assert_eq!(ids(r#"has or holds { "my_read" }"#), vec![20, 30, 500, 510]);
+    assert_eq!(ids(r#"type("ops") { has or refs }"#), vec![10, 20, 40]);
+    assert_eq!(ids(r#"type("ops") { has or holds }"#), vec![10, 20]);
+    assert_eq!(ids(r#"{ has or holds "my_read" }"#), vec![20, 30, 500, 510]);
 }
 
 #[test]
@@ -8035,22 +8037,22 @@ fn the_four_relationships_joined_are_the_bare_scope() {
             (
                 crate::test_util::TEST_INPUT_RELATION_ROWS,
                 r#"field("slot") { }"#,
-                r#"field("slot") has or refs or declares or holds { }"#,
+                r#"field("slot") { has or refs or declares or holds }"#,
             ),
             (
                 crate::test_util::TEST_INPUT_RELATION_ROWS,
                 r#"{ "my_read" }"#,
-                r#"holds or declares or refs or has { "my_read" }"#,
+                r#"{ holds or declares or refs or has "my_read" }"#,
             ),
             (
                 crate::test_util::TEST_INPUT_RELATION_ROWS,
                 r#"type("ops") { { } }"#,
-                r#"type("ops") has or refs or declares or holds { { } }"#,
+                r#"type("ops") { has or refs or declares or holds { } }"#,
             ),
             (
                 crate::test_util::TEST_INPUT_ROLE_WORDS,
                 r#""via" { field { func } }"#,
-                r#""via" has or refs or (declares or holds) { field { func } }"#,
+                r#""via" { has or refs or (declares or holds) field { func } }"#,
             ),
         ] {
             let index = crate::test_util::get_shared_index(input).await;
@@ -8085,54 +8087,54 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     // Two role words: the expression is quoted as written, and what is not
     // known is whether the source does either.
     assert_eq!(
-        role_said(r#""caller" calls or writes { }"#),
+        role_said(r#""caller" { calls or writes }"#),
         vec![format!(
             "`calls or writes` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls or writes them is not known; `refs {{ … }}` \
+            `maybe`, `plain`. Whether it calls or writes them is not known; `{{ refs … }}` \
              lists them"
         )]
     );
     // Each spelling as it was written.
     assert_eq!(
-        role_said(r#""caller" writes or reads { func }"#),
+        role_said(r#""caller" { writes or reads func }"#),
         vec![format!(
             "`writes or reads` passed over 2 symbols matching `func` that `\"caller\"` names \
              {unstated}: `plain`, `shared`. Whether it writes or reads them is not known; \
-             `refs {{ … }}` lists them"
+             `{{ refs … }}` lists them"
         )]
     );
     // A role word beside a relation or beside containment: the expression
     // passed them over, and what is not known is the role.
     assert_eq!(
-        role_said(r#""caller" calls or holds { }"#),
+        role_said(r#""caller" { calls or holds }"#),
         vec![format!(
             "`calls or holds` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls them is not known; `refs {{ … }}` lists them"
+            `maybe`, `plain`. Whether it calls them is not known; `{{ refs … }}` lists them"
         )]
     );
     assert_eq!(
-        role_said(r#""caller" has or calls { }"#),
+        role_said(r#""caller" { has or calls }"#),
         vec![format!(
             "`has or calls` passed over 2 symbols that `\"caller\"` names {unstated}: \
-            `maybe`, `plain`. Whether it calls them is not known; `refs {{ … }}` lists them"
+            `maybe`, `plain`. Whether it calls them is not known; `{{ refs … }}` lists them"
         )]
     );
     // Upward.  `slot` holds `stored`, so the answer is not empty; `other`
     // names it with nothing stated.
-    assert_eq!(role_ids(r#"calls or holds { "stored" }"#), vec![50, 150]);
+    assert_eq!(role_ids(r#"{ calls or holds "stored" }"#), vec![50, 150]);
     assert_eq!(
-        role_said(r#"calls or holds { "stored" }"#),
+        role_said(r#"{ calls or holds "stored" }"#),
         vec![format!(
             "`calls or holds` passed over 1 symbol that names `\"stored\"` {unstated}: \
-            `other`. Whether it calls `\"stored\"` is not known; `refs {{ … }}` lists it"
+            `other`. Whether it calls `\"stored\"` is not known; `{{ refs … }}` lists it"
         )]
     );
     // `refs` admits a reference that states nothing: beside it, a role word
     // passes nothing over.
     for q in [
-        r#""caller" calls or refs { }"#,
-        r#""caller" refs or writes { func }"#,
-        r#"calls or refs { "stored" }"#,
+        r#""caller" { calls or refs }"#,
+        r#""caller" { refs or writes func }"#,
+        r#"{ calls or refs "stored" }"#,
     ] {
         assert_eq!(role_said(q), Vec::<String>::new(), "{q}");
     }
@@ -8141,9 +8143,9 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     // there.  `holds` beside it is another matter, and is said separately:
     // `old_caller` is a function, and only a slot holds.
     assert_eq!(
-        role_said(r#""old_caller" calls or holds { }"#),
+        role_said(r#""old_caller" { calls or holds }"#),
         vec![
-            "the `silent` index states no roles; `calls` cannot match there. `refs { … }` \
+            "the `silent` index states no roles; `calls` cannot match there. `{ refs … }` \
              lists its references"
                 .to_string(),
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
@@ -8152,10 +8154,10 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
         ]
     );
     assert_eq!(
-        role_said(r#"writes or takes or has { "old_target" }"#),
+        role_said(r#"{ writes or takes or has "old_target" }"#),
         vec![
             "the `silent` index states no roles; `writes or takes` cannot match there. \
-            `refs { … }` lists its references"
+            `{ refs … }` lists its references"
                 .to_string()
         ]
     );
@@ -8163,30 +8165,30 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     // "Nothing calls it directly; a slot holds it" is said to a query that
     // did not ask for what a slot holds ...
     assert_eq!(
-        role_said(r#"func calls or has { "my_read" }"#),
+        role_said(r#"func { calls or has "my_read" }"#),
         vec![
             "nothing matching `func` calls `\"my_read\"` directly; `slot` holds it (`⇢`): \
-            `func calls { field holds { \"my_read\" } }` goes through the slot"
+            `func { calls field { holds \"my_read\" } }` goes through the slot"
                 .to_string()
         ]
     );
     // ... and not to one that did: `calls or holds` found the slot,
-    assert_eq!(role_ids(r#"calls or holds { "my_read" }"#), vec![50, 60]);
+    assert_eq!(role_ids(r#"{ calls or holds "my_read" }"#), vec![50, 60]);
     assert_eq!(
-        role_said(r#"calls or holds { "my_read" }"#),
+        role_said(r#"{ calls or holds "my_read" }"#),
         Vec::<String>::new()
     );
     // and where the statement's own type left the slot out, the word passed
     // nothing over: it is `func` that did, and it says nothing of slots.
-    assert_eq!(role_ids(r#"func calls or holds { "my_read" }"#), vec![60]);
+    assert_eq!(role_ids(r#"func { calls or holds "my_read" }"#), vec![60]);
     assert_eq!(
-        role_said(r#"func calls or holds { "my_read" }"#),
+        role_said(r#"func { calls or holds "my_read" }"#),
         Vec::<String>::new()
     );
     // A source somebody named, of the wrong kind for `holds`: that much is
     // true of `holds` whatever stands beside it.
     assert_eq!(
-        role_said(r#""caller" calls or holds { "my_read" }"#),
+        role_said(r#""caller" { calls or holds "my_read" }"#),
         vec![
             "`holds` related nothing: only a slot holds (a field, or an interface method), \
              and `\"caller\"` selects none"
@@ -8197,7 +8199,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     // A relation word that could not match says so beside any other word
     // (`stated` has no `declares` rows) ...
     assert_eq!(
-        role_said(r#"macro("M") declares or has { }"#),
+        role_said(r#"macro("M") { declares or has }"#),
         vec![
             "the `stated` index has no `declares` rows: nothing in it records what a macro \
              declares"
@@ -8206,7 +8208,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     );
     // ... two of them are quoted as written ...
     assert_eq!(
-        role_said(r#""old_caller" holds or declares { }"#),
+        role_said(r#""old_caller" { holds or declares }"#),
         vec![
             "`holds or declares` related nothing: only a slot holds (a field, or an \
              interface method); only a macro declares, and `\"old_caller\"` selects none"
@@ -8214,7 +8216,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
         ]
     );
     assert_eq!(
-        role_said(r#"declares or holds { "old_target" }"#),
+        role_said(r#"{ declares or holds "old_target" }"#),
         vec![
             "the `silent` index has no `declares` or `holds` rows: nothing in it records \
              what a macro declares or what a slot holds"
@@ -8223,7 +8225,7 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     );
     // ... and nothing is said when the answer is not empty.
     assert_eq!(
-        role_said(r#"field("slot") holds or declares { }"#),
+        role_said(r#"field("slot") { holds or declares }"#),
         Vec::<String>::new()
     );
 
@@ -8231,36 +8233,36 @@ fn what_an_expression_passed_over_is_said_of_the_words_it_is_true_of() {
     // sentence names all of it.  (Relation fixture: `slot` holds `my_read`,
     // `DEFINE_X` declares `lock`.)
     assert_eq!(
-        passed_over(r#"field("slot") has or refs { "my_read" }"#),
+        passed_over(r#"field("slot") { has or refs "my_read" }"#),
         vec![
             "`has or refs` lists only containment (`▸`) and ordinary references (`→`); \
              `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. \
-            `holds { … }` or `{ … }` lists it"
+            `{ holds … }` or `{ … }` lists it"
                 .to_string()
         ]
     );
     assert_eq!(
-        passed_over(r#"refs or declares { "my_read" }"#),
+        passed_over(r#"{ refs or declares "my_read" }"#),
         vec![
             "`refs or declares` lists only ordinary references (`→`) and what a macro \
-             declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds { … }` or \
+             declares (`↦`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `{ holds … }` or \
              `{ … }` lists it"
                 .to_string()
         ]
     );
     assert_eq!(
-        passed_over(r#"macro("DEFINE_X") calls or refs { data }"#),
+        passed_over(r#"macro("DEFINE_X") { calls or refs data }"#),
         vec![
             "`calls or refs` lists only ordinary references (`→`); `macro(\"DEFINE_X\")` \
-             declares 1 symbol that `data` matches (`↦`): `lock`. `declares { … }` or \
+             declares 1 symbol that `data` matches (`↦`): `lock`. `{ declares … }` or \
              `{ … }` lists it"
                 .to_string()
         ]
     );
     // All four written out pass nothing over, like the bare scope.
     for q in [
-        r#"field("slot") refs or holds { "my_read" }"#,
-        r#"field("slot") has or refs or declares or holds { "lock" }"#,
+        r#"field("slot") { refs or holds "my_read" }"#,
+        r#"field("slot") { has or refs or declares or holds "lock" }"#,
         r#"field("slot") { "lock" }"#,
     ] {
         assert_eq!(passed_over(q), Vec::<String>::new(), "{q}");
@@ -8282,9 +8284,9 @@ fn what_an_expression_says_survives_a_cache_hit() {
                 .collect()
         };
         for (q, notices) in [
-            (r#""caller" calls or writes { }"#, 1),
-            (r#""old_caller" calls or holds { }"#, 2),
-            (r#"func calls or has { "my_read" }"#, 1),
+            (r#""caller" { calls or writes }"#, 1),
+            (r#""old_caller" { calls or holds }"#, 2),
+            (r#"func { calls or has "my_read" }"#, 1),
         ] {
             let (cold, _) = crate::test_util::run_query_traced_on(index.clone(), q)
                 .await
@@ -8426,10 +8428,10 @@ fn a_container_narrows_a_name_written_in_many_places() {
     // capped (5 here), and a capped statement is not narrowed -- so the answer
     // was the file, some `init_module` from elsewhere, no edge between them
     // and "this part of the graph is incomplete".  Kernel:
-    // `file("…/bt-bmc.c") has { func("init_module") }`, 9,714 instances.
+    // `file("…/bt-bmc.c") { has func("init_module") }`, 9,714 instances.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
-        r#"file("/drv_3.c") has { "init_module" }"#,
+        r#"file("/drv_3.c") { has "init_module" }"#,
         5,
     );
     let (said, ids) = incomplete_and_ids(&res);
@@ -8458,7 +8460,7 @@ fn a_container_narrows_a_name_written_in_many_places() {
     // one of them holds `probe_3`.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
-        r#"mod("drivers") has { "probe_3" }"#,
+        r#"mod("drivers") { has "probe_3" }"#,
         5,
     );
     let (said, ids) = incomplete_and_ids(&res);
@@ -11408,12 +11410,12 @@ fn sql_cache_containment_correct_under_prefixes() {
     const Q_A: &str = concat!(
         r#"layer { ephemeral_instance(symbol_id=201, object_id=1, "#,
         r#"start=93000, end=93100, instance_type=1) }; "#,
-        r#"dir("/") has { file }"#,
+        r#"dir("/") { has file }"#,
     );
     const Q_B: &str = concat!(
         r#"layer { ephemeral_instance(symbol_id=201, object_id=1, "#,
         r#"start=93500, end=93600, instance_type=1) }; "#,
-        r#"dir("/") has { file }"#,
+        r#"dir("/") { has file }"#,
     );
 
     let mut rt = tokio::runtime::Runtime::new().unwrap();
@@ -12022,7 +12024,7 @@ fn uploading_references_records_what_the_index_states() {
                 .collect()
         };
         let ask = || async {
-            crate::test_util::run_query_traced_on(index.clone(), r#"calls { "target" }"#)
+            crate::test_util::run_query_traced_on(index.clone(), r#"{ calls "target" }"#)
                 .await
                 .unwrap()
                 .0
@@ -12050,7 +12052,7 @@ fn uploading_references_records_what_the_index_states() {
             said(&ask().await),
             vec![
                 "the `test_project` index states no roles; `calls` cannot match there. \
-                `refs { … }` lists its references"
+                `{ refs … }` lists its references"
                     .to_string()
             ]
         );
@@ -12081,7 +12083,7 @@ fn uploading_references_records_what_the_index_states() {
             vec![
                 "`calls` passed over 1 symbol that names `\"target\"` without stating a role: \
                 `old_user`. Whether it calls `\"target\"` is \
-                 not known; `refs { … }` lists it"
+                 not known; `{ refs … }` lists it"
                     .to_string()
             ]
         );
@@ -12555,14 +12557,14 @@ fn a_listing_under_a_chain_reads_the_chain_rows() {
     // from the bare run's entry, the layered run would return exactly the
     // bare result -- this test fails in exactly that case.
     use crate::test_util::run_query_traced_on;
-    const BARE: &str = r#"mod("testmodule") has { func }"#;
+    const BARE: &str = r#"mod("testmodule") { has func }"#;
     const LAYERED: &str = concat!(
         // Mid covers [50,250): strictly inside the module instance
         // [0,1000), strictly containing foo [100,200); bar [200,300) and
         // baz [300,400) are not contained.
         r#"layer { ephemeral_instance(symbol_id=2, object_id=1, "#,
         r#"start=50, end=250, instance_type=1) }; "#,
-        r#"mod("testmodule") has { func }"#,
+        r#"mod("testmodule") { has func }"#,
     );
 
     let mut rt = tokio::runtime::Runtime::new().unwrap();
@@ -13861,7 +13863,7 @@ fn caps_never_silently_change_a_resolved_answer() {
         r#"func { "hot" }"#,             // resolves at every cap (2 <= 3)
         r#"func { "lock" }"#,            // caps at 3/5, resolves at 1000/0
         r#"{ "lock" }"#,                 // anonymous derive; caps at 3/5
-        r#"mod("modx") has { func }"#,   // has-derive caps at 3/5
+        r#"mod("modx") { has func }"#,   // has-derive caps at 3/5
         r#"g"in_*""#,                    // self-resolve; caps at 3/5
         r#"mod("modx") { { "lock" } }"#, // the middle is cut at 1/2
     ];

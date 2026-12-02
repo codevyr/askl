@@ -116,7 +116,7 @@ fn a_relationship_carried_into_nested_braces() {
     explained(
         "a_relationship_carried_into_nested_braces",
         TEST_INPUT_A,
-        r#""main" refs inherit(relationship) { "a" { } }"#,
+        r#""main" { refs inherit(relationship) "a" { } }"#,
         None,
     );
 }

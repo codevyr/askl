@@ -38,18 +38,18 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    mod("testmodule") has { "testmodule.foo" } ; file("/main.go")
+    mod("testmodule") { has "testmodule.foo" } ; file("/main.go")
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "mod(\"testmodule\") has " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..41 "\"testmodule.foo\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..41 "has \"testmodule.foo\" " sym_lim=None list_lim=None]
     node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [45..61 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has { \"testmodule.foo\" }"
-    round=0 resolved=Some(1) "\"testmodule.foo\" "
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has \"testmodule.foo\" }"
+    round=0 resolved=Some(1) "has \"testmodule.foo\" "
     round=0 resolved=Some(1) "file(\"/main.go\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -77,18 +77,18 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    file("/main.go") has { "testmodule.foo" } ; "testmodule"
+    file("/main.go") { has "testmodule.foo" } ; "testmodule"
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
     node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..56 "\"testmodule\"" sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [23..40 "\"testmodule.foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "file(\"/main.go\") has " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..40 "has \"testmodule.foo\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") has { \"testmodule.foo\" }"
-    round=0 resolved=Some(1) "\"testmodule.foo\" "
+    round=0 resolved=Some(1) "file(\"/main.go\") { has \"testmodule.foo\" }"
+    round=0 resolved=Some(1) "has \"testmodule.foo\" "
     round=0 resolved=Some(1) "\"testmodule\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

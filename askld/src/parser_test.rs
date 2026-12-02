@@ -836,14 +836,20 @@ const WAYS_TO_ADD_A_TERM: [(&str, &str); 9] = [
 #[test]
 fn a_statement_holds_the_limit_and_not_one_term_more() {
     for (term, joiner) in WAYS_TO_ADD_A_TERM {
-        let at_the_limit = terms(term, joiner, MAX_STATEMENT_TERMS);
+        // A relationship word says how its statement is reached from its
+        // parent, so the statement of words stands in braces.
+        let placed = |statement: String| match term {
+            "calls" => format!("{{ {statement} }}"),
+            _ => statement,
+        };
+        let at_the_limit = placed(terms(term, joiner, MAX_STATEMENT_TERMS));
         if let Err(err) = parse(&at_the_limit) {
             panic!(
                 "{MAX_STATEMENT_TERMS} terms of `{term}{joiner}` must parse: {}",
                 err.variant.message()
             );
         }
-        length_error(&terms(term, joiner, MAX_STATEMENT_TERMS + 1));
+        length_error(&placed(terms(term, joiner, MAX_STATEMENT_TERMS + 1)));
     }
 }
 

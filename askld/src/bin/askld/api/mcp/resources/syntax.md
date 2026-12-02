@@ -61,7 +61,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   that source: `(#x where func)`.
 - A match of `search` is a symbol of its own, never a function:
   `search("a") where func` is an error; the functions holding a match are
-  `func has { search("a") }`.
+  `func { has search("a") }`.
 - **`quiet`** in front of a top-level statement computes it and its labels
   and draws nothing of it: `quiet @k func { "kmalloc" }; #k where
   package("fs")` shows only the second statement's rows.
@@ -79,14 +79,14 @@ separate statements; a `{` must be on the same line as its verb to attach.
     stored in it or implementing it
 
   Written on a statement, a word narrows that statement's `{ }` to its
-  relationship: `file("/proj/x.c") has { func }` is the functions in the file;
+  relationship: `file("/proj/x.c") { has func }` is the functions in the file;
   bare `{ func }` also lists the ones it refers to. Two functions can only
   refer to each other. See **Relationship words**.
 - **`;` inside a scope conjoins — `or` disjoins.** `X { A ; B }` are two
   *statements* in one scope and keep `X` only where it relates to *both*:
-  `dir("/proj") has { mod ; file }` lists directories holding a module **and**
+  `dir("/proj") { has mod ; has file }` lists directories holding a module **and**
   a file. `X { A or B }` is one statement and keeps `X` if it relates to
-  *either*: `dir("/proj") has { mod or file }` lists directories holding a
+  *either*: `dir("/proj") { has mod or file }` lists directories holding a
   module **or** a file. A child that matches nothing empties the
   whole conjunction, so `"x" { "b" ; "typo" }` returns nothing.
   (At the **top level**, `;` just separates statements and their results are
@@ -134,21 +134,26 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `"truncated"` alone means everything was found and `limits(symbols=)`
   shows more of it.
 
-## Relationship words — which edge a scope follows
-- **A word describes the edge into the `{ }` of the statement it is written
-  on**, wherever it stands among that statement's terms (`func calls { "x" }`
-  = `calls func { "x" }`), downward (`"x" has { }`: what x contains) or
-  upward (`has { "x" }`: what contains x). A statement says it once.
-- The four relationships: `type("file_operations") has { field }`;
-  `"vfs_read" refs { }`; `macro("DEFINE_MUTEX") declares { data }` (what its
-  invocations declared) against `macro("DEFINE_MUTEX") refs { }` (what its
-  body names); `field("file_operations.read") holds { func }` (the functions
+## Relationship words — how a statement is reached from its parent
+- **A word says how the statement it is written on is reached from its
+  parent**, wherever it stands among that statement's terms (`func { calls
+  "x" }` = `func { "x" calls }`): downward (`"x" { has }`: what x contains)
+  or upward (`{ has "x" }`: what contains x). Each child has its own word
+  (`"a" { calls "b"; has "c" }`); a child with none is reached by any of the
+  four. A statement says it once.
+- **A word on a top-level statement is refused**: it has no parent. The
+  error offers both directions: `calls "kfree"` → `{ calls "kfree" }` (who
+  calls kfree) or `"kfree" { calls }` (what kfree calls).
+- The four relationships: `type("file_operations") { has field }`;
+  `"vfs_read" { refs }`; `macro("DEFINE_MUTEX") { declares data }` (what its
+  invocations declared) against `macro("DEFINE_MUTEX") { refs }` (what its
+  body names); `field("file_operations.read") { holds func }` (the functions
   stored in the slot).
 - **Role words narrow `refs`** to the references that state what the text
   does to the target: `calls` (it is the callee of a call), `writes` (it is
   assigned or initialised), `takes` = `reads` (a function's address is taken;
-  data or a field is read). `func calls { field("platform_driver.probe") }`
-  is who calls through the slot, `func writes { … }` who assigns it.
+  data or a field is read). `func { calls field("platform_driver.probe") }`
+  is who calls through the slot, `func { writes … }` who assigns it.
 - **TODAY NO PUBLISHED INDEX STATES ROLES OR HAS `declares` / `holds` ROWS.**
   On every current project `calls`, `writes`, `takes`, `reads`, `declares`
   and `holds` find nothing, and `warnings` says why (texts below). **That is
@@ -163,29 +168,29 @@ separate statements; a `{` must be on the same line as its verb to attach.
   no role word matches it, and the answer counts what it passed over.
 - **`calls` is literal.** `vfs_read` calls the slot `file_operations.read`,
   not the functions stored in it. The hop is written:
-  `"vfs_read" calls { field holds { func } }`. With bare scopes, today:
+  `"vfs_read" { calls field { holds func } }`. With bare scopes, today:
   `"vfs_read" { field { func } }`. `"vfs_read" { func { func } }` skips the
   slot (a field is not a function) and so drops every function behind it.
-- **Join words with `or`** (and parentheses): `"x" has or refs { }`,
-  `"vfs_read" calls or holds { func }`; a pair matches if any of its edges
+- **Join words with `or`** (and parentheses): `"x" { has or refs }`,
+  `"vfs_read" { calls or holds func }`; a pair matches if any of its edges
   does. All four joined are the bare scope. Refused, each with what to write
   in the error: `and` between words ("not supported yet … Ask each in its own
   query"), `not calls` ("not supported yet: name what you want"), a word in
-  an expression with a filter (`func or has` → `func has { … }`), two words
-  side by side in one statement (`has refs` → `has and refs` or `has or
-  refs`: one relationship expression per statement).
-- **A word governs its own statement, and no other** (as a type word does):
-  in `file has { "foo" { "bar" } }` the file contains `foo`, and the braces
-  under `foo` are a bare scope again. `inherit(relationship)` on the same
-  statement carries the word into every scope below, until a statement
-  writes its own: `"a" refs inherit(relationship) { "b" { "c" } }` =
-  `"a" refs { "b" refs { "c" } }`;
-  `dir("/proj/d") has inherit(relationship) { file { func("init_module") } }`
+  an expression with a filter (`func or has` → `has func`), two words side
+  by side in one statement (`has refs` → `has and refs` or `has or refs`:
+  one relationship expression per statement).
+- **A word belongs to its own statement, and no other** (as a type word
+  does): in `file { has "foo" { "bar" } }` the file contains `foo`, and
+  `bar` is reached from `foo` by any relationship. `inherit(relationship)`
+  on the same statement carries its word to every statement below it, until
+  one writes its own: `"a" { refs inherit(relationship) "b" { "c" } }` =
+  `"a" { refs "b" { refs "c" } }`;
+  `dir("/proj/d") { has inherit(relationship) file { func("init_module") } }`
   is the files that contain `init_module`, not the ones that mention it. It
-  copies the word into braces that exist; it adds no hop.
+  copies the word into statements that exist; it adds no hop.
 - **What `warnings` says about a word, and what to do:**
-  - "the `linux` index states no roles; `calls` cannot match there. `refs
-    { … }` lists its references" → the empty answer says nothing about the
+  - "the `linux` index states no roles; `calls` cannot match there. `{ refs
+    … }` lists its references" → the empty answer says nothing about the
     code. Re-run with `refs` or a bare scope.
   - "the `linux` index has no `declares` rows: nothing in it records what a
     macro declares" (likewise `holds`, "what a slot holds") → use a bare scope.
@@ -194,15 +199,15 @@ separate statements; a `{` must be on the same line as its verb to attach.
     declares") → the word was asked of the wrong kind of source.
   - "`calls` passed over 2 symbols that `"caller"` names without stating a
     role: `maybe`, `plain`. Whether it calls
-    them is not known; `refs { … }` lists them" → they may be calls; look at
+    them is not known; `{ refs … }` lists them" → they may be calls; look at
     them with `refs`.
-  - "nothing calls `"my_read"` directly; `slot` holds it (`⇢`): `calls
-    { field holds { "my_read" } }` goes through the slot" → run that query.
+  - "nothing calls `"my_read"` directly; `slot` holds it (`⇢`): `{ calls
+    field { holds "my_read" } }` goes through the slot" → run that query.
   - "`refs` lists only ordinary references (`→`); `field("slot")` holds 1
-    symbol that `"my_read"` matches (`⇢`): `my_read`. `holds { … }` or
+    symbol that `"my_read"` matches (`⇢`): `my_read`. `{ holds … }` or
     `{ … }` lists it" → use the word it names, or a bare scope.
   - "`func` passed over 1 slot that `"via"` calls through: `slot`; follow it:
-    `"via" calls { field holds { func } }`" → run that query: the listing
+    `"via" { calls field { holds func } }`" → run that query: the listing
     left out a slot and the functions behind it.
 
   The last four need an index that states roles or has those rows; they are
@@ -223,7 +228,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `forced(calls) "b"` draws a call. Words: `calls`, `writes`, `takes` =
   `reads`, `holds`, `declares` (`refs` is plain `forced`), joined with `and`:
   `forced(calls and writes) "b"`. The relationship word in force is applied
-  to the line as to an edge read from the index, so `"a" calls { forced "b" }`
+  to the line as to an edge read from the index, so `"a" { calls forced "b" }`
   draws no line and says so ("`forced "b"` draws a line that states nothing,
   and `calls` passed over it: write `forced(calls) "b"`").
 - Refused: `forced` at the top level (a line needs a parent to start from),
@@ -294,7 +299,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   beside the expression). Sources join with `union` instead:
   `search("a") union search("b")` (see Sources).
 - Relationship words are an expression of their own, joined with `or` only
-  (`has or refs { "x" }` = either), never mixed with a filter in one
+  (`{ has or refs "x" }` = either), never mixed with a filter in one
   expression: see Relationship words.
 
 ## Paths
@@ -324,7 +329,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   call.  `writes`: it is assigned or initialised.  `takes`: a function's
   address is passed, stored or returned.  `reads`: the value of data or of a
   field is used.  JSON carries the same words as `kinds` on an edge.  They
-  are the role words of a query: `calls { "x" }` asks for the edges drawn
+  are the role words of a query: `{ calls "x" }` asks for the edges drawn
   `calls`.
 - **No word means nothing is stated**, not "not called": an index that states
   no roles (every published one today) and a name in a `#define` body say
@@ -335,7 +340,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - Who calls X:                   `func { "vfs_read" }`
 - What X calls:                  `"vfs_read" { func }`
 - Functions in a file:           `file("/proj/fs/read_write.c") { func }`
-- Only what X contains:           `file("/proj/fs/read_write.c") has { func }`
+- Only what X contains:           `file("/proj/fs/read_write.c") { has func }`
 - Implementations of an ops field: `"reg_mr" { func }`  — a struct field's
   children are the functions assigned to it in initializers, so this one query
   lists every `.reg_mr = xxx_reg_mr` implementation; don't grep for `.field =`.

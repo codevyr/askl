@@ -1083,7 +1083,7 @@ mod tests {
     /// A file contains its functions, and it holds the references to them
     /// too -- every call between two of its functions is text of the file.
     /// So the pair (file, function) arrives twice, as containment and as a
-    /// reference.  `file("bt-bmc.c") has { func }` said "27 contains" and
+    /// reference.  `file("bt-bmc.c") { has func }` said "27 contains" and
     /// printed 25 of them as `→`; then containment won and the 25 were drawn
     /// `▸`, which hid that the file refers to them.  Both are true of the
     /// pair, and the report does not choose: `▸,→`.

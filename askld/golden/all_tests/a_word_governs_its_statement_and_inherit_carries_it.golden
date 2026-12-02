@@ -3,23 +3,23 @@
 === query 1
 funnel: roots=all
 query:
-    file has { "foo" { "bar" } }
+    file { has "foo" { "bar" } }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
     edge 51/510 -> 3/30 at file 1 150..160
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..17 "\"foo\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..17 "has \"foo\" " sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..25 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "file has " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -60,23 +60,23 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    file has { "foo" { "bar" } }
+    file { has "foo" { "bar" } }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
     edge 51/510 -> 3/30 at file 1 150..160
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..17 "\"foo\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..17 "has \"foo\" " sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..25 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "file has " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -117,23 +117,23 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    file has { "foo" has or refs or declares or holds { "bar" } }
+    file { has "foo" { has or refs or declares or holds "bar" } }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
     edge 51/510 -> 3/30 at file 1 150..160
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..50 "\"foo\" has or refs or declares or holds " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [52..58 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "file has " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..17 "has \"foo\" " sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..58 "has or refs or declares or holds \"bar\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" has or refs or declares or holds { \"bar\" }"
-    round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has { \"foo\" has or refs or declares or holds { \"bar\" } }"
+    round=0 resolved=Some(1) "has \"foo\" { has or refs or declares or holds \"bar\" }"
+    round=0 resolved=Some(1) "has or refs or declares or holds \"bar\" "
+    round=1 resolved=Some(1) "file { has \"foo\" { has or refs or declares or holds \"bar\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -174,15 +174,15 @@ sql:
 === query 4
 funnel: roots=all
 query:
-    file has inherit(relationship) { "foo" { "bar" } }
+    file { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `has inherit(relationship) \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has inherit(relationship) { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -213,15 +213,15 @@ sql:
 === query 5
 funnel: roots=all
 query:
-    file has inherit(relationship) { "foo" { "bar" } }
+    file { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `has inherit(relationship) \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has inherit(relationship) { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -252,15 +252,15 @@ sql:
 === query 6
 funnel: roots=all
 query:
-    file has { "foo" has { "bar" } }
+    file { has "foo" { has "bar" } }
 answer:
 warnings:
-    Note at 23..28 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\" has`" token=None suggestions=[] name_exists=false
+    Note at 23..28 "\"bar\"": "`has \"bar\"` matched symbols, but none of them relate to `has \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" has { \"bar\" }"
-    round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has { \"foo\" has { \"bar\" } }"
+    round=0 resolved=Some(1) "has \"foo\" { has \"bar\" }"
+    round=0 resolved=Some(1) "has \"bar\" "
+    round=1 resolved=Some(1) "file { has \"foo\" { has \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -291,15 +291,15 @@ sql:
 === query 7
 funnel: roots=all
 query:
-    inherit(relationship) file has { "foo" { "bar" } }
+    file { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `has inherit(relationship) \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "inherit(relationship) file has { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -330,15 +330,15 @@ sql:
 === query 8
 funnel: roots=all
 query:
-    file inherit(relationship) has { "foo" { "bar" } }
+    file { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `has inherit(relationship) \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file inherit(relationship) has { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -369,15 +369,15 @@ sql:
 === query 9
 funnel: roots=all
 query:
-    has inherit(relationship) file { "foo" { "bar" } }
+    file { has inherit(relationship) "foo" { "bar" } }
 answer:
 warnings:
-    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `\"foo\"`" token=None suggestions=[] name_exists=false
+    Note at 41..46 "\"bar\"": "`\"bar\"` matched symbols, but none of them relate to `has inherit(relationship) \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "has inherit(relationship) file { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #299d3d791e160bca "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -408,19 +408,19 @@ sql:
 === query 10
 funnel: roots=all
 query:
-    mod("testmodule") has inherit(relationship) { file { "foo" } }
+    mod("testmodule") { has inherit(relationship) file { "foo" } }
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..44 "mod(\"testmodule\") has inherit(relationship) " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..59 "\"foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [46..51 "file " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..51 "has inherit(relationship) file " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has inherit(relationship) { file { \"foo\" } }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has inherit(relationship) file { \"foo\" } }"
     round=0 resolved=Some(1) "\"foo\" "
-    round=1 resolved=Some(1) "file { \"foo\" }"
+    round=1 resolved=Some(1) "has inherit(relationship) file { \"foo\" }"
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -455,16 +455,16 @@ sql:
 === query 11
 funnel: roots=all
 query:
-    mod("testmodule") has inherit(relationship) { file { "foo" { "bar" } } }
+    mod("testmodule") { has inherit(relationship) file { "foo" { "bar" } } }
 answer:
 warnings:
     Note at 53..58 "\"foo\"": "`\"foo\"` matched symbols, but none of them also relate to `\"bar\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has inherit(relationship) { file { \"foo\" { \"bar\" } } }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has inherit(relationship) file { \"foo\" { \"bar\" } } }"
     round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "has inherit(relationship) file { \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -503,7 +503,7 @@ sql:
 === query 12
 funnel: roots=all
 query:
-    mod("testmodule") has inherit(relationship) { file { "foo" refs { "bar" } } }
+    mod("testmodule") { has inherit(relationship) file { "foo" { refs "bar" } } }
 answer:
     edge 1/10 -> 3/30 at file 1 150..160
     edge 2/20 -> 3/30 at file 1 150..160
@@ -511,20 +511,20 @@ answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..44 "mod(\"testmodule\") has inherit(relationship) " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..64 "\"foo\" refs " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [66..72 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [46..51 "file " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..59 "\"foo\" " sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [61..72 "refs \"bar\" " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..51 "has inherit(relationship) file " sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has inherit(relationship) { file { \"foo\" refs { \"bar\" } } }"
-    round=0 resolved=Some(1) "\"foo\" refs { \"bar\" }"
-    round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file { \"foo\" refs { \"bar\" } }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has inherit(relationship) file { \"foo\" { refs \"bar\" } } }"
+    round=0 resolved=Some(1) "\"foo\" { refs \"bar\" }"
+    round=0 resolved=Some(1) "refs \"bar\" "
+    round=1 resolved=Some(1) "has inherit(relationship) file { \"foo\" { refs \"bar\" } }"
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -569,7 +569,7 @@ sql:
 === query 13
 funnel: roots=all
 query:
-    mod("testmodule") has { file { "foo" { "bar" } } }
+    mod("testmodule") { has file { "foo" { "bar" } } }
 answer:
     edge 1/10 -> 3/30 at file 1 150..160
     edge 2/20 -> 3/30 at file 1 150..160
@@ -577,20 +577,20 @@ answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..22 "mod(\"testmodule\") has " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..37 "\"foo\" " sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [39..45 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..29 "file " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..29 "has file " sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has { file { \"foo\" { \"bar\" } } }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has file { \"foo\" { \"bar\" } } }"
     round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "has file { \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -643,7 +643,7 @@ sql:
 === query 14
 funnel: roots=all
 query:
-    mod("testmodule") has inherit(relationship) { file has { "foo" { "bar" } } }
+    mod("testmodule") { has inherit(relationship) file { has "foo" { "bar" } } }
 answer:
     edge 1/10 -> 3/30 at file 1 150..160
     edge 2/20 -> 3/30 at file 1 150..160
@@ -651,20 +651,20 @@ answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
     has 51/510 > 3/30
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..44 "mod(\"testmodule\") has inherit(relationship) " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [57..63 "\"foo\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [53..63 "has \"foo\" " sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [65..71 "\"bar\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [46..55 "file has " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..51 "has inherit(relationship) file " sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has inherit(relationship) { file has { \"foo\" { \"bar\" } } }"
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has inherit(relationship) file { has \"foo\" { \"bar\" } } }"
+    round=0 resolved=Some(1) "has \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "has inherit(relationship) file { has \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -713,16 +713,16 @@ sql:
 === query 15
 funnel: roots=all
 query:
-    mod("testmodule") has inherit(relationship) { file has inherit(relationship) { "foo" { "bar" } } }
+    mod("testmodule") { has inherit(relationship) file { has inherit(relationship) "foo" { "bar" } } }
 answer:
 warnings:
-    Note at 79..84 "\"foo\"": "`\"foo\"` matched symbols, but none of them also relate to `\"bar\"`" token=None suggestions=[] name_exists=false
+    Note at 79..84 "\"foo\"": "`has inherit(relationship) \"foo\"` matched symbols, but none of them also relate to `\"bar\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") has inherit(relationship) { file has inherit(relationship) { \"foo\" { \"bar\" } } }"
-    round=0 resolved=Some(1) "\"foo\" { \"bar\" }"
+    round=0 resolved=Some(1) "mod(\"testmodule\") { has inherit(relationship) file { has inherit(relationship) \"foo\" { \"bar\" } } }"
+    round=0 resolved=Some(1) "has inherit(relationship) \"foo\" { \"bar\" }"
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(1) "file has inherit(relationship) { \"foo\" { \"bar\" } }"
+    round=1 resolved=Some(1) "has inherit(relationship) file { has inherit(relationship) \"foo\" { \"bar\" } }"
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[510]; int8 1001
@@ -761,7 +761,7 @@ sql:
 === query 16
 funnel: roots=all
 query:
-    "via" calls { field { func } }
+    "via" { calls field { func } }
 answer:
     edge 3/30 -> 14/140 at file 1 820..826
     edge 3/30 -> 5/50 at file 1 810..814
@@ -771,8 +771,8 @@ answer:
     edge 5/50 -> 9/90 at file 1 1020..1025
     node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"via\" calls " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..20 "field " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..20 "calls field " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
@@ -784,8 +784,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls { field { func } }"
-    round=1 resolved=Some(1) "field { func }"
+    round=0 resolved=Some(1) "\"via\" { calls field { func } }"
+    round=1 resolved=Some(1) "calls field { func }"
     round=2 resolved=Some(4) "func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -855,7 +855,7 @@ sql:
 === query 17
 funnel: roots=all
 query:
-    "via" calls { field { func } }
+    "via" { calls field { func } }
 answer:
     edge 3/30 -> 14/140 at file 1 820..826
     edge 3/30 -> 5/50 at file 1 810..814
@@ -865,8 +865,8 @@ answer:
     edge 5/50 -> 9/90 at file 1 1020..1025
     node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"via\" calls " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..20 "field " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..20 "calls field " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..27 "func " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
@@ -878,8 +878,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls { field { func } }"
-    round=1 resolved=Some(1) "field { func }"
+    round=0 resolved=Some(1) "\"via\" { calls field { func } }"
+    round=1 resolved=Some(1) "calls field { func }"
     round=2 resolved=Some(4) "func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -949,7 +949,7 @@ sql:
 === query 18
 funnel: roots=all
 query:
-    "via" calls { field has or refs or declares or holds { func } }
+    "via" { calls field { has or refs or declares or holds func } }
 answer:
     edge 3/30 -> 14/140 at file 1 820..826
     edge 3/30 -> 5/50 at file 1 810..814
@@ -957,12 +957,12 @@ answer:
     edge 5/50 -> 15/150 at file 1 1028..1029
     edge 5/50 -> 6/60 at file 1 1012..1019
     edge 5/50 -> 9/90 at file 1 1020..1025
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [55..60 "func " sym_lim=None list_lim=None]
-    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [55..60 "func " sym_lim=None list_lim=None]
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"via\" calls " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..53 "field has or refs or declares or holds " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [55..60 "func " sym_lim=None list_lim=None]
-    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [55..60 "func " sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..60 "has or refs or declares or holds func " sym_lim=None list_lim=None]
+    node 150 of 15 "stored" path=stored type=1 scope=Some(1) leaf="stored" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2600,2650) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..60 "has or refs or declares or holds func " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..20 "calls field " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..60 "has or refs or declares or holds func " sym_lim=None list_lim=None]
+    node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [22..60 "has or refs or declares or holds func " sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 5 -> 14: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
@@ -972,9 +972,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls { field has or refs or declares or holds { func } }"
-    round=1 resolved=Some(1) "field has or refs or declares or holds { func }"
-    round=2 resolved=Some(4) "func "
+    round=0 resolved=Some(1) "\"via\" { calls field { has or refs or declares or holds func } }"
+    round=1 resolved=Some(1) "calls field { has or refs or declares or holds func }"
+    round=2 resolved=Some(4) "has or refs or declares or holds func "
 sql:
     1x cached/Persistent #1aea8d8e6e93c21e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[50]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[60,90,140,150]; int8 1001
@@ -1043,18 +1043,18 @@ sql:
 === query 19
 funnel: roots=all
 query:
-    "via" calls inherit(relationship) { field { func } }
+    "via" { calls inherit(relationship) field { func } }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..34 "\"via\" calls inherit(relationship) " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [36..42 "field " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..42 "calls inherit(relationship) field " sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 36..42 "field ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs { … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 8..42 "calls inherit(relationship) field ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls inherit(relationship) { field { func } }"
-    round=1 resolved=Some(1) "field { func }"
+    round=0 resolved=Some(1) "\"via\" { calls inherit(relationship) field { func } }"
+    round=1 resolved=Some(1) "calls inherit(relationship) field { func }"
     round=2 resolved=Some(0) "func "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -1122,18 +1122,18 @@ sql:
 === query 20
 funnel: roots=all
 query:
-    "via" calls inherit(relationship) { field { func } }
+    "via" { calls inherit(relationship) field { func } }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..34 "\"via\" calls inherit(relationship) " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [36..42 "field " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..42 "calls inherit(relationship) field " sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 36..42 "field ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs { … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 8..42 "calls inherit(relationship) field ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls inherit(relationship) { field { func } }"
-    round=1 resolved=Some(1) "field { func }"
+    round=0 resolved=Some(1) "\"via\" { calls inherit(relationship) field { func } }"
+    round=1 resolved=Some(1) "calls inherit(relationship) field { func }"
     round=2 resolved=Some(0) "func "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -1201,19 +1201,19 @@ sql:
 === query 21
 funnel: roots=all
 query:
-    "via" calls { field calls { func } }
+    "via" { calls field { calls func } }
 answer:
     edge 3/30 -> 5/50 at file 1 810..814
-    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"via\" calls " sym_lim=None list_lim=None]
-    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..26 "field calls " sym_lim=None list_lim=None]
+    node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..6 "\"via\" " sym_lim=None list_lim=None]
+    node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [8..20 "calls field " sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 14..26 "field calls ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs { … }` lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 8..20 "calls field ": "`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `{ refs … }` lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" calls { field calls { func } }"
-    round=1 resolved=Some(1) "field calls { func }"
-    round=2 resolved=Some(0) "func "
+    round=0 resolved=Some(1) "\"via\" { calls field { calls func } }"
+    round=1 resolved=Some(1) "calls field { calls func }"
+    round=2 resolved=Some(0) "calls func "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30,50]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,50]
