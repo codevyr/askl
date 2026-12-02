@@ -77,6 +77,7 @@ answer:
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    PassedOver at 0..20 "\"main\" hide(\"b\") { }": "`hide(\"b\")` on `\"main\"` hides nothing `\"main\"` would find: a word on a statement covers that statement alone. To hide it in its braces, write `\"main\" { context hide(\"b\"); … }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"main\" hide(\"b\") { }"
@@ -185,6 +186,7 @@ answer:
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    PassedOver at 28..31 "{ }": "the listing in `{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `other.b`, `test.b`. Write `unhide` in its braces, as a statement, to find them here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"main\" { context hide(\"b\"); { } }"
@@ -205,7 +207,7 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
     1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
-    1x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    2x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #ad3d96afb188a157 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
@@ -213,6 +215,8 @@ sql:
         binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; int8[] ARRAY[91,201]; int8 1001
+    1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; int8[] ARRAY[92,202]; int8 1
     1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
@@ -225,12 +229,16 @@ sql:
         binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[942,242]; int8 1001
     1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,202]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
     1x cached/Plain #0bb57ca25674e6a7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; int8 1001
     1x cached/Plain #0bb57ca25674e6a7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; int8 1001
+    1x cached/Plain #231708285212c6db "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[1,101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 1
     1x cached/Plain #4f831b00d1c0743d "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
@@ -261,6 +269,7 @@ answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    PassedOver at 25..28 "{ }": "the listing in `{ }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" { context hide(\"d\"); { } }"
@@ -281,7 +290,7 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
     1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
-    1x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    2x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Persistent #ad3d96afb188a157 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
@@ -289,6 +298,8 @@ sql:
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
     1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[92]; int8 1001
+    1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1
     1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[]; int8 1001
     1x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
@@ -301,12 +312,16 @@ sql:
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[93]; int8 1001
     1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[94]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
     1x cached/Plain #0bb57ca25674e6a7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
     1x cached/Plain #0bb57ca25674e6a7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Plain #231708285212c6db "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[2]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int4 1
     1x cached/Plain #4f831b00d1c0743d "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"

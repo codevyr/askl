@@ -108,8 +108,14 @@ pub struct PropagationResult {
 ///    renderer points at `project(...)` and the scope instead.
 /// 2. Otherwise it is a typo: the nearest existing names, each spelled so
 ///    that it selects — a file or directory as `file("…")` / `dir("…")`.
+///
+/// A warning inside a statement whose empty answer hiding explains
+/// (`emptied`, the statements' `(start, end)`) is left as it is: every
+/// spelling of the name would be hidden there as well, and the hiding notice
+/// says what does find it.
 async fn enrich_no_match_suggestions(
     warnings: &mut [Diagnostic],
+    emptied: &[(usize, usize)],
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
 ) {
@@ -121,6 +127,12 @@ async fn enrich_no_match_suggestions(
     let visible_ids = ctx.eph.visible_ids();
     for w in warnings.iter_mut() {
         if w.kind != DiagnosticKind::NoMatch {
+            continue;
+        }
+        if emptied
+            .iter()
+            .any(|(start, end)| *start <= w.start() && w.end() <= *end)
+        {
             continue;
         }
         let Some(token) = w.token.clone() else {
@@ -1327,12 +1339,14 @@ impl Statement {
             statement: None,
             step: Step::Notices,
         };
+        let hiding = issued_for(for_notices, notices::hiding_notices(&statements, ctx, cfg)).await;
         issued_for(
             for_notices,
-            enrich_no_match_suggestions(&mut warnings, ctx, cfg),
+            enrich_no_match_suggestions(&mut warnings, &hiding.emptied, ctx, cfg),
         )
         .await;
         warnings.extend(issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await);
+        warnings.extend(hiding.said);
 
         let _collect_results = tracing::debug_span!("collect_results").entered();
         let mut node_map: HashMap<i64, index::db_diesel::SelectionNode> = HashMap::new();

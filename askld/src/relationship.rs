@@ -141,6 +141,11 @@ impl Word {
 pub struct Relationship {
     expr: EdgeExpr,
     words: Vec<Word>,
+    /// Written as `any(relationship)`: no word narrowed anything, so it has
+    /// no words, and says nothing a word would say (a relation the index
+    /// does not record, a role it does not state): it is as quiet as the
+    /// bare braces whose edge it reads.
+    any: bool,
 }
 
 impl Relationship {
@@ -149,6 +154,7 @@ impl Relationship {
         Relationship {
             expr,
             words: Vec::new(),
+            any: false,
         }
     }
 
@@ -157,18 +163,17 @@ impl Relationship {
         Relationship {
             expr: EdgeExpr::row(word.edge()),
             words: vec![word],
+            any: false,
         }
     }
 
     /// `any(relationship)`: any of the four relationships, the edge a bare
-    /// `{ }` reads, with the four words that name it.
+    /// `{ }` reads.  It names no word: what a word passed over, none did.
     pub fn any() -> Relationship {
         Relationship {
             expr: EdgeExpr::row(Edge::ALL),
-            words: Word::ALL
-                .into_iter()
-                .filter(|word| word.is_relationship())
-                .collect(),
+            words: Vec::new(),
+            any: true,
         }
     }
 
@@ -176,6 +181,7 @@ impl Relationship {
     /// order they were written, each once.
     pub fn or(mut self, other: Relationship) -> Relationship {
         self.expr = self.expr.or(other.expr);
+        self.any |= other.any;
         for word in other.words {
             if !self.words.contains(&word) {
                 self.words.push(word);
@@ -197,6 +203,9 @@ impl Relationship {
     /// The expression as the query wrote it, without its parentheses:
     /// `calls or holds`.  `None` for a scope that wrote no word.
     pub fn written(&self) -> Option<String> {
+        if self.any {
+            return Some("any(relationship)".to_string());
+        }
         (!self.words.is_empty()).then(|| join(self.words.iter().map(|word| word.text)))
     }
 }

@@ -7776,12 +7776,12 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         vec![
             "the filter a `context` line holds here passed over 1 slot that \
              `func \"via\"` calls through: `slot`; follow it: \
-            `func \"via\" { calls field { holds } }`"
+            `func \"via\" { context func; calls field { holds } }`"
                 .to_string()
         ]
     );
     assert_eq!(
-        ids(r#"func "via" { calls field { holds } }"#),
+        ids(r#"func "via" { context func; calls field { holds } }"#),
         vec![30, 50, 60, 140, 150]
     );
 }

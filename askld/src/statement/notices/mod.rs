@@ -85,6 +85,14 @@
 //! said to be incomplete), and not empty because its own words match nothing
 //! anywhere (that one is told so).
 //!
+//! HIDING says why as well (`hiding`, roadmap unit L2e): 7. an answer
+//! hiding emptied names the hiding and offers `unhide`; 8. an `unhide` that
+//! reaches nothing says so; 9. a `hide` on a statement that cannot matter
+//! there offers the `context` form; 10. a general child that lists what a
+//! named sibling hides below says so.  They are worked out by
+//! [`hiding_notices`], before the no-match suggestions, which a statement
+//! hiding emptied does not get: every spelling would be hidden as well.
+//!
 //! The role notice is the one that reads on a query whose answer is fine.
 //! It costs one small read of what the projects state (cached), the rows of
 //! one end by id, and one bounded read; a second and a third only when the
@@ -109,6 +117,7 @@ use crate::hierarchy::Hierarchy;
 use crate::relationship::{self, Relationship, Word};
 
 mod held_by_a_slot;
+mod hiding;
 mod no_such_rows;
 mod not_a_source;
 mod passed_over_relations;
@@ -287,6 +296,54 @@ pub(super) async fn notices(
         }
     }
     said
+}
+
+/// What the hiding notices say ([`hiding`]), and the statements whose empty
+/// answer the hiding explains: a no-match warning inside one of those
+/// (`(start, end)` of its words) is not given suggestions, which would be
+/// spellings that find nothing either.
+pub(super) struct HidingNotices {
+    pub said: Vec<Diagnostic>,
+    pub emptied: Vec<(usize, usize)>,
+}
+
+pub(super) async fn hiding_notices(
+    statements: &[Rc<Statement>],
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> HidingNotices {
+    let mut said: Vec<Diagnostic> = Vec::new();
+    let mut emptied: Vec<(usize, usize)> = Vec::new();
+    let mut messages: HashSet<String> = HashSet::new();
+    let mut say = |said: &mut Vec<Diagnostic>, span: crate::span::Span, message: String| {
+        if messages.insert(message.clone()) {
+            said.push(Diagnostic::passed_over(span, message));
+        }
+    };
+    for (span, message) in hiding::unhides_that_reach_nothing(statements) {
+        say(&mut said, span, message);
+    }
+    for statement in statements {
+        let at = statement.command().query_statement_span().clone();
+        match hiding::emptied_by_hiding(statement, ctx, cfg).await {
+            Ok(Some(message)) => {
+                let words = statement.command().query_statement_span();
+                emptied.push((words.start(), words.end()));
+                say(&mut said, at.clone(), message);
+            }
+            Ok(None) => {}
+            Err(e) => tracing::debug!("what hiding emptied: {}", e),
+        }
+        match hiding::hide_that_cannot_matter(statement, ctx, cfg).await {
+            Ok(Some(message)) => say(&mut said, at.clone(), message),
+            Ok(None) => {}
+            Err(e) => tracing::debug!("a hide that cannot matter: {}", e),
+        }
+        if let Some(message) = hiding::listed_by_a_general_sibling(statement, ctx) {
+            say(&mut said, statement.command().span().clone(), message);
+        }
+    }
+    HidingNotices { said, emptied }
 }
 
 /// The relation words of an expression, in the order written, with the

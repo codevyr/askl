@@ -289,6 +289,20 @@ separate statements; a `{` must be on the same line as its verb to attach.
   and a top-level `context unhide` is refused (nothing is hidden outside
   the query). Hiding is local: a symbol another statement selects is in the
   answer with its lines.
+- **What `warnings` says about hiding** (notices, never refusals):
+  - "`"d"` is empty because `hide(package("test"))` (line 1) hides what it
+    would find: `test.d`. Write `unhide` on it (`"d" unhide`) to find it
+    here" (in braces, also "or `context unhide(…)` in the braces of `…` for
+    every statement there"). Said only when the statement, run without the
+    hiding, would have found those rows.
+  - "`unhide("b")` (line 1) shows nothing again: nothing is hidden farther
+    out": an `unhide` reaches only what is hidden at a smaller depth.
+  - "`hide(package("fmt"))` on `"main"` hides nothing `"main"` would find: a
+    word on a statement covers that statement alone. To hide it in its
+    braces, write `"main" { context hide(package("fmt")); … }`".
+  - "`setupProbes` is also listed by `{ { } }` (line 3), which does not hide
+    `package("net/http")` as `"setupProbes"` does in its braces: write `not
+    "setupProbes"` there": sibling statements are independent.
 - **Scoping to a project is cheaper as an argument than as a verb:** pass
   `projects: ["linux"]` to `askl_run` and the other projects stop existing for
   that call, instead of being filtered out of the results afterwards. Use

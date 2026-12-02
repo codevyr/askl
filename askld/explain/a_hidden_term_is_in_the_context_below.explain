@@ -62,12 +62,17 @@ reads:
 %32 = read for %3, notified by %2: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole
 
 not for one statement:
-%33 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
-%34 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%35 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%36 = read: cached_read plain #bfc7f4e051b644ca no limit
+%33 = read for the notices: cached_read persistent #9241c2706d7bf773 limit 1001 rows 0 : whole
+%34 = read for the notices: cached_read persistent #e96d0545724e5c07 no limit
+%35 = read for the notices: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
+%36 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
+%37 = read for the notices: cached_read plain #231708285212c6db limit 1001 rows 1 : whole
+%38 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%39 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%40 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      2 instances of 2 symbols, 1 reference drawn as 1 edge, 0 containment edges
 warnings:
-     none
+     PassedOver line 1 `"main" hide("b")`: `hide("b")` on `"main"` hides nothing `"main"` would find: a word on a statement covers that statement alone. To hide it in its braces, write `"main" { context hide("b"); … }`
+     PassedOver line 3 `{ }`: the listing in `{ }` is empty because `hide("b")` (line 2) hides what it would find: `b`. Write `unhide` in its braces, as a statement, to find it here
