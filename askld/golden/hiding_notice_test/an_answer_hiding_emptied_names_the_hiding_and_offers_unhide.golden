@@ -1,0 +1,111 @@
+# golden answers of hiding_notice_test::an_answer_hiding_emptied_names_the_hiding_and_offers_unhide; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact hiding_notice_test::an_answer_hiding_emptied_names_the_hiding_and_offers_unhide ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    context hide(package("test")); "d"
+answer:
+warnings:
+    NoMatch at 31..34 "\"d\"": "`\"d\"` matched no symbols" token=Some("d") suggestions=[] name_exists=false
+    PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "\"d\""
+sql:
+    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #da70c0eefbc5c96e "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+=== query 2
+funnel: roots=all
+query:
+    context hide(package("test")); "d"
+answer:
+warnings:
+    NoMatch at 31..34 "\"d\"": "`\"d\"` matched no symbols" token=Some("d") suggestions=[] name_exists=false
+    PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "\"d\""
+sql:
+    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #da70c0eefbc5c96e "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+=== query 3
+funnel: roots=all
+query:
+    context hide(package("test")); "d"
+answer:
+warnings:
+    NoMatch at 31..34 "\"d\"": "`\"d\"` matched no symbols" token=Some("d") suggestions=[] name_exists=false
+    PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "\"d\""
+sql:
+    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #da70c0eefbc5c96e "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+=== query 4
+funnel: roots=all
+query:
+    context hide(package("test")); "d" unhide
+answer:
+    node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..41 "\"d\" unhide" sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"d\" unhide"
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[94]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 5
+funnel: roots=all
+query:
+    context hide(package("test")); "d"
+answer:
+warnings:
+    NoMatch at 31..34 "\"d\"": "`\"d\"` matched no symbols" token=Some("d") suggestions=[] name_exists=false
+    PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    round=0 resolved=Some(0) "\"d\""
+sql:
+    1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[94]; int8 1
+    1x cached/Persistent #63c473a3f407a908 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8[] ARRAY[]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #da70c0eefbc5c96e "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001

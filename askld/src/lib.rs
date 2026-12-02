@@ -41,6 +41,8 @@ mod explain_test;
 #[cfg(test)]
 mod golden;
 #[cfg(test)]
+mod hiding_notice_test;
+#[cfg(test)]
 mod nothing_carries_test;
 #[cfg(test)]
 mod one_expression_test;

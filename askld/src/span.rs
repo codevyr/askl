@@ -57,6 +57,20 @@ impl Span {
         &self.input[self.start..self.end]
     }
 
+    /// The line the span starts on, at its first written character (a
+    /// term's span runs on over the blanks after it; one may also start
+    /// with blanks).
+    pub fn line(&self) -> usize {
+        let text = self.as_str();
+        let blanks = text.len() - text.trim_start().len();
+        let at = (self.start() + blanks).min(self.end());
+        self.sub_span(at, at)
+            .as_pest_span()
+            .start_pos()
+            .line_col()
+            .0
+    }
+
     /// The full source line containing the span's start.
     pub fn line_text(&self) -> &str {
         let line_start = self.input[..self.start]

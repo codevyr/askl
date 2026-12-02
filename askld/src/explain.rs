@@ -218,14 +218,7 @@ const INDENT: &str = "     ";
 
 /// The line a span starts on, at its first written character.
 fn line(span: &Span) -> usize {
-    let text = span.as_str();
-    let blanks = text.len() - text.trim_start().len();
-    let at = (span.start() + blanks).min(span.end());
-    span.sub_span(at, at)
-        .as_pest_span()
-        .start_pos()
-        .line_col()
-        .0
+    span.line()
 }
 
 /// The name a predicate kind is printed with.

@@ -48,11 +48,19 @@ use index::db_diesel::CompositeFilter;
 
 /// The terms the hidden set of `command` adds to its filter, outside in.
 pub(crate) fn hidden_set(command: &Command) -> Vec<CompositeFilter> {
-    let mut words: Vec<Hiding> = command
-        .hiding_terms()
-        .iter()
-        .filter_map(|term| term.hiding())
-        .collect();
+    compile(
+        command
+            .hiding_terms()
+            .iter()
+            .filter_map(|term| term.hiding())
+            .collect(),
+    )
+}
+
+/// The terms `words` compile to, outside in: the one rule of the hidden
+/// set, also for a notice that asks what some of a statement's words hide
+/// on their own (`crate::statement::notices`).
+pub(crate) fn compile(mut words: Vec<Hiding>) -> Vec<CompositeFilter> {
     // Stable: the words of one depth stay in the order they were written.
     words.sort_by_key(Hiding::level);
 

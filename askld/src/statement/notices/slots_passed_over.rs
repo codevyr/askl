@@ -240,6 +240,7 @@ pub(super) async fn slots_passed_over(
         parent.command().own_words().as_deref(),
         child.command().own_words().as_deref(),
         &listing,
+        &context_lines_in_the_braces(child, parent),
     )))
 }
 
@@ -341,6 +342,37 @@ fn without_own_word(statement: &Statement) -> String {
     }
 }
 
+/// The words of the `context` lines written in `parent`'s braces, where the
+/// listing stands, as one line (`context func hide("x"); `), or nothing.
+///
+/// The query the notice offers replaces those braces, and what they hold for
+/// the listing must hold for the hop as well: `func "via" { context func }`
+/// is offered `func "via" { context func; calls field { holds } }`, not a
+/// hop that lists what the slot holds of every type.  They are the entries of
+/// the listing's record written inside its parent's words: the lines of
+/// blocks farther out stand outside them and stay where the user wrote them.
+fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String {
+    let braces = parent.command().span();
+    let record = child.context();
+    let mut places: Vec<&crate::span::Span> = record
+        .predicate()
+        .iter()
+        .map(|term| term.setting().place())
+        .chain(record.line_relationship().map(|setting| setting.place()))
+        .chain(record.hiding().iter().map(|setting| setting.place()))
+        .chain(record.limits().iter().map(|setting| setting.place()))
+        .chain(record.nesting().map(|setting| setting.place()))
+        .filter(|place| place.start() >= braces.start() && place.end() <= braces.end())
+        .collect();
+    places.sort_by_key(|place| place.start());
+    places.dedup_by_key(|place| place.start());
+    if places.is_empty() {
+        return String::new();
+    }
+    let words: Vec<&str> = places.iter().map(|place| place.as_str().trim()).collect();
+    format!("context {}; ", words.join(" "))
+}
+
 /// "`func` passed over 3 slots that `"vfs_read"` calls through: `a`, `b`,
 /// `c`; follow them: `"vfs_read" { calls field { holds func } }`".
 ///
@@ -356,6 +388,7 @@ fn slots_message(
     parent: Option<&str>,
     child: Option<&str>,
     listing: &str,
+    lines: &str,
 ) -> String {
     const SHOWN: usize = 3;
     // A listing is quoted whole up to this many characters.
@@ -410,7 +443,7 @@ fn slots_message(
     };
     format!(
         "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
-         `{source}{{ calls field {{ {held} }} }}`",
+         `{source}{{ {lines}calls field {{ {held} }} }}`",
         if one { "it" } else { "them" },
     )
 }

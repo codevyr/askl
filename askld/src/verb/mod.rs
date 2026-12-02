@@ -349,10 +349,11 @@ pub(super) fn install_verb(
     verb: Arc<dyn Verb>,
     verb_span: &Span,
 ) -> Result<(), Error<Rule>> {
+    // What the context refuses is a sentence for the user: said as it is.
     let verb = ctx.consume(verb).map_err(|e| {
         Error::new_from_span(
             CustomError {
-                message: format!("Failed to consume verb: {}", e),
+                message: e.to_string(),
             },
             verb_span.as_pest_span(),
         )

@@ -1,0 +1,669 @@
+//! Saying why: the notices about hiding (roadmap unit L2e, `DECISIONS.md`
+//! §2 "Carrying").  NOTICES, NEVER REFUSALS: each says something true of the
+//! query it ran, at most once per statement (or, for an `unhide`, once per
+//! word), and none is said when it would be false.
+//!
+//!  7. A statement that came out empty because of hiding names the hiding
+//!     that hid what it would find, and offers `unhide` on the statement
+//!     (`"Sprintf" unhide`), and, where it reaches, the `context` form for
+//!     its block ([`emptied_by_hiding`]).  Read only when the answer is empty
+//!     and a hiding is in force.
+//!  8. An `unhide` that reaches nothing: nothing is hidden farther out, or
+//!     what it selects is never what is hidden there, as far as the words
+//!     say ([`unhides_that_reach_nothing`]).  Nothing is read.
+//!  9. A `hide` on a statement that cannot matter there, where the user
+//!     plainly meant the braces: it hides nothing the statement would find
+//!     ([`hide_that_cannot_matter`]).  One existence read, `LIMIT 1`.
+//! 10. A general child lists a symbol that a named sibling hides differently
+//!     below ([`listed_by_a_general_sibling`]).  Nothing is read: one
+//!     intersection of answers in hand, as `8-siblings.md` §3b has it.
+
+use std::collections::{BTreeSet, HashSet};
+use std::rc::Rc;
+
+use index::db_diesel::{CompositeFilter, NodePredicate, ReadLimit};
+use index::symbols::SymbolInstanceId;
+
+use super::{answered_nothing, bound, ids_leaf, is_listing, related, rows, Asked};
+use crate::cfg::ControlFlowGraph;
+use crate::diagnostic::Diagnostic;
+use crate::execution_context::ExecutionContext;
+use crate::hierarchy::Hierarchy;
+use crate::span::Span;
+use crate::statement::hidden::compile;
+use crate::statement::{Role, Statement, StatementPredicate};
+use crate::verb::{never_matches, Hiding, VerbClass};
+
+/// Where a hiding word stands, seen from the statement it acts on.  DEPTH IS
+/// THE ONLY ORDER: an `unhide` on the statement meets what is hidden by its
+/// block and farther out; a `context unhide` in its block meets only what is
+/// hidden farther out than the block.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Depth {
+    /// The statement's own word.
+    Own,
+    /// A `context` line of the block the statement is written in.
+    Block,
+    /// A `context` line of a block farther out.
+    Farther,
+}
+
+/// One hiding word in force for a statement, as written.
+#[derive(Clone, Debug)]
+struct Written {
+    hiding: Hiding,
+    place: Span,
+    depth: Depth,
+}
+
+impl Written {
+    fn is_hide(&self) -> bool {
+        matches!(self.hiding, Hiding::Hide { .. })
+    }
+
+    /// The word as written: `hide(package("fmt"))`.
+    fn text(&self) -> &str {
+        self.place.as_str().trim()
+    }
+
+    /// What is in its parentheses, `package("fmt")`; `None` for a bare
+    /// `unhide`.
+    fn expression(&self) -> Option<&str> {
+        let text = self.text();
+        let open = text.find('(')?;
+        let close = text.rfind(')')?;
+        (open < close).then(|| text[open + 1..close].trim())
+    }
+
+    /// "`hide(package("fmt"))` (line 1)".
+    fn cited(&self) -> String {
+        format!("`{}` (line {})", self.text(), self.place.line())
+    }
+}
+
+/// The hiding words in force for `statement`, outside in, then its own.
+fn written(statement: &Statement) -> Vec<Written> {
+    let command = statement.command();
+    let source = command.span().input();
+    let inherited = command.inherited_hiding_terms().len();
+    let braces = statement
+        .written_parent()
+        .map(|parent| parent.command().span().clone());
+    command
+        .hiding_terms()
+        .iter()
+        .enumerate()
+        .filter_map(|(at, term)| {
+            let hiding = term.hiding()?;
+            let place = Span::from_pest(term.span(), source.clone());
+            let depth = if at >= inherited {
+                Depth::Own
+            } else {
+                match &braces {
+                    Some(b) if place.start() < b.start() || place.end() > b.end() => Depth::Farther,
+                    _ => Depth::Block,
+                }
+            };
+            Some(Written {
+                hiding,
+                place,
+                depth,
+            })
+        })
+        .collect()
+}
+
+/// "a", "a and b", "a, b and c".
+fn listed(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [init @ .., last] => format!("{} and {last}", init.join(", ")),
+    }
+}
+
+/// Names as the other notices name symbols: three, then "and N more", or
+/// "and more" where the read that found them was cut.
+fn named(names: &[String], at_least: bool) -> String {
+    const SHOWN: usize = 3;
+    let mut text = names
+        .iter()
+        .take(SHOWN)
+        .map(|name| format!("`{name}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    if names.len() > SHOWN || (at_least && !names.is_empty()) {
+        if at_least {
+            text.push_str(" and more");
+        } else {
+            text.push_str(&format!(" and {} more", names.len() - SHOWN));
+        }
+    }
+    text
+}
+
+/// The words a statement wrote to say what it selects, without its hiding
+/// words: `"main"` of `"main" hide(package("fmt")) { }`.  `None` for a
+/// statement that wrote none.
+fn selecting_words(statement: &Statement) -> Option<String> {
+    let command = statement.command();
+    let whole = command.span();
+    let (mut start, mut end) = (usize::MAX, 0usize);
+    for term in command.own_terms() {
+        if term.is_unit() || term.class() == VerbClass::Hiding {
+            continue;
+        }
+        let span = term.span();
+        start = start.min(span.start());
+        end = end.max(span.end());
+    }
+    (start < end).then(|| {
+        whole
+            .sub_span(start, end)
+            .as_str()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
+}
+
+/// How a statement is quoted: its words, or, for one that wrote none, its
+/// text (`{ }`).
+fn quoted_statement(statement: &Statement) -> String {
+    selecting_words(statement)
+        .unwrap_or_else(|| Diagnostic::quote(statement.command().span().as_str()))
+}
+
+/// Notice 7: the statement's answer is empty, and the hiding is why.
+///
+/// IT IS TRUE OR IT IS NOT SAID.  The statement is run again without its
+/// hidden set, by the derive's own read from the rows its parent has (or,
+/// at the top level, from a child in the core, or by itself), and it is said
+/// only when that finds rows, and none of them is visible under the hidden
+/// set: then the hiding left out every row the statement would otherwise
+/// have had there.  OPEN (L2e): as for the other empty-answer notices, a
+/// statement in braces is asked from its parent alone; a child of its own in
+/// the core that has no rows at all keeps the notice from being said.
+///
+/// Which of several hidings hid them is told by one existence read per
+/// hiding in force (`LIMIT 1`), each with the `unhide`s, compiled by the one
+/// rule of the hidden set; a hiding none of them shows is not named.
+///
+/// Reads, all only when the answer is empty and a `hide` is in force: one
+/// derive read (bounded as the derive is), one existence read, the names
+/// (bounded), and one existence read per hiding when there are several.
+pub(super) async fn emptied_by_hiding(
+    statement: &Rc<Statement>,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    if !answered_nothing(statement, ctx) {
+        return Ok(None);
+    }
+    let words = written(statement);
+    let hides: Vec<&Written> = words.iter().filter(|w| w.is_hide()).collect();
+    if hides.is_empty() {
+        return Ok(None);
+    }
+    // What it asks for without its hidden set, and with it.
+    let unhidden = StatementPredicate::of(statement.command(), Vec::new());
+    let (Some(own), Some(with_hidden)) = (
+        unhidden.for_notice().cloned(),
+        statement.predicate().for_notice().cloned(),
+    ) else {
+        return Ok(None);
+    };
+    // A child in the core with no rows at all empties the statement whatever
+    // is hidden.
+    let core: Vec<Rc<Statement>> = statement
+        .children()
+        .filter(|child| child.get_state().role == Role::Core)
+        .collect();
+    if core.iter().any(|child| rows(child, ctx).is_none()) {
+        return Ok(None);
+    }
+    let parent = statement.parent().and_then(|p| p.upgrade());
+    // The rows it would have without its hidden set, from where its
+    // neighbour's rows are.  The derive applies what of the predicate its
+    // channel carries (types, exact names); the rows are those the whole
+    // predicate matches, as the other notices take them.
+    let derived = match (&parent, core.first()) {
+        (Some(parent), _) => {
+            let Some(from) = rows(parent, ctx) else {
+                return Ok(None);
+            };
+            Some(
+                related(
+                    Asked::Child,
+                    statement,
+                    &from,
+                    statement.edge_expr().row_test(),
+                    vec![own.filter().clone()],
+                    &ctx.eph,
+                    cfg,
+                )
+                .await?,
+            )
+        }
+        (None, Some(child)) => {
+            let from = rows(child, ctx).expect("checked above");
+            Some(
+                related(
+                    Asked::Parent,
+                    statement,
+                    &from,
+                    child.edge_expr().row_test(),
+                    vec![own.filter().clone()],
+                    &ctx.eph,
+                    cfg,
+                )
+                .await?,
+            )
+        }
+        (None, None) => None,
+    };
+    let (matched, at_least) = match derived {
+        Some(derived) => {
+            if derived.is_empty() {
+                return Ok(None);
+            }
+            let matching =
+                NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(&derived))]);
+            (
+                cfg.index.instances_matching(&matching, &ctx.eph).await?,
+                derived.is_cut(),
+            )
+        }
+        None => {
+            let matched = cfg.index.instances_matching(&own, &ctx.eph).await?;
+            let cut = ReadLimit::of(&ctx.eph).is_cut(matched.len());
+            (matched, cut)
+        }
+    };
+    let found: Vec<SymbolInstanceId> = matched.iter().map(|row| row.instance_id()).collect();
+    if found.is_empty() {
+        return Ok(None);
+    }
+    // Every row found is hidden, or the hiding is not why it is empty.
+    let visible = NodePredicate::and(vec![with_hidden.filter().clone(), ids_leaf(&found)]);
+    if cfg.index.has_symbol_matching(&visible, &ctx.eph).await? {
+        return Ok(None);
+    }
+
+    // Which hidings hid them.
+    let unhides: Vec<Hiding> = words
+        .iter()
+        .filter(|w| !w.is_hide())
+        .map(|w| w.hiding.clone())
+        .collect();
+    let mut hid: Vec<&Written> = Vec::new();
+    if hides.len() == 1 {
+        hid.push(hides[0]);
+    } else {
+        for hide in &hides {
+            let mut alone = vec![hide.hiding.clone()];
+            alone.extend(unhides.iter().cloned());
+            let shown = CompositeFilter::and(compile(alone));
+            let hidden_by_it =
+                NodePredicate::and(vec![ids_leaf(&found), CompositeFilter::not(shown)]);
+            if cfg
+                .index
+                .has_symbol_matching(&hidden_by_it, &ctx.eph)
+                .await?
+            {
+                hid.push(hide);
+            }
+        }
+        if hid.is_empty() {
+            hid = hides.clone();
+        }
+    }
+    let names: Vec<String> = matched
+        .into_iter()
+        .map(|row| row.name)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let one = names.len() == 1 && !at_least;
+
+    let who = listed(&hid.iter().map(|w| w.cited()).collect::<Vec<_>>());
+    let them = if one { "it" } else { "them" };
+    // A pair of braces that holds no statement (`"b" { }`, or braces with
+    // only `context` lines) lists through a statement that wrote nothing:
+    // it is named by the braces it stands in, and `unhide` is written there
+    // as a statement (`"b" { unhide }`).
+    let implied =
+        selecting_words(statement).is_none() && statement.written_children().next().is_none();
+    let parent = statement.written_parent();
+    let subject = match (&parent, implied) {
+        (Some(parent), true) => format!(
+            "the listing in `{}`",
+            Diagnostic::quote(parent.command().span().as_str())
+        ),
+        _ => format!("`{}`", quoted_statement(statement)),
+    };
+    let mut message = format!(
+        "{subject} is empty because {who} {} what it would find: {}",
+        if hid.len() == 1 { "hides" } else { "hide" },
+        named(&names, at_least),
+    );
+    // `unhide` on the statement meets what its block and the blocks farther
+    // out hide; a `context unhide` in its block, only what is hidden farther
+    // out than the block.
+    if hid.iter().all(|w| w.depth != Depth::Own) {
+        if implied && parent.is_some() {
+            message.push_str(&format!(
+                ". Write `unhide` in its braces, as a statement, to find {them} here"
+            ));
+        } else {
+            let offer = match selecting_words(statement) {
+                Some(words) => format!("{words} unhide"),
+                None => format!("unhide {}", quoted_statement(statement)),
+            };
+            message.push_str(&format!(
+                ". Write `unhide` on it (`{offer}`) to find {them} here"
+            ));
+            if let Some(parent) = &parent {
+                if hid.iter().all(|w| w.depth == Depth::Farther) {
+                    let what = match (hid.as_slice(), hid.first().and_then(|w| w.expression())) {
+                        ([_], Some(e)) => format!("({e})"),
+                        _ => String::new(),
+                    };
+                    message.push_str(&format!(
+                        ", or `context unhide{what}` in the braces of `{}` for every \
+                         statement there",
+                        quoted_statement(parent)
+                    ));
+                }
+            }
+        }
+    }
+    Ok(Some(message))
+}
+
+/// Notice 8: every `unhide` of the query that shows nothing again, as far
+/// as can be told without a read, as (where, what).  Once per word.
+///
+/// An `unhide` meets what is hidden at a smaller depth only, and a bare
+/// `unhide` shows all of that again, so what an `unhide` can show is what
+/// the `hide`s farther out than it hide, from the last bare `unhide` farther
+/// out on (a `hide` beside that one is not met by it).  When there is none,
+/// nothing is hidden farther out.  When there are some and the `unhide`
+/// names what it shows, it reaches nothing when what it selects is never
+/// what any of them hides: the engine's own static test of two predicates
+/// ([`never_matches`]), which tells apart names, types, projects and
+/// packages; anything it cannot decide is taken to meet.
+pub(super) fn unhides_that_reach_nothing(statements: &[Rc<Statement>]) -> Vec<(Span, String)> {
+    let mut said: Vec<(Span, String)> = Vec::new();
+    let mut seen: HashSet<usize> = HashSet::new();
+    for statement in statements {
+        let words = written(statement);
+        for word in &words {
+            let Hiding::Unhide { level, shown } = &word.hiding else {
+                continue;
+            };
+            if !seen.insert(word.place.start()) {
+                continue;
+            }
+            let from = words
+                .iter()
+                .filter_map(|w| match &w.hiding {
+                    Hiding::Unhide {
+                        level: l,
+                        shown: None,
+                    } if l < level => Some(*l),
+                    _ => None,
+                })
+                .max()
+                .unwrap_or(0);
+            let farther: Vec<&Written> = words
+                .iter()
+                .filter(|w| w.is_hide() && w.hiding.level() < *level && w.hiding.level() >= from)
+                .collect();
+            let message = if farther.is_empty() {
+                format!(
+                    "{} shows nothing again: nothing is hidden farther out",
+                    word.cited()
+                )
+            } else {
+                let Some(shown) = shown else {
+                    continue;
+                };
+                let meets = farther.iter().any(|hide| match hide.hiding.hides() {
+                    Some(hidden) => {
+                        never_matches(&CompositeFilter::and(vec![hidden.clone(), shown.clone()]))
+                            .is_none()
+                    }
+                    None => true,
+                });
+                if meets {
+                    continue;
+                }
+                format!(
+                    "{} shows nothing again: what it selects is never what {} {}",
+                    word.cited(),
+                    listed(&farther.iter().map(|w| w.cited()).collect::<Vec<_>>()),
+                    if farther.len() == 1 { "hides" } else { "hide" },
+                )
+            };
+            said.push((word.place.clone(), message));
+        }
+    }
+    said
+}
+
+/// Notice 9: a `hide` written on a statement with braces hides nothing the
+/// statement would find, so it cannot matter there: a word on a statement
+/// covers that statement alone, and what the user wrote it for is below.
+///
+/// OPEN (L2e): "cannot matter" is read as "hides nothing the statement's
+/// own predicate, without its hidden set, matches anywhere": decided by the
+/// engine's static test of the two predicates where it can tell, else by
+/// one existence read (`LIMIT 1`, the class of the per-branch no-match
+/// probe).  Asked only of a statement that writes its own `hide` AND has
+/// braces, which is the shape of the mistake; a `hide` that removes rows
+/// elsewhere but none the statement's neighbours would have reached is not
+/// told (it could have mattered there).
+pub(super) async fn hide_that_cannot_matter(
+    statement: &Rc<Statement>,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    if statement.written_children().next().is_none() {
+        return Ok(None);
+    }
+    let words = written(statement);
+    let own: Vec<&Written> = words
+        .iter()
+        .filter(|w| w.is_hide() && w.depth == Depth::Own)
+        .collect();
+    if own.is_empty() {
+        return Ok(None);
+    }
+    let unhidden = StatementPredicate::of(statement.command(), Vec::new());
+    let Some(asks) = unhidden.for_notice() else {
+        return Ok(None);
+    };
+    for hide in own {
+        let Some(hidden) = hide.hiding.hides() else {
+            continue;
+        };
+        let both = CompositeFilter::and(vec![asks.filter().clone(), hidden.clone()]);
+        let cannot = never_matches(&both).is_some()
+            || !cfg
+                .index
+                .has_symbol_matching(&NodePredicate::new(both), &ctx.eph)
+                .await?;
+        if cannot {
+            let who = quoted_statement(statement);
+            return Ok(Some(format!(
+                "`{}` on `{who}` hides nothing `{who}` would find: a word on a statement \
+                 covers that statement alone. To hide it in its braces, write \
+                 `{who} {{ context {}; … }}`",
+                hide.text(),
+                hide.text(),
+            )));
+        }
+    }
+    Ok(None)
+}
+
+/// The `hide`s written on the `context` lines of `statement`'s braces, as
+/// (identity, word): read from the record of a statement in them.
+fn hidden_in_braces(statement: &Statement) -> Vec<(crate::statement::context::Identity, String)> {
+    let span = statement.command().span();
+    let Some(inside) = statement.written_children().next() else {
+        return Vec::new();
+    };
+    inside
+        .context()
+        .hidden()
+        .filter(|setting| {
+            setting.place().start() >= span.start() && setting.place().end() <= span.end()
+        })
+        .map(|setting| {
+            let text = setting.place().as_str().trim();
+            let expression = match (text.find('('), text.rfind(')')) {
+                (Some(open), Some(close)) if open < close => text[open + 1..close].trim(),
+                _ => text,
+            };
+            (setting.identity(), expression.to_string())
+        })
+        .collect()
+}
+
+/// Notice 10: a general child (a listing with braces) lists a symbol that a
+/// named sibling also selects, and the named sibling's braces hide what the
+/// general child's do not.  Siblings are independent (`DECISIONS.md` §2):
+/// the general child lists below that symbol what the named one hid, and
+/// the answer draws it.  Said at the general child, once, with the first
+/// named sibling it shares a symbol with.
+///
+/// OPEN (L2e): said only when the NAMED sibling hides more (what it hides is
+/// then shown by the general one); a general child that hides more than its
+/// named sibling defeats nothing.  Hidings are compared by what they are
+/// (their identity), not by where they are written; `unhide`s are not
+/// compared.  Top-level statements are not compared (siblings in braces
+/// only).
+pub(super) fn listed_by_a_general_sibling(
+    general: &Rc<Statement>,
+    ctx: &ExecutionContext,
+) -> Option<String> {
+    if !is_listing(general) || general.written_children().next().is_none() {
+        return None;
+    }
+    let parent = general.parent()?.upgrade()?;
+    let lists = general.get_selection(ctx)?;
+    if lists.is_empty() {
+        return None;
+    }
+    let listed_ids: HashSet<SymbolInstanceId> =
+        bound(&lists.instance_ids()).iter().copied().collect();
+    let generals: Vec<_> = hidden_in_braces(general)
+        .into_iter()
+        .map(|(identity, _)| identity)
+        .collect();
+    for named in parent.children() {
+        if Rc::ptr_eq(&named, general) || is_listing(&named) || !named.predicate().constraining() {
+            continue;
+        }
+        let differs: Vec<String> = hidden_in_braces(&named)
+            .into_iter()
+            .filter(|(identity, _)| !generals.contains(identity))
+            .map(|(_, expression)| format!("`{expression}`"))
+            .collect();
+        if differs.is_empty() {
+            continue;
+        }
+        let Some(selects) = named.get_selection(ctx) else {
+            continue;
+        };
+        let shared: HashSet<SymbolInstanceId> = bound(&selects.instance_ids())
+            .iter()
+            .copied()
+            .filter(|id| listed_ids.contains(id))
+            .collect();
+        if shared.is_empty() {
+            continue;
+        }
+        let names: BTreeSet<String> = lists
+            .nodes
+            .iter()
+            .filter(|node| shared.contains(&SymbolInstanceId::new(node.symbol_instance.id)))
+            .map(|node| node.symbol.name.clone())
+            .collect();
+        let names: Vec<String> = names.into_iter().collect();
+        let words = quoted_statement(&named);
+        let offer = not_of(&named)
+            .map(|not| format!(": write `{not}` there"))
+            .unwrap_or_default();
+        return Some(format!(
+            "{} {} also listed by `{}` (line {}), which does not hide {} as `{words}` does \
+             in its braces{offer}",
+            named_list(&names),
+            if names.len() == 1 { "is" } else { "are" },
+            Diagnostic::quote(general.command().span().as_str()),
+            general.command().span().line(),
+            differs.join(" or "),
+        ));
+    }
+    None
+}
+
+/// What a sibling writes to leave out what `statement` selects: `not T` of
+/// the one test it wrote, `not (T1 and T2)` of several.  WHAT A NOTICE OFFERS
+/// IS A QUERY THAT RUNS: words side by side are a statement and no
+/// expression, so they are joined with `and`, and a term that is itself an
+/// expression (`func or data`) keeps parentheses of its own.  `None` when
+/// the statement says what it selects with a word that is no test (a source,
+/// a label use): then nothing is offered.
+fn not_of(statement: &Statement) -> Option<String> {
+    let mut tests = Vec::new();
+    for term in statement.command().own_terms() {
+        if term.is_unit() {
+            continue;
+        }
+        match term.class() {
+            VerbClass::Predicate if !term.is_source() => {
+                let text = term.span().as_str().trim().to_string();
+                tests.push(text);
+            }
+            VerbClass::Predicate => return None,
+            VerbClass::Binding if term.as_selector().is_some() => return None,
+            _ => {}
+        }
+    }
+    match tests.as_slice() {
+        [] => None,
+        [one] if !one.contains(char::is_whitespace) => Some(format!("not {one}")),
+        [one] => Some(format!("not ({one})")),
+        several => {
+            let joined: Vec<String> = several
+                .iter()
+                .map(|test| {
+                    if test.contains(char::is_whitespace) {
+                        format!("({test})")
+                    } else {
+                        test.clone()
+                    }
+                })
+                .collect();
+            Some(format!("not ({})", joined.join(" and ")))
+        }
+    }
+}
+
+/// "`a`", "`a` and `b`", "`a`, `b`, `c` and 2 more".
+fn named_list(names: &[String]) -> String {
+    const SHOWN: usize = 3;
+    let quoted: Vec<String> = names
+        .iter()
+        .take(SHOWN)
+        .map(|name| format!("`{name}`"))
+        .collect();
+    if names.len() > SHOWN {
+        format!("{} and {} more", quoted.join(", "), names.len() - SHOWN)
+    } else {
+        listed(&quoted)
+    }
+}

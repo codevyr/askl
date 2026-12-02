@@ -62,6 +62,18 @@ impl Hiding {
             Hiding::Hide { level, .. } | Hiding::Unhide { level, .. } => *level,
         }
     }
+
+    /// What a `hide(E)` hides: `E`.  `None` for an `unhide`.
+    pub fn hides(&self) -> Option<&CompositeFilter> {
+        match self {
+            Hiding::Hide {
+                hidden: CompositeFilter::Not(e),
+                ..
+            } => Some(e),
+            // `hide(not E)` is refused as a double negation.
+            Hiding::Hide { .. } | Hiding::Unhide { .. } => None,
+        }
+    }
 }
 
 /// `hide(E)`, `unhide(B)` or a bare `unhide`, with the depth it was written
