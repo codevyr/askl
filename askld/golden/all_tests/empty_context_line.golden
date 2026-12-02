@@ -1,9 +1,9 @@
-# golden answers of all_tests::preamble; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::preamble ) </dev/null
+# golden answers of all_tests::empty_context_line; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::empty_context_line ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble
+    context
 answer:
 warnings:
 layers:

@@ -1,18 +1,18 @@
-# golden answers of all_tests::later_preamble_rescopes_the_statements_after_it; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::later_preamble_rescopes_the_statements_after_it ) </dev/null
+# golden answers of all_tests::a_statements_own_project_replaces_the_context_line; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_statements_own_project_replaces_the_context_line ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    preamble project("test_project"); "a"; preamble project("other_project"); "a"
+    context project("test_project"); "a"; project("other_project") "a"
 answer:
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..37 "\"a\"" sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [74..77 "\"a\"" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..37 "\"a\"" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..36 "\"a\"" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [38..66 "project(\"other_project\") \"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..36 "\"a\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     round=0 resolved=Some(2) "\"a\""
-    round=0 resolved=Some(1) "\"a\""
+    round=0 resolved=Some(1) "project(\"other_project\") \"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]

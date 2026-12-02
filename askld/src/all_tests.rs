@@ -807,8 +807,8 @@ fn ignore_node_recurse() {
 
 #[test]
 fn ignore_another_statement() {
-    // Ignore applies to all children, so this should return no results
-    const QUERY: &str = r#"preamble ignore("b") ; "a" {}; "a" {}"#;
+    // A hiding applies to all children, so this should return no results
+    const QUERY: &str = r#"context hide("b") ; "a" {}; "a" {}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -958,12 +958,13 @@ fn module_filter_excludes_other_modules() {
         ]
     );
 
-    const PREAMBLE_FILTERED_QUERY: &str =
-        r#"preamble filter("compound_name", "test", inherit=true); "a""#;
-    let preamble_filtered = run_query(TEST_INPUT_MODULES, PREAMBLE_FILTERED_QUERY);
-    let preamble_filtered_nodes = preamble_filtered.nodes.as_vec();
-
-    assert_eq!(preamble_filtered_nodes, vec![SymbolInstanceId::new(91)]);
+    // A name filter is a name, and a name cannot be put in a context.
+    let refused =
+        crate::parser::parse(r#"context filter("compound_name", "test", inherit=true); "a""#);
+    assert!(
+        format!("{}", refused.err().expect("a name in a context is refused"))
+            .contains("a name cannot be put in a context")
+    );
 }
 
 #[test]
@@ -1056,12 +1057,12 @@ fn project_filter_excludes_other_projects() {
         ]
     );
 
-    const PREAMBLE_FILTERED_QUERY: &str = r#"preamble project("test_project"); "a""#;
-    let preamble_filtered = run_query(TEST_INPUT_MODULES, PREAMBLE_FILTERED_QUERY);
-    let preamble_filtered_nodes = preamble_filtered.nodes.as_vec();
+    const CONTEXT_FILTERED_QUERY: &str = r#"context project("test_project"); "a""#;
+    let context_filtered = run_query(TEST_INPUT_MODULES, CONTEXT_FILTERED_QUERY);
+    let context_filtered_nodes = context_filtered.nodes.as_vec();
 
     assert_eq!(
-        preamble_filtered_nodes,
+        context_filtered_nodes,
         vec![SymbolInstanceId::new(91), SymbolInstanceId::new(201)]
     );
 
@@ -1252,8 +1253,8 @@ fn edge_dedup_same_offset_deduplicated() {
 }
 
 #[test]
-fn preamble() {
-    const QUERY: &str = r#"preamble"#;
+fn empty_context_line() {
+    const QUERY: &str = r#"context"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1265,8 +1266,8 @@ fn preamble() {
 }
 
 #[test]
-fn preamble_empty_commands() {
-    const QUERY: &str = r#";;;;;preamble"#;
+fn context_line_after_empty_commands() {
+    const QUERY: &str = r#";;;;;context"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1278,8 +1279,8 @@ fn preamble_empty_commands() {
 }
 
 #[test]
-fn preamble_second_command() {
-    const QUERY: &str = r#""a";;;;;preamble"#;
+fn context_line_second_command() {
+    const QUERY: &str = r#""a";;;;;context"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -1291,19 +1292,17 @@ fn preamble_second_command() {
 }
 
 #[test]
-fn preamble_inner_command() {
-    // A preamble nested in a scope is a placement error.  The message used to
-    // say "first verb statement", which described neither the check (which is
-    // about nesting depth, not position) nor the language (a query may open
-    // several preambles, anywhere at the top level).
-    const QUERY: &str = r#""a"{;;;;;preamble}"#;
+fn context_line_inner_command() {
+    // A `context` line inside braces is a placement error.
+    const QUERY: &str = r#""a"{;;;;;context}"#;
     let res = run_query_err(TEST_INPUT_A, QUERY);
 
     assert_eq!(res.is_err(), true);
     if let Err(e) = res {
         println!("{:#?}", e);
         assert!(
-            e.to_string().contains("must be a top-level statement"),
+            e.to_string()
+                .contains("a `context` line inside braces is not supported"),
             "unexpected error: {e}"
         );
     }
@@ -1336,7 +1335,7 @@ fn weak_grandchild() {
 
 #[test]
 fn weak_grandchild_2() {
-    const QUERY: &str = r#"preamble project("test_project"); "a"{{{{{}}}}}"#;
+    const QUERY: &str = r#"context project("test_project"); "a"{{{{{}}}}}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -6918,10 +6917,10 @@ fn inherit_type_carries_the_statements_type() {
 }
 
 #[test]
-fn a_preamble_carries_what_it_writes() {
-    // A PREAMBLE'S WORDS REACH EVERY STATEMENT AFTER IT, AT EVERY DEPTH.  A
-    // preamble is not a statement with braces of its own: what it writes is
-    // written for the whole query, so it needs no `inherit(...)` to say so.
+fn a_context_line_holds_for_every_statement() {
+    // A `CONTEXT` LINE'S WORDS REACH EVERY STATEMENT, AT EVERY DEPTH.  A
+    // `context` line is not a statement with braces of its own: what it holds
+    // is written for the whole query, so it needs no `inherit(...)` to say so.
 
     // Its relationship: asked of the slot too, which calls nothing.
     let ids = role_ids;
@@ -6930,59 +6929,55 @@ fn a_preamble_carries_what_it_writes() {
         ids(r#""via" { has or refs or declares or holds field { func } }"#)
     );
     assert_eq!(
-        ids(r#"preamble calls; "via" { field { func } }"#),
+        ids(r#"context calls; "via" { field { func } }"#),
         vec![30, 50]
     );
     assert_eq!(
-        ids(r#"preamble calls; "via" { field { func } }"#),
+        ids(r#"context calls; "via" { field { func } }"#),
         ids(r#""via" { calls inherit(relationship) field { func } }"#)
     );
     // Saying it changes nothing.
     assert_eq!(
-        ids(r#"preamble calls inherit(relationship); "via" { field { func } }"#),
+        ids(r#"context calls inherit(relationship); "via" { field { func } }"#),
         vec![30, 50]
     );
     // Until a statement writes its own.
     assert_eq!(
-        ids(r#"preamble calls; "via" { field { holds func } }"#),
+        ids(r#"context calls; "via" { field { holds func } }"#),
         ids(r#""via" { calls field { holds func } }"#)
     );
-    // `has`, the word that used to reach every scope from a preamble.
+    // `has`, on a `context` line, reaches every scope.
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
     assert_eq!(ids(r#"file { "foo" { "bar" } }"#), vec![20, 30, 510]);
     assert_eq!(
-        ids(r#"preamble has; file { "foo" { "bar" } }"#),
+        ids(r#"context has; file { "foo" { "bar" } }"#),
         Vec::<i64>::new()
     );
     assert_eq!(
-        ids(r#"preamble has; file { "foo" { refs "bar" } }"#),
+        ids(r#"context has; file { "foo" { refs "bar" } }"#),
         vec![20, 30, 510]
     );
 
     // Its type.
     let ids = |q: &str| sorted_ids(&run_query(VERB_TEST, q));
     assert!(ids(r#""foo" { "config.Debug" }"#).contains(&97));
-    assert!(!ids(r#"preamble func; "foo" { "config.Debug" }"#).contains(&97));
+    assert!(!ids(r#"context func; "foo" { "config.Debug" }"#).contains(&97));
     assert_eq!(
-        ids(r#"preamble func; "foo" { "config.Debug" }"#),
+        ids(r#"context func; "foo" { "config.Debug" }"#),
         ids(r#"func inherit(type) "foo" { "config.Debug" }"#)
     );
     assert_eq!(
-        ids(r#"preamble func; "foo" { data("config.Debug") }"#),
+        ids(r#"context func; "foo" { data("config.Debug") }"#),
         vec![91, 97]
     );
 
-    // Its name filter, which has no `inherit(...)` kind and needed
-    // `inherit=true` to reach even the statement after it.
-    let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_MODULES, q));
-    assert_eq!(ids(r#""a""#), vec![91, 201, 301]);
-    assert_eq!(
-        ids(r#"preamble filter("compound_name", "test"); "a""#),
-        vec![91]
-    );
-    assert_eq!(
-        ids(r#"preamble filter("compound_name", "test"); { "a" }"#),
-        ids(r#"preamble filter("compound_name", "test", inherit=true); { "a" }"#)
+    // A name filter is a name, and a name cannot be put in a context.
+    assert!(
+        crate::parser::parse(r#"context filter("compound_name", "test"); "a""#)
+            .err()
+            .expect("a name in a context is refused")
+            .to_string()
+            .contains("a name cannot be put in a context")
     );
 }
 
@@ -12644,29 +12639,26 @@ fn anchor_error_is_per_component() {
 }
 
 #[test]
-fn preamble_after_a_preamble_is_not_an_anchoring_error() {
-    // A preamble is a directive, not a statement: it must never be held to
-    // the anchor rule.  A second preamble used to inherit the first one's
-    // globally-installed filters through the parse-time derive, so its
-    // otherwise-unit command looked like a constraint-only statement and
-    // the whole query was rejected.
+fn a_context_line_after_a_context_line_is_not_an_anchoring_error() {
+    // A `context` line is not a statement: it must never be held to the
+    // anchor rule.  A second line inherits the first one's words through
+    // the parse-time derive, so its otherwise-unit command would look like a
+    // constraint-only statement and the whole query be rejected.
     let res = run_query_err(
         TEST_INPUT_MODULES,
-        r#"preamble project("test_project"); preamble project("other_project"); "a""#,
+        r#"context project("test_project"); context hide(package("other")); "a""#,
     );
     if let Err(err) = res {
-        panic!("a preamble must not demand an anchor: {err}");
+        panic!("a `context` line must not demand an anchor: {err}");
     }
 }
 
 #[test]
-fn later_preamble_rescopes_the_statements_after_it() {
-    // Each preamble applies to the statements that follow it: a statement
-    // inherits the global command as it stood when the statement was parsed,
-    // and a repeated `project` replaces its predecessor.  So the two halves
+fn a_statements_own_project_replaces_the_context_line() {
+    // One `context` line sets the project for every statement; a statement
+    // that writes its own project replaces it for itself.  So the two halves
     // of the query resolve in different projects.
-    const QUERY: &str =
-        r#"preamble project("test_project"); "a"; preamble project("other_project"); "a""#;
+    const QUERY: &str = r#"context project("test_project"); "a"; project("other_project") "a""#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -12683,69 +12675,67 @@ fn later_preamble_rescopes_the_statements_after_it() {
 }
 
 #[test]
-fn preamble_directives_accumulate_across_preambles() {
-    // Separate preambles write separate dimensions of the same global
-    // command, so they compose rather than replace: project scopes to
-    // test_project (dropping project_only.a) and ignore drops the test
-    // package, leaving other.a.  The scope spelling must agree exactly.
-    const INLINE: &str = r#"preamble project("test_project")
-preamble ignore(package="test")
+fn context_lines_of_different_kinds_compose() {
+    // Separate `context` lines set separate kinds of the same query context,
+    // so they compose: project scopes to test_project (dropping
+    // project_only.a) and the hiding drops the test package, leaving other.a.
+    // One line holding both agrees exactly.
+    const TWO_LINES: &str = r#"context project("test_project")
+context hide(package("test"))
 "a""#;
-    let res = run_query(TEST_INPUT_MODULES, INLINE);
+    let res = run_query(TEST_INPUT_MODULES, TWO_LINES);
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(201)]);
 
-    const SCOPED: &str = r#"preamble { project("test_project") }
-preamble { ignore(package="test") }
+    const ONE_LINE: &str = r#"context project("test_project") hide(package("test"))
 "a""#;
-    let res = run_query(TEST_INPUT_MODULES, SCOPED);
+    let res = run_query(TEST_INPUT_MODULES, ONE_LINE);
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(201)]);
 }
 
 #[test]
-fn preamble_repeating_a_dimension_replaces_it() {
-    // Accumulation is per dimension, not per preamble: writing the same slot
-    // twice follows the ordinary replacement rule, so the later `project`
-    // wins wholesale rather than intersecting to nothing.
-    const LATER_WINS: &str = r#"preamble project("other_project")
-preamble project("test_project")
+fn context_lines_of_one_kind_are_refused_and_hidings_add_up() {
+    // One setting of a kind holds for the whole query: two `context` lines
+    // setting the project are refused, in either order, rather than the later
+    // one winning.  An `or` of the two is one setting.
+    for query in [
+        "context project(\"other_project\")\ncontext project(\"test_project\")\n\"a\"",
+        "context project(\"test_project\")\ncontext project(\"other_project\")\n\"a\"",
+    ] {
+        let err = crate::parser::parse(query)
+            .err()
+            .expect("two lines of one kind");
+        assert!(
+            err.to_string()
+                .contains("two `context` lines set the project"),
+            "{err}"
+        );
+    }
+    const EITHER: &str = r#"context project("other_project") or project("test_project")
 "a""#;
-    let res = run_query(TEST_INPUT_MODULES, LATER_WINS);
+    let res = run_query(TEST_INPUT_MODULES, EITHER);
     assert_eq!(
         res.nodes.as_vec(),
-        vec![SymbolInstanceId::new(91), SymbolInstanceId::new(201)]
+        vec![
+            SymbolInstanceId::new(91),
+            SymbolInstanceId::new(201),
+            SymbolInstanceId::new(301)
+        ]
     );
 
-    // Reversed, the other project wins — it is order, not precedence.
-    const REVERSED: &str = r#"preamble project("test_project")
-preamble project("other_project")
-"a""#;
-    let res = run_query(TEST_INPUT_MODULES, REVERSED);
-    assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(301)]);
-
-    // The scope spelling replaces identically.
-    const SCOPED: &str = r#"preamble { project("other_project") }
-preamble { project("test_project") }
-"a""#;
-    let res = run_query(TEST_INPUT_MODULES, SCOPED);
-    assert_eq!(
-        res.nodes.as_vec(),
-        vec![SymbolInstanceId::new(91), SymbolInstanceId::new(201)]
-    );
-
-    // `ignore` holds no slot, so repeats accumulate instead: both packages
-    // are excluded and only the third project's symbol survives.
-    const ACCUMULATES: &str = r#"preamble ignore(package="test")
-preamble ignore(package="other")
+    // A hiding holds no kind, so hidings add up: both packages are excluded
+    // and only the third project's symbol survives.
+    const ACCUMULATES: &str = r#"context hide(package("test"))
+context hide(package("other"))
 "a""#;
     let res = run_query(TEST_INPUT_MODULES, ACCUMULATES);
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(301)]);
 }
 
 #[test]
-fn preamble_reaches_into_nested_scopes() {
+fn context_line_reaches_into_nested_scopes() {
     // "Every statement" means every statement, not every top-level one: the
-    // children inherit the directive through the same parse-time derive.
-    const QUERY: &str = r#"preamble project("test_project")
+    // children inherit the line through the same parse-time derive.
+    const QUERY: &str = r#"context project("test_project")
 "a" { }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
     assert_eq!(
@@ -12758,7 +12748,7 @@ fn preamble_reaches_into_nested_scopes() {
         ]
     );
 
-    // Without the directive, project_only.a joins the roots.
+    // Without the line, project_only.a joins the roots.
     let res = run_query(TEST_INPUT_MODULES, r#""a" { }"#);
     assert_eq!(
         res.nodes.as_vec(),
@@ -12773,11 +12763,11 @@ fn preamble_reaches_into_nested_scopes() {
 }
 
 #[test]
-fn preamble_composes_with_labels() {
-    // A preamble cannot carry label plumbing, but it does constrain the
-    // statements that do: both the definition and the reader see the
-    // directive, so the label round-trip stays inside test_project.
-    const QUERY: &str = r#"preamble project("test_project")
+fn context_line_composes_with_labels() {
+    // A `context` line cannot carry label plumbing, but it does constrain
+    // the statements that do: both the definition and the reader see the
+    // line, so the label round-trip stays inside test_project.
+    const QUERY: &str = r#"context project("test_project")
 "a" @l
 #l"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
@@ -12788,21 +12778,14 @@ fn preamble_composes_with_labels() {
 }
 
 #[test]
-fn trailing_preamble_configures_nothing() {
-    // A directive applies forward only.  With no statement after it there is
-    // nothing to configure — and, since a directive is not a statement, also
-    // nothing for the anchor check to reject.
+fn trailing_context_line_holds_for_the_statements_before_it() {
+    // Position decides nothing: a `context` line after the statements holds
+    // for them as one before them does.  (A trailing directive once
+    // configured nothing.)
     const QUERY: &str = r#""a"
-preamble project("other_project")"#;
+context project("other_project")"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
-    assert_eq!(
-        res.nodes.as_vec(),
-        vec![
-            SymbolInstanceId::new(91),
-            SymbolInstanceId::new(201),
-            SymbolInstanceId::new(301)
-        ]
-    );
+    assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(301)]);
 }
 
 #[test]

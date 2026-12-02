@@ -64,11 +64,19 @@ forced_comma = { "," }
 forced_word = { named_argument | ident | value }
 forced_words = _{ not_kw* ~ forced_word ~ (nl ~ (and_kw | or_kw | forced_comma) ~ nl ~ not_kw* ~ forced_word)* }
 forced_verb = { forced_kw ~ ("(" ~ nl ~ forced_words? ~ nl ~ ")")? }
+// `hide( … )`: on a `context` line, what is left out of every statement of
+// the query.  What stands in the parentheses is an expression of tests, as a
+// statement writes them, so the parentheses are no argument list.  They are
+// optional in the grammar so that a bare `hide` reaches the builder and is
+// told what to write.  `nest_in` stands behind `nl`, as in `group`.
+hide_kw = @{ "hide" ~ !XID_CONTINUE }
+hide_verb = { hide_kw ~ ("(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")")? }
 // special_verb must precede generic_verb so a prefixed string like g"foo"
 // parses as a filter rather than as verb ident `g` followed by a string.
-// inherit_verb and forced_verb must precede it too: `inherit(type)` and
-// `forced(calls)` are no argument lists.
-verb = { inherit_label_shortcut | label_shortcut | use_shortcut | special_verb | inherit_verb | forced_verb | generic_verb }
+// inherit_verb, forced_verb and hide_verb must precede it too:
+// `inherit(type)`, `forced(calls)` and `hide(package("fmt"))` are no
+// argument lists.
+verb = { inherit_label_shortcut | label_shortcut | use_shortcut | special_verb | inherit_verb | forced_verb | hide_verb | generic_verb }
 // Boolean operators over predicate verbs.  The keywords are guarded with
 // !XID_CONTINUE so idents like `order` don't split; verb names stay ordinary
 // idents classified in the builder.  Precedence (not > and > or) lives in

@@ -11,7 +11,7 @@
 //!
 //! Only components that carry a real constraint somewhere (see
 //! [`crate::command::Command::demands_anchoring`]) are held to the rule:
-//! unit-only structure (`{{}}`) and preamble directives stay harmless
+//! unit-only structure (`{{}}`) and `context` lines stay harmless
 //! degenerate queries.
 
 use crate::parser::Rule;

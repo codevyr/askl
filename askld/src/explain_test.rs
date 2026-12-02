@@ -132,11 +132,23 @@ fn a_forced_child_is_drawn_from_its_parent() {
 }
 
 #[test]
-fn a_preamble_sets_the_project() {
+fn a_context_line_sets_the_project() {
     explained(
-        "a_preamble_sets_the_project",
+        "a_context_line_sets_the_project",
         TEST_INPUT_MODULES,
-        "preamble project(\"test_project\");\n\"a\" { }",
+        "context project(\"test_project\");\n\"a\" { }",
+        None,
+    );
+}
+
+/// A `context` line after the statements it holds for: their records show
+/// it, with the line it came from.
+#[test]
+fn a_context_line_after_the_statements_holds_for_them() {
+    explained(
+        "a_context_line_after_the_statements_holds_for_them",
+        TEST_INPUT_MODULES,
+        "\"a\" { }\ncontext project(\"test_project\") hide(package(\"test\"))",
         None,
     );
 }

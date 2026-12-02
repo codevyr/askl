@@ -31,6 +31,8 @@ mod child_word_test;
 #[cfg(test)]
 mod compound_test;
 #[cfg(test)]
+mod context_line_test;
+#[cfg(test)]
 mod dependency_test;
 #[cfg(test)]
 mod eph_placement_test;

@@ -14,8 +14,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::vec;
 
+use super::context::ContextVerb;
 use super::labels::{LabelVerb, UserVerb};
-use super::preamble::PreambleVerb;
 use super::{Args, Verb};
 
 mod ephemeral;
@@ -120,7 +120,7 @@ pub(crate) fn build_generic_verb(
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),
         UserVerb::NAME => UserVerb::new(verb_span, &args),
-        PreambleVerb::NAME => PreambleVerb::new(verb_span, &args),
+        ContextVerb::NAME => ContextVerb::new(verb_span, &args),
         word if Word::named(word).is_some() => {
             let word = Word::named(word).expect("checked by the guard");
             RelationshipVerb::word(verb_span, &args, word)

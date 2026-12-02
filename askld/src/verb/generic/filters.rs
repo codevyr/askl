@@ -92,6 +92,48 @@ impl Verb for IgnoreVerb {
     fn derive_method(&self) -> DeriveMethod {
         DeriveMethod::Clone
     }
+
+    /// `ignore("b")` is `hide("b")`, `ignore(package="p")` is
+    /// `hide(package("p"))`, and both together are the two joined with
+    /// `and`, each argument as written.
+    fn written_as_hide(&self) -> Option<String> {
+        let written = self.span.as_str().trim();
+        let inside = written
+            .strip_prefix(IgnoreVerb::NAME)?
+            .trim()
+            .strip_prefix('(')?
+            .strip_suffix(')')?;
+        // The arguments, split at the commas outside a string.
+        let mut arguments: Vec<String> = vec![String::new()];
+        let mut quoted = false;
+        let mut escaped = false;
+        for c in inside.chars() {
+            match c {
+                ',' if !quoted => arguments.push(String::new()),
+                _ => {
+                    if quoted && !escaped && c == '"' {
+                        quoted = false;
+                    } else if !quoted && c == '"' {
+                        quoted = true;
+                    }
+                    escaped = quoted && !escaped && c == '\\';
+                    arguments.last_mut().expect("one argument").push(c);
+                }
+            }
+        }
+        let tests: Vec<String> = arguments
+            .iter()
+            .map(|argument| argument.trim())
+            .filter(|argument| !argument.is_empty())
+            .map(|argument| match argument.split_once('=') {
+                Some((name, value)) if !name.contains('"') => {
+                    format!("{}({})", name.trim(), value.trim())
+                }
+                _ => argument.to_string(),
+            })
+            .collect();
+        Some(format!("hide({})", tests.join(" and ")))
+    }
 }
 
 impl Filter for IgnoreVerb {

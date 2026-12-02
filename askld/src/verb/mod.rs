@@ -205,10 +205,10 @@ use std::sync::Arc;
 
 mod args;
 mod compound;
+mod context;
 mod generic;
 mod kind;
 mod labels;
-mod preamble;
 mod source;
 
 pub(crate) use self::args::Args;
@@ -273,6 +273,16 @@ pub(super) fn construct_verb(
         InheritVerb::build(verb_span.clone(), verb).map_err(|message| {
             Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
         })?
+    } else if let Rule::hide_verb = verb.as_rule() {
+        if ctx.get_eph_ops().is_some() {
+            return Err(Error::new_from_span(
+                CustomError {
+                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
+                },
+                verb_span.as_pest_span(),
+            ));
+        }
+        compound::build_hide(ctx, verb_span.clone(), verb)?
     } else {
         if ctx.get_eph_ops().is_some() {
             return Err(Error::new_from_span(
@@ -329,7 +339,7 @@ pub(super) fn construct_verb(
 }
 
 /// Give a constructed verb to the statement being built: the context
-/// consumes it (a relationship word, a preamble, a layer) or it joins the
+/// consumes it (a relationship word, `context`, a layer) or it joins the
 /// statement's command.
 pub(super) fn install_verb(
     ctx: &Rc<ParserContext>,
@@ -346,66 +356,70 @@ pub(super) fn install_verb(
     })?;
 
     if let Some(verb) = verb {
-        // A preamble configures the query: its verbs are redirected to the
-        // global context and ANDed into every statement.  A term that selects
-        // has nothing to select there, so it was silently swallowed —
-        // `preamble project("p") "foo"` ran as though the name had never been
-        // written.
-        //
-        // The test is the conjunction of both halves, and each excludes a
-        // construct a preamble is FOR.  Anchoring alone would reject
-        // `filter("compound_name", "test")`, a name filter that legitimately
-        // scopes every statement in the query.  Being a selector alone would
-        // reject `scope(...)`, `unnest` and `nested`, modifiers that are selectors but
-        // never originate a row.  A verb that is both — `"foo"`, `func("foo")`,
-        // `search(...)`, `loc(...)`, a layer literal, `select` — is a
-        // statement's reason to exist, and a preamble is not a statement.
-        // (`use(...)` belongs to that list by intent but is not an anchor; the
-        // binding check below is what actually catches it.)
-        if ctx.redirects_to_global() && verb.as_selector().is_some() && verb.anchor_kind().is_some()
-        {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: format!(
-                        "`{}` selects, and a preamble cannot select: its verbs apply to \
-                         every statement, so a selector here has nothing of its own to \
-                         select.  Move it into a statement after the preamble \
-                         (`preamble …; {} …`), or keep only constraints here — \
-                         `project(...)`, `ignore(...)`, `filter(...)`, a bare type.",
-                        verb_span.as_pest_span().as_str().trim(),
-                        verb_span.as_pest_span().as_str().trim(),
-                    ),
-                },
-                verb_span.as_pest_span(),
-            ));
+        if ctx.redirects_to_global() {
+            refuse_on_a_context_line(verb.as_ref(), verb_span)?;
         }
-
-        // The same law on the binding aspect.  `use` is a selector but not an
-        // anchor, so the test above misses it; `label` is neither.  What rules
-        // both out is the class: a label names ONE statement's result set, and
-        // "every statement" is not one result set.  Left unchecked these were
-        // swallowed exactly as the selectors above once were — `preamble #x`
-        // ran as though it had never been written, undefined label and all.
-        if ctx.redirects_to_global() && verb.class() == VerbClass::Binding {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: format!(
-                        "`{}` is label plumbing, and a preamble is not a statement: a \
-                         label names one statement's result set, so there is nothing \
-                         here to name or to read.  Move it into a statement after the \
-                         preamble (`preamble …; {} …`), or keep only constraints here — \
-                         `project(...)`, `ignore(...)`, `filter(...)`, a bare type.",
-                        verb_span.as_pest_span().as_str().trim(),
-                        verb_span.as_pest_span().as_str().trim(),
-                    ),
-                },
-                verb_span.as_pest_span(),
-            ));
-        }
-
-        ctx.extend_verb(verb)
+        ctx.extend_verb(verb).map_err(|message| {
+            Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
+        })?;
     };
 
+    Ok(())
+}
+
+/// What a statement's own words are and a `context` line cannot hold.  A
+/// `context` line holds words a statement could write for itself and that
+/// hold for every statement of the query; what selects, or names one
+/// statement's result, has no reading there.  Each was once silently
+/// swallowed (`project("p") "foo"` on such a line ran as though the name had
+/// never been written).
+///
+/// A source (`#x`, `search(…)`, `loc(…)`, `layer { }`, `all`) and a name
+/// (`"foo"`, `func("foo")`, `filter("compound_name", …)`) are what a
+/// statement starts from (`DECISIONS.md` §2: "a name cannot be put in a
+/// context"); a label (`@x`) names one statement's result set.  Being a
+/// selector alone would refuse `unnest` and `nested`, which never originate a
+/// row.
+fn refuse_on_a_context_line(verb: &dyn Verb, verb_span: &Span) -> Result<(), Error<Rule>> {
+    let written = verb_span.as_pest_span().as_str().trim();
+    let refuse = |message: String| {
+        Err(Error::new_from_span(
+            CustomError { message },
+            verb_span.as_pest_span(),
+        ))
+    };
+    if verb.is_source() {
+        return refuse(format!(
+            "`{written}` is a source, and a source cannot be put in a context: a `context` \
+             line holds words a statement could write for itself, for every statement of \
+             the query.  Write the source on a statement of its own"
+        ));
+    }
+    let names = verb.as_selector().is_some() && verb.anchor_kind().is_some();
+    if names || verb.kinds().contains(&Kind::Name) {
+        return refuse(format!(
+            "`{written}` names a symbol, and a name cannot be put in a context: a `context` \
+             line holds words a statement could write for itself, for every statement of \
+             the query (a type, a project, a package, a relationship, a limit, nesting).  \
+             Write the name on a statement of its own"
+        ));
+    }
+    if verb.class() == VerbClass::Binding {
+        return refuse(format!(
+            "`{written}` is a label, and a `context` line is not a statement: a label \
+             names one statement's result set.  Write it on the statement it names"
+        ));
+    }
+    // OPEN (L2a): `ignore` is still a word of a statement (until L2b), and
+    // the decisions are silent on it on a `context` line; one spelling there
+    // is the conservative reading.  The `hide` offered hides what its test
+    // selects, so `hide("x")` keeps `x.y`, which `ignore("x")` dropped.
+    if let Some(hide) = verb.written_as_hide() {
+        return refuse(format!(
+            "on a `context` line, what is left out of every statement is written with \
+             `hide`: write `{hide}`"
+        ));
+    }
     Ok(())
 }
 
@@ -458,7 +472,8 @@ pub enum VerbClass {
     /// operationally a selector (it holds execution state), which is why
     /// selector iteration spans this class too.
     Binding,
-    /// Query-environment configuration: `preamble` (consumed at parse time).
+    /// Query-environment configuration: `context`, `quiet` (consumed at parse
+    /// time), `limits(…)`.
     Env,
 }
 
@@ -715,10 +730,17 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
         None
     }
 
+    /// The `hide( … )` that says on a `context` line what this verb says on
+    /// a statement, if it is `ignore(…)`: there, what is left out of every
+    /// statement is written with `hide`.
+    fn written_as_hide(&self) -> Option<String> {
+        None
+    }
+
     /// Whether this verb gives its statement a type answer of its own.  It
     /// used to decide whether the parser injected a default type filter into
     /// a statement; nothing is injected any more (no scope below another
-    /// ever inherited a default, and a preamble's type word is carried
+    /// ever inherited a default, and a `context` line's type word is carried
     /// itself), and what still reads it is the parser test of law 3
     /// (`compound_test.rs`).
     fn suppresses_default_type_filter(&self) -> bool {
@@ -728,7 +750,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// The anchor this verb contributes, if any.  A statement carrying at
     /// least one anchored verb is *eligible to drive execution* (it denotes
     /// a set narrow enough to be worth materialising on its own); pure
-    /// constraints — type predicates, `project(...)`, `preamble` — never
+    /// constraints — type predicates, `project(...)`, a `context` line — never
     /// drive and are derived from their neighbours instead.
     fn anchor_kind(&self) -> Option<AnchorKind> {
         None

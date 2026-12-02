@@ -1,0 +1,13 @@
+# golden answers of all_tests::context_line_after_empty_commands; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::context_line_after_empty_commands ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    ;;;;;context
+answer:
+warnings:
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

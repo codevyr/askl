@@ -2,7 +2,7 @@ use crate::{
     hierarchy,
     parser_context::{ParserContext, ScopeFactory},
     span::Span,
-    statement::{build_statement, Statement},
+    statement::{build_statement, is_context_line, Statement},
 };
 use anyhow::Result;
 use core::fmt::Debug;
@@ -373,10 +373,10 @@ fn parse_inner(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>
         AsklParser::parse(Rule::ask, &source).map_err(|err| say_nesting_limit(err, &source))?;
 
     let ctx = ParserContext::new(source.clone(), ScopeFactory::Children);
-    let mut ast = vec![];
+    let mut statements = vec![];
     for pair in pairs {
         match pair.as_rule() {
-            Rule::statement => ast.push(build_statement(ctx.clone(), pair)?),
+            Rule::statement => statements.push(pair),
             Rule::EOI => {}
             _ => {
                 return Err(Error::new_from_span(
@@ -389,6 +389,24 @@ fn parse_inner(ask_code: &str) -> Result<Rc<Statement>, pest::error::Error<Rule>
             }
         };
     }
+
+    // POSITION DECIDES NOTHING (decision 27).  Every `context` line is
+    // installed on the query's context before any statement is built, so a
+    // line holds for the statements before it as for those after it, and
+    // two lines of one kind are refused whatever their order.  The tree
+    // keeps the statements in the order written.
+    let mut built: Vec<Option<Rc<Statement>>> = vec![None; statements.len()];
+    for pass in [true, false] {
+        for (at, pair) in statements.iter().enumerate() {
+            if is_context_line(pair) == pass {
+                built[at] = Some(build_statement(ctx.clone(), pair.clone())?);
+            }
+        }
+    }
+    let ast: Vec<Rc<Statement>> = built
+        .into_iter()
+        .map(|statement| statement.expect("every statement is built in one of the two passes"))
+        .collect();
 
     let scope = ctx.new_scope(ast);
 

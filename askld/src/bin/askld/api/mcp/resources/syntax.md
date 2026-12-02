@@ -252,12 +252,17 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - `project("name")` restrict to one project (list names with the `askl_projects`
   tool). `package("path")` keep only symbols under a package path.
   `ignore("pat")` exclude matches.
-- `preamble <constraints>;` (a top-level statement of its own) applies what it
-  writes to every statement after it, at every depth, with no `inherit(…)`:
-  `preamble ignore("test") func; "vfs_read" { }` keeps functions and drops
-  tests in every scope; `preamble has; …` makes every scope containment. A
-  statement that writes its own type or relationship replaces the carried
-  one. A preamble selects nothing: no names in it.
+- `context <words>` (a top-level line of its own, anywhere in the query) holds
+  its words for every statement of the query, at every depth, with no
+  `inherit(…)`: `context func hide(package("test")); "vfs_read" { }` keeps
+  functions and leaves the `test` package out of every scope; `context has; …`
+  makes every statement in braces reached by containment. `hide(E)` leaves out
+  what `E` selects; hidings add up. One setting of each kind: two `context`
+  lines that both set a project (or a type, a relationship, …) are refused;
+  `project("a") or project("b")` is one setting. A statement that writes its
+  own word of a kind replaces the setting for itself. A `context` line selects
+  nothing: no names, sources or labels in it, no braces, and no `not E` (write
+  `hide(E)`).
 - **Scoping to a project is cheaper as an argument than as a verb:** pass
   `projects: ["linux"]` to `askl_run` and the other projects stop existing for
   that call, instead of being filtered out of the results afterwards. Use
