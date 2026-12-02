@@ -226,7 +226,7 @@ pub(super) async fn slots_passed_over(
     let at_least = called_cut || held_cut || subset || !holding.whole || parent_cut;
     // The listing as the query wrote it, less its own relationship word:
     // the hop offered says how it is reached.  (One that wrote nothing at
-    // all, a bare `{ }` under a carried filter, has the braces it stands in
+    // all, a bare `{ }` under a filter a `context` line holds, has the braces it stands in
     // for a span, and is quoted as the nothing it wrote.)
     let wrote_nothing = child.command().own_words().is_none() && child.children().next().is_none();
     let listing = if wrote_nothing {
@@ -325,7 +325,7 @@ fn kept_below<'a>(
 }
 
 /// The text of `statement` as written, less the relationship word it wrote
-/// for itself (a word carried to it stands elsewhere).
+/// for itself (a word a `context` line holds for it stands elsewhere).
 fn without_own_word(statement: &Statement) -> String {
     let span = statement.command().span();
     let text = span.as_str();
@@ -384,7 +384,7 @@ fn slots_message(
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let filter = child
         .map(quoted)
-        .unwrap_or_else(|| "the filter carried into this scope".to_string());
+        .unwrap_or_else(|| "the filter a `context` line holds here".to_string());
     let caller = parent
         .map(quoted)
         .unwrap_or_else(|| "the statement above".to_string());

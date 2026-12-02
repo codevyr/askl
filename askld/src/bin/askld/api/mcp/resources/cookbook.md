@@ -24,7 +24,7 @@ Containment and macros
 - Everything in a module, incl. what macros generated: `mod("amdgpu") { unnest func }`  (the default leaves out symbols nobody wrote down, e.g. `__compiletime_assert_N`)
 - Fields of a struct:         `type("file_operations") { has field }`
 - Only what a file defines:   `file("/proj/fs/read_write.c") { has func }`  (bare `{ func }` also lists the functions it refers to)
-- Files that define X:        `dir("/proj/fs") { has inherit(relationship) file { func("init_module") } }`  (`inherit(relationship)` carries `has` to the statement below; without it `func("init_module")` is reached by any relationship and files that only mention X are listed too)
+- Files that define X:        `dir("/proj/fs") { context has; file { func("init_module") } }`  (the `context` line holds `has` for every statement of the braces; without it `func("init_module")` is reached by any relationship and files that only mention X are listed too)
 - Who uses a field:           `{ field("file_operations.read") }`  (everything that uses the field — functions that call through it, test it or assign it — and what contains it; `func { … }` keeps the functions)
 
 By relationship — the query for today's indices first, then the word that asks for exactly it
@@ -60,7 +60,7 @@ Full-text (raw source bytes — for text that is NOT a symbol name; to find a sy
 - Functions containing a literal: `func { search("mmap_lock") }`
 
 Scope and hygiene
-- Restrict to a project:      `project("linux") "main" { }`
-- Exclude test/helpers:       `ignore("test") "main" { }`
+- Restrict to a project:      `context project("linux"); "main" { }`
+- Exclude test/helpers:       `context hide(package("test")); "main" { }`
 - Read a symbol's body:       re-run the query with `projection="body"` on `askl_run` (e.g. `func("vfs_read")`) — the exact definition, no line-range guessing.
 - Read raw lines:             use the `askl_read` tool with a `file` and line range — for non-symbol regions (headers, config, context around a hit) only.

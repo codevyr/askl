@@ -68,12 +68,6 @@ fn non_concrete_atoms_are_rejected_in_expressions() {
     let err = parse_err(r#"any or "a""#);
     assert!(err.contains("constrains nothing"), "{}", err);
 
-    // An `ignore` whose package names no package excludes nothing, so it is
-    // not a concrete predicate: admitting it used to panic the query in
-    // `PredicateExpr::compile`'s totality `unreachable!()`.
-    let err = parse_err(r#"not ignore(package="") "a""#);
-    assert!(err.contains("excludes nothing"), "{}", err);
-
     let err = parse_err(r#""p" { select or "a" }"#);
     assert!(err.contains("constrains nothing"), "{}", err);
 
@@ -118,11 +112,11 @@ fn cross_kind_expressions_are_accepted() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn filter_compound_inherits_as_a_unit() {
-    let ast = parse(r#"project("x") or project("y") { "foo" }"#).unwrap();
+fn filter_compound_holds_for_a_block_as_a_unit() {
+    let ast = parse(r#""p" { context project("x") or project("y"); "foo" }"#).unwrap();
     let outer_all: Vec<_> = ast.scope().statements().collect();
     let outer = &outer_all[0];
-    assert_eq!(outer.command().filters().count(), 1);
+    assert_eq!(outer.command().filters().count(), 0);
 
     let inner_all: Vec<_> = outer.scope().statements().collect();
     let child = &inner_all[0];
@@ -134,15 +128,21 @@ fn filter_compound_inherits_as_a_unit() {
     assert_eq!(
         filters.len(),
         1,
-        "the or-group must flow down as one slot value: {:?}",
+        "the or-group must hold for the block as one setting: {:?}",
         filters
     );
     assert!(filters[0].contains("project"), "{:?}", filters);
+    // Written on a statement, it is that statement's alone.
+    let ast = parse(r#"project("x") or project("y") { "foo" }"#).unwrap();
+    let outer = ast.scope().statements().next().unwrap();
+    assert_eq!(outer.command().filters().count(), 1);
+    let child = outer.scope().statements().next().unwrap();
+    assert_eq!(child.command().filters().count(), 0);
 }
 
 #[test]
-fn child_type_write_replaces_inherited_compound() {
-    let ast = parse(r#"func or method { data "x" }"#).unwrap();
+fn child_type_write_replaces_the_compound_its_block_holds() {
+    let ast = parse(r#""p" { context func or method; data "x" }"#).unwrap();
     let outer_all: Vec<_> = ast.scope().statements().collect();
     let inner_all: Vec<_> = outer_all[0].scope().statements().collect();
     let filters: Vec<String> = inner_all[0]
@@ -153,7 +153,7 @@ fn child_type_write_replaces_inherited_compound() {
     assert_eq!(
         filters,
         vec!["TypeSelector(data)".to_string()],
-        "a child type write must evict the whole inherited type-slot group"
+        "a child type write must evict the whole type group its block holds"
     );
 }
 
@@ -215,35 +215,25 @@ fn not_excludes_within_a_branch() {
 // Regressions (review findings)
 // ---------------------------------------------------------------------------
 
-/// A standalone `ignore` with an unusable package stays the no-op it has
-/// always been — only expressions, whose compiler needs totality, refuse it.
+/// A `context` line holds a type and a hiding for its block; a `not E` there
+/// is refused, offering `hide(E)` (an exclusion is a test of the one
+/// statement it is written on).
 #[test]
-fn ignore_with_no_usable_package_still_parses_standalone() {
-    parse(r#"ignore(package="") "a""#).unwrap();
-}
-
-/// Exclusions inherit unconditionally, so mixing one into a filter group
-/// must not stop the GROUP from inheriting: the child scope keeps both the
-/// type constraint and the exclusion.  The group inherits when its type
-/// word does, which a type word does only on request.
-#[test]
-fn filter_group_with_an_exclusion_still_inherits() {
-    let ast = parse(r#"func and not g"test_*" inherit(type) { "x" }"#).unwrap();
+fn a_context_line_holds_a_type_and_a_hiding_for_its_block() {
+    assert!(parse_err(r#""p" { context func and not g"test_*"; "x" }"#)
+        .contains("write `hide(g\"test_*\")`"));
+    let ast = parse(r#""p" { context func hide(g"test_*"); "x" }"#).unwrap();
     let outer: Vec<_> = ast.scope().statements().collect();
+    assert_eq!(outer[0].command().filters().count(), 0);
     let inner: Vec<_> = outer[0].scope().statements().collect();
     let child: Vec<String> = inner[0]
         .command()
         .filters()
         .map(|f| format!("{}", f))
         .collect();
-    assert_eq!(
-        child.len(),
-        1,
-        "the group must inherit as a unit, got {:?}",
-        child
-    );
-    assert!(child[0].contains("func"), "{:?}", child);
-    assert!(child[0].contains("not"), "{:?}", child);
+    assert_eq!(child.len(), 2, "the type and the hiding: {:?}", child);
+    assert!(child[0].contains("function"), "{:?}", child);
+    assert!(child[1].contains("not"), "{:?}", child);
 }
 
 /// A later type filter used to conjoin with an anchor group that names
@@ -300,49 +290,52 @@ fn expressions_are_rejected_inside_layer_blocks() {
 }
 
 // ---------------------------------------------------------------------------
-// `not` versus `ignore`, and the positive package filter
+// `not` versus `hide`, and the positive package filter
 // ---------------------------------------------------------------------------
 
 /// `not "x"` negates the SAME predicate the positive selector `"x"` uses —
-/// a leaf-name match.  `ignore("x")` is broader: it excludes anything whose
-/// compound path carries the label `x` at any position.  On plain leaf names
-/// the two coincide, which is why they read as aliases.
+/// a leaf-name match — and `hide("x")` on a statement hides what `"x"`
+/// selects, the same leaf.  On one statement the two select the same.
 #[test]
-fn not_name_and_ignore_agree_on_leaf_names() {
-    for (with_ignore, with_not) in [
-        (r#""a" {ignore("b")}"#, r#""a" {not "b"}"#),
-        (r#""d" {ignore("e")}"#, r#""d" {not "e"}"#),
+fn not_name_and_hide_agree_on_leaf_names() {
+    for (with_hide, with_not) in [
+        (r#""a" {hide("b")}"#, r#""a" {not "b"}"#),
+        (r#""d" {hide("e")}"#, r#""d" {not "e"}"#),
     ] {
-        let old = run_query(TEST_INPUT_A, with_ignore);
-        let new = run_query(TEST_INPUT_A, with_not);
+        let hidden = run_query(TEST_INPUT_A, with_hide);
+        let negated = run_query(TEST_INPUT_A, with_not);
         assert_eq!(
-            sorted(old.nodes.as_vec()),
-            sorted(new.nodes.as_vec()),
+            sorted(hidden.nodes.as_vec()),
+            sorted(negated.nodes.as_vec()),
             "`{}` and `{}` must select the same nodes",
-            with_ignore,
+            with_hide,
             with_not
         );
     }
 }
 
-/// ...but they are NOT interchangeable in general, and the docs must not
-/// call them aliases: `foo.bar` carries the label `foo` inside its path, so
-/// `ignore("foo")` drops it while `not "foo"` (leaf match) keeps it.
+/// What a name hides is what the name selects: `foo.bar` has the leaf `bar`,
+/// so `hide("foo")` and `not "foo"` keep it.  The label `foo` anywhere in a
+/// dotted name is `filter("compound_name", "foo")`, and hiding that drops it.
 #[test]
-fn not_name_is_narrower_than_ignore_on_compound_names() {
-    let ignored = run_query(VERB_TEST, r#""foo.bar" ignore("foo")"#);
+fn a_hidden_name_is_its_leaf_and_a_compound_filter_its_labels() {
+    let labels = run_query(
+        VERB_TEST,
+        r#""foo.bar" hide(filter("compound_name", "foo"))"#,
+    );
     assert_eq!(
-        ignored.nodes.as_vec(),
+        labels.nodes.as_vec(),
         vec![],
-        "ignore() excludes on any path label"
+        "a hidden compound-name filter excludes on any path label"
     );
 
-    let negated = run_query(VERB_TEST, r#""foo.bar" and not "foo""#);
-    assert_eq!(
-        negated.nodes.as_vec(),
-        vec![SymbolInstanceId::new(92)],
-        "not \"foo\" excludes only symbols whose LEAF is foo"
-    );
+    for query in [r#""foo.bar" and not "foo""#, r#""foo.bar" hide("foo")"#] {
+        assert_eq!(
+            run_query(VERB_TEST, query).nodes.as_vec(),
+            vec![SymbolInstanceId::new(92)],
+            "{query}: a name excludes only symbols whose LEAF is foo"
+        );
+    }
 }
 
 #[test]
@@ -358,8 +351,9 @@ fn package_filter_parses_and_holds_its_slot() {
         "{}",
         err
     );
-    // Carried into the braces, it is still replaced by the child's own.
-    let ast = parse(r#"package("k8s.io/x") "a" { package("k8s.io/y") "b" }"#).unwrap();
+    // Held for the braces by a `context` line, it is replaced by the
+    // child's own.
+    let ast = parse(r#""a" { context package("k8s.io/x"); package("k8s.io/y") "b" }"#).unwrap();
     let outer: Vec<_> = ast.scope().statements().collect();
     let child: Vec<_> = outer[0].scope().statements().collect();
     let filters: Vec<String> = child[0]
@@ -557,8 +551,10 @@ fn an_edge_expression_is_the_edge_the_parser_builds() {
         );
     }
 
-    // `inherit(relationship)` carries the written expression, unchanged.
-    let carried = statements(r#""a" { calls or holds inherit(relationship) "b" { "c" } }"#);
+    // A `context` line holds the written expression for its block,
+    // unchanged.
+    let carried = statements(r#""a" { context calls or holds; "b" { "c" } }"#);
+    assert_eq!(carried[1].edge_expr().row_test(), calls | holds);
     assert_eq!(carried[2].edge_expr().row_test(), calls | holds);
 
     // Joining expressions is joining their row tests.
@@ -761,225 +757,123 @@ fn a_relationship_word_governs_the_statement_it_is_written_in() {
 }
 
 #[test]
-fn inherit_carries_what_its_statement_writes() {
-    // `inherit(relationship)` CARRIES THE STATEMENT'S RELATIONSHIP INTO
-    // EVERY SCOPE BELOW, wherever it stands among the terms...
+fn a_context_line_holds_a_relationship_for_its_block() {
+    // A `context` LINE HOLDS ITS RELATIONSHIP FOR EVERY STATEMENT OF ITS
+    // BLOCK, at any depth, wherever it stands among the block's statements...
     for q in [
-        r#""a" { calls inherit(relationship) "b" { "c" { "d" } } }"#,
-        r#""a" { inherit(relationship) calls "b" { "c" { "d" } } }"#,
-        r#""a" { "b" calls inherit(relationship) { "c" { "d" } } }"#,
-        r#""a" { inherit( relationship ) "b" calls { "c" { "d" } } }"#,
+        r#""a" { context calls; "b" { "c" { "d" } } }"#,
+        r#""a" { "b" { "c" { "d" } }; context calls }"#,
     ] {
         assert_eq!(edges_down(q), vec!["calls", "calls", "calls"], "{q}");
     }
     assert_eq!(
-        edges_down(r#""a" { calls or holds inherit(relationship) "b" { "c" } }"#),
+        edges_down(r#""a" { context calls or holds; "b" { "c" } }"#),
         vec!["calls or holds", "calls or holds"]
     );
-    // ...UNTIL A STATEMENT WRITES ITS OWN, which governs that statement
-    // alone unless it says `inherit` too.
+    // ...A STATEMENT'S OWN WORD REPLACES IT FOR THAT STATEMENT ONLY...
     assert_eq!(
-        edges_down(r#""a" { calls inherit(relationship) "b" { "c" { holds "d" { "e" } } } }"#),
-        vec!["calls", "calls", "holds", "-"]
+        edges_down(r#""a" { context calls; "b" { "c" { holds "d" { "e" } } } }"#),
+        vec!["calls", "calls", "holds", "calls"]
     );
+    // ...AND A NEARER LINE FOR ITS BLOCK.
     assert_eq!(
-        edges_down(
-            r#""a" { calls inherit(relationship) "b" { holds inherit(relationship) "c" { "d" } } }"#
-        ),
+        edges_down(r#""a" { context calls; "b" { context holds; "c" { "d" } } }"#),
         vec!["calls", "holds", "holds"]
     );
-    // Written again under a carried relationship, with no word of its own,
-    // it carries what was carried.
+    // It is not the owner's: the owner of the braces is reached as it says.
     assert_eq!(
-        edges_down(
-            r#""a" { has inherit(relationship) "b" { inherit(relationship) "c" { "d" } } }"#
-        ),
-        vec!["has", "has", "has"]
+        edges_down(r#""p" { has "a" { context calls; "b" } }"#),
+        vec!["has", "calls"]
     );
-    // Nothing to carry is nothing carried, and no error: the scopes below
-    // are bare either way.
-    assert_eq!(
-        edges_down(r#""a" inherit(relationship) { "b" { "c" } }"#),
-        vec!["-", "-"]
-    );
-    assert_eq!(
-        edges_down(r#""a" { has "b" { inherit(relationship) "c" { "d" } } }"#),
-        vec!["has", "-", "-"]
-    );
-    // It copies words into the braces that exist; it adds none.
-    assert_eq!(
-        edges_down(r#""a" { calls inherit(relationship) "b" }"#),
-        vec!["calls"]
-    );
+    // Braces that hold only `context` lines are empty braces.
+    assert_eq!(edges_down(r#""a" { context calls }"#), vec!["calls"]);
 }
 
 #[test]
-fn inherit_type_carries_the_statements_type_filter() {
-    // `inherit(type)` CARRIES THE STATEMENT'S TYPE FILTER: the statements
-    // below run under it, whichever side of the type word it is written on.
-    // (Each row: the two spellings, and the filters of every statement from
-    // the first down.)
+fn a_context_line_holds_a_type_filter_for_its_block() {
+    // A `context` LINE HOLDS ITS TYPE FILTER FOR EVERY STATEMENT OF ITS
+    // BLOCK, wherever it stands among them; a statement's own type replaces
+    // it for that statement only.  (Each row: the filters of every statement
+    // from the first down.)
     let data = "TypeSelector(data)";
     let func = "TypeSelector(function)";
     let either = "Compound((func or field))";
-    let but = "Compound((func and not _name_select))";
     let generic = "GenericFilter(type=[1])";
-    for (verb, other_side, expected) in [
+    for (query, expected) in [
         (
-            r#"data inherit(type) { { "x" } }"#,
-            r#"inherit(type) data { { "x" } }"#,
+            r#"data { context data; { "x" } }"#,
             vec![vec![data], vec![data], vec![data]],
         ),
         (
-            r#"func inherit(type) "foo" { data { "x" } }"#,
-            r#"inherit(type) "foo" func { data { "x" } }"#,
-            vec![vec![func], vec![data], vec![]],
-        ),
-        // A named type selector is a branch of its own statement and a
-        // filter below it.
-        (
-            r#"func("a") inherit(type) { { "x" } }"#,
-            r#"inherit(type) func("a") { { "x" } }"#,
-            vec![vec![], vec![func], vec![func]],
+            r#"data { { "x" }; context data }"#,
+            vec![vec![data], vec![data], vec![data]],
         ),
         (
-            r#"func or method inherit(type) { { "x" } }"#,
-            r#"inherit(type) func or method { { "x" } }"#,
+            r#"func "foo" { context func; data { "x" } }"#,
+            vec![vec![func], vec![data], vec![func]],
+        ),
+        (
+            r#"func or method { context func or method; { "x" } }"#,
             vec![vec![either], vec![either], vec![either]],
         ),
         (
-            r#"func and not g"test_*" inherit(type) { { "x" } }"#,
-            r#"inherit(type) func and not g"test_*" { { "x" } }"#,
-            vec![vec![but], vec![but], vec![but]],
-        ),
-        // The generic filter keeps its own argument, and the verb carries it
-        // as that argument does.
-        (
-            r#"filter("type", "func") inherit(type) { { "x" } }"#,
-            r#"inherit(type) filter("type", "func") { { "x" } }"#,
+            r#"filter("type", "func") { context filter("type", "func"); { "x" } }"#,
             vec![vec![generic], vec![generic], vec![generic]],
         ),
+        // Not for the owner of the braces.
         (
-            r#"filter("type", "func", inherit=true) { { "x" } }"#,
-            r#"filter("type", "func", inherit=false) inherit(type) { { "x" } }"#,
-            vec![vec![generic], vec![generic], vec![generic]],
+            r#""foo" { context data; { "x" } }"#,
+            vec![vec![], vec![data], vec![data]],
         ),
-        // A statement under a carried type that writes its own replaces it,
-        // and its own stays in its statement.
+        // A nearer line replaces it for its block.
         (
-            r#"func inherit(type) "foo" { data { { "x" } } }"#,
-            r#"inherit(type) func "foo" { data { { "x" } } }"#,
-            vec![vec![func], vec![data], vec![], vec![]],
+            r#""foo" { context func; data { context data; { "x" } } }"#,
+            vec![vec![], vec![data], vec![data], vec![data]],
         ),
     ] {
         let expected: Vec<Vec<String>> = expected
             .into_iter()
             .map(|filters| filters.into_iter().map(str::to_string).collect())
             .collect();
-        assert_eq!(filters_down(verb), expected, "{verb}");
-        assert_eq!(filters_down(other_side), expected, "{other_side}");
+        assert_eq!(filters_down(query), expected, "{query}");
     }
-    // Without the verb a type word stays in its statement.
+    // Without the line a type word stays in its statement.
     assert_eq!(
         filters_down(r#"data { { "x" } }"#)[1..],
         [Vec::<String>::new(), Vec::new()]
     );
-    // It carries the type and nothing else the statement wrote...
-    assert_eq!(
-        filters_down(r#"data filter("compound_name", "a") inherit(type) { { "x" } }"#)[1..],
-        filters_down(r#"data inherit(type) { { "x" } }"#)[1..]
-    );
-    // ...and a statement that wrote no type has none to carry.
-    assert_eq!(
-        filters_down(r#""foo" inherit(type) { { "x" } }"#),
-        filters_down(r#""foo" { { "x" } }"#)
-    );
-    // Each kind carries its own; both are two verbs.
-    let both = r#""a" data inherit(type) { has inherit(relationship) { "x" } }"#;
+    // A relationship and a type on one line, each its own kind.
+    let both = r#""a" { context has data; { "x" } }"#;
     assert_eq!(edges_down(both), vec!["has", "has"]);
     assert_eq!(
         filters_down(both)[1..],
         [vec![data.to_string()], vec![data.to_string()]]
     );
-    assert_eq!(
-        edges_down(r#""a" data inherit(type) { has { "x" } }"#),
-        vec!["has", "-"]
-    );
-    assert_eq!(
-        filters_down(r#""a" data { has inherit(relationship) { "x" } }"#)[1..],
-        [Vec::<String>::new(), Vec::new()]
-    );
+    // A named type is a name, and a name cannot be put in a context.
+    assert!(parse_err(r#""p" { context func("a"); { "x" } }"#)
+        .contains("a name cannot be put in a context"));
 }
 
+/// `inherit` is no word of the language: what it once spelled is a `context`
+/// line, and the words it was spelled with stay what they are everywhere
+/// else.
 #[test]
-fn inherit_says_what_it_takes() {
-    let kinds = "write `inherit(relationship)` or `inherit(type)`";
-    let not_a_kind = "`inherit` carries a statement's relationship or its type, not";
-    let no_part = "carries what its statement writes and is no part of an expression: \
-                   write it beside the expression";
-    for (q, expected) in [
-        (
-            r#""a" inherit { has "b" }"#,
-            format!("`inherit` needs what to carry: {kinds}"),
-        ),
-        (
-            r#""a" inherit() { has "b" }"#,
-            format!("`inherit` needs what to carry: {kinds}"),
-        ),
-        (
-            r#""a" inherit(expression) { has "b" }"#,
-            format!("{not_a_kind} `expression`: {kinds}"),
-        ),
-        (
-            r#""a" inherit(true) { has "b" }"#,
-            format!("{not_a_kind} `true`: {kinds}"),
-        ),
-        (
-            r#""a" inherit("relationship") { has "b" }"#,
-            "the kind is a word, not a string: write `inherit(relationship)`".to_string(),
-        ),
-        (
-            r#"data inherit("type") { "b" }"#,
-            "the kind is a word, not a string: write `inherit(type)`".to_string(),
-        ),
-        (
-            r#"data inherit("types") { "b" }"#,
-            format!("{not_a_kind} `\"types\"`: {kinds}"),
-        ),
-        (
-            r#""a" has data inherit(relationship, type) { "b" }"#,
-            "`inherit` carries one kind: write `inherit(relationship) inherit(type)` to \
-             carry both"
-                .to_string(),
-        ),
-        // It is no part of an expression of either kind.
-        (
-            r#"func or inherit(type) { "b" }"#,
-            format!("`inherit(type)` {no_part}"),
-        ),
-        (
-            r#""a" { calls or inherit(relationship) "b" }"#,
-            format!("`inherit(relationship)` {no_part}"),
-        ),
-        (
-            r#""a" { not inherit(relationship) has "b" }"#,
-            format!("`inherit(relationship)` {no_part}"),
-        ),
+fn inherit_is_no_word() {
+    for q in [
+        r#""a" inherit { has "b" }"#,
+        r#""a" { calls inherit(relationship) "b" }"#,
+        r#"data inherit(type) { "b" }"#,
     ] {
         let err = parse_err(q);
-        assert!(err.contains(&expected), "{q}: {err}");
+        assert!(err.contains("unknown verb"), "{q}: {err}");
     }
-    // The words it is spelled with stay what they were everywhere else.
     for q in [
-        r#"filter("type", "func", inherit=true) { "x" }"#,
         r#"type("relationship") { "x" }"#,
         r#""inherit" { "x" }"#,
         r#"@inherit "a"; #inherit { "x" }"#,
     ] {
         parse(q).unwrap_or_else(|e| panic!("`{}` failed to parse: {}", q, e));
     }
-    let err = parse_err(r#"inherited(type) { "x" }"#);
-    assert!(!err.contains("needs what to carry"), "{err}");
 }
 
 #[test]
@@ -1020,46 +914,42 @@ fn two_relationship_words_are_joined_with_or() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn a_relationship_reaches_below_only_when_carried() {
-    // A WORD SAYS HOW ITS STATEMENT IS REACHED; `inherit(relationship)`
-    // CARRIES IT BELOW.  The same wherever the words stand.
-    for (written, edges) in [
-        ("has inherit(relationship)", vec!["has", "has"]),
-        ("refs inherit(relationship)", vec!["refs", "refs"]),
+fn a_relationship_reaches_below_only_from_a_context_line() {
+    // A WORD SAYS HOW ITS STATEMENT IS REACHED; A `context` LINE SAYS IT FOR
+    // EVERY STATEMENT OF ITS BLOCK.  The same wherever the words stand.
+    for (query, edges) in [
+        (r#""a" { has "b" { "c" } }"#, vec!["has", "-"]),
+        (r#""a" { "b" has { "c" } }"#, vec!["has", "-"]),
         (
-            "refs or has inherit(relationship)",
+            r#""a" { refs or has "b" { "c" } }"#,
+            vec!["refs or has", "-"],
+        ),
+        (r#""a" { context has; "b" { "c" } }"#, vec!["has", "has"]),
+        (r#""a" { "b" { "c" }; context has }"#, vec!["has", "has"]),
+        (
+            r#""a" { context refs or has; "b" { "c" } }"#,
             vec!["refs or has", "refs or has"],
         ),
         (
-            "inherit(relationship) has or refs",
-            vec!["has or refs", "has or refs"],
+            r#""a" { has "b" { context refs; "c" } }"#,
+            vec!["has", "refs"],
         ),
-        ("has", vec!["has", "-"]),
-        ("refs or has", vec!["refs or has", "-"]),
     ] {
-        assert_eq!(
-            edges_down(&format!(r#""a" {{ {written} "b" {{ "c" }} }}"#)),
-            edges,
-            "{written}"
-        );
-        assert_eq!(
-            edges_down(&format!(r#""a" {{ "b" {written} {{ "c" }} }}"#)),
-            edges,
-            "{written}"
-        );
+        assert_eq!(edges_down(query), edges, "{query}");
     }
-    // A `CONTEXT` LINE HOLDS FOR EVERY STATEMENT OF THE QUERY.
+    // A `CONTEXT` LINE AT THE TOP LEVEL HOLDS FOR EVERY STATEMENT OF THE
+    // QUERY.
     parse(r#"context has; "a" { "b" { "c" } }"#).unwrap();
     parse(r#"context func; "a" { "b" }"#).unwrap();
 }
 
 #[test]
-fn a_type_reaches_below_only_when_carried() {
+fn a_type_reaches_below_only_from_a_context_line() {
     for q in [
-        r#"func inherit(type) { { "x" } }"#,
-        r#"any inherit(type) "a" { { "x" } }"#,
-        r#"func("a") inherit(type) { { "x" } }"#,
-        r#"data(g"a*", match="contains") inherit(type) { { "x" } }"#,
+        r#"func { context func; { "x" } }"#,
+        r#"any "a" { context any; { "x" } }"#,
+        r#"data(g"a*", match="contains") { context data; { "x" } }"#,
+        r#"filter("type", "func") { context filter("type", "func"); { "x" } }"#,
     ] {
         let carried = filters_down(q);
         assert!(!carried[2].is_empty(), "{q}: {carried:?}");
@@ -1069,27 +959,16 @@ fn a_type_reaches_below_only_when_carried() {
         assert!(carried[2].is_empty(), "{q}: {carried:?}");
     }
 
-    // A relationship is a word and a type word takes no `inherit`: neither
-    // has a parameterised spelling.
+    // A relationship is a word and a type word takes no argument that
+    // carries it: neither has a parameterised spelling.
     for q in [
         r#""a" derive(type="has") { "b" }"#,
         r#"func(inherit=true) { "x" }"#,
         r#"func("a", inherit=false) { "x" }"#,
         r#"has(inherit=true) { "x" }"#,
+        r#"filter("type", "func", inherit=true) { { "x" } }"#,
+        r#"filter("compound_name", "a", inherit=true) { { "x" } }"#,
     ] {
         assert!(parse(q).is_err(), "`{q}` must not parse");
     }
-
-    // The generic filter keeps its parameter: a name filter has no
-    // `inherit(kind)`.
-    for q in [
-        r#"filter("type", "func", inherit=true) { { "x" } }"#,
-        r#"filter("compound_name", "a", inherit=true) { { "x" } }"#,
-        r#"filter("compound_name", "a", inherit=false) { { "x" } }"#,
-    ] {
-        parse(q).unwrap_or_else(|e| panic!("`{}` failed to parse: {}", q, e));
-    }
-    assert!(
-        !filters_down(r#"filter("compound_name", "a", inherit=true) { { "x" } }"#)[2].is_empty()
-    );
 }

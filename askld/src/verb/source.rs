@@ -576,7 +576,7 @@ pub(crate) fn build_source_term(
 /// after `where` it filters the source and adds nothing of its own, so `#x
 /// where "a"` is the rows of x named a, not x and every `a`.  A test that is
 /// a filter already (a type word, `project(…)`, `not "a"`) is installed as
-/// it is, carried as it is today.
+/// it is.
 #[derive(Debug)]
 pub(crate) struct WhereTest {
     test: Arc<dyn Verb>,
@@ -615,7 +615,7 @@ impl Verb for WhereTest {
         super::VerbClass::Predicate
     }
 
-    /// What it replaces of what was carried here is what the test writes; it
+    /// What it replaces of what its block holds is what the test writes; it
     /// holds no dimension, so nothing replaces it (one statement holds one
     /// expression of each kind).
     fn writes(&self) -> Vec<super::Dimension> {

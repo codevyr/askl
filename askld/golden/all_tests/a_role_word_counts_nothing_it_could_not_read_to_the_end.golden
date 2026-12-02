@@ -15,7 +15,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"
@@ -68,7 +68,7 @@ answer:
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..17 "calls ": "too many results in `calls`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"caller\" { calls }"

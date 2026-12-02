@@ -591,8 +591,8 @@ pub(super) async fn run(
     // selectors like `all` fold to TRUE there, which the honest-OR scope
     // condition cannot express); otherwise the scope condition; otherwise —
     // for pure derive-path statements (all selectors non-constraining, e.g.
-    // `func { }`, whose bare type selector is not even a selector once
-    // inherit applies) — the filter conjunction the derive path itself
+    // `func { }`, whose bare type selector is not even a selector) — the
+    // filter conjunction the derive path itself
     // applies.
     //
     // A statement with no predicate at all (a bare `{ }` with no filter in

@@ -222,7 +222,7 @@ pub use self::kind::Kind;
 pub(crate) use self::kind::{never_matches, two_of_a_kind, WrittenTerm};
 pub(crate) use self::source::{union_meets_where, where_needs_a_source, where_takes_tests};
 
-use self::generic::{build_generic_verb, ForcedWord, InheritVerb};
+use self::generic::{build_generic_verb, ForcedWord};
 use self::labels::{LabelVerb, UserVerb};
 
 /// Construct the verb a `Rule::verb` pair denotes, WITHOUT applying its
@@ -261,18 +261,6 @@ pub(super) fn construct_verb(
         ForcedWord::build(verb_span.clone(), verb).map_err(|message| {
             Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
         })?
-    } else if let Rule::inherit_verb = verb.as_rule() {
-        if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
-        }
-        InheritVerb::build(verb_span.clone(), verb).map_err(|message| {
-            Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
-        })?
     } else if let Rule::hide_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
             return Err(Error::new_from_span(
@@ -296,13 +284,6 @@ pub(super) fn construct_verb(
             Rule::label_shortcut => {
                 let label_ident = verb.into_inner().next().unwrap();
                 let args = Args::of(LabelVerb::NAME).with(Value::plain(label_ident.as_str()));
-                LabelVerb::new(verb_span.clone(), &args)
-            }
-            Rule::inherit_label_shortcut => {
-                let label_ident = verb.into_inner().next().unwrap();
-                let args = Args::of(LabelVerb::NAME)
-                    .with(Value::plain(label_ident.as_str()))
-                    .with_named("inherit", Value::Bool(true));
                 LabelVerb::new(verb_span.clone(), &args)
             }
             Rule::use_shortcut => {
@@ -356,7 +337,7 @@ pub(super) fn install_verb(
     })?;
 
     if let Some(verb) = verb {
-        if ctx.redirects_to_global() {
+        if ctx.redirects_to_block() {
             refuse_on_a_context_line(verb.as_ref(), verb_span)?;
         }
         ctx.extend_verb(verb).map_err(|message| {
@@ -369,7 +350,7 @@ pub(super) fn install_verb(
 
 /// What a statement's own words are and a `context` line cannot hold.  A
 /// `context` line holds words a statement could write for itself and that
-/// hold for every statement of the query; what selects, or names one
+/// hold for every statement of its block; what selects, or names one
 /// statement's result, has no reading there.  Each was once silently
 /// swallowed (`project("p") "foo"` on such a line ran as though the name had
 /// never been written).
@@ -392,7 +373,7 @@ fn refuse_on_a_context_line(verb: &dyn Verb, verb_span: &Span) -> Result<(), Err
         return refuse(format!(
             "`{written}` is a source, and a source cannot be put in a context: a `context` \
              line holds words a statement could write for itself, for every statement of \
-             the query.  Write the source on a statement of its own"
+             its block.  Write the source on a statement of its own"
         ));
     }
     let names = verb.as_selector().is_some() && verb.anchor_kind().is_some();
@@ -400,7 +381,7 @@ fn refuse_on_a_context_line(verb: &dyn Verb, verb_span: &Span) -> Result<(), Err
         return refuse(format!(
             "`{written}` names a symbol, and a name cannot be put in a context: a `context` \
              line holds words a statement could write for itself, for every statement of \
-             the query (a type, a project, a package, a relationship, a limit, nesting).  \
+             its block (a type, a project, a package, a relationship, a limit, nesting).  \
              Write the name on a statement of its own"
         ));
     }
@@ -410,34 +391,22 @@ fn refuse_on_a_context_line(verb: &dyn Verb, verb_span: &Span) -> Result<(), Err
              names one statement's result set.  Write it on the statement it names"
         ));
     }
-    // OPEN (L2a): `ignore` is still a word of a statement (until L2b), and
-    // the decisions are silent on it on a `context` line; one spelling there
-    // is the conservative reading.  The `hide` offered hides what its test
-    // selects, so `hide("x")` keeps `x.y`, which `ignore("x")` dropped.
-    if let Some(hide) = verb.written_as_hide() {
+    // OPEN (L2b): `_` is no word of the kinds a `context` line holds (a
+    // type, a project, a package, a relationship, a limit, nesting), and the
+    // decisions are silent on it there; it is refused rather than read.
+    if verb.is_unit() {
         return refuse(format!(
-            "on a `context` line, what is left out of every statement is written with \
-             `hide`: write `{hide}`"
+            "`{written}` is no setting: a `context` line holds words a statement could \
+             write for itself, for every statement of its block (a type, a project, a \
+             package, a relationship, a limit, nesting)"
         ));
     }
     Ok(())
 }
 
-pub fn derive_verb(verb: &Arc<dyn Verb>) -> Option<Arc<dyn Verb>> {
-    match verb.derive_method() {
-        DeriveMethod::Clone => Some(verb.clone()),
-        DeriveMethod::Skip => None,
-    }
-}
-
-pub enum DeriveMethod {
-    Clone,
-    Skip,
-}
-
 /// Per-command result limits set by the `limits()` verb.  Each field is
-/// `None` when unset (inherit from parent / fall back to the server
-/// default); resolved per field with last-wins in [`crate::command::Command::limits`].
+/// `None` when unset (the nearest `context` line's / the server default);
+/// resolved per field with last-wins in [`crate::command::Command::limits`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Limits {
     /// Max distinct symbols (nodes) this command's selection ships.
@@ -463,8 +432,7 @@ pub enum VerbClass {
     /// a command verb) and the `scope(...)` stub (a selector operationally,
     /// slated for removal with the filter-expressions work).
     Predicate,
-    /// Relationship-mode modifiers: the relationship words and `inherit`
-    /// (consumed at
+    /// Relationship-mode modifiers: the relationship words (consumed at
     /// parse time) and the traversal markers `unnest` / `nested` (read via
     /// [`Verb::traversal_mode`]).
     Relationship,
@@ -478,10 +446,11 @@ pub enum VerbClass {
 }
 
 /// The dimension a predicate verb constrains.  A statement's own term that
-/// writes a dimension REPLACES what was carried into the statement of that
-/// dimension (until unit L2b, a carried value is replaced by an own one of
-/// its kind); verbs that hold no dimension (anchors of every kind, `ignore`,
-/// `search`, `loc`, layer literals, units) replace nothing.  A statement's
+/// writes a dimension REPLACES, for that statement, what a `context` line
+/// holds of that dimension for its block, and a nearer `context` line's
+/// term replaces a farther one's for its block; verbs that hold no dimension
+/// (anchors of every kind, hidings, `search`, `loc`, layer literals, units)
+/// replace nothing.  A statement's
 /// own terms never replace each other: one statement holds one expression of
 /// each kind ([`Kind`]), and two side by side are refused.  No verb knows
 /// about any other verb.
@@ -505,7 +474,7 @@ pub enum Dimension {
     FilterExactName,
     /// `filter("compound_name", ...)`.
     FilterCompoundName,
-    /// `package(...)` — the positive form of `ignore(package=...)`.
+    /// `package(...)`.
     Package,
 }
 
@@ -562,19 +531,8 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// succeed.
     fn class(&self) -> VerbClass;
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
-    }
-
     /// Create a new instance of this verb for derivation into child scopes.
     fn derive_new_instance(&self) -> Option<Arc<dyn Verb>> {
-        None
-    }
-
-    /// This verb, as `inherit(...)` on its statement makes it: the same
-    /// predicate, derived into the scopes below.  `None` for a verb that
-    /// cannot be carried, which then stays as it is.
-    fn carried_below(&self) -> Option<Arc<dyn Verb>> {
         None
     }
 
@@ -596,7 +554,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// it.  For a filter that is the slot it holds itself.  A branch — a
     /// named type selector, an anchored expression — holds no slot, since it
     /// selects rather than constrains, yet it still says a type, and what it
-    /// says replaces a type the statement inherited.
+    /// says replaces a type its block holds.
     fn writes(&self) -> Vec<Dimension> {
         self.dimensions()
     }
@@ -671,8 +629,8 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// statements in its braces, if it is a relationship word (`has`,
     /// `refs`, `declares`, `holds`, `calls`, `writes`, `takes`, `reads`) or
     /// an expression of them.  The other relationship-class verbs are not
-    /// words of that kind: `inherit(...)` carries one, and `unnest` and
-    /// `nested` say how far a scope reaches.
+    /// words of that kind: `unnest` and `nested` say how far a scope
+    /// reaches.
     fn relationship(&self) -> Option<&Relationship> {
         None
     }
@@ -709,8 +667,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
 
     /// This verb's selector contribution, if it has one.  A declared role,
     /// not an error path: `None` simply means "no selector aspect".  May
-    /// depend on instance state (a bare inherited type selector is
-    /// filter-only).
+    /// depend on instance state (a bare type selector is filter-only).
     fn as_selector<'a>(&'a self) -> Option<&'a dyn Selector> {
         None
     }
@@ -730,18 +687,11 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
         None
     }
 
-    /// The `hide( … )` that says on a `context` line what this verb says on
-    /// a statement, if it is `ignore(…)`: there, what is left out of every
-    /// statement is written with `hide`.
-    fn written_as_hide(&self) -> Option<String> {
-        None
-    }
-
     /// Whether this verb gives its statement a type answer of its own.  It
     /// used to decide whether the parser injected a default type filter into
     /// a statement; nothing is injected any more (no scope below another
-    /// ever inherited a default, and a `context` line's type word is carried
-    /// itself), and what still reads it is the parser test of law 3
+    /// ever inherited a default, and a `context` line's type word is held for
+    /// its block itself), and what still reads it is the parser test of law 3
     /// (`compound_test.rs`).
     fn suppresses_default_type_filter(&self) -> bool {
         false
@@ -1346,7 +1296,7 @@ pub type SelectorId = usize;
 /// *narrow* a neighbour that has already resolved — but it may still
 /// *supply* a selection to one that has none.  That second half is not a
 /// loophole: it is how a chain propagates through listing intermediaries
-/// (`{{"a"}}`, or `data inherit(type) {{{"channels_a"}}}`), where every
+/// (`{{"a"}}`, or `data { context data; {{"channels_a"}} }`), where every
 /// middle scope is a listing and the only data comes from the ends.
 ///
 /// Both notification edges ask this question and must answer it the same

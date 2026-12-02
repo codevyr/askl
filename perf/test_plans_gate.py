@@ -20,7 +20,7 @@ GOLDEN = ap.HERE.parent / "askld" / "golden"
 # ---------------------------------------------------------------------------
 
 
-def head(request=5, text='project("linux") "kfree" { }', statements=1, endpoint="/query"):
+def head(request=5, text='context project("linux"); "kfree" { }', statements=1, endpoint="/query"):
     """A request line as `askld/src/bin/askld/sql_trace_log.rs` writes it."""
     return {"request": request, "endpoint": endpoint, "text": text, "elapsed_ms": 41.2,
             "statements": statements}
@@ -91,7 +91,7 @@ class TraceBlocks(unittest.TestCase):
         # serde_json leaves U+2028 as it is: a request text holding one is
         # still one line, and another module's line holding one does not
         # start a line of its own.
-        text = 'project("linux") "a\u2028b"'
+        text = 'context project("linux"); "a\u2028b"'
         real = line(head(text=text)) + "\n" + line(statement()) + "\n"
         self.assertEqual([b["head"]["text"] for b in ap.trace_blocks(real)], [text])
         for separator in ("\u2028", "\u2029", "\x85", "\r", "\x0b", "\x0c", "\x1e"):

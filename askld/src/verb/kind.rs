@@ -18,9 +18,9 @@
 //! what the engine would run.
 //!
 //! What has no kind is outside the rule: sources (`#x`, `search(…)`,
-//! `loc(…)`, `layer { }`, `all`; [`super::source`]), `select` in braces, a hiding (`hide(…)` on a `context` line,
-//! and `ignore(…)`: hidings add up), and the statement
-//! words (labels, limits, `nested` / `unnest`, `inherit(…)`, `forced`,
+//! `loc(…)`, `layer { }`, `all`; [`super::source`]), `select` in braces, a
+//! hiding (`hide(…)`, on a statement or a `context` line: hidings add up),
+//! and the statement words (labels, limits, `nested` / `unnest`, `forced`,
 //! `quiet`, `context`).
 
 use index::db_diesel::{CompositeFilter, Fixed};

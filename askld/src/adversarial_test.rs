@@ -775,11 +775,11 @@ fn one_definition_of_a_macro_must_meet_every_condition() {
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
-/// Case 27.  `"x" inherit(relationship) calls and has { func { } }`: the
-/// inner braces also require `calls and has` per pair.
+/// Case 27, as the case was posed in the November spelling (a carried
+/// `calls and has` above `{ func { } }`): the inner braces also require
+/// `calls and has` per pair.
 ///
-/// Decided spelling: `inherit(relationship)` is removed; what holds for a
-/// block is a `context` line in it: `"x27" { context calls and has; func {
+/// Decided spelling: what holds for a block is a `context` line in it: `"x27" { context calls and has; func {
 /// } }` (the fixture's x27).  The carried expression applies whole at each
 /// level; carrying only `calls`, or ANDing the carried expression with an
 /// inner word, are the failures.  x27 contains and calls inner27 (and, by
@@ -789,7 +789,7 @@ fn one_definition_of_a_macro_must_meet_every_condition() {
 /// case's own answer is on linux, where no role is stated: empty at every
 /// level, one notice per level.)
 ///
-/// Needs A9 (`calls and has`); `context` lines inside braces come in L2b.
+/// Needs A9 (`calls and has`).
 #[test]
 #[ignore = "needs A9: `calls and has` on a `context` line holds whole at every level"]
 fn a_context_relationship_expression_holds_whole_at_each_level() {
@@ -798,8 +798,8 @@ fn a_context_relationship_expression_holds_whole_at_each_level() {
     assert!(!symbols(&res).contains(&OUTER27));
 }
 
-/// Case 28.  `"x" inherit(relationship) refs and not calls { func { } }`:
-/// is `not` carried?
+/// Case 28, as posed in the November spelling (a carried `refs and not
+/// calls` above `{ func { } }`): is `not` carried?
 ///
 /// Decided spelling: `"x28" { context refs and not calls; func { } }`.  The
 /// case asked for a refusal until decided (law 10's "not stops carrying" vs
@@ -812,8 +812,7 @@ fn a_context_relationship_expression_holds_whole_at_each_level() {
 /// TAKEs w28b and CALLs w28c.  The answer: x28, w28, w28b; u28 is
 /// undecided and counted.
 ///
-/// Needs A8 (`and` / `not` on relationship words); `context` lines inside
-/// braces come in L2b.
+/// Needs A8 (`and` / `not` on relationship words).
 #[test]
 #[ignore = "needs A8: `refs and not calls` on a `context` line, three-valued, at every level"]
 fn a_context_line_carries_a_negated_relationship_expression_whole() {

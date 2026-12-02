@@ -38,7 +38,7 @@ use sha2::{Digest, Sha256};
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{AnchorKind, DeriveMethod, Selector, Verb, VerbClass};
+use super::super::{AnchorKind, Selector, Verb, VerbClass};
 
 /// Default per-project cap when the caller omits `limit=`.  Predictable
 /// cost; explicit `limit=N` overrides it.  Aligns with how interactive
@@ -144,10 +144,6 @@ impl Verb for SearchSelector {
 
     fn anchor_kind(&self) -> Option<AnchorKind> {
         Some(AnchorKind::Content)
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn class(&self) -> VerbClass {

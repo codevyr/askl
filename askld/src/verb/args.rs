@@ -14,7 +14,7 @@
 //!    carries the fix.
 //!
 //! `Args` owns its values rather than borrowing them.  The synthetic call
-//! sites — the `@x` / `@@x` / `#x` shortcuts and bare selectors in
+//! sites — the `@x` / `#x` shortcuts and bare selectors in
 //! [`crate::verb::construct_verb`] — build their argument lists on the fly,
 //! and owning removes the lifetime plumbing that would otherwise force each
 //! of them to bind a local `Vec` and `HashMap` first.  The cost is one clone
@@ -373,14 +373,14 @@ mod tests {
 
     #[test]
     fn a_string_that_spells_nothing_gets_no_hint() {
-        // `inherit="yes"` was silently false before arguments were typed.
+        // `whole_word="yes"` was silently false before arguments were typed.
         // There is no requoting that fixes it, so the error does not pretend
         // there is — it just says what was expected.
-        let args = Args::of("func").with_named("inherit", Value::plain("yes"));
-        let msg = args.named_bool("inherit").unwrap_err().to_string();
+        let args = Args::of("search").with_named("whole_word", Value::plain("yes"));
+        let msg = args.named_bool("whole_word").unwrap_err().to_string();
         assert_eq!(
             msg,
-            "func: 'inherit' expects a boolean (true or false), found the string \"yes\""
+            "search: 'whole_word' expects a boolean (true or false), found the string \"yes\""
         );
     }
 

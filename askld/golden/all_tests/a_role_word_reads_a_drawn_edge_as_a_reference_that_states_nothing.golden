@@ -262,7 +262,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 25..27 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 25..27 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -294,7 +294,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 29..31 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 29..31 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -324,7 +324,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -354,7 +354,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 33..35 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 33..35 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -384,7 +384,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -414,7 +414,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 31..33 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 31..33 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -444,7 +444,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""
@@ -474,7 +474,7 @@ answer:
     node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..22 "\"other\" " sym_lim=None list_lim=None]
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 30..32 "#l": "too many results in `#l`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "@l \"my_read\""

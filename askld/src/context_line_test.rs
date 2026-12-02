@@ -1,5 +1,5 @@
 //! `context` lines at the top level (roadmap unit L2a, decision 27,
-//! `DECISIONS.md` §2 "Carrying").
+//! `DECISIONS.md` §2 "Carrying"); inside braces, `nothing_carries_test`.
 //!
 //! **A `context` line holds words a statement could write for itself, and
 //! they hold for every statement of the query, at any depth.**  Several kinds
@@ -210,17 +210,8 @@ fn what_a_context_line_cannot_hold_is_refused() {
         r#"context func and not "len"; "a""#,
         "write `hide(\"len\")`",
     );
-    // `ignore` is written `hide` there.
-    refused_saying(
-        r#"context ignore(package="test"); "a""#,
-        "write `hide(package(\"test\"))`",
-    );
-    refused_saying(r#"context ignore("b"); "a""#, "write `hide(\"b\")`");
-    // Inside braces.
-    refused_saying(
-        r#""a" { context calls; { } }"#,
-        "a `context` line inside braces is not supported",
-    );
+    // `ignore` is no word.
+    refused_saying(r#"context ignore("b"); "a""#, "unknown verb");
     // Statement words.
     refused_saying(
         r#"context quiet; "a""#,
@@ -234,13 +225,10 @@ fn what_a_context_line_cannot_hold_is_refused() {
     refused_saying(r#"context context func; "a""#, "`context` is written twice");
 }
 
-/// `hide( … )` stands on a `context` line; on a statement it is refused.
+/// `hide( … )` stands on a `context` line or on a statement, and takes tests.
 #[test]
-fn hide_stands_on_a_context_line() {
-    refused_saying(
-        r#""a" hide(package("test"))"#,
-        "`hide( … )` stands on a `context` line: write `context hide(package(\"test\"))`",
-    );
+fn hide_takes_tests() {
+    accepted(r#""a" hide(package("test"))"#);
     refused_saying(r#"context hide; "a""#, "`hide` takes what it hides");
     refused_saying(
         r#"context hide(#x); "a""#,

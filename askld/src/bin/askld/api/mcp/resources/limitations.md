@@ -56,7 +56,7 @@
   exist yet.
 - **Result caps.** Results are capped per command (default 100 distinct
   symbols). The `limit` argument raises the default for the whole request;
-  `limits(symbols=N, listing=M)` written on a command raises it for that
-  command and its scope, `listing` bounding the instances and out-edges a node
-  lists. When a result is truncated the report says so — narrow the query
+  `limits(symbols=N, listing=M)` written on a statement raises it for that
+  statement (on a `context` line, for every statement of its block),
+  `listing` bounding the instances and out-edges a node lists. When a result is truncated the report says so — narrow the query
   rather than raising the cap blindly.

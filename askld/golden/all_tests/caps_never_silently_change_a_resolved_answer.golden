@@ -58,7 +58,7 @@ answer:
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..14 "func { \"hot\" }": "too many results in `func { \"hot\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..14 "func { \"hot\" }": "too many results in `func { \"hot\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"hot\" "
@@ -427,7 +427,7 @@ answer:
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -477,7 +477,7 @@ answer:
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -530,7 +530,7 @@ answer:
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -589,7 +589,7 @@ answer:
     stated 204 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..15 "func { \"lock\" }": "too many results in `func { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -855,7 +855,7 @@ answer:
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -906,7 +906,7 @@ answer:
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -960,7 +960,7 @@ answer:
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -1020,7 +1020,7 @@ answer:
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 204 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..10 "{ \"lock\" }": "too many results in `{ \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"lock\" "
@@ -1269,7 +1269,7 @@ answer:
     node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
     node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1308,7 +1308,7 @@ answer:
     node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
     node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1349,7 +1349,7 @@ answer:
     node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
     node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1394,7 +1394,7 @@ answer:
     node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
     node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..23 "has func ": "too many results in `has func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1563,7 +1563,7 @@ answer:
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=None "g\"in_*\""
@@ -1587,7 +1587,7 @@ answer:
     node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=None "g\"in_*\""
@@ -1612,7 +1612,7 @@ answer:
     node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=None "g\"in_*\""
@@ -1639,7 +1639,7 @@ answer:
     node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=None "g\"in_*\""

@@ -1,6 +1,6 @@
 # The 40-query set, verbatim from the scratchpad's ab.sh with its $B
-# expanded (each was sent as `project("linux") <query>`; the tools prefix
-# `project("<project>") ` the same way).  One query per line; blank lines and
+# expanded (each was sent as `project("linux") <query>`; the tools send
+# `context project("<project>"); <query>`, the same question).  One query per line; blank lines and
 # lines starting with '#' are ignored.
 file("/linux/drivers/char/ipmi/bt-bmc.c") { }
 file("/linux/drivers/char/ipmi/bt-bmc.c") { func }

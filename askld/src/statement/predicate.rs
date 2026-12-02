@@ -56,8 +56,8 @@ pub struct StatementPredicate {
 }
 
 impl StatementPredicate {
-    /// THE fold.  `command` is final: parsed, with the inherited terms
-    /// cloned or skipped ([`Command::derive`]) and the slot cascade applied.
+    /// THE fold.  `command` is final: parsed, with the terms its block holds
+    /// cloned ([`Command::derive`]) and those its own terms replace removed.
     pub fn of(command: &Command) -> Self {
         let filter_parts: Vec<CompositeFilter> = command
             .filters()

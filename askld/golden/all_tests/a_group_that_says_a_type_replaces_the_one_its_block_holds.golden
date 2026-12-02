@@ -1,18 +1,18 @@
-# golden answers of all_tests::a_group_that_says_a_type_replaces_the_inherited_one; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_group_that_says_a_type_replaces_the_inherited_one ) </dev/null
+# golden answers of all_tests::a_group_that_says_a_type_replaces_the_one_its_block_holds; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_group_that_says_a_type_replaces_the_one_its_block_holds ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    func inherit(type) "foo" { data("config.Debug") }
+    func "foo" { context func; data("config.Debug") }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..25 "func inherit(type) \"foo\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func \"foo\" " sym_lim=None list_lim=None]
     node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [27..48 "data(\"config.Debug\") " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func inherit(type) \"foo\" { data(\"config.Debug\") }"
+    round=0 resolved=Some(1) "func \"foo\" { context func; data(\"config.Debug\") }"
     round=0 resolved=Some(1) "data(\"config.Debug\") "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
@@ -42,16 +42,16 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    func inherit(type) "foo" { data("config.Debug") or data("config.Port") }
+    func "foo" { context func; data("config.Debug") or data("config.Port") }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..25 "func inherit(type) \"foo\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func \"foo\" " sym_lim=None list_lim=None]
     node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [27..71 "data(\"config.Debug\") or data(\"config.Port\") " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func inherit(type) \"foo\" { data(\"config.Debug\") or data(\"config.Port\") }"
+    round=0 resolved=Some(1) "func \"foo\" { context func; data(\"config.Debug\") or data(\"config.Port\") }"
     round=0 resolved=Some(2) "data(\"config.Debug\") or data(\"config.Port\") "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
@@ -81,16 +81,16 @@ sql:
 === query 3
 funnel: roots=all
 query:
-    func inherit(type) "foo" { data("config.Debug") or data("config.Port") }
+    func "foo" { context func; data("config.Debug") or data("config.Port") }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..25 "func inherit(type) \"foo\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "func \"foo\" " sym_lim=None list_lim=None]
     node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [27..71 "data(\"config.Debug\") or data(\"config.Port\") " sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func inherit(type) \"foo\" { data(\"config.Debug\") or data(\"config.Port\") }"
+    round=0 resolved=Some(1) "func \"foo\" { context func; data(\"config.Debug\") or data(\"config.Port\") }"
     round=0 resolved=Some(2) "data(\"config.Debug\") or data(\"config.Port\") "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"

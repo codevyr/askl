@@ -79,7 +79,7 @@ pub fn build_statement<'a>(
                     return Err(Error::new_from_span(
                         pest::error::ErrorVariant::CustomError {
                             message: "a `context` line has no braces: its words hold for \
-                                      every statement of the query; write them after \
+                                      every statement of its block; write them after \
                                       `context` on one line, and the statements as \
                                       statements of their own"
                                 .to_string(),
@@ -92,11 +92,15 @@ pub fn build_statement<'a>(
                 if top_level {
                     refuse_a_word_with_no_parent(&sub_ctx, &places, Some(&pair))?;
                 }
-                scope_has_real_children = pair.clone().into_inner().next().is_some();
+                // Braces that hold only `context` lines are empty braces.
+                scope_has_real_children = pair
+                    .clone()
+                    .into_inner()
+                    .any(|statement| !is_context_line(&statement));
                 scope_built = true;
                 // The statements of the braces are reached from this one as
-                // each says, or by what was carried into the braces
-                // (`ParserContext::braces_relationship`).
+                // each says, or as a `context` line of the braces or around
+                // them says (`ParserContext::braces_relationship`).
                 scope = build_scope(sub_ctx.clone(), pair)?;
                 // Discard ghost children from layer scope — ops already collected
                 if sub_ctx.get_eph_ops().is_some() {
@@ -274,21 +278,11 @@ fn refuse_a_word_with_no_parent(
         return Ok(());
     };
     let place = word.place();
-    // `inherit(relationship)` goes with the word it carries.
-    let carrier = |term: &pest::Span| {
-        let text: String = term.as_str().split_whitespace().collect();
-        text == "inherit(relationship)"
-    };
     let said = place.as_str().trim();
-    let mut written = said.to_string();
-    if let Some(term) = places.iter().find(|term| carrier(term)) {
-        written = format!("{written} {}", term.as_str().trim());
-    }
-    let written = written.as_str();
+    let written = said;
     // The statement's terms, without the word, as written.
     let head = places
         .iter()
-        .filter(|term| !carrier(term))
         .flat_map(|term| {
             let (start, end) = (term.start(), term.end());
             let text = term.get_input();
@@ -321,24 +315,44 @@ fn refuse_a_word_with_no_parent(
         outer => format!("{outer} {{ {inner} }}"),
     };
     let mut offers: Vec<String> = Vec::new();
-    // The braces' statements, as written, and whether they are one
-    // statement with no braces of its own.
+    // The braces' statements, as written, after their `context` lines (they
+    // stay in front: a `context` line takes no word), and whether they are
+    // one statement with no braces of its own and no line beside it.
     let inner = scope.map(|scope| {
-        let statements: Vec<_> = scope.clone().into_inner().collect();
-        let text = scope.as_str();
-        let text = text[1..text.len() - 1]
-            .split_whitespace()
-            .collect::<Vec<_>>();
-        let one_plain = statements.len() == 1
+        let words = |pair: &pest::iterators::Pair<Rule>| {
+            pair.as_str()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let (lines, statements): (Vec<_>, Vec<_>) = scope
+            .clone()
+            .into_inner()
+            .partition(|statement| is_context_line(statement));
+        let lines: Vec<String> = lines
+            .iter()
+            .map(|line| format!("{};", words(line)))
+            .collect();
+        let text = if lines.is_empty() {
+            let text = scope.as_str();
+            text[1..text.len() - 1]
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            statements.iter().map(words).collect::<Vec<_>>().join("; ")
+        };
+        let one_plain = lines.is_empty()
+            && statements.len() == 1
             && statements[0]
                 .clone()
                 .into_inner()
                 .all(|part| part.as_rule() != Rule::scope);
-        (text.join(" "), one_plain)
+        (lines.join(" "), text, one_plain)
     });
     match inner {
-        Some((inner, one_plain)) if !inner.is_empty() => {
-            offers.push(braced(&head, &with(&[written, &inner])));
+        Some((lines, inner, one_plain)) if !(lines.is_empty() && inner.is_empty()) => {
+            offers.push(braced(&head, &with(&[&lines, written, &inner])));
             if one_plain {
                 offers.push(braced(&inner, &with(&[written, &head])));
             }

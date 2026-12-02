@@ -1,19 +1,19 @@
-# golden answers of all_tests::data_inherit_with_name_prunes_to_target_path; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::data_inherit_with_name_prunes_to_target_path ) </dev/null
+# golden answers of all_tests::data_context_with_name_prunes_to_target_path; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::data_context_with_name_prunes_to_target_path ) </dev/null
 === query 1
 funnel: roots=all
 query:
-    data inherit(type) "driver" {{{{"channels_a"}}}}
+    data "driver" { context data; {{{"channels_a"}}} }
 answer:
     edge 20/200 -> 21/210 at file 1 110..115
     edge 21/210 -> 22/220 at file 1 210..215
     edge 22/220 -> 24/240 at file 1 310..315
     edge 24/240 -> 26/260 at file 1 350..355
-    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..28 "data inherit(type) \"driver\" " sym_lim=None list_lim=None]
-    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [29..47 "{{{\"channels_a\"}}}" sym_lim=None list_lim=None]
-    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [30..46 "{{\"channels_a\"}}" sym_lim=None list_lim=None]
-    node 240 of 24 "config_a" path=config_a type=6 scope=Some(2) leaf="config_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[340,360) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..45 "{\"channels_a\"}" sym_lim=None list_lim=None]
-    node 260 of 26 "channels_a" path=channels_a type=6 scope=Some(2) leaf="channels_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[380,400) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..44 "\"channels_a\"" sym_lim=None list_lim=None]
+    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "data \"driver\" " sym_lim=None list_lim=None]
+    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [30..48 "{{{\"channels_a\"}}}" sym_lim=None list_lim=None]
+    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..47 "{{\"channels_a\"}}" sym_lim=None list_lim=None]
+    node 240 of 24 "config_a" path=config_a type=6 scope=Some(2) leaf="config_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[340,360) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [32..46 "{\"channels_a\"}" sym_lim=None list_lim=None]
+    node 260 of 26 "channels_a" path=channels_a type=6 scope=Some(2) leaf="channels_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[380,400) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..45 "\"channels_a\"" sym_lim=None list_lim=None]
     stated 20 -> 21: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 21 -> 22: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 22 -> 24: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -21,7 +21,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "data inherit(type) \"driver\" {{{{\"channels_a\"}}}}"
+    round=0 resolved=Some(1) "data \"driver\" { context data; {{{\"channels_a\"}}} }"
     round=0 resolved=Some(1) "\"channels_a\""
     round=1 resolved=Some(1) "{{{\"channels_a\"}}}"
     round=1 resolved=Some(1) "{\"channels_a\"}"

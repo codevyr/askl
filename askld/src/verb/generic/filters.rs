@@ -13,161 +13,8 @@ use index::db_diesel::{
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{AnchorKind, DeriveMethod, Dimension, Filter, Kind, Verb, VerbClass};
+use super::super::{AnchorKind, Dimension, Filter, Kind, Verb, VerbClass};
 use super::selectors::TypeSelector;
-
-#[derive(Debug)]
-pub(in crate::verb) struct IgnoreVerb {
-    span: Span,
-    name: Option<NamePattern>,
-    /// The VALIDATED package leaf, not the raw string: whether this verb can
-    /// produce a predicate at all must be answerable without an EphContext,
-    /// because `compound_admission` promises exactly that (a package that
-    /// normalises to no ltree labels yields none).
-    package: Option<PackageDescendantLeaf>,
-}
-
-impl IgnoreVerb {
-    pub(in crate::verb) const NAME: &'static str = "ignore";
-
-    pub(in crate::verb) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        args.accepts(1, &["package"])?;
-
-        let mut verb = Self {
-            span,
-            name: None,
-            package: None,
-        };
-        let mut empty = true;
-
-        if let Some(name) = args.name_at(0, "name")? {
-            verb.name = Some(name);
-            empty = false;
-        }
-
-        if let Some(package) = args.named_str("package")? {
-            // A package that normalises to nothing stays a no-op filter, as
-            // before — `compound_admission` is what keeps it out of
-            // expressions, where a no-op would break the compiler's totality.
-            verb.package = PackageDescendantLeaf::new(package);
-            empty = false;
-        }
-
-        if empty {
-            bail!("Expected at least one argument");
-        }
-
-        Ok(Arc::new(verb))
-    }
-}
-
-impl Verb for IgnoreVerb {
-    fn name(&self) -> &str {
-        IgnoreVerb::NAME
-    }
-
-    fn span(&self) -> pest::Span<'_> {
-        self.span.as_pest_span()
-    }
-
-    fn class(&self) -> VerbClass {
-        VerbClass::Predicate
-    }
-
-    fn compound_admission(&self) -> Result<(), String> {
-        if self.name.is_some() || self.package.is_some() {
-            Ok(())
-        } else {
-            Err("this `ignore` excludes nothing (its package path names no \
-                 package), so it constrains nothing and cannot appear in a \
-                 filter expression"
-                .to_string())
-        }
-    }
-
-    fn as_filter<'a>(&'a self) -> Option<&'a dyn Filter> {
-        Some(self)
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Clone
-    }
-
-    /// `ignore("b")` is `hide("b")`, `ignore(package="p")` is
-    /// `hide(package("p"))`, and both together are the two joined with
-    /// `and`, each argument as written.
-    fn written_as_hide(&self) -> Option<String> {
-        let written = self.span.as_str().trim();
-        let inside = written
-            .strip_prefix(IgnoreVerb::NAME)?
-            .trim()
-            .strip_prefix('(')?
-            .strip_suffix(')')?;
-        // The arguments, split at the commas outside a string.
-        let mut arguments: Vec<String> = vec![String::new()];
-        let mut quoted = false;
-        let mut escaped = false;
-        for c in inside.chars() {
-            match c {
-                ',' if !quoted => arguments.push(String::new()),
-                _ => {
-                    if quoted && !escaped && c == '"' {
-                        quoted = false;
-                    } else if !quoted && c == '"' {
-                        quoted = true;
-                    }
-                    escaped = quoted && !escaped && c == '\\';
-                    arguments.last_mut().expect("one argument").push(c);
-                }
-            }
-        }
-        let tests: Vec<String> = arguments
-            .iter()
-            .map(|argument| argument.trim())
-            .filter(|argument| !argument.is_empty())
-            .map(|argument| match argument.split_once('=') {
-                Some((name, value)) if !name.contains('"') => {
-                    format!("{}({})", name.trim(), value.trim())
-                }
-                _ => argument.to_string(),
-            })
-            .collect();
-        Some(format!("hide({})", tests.join(" and ")))
-    }
-}
-
-impl Filter for IgnoreVerb {
-    fn get_composite_filter(&self) -> Option<CompositeFilter> {
-        let mut parts = vec![];
-        match &self.name {
-            // Same CompoundNameMixin the positive name filter uses — replaces
-            // the old in-memory partial_name_match with an equivalent SQL lquery.
-            Some(NamePattern::Exact(name)) => {
-                parts.push(CompositeFilter::leaf(CompoundNameMixin::new(name)));
-            }
-            // Same glob semantics the positive name filter uses.
-            Some(NamePattern::Glob(glob)) => parts.push(glob.filter(true, true)),
-            None => {}
-        }
-        if let Some(ref leaf) = self.package {
-            parts.push(CompositeFilter::leaf(leaf.clone()));
-        }
-        if parts.is_empty() {
-            return None;
-        }
-        Some(CompositeFilter::not(CompositeFilter::and(parts)))
-    }
-}
-
-impl Display for IgnoreVerb {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "IgnoreVerb(name={:?}, package={:?})",
-            self.name, self.package
-        )
-    }
-}
 
 #[derive(Debug)]
 pub(in crate::verb) struct ProjectFilter {
@@ -211,10 +58,6 @@ impl Verb for ProjectFilter {
         Some(self)
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Clone
-    }
-
     fn dimension(&self) -> Option<Dimension> {
         Some(Dimension::Project)
     }
@@ -239,9 +82,7 @@ impl Display for ProjectFilter {
 }
 
 /// PackageFilter — keep only symbols strictly under a package path: the
-/// positive form of `ignore(package=...)`.  With `not`, the old
-/// `ignore("f", package="p")` is expressible as `not (g"f" and
-/// package("p"))`; `ignore` remains for compatibility.
+/// form `hide(package("p"))` takes to leave a package out.
 #[derive(Debug)]
 pub(in crate::verb) struct PackageFilter {
     span: Span,
@@ -293,10 +134,6 @@ impl Verb for PackageFilter {
 
     fn as_filter<'a>(&'a self) -> Option<&'a dyn Filter> {
         Some(self)
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Clone
     }
 
     fn dimension(&self) -> Option<Dimension> {
@@ -426,14 +263,13 @@ impl std::fmt::Display for FilterKind {
 pub struct GenericFilter {
     span: Span,
     kind: FilterKind,
-    inherit: bool,
 }
 
 impl GenericFilter {
     pub const NAME: &'static str = "filter";
 
     pub(in crate::verb) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        args.accepts(2, &["inherit"])?;
+        args.accepts(2, &[])?;
         if args.no_positional() {
             bail!("filter requires a kind as first argument");
         }
@@ -442,13 +278,7 @@ impl GenericFilter {
         }
         let kind = FilterKind::parse(args.str_at(0, "filter kind")?, args)?;
 
-        let inherit = args.named_bool("inherit")?.unwrap_or(false);
-
-        Ok(Arc::new(Self {
-            span,
-            kind,
-            inherit,
-        }))
+        Ok(Arc::new(Self { span, kind }))
     }
 }
 
@@ -481,35 +311,6 @@ impl Verb for GenericFilter {
 
     fn has_name_constraint(&self) -> bool {
         self.kind.has_name_constraint()
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        if self.inherit {
-            DeriveMethod::Clone
-        } else {
-            DeriveMethod::Skip
-        }
-    }
-
-    fn derive_new_instance(&self) -> Option<Arc<dyn Verb>> {
-        if self.inherit {
-            Some(Arc::new(GenericFilter {
-                span: self.span.clone(),
-                kind: self.kind.clone(),
-                inherit: self.inherit,
-            }))
-        } else {
-            None
-        }
-    }
-
-    /// `inherit(type)` is `inherit=true` written beside the filter.
-    fn carried_below(&self) -> Option<Arc<dyn Verb>> {
-        Some(Arc::new(GenericFilter {
-            span: self.span.clone(),
-            kind: self.kind.clone(),
-            inherit: true,
-        }))
     }
 
     fn dimension(&self) -> Option<Dimension> {

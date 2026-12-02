@@ -7,7 +7,7 @@ and compare two recorded runs query by query.
                        [--ignore-index] [--cold-threshold S] [--respelled FILE]
 
 `record` sends every query of `corpus/hot.txt` and `corpus/set40.txt`
-(prefixed `project("<project>") `) three times, one after the other, and
+(after `context project("<project>"); `) three times, one after the other, and
 keeps the third answer (the full JSON of `POST /query`) and its time.  The
 canonical hashes of all three answers are kept too: a query whose three
 answers are not the same is UNSTABLE in that run (the open defect of capped
@@ -52,6 +52,14 @@ text an answer quotes (a node's `query_statements`, the statements a
 warning quotes between backticks, a warning's `location` and `line`): that is read
 without the relationship words and the braces, which are what a respelling
 moves.  A pair is counted as `respelled` beside its class.
+
+What is sent in front of the corpus line changed with unit L2b (`context
+project("linux"); ` where it was `project("linux") `): when the two runs
+sent one line with different text in front of it, `compare` reads each
+answer relative to the line (`relative_view`: the spans an answer quotes
+shifted back by what was in front, a node's statements named by where they
+start, and that text cut off the lines and quotations that begin with it),
+and counts the pair as `another prefix` beside its class.
 
 Runs live outside the repository (`--runs-dir`, default
 `docs/consortium-query-algebra/perf-runs/` of the workspace): answers are
@@ -341,6 +349,48 @@ def respelled_view(answer):
     return view
 
 
+def relative_view(answer, prefix: str):
+    """The answer as if its query had been sent without `prefix` in front:
+    the spans it quotes (where a node's `query_statements` start, a
+    warning's `location` and `line_col` on the first line) shifted back by
+    the prefix's length, and the prefix cut off the warning lines and the
+    quotations of a warning message that begin with it."""
+    if not isinstance(answer, dict) or not prefix:
+        return answer
+    n = len(prefix)
+    cut = lambda text: text[n:] if isinstance(text, str) and text.startswith(prefix) else text
+    view = json.loads(json.dumps(answer))
+    for node in view.get("nodes") or []:
+        # A statement is named by where it starts.  Its end and its text are
+        # left out: a prefix written as the first statement's words was part
+        # of them (`project("linux") { "x" }` quotes `project("linux")`, the
+        # words before its braces), and a `context` line in front is not.
+        node["query_statements"] = [{"start": max(st.get("start", 0) - n, 0)}
+                                    for st in node.get("query_statements") or []]
+    for warning in view.get("warnings") or []:
+        span = (warning.get("location") or {}).get("Span")
+        if isinstance(span, list) and len(span) == 2:
+            warning["location"]["Span"] = [max(span[0] - n, 0), span[1] - n]
+        line_col = (warning.get("line_col") or {}).get("Span")
+        if isinstance(line_col, list):
+            warning["line_col"]["Span"] = [[line, max(col - n, 1)] if line == 1 else [line, col]
+                                           for line, col in line_col]
+        warning["line"] = cut(warning.get("line"))
+        if isinstance(warning.get("message"), str):
+            parts = warning["message"].split("`")
+            warning["message"] = "`".join(cut(p) if i % 2 else p for i, p in enumerate(parts))
+    return view
+
+
+def sent_prefix(q) -> str:
+    """What was sent in front of the corpus line, or '' when the record has
+    no `sent` that ends with it."""
+    sent = q.get("sent")
+    if not isinstance(sent, str) or not sent.endswith(q["query"]):
+        return ""
+    return sent[: len(sent) - len(q["query"])]
+
+
 def capped(answer) -> bool:
     """A limit cut the answer while it was computed (`incomplete`, the
     server's own flag, set with its "too many results" warning): the cut
@@ -427,6 +477,11 @@ def cmd_compare(args) -> int:
             # Compared, and a difference printed, as the respelled view.
             x = dict(x, answer=respelled_view(x["answer"]))
             y = dict(y, answer=respelled_view(y["answer"]))
+        px, py = sent_prefix(x), sent_prefix(y)
+        if px != py:
+            counts["prefix"] += 1
+            x = dict(x, answer=relative_view(x["answer"], px))
+            y = dict(y, answer=relative_view(y["answer"], py))
         same = answer_hash(x["answer"]) == answer_hash(y["answer"])
         if failed(x) or failed(y):
             counts["failed"] += 1
@@ -460,7 +515,9 @@ def cmd_compare(args) -> int:
     print(f"\n{counts['identical']} identical, {counts['different']} different, "
           f"{counts['capped']} capped (differs), {counts['unstable']} unstable, "
           f"{counts['failed']} failed, {counts['missing']} missing"
-          + (f"; {counts['respelled']} respelled" if respelled else ""))
+          + (f"; {counts['respelled']} respelled" if respelled else "")
+          + (f"; {counts['prefix']} sent with another prefix (compared relative to the "
+             f"query)" if counts["prefix"] else ""))
     if counts["different"] == 0 and counts["missing"] == 0 and counts["failed"] == 0:
         print("identical" + (" (but for the unstable and capped queries above)"
                              if counts["unstable"] or counts["capped"] else ""))

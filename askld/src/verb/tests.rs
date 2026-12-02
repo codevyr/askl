@@ -413,14 +413,13 @@ fn verb_classes_are_declared_per_aspect() {
     assert_eq!(context.class(), VerbClass::Env);
 }
 
-/// A statement of the braces of a command holding `first`, carried, that
-/// writes `second` itself.
+/// A statement of a block for which `first` holds (a `context` line's
+/// term), that writes `second` itself.
 fn carried_then_own(first: Arc<dyn Verb>, second: Arc<dyn Verb>) -> crate::command::Command {
     use crate::statement::context::{BlockContext, BlockRelationship};
     let span = Span::synthetic("v");
     let mut parent = crate::command::Command::new(span.clone());
     parent.extend(first);
-    parent.carry_everything();
     let mut context = BlockContext::new(BlockRelationship::bare(index::edge::Edge::ALL, false));
     let mut child = parent.derive(span, &mut context);
     child.extend(second);
@@ -429,12 +428,12 @@ fn carried_then_own(first: Arc<dyn Verb>, second: Arc<dyn Verb>) -> crate::comma
 
 /// What a term replaces, at the Command level.  A statement's own terms
 /// never replace each other (two of one kind side by side are refused by the
-/// parser before they get here); a statement's own term replaces a carried
-/// one of its dimension wholesale; dimensionless verbs accumulate either
-/// way.
+/// parser before they get here); a statement's own term replaces one of its
+/// dimension that holds for its block wholesale; dimensionless verbs
+/// accumulate either way.
 #[test]
 fn slot_cascade_replaces_within_a_dimension() {
-    use super::generic::{IgnoreVerb, ProjectFilter, TypeSelector};
+    use super::generic::{ProjectFilter, TypeSelector};
     use crate::command::Command;
     use crate::parser_context::{SYMBOL_TYPE_DATA, SYMBOL_TYPE_FUNCTION};
 
@@ -463,11 +462,10 @@ fn slot_cascade_replaces_within_a_dimension() {
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
 
-    // Exclusions have no dimension: ignore(a) ignore(b) both survive.
-    let mut cmd = Command::new(span());
-    cmd.extend(IgnoreVerb::new(span(), &one("ignore", "a")).unwrap());
-    cmd.extend(IgnoreVerb::new(span(), &one("ignore", "b")).unwrap());
-    assert_eq!(cmd.filters().count(), 2);
+    // Hidings have no dimension: hide("a") hide("b") both survive.
+    let ast = crate::parser::parse(r#""x" hide("a") hide("b")"#).unwrap();
+    let x = ast.scope().statements().next().unwrap();
+    assert_eq!(x.command().filters().count(), 2);
 }
 
 /// `filter("type", ...)` and the bare type verbs share the type dimension,

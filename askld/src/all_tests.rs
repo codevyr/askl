@@ -651,8 +651,8 @@ fn statement_after_scope_newline() {
 }
 
 #[test]
-fn ignore_node_no_result() {
-    const QUERY: &str = r#""a" {ignore("b")}"#;
+fn hide_node_no_result() {
+    const QUERY: &str = r#""a" {hide("b")}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -664,8 +664,8 @@ fn ignore_node_no_result() {
 }
 
 #[test]
-fn ignore_node_sibling() {
-    const QUERY: &str = r#""d" {ignore("e")}"#;
+fn hide_node_sibling() {
+    const QUERY: &str = r#""d" {hide("e")}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -680,10 +680,10 @@ fn ignore_node_sibling() {
 }
 
 #[test]
-fn ignore_node_parent_no_result() {
+fn hide_node_parent_no_result() {
     // Root-level {} has no type filter (all types), so parents of "e" include
-    // d(94) which is ignored, plus file /main.c(1001) and directory /(1003).
-    const QUERY: &str = r#"ignore("d") {"e"}"#;
+    // d(94) which is hidden, plus file /main.c(1001) and directory /(1003).
+    const QUERY: &str = r#"hide("d") { context hide("d"); "e" }"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -702,10 +702,11 @@ fn ignore_node_parent_no_result() {
 }
 
 #[test]
-fn ignore_node_parent_no_result_2() {
-    // Second command: ignore("d") {"f" {ignore("asdf")}} — parents of "f" (all types)
-    // include d(94) which is ignored, plus file(1001) and directory(1003).
-    const QUERY: &str = r#" {ignore("a") "a"{}}; ignore("d") {"f" {ignore("asdf")}};"#;
+fn hide_node_parent_no_result_2() {
+    // Second command: hide("d") { context hide("d"); "f" {hide("asdf")} } —
+    // parents of "f" (all types) include d(94) which is hidden, plus
+    // file(1001) and directory(1003).
+    const QUERY: &str = r#" {hide("a") "a" { context hide("a") }}; hide("d") { context hide("d"); "f" {hide("asdf")} };"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -730,8 +731,8 @@ fn ignore_node_parent_no_result_2() {
 }
 
 #[test]
-fn ignore_node_parent_no_result_3() {
-    const QUERY: &str = r#" {ignore("a") "a"{}};"#;
+fn hide_node_parent_no_result_3() {
+    const QUERY: &str = r#" {hide("a") "a" { context hide("a") }};"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -743,10 +744,10 @@ fn ignore_node_parent_no_result_3() {
 }
 
 #[test]
-fn ignore_node_parent_no_result_4() {
+fn hide_node_parent_no_result_4() {
     // Root-level {} has no type filter (all types), so parents of "f" include
-    // d(94) which is ignored, plus file(1001) and directory(1003).
-    const QUERY: &str = r#"ignore("d") {"f" {ignore("asdf")}};"#;
+    // d(94) which is hidden, plus file(1001) and directory(1003).
+    const QUERY: &str = r#"hide("d") { context hide("d"); "f" {hide("asdf")} };"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -769,10 +770,10 @@ fn ignore_node_parent_no_result_4() {
 }
 
 #[test]
-fn ignore_node_wrong_parent() {
+fn hide_node_wrong_parent() {
     // Root-level {} has no type filter (all types), so parents of "e" include
-    // d(94) plus file(1001) and directory(1003). "a" is ignored but isn't a parent of "e".
-    const QUERY: &str = r#"ignore("a") {"e"}"#;
+    // d(94) plus file(1001) and directory(1003). "a" is hidden but isn't a parent of "e".
+    const QUERY: &str = r#"hide("a") { context hide("a"); "e" }"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -792,9 +793,10 @@ fn ignore_node_wrong_parent() {
 }
 
 #[test]
-fn ignore_node_recurse() {
-    // Ignore applies to all children, so this should return no results
-    const QUERY: &str = r#""a" ignore("b") {}"#;
+fn hide_node_recurse() {
+    // The `context` line hides `b` from every child, so this should return no
+    // results
+    const QUERY: &str = r#""a" hide("b") { context hide("b") }"#;
     let res = run_query(TEST_INPUT_A, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -806,7 +808,7 @@ fn ignore_node_recurse() {
 }
 
 #[test]
-fn ignore_another_statement() {
+fn hide_another_statement() {
     // A hiding applies to all children, so this should return no results
     const QUERY: &str = r#"context hide("b") ; "a" {}; "a" {}"#;
     let res = run_query(TEST_INPUT_A, QUERY);
@@ -882,13 +884,13 @@ fn two_statements() {
 #[test]
 fn project_double_parent_query() {
     // Tests mod filter with double parent query pattern.
-    // filter("compound_name", "test", inherit=true) acts as a namespace filter
-    // that propagates into child scopes via inherit=true.
+    // filter("compound_name", "test") acts as a namespace filter, written on
+    // every statement: a name cannot be put in a context.
     // The outer command is in the core twice over — `select` is a real
     // selector, and the name filter is a constraint in its own right — so the
     // bare middle scope is sandwiched between a parent and a child in the core
     // and is in the core too.
-    const QUERY: &str = r#"all where filter("compound_name", "test", inherit=true) {{"b"}}"#;
+    const QUERY: &str = r#"all where filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -909,7 +911,7 @@ fn project_double_parent_query() {
     // still in the core and the same three-level composition applies.  (While
     // it was a listing, the echo also kept test.c (93) — a caller of test.b that
     // nothing in the namespace calls.)
-    const UNSELECTED_QUERY: &str = r#"filter("compound_name", "test", inherit=true) {{"b"}}"#;
+    const UNSELECTED_QUERY: &str = r#"filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, UNSELECTED_QUERY);
     assert_eq!(
         res.nodes.as_vec(),
@@ -959,8 +961,7 @@ fn module_filter_excludes_other_modules() {
     );
 
     // A name filter is a name, and a name cannot be put in a context.
-    let refused =
-        crate::parser::parse(r#"context filter("compound_name", "test", inherit=true); "a""#);
+    let refused = crate::parser::parse(r#"context filter("compound_name", "test"); "a""#);
     assert!(
         format!("{}", refused.err().expect("a name in a context is refused"))
             .contains("a name cannot be put in a context")
@@ -1293,19 +1294,15 @@ fn context_line_second_command() {
 
 #[test]
 fn context_line_inner_command() {
-    // A `context` line inside braces is a placement error.
+    // A `context` line inside braces holds for the statements of the braces;
+    // braces that hold only `context` lines are empty braces, and an empty
+    // line holds nothing.
     const QUERY: &str = r#""a"{;;;;;context}"#;
-    let res = run_query_err(TEST_INPUT_A, QUERY);
-
-    assert_eq!(res.is_err(), true);
-    if let Err(e) = res {
-        println!("{:#?}", e);
-        assert!(
-            e.to_string()
-                .contains("a `context` line inside braces is not supported"),
-            "unexpected error: {e}"
-        );
-    }
+    let res = run_query(TEST_INPUT_A, QUERY);
+    assert_eq!(
+        res.nodes.as_vec(),
+        run_query(TEST_INPUT_A, r#""a"{}"#).nodes.as_vec()
+    );
 }
 
 #[test]
@@ -1852,7 +1849,7 @@ fn a_statement_the_probe_resolved_is_derived_within_what_the_probe_found() {
 
     // With a filter in force the middle was probed before this change, and
     // resolved -- and was still derived from `lock` alone and cut.
-    let filtered = r#"project("test_project") mod("modx") { { "lock" } }"#;
+    let filtered = r#"context project("test_project"); mod("modx") { { "lock" } }"#;
     let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, filtered, 5);
     let (said, ids) = incomplete_and_ids(&res);
     assert_eq!(ids, vec![10, 1001, 3000]);
@@ -2332,20 +2329,19 @@ fn type_selector_module_query() {
 }
 
 #[test]
-fn has_reaches_nested_scopes_only_when_carried() {
+fn has_reaches_nested_scopes_only_from_a_context_line() {
     // file { has "foo" { "bar" } }
     // `has` says how `foo` is reached: the file contains foo.  `bar` wrote
     // no word, so it is reached by the bare scope, and foo calls bar.
     let res = run_query(TEST_INPUT_CONTAINMENT, r#"file { has "foo" { "bar" } }"#);
     assert_eq!(sorted_ids(&res), vec![20, 30, 510]);
 
-    // Carried, `has` is asked of foo and bar too.  foo does NOT contain bar
-    // (functions don't contain functions), so bar is not found, constraining
-    // foo and the file out.  This is what `has` did before it stopped
-    // carrying by default.
+    // Held for foo's braces by a `context` line, `has` is asked of bar too.
+    // foo does NOT contain bar (functions don't contain functions), so bar is
+    // not found, constraining foo and the file out.
     let res = run_query(
         TEST_INPUT_CONTAINMENT,
-        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
+        r#"file { has "foo" { context has; "bar" } }"#,
     );
     assert_eq!(res.nodes.as_vec().len(), 0);
 }
@@ -2948,11 +2944,10 @@ fn generic_filter_type_func_only() {
 }
 
 #[test]
-fn generic_filter_compound_name_inherit() {
-    // filter("compound_name", "test", inherit=true) {{"b"}}
-    // Namespace filter inherited through double parent.
-    // The "test" compound name filter is inherited into child scopes,
-    // constraining grandchildren to also match "test" in their name search.
+fn generic_filter_compound_name_on_every_statement() {
+    // The namespace filter on every statement of a double parent: a name
+    // cannot be put in a context, so each statement writes it, and the
+    // grandchildren also match "test" in their name search.
     // Without the filter, "b" matches both test.b (92) and other.b (202).
     // With the filter, only test.* symbols survive.
     //
@@ -2963,7 +2958,7 @@ fn generic_filter_compound_name_inherit() {
     // a caller of its own inside the namespace (test.main) — so test.c drops
     // out at the middle level, exactly as it does when the same query is
     // written with an explicit `select` (see `project_double_parent_query`).
-    const QUERY: &str = r#"filter("compound_name", "test", inherit=true) {{"b"}}"#;
+    const QUERY: &str = r#"filter("compound_name", "test") { filter("compound_name", "test") { filter("compound_name", "test") and "b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3088,11 +3083,11 @@ fn a_type_word_filters_its_own_statement_only() {
         "driver -> id_table -> info_a; got {:?}",
         nodes
     );
-    // `inherit(type)` is how a type word is carried into every scope below.
-    let res = run_query(VERB_TEST, r#"func inherit(type) { "config.Debug" }"#);
+    // A `context` line is how a type holds for every scope below.
+    let res = run_query(VERB_TEST, r#"func { context func; "config.Debug" }"#);
     assert!(
         !res.nodes.as_vec().contains(&SymbolInstanceId::new(97)),
-        "an inherited `func` makes the child a function, and config.Debug is data"
+        "`context func` makes the child a function, and config.Debug is data"
     );
 }
 
@@ -3198,12 +3193,12 @@ fn two_type_words_in_one_statement_are_an_error() {
             err
         );
     }
-    // Not an error: the type said once, a group, an inherited type replaced
-    // by the child's.
+    // Not an error: the type said once, a group, the type a `context` line
+    // holds for the block replaced by the child's.
     for query in [
         r#"func "foo" or "tar""#,
         r#""foo" { macro or func }"#,
-        r#"func inherit(type) "foo" { data }"#,
+        r#"func "foo" { context func; data }"#,
     ] {
         assert!(
             run_query_err(VERB_TEST, query).is_ok(),
@@ -3214,24 +3209,24 @@ fn two_type_words_in_one_statement_are_an_error() {
 }
 
 #[test]
-fn a_group_that_says_a_type_replaces_the_inherited_one() {
-    // foo uses config.Debug and not config.Port.  Under an inherited `func`,
-    // one typed child replaces the type...
+fn a_group_that_says_a_type_replaces_the_one_its_block_holds() {
+    // foo uses config.Debug and not config.Port.  Under `context func`, one
+    // typed child replaces the type...
     let one = run_query(
         VERB_TEST,
-        r#"func inherit(type) "foo" { data("config.Debug") }"#,
+        r#"func "foo" { context func; data("config.Debug") }"#,
     );
     assert_eq!(sorted_ids(&one), vec![91, 97]);
-    // ...and so does a group of them.  The group used to keep the inherited
-    // `func` beside its own `data` and match nothing.
+    // ...and so does a group of them.  The group used to keep the `func`
+    // that held for its block beside its own `data` and match nothing.
     let group = run_query(
         VERB_TEST,
-        r#"func inherit(type) "foo" { data("config.Debug") or data("config.Port") }"#,
+        r#"func "foo" { context func; data("config.Debug") or data("config.Port") }"#,
     );
     assert_eq!(sorted_ids(&group), vec![91, 97]);
     let juxtaposed = run_query(
         VERB_TEST,
-        r#"func inherit(type) "foo" { data("config.Debug") or data("config.Port") }"#,
+        r#"func "foo" { context func; data("config.Debug") or data("config.Port") }"#,
     );
     assert_eq!(sorted_ids(&juxtaposed), vec![91, 97]);
 }
@@ -3345,11 +3340,11 @@ fn generic_select_is_idempotent() {
 }
 
 // ============================================================================
-// A relationship word, alone, joined and carried
+// A relationship word, alone, joined and held for a block
 // ============================================================================
 
 #[test]
-fn a_relationship_is_asked_of_its_own_edge_and_below_when_carried() {
+fn a_relationship_is_asked_of_its_own_edge_and_below_from_a_context_line() {
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
 
     // `refs`: foo and bar.  `has`: the file and foo.
@@ -3364,19 +3359,20 @@ fn a_relationship_is_asked_of_its_own_edge_and_below_when_carried() {
     );
     assert_eq!(ids(r#""foo" { refs or has "bar" }"#), vec![20, 30]);
 
-    // Carried into the scopes below: file has→ func has→ foo, and file has→
-    // foo has→ bar.  A function contains no function, so both are empty.
+    // Held for the braces below by a `context` line: file has→ func has→
+    // foo, and file has→ foo has→ bar.  A function contains no function, so
+    // both are empty.
     assert_eq!(
-        ids(r#"file("/main.go") { has inherit(relationship) func { "foo" } }"#),
+        ids(r#"file("/main.go") { has func { context has; "foo" } }"#),
         Vec::<i64>::new()
     );
     assert_eq!(
-        ids(r#"file("/main.go") { has inherit(relationship) "foo" { "bar" } }"#),
+        ids(r#"file("/main.go") { has "foo" { context has; "bar" } }"#),
         Vec::<i64>::new()
     );
 
-    // Not carried, the scope below is bare: file has→ foo, and foo calls
-    // bar.  All three.
+    // With no `context` line, the scope below is bare: file has→ foo, and
+    // foo calls bar.  All three.
     assert_eq!(
         ids(r#"file("/main.go") { has "foo" { "bar" } }"#),
         vec![20, 30, 510]
@@ -3656,8 +3652,9 @@ fn non_constraining_bare_mod_does_not_narrow_caller_chain() {
         ids
     );
 
-    // Carried down on request, the type meets a function and finds nothing.
-    let res = run_query(TEST_INPUT_CONTAINMENT, r#"mod inherit(type) {{ "baz" }}"#);
+    // Held for the braces by a `context` line, the type meets a function and
+    // finds nothing.
+    let res = run_query(TEST_INPUT_CONTAINMENT, r#"mod { context mod; { "baz" } }"#);
     assert_eq!(sorted_ids(&res), Vec::<i64>::new());
 }
 
@@ -3759,11 +3756,11 @@ fn non_constraining_containment_still_works() {
 //   config_a(240) → channels_a(260), config_b(250) → channels_b(270)
 
 #[test]
-fn data_inherit_with_name_prunes_to_target_path() {
-    // data inherit(type) "driver" {{{{"channels_a"}}}}
+fn data_context_with_name_prunes_to_target_path() {
+    // data "driver" { context data; {{{"channels_a"}}} }
     // Should return ONLY the path: driver → id_table → info_a → config_a → channels_a
     // NOT info_b, config_b, channels_b
-    const QUERY: &str = r#"data inherit(type) "driver" {{{{"channels_a"}}}}"#;
+    const QUERY: &str = r#"data "driver" { context data; {{{"channels_a"}}} }"#;
     let res = run_query(VERB_TEST, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3790,10 +3787,10 @@ fn data_inherit_with_name_prunes_to_target_path() {
 }
 
 #[test]
-fn data_inherit_without_name_prunes_to_target_path() {
+fn data_context_without_name_prunes_to_target_path() {
     // Same query without the top-level name selector — should also prune correctly.
-    // data inherit(type) {{{{"channels_a"}}}}
-    const QUERY: &str = r#"data inherit(type) {{{{"channels_a"}}}}"#;
+    // data { context data; {{{"channels_a"}}} }
+    const QUERY: &str = r#"data { context data; {{{"channels_a"}}} }"#;
     let res = run_query(VERB_TEST, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -3818,12 +3815,12 @@ fn data_inherit_without_name_prunes_to_target_path() {
 }
 
 #[test]
-fn data_inherit_weak_parent_derives_full_chain() {
+fn data_context_weak_parent_derives_full_chain() {
     // Regression: listing UnitVerb children were skipped even when the parent was also a listing,
     // preventing the full chain from being derived.
-    // data inherit(type) {{{"channels_a"}}} — 3-level deep, all intermediate statements are listings.
+    // data { context data; {{"channels_a"}} } — 3-level deep, all intermediate statements are listings.
     // Expected chain: id_table → info_a → config_a → channels_a
-    const QUERY: &str = r#"data inherit(type) {{{"channels_a"}}}"#;
+    const QUERY: &str = r#"data { context data; {{"channels_a"}} }"#;
     let res = run_query(VERB_TEST, QUERY);
 
     println!("{:#?}", res.nodes);
@@ -6783,9 +6780,9 @@ fn role_said(q: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_word_governs_its_statement_and_inherit_carries_it() {
-    // A WORD SAYS HOW ITS OWN STATEMENT IS REACHED; `inherit(kind)` CARRIES
-    // IT BELOW.
+fn a_word_governs_its_statement_and_a_context_line_its_block() {
+    // A WORD SAYS HOW ITS OWN STATEMENT IS REACHED; A `context` LINE SAYS IT
+    // FOR EVERY STATEMENT OF ITS BLOCK, AT ANY DEPTH.
     //
     // file ▸ foo → bar → baz: the file contains the three functions, and
     // they call one another in a chain.  No function contains a function.
@@ -6799,61 +6796,53 @@ fn a_word_governs_its_statement_and_inherit_carries_it() {
         ids(r#"file { has "foo" { "bar" } }"#),
         ids(r#"file { has "foo" { has or refs or declares or holds "bar" } }"#)
     );
-    // Carried, `has` is asked of `foo` and `bar` too, and `foo` contains
-    // nothing: the chain breaks and the answer is empty.
+    // Held for foo's braces, `has` is asked of `bar` too, and `foo`
+    // contains nothing: the chain breaks and the answer is empty.
+    assert_eq!(ids(r#"file { has "foo" { context has; "bar" } }"#), nothing);
     assert_eq!(
-        ids(r#"file { has inherit(relationship) "foo" { "bar" } }"#),
-        nothing
-    );
-    assert_eq!(
-        ids(r#"file { has inherit(relationship) "foo" { "bar" } }"#),
+        ids(r#"file { has "foo" { context has; "bar" } }"#),
         ids(r#"file { has "foo" { has "bar" } }"#)
     );
-    // Wherever the verb stands.
-    for q in [
-        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
-        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
-        r#"file { has inherit(relationship) "foo" { "bar" } }"#,
-    ] {
-        assert_eq!(ids(q), nothing, "{q}");
-    }
 
-    // UNTIL A STATEMENT WRITES ITS OWN.  The module's `has` is carried into
-    // the file's braces, where it holds (the file contains `foo`)...
+    // A `context` line holds for every statement of its block, at any
+    // depth: the file contains `foo`...
     assert_eq!(
-        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" } }"#),
+        ids(r#"mod("testmodule") { has file { context has; "foo" } }"#),
         vec![10, 20, 510]
     );
     // ...and one level further it breaks the chain, as above...
     assert_eq!(
-        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has file { context has; "foo" { "bar" } } }"#),
         nothing
     );
-    // ...unless `foo` writes its own word, which ends it there.
+    // ...unless `bar` writes its own word, which replaces it for `bar`.
     assert_eq!(
-        ids(r#"mod("testmodule") { has inherit(relationship) file { "foo" { refs "bar" } } }"#),
+        ids(r#"mod("testmodule") { has file { context has; "foo" { refs "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
-    // With nothing carried, the module's `has` is the file's edge alone and
-    // the two scopes below are bare.
+    // With no `context` line, the module's `has` is the file's edge alone
+    // and the two scopes below are bare.
     assert_eq!(
         ids(r#"mod("testmodule") { has file { "foo" { "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
-    // A statement's own word ends what was carried, and is not itself
-    // carried: under the file's own `has`, `foo { "bar" }` is bare.
+    // A statement's own word acts on that statement only: below `foo`'s own
+    // `has`, the line of the file's braces still holds, and the chain
+    // breaks; without the line, `foo { "bar" }` is bare.
     assert_eq!(
-        ids(r#"mod("testmodule") { has inherit(relationship) file { has "foo" { "bar" } } }"#),
+        ids(r#"mod("testmodule") { has file { context has; has "foo" { "bar" } } }"#),
+        nothing
+    );
+    assert_eq!(
+        ids(r#"mod("testmodule") { has file { has "foo" { "bar" } } }"#),
         vec![10, 20, 30, 510]
     );
     assert_eq!(
-        ids(
-            r#"mod("testmodule") { has inherit(relationship) file { has inherit(relationship) "foo" { "bar" } } }"#
-        ),
+        ids(r#"mod("testmodule") { has file { has "foo" { context has; "bar" } } }"#),
         nothing
     );
 
-    // A role word is carried as `has` is.
+    // A role word is held as `has` is.
     let ids = role_ids;
     // `via` calls the slot.  Below the slot the scope is bare: what the slot
     // holds is there (60, 140, 150), and `plain` (90), which it names.
@@ -6865,62 +6854,53 @@ fn a_word_governs_its_statement_and_inherit_carries_it() {
         ids(r#""via" { calls field { func } }"#),
         ids(r#""via" { calls field { has or refs or declares or holds func } }"#)
     );
-    // Carried, `calls` is asked of the slot, which calls nothing.
+    // Held for the slot's braces, `calls` is asked of what is below the
+    // slot, and the slot calls nothing.
     assert_eq!(
-        ids(r#""via" { calls inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls field { context calls; func } }"#),
         vec![30, 50]
     );
     assert_eq!(
-        ids(r#""via" { calls inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls field { context calls; func } }"#),
         ids(r#""via" { calls field { calls func } }"#)
     );
 }
 
 #[test]
-fn inherit_type_carries_the_statements_type() {
-    // `inherit(type)` carries a type word: the type is asked of every
-    // statement below, until one writes its own.
+fn a_context_line_holds_a_type_for_its_block() {
+    // `context T` in braces: the type is asked of every statement of the
+    // block, at any depth, and replaced by a statement's own for that
+    // statement.
     let ids = |q: &str| sorted_ids(&run_query(TEST_INPUT_CONTAINMENT, q));
     // A type word is about its own statement: the module and `baz`.
     assert_eq!(ids(r#"mod {{ "baz" }}"#), ids(r#"mod { { "baz" } }"#));
     assert!(ids(r#"mod {{ "baz" }}"#).contains(&40));
-    // Carried, it meets a function and finds nothing.
-    for q in [
-        r#"mod inherit(type) {{ "baz" }}"#,
-        r#"inherit(type) mod {{ "baz" }}"#,
-    ] {
-        assert_eq!(ids(q), Vec::<i64>::new(), "{q}");
-    }
+    // Held for the braces, it meets a function and finds nothing.
+    assert_eq!(ids(r#"mod { context mod; { "baz" } }"#), Vec::<i64>::new());
 
     let ids = |q: &str| sorted_ids(&run_query(VERB_TEST, q));
     // driver → id_table → info_a → config_a → channels_a, all data.
     for q in [
-        r#"data inherit(type) "driver" {{{{"channels_a"}}}}"#,
-        r#"inherit(type) data "driver" {{{{"channels_a"}}}}"#,
-        r#""driver" data inherit(type) {{{{"channels_a"}}}}"#,
+        r#"data "driver" { context data; {{{"channels_a"}}} }"#,
+        r#""driver" data { context data; {{{"channels_a"}}} }"#,
     ] {
         assert_eq!(ids(q), vec![200, 210, 220, 240, 260], "{q}");
     }
-    // A statement below that writes its own type replaces the carried one.
+    // A statement below that writes its own type replaces the line's.
     assert_eq!(
-        ids(r#"func inherit(type) "foo" { data("config.Debug") }"#),
+        ids(r#"func "foo" { context func; data("config.Debug") }"#),
         vec![91, 97]
     );
-    // A carried `func` makes the child a function, and config.Debug is data.
-    assert!(!ids(r#"func inherit(type) { "config.Debug" }"#).contains(&97));
+    // `context func` makes the child a function, and config.Debug is data.
+    assert!(!ids(r#"func { context func; "config.Debug" }"#).contains(&97));
     assert!(ids(r#"func { "config.Debug" }"#).contains(&97));
-    // Nothing to carry is no error and no change.
-    assert_eq!(
-        ids(r#""foo" inherit(type) { data("config.Debug") }"#),
-        ids(r#""foo" { data("config.Debug") }"#)
-    );
 }
 
 #[test]
 fn a_context_line_holds_for_every_statement() {
     // A `CONTEXT` LINE'S WORDS REACH EVERY STATEMENT, AT EVERY DEPTH.  A
-    // `context` line is not a statement with braces of its own: what it holds
-    // is written for the whole query, so it needs no `inherit(...)` to say so.
+    // `context` line is not a statement with braces of its own: at the top
+    // level, what it holds is written for the whole query.
 
     // Its relationship: asked of the slot too, which calls nothing.
     let ids = role_ids;
@@ -6934,12 +6914,7 @@ fn a_context_line_holds_for_every_statement() {
     );
     assert_eq!(
         ids(r#"context calls; "via" { field { func } }"#),
-        ids(r#""via" { calls inherit(relationship) field { func } }"#)
-    );
-    // Saying it changes nothing.
-    assert_eq!(
-        ids(r#"context calls inherit(relationship); "via" { field { func } }"#),
-        vec![30, 50]
+        ids(r#""via" { calls field { context calls; func } }"#)
     );
     // Until a statement writes its own.
     assert_eq!(
@@ -6964,7 +6939,7 @@ fn a_context_line_holds_for_every_statement() {
     assert!(!ids(r#"context func; "foo" { "config.Debug" }"#).contains(&97));
     assert_eq!(
         ids(r#"context func; "foo" { "config.Debug" }"#),
-        ids(r#"func inherit(type) "foo" { "config.Debug" }"#)
+        ids(r#"func "foo" { context func; "config.Debug" }"#)
     );
     assert_eq!(
         ids(r#"context func; "foo" { data("config.Debug") }"#),
@@ -7080,11 +7055,11 @@ fn a_role_word_narrows_refs_to_the_references_that_state_it() {
         ids(r#""via" { calls field { func } }"#),
         vec![30, 50, 60, 90, 140, 150]
     );
-    // Carried on request, `calls` is asked of the slot too, and the slot
-    // calls nothing.
+    // Written below the slot, or held for its braces by a `context` line,
+    // `calls` is asked of what is below the slot, and the slot calls nothing.
     assert_eq!(ids(r#""via" { calls field { calls func } }"#), vec![30, 50]);
     assert_eq!(
-        ids(r#""via" { calls inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls field { context calls; func } }"#),
         vec![30, 50]
     );
 
@@ -7454,10 +7429,13 @@ fn an_index_that_states_no_roles_says_a_role_word_cannot_match_there() {
     );
     // With only the stating project in view, nothing is said of the other.
     assert_eq!(
-        role_said(r#"project("stated") { calls "shared" }"#).len(),
+        role_said(r#"context project("stated"); { calls "shared" }"#).len(),
         1
     );
-    assert!(role_said(r#"project("stated") { calls "shared" }"#)[0].starts_with("`calls` passed"));
+    assert!(
+        role_said(r#"context project("stated"); { calls "shared" }"#)[0]
+            .starts_with("`calls` passed")
+    );
 
     // Not said where the word passed nothing over in that index: nothing
     // there names `OLD_DEFINE`, and `old_target` names nothing.
@@ -7792,18 +7770,18 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
                 .to_string()
         ]
     );
-    // A filter the scope did not write.
+    // A filter the scope did not write: a `context` line holds it.
     assert_eq!(
-        slots_said(r#"func inherit(type) "via" { }"#),
+        slots_said(r#"func "via" { context func }"#),
         vec![
-            "the filter carried into this scope passed over 1 slot that \
-             `func inherit(type) \"via\"` calls through: `slot`; follow it: \
-            `func inherit(type) \"via\" { calls field { holds } }`"
+            "the filter a `context` line holds here passed over 1 slot that \
+             `func \"via\"` calls through: `slot`; follow it: \
+            `func \"via\" { calls field { holds } }`"
                 .to_string()
         ]
     );
     assert_eq!(
-        ids(r#"func inherit(type) "via" { calls field { holds } }"#),
+        ids(r#"func "via" { calls field { holds } }"#),
         vec![30, 50, 60, 140, 150]
     );
 }
@@ -7982,19 +7960,18 @@ fn relationship_words_joined_with_or_match_a_pair_by_any_of_its_rows() {
         ids(r#""caller" { takes }"#)
     );
 
-    // The expression is carried into nested scopes as one word is, when the
-    // statement asks: `via` calls the slot, and the slot holds the three
-    // functions.
+    // A `context` line holds the expression for a block as it holds one
+    // word: `via` calls the slot, and the slot holds the three functions.
     assert_eq!(
-        ids(r#""via" { calls or holds inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls or holds field { context calls or holds; func } }"#),
         vec![30, 50, 60, 140, 150]
     );
     assert_eq!(
-        ids(r#""via" { calls or holds inherit(relationship) field { func } }"#),
+        ids(r#""via" { calls or holds field { context calls or holds; func } }"#),
         ids(r#""via" { calls field { holds func } }"#)
     );
-    // Not asked, it says how the slot is reached and no more, and what is
-    // below the slot is reached by the bare scope: it lists `plain` too,
+    // With no `context` line, it says how the slot is reached and no more,
+    // and what is below the slot is reached by the bare scope: it lists `plain` too,
     // which the slot names.
     assert_eq!(
         ids(r#""via" { calls or holds field { func } }"#),
@@ -14462,9 +14439,9 @@ fn a_statement_at_the_term_limit_runs() {
     let exclusions: Vec<String> = (1..limit).map(|i| format!("not \"zz{i}\"")).collect();
     let names: Vec<String> = (1..limit).map(|i| format!("\"zz{i}\"")).collect();
     // Side by side, a statement holds one expression of each kind; what
-    // stands beside anything is a hiding (`ignore`), so that is the long
-    // statement of terms side by side.
-    let hidings: Vec<String> = (1..limit).map(|i| format!("ignore(\"zz{i}\")")).collect();
+    // stands beside anything is a hiding, so that is the long statement of
+    // terms side by side.  A `hide("x")` is two terms, the word and the name.
+    let hidings: Vec<String> = (1..limit / 2).map(|i| format!("hide(\"zz{i}\")")).collect();
     for query in [
         terms("\"a\"", " or ", limit),
         terms("\"a\"", " and ", limit),
@@ -14489,14 +14466,15 @@ fn a_statement_at_the_term_limit_runs() {
 }
 
 /// WHAT A STATEMENT INHERITS IS NOT COUNTED, AND RUNS.  The term limit is on
-/// what a statement writes.  It also carries what it inherits: a hiding
-/// (`ignore("x")`, until unit L2b) goes into every scope below, so here the
-/// sixteenth statement conjoins its own exclusions with those of the fifteen
-/// around it, 4 095 in one `AND`, and no statement is over the limit.  Folded one inside the
-/// other, 2 426 predicates overflowed the stack in a debug build (this test
-/// aborted the test binary); the fold is balanced now.
+/// what a statement writes, and a `context` line is a statement of its own.
+/// What holds for a block goes into every statement of it: a hiding on a
+/// `context` line reaches every scope below, so here the innermost statement
+/// conjoins the hidings of the sixteen blocks around it, 4 080 in one `AND`,
+/// and no statement is over the limit.  Folded one inside the other, 2 426
+/// predicates overflowed the stack in a debug build (this test aborted the
+/// test binary); the fold is balanced now.
 ///
-/// The deepest nest, 64 statements of 255 exclusions each and 16 320 in the
+/// The deepest nest, 64 blocks of 255 hidings each and 16 320 in the
 /// innermost `AND`, runs too: measured by hand, 41 s in a debug build and
 /// 10 s in a release build, too slow for the suite.  Before, that was a crash
 /// in a release build as well, once the innermost statement named a symbol.
@@ -14506,17 +14484,15 @@ fn the_exclusions_a_statement_inherits_run() {
     let limit = crate::parser::MAX_STATEMENT_TERMS;
     let mut query = String::from("\"a\" ");
     for level in 0..DEPTH {
-        // The outermost statement names `a` and so writes one exclusion less.
-        let named = if level == 0 { 1 } else { 0 };
-        // Side by side, a statement holds one expression of each kind; a
-        // hiding stands beside anything (it used to be `not "…"`, which two
-        // of side by side are refused now).
-        for i in 0..limit - named {
-            query.push_str(&format!("ignore(\"zz{level}x{i}\") "));
+        // Hidings add up: 255 `context` lines a block, one hiding each.
+        // Braces that hold only `context` lines are empty braces, one level
+        // of unnamed children.
+        query.push_str("{ ");
+        for i in 0..limit - 1 {
+            query.push_str(&format!("context hide(\"zz{level}x{i}\"); "));
         }
-        query.push_str(if level + 1 < DEPTH { "{ " } else { "" });
     }
-    query.push_str(&"}".repeat(DEPTH - 1));
+    query.push_str(&"}".repeat(DEPTH));
 
     // Not `run_query`: it prints the statement tree, and every one of these
     // statements prints all it inherited.

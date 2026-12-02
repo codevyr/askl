@@ -3,22 +3,22 @@
 //!
 //! A `context` line holds words a statement could write for itself (a type,
 //! a project, a package, a relationship, a limit, nesting) and `hide( … )`,
-//! and they hold for every statement of the query, at any depth.  The line
-//! is no statement: it selects nothing and is drawn as nothing.  Every
-//! `context` line of the query is built before any statement is
-//! (`crate::parser`), so where it stands decides nothing.
+//! and they hold for every statement of its block, at any depth: at the top
+//! level the whole query, in braces the statements of the braces and not
+//! their owner.  The line is no statement: it selects nothing and is drawn
+//! as nothing.  Every `context` line of a block is built before any
+//! statement of it is (`crate::parser`, `crate::scope::build_scope`), so
+//! where it stands decides nothing.
 //!
-//! OPEN (L2a), the conservative readings kept: a `context` line with no words
-//! is accepted and holds nothing; `inherit(…)` on a `context` line is
-//! accepted and changes nothing (the line holds for every statement
-//! already; `inherit` goes in L2b).
+//! OPEN (L2a), the conservative reading kept: a `context` line with no words
+//! is accepted and holds nothing.
 
 use crate::verb::Args;
 use crate::{parser_context::ParserContext, span::Span};
 use anyhow::Result;
 use std::sync::Arc;
 
-use super::{DeriveMethod, Verb, VerbClass};
+use super::{Verb, VerbClass};
 
 #[derive(Debug)]
 pub(super) struct ContextVerb {
@@ -45,10 +45,6 @@ impl Verb for ContextVerb {
 
     fn class(&self) -> VerbClass {
         VerbClass::Env
-    }
-
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Skip
     }
 
     fn compound_admission(&self) -> std::result::Result<(), String> {

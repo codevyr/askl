@@ -8,8 +8,8 @@ use crate::statement::context::BlockContext;
 use crate::statement::predicate::StatementPredicate;
 use crate::statement::{Role, Statement};
 use crate::verb::{
-    find_symbol_by_instance_id, listing_notifier_blocks, ConstraintAction, DeriveMethod, Dimension,
-    Filter, LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, NotificationContext,
+    find_symbol_by_instance_id, listing_notifier_blocks, ConstraintAction, Filter,
+    LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, NotificationContext,
     RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
 };
 use anyhow::Result;
@@ -127,17 +127,26 @@ pub struct Command {
     env: Vec<Arc<dyn Verb>>,
     span: Option<Span>,
     verb_span: Option<Span>,
-    /// How many leading `predicate` verbs came from the enclosing scopes.
-    /// A statement's own term of a kind replaces those of the kind (until
-    /// unit L2b, that is what carrying is); its own terms never replace each
-    /// other: two of one kind side by side are refused when the statement is
-    /// built (`crate::verb::kind`).
+    /// How many leading `predicate` verbs hold for the block the statement
+    /// is written in (set by `context` lines).  A statement's own term of a
+    /// kind replaces those of the kind, for this statement only; so does a
+    /// nearer `context` line, for its block.  A statement's own terms never
+    /// replace each other: two of one kind side by side are refused when the
+    /// statement is built (`crate::verb::kind`).
     inherited: usize,
+    /// How many leading `relationship`, `bindings` and `env` verbs hold for
+    /// the block the statement is written in.  Those aspects accumulate, so
+    /// they stay first.
+    inherited_relationship: usize,
+    inherited_bindings: usize,
+    inherited_env: usize,
 }
 
-/// The clone-or-skip: what a statement of the braces inherits of `verbs`.
-/// Every term it clones is also handed to `context`, the record of the
-/// block, so the record holds exactly what is carried.
+/// What a statement of a block starts from of `verbs`, the terms that hold
+/// for the block: each is cloned, and handed to `context`, the record of the
+/// block, so the record holds exactly what holds there.  Only `context`
+/// lines put terms where this reads them
+/// ([`crate::parser_context::ParserContext::derive`]).
 fn derive_aspect(
     verbs: &[Arc<dyn Verb>],
     source: &Arc<String>,
@@ -145,16 +154,11 @@ fn derive_aspect(
 ) -> Vec<Arc<dyn Verb>> {
     let mut derived = vec![];
     for verb in verbs.iter() {
-        match verb.derive_method() {
-            DeriveMethod::Clone => {
-                // Use derive_new_instance if available to create an independent
-                // copy, avoiding shared registry state between parent and child.
-                let carried = verb.derive_new_instance().unwrap_or_else(|| verb.clone());
-                context.carry(&carried, source);
-                derived.push(carried);
-            }
-            DeriveMethod::Skip => {}
-        }
+        // An independent copy where the verb makes one, so that parent and
+        // child share no registry state.
+        let carried = verb.derive_new_instance().unwrap_or_else(|| verb.clone());
+        context.carry(&carried, source);
+        derived.push(carried);
     }
     derived
 }
@@ -167,47 +171,26 @@ impl Command {
         }
     }
 
-    /// The command a statement of this command's braces starts from: the
-    /// terms it inherits, cloned or skipped.  `context` is the record of
-    /// that block, and receives every term carried into it.
+    /// The command a statement of a block starts from, when this command
+    /// holds what holds for the block: every term, cloned.  `context` is the
+    /// record of that block, and receives every term.
     pub fn derive(&self, span: Span, context: &mut BlockContext) -> Self {
         let source = span.input();
         let predicate = derive_aspect(&self.predicate, &source, context);
+        let relationship = derive_aspect(&self.relationship, &source, context);
+        let bindings = derive_aspect(&self.bindings, &source, context);
+        let env = derive_aspect(&self.env, &source, context);
         Self {
             inherited: predicate.len(),
+            inherited_relationship: relationship.len(),
+            inherited_bindings: bindings.len(),
+            inherited_env: env.len(),
             predicate,
-            relationship: derive_aspect(&self.relationship, &source, context),
-            bindings: derive_aspect(&self.bindings, &source, context),
-            env: derive_aspect(&self.env, &source, context),
+            relationship,
+            bindings,
+            env,
             span: Some(span),
             verb_span: None,
-        }
-    }
-
-    /// `inherit(type)`: THE TYPE THIS STATEMENT WRITES IS CARRIED INTO THE
-    /// SCOPES BELOW.  Every verb of its own that says a type is replaced by
-    /// the same verb, derived into child scopes ([`Verb::carried_below`]).
-    /// What it inherited is carried already, and a statement that wrote no
-    /// type has none to carry.
-    pub fn carry_type(&mut self) {
-        self.carry(|verb| verb.writes().contains(&Dimension::Type));
-    }
-
-    /// A `CONTEXT` LINE HOLDS FOR EVERY STATEMENT OF THE QUERY: every verb
-    /// the query's command holds, whatever it says, is derived into every
-    /// statement and the scopes below them.
-    pub fn carry_everything(&mut self) {
-        self.carry(|_| true);
-    }
-
-    fn carry(&mut self, which: impl Fn(&Arc<dyn Verb>) -> bool) {
-        for verb in self.predicate[self.inherited..].iter_mut() {
-            if !which(verb) {
-                continue;
-            }
-            if let Some(carried) = verb.carried_below() {
-                *verb = carried;
-            }
         }
     }
 
@@ -234,38 +217,37 @@ impl Command {
 
     /// The terms this statement wrote itself, aspect by aspect (predicate,
     /// traversal markers, labels, limits), each in source order: every term
-    /// not carried from an enclosing scope, and not the unit the parser
-    /// gives a statement that wrote no selector (it spans the statement).
+    /// that does not hold for its block, and not the unit the parser gives a
+    /// statement that wrote no selector (it spans the statement).
     pub(crate) fn own_terms(&self) -> impl Iterator<Item = &Arc<dyn Verb>> + '_ {
         let whole = self.span();
         let written_here = move |term: &&Arc<dyn Verb>| {
             let span = term.span();
-            let inside = span.start() >= whole.start() && span.end() <= whole.end();
-            let given =
-                term.is_unit() && (span.start(), span.end()) == (whole.start(), whole.end());
-            inside && !given
+            !(term.is_unit() && (span.start(), span.end()) == (whole.start(), whole.end()))
         };
         self.predicate[self.inherited..]
             .iter()
-            .chain(self.relationship.iter())
-            .chain(self.bindings.iter())
-            .chain(self.env.iter())
+            .chain(self.relationship[self.inherited_relationship..].iter())
+            .chain(self.bindings[self.inherited_bindings..].iter())
+            .chain(self.env[self.inherited_env..].iter())
             .filter(written_here)
     }
 
-    /// The traversal markers, inherited first.
-    pub(crate) fn relationship_terms(&self) -> &[Arc<dyn Verb>] {
-        &self.relationship
+    /// The traversal markers that hold for the block the statement is
+    /// written in.
+    pub(crate) fn inherited_relationship_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.relationship[..self.inherited_relationship]
     }
 
-    /// The label terms, inherited first.
-    pub(crate) fn binding_terms(&self) -> &[Arc<dyn Verb>] {
-        &self.bindings
+    /// The label terms that hold for the block the statement is written in.
+    pub(crate) fn inherited_binding_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.bindings[..self.inherited_bindings]
     }
 
-    /// The environment terms (limits), inherited first.
-    pub(crate) fn env_terms(&self) -> &[Arc<dyn Verb>] {
-        &self.env
+    /// The environment terms (limits) that hold for the block the statement
+    /// is written in.
+    pub(crate) fn inherited_env_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.env[..self.inherited_env]
     }
 
     /// The words this statement wrote to say WHAT it selects, as query text:
@@ -276,14 +258,14 @@ impl Command {
     pub fn own_words(&self) -> Option<String> {
         let whole = self.span();
         let (mut start, mut end) = (usize::MAX, 0usize);
-        for verb in self.predicate.iter().chain(self.bindings.iter()) {
+        for verb in self.predicate[self.inherited..]
+            .iter()
+            .chain(self.bindings[self.inherited_bindings..].iter())
+        {
             if verb.is_unit() {
                 continue;
             }
             let span = verb.span();
-            if span.start() < whole.start() || span.end() > whole.end() {
-                continue; // inherited from an enclosing statement
-            }
             start = start.min(span.start());
             end = end.max(span.end());
         }
@@ -321,11 +303,12 @@ impl Command {
         result
     }
 
-    /// Add a term this statement wrote.  A term of a kind replaces what was
-    /// carried here of that kind ([`Verb::writes`]): a carried value is
-    /// replaced by an own one of its kind (until unit L2b).  It replaces no
-    /// term of the statement's own: one statement holds one expression of
-    /// each kind, and two side by side are refused before they get here.
+    /// Add a term this statement wrote, or, to what holds for a block, a
+    /// term of one of its `context` lines.  A term of a kind replaces what
+    /// holds here of that kind from farther out ([`Verb::writes`]): the
+    /// nearer setting replaces the farther.  It replaces no term written
+    /// beside it: one statement or line holds one expression of each kind,
+    /// and two side by side are refused before they get here.
     pub fn extend(&mut self, other: Arc<dyn Verb>) {
         // A verb's declared class must agree with the roles it exposes:
         // predicate verbs filter or select; bindings label or select (`use`
@@ -368,6 +351,25 @@ impl Command {
             VerbClass::Binding => self.bindings.push(other),
             VerbClass::Env => self.env.push(other),
         }
+    }
+
+    /// Add a term of a `context` line to what holds for its block: as
+    /// [`Self::extend`], and a traversal marker replaces the one that holds
+    /// from farther out, so that one is in force for the block.
+    pub fn hold(&mut self, other: Arc<dyn Verb>) {
+        if other.traversal_mode().is_some() {
+            let carried = self.inherited_relationship;
+            let mut at = 0;
+            let mut removed = 0;
+            self.relationship.retain(|v| {
+                let replaced = at < carried && v.traversal_mode().is_some();
+                at += 1;
+                removed += replaced as usize;
+                !replaced
+            });
+            self.inherited_relationship -= removed;
+        }
+        self.extend(other);
     }
 
     pub(crate) fn filters<'a>(&'a self) -> Box<dyn Iterator<Item = &'a dyn Filter> + 'a> {

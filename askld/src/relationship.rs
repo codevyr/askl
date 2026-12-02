@@ -24,8 +24,8 @@
 //! `vfs_read` calls, `{ calls "kfree" }` who calls `kfree`.  Each child has
 //! its own word; one with none is reached by any of the four.  A top-level
 //! statement has no parent, and a word on it is refused.
-//! `inherit(relationship)` on the same statement carries the word to every
-//! statement below it, until one writes its own
+//! A `context` line in braces holds a word for every statement of the block
+//! that writes none, at any depth
 //! (`crate::parser_context::ParserContext::write_relationship`).
 //!
 //! `calls` is literal.  A call through a slot is a call of the slot; the

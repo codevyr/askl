@@ -32,8 +32,9 @@ defaults:
 | `--compose-files` | `ASKL_PERF_COMPOSE_FILES` | `compose.yaml,compose.dev.yaml` (production: `compose.yaml`) |
 | `--runs-dir` (answers) | `ASKL_PERF_RUNS` | `../docs/consortium-query-algebra/perf-runs` beside this repository |
 
-Every query is sent as `project("<project>") <query>`, as the old scripts
-did.
+Every query is sent as `context project("<project>"); <query>`: one
+`context` line in front of the query holds the project for every statement
+of it, at every depth (`askl_perf.full_query`).
 
 The docker context and the compose files are the **deployment**: every
 docker and compose call of the tools goes through them, as `docker
@@ -178,6 +179,13 @@ What it compares, and what it cannot tell:
   warning's place in the query and the query line it carries), which is
   read without the relationship words, the braces and the blanks.  A line that is not in the file is
   compared by its text, as always.
+- **Another prefix.**  What is sent in front of a corpus line is recorded
+  with it (`sent`).  When two runs sent one line behind different text
+  (`project("linux") ` before unit L2b, `context project("linux"); ` after),
+  `compare` reads both answers relative to the line: the spans they quote
+  shifted back by what was in front, a node's statements named by where
+  they start, and that text cut off the lines and quotations that begin
+  with it.  The pair is counted as `sent with another prefix`.
 
 ## A production baseline
 

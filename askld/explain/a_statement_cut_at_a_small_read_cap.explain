@@ -42,4 +42,4 @@ not for one statement:
 answer:
      5 instances of 5 symbols, 4 references drawn as 4 edges, 1 containment edge
 warnings:
-     Truncation line 1 `{ "lock" }`: too many results in `{ "lock" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `ignore(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `{ "lock" }`: too many results in `{ "lock" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

@@ -96,7 +96,7 @@ sql:
 === query 2
 funnel: roots=all
 query:
-    mod inherit(type) {{ "baz" }}
+    mod { context mod; { "baz" } }
 answer:
 warnings:
     NoMatch at 21..26 "\"baz\"": "`\"baz\"` matched no symbols" token=Some("baz") suggestions=["func(\"baz\")"] name_exists=true
@@ -104,7 +104,7 @@ layers:
 probes:
     round=0 resolved=Some(0) "\"baz\" "
     round=1 resolved=Some(0) "{ \"baz\" }"
-    round=2 resolved=Some(0) "mod inherit(type) {{ \"baz\" }}"
+    round=2 resolved=Some(0) "mod { context mod; { \"baz\" } }"
 sql:
     2x cached/Persistent #09d256cc39602d17 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; int8[] ARRAY[]; int8 1001

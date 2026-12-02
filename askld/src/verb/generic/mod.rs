@@ -31,11 +31,10 @@ pub use self::selectors::{GenericSelector, NameSelector, UnitVerb};
 pub(super) use self::ephemeral::LayerVerb;
 use self::ephemeral::{EphemeralInstanceVerb, EphemeralRefVerb, EphemeralSymbolVerb};
 pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
-pub(super) use self::filters::{IgnoreVerb, PackageFilter, ProjectFilter};
+pub(super) use self::filters::{PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    ForcedWord, InheritVerb, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb,
-    UnnestModifier,
+    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
 pub(super) use self::selectors::TypeSelector;
@@ -115,7 +114,6 @@ pub(crate) fn build_generic_verb(
         GenericSelector::NAME_ALL => GenericSelector::all(verb_span, &args),
         QuietWord::NAME => QuietWord::new(verb_span, &args),
         GenericFilter::NAME => GenericFilter::new(verb_span, &args),
-        IgnoreVerb::NAME => IgnoreVerb::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),

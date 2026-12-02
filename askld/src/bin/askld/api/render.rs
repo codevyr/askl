@@ -202,7 +202,7 @@ pub fn render_markdown(
         if graph.truncated {
             out.push_str(&format!(
                 "- Result truncated to {} of {} symbols — narrow with a type filter \
-                 (`{{ func }}`), `ignore(...)`, `project(...)`, or fewer hops.\n",
+                 (`{{ func }}`), `hide(...)`, `project(...)`, or fewer hops.\n",
                 graph.nodes.len(),
                 total_symbols_text(graph),
             ));

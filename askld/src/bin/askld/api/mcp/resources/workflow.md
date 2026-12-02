@@ -18,7 +18,7 @@ starting over — re-running an extended query is cheap (results are cached).
      `declares` and `holds` ask for more than today's indices state — see
      the last paragraph.
 4. **Narrow the noise.** Add filters as you learn: `func` to keep functions,
-   `project("…")` to stay in one tree, `ignore("…")` to drop helpers. A typed
+   `project("…")` to stay in one tree, `hide(…)` to drop helpers. A typed
    caller scope `func { "x" }` is far less noisy than a bare `{ "x" }`.
 5. **Deepen the projection** only where you need it:
    - `projection: "names"` — just identifiers (widest overview)

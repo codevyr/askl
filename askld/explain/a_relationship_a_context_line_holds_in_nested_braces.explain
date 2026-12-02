@@ -1,7 +1,7 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
 query:
-   1 | "main" { refs inherit(relationship) "a" { } }
+   1 | "main" { refs "a" { context refs } }
 
 statements:
 %1 = statement `"main" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
@@ -10,18 +10,19 @@ statements:
      own      "main"
      relates  nothing (top level)
      context  nothing carried
-%2 = statement `refs inherit(relationship) "a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%2 = statement `refs "a" { context refs }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
      role     core
      own      "a"
-     relates  refs, line 1, carried
+     relates  refs, line 1
      context  nothing carried
-%3 = statement `{ }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%3 = statement `{ context refs }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %2
      role     listing
      own      nothing
      relates  refs, line 1, carried
-     context  nothing carried
+     context
+       line 1  relationship: refs
 
 probes:
 %4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1

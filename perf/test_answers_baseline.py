@@ -57,6 +57,20 @@ def write_run(root: Path, label: str, entries, settings=SETTINGS, layer="aa",
 EMPTY = {"nodes": [], "edges": []}
 
 
+class FullQuery(unittest.TestCase):
+    """What is sent: a `context` line holding the project, then the query, so
+    the project holds for every statement of it at every depth, a source or
+    `quiet` in front included."""
+
+    def test_the_project_is_a_context_line_in_front(self):
+        self.assertEqual(ap.full_query("linux", '"kfree" { }'),
+                         'context project("linux"); "kfree" { }')
+
+    def test_a_query_that_begins_with_a_source_or_quiet_is_sent_whole(self):
+        for query in ['search("abc")', 'quiet @x "a"; #x { }', '@x "a"; #x where func']:
+            self.assertEqual(ap.full_query("p", query), f'context project("p"); {query}')
+
+
 class Compare(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -257,6 +271,66 @@ class Respelled(unittest.TestCase):
         code, text = self.run_pair(self.answer('"x" ', "x"), self.answer('has "y" ', "x"))
         self.assertEqual(code, 1, text)
         self.assertIn("DIFFERENT", text)
+
+
+class AnotherPrefix(unittest.TestCase):
+    """Two runs that sent one corpus line with different text in front of it
+    (`project("linux") ` before unit L2b, `context project("linux"); ` after)
+    are compared relative to the line: the spans an answer quotes shifted
+    back, a node's statements named by where they start, the prefix cut off
+    the lines and quotations that begin with it."""
+
+    LINE = '"kfree" { }'
+    OLD, NEW = 'project("linux") ', 'context project("linux"); '
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def answer(self, prefix, statement_text, message=None):
+        n = len(prefix)
+        quoted = (message or "too many results in `{}`").format(prefix + self.LINE)
+        return {"nodes": [{"id": "1", "query_statements": [
+                    {"start": 0 if prefix == self.OLD else n,
+                     "end": n + len(self.LINE), "text": statement_text}]}],
+                "edges": [],
+                "warnings": [{"message": quoted if prefix == self.OLD else
+                              quoted.replace(prefix, ""),
+                              "location": {"Span": [0 if prefix == self.OLD else n,
+                                                    n + len(self.LINE)]},
+                              "line_col": {"Span": [[1, 1 if prefix == self.OLD else n + 1],
+                                                    [1, n + len(self.LINE) + 1]]},
+                              "line": prefix + self.LINE}]}
+
+    def run_pair(self, answer_a, answer_b):
+        write_run(self.tmp, "a", [([0.1] * 3, answer_a, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, answer_b, 200)])
+        for label, prefix in (("a", self.OLD), ("b", self.NEW)):
+            meta_path = self.tmp / label / "run.json"
+            meta = json.loads(meta_path.read_text())
+            meta["queries"][0]["query"] = self.LINE
+            meta["queries"][0]["sent"] = prefix + self.LINE
+            meta_path.write_text(json.dumps(meta))
+        args = dict(runs_dir=str(self.tmp), a="a", b="b", verbose=False, ignore_settings=False,
+                    ignore_index=False, cold_threshold=5.0, respelled=None)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = answers.cmd_compare(types.SimpleNamespace(**args))
+        return code, out.getvalue()
+
+    def test_the_same_answer_behind_another_prefix_is_identical(self):
+        code, text = self.run_pair(self.answer(self.OLD, self.OLD + self.LINE),
+                                   self.answer(self.NEW, self.LINE))
+        self.assertIn("1 identical, 0 different", text)
+        self.assertIn("1 sent with another prefix", text)
+
+    def test_another_answer_behind_another_prefix_still_differs(self):
+        code, text = self.run_pair(
+            self.answer(self.OLD, self.OLD + self.LINE),
+            self.answer(self.NEW, self.LINE, message="nothing matched `{}`"))
+        self.assertIn("0 identical, 1 different", text)
 
 
 class Record(unittest.TestCase):

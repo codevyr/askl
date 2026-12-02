@@ -16,9 +16,7 @@ use index::db_diesel::{FamilyDemands, ReadBound};
 use std::fmt::Display;
 use std::sync::Arc;
 
-use super::super::{
-    AnchorKind, DeriveMethod, Dimension, Filter, Kind, OwnPredicate, Selector, Verb, VerbClass,
-};
+use super::super::{AnchorKind, Dimension, Filter, Kind, OwnPredicate, Selector, Verb, VerbClass};
 use super::name_filter;
 
 #[derive(Debug)]
@@ -153,10 +151,6 @@ impl Verb for UnitVerb {
         Some(self)
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        DeriveMethod::Clone
-    }
-
     fn is_unit(&self) -> bool {
         true
     }
@@ -222,21 +216,17 @@ pub(in crate::verb) struct TypeSelector {
     /// only in contributing no type predicate.
     symbol_type_id: Option<i32>,
     name_pattern: Option<NamePattern>,
-    /// If true, this filter is inherited (cloned) into derived child scopes,
-    /// so it constrains every descendant: `data inherit(type) { { "x" } }`.
-    /// No argument says so: a type word filters the statement it is written
-    /// in, and no other (`func { "x" }` asks which functions use `x`,
-    /// whatever `x` is), until `inherit(type)` on its statement carries it
-    /// ([`Verb::carried_below`]).
-    inherit: bool,
     /// `match="contains"` was written: the name pattern may match anywhere
     /// in the leaf.  Without it a glob anchors to the whole leaf name for
     /// every type, and an exact compound name anchors its last token to the
     /// leaf for files and directories only — see `name_filter_leaf`.
     contains: bool,
-    /// This instance was cloned into a child scope, carried there by
-    /// `inherit(type)`.  There it constrains — it never selects — whether or
-    /// not it carries a name.
+    /// This instance was cloned into a statement of a block, from a
+    /// `context` line of that block or of one around it.  There it
+    /// constrains — it never selects.  (A type word filters the statement it
+    /// is written in and no other: `func { "x" }` asks which functions use
+    /// `x`, whatever `x` is; `context func` in braces holds for every
+    /// statement of them.)
     derived: bool,
 }
 
@@ -275,9 +265,6 @@ impl TypeSelector {
             span,
             symbol_type_id,
             name_pattern,
-            // A type word is about its own statement.  It reaches the scopes
-            // below only when `inherit(type)` says so.
-            inherit: false,
             contains,
             derived: false,
         }))
@@ -285,8 +272,8 @@ impl TypeSelector {
 
     /// A named type selector is a BRANCH of its statement: it selects the
     /// symbols of its type and name, beside whatever the statement's other
-    /// selectors select.  A bare type word, and anything inheritance carried
-    /// down, is a filter over all of them.
+    /// selectors select.  A bare type word, and anything a `context` line
+    /// holds, is a filter over all of them.
     fn is_branch(&self) -> bool {
         self.name_pattern.is_some() && !self.derived
     }
@@ -295,7 +282,7 @@ impl TypeSelector {
     ///
     /// Two anchoring rules live here, and they are different rules.  A GLOB
     /// anchors to the whole leaf name for every type — the same contract as a
-    /// bare `g"…"`, `any(g"…")` or `ignore(g"…")` — so `func(g"oo*")` does not
+    /// bare `g"…"`, `any(g"…")` or `hide(g"…")` — so `func(g"oo*")` does not
     /// match `foo`.  An EXACT compound name on a code symbol (where '.'
     /// separates labels) is an ordered subset at any depth, so `"cli.Run"`
     /// finds `pkg.cli.Run` and `cli.Run.inner`; files and directories anchor
@@ -455,14 +442,6 @@ impl Verb for TypeSelector {
         }
     }
 
-    fn derive_method(&self) -> DeriveMethod {
-        if self.inherit {
-            DeriveMethod::Clone
-        } else {
-            DeriveMethod::Skip
-        }
-    }
-
     fn derive_new_instance(&self) -> Option<Arc<dyn Verb>> {
         // Create a fresh TypeSelector instance so derived child scopes
         // get their own registry entry, avoiding shared state issues.
@@ -470,22 +449,8 @@ impl Verb for TypeSelector {
             span: self.span.clone(),
             symbol_type_id: self.symbol_type_id,
             name_pattern: self.name_pattern.clone(),
-            inherit: self.inherit,
             contains: self.contains,
             derived: true,
-        }))
-    }
-
-    /// `inherit(type)` beside the word: the same word, cloned into the
-    /// scopes below.
-    fn carried_below(&self) -> Option<Arc<dyn Verb>> {
-        Some(Arc::new(TypeSelector {
-            span: self.span.clone(),
-            symbol_type_id: self.symbol_type_id,
-            name_pattern: self.name_pattern.clone(),
-            inherit: true,
-            contains: self.contains,
-            derived: self.derived,
         }))
     }
 
@@ -501,7 +466,7 @@ impl Verb for TypeSelector {
     }
 
     /// Every type selector — bare or named — writes the type: `data` or
-    /// `data("foo")` under `func inherit(type)` replaces the inherited
+    /// `data("foo")` in braces where `context func` holds replaces that
     /// filter rather than AND'ing with it.  It does not evict
     /// `search`/`loc`/`layer`: those suppress the DEFAULT type filter but do
     /// not occupy the type dimension.
