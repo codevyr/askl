@@ -62,5 +62,8 @@ Full-text (raw source bytes — for text that is NOT a symbol name; to find a sy
 Scope and hygiene
 - Restrict to a project:      `context project("linux"); "main" { }`
 - Exclude test/helpers:       `context hide(package("test")); "main" { }`
+- Show part of it again:      `context hide(package("test")); "main" { context unhide(package("test/util")) }`
+- Find a hidden symbol:       `context hide(package("fmt")); "Sprintf" unhide`
+- Drop a type for a subtree:  `"main" { context func; { context any(type) } }`
 - Read a symbol's body:       re-run the query with `projection="body"` on `askl_run` (e.g. `func("vfs_read")`) — the exact definition, no line-range guessing.
 - Read raw lines:             use the `askl_read` tool with a `file` and line range — for non-symbol regions (headers, config, context around a hit) only.

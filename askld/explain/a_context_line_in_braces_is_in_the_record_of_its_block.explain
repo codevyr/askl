@@ -55,21 +55,21 @@ reads:
 %9 = read for %2, own read: cached_read persistent #5c8f2c1da494f057 limit 1001 rows 1 : whole
 %10 = read for %2, own read: cached_read persistent #a86b9afccde591f5 limit 1001 rows 2 : whole
 %11 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
-%12 = read for %3, probe %6: cached_read plain #1807604473c0f28e limit 1001 rows 1 : whole
-%13 = read for %3, notified by %2: cached_read persistent #3ef251b0f2292c89 limit 1001 rows 1 : whole
-%14 = read for %3, notified by %2: cached_read persistent #4c8940a89bf970e5 limit 1001 rows 1 : whole
+%12 = read for %3, probe %6: cached_read plain #12d8bb3b6e8413a1 limit 1001 rows 1 : whole
+%13 = read for %3, notified by %2: cached_read persistent #3c51a311096c5902 limit 1001 rows 1 : whole
+%14 = read for %3, notified by %2: cached_read persistent #3ef251b0f2292c89 limit 1001 rows 1 : whole
 %15 = read for %3, notified by %2: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 1 : whole
 %16 = read for %3, notified by %2: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
 %17 = read for %3, notified by %2: cached_read plain #a93355046012854e no limit
 %18 = read for %3, notified by %2: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 1 : whole
-%19 = read for %4, probe %7: cached_read plain #7cbdcb62576a96ea limit 1001 rows 0 : whole
-%20 = read for %4, notified by %3: cached_read persistent #8be0e1fdfb8ea381 limit 1001 rows 0 : whole
-%21 = read for %4, notified by %3: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 0 : whole
+%19 = read for %4, probe %7: cached_read plain #56dca66987015cf2 limit 1001 rows 0 : whole
+%20 = read for %4, notified by %3: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 0 : whole
+%21 = read for %4, notified by %3: cached_read persistent #fa0c1d83c0f33c6a limit 1001 rows 0 : whole
 %22 = read for %4, notified by %3: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
 %23 = read for %4, notified by %3: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 0 : whole
 
 not for one statement:
-%24 = read for the notices: cached_read persistent #2f54c1b2ebeb70ab no limit
+%24 = read for the notices: cached_read persistent #222fb71cf9f1d682 no limit
 %25 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
 %26 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
 %27 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit

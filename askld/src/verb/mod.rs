@@ -207,6 +207,7 @@ mod args;
 mod compound;
 mod context;
 mod generic;
+mod hiding;
 mod kind;
 mod labels;
 mod source;
@@ -218,6 +219,7 @@ pub(crate) use self::generic::{
     EphemeralOps, LabelResolutions,
 };
 pub use self::generic::{GenericFilter, GenericSelector, NameSelector, UnitVerb};
+pub use self::hiding::Hiding;
 pub use self::kind::Kind;
 pub(crate) use self::kind::{never_matches, two_of_a_kind, WrittenTerm};
 pub(crate) use self::source::{union_meets_where, where_needs_a_source, where_takes_tests};
@@ -270,7 +272,27 @@ pub(super) fn construct_verb(
                 verb_span.as_pest_span(),
             ));
         }
-        compound::build_hide(ctx, verb_span.clone(), verb)?
+        hiding::build_hide(ctx, verb_span.clone(), verb)?
+    } else if let Rule::unhide_verb = verb.as_rule() {
+        if ctx.get_eph_ops().is_some() {
+            return Err(Error::new_from_span(
+                CustomError {
+                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
+                },
+                verb_span.as_pest_span(),
+            ));
+        }
+        hiding::build_unhide(ctx, verb_span.clone(), verb)?
+    } else if let Rule::any_kind_verb = verb.as_rule() {
+        if ctx.get_eph_ops().is_some() {
+            return Err(Error::new_from_span(
+                CustomError {
+                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
+                },
+                verb_span.as_pest_span(),
+            ));
+        }
+        hiding::build_any_kind(verb_span.clone(), verb)?
     } else {
         if ctx.get_eph_ops().is_some() {
             return Err(Error::new_from_span(
@@ -443,13 +465,19 @@ pub enum VerbClass {
     /// Query-environment configuration: `context`, `quiet` (consumed at parse
     /// time), `limits(…)`.
     Env,
+    /// The hidden set: `hide( … )`, `unhide( … )`, a bare `unhide`.  No
+    /// filter and no setting of a kind: the hidden set of a statement is
+    /// compiled from its terms of this class into its filter in one place
+    /// ([`crate::statement::hidden::hidden_set`]).
+    Hiding,
 }
 
 /// The dimension a predicate verb constrains.  A statement's own term that
 /// writes a dimension REPLACES, for that statement, what a `context` line
 /// holds of that dimension for its block, and a nearer `context` line's
 /// term replaces a farther one's for its block; verbs that hold no dimension
-/// (anchors of every kind, hidings, `search`, `loc`, layer literals, units)
+/// (anchors of every kind, `search`, `loc`, layer literals, units; the
+/// hiding words are no predicate verbs at all)
 /// replace nothing.  A statement's
 /// own terms never replace each other: one statement holds one expression of
 /// each kind ([`Kind`]), and two side by side are refused.  No verb knows
@@ -619,10 +647,16 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
                  filter expression",
                 self.name()
             ),
-            VerbClass::Predicate => {
+            VerbClass::Predicate | VerbClass::Hiding => {
                 format!("`{}` cannot appear in a filter expression", self.name())
             }
         })
+    }
+
+    /// What this verb says of its statement's hidden set, if it is a hiding
+    /// word (`hide( … )`, `unhide( … )`, a bare `unhide`).
+    fn hiding(&self) -> Option<Hiding> {
+        None
     }
 
     /// What this verb asks of the edge between its statement and the

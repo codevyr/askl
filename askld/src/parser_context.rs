@@ -91,6 +91,9 @@ pub struct ParserContext {
     /// by kind, with the line it came from.  One setting of a kind holds
     /// for the block ([`Self::admit`]).
     settings: RefCell<Vec<ContextSetting>>,
+    /// How many braces enclose this context's statement: 0 for the query's
+    /// context, 1 for a top-level statement.
+    depth: usize,
 }
 
 /// One setting a `context` line installed: its kind as a message says it,
@@ -123,6 +126,7 @@ impl ParserContext {
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
             settings: RefCell::new(Vec::new()),
+            depth: 0,
         })
     }
 
@@ -164,6 +168,7 @@ impl ParserContext {
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
             settings: RefCell::new(Vec::new()),
+            depth: from.depth + 1,
         })
     }
 
@@ -239,6 +244,22 @@ impl ParserContext {
     /// The statement this context builds is a `context` line.
     pub fn is_context_line(&self) -> bool {
         self.context_line.get()
+    }
+
+    /// The depth a hiding word written in this context's statement holds
+    /// at (`crate::verb::Hiding`).  DEPTH IS THE ONLY ORDER: on a `context`
+    /// line, the depth of the line's block (0 for the whole query); on a
+    /// statement, one deeper than the lines of the block it is written in,
+    /// so that its own `unhide` shows again what its block hides.  A
+    /// statement's own words and the lines of its braces share a depth and
+    /// never meet: the first hold for the statement alone, the second for
+    /// the statements of its braces alone.
+    pub fn hiding_level(&self) -> usize {
+        if self.is_context_line() {
+            self.depth - 1
+        } else {
+            self.depth
+        }
     }
 
     /// The word `context`, met in this statement: the rest of the line holds
@@ -414,8 +435,8 @@ impl ParserContext {
             self.command.borrow_mut().extend(verb);
             return Ok(());
         };
-        // One setting of a kind for the block; a hiding has no kind and adds
-        // up.  A setting replaces one of its kind that holds for the block
+        // One setting of a kind for the block; a hiding word has no kind
+        // and adds up.  A setting replaces one of its kind that holds for the block
         // from farther out ([`Command::extend`]).
         let mut kinds: Vec<(&'static str, bool)> = verb
             .kinds()

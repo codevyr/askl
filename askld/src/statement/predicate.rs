@@ -58,11 +58,17 @@ pub struct StatementPredicate {
 impl StatementPredicate {
     /// THE fold.  `command` is final: parsed, with the terms its block holds
     /// cloned ([`Command::derive`]) and those its own terms replace removed.
-    pub fn of(command: &Command) -> Self {
-        let filter_parts: Vec<CompositeFilter> = command
+    /// `hidden` is its hidden set ([`crate::statement::hidden::hidden_set`]):
+    /// terms of the filter, after those that hold for the block and before
+    /// the statement's own, so that every read, probe and scope that tests
+    /// the filter leaves the hidden rows out before it selects anything.
+    pub fn of(command: &Command, hidden: Vec<CompositeFilter>) -> Self {
+        let mut filter_parts: Vec<CompositeFilter> = command
             .filters()
             .filter_map(|f| f.get_composite_filter())
             .collect();
+        let at = command.inherited_filter_count();
+        filter_parts.splice(at..at, hidden);
         let conjunction = NodePredicate::and(filter_parts.clone());
 
         let selectors: Vec<&dyn Selector> = command.selectors().collect();

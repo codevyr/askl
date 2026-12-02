@@ -69,7 +69,7 @@ use super::{
 };
 use async_trait::async_trait;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) enum PredicateExpr {
     Atom(Arc<dyn Verb>),
     And(Vec<PredicateExpr>),
@@ -83,7 +83,7 @@ impl PredicateExpr {
     /// role, or — for pure anchors like a name selector — through its own
     /// predicate.  Totality is the admission gate's guarantee
     /// ([`Verb::compound_admission`]).
-    fn compile(&self) -> CompositeFilter {
+    pub(super) fn compile(&self) -> CompositeFilter {
         match self {
             PredicateExpr::Atom(v) => {
                 if let Some(f) = v.as_filter() {
@@ -134,7 +134,11 @@ impl PredicateExpr {
     }
 
     /// Visit every atom with its positivity (false once under any `not`).
-    fn for_each_atom<'a>(&'a self, positive: bool, f: &mut impl FnMut(&'a Arc<dyn Verb>, bool)) {
+    pub(super) fn for_each_atom<'a>(
+        &'a self,
+        positive: bool,
+        f: &mut impl FnMut(&'a Arc<dyn Verb>, bool),
+    ) {
         match self {
             PredicateExpr::Atom(v) => f(v, positive),
             PredicateExpr::And(parts) | PredicateExpr::Or(parts) => {
@@ -270,7 +274,7 @@ impl PredicateExpr {
     /// The expression as the query wrote it, atoms in their own text:
     /// `calls and writes`, `not (calls or writes)`.  A sub-expression is
     /// parenthesised; the whole (`top`) is not.
-    fn spelled(&self, top: bool) -> String {
+    pub(super) fn spelled(&self, top: bool) -> String {
         let joined = |parts: &[PredicateExpr], operator: &str| {
             let inner = parts
                 .iter()
@@ -453,19 +457,11 @@ impl Display for PredicateExpr {
 pub(crate) struct CompoundVerb {
     span: Span,
     expr: PredicateExpr,
-    /// Written as `hide(E)`, on a statement or on a `context` line: the
-    /// expression is `not E`, and it holds no kind, so that hidings add up
-    /// ([`build_hide`]).
-    hiding: bool,
 }
 
 impl CompoundVerb {
     fn new(span: Span, expr: PredicateExpr) -> Self {
-        Self {
-            span,
-            expr,
-            hiding: false,
-        }
+        Self { span, expr }
     }
 }
 
@@ -509,24 +505,12 @@ impl Verb for CompoundVerb {
         any
     }
 
-    /// A hiding has no kind: hidings add up, and a second `hide` is no
-    /// second expression of a kind.
     fn kinds(&self) -> Vec<Kind> {
-        if self.hiding {
-            return Vec::new();
-        }
         self.expr.kinds()
     }
 
     fn compound_admission(&self) -> Result<(), String> {
-        Err(if self.hiding {
-            "`hide( … )` is no part of an expression: write it beside the other words of \
-             its statement or `context` line, and what it hides inside it (`hide(package(\"a\") or \
-             package(\"b\"))`)"
-                .to_string()
-        } else {
-            "an expression cannot appear inside another as an atom".to_string()
-        })
+        Err("an expression cannot appear inside another as an atom".to_string())
     }
 
     fn anchor_kind(&self) -> Option<AnchorKind> {
@@ -626,7 +610,7 @@ fn pratt() -> &'static PrattParser<Rule> {
     })
 }
 
-fn span_err(message: String, span: pest::Span<'_>) -> Error<Rule> {
+pub(super) fn span_err(message: String, span: pest::Span<'_>) -> Error<Rule> {
     Error::new_from_span(CustomError { message }, span)
 }
 
@@ -645,7 +629,7 @@ fn construct_atom(ctx: &Rc<ParserContext>, pair: Pair<Rule>) -> Result<Predicate
     Ok(PredicateExpr::Atom(verb))
 }
 
-fn build_expr<'i>(
+pub(super) fn build_expr<'i>(
     ctx: &Rc<ParserContext>,
     pairs: impl Iterator<Item = Pair<'i, Rule>>,
 ) -> Result<PredicateExpr, Error<Rule>> {
@@ -713,12 +697,12 @@ fn refuse_repeated_not(filter: &Pair<Rule>) -> Result<(), Error<Rule>> {
     Ok(())
 }
 
-const DOUBLE_NEGATION: &str = "double negation: `not not` cancels itself — remove both";
+pub(super) const DOUBLE_NEGATION: &str = "double negation: `not not` cancels itself — remove both";
 
 /// The design's structural checks, applied once over the built tree.  All
 /// classification lives on [`PredicateExpr`]; this attaches the expression's
 /// span to whichever rule failed.
-fn validate(expr: &PredicateExpr, span: pest::Span<'_>) -> Result<(), Error<Rule>> {
+pub(super) fn validate(expr: &PredicateExpr, span: pest::Span<'_>) -> Result<(), Error<Rule>> {
     if expr.contains_double_negation() {
         return Err(span_err(DOUBLE_NEGATION.to_string(), span));
     }
@@ -922,86 +906,4 @@ fn refuse_not_on_a_context_line(
         ),
         span,
     ))
-}
-
-/// `hide(E)`: what `E` selects is left out (`DECISIONS.md` §2 "Hiding").
-/// ONE RULE FOR WHERE A WORD ACTS: written on a statement it covers that
-/// statement only; on a `context` line it covers every statement of the
-/// line's block, at any depth.  It is built as `not E` with no kind, so that
-/// hidings add up: a second `hide` never replaces the first, on a statement
-/// or along the nesting.  `E` is an expression of tests, as a statement
-/// writes them (a name, a glob, a type word, `project(…)`, `package(…)`); a
-/// source, a relationship and a statement word are refused.
-///
-/// On a statement, the reading taken (L2b) is the one a block's hiding has
-/// in each statement it covers: an exclusion in the statement's own filter,
-/// beside whatever the statement selects, so `"Sprintf" hide(package("fmt"))`
-/// finds the Sprintf of every other package.  Unit L2d builds the hidden
-/// set of a statement from both, its own and its block's, in one place.
-///
-/// What a name in `E` hides is what the name selects (`DECISIONS.md` §2:
-/// "hides what E selects"), the leaf name for a plain `"x"`; the label `x`
-/// anywhere in a dotted name is `filter("compound_name", "x")`.
-pub(super) fn build_hide(
-    ctx: &Rc<ParserContext>,
-    span: Span,
-    pair: Pair<Rule>,
-) -> Result<Arc<dyn Verb>, Error<Rule>> {
-    let pest_span = pair.as_span();
-    let mut inner = pair.into_inner();
-    let _keyword = inner.next();
-    let parts: Vec<Pair<Rule>> = inner.collect();
-    if parts.is_empty() {
-        return Err(span_err(
-            "`hide` takes what it hides: `context hide(package(\"fmt\"))`".to_string(),
-            pest_span,
-        ));
-    }
-    let takes_tests = |what: &str| {
-        span_err(
-            format!(
-                "`{what}` is not hidden: `hide( … )` takes tests (a name, a glob, a type \
-                 word, `project(…)`, `package(…)`)"
-            ),
-            pest_span,
-        )
-    };
-    for part in parts
-        .iter()
-        .flat_map(|part| std::iter::once(part.clone()).chain(part.clone().into_inner().flatten()))
-    {
-        if part.as_rule() == Rule::union_kw || part.as_rule() == Rule::where_kw {
-            return Err(takes_tests(part.as_str()));
-        }
-    }
-    // `not not x`, refused before the expression is built, as
-    // `refuse_repeated_not` does for a statement's terms.
-    let mut after_not = false;
-    for part in parts
-        .iter()
-        .flat_map(|part| std::iter::once(part.clone()).chain(part.clone().into_inner().flatten()))
-    {
-        let is_not = part.as_rule() == Rule::not_kw;
-        if is_not && after_not {
-            return Err(span_err(DOUBLE_NEGATION.to_string(), pest_span));
-        }
-        after_not = is_not;
-    }
-    let mut sources = Vec::new();
-    let expr = build_expr(ctx, parts.into_iter())?;
-    expr.for_each_atom(true, &mut |verb, _| {
-        if verb.is_source() || verb.relationship().is_some() || verb.kinds().is_empty() {
-            sources.push(verb.span().as_str().trim().to_string());
-        }
-    });
-    if let Some(what) = sources.first() {
-        return Err(takes_tests(what));
-    }
-    let hidden = PredicateExpr::Not(Box::new(expr));
-    validate(&hidden, pest_span)?;
-    Ok(Arc::new(CompoundVerb {
-        span,
-        expr: hidden,
-        hiding: true,
-    }))
 }

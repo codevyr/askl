@@ -125,6 +125,10 @@ pub struct Command {
     /// Environment configuration: `limits(…)`.  `context` and `quiet` are
     /// Env words too, ALWAYS consumed at parse time, so they never reach it.
     env: Vec<Arc<dyn Verb>>,
+    /// The hidden set's terms: `hide( … )`, `unhide( … )`, a bare `unhide`,
+    /// each with its depth.  No filter: the statement compiles them into its
+    /// filter ([`crate::statement::hidden::hidden_set`]).
+    hiding: Vec<Arc<dyn Verb>>,
     span: Option<Span>,
     verb_span: Option<Span>,
     /// How many leading `predicate` verbs hold for the block the statement
@@ -140,6 +144,7 @@ pub struct Command {
     inherited_relationship: usize,
     inherited_bindings: usize,
     inherited_env: usize,
+    inherited_hiding: usize,
 }
 
 /// What a statement of a block starts from of `verbs`, the terms that hold
@@ -180,15 +185,18 @@ impl Command {
         let relationship = derive_aspect(&self.relationship, &source, context);
         let bindings = derive_aspect(&self.bindings, &source, context);
         let env = derive_aspect(&self.env, &source, context);
+        let hiding = derive_aspect(&self.hiding, &source, context);
         Self {
             inherited: predicate.len(),
             inherited_relationship: relationship.len(),
             inherited_bindings: bindings.len(),
             inherited_env: env.len(),
+            inherited_hiding: hiding.len(),
             predicate,
             relationship,
             bindings,
             env,
+            hiding,
             span: Some(span),
             verb_span: None,
         }
@@ -203,6 +211,7 @@ impl Command {
             .chain(self.relationship.iter())
             .chain(self.bindings.iter())
             .chain(self.env.iter())
+            .chain(self.hiding.iter())
     }
 
     pub fn span(&self) -> &Span {
@@ -230,6 +239,7 @@ impl Command {
             .chain(self.relationship[self.inherited_relationship..].iter())
             .chain(self.bindings[self.inherited_bindings..].iter())
             .chain(self.env[self.inherited_env..].iter())
+            .chain(self.hiding[self.inherited_hiding..].iter())
             .filter(written_here)
     }
 
@@ -250,6 +260,28 @@ impl Command {
         &self.env[..self.inherited_env]
     }
 
+    /// The hiding words that hold for the block the statement is written
+    /// in, outside in.
+    pub(crate) fn inherited_hiding_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.hiding[..self.inherited_hiding]
+    }
+
+    /// Every hiding word of the statement: those that hold for its block,
+    /// outside in, then its own, as written.
+    pub(crate) fn hiding_terms(&self) -> &[Arc<dyn Verb>] {
+        &self.hiding
+    }
+
+    /// How many of the filter terms ([`Self::filters`]) hold for the block
+    /// the statement is written in: they come first.
+    pub(crate) fn inherited_filter_count(&self) -> usize {
+        self.predicate[..self.inherited]
+            .iter()
+            .filter_map(|verb| verb.as_filter())
+            .filter(|filter| filter.get_composite_filter().is_some())
+            .count()
+    }
+
     /// The words this statement wrote to say WHAT it selects, as query text:
     /// its own names, type words and filters, without the relationship words
     /// after them and without what it inherited.  `None` for a statement that
@@ -261,6 +293,7 @@ impl Command {
         for verb in self.predicate[self.inherited..]
             .iter()
             .chain(self.bindings[self.inherited_bindings..].iter())
+            .chain(self.hiding[self.inherited_hiding..].iter())
         {
             if verb.is_unit() {
                 continue;
@@ -319,6 +352,7 @@ impl Command {
                     other.as_filter().is_some() || other.as_selector().is_some(),
                 VerbClass::Binding => other.as_labeler().is_some() || other.as_selector().is_some(),
                 VerbClass::Relationship | VerbClass::Env => other.as_filter().is_none(),
+                VerbClass::Hiding => other.as_filter().is_none() && other.hiding().is_some(),
             },
             "verb `{}` declares class {:?} inconsistent with its roles",
             other.name(),
@@ -350,6 +384,7 @@ impl Command {
             VerbClass::Relationship => self.relationship.push(other),
             VerbClass::Binding => self.bindings.push(other),
             VerbClass::Env => self.env.push(other),
+            VerbClass::Hiding => self.hiding.push(other),
         }
     }
 
@@ -406,6 +441,9 @@ impl Command {
         self.all_verbs().any(|v| {
             v.as_filter().is_some()
                 || (v.as_selector().is_some() && !v.is_non_constraining_selector())
+                // A `hide` is a term of the statement's filter, compiled
+                // there; an `unhide` never constrains.
+                || matches!(v.hiding(), Some(crate::verb::Hiding::Hide { .. }))
         })
     }
 
