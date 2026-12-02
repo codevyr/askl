@@ -45,6 +45,7 @@ pub const TEST_INPUT_MANY_REFS_ONE_TARGET: &'static str =
     index::db_diesel::Index::TEST_INPUT_MANY_REFS_ONE_TARGET;
 pub const TEST_INPUT_ADVERSARIAL_CASES: &'static str =
     index::db_diesel::Index::TEST_INPUT_ADVERSARIAL_CASES;
+pub const TEST_INPUT_EXCLUSIONS: &'static str = index::db_diesel::Index::TEST_INPUT_EXCLUSIONS;
 
 pub fn format_edges(edges: EdgeList) -> Vec<String> {
     edges
@@ -124,6 +125,7 @@ const ALL_FIXTURES: &[&str] = &[
     TEST_INPUT_HIDDEN_CHILDREN,
     TEST_INPUT_ONE_NAME_MANY_FILES,
     TEST_INPUT_ADVERSARIAL_CASES,
+    TEST_INPUT_EXCLUSIONS,
 ];
 
 static FIXTURES: LazyLock<HashMap<&'static str, OnceLock<SharedFixture>>> = LazyLock::new(|| {

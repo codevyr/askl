@@ -53,3 +53,12 @@ label-in-braces-hub | query | quiet @k "kfree"; dir("/linux/mm") { #k } | a labe
 unnest-core-read_write | query | file("/linux/fs/read_write.c") { unnest func { "rw_verify_area" } } | unit L4b: `unnest` on an unnamed statement between two names lets folded symbols take part
 unnest-core-mm-kfree | query | dir("/linux/mm") { unnest func { "kfree" } } | unit L4b: the same under a large directory
 unnest-core-amdgpu-kfree | query | mod("amdgpu") { unnest func { "kfree" } } | unit L4b: the same under a huge module
+excl-printk-not-init | query | not g"*_init" { "printk" } | unit L2c: a parents listing of a hot macro with a glob exclusion, probe capped: the exclusion is read inside the derive
+excl-kfree-func-not-free | query | func not g"*_free*" { "kfree" } | unit L2c: typed parents listing of a hub with a glob exclusion, probe capped
+excl-kfree-hide-destroy | query | context hide(g"*_destroy*"); { "kfree" } | unit L2c: a parents listing of a hub under a hidden set, probe capped
+excl-amdgpu-hide-glob | query | mod("amdgpu") { context hide(g"amdgpu_*"); func } | unit L2c: children (containment and references) of a huge module under a hidden glob, probe capped
+k8s-excl-run-hide-fmt | query | "Run" { context hide(package("fmt")); func } | unit L2c, project kubernetes (send with --project kubernetes): children of 475 `Run` instances under a hidden package, probe capped
+k8s-excl-main-3-hops-hide-fmt | query | "main" { { { context hide(package("fmt")); func } } } | unit L2c, project kubernetes (--project kubernetes): third hop from `main` under a hidden package, probe capped
+k8s-excl-run-not-klog | query | "Run" { not package("k8s.io/klog/v2") } | unit L2c, project kubernetes (--project kubernetes): a package exclusion on the listing itself
+k8s-excl-run-not-errorf | query | "Run" { not g"*Errorf" } | unit L2c, project kubernetes (--project kubernetes): a glob exclusion on the listing itself
+parents-data-mutex | query | data { "mutex" } | typed parents (data) of a hot type, probe capped: unit L2c puts the project of the `context` line into the derive and its complement

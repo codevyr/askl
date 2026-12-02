@@ -1,0 +1,251 @@
+# golden answers of listing_exclusion_test::a_not_over_a_package_glob_or_project_excludes_no_more_than_written; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_not_over_a_package_glob_or_project_excludes_no_more_than_written ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "app.main" { not (func and package("fmt")) }
+answer:
+    edge 1/10 -> 12/80 at file 1 200..205
+    edge 1/10 -> 5/50 at file 1 180..185
+    edge 1/10 -> 6/60 at file 1 190..195
+    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "app" root=1000001 | [0..11 "\"app.main\" " sym_lim=None list_lim=None]
+    node 50 of 5 "app.run" path=app.run type=1 scope=Some(1) leaf="run" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "app" root=1000001 | [13..43 "not (func and package(\"fmt\")) " sym_lim=None list_lim=None]
+    node 60 of 6 "app.stop" path=app.stop type=1 scope=Some(1) leaf="stop" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [13..43 "not (func and package(\"fmt\")) " sym_lim=None list_lim=None]
+    node 80 of 12 "app.init" path=app.init type=1 scope=Some(1) leaf="init" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[1000,1100) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [13..43 "not (func and package(\"fmt\")) " sym_lim=None list_lim=None]
+    stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"app.main\" { not (func and package(\"fmt\")) }"
+    round=1 resolved=Some(3) "not (func and package(\"fmt\")) "
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,50,60,80]
+    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #44310b0519c88273 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[5,6,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #89d178ce44574bcf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #af84f80cb053e742 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #e3ef142a0a97a332 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #451e541de15f1b46 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[5,6,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int4 1
+    1x cached/Plain #59596954cbc8418e "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 1001
+    1x cached/Plain #5e4ba1100f8373f3 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Plain #8f4f012a94b867c7 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #fa0fd502f31504a4 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 1001
+=== query 2
+funnel: roots=all
+query:
+    "app.main" { context hide(func and package("fmt")); func }
+answer:
+    edge 1/10 -> 12/80 at file 1 200..205
+    edge 1/10 -> 5/50 at file 1 180..185
+    edge 1/10 -> 6/60 at file 1 190..195
+    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "app" root=1000001 | [0..11 "\"app.main\" " sym_lim=None list_lim=None]
+    node 50 of 5 "app.run" path=app.run type=1 scope=Some(1) leaf="run" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "app" root=1000001 | [52..57 "func " sym_lim=None list_lim=None]
+    node 60 of 6 "app.stop" path=app.stop type=1 scope=Some(1) leaf="stop" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [52..57 "func " sym_lim=None list_lim=None]
+    node 80 of 12 "app.init" path=app.init type=1 scope=Some(1) leaf="init" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[1000,1100) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [52..57 "func " sym_lim=None list_lim=None]
+    stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"app.main\" { context hide(func and package(\"fmt\")); func }"
+    round=1 resolved=Some(3) "func "
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,50,60,80]
+    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #5b3ca29e2edc468f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[5,6,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #97e6c39bae06934e "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #d149dd9b5f3944c9 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Persistent #e3ef142a0a97a332 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Plain #008932dea9e47ec5 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8 1001
+    1x cached/Plain #079a430435843048 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[5,6,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int4 1
+    1x cached/Plain #8f4f012a94b867c7 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Plain #ba7c6b785f927734 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f27957c4f1cee0e1 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[50,60,80]; int8 1001
+=== query 3
+funnel: roots=all
+query:
+    "app.main" { not (func and g"*rint*") }
+answer:
+    edge 1/10 -> 12/80 at file 1 200..205
+    edge 1/10 -> 4/40 at file 1 130..135
+    edge 1/10 -> 5/50 at file 1 180..185
+    edge 1/10 -> 6/60 at file 1 190..195
+    edge 1/10 -> 9/42 at file 1 160..165
+    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "app" root=1000001 | [0..11 "\"app.main\" " sym_lim=None list_lim=None]
+    node 40 of 4 "fmt.Errorf" path=fmt.Errorf type=1 scope=Some(1) leaf="Errorf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[50,60) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [13..38 "not (func and g\"*rint*\") " sym_lim=None list_lim=None]
+    node 42 of 9 "fmt.Sscanf" path=fmt.Sscanf type=1 scope=Some(1) leaf="Sscanf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[90,100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "app" root=1000001 | [13..38 "not (func and g\"*rint*\") " sym_lim=None list_lim=None]
+    node 50 of 5 "app.run" path=app.run type=1 scope=Some(1) leaf="run" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "app" root=1000001 | [13..38 "not (func and g\"*rint*\") " sym_lim=None list_lim=None]
+    node 60 of 6 "app.stop" path=app.stop type=1 scope=Some(1) leaf="stop" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [13..38 "not (func and g\"*rint*\") " sym_lim=None list_lim=None]
+    node 80 of 12 "app.init" path=app.init type=1 scope=Some(1) leaf="init" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[1000,1100) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [13..38 "not (func and g\"*rint*\") " sym_lim=None list_lim=None]
+    stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 9: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"app.main\" { not (func and g\"*rint*\") }"
+    round=1 resolved=Some(5) "not (func and g\"*rint*\") "
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,40,42,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,40,42,50,60,80]
+    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,40,42,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[4,5,6,9,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #709195a3de653cbc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Persistent #a7b969922f27aeb7 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Persistent #e3ef142a0a97a332 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[40,42,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #f5656e945002b14b "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Plain #036c8fcbe29081ef "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8 1001
+    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #2309c2c694b5b230 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8 1001
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[4,5,6,9,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int4 1
+    1x cached/Plain #8f4f012a94b867c7 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Plain #9049c37e58e0e147 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f0f2d4780a1ac98a "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; text '%rint%'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[40,42,50,60,80]; int8 1001
+=== query 4
+funnel: roots=all
+query:
+    "app.main" { not (project("app") and "Sprintf") }
+answer:
+    edge 1/10 -> 11/43 at file 1 170..175
+    edge 1/10 -> 12/80 at file 1 200..205
+    edge 1/10 -> 3/30 at file 1 120..125
+    edge 1/10 -> 4/40 at file 1 130..135
+    edge 1/10 -> 5/50 at file 1 180..185
+    edge 1/10 -> 6/60 at file 1 190..195
+    edge 1/10 -> 8/41 at file 1 150..155
+    edge 1/10 -> 9/42 at file 1 160..165
+    node 10 of 1 "app.main" path=app.main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "app" root=1000001 | [0..11 "\"app.main\" " sym_lim=None list_lim=None]
+    node 30 of 3 "fmt.Println" path=fmt.Println type=1 scope=Some(1) leaf="Println" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[30,40) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 40 of 4 "fmt.Errorf" path=fmt.Errorf type=1 scope=Some(1) leaf="Errorf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[50,60) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 41 of 8 "fmt.Fprintf" path=fmt.Fprintf type=1 scope=Some(1) leaf="Fprintf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[70,80) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 42 of 9 "fmt.Sscanf" path=fmt.Sscanf type=1 scope=Some(1) leaf="Sscanf" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[90,100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 43 of 11 "fmt.Print" path=fmt.Print type=1 scope=Some(1) leaf="Print" folded=false layer=1000001 | itype=1 obj=2 "/app/fmt/print.go" range=[110,120) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 50 of 5 "app.run" path=app.run type=1 scope=Some(1) leaf="run" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 60 of 6 "app.stop" path=app.stop type=1 scope=Some(1) leaf="stop" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    node 80 of 12 "app.init" path=app.init type=1 scope=Some(1) leaf="init" folded=false layer=1000001 | itype=1 obj=1 "/app/main.go" range=[1000,1100) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "app" root=1000001 | [13..48 "not (project(\"app\") and \"Sprintf\") " sym_lim=None list_lim=None]
+    stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 1 -> 9: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    round=0 resolved=Some(1) "\"app.main\" { not (project(\"app\") and \"Sprintf\") }"
+    round=1 resolved=Some(8) "not (project(\"app\") and \"Sprintf\") "
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,30,40,41,42,43,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,30,40,41,42,43,50,60,80]
+    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10,30,40,41,42,43,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #5e772dab306e153d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'app'; text 'Sprintf'; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[3,4,5,6,8,9,11,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Persistent #b07c9612c39e3cdc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'Sprintf'; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Persistent #cfcd797af18641cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'Sprintf'; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Persistent #e3ef142a0a97a332 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[30,40,41,42,43,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8 1001
+    1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
+        binds: 
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[3,4,5,6,8,9,11,12]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int4 1
+    1x cached/Plain #47faeddb9df16b1c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'app'; text 'Sprintf'; int8 1001
+    1x cached/Plain #6f13135f1baa8f4e "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; text 'Sprintf'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
+    1x cached/Plain #8f4f012a94b867c7 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Plain #aac561ea300adfe7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'app'; text 'Sprintf'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #d701e20f14d9413f "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int4 1; text 'Sprintf'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,40,41,42,43,50,60,80]; int8 1001
