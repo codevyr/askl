@@ -51,6 +51,8 @@ mod hiding_order_test;
 #[cfg(test)]
 mod label_order_test;
 #[cfg(test)]
+mod listing_exclusion_test;
+#[cfg(test)]
 mod listing_mode_test;
 #[cfg(test)]
 mod nothing_carries_test;

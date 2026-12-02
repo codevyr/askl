@@ -59,23 +59,22 @@ reads:
 %13 = read for %3, notified by %2: cached_read persistent #3c51a311096c5902 limit 1001 rows 1 : whole
 %14 = read for %3, notified by %2: cached_read persistent #3ef251b0f2292c89 limit 1001 rows 1 : whole
 %15 = read for %3, notified by %2: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 1 : whole
-%16 = read for %3, notified by %2: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
-%17 = read for %3, notified by %2: cached_read plain #a93355046012854e no limit
-%18 = read for %3, notified by %2: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 1 : whole
+%16 = read for %3, notified by %2: cached_read plain #2842ada330af92c3 limit 1001 rows 0 : whole
+%17 = read for %3, notified by %2: cached_read plain #8cd164a0515a6483 limit 1001 rows 1 : whole
+%18 = read for %3, notified by %2: cached_read plain #a93355046012854e no limit
 %19 = read for %4, probe %7: cached_read plain #56dca66987015cf2 limit 1001 rows 0 : whole
 %20 = read for %4, notified by %3: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 0 : whole
 %21 = read for %4, notified by %3: cached_read persistent #fa0c1d83c0f33c6a limit 1001 rows 0 : whole
-%22 = read for %4, notified by %3: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
-%23 = read for %4, notified by %3: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 0 : whole
+%22 = read for %4, notified by %3: cached_read plain #e294ed97a385d553 limit 1001 rows 0 : whole
+%23 = read for %4, notified by %3: cached_read plain #f96111189f3fbbef limit 1001 rows 0 : whole
 
 not for one statement:
 %24 = read for the notices: cached_read persistent #222fb71cf9f1d682 no limit
-%25 = read for the notices: cached_read persistent #406d35ac1d817e0a limit 1001 rows 0 : whole
-%26 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
-%27 = read for the notices: cached_read plain #489ff987be6df11e limit 1001 rows 1 : whole
-%28 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%29 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%30 = read: cached_read plain #bfc7f4e051b644ca no limit
+%25 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
+%26 = read for the notices: cached_read plain #f38cc66cb2dbaf6c limit 1001 rows 0 : whole
+%27 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%28 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%29 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      3 instances of 3 symbols, 1 reference drawn as 1 edge, 0 containment edges

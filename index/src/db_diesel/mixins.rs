@@ -611,6 +611,10 @@ impl<ST> EphSqlBuilder<ST> {
 #[derive(Debug)]
 pub struct EphVisibility {
     spec: VisibilitySpec,
+    /// The visible projects, by name, with their ids (one per visible root):
+    /// what a project test names, resolved without reading `projects`
+    /// ([`Self::project_id`]).
+    projects: Vec<(String, i32)>,
     /// How many members the builder has rendered so far ([`Self::pred`],
     /// [`Self::witness`]), in order.  Single-threaded on purpose: the token
     /// is created, threaded through a synchronous build closure and consumed
@@ -621,33 +625,59 @@ pub struct EphVisibility {
 impl EphVisibility {
     /// The persistent half: every table at the visible roots.
     pub(crate) fn root_only(eph: &EphContext) -> Self {
-        Self::new(VisibilitySpec::RootOnly {
-            roots: eph.root_ids(),
-        })
+        Self::new(
+            eph,
+            VisibilitySpec::RootOnly {
+                roots: eph.root_ids(),
+            },
+        )
     }
 
     /// Arm `driver` of the ephemeral half (see the type's doc).
     pub(crate) fn arm(eph: &EphContext, driver: usize) -> Self {
-        Self::new(VisibilitySpec::Arm {
-            roots: eph.root_ids(),
-            chain: eph.chain_ids(),
-            driver,
-        })
+        Self::new(
+            eph,
+            VisibilitySpec::Arm {
+                roots: eph.root_ids(),
+                chain: eph.chain_ids(),
+                driver,
+            },
+        )
     }
 
     /// The whole read, roots and chain together.
     pub(crate) fn combined(eph: &EphContext) -> Self {
-        Self::new(VisibilitySpec::Combined {
-            roots: eph.root_ids(),
-            chain: eph.chain_ids(),
-        })
+        Self::new(
+            eph,
+            VisibilitySpec::Combined {
+                roots: eph.root_ids(),
+                chain: eph.chain_ids(),
+            },
+        )
     }
 
-    fn new(spec: VisibilitySpec) -> Self {
+    fn new(eph: &EphContext, spec: VisibilitySpec) -> Self {
         Self {
             spec,
+            projects: eph
+                .roots()
+                .iter()
+                .map(|root| (root.name.clone(), root.project_id))
+                .collect(),
             members: std::cell::Cell::new(0),
         }
+    }
+
+    /// The id of the visible project named `name`; `None` when no visible
+    /// root is that project's.  Every visible row is in a visible root's
+    /// project (a row is written in its project's root layer, or in a chain
+    /// layer on it), so a test of a project by this id is the same test as
+    /// one by name through `projects`, for every row a read can see.
+    pub(crate) fn project_id(&self, name: &str) -> Option<i32> {
+        self.projects
+            .iter()
+            .find(|(project, _)| project == name)
+            .map(|(_, id)| *id)
     }
 
     /// Whether this is the whole read, roots and chain together: no half of
@@ -946,6 +976,11 @@ pub trait FilterLeaf: std::fmt::Debug + FilterLeafClone + Send + Sync {
     // restrict its neighbours), whereas these restrict the derived set to
     // the receiver's own predicate.  Called ONLY by
     // `find_child_instance_ids` / `find_parent_instance_ids`.
+    //
+    // Every leaf a statement's words can write has all four (roadmap unit
+    // L2c), so the derive applies a statement's exclusions and hidden set
+    // before its LIMIT; a leaf without one is read under the polarity rule
+    // of the compose methods (`CompositeFilter`), never negated.
     fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
         None
     }
@@ -1207,61 +1242,121 @@ fn fold_or<QS: 'static>(
 
 // Composition methods — produce a single Diesel expression from the filter tree.
 //
-// Semantics of None:
-//   None = "no constraint on this query context" = match everything.
+// A channel's rendering of a tree is a predicate that admits AT LEAST the rows
+// the tree admits: a read under it is a pre-read, and the statement's whole
+// predicate is applied after it (`current`, by the by-id re-read every derive
+// is followed by).  `None` = "no constraint in this channel" = admits every
+// row.  A leaf with no expression for a channel renders `None` there.
 //
-// For AND: dropping None children is correct (identity element).
-// For OR:  if ANY child is None (unconstrained), the whole OR is unconstrained.
-// For NOT: not(None) = None — negating "no constraint" is still "no constraint"
-//          (we can't negate something that doesn't apply to this context).
+// So each rendering also says whether it is EXACT (admits exactly the rows
+// the tree admits) or only WIDER:
+//
+//   leaf:  exact iff it has an expression for the channel.
+//   AND:   the AND of the children's renderings (a `None` child dropped, the
+//          identity); exact iff every child is.
+//   OR:    `None` as soon as one child is `None` (OR with "everything" is
+//          everything); else the OR of the renderings; exact iff every child
+//          is.  The empty OR is FALSE, exact.
+//   NOT:   THE POLARITY RULE (roadmap unit L2c): the negation of the inner
+//          rendering only when that rendering is exact; otherwise the whole
+//          `NOT` is absent (`None`, wider).  Negating a wider rendering would
+//          admit FEWER rows than the tree: `not (func and "a")` read as
+//          `not func` by a channel with no expression for the name leaves out
+//          rows the user kept, in a read that runs before its LIMIT, where no
+//          re-read can bring them back.  Dropping the whole `not` is safe
+//          wherever the full read follows.
+//
+// One rule for every channel: `current`, the four derive channels and
+// `objects`.
 macro_rules! compose_method_vis {
-    ($method:ident, $leaf_method:ident, $expr_type:ty) => {
+    ($method:ident, $rendered:ident, $leaf_method:ident, $expr_type:ty) => {
         pub(crate) fn $method(&self, vis: &EphVisibility) -> Option<$expr_type> {
+            self.$rendered(vis).0
+        }
+
+        /// The rendering and whether it is exact (see the rule above).
+        fn $rendered(&self, vis: &EphVisibility) -> (Option<$expr_type>, bool) {
             match self {
-                CompositeFilter::Leaf(leaf) => leaf.$leaf_method(vis),
+                CompositeFilter::Leaf(leaf) => {
+                    let expr = leaf.$leaf_method(vis);
+                    let exact = expr.is_some();
+                    (expr, exact)
+                }
                 CompositeFilter::And(children) => {
                     // None children are dropped (no constraint = identity for AND).
                     // Empty result from fold_and = None = match everything.
-                    let exprs: Vec<_> = children.iter().filter_map(|c| c.$method(vis)).collect();
-                    fold_and(exprs)
+                    let mut exact = true;
+                    let mut exprs = Vec::with_capacity(children.len());
+                    for child in children {
+                        let (expr, child_exact) = child.$rendered(vis);
+                        exact &= child_exact;
+                        exprs.extend(expr);
+                    }
+                    (fold_and(exprs), exact)
                 }
                 CompositeFilter::Or(children) => {
                     if children.is_empty() {
                         // Empty OR = match nothing.
-                        return Some(Box::new(OwnedSql::<Bool>::new("FALSE".into())) as $expr_type);
+                        return (
+                            Some(Box::new(OwnedSql::<Bool>::new("FALSE".into())) as $expr_type),
+                            true,
+                        );
                     }
+                    let mut exact = true;
                     let mut exprs = Vec::with_capacity(children.len());
                     for child in children {
-                        match child.$method(vis) {
+                        match child.$rendered(vis) {
                             // A child with no constraint means "match everything" —
                             // OR with "everything" is "everything".
-                            None => return None,
-                            Some(expr) => exprs.push(expr),
+                            (None, _) => return (None, false),
+                            (Some(expr), child_exact) => {
+                                exact &= child_exact;
+                                exprs.push(expr);
+                            }
                         }
                     }
-                    fold_or(exprs)
+                    (fold_or(exprs), exact)
                 }
-                CompositeFilter::Not(inner) => inner
-                    .$method(vis)
-                    .map(|e| Box::new(diesel::dsl::not(e)) as $expr_type),
+                // The polarity rule: only an exact rendering is negated.
+                CompositeFilter::Not(inner) => match inner.$rendered(vis) {
+                    (Some(e), true) => (Some(Box::new(diesel::dsl::not(e)) as $expr_type), true),
+                    _ => (None, false),
+                },
             }
         }
     };
 }
 
 impl CompositeFilter {
-    compose_method_vis!(compose_current, current_expr, CurrentBoolExpr);
+    compose_method_vis!(
+        compose_current,
+        rendered_current,
+        current_expr,
+        CurrentBoolExpr
+    );
 
     // M4 derive-read channel (see `FilterLeaf::derive_*_expr`).
-    compose_method_vis!(compose_derive_child, derive_child_expr, ChildrenBoolExpr);
-    compose_method_vis!(compose_derive_parent, derive_parent_expr, ParentsBoolExpr);
+    compose_method_vis!(
+        compose_derive_child,
+        rendered_derive_child,
+        derive_child_expr,
+        ChildrenBoolExpr
+    );
+    compose_method_vis!(
+        compose_derive_parent,
+        rendered_derive_parent,
+        derive_parent_expr,
+        ParentsBoolExpr
+    );
     compose_method_vis!(
         compose_derive_has_children,
+        rendered_derive_has_children,
         derive_has_child_expr,
         HasChildrenBoolExpr
     );
     compose_method_vis!(
         compose_derive_has_parents,
+        rendered_derive_has_parents,
         derive_has_parent_expr,
         HasParentsBoolExpr
     );
@@ -1269,53 +1364,89 @@ impl CompositeFilter {
     /// Whether `compose_derive_has_children` would return Some — the shape
     /// probe for the has-children fast path of the M4 derive channel,
     /// WITHOUT building (and discarding) the boxed expression tree.  Mirrors
-    /// the compose macro's None-propagation rules exactly: AND drops None
-    /// children, OR is Some iff non-empty and all children Some, NOT
-    /// propagates.
+    /// the compose macro's rules exactly, the polarity rule included.
     pub(crate) fn constrains_derive_has_children(&self) -> bool {
+        self.derive_has_children_shape().0
+    }
+
+    /// `(Some?, exact?)` of the has-children derive rendering.
+    fn derive_has_children_shape(&self) -> (bool, bool) {
         match self {
-            CompositeFilter::Leaf(leaf) => leaf.constrains_derive_has_children(),
-            CompositeFilter::And(children) => children
-                .iter()
-                .any(CompositeFilter::constrains_derive_has_children),
-            CompositeFilter::Or(children) => {
-                !children.is_empty()
-                    && children
-                        .iter()
-                        .all(CompositeFilter::constrains_derive_has_children)
+            CompositeFilter::Leaf(leaf) => {
+                let some = leaf.constrains_derive_has_children();
+                (some, some)
             }
-            CompositeFilter::Not(inner) => inner.constrains_derive_has_children(),
+            CompositeFilter::And(children) => {
+                children.iter().fold((false, true), |(some, exact), child| {
+                    let (child_some, child_exact) = child.derive_has_children_shape();
+                    (some || child_some, exact && child_exact)
+                })
+            }
+            CompositeFilter::Or(children) => {
+                let mut exact = true;
+                for child in children {
+                    match child.derive_has_children_shape() {
+                        (false, _) => return (false, false),
+                        (true, child_exact) => exact &= child_exact,
+                    }
+                }
+                (true, exact)
+            }
+            CompositeFilter::Not(inner) => match inner.derive_has_children_shape() {
+                (true, true) => (true, true),
+                _ => (false, false),
+            },
         }
     }
 
     /// Object-level composition for `search()`; tokenless on purpose — the
-    /// `objects_expr` contract requires chain-independence.
+    /// `objects_expr` contract requires chain-independence.  The same rules
+    /// as the other channels, the polarity rule included.
     pub(crate) fn compose_objects(&self) -> Option<ObjectsBoolExpr> {
+        self.rendered_objects().0
+    }
+
+    fn rendered_objects(&self) -> (Option<ObjectsBoolExpr>, bool) {
         match self {
-            CompositeFilter::Leaf(leaf) => leaf.objects_expr(),
+            CompositeFilter::Leaf(leaf) => {
+                let expr = leaf.objects_expr();
+                let exact = expr.is_some();
+                (expr, exact)
+            }
             CompositeFilter::And(children) => {
-                let exprs: Vec<_> = children
-                    .iter()
-                    .filter_map(|c| c.compose_objects())
-                    .collect();
-                fold_and(exprs)
+                let mut exact = true;
+                let mut exprs = Vec::with_capacity(children.len());
+                for child in children {
+                    let (expr, child_exact) = child.rendered_objects();
+                    exact &= child_exact;
+                    exprs.extend(expr);
+                }
+                (fold_and(exprs), exact)
             }
             CompositeFilter::Or(children) => {
                 if children.is_empty() {
-                    return Some(Box::new(OwnedSql::<Bool>::new("FALSE".into())) as ObjectsBoolExpr);
+                    return (
+                        Some(Box::new(OwnedSql::<Bool>::new("FALSE".into())) as ObjectsBoolExpr),
+                        true,
+                    );
                 }
+                let mut exact = true;
                 let mut exprs = Vec::with_capacity(children.len());
                 for child in children {
-                    match child.compose_objects() {
-                        None => return None,
-                        Some(expr) => exprs.push(expr),
+                    match child.rendered_objects() {
+                        (None, _) => return (None, false),
+                        (Some(expr), child_exact) => {
+                            exact &= child_exact;
+                            exprs.push(expr);
+                        }
                     }
                 }
-                fold_or(exprs)
+                (fold_or(exprs), exact)
             }
-            CompositeFilter::Not(inner) => inner
-                .compose_objects()
-                .map(|e| Box::new(diesel::dsl::not(e)) as ObjectsBoolExpr),
+            CompositeFilter::Not(inner) => match inner.rendered_objects() {
+                (Some(e), true) => (Some(Box::new(diesel::dsl::not(e)) as ObjectsBoolExpr), true),
+                _ => (None, false),
+            },
         }
     }
 
@@ -1539,6 +1670,13 @@ impl CompoundNameMixin {
 }
 
 impl FilterLeaf for CompoundNameMixin {
+    // OPEN (L2c): a compound name whose every character is stripped has no
+    // tokens and no lquery and renders `None` in every channel, which the
+    // polarity rule reads as "no expression": under `not`, the whole `not`
+    // is absent (before L2c, `not ("-*-" and func)` read `not func` in
+    // `current`).  Whether such a name should match everything, nothing, or
+    // be refused at parse is not decided; this keeps the reading that
+    // leaves out no row.
     fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
         let mut parts: Vec<CurrentBoolExpr> = vec![];
         if let Some(ref leaf) = self.leaf_token {
@@ -1666,6 +1804,39 @@ impl FilterLeaf for LeafNameMixin {
         ))
     }
 
+    // The derive channels (roadmap unit L2c): the same test on the neighbour
+    // row a derive read fetches, so a name a statement leaves out is left
+    // out inside the listing's read, before its LIMIT.
+    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        Some(Box::new(
+            index_schema::symbols::dsl::leaf_name.eq(self.leaf_name.clone()),
+        ))
+    }
+    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        Some(Box::new(
+            PARENT_SYMBOLS_ALIAS
+                .field(index_schema::symbols::dsl::leaf_name)
+                .eq(self.leaf_name.clone()),
+        ))
+    }
+    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        Some(Box::new(
+            CONTAINED_SYMBOL_ALIAS
+                .field(index_schema::symbols::dsl::leaf_name)
+                .eq(self.leaf_name.clone()),
+        ))
+    }
+    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        Some(Box::new(
+            CONTAINER_SYMBOL_ALIAS
+                .field(index_schema::symbols::dsl::leaf_name)
+                .eq(self.leaf_name.clone()),
+        ))
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
+    }
+
     fn hash_into(&self, h: &mut Sha256) {
         h.update(b"LeafName");
         h.update((self.leaf_name.len() as u32).to_le_bytes());
@@ -1776,6 +1947,46 @@ impl FilterLeaf for GlobNameMixin {
         })
     }
 
+    // The derive channels (roadmap unit L2c), on the neighbour's leaf name.
+    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(index_schema::symbols::dsl::leaf_name.like(pattern))
+        } else {
+            Box::new(index_schema::symbols::dsl::leaf_name.ilike(pattern))
+        })
+    }
+    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        let column = PARENT_SYMBOLS_ALIAS.field(index_schema::symbols::dsl::leaf_name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        let column = CONTAINED_SYMBOL_ALIAS.field(index_schema::symbols::dsl::leaf_name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        let column = CONTAINER_SYMBOL_ALIAS.field(index_schema::symbols::dsl::leaf_name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
+    }
+
     fn hash_into(&self, h: &mut Sha256) {
         h.update(b"GlobName");
         h.update((self.sql_pattern.len() as u32).to_le_bytes());
@@ -1827,6 +2038,46 @@ impl FilterLeaf for FullNameGlobMixin {
         } else {
             Box::new(index_schema::symbols::dsl::name.ilike(pattern))
         })
+    }
+
+    // The derive channels (roadmap unit L2c), on the neighbour's full name.
+    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(index_schema::symbols::dsl::name.like(pattern))
+        } else {
+            Box::new(index_schema::symbols::dsl::name.ilike(pattern))
+        })
+    }
+    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        let column = PARENT_SYMBOLS_ALIAS.field(index_schema::symbols::dsl::name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        let column = CONTAINED_SYMBOL_ALIAS.field(index_schema::symbols::dsl::name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        let column = CONTAINER_SYMBOL_ALIAS.field(index_schema::symbols::dsl::name);
+        let pattern = self.sql_pattern.clone();
+        Some(if self.case_sensitive {
+            Box::new(column.like(pattern))
+        } else {
+            Box::new(column.ilike(pattern))
+        })
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
     }
 
     fn hash_into(&self, h: &mut Sha256) {
@@ -1951,6 +2202,64 @@ impl FilterLeaf for ProjectFilterMixin {
         Some(Box::new(
             index_schema::projects::dsl::project_name.eq(self.project_name.clone()),
         ))
+    }
+
+    // The derive channels (roadmap unit L2c): the neighbour symbol's
+    // project, as `project_id = $id`, the id of the visible project of that
+    // name ([`EphVisibility::project_id`]), and `FALSE` when no visible
+    // project has the name (no row a read can see is in it).
+    //
+    // THE ID IS BOUND, NOT LOOKED UP IN SQL, for the plan.  Written as
+    // `project_id IN (SELECT id FROM projects WHERE project_name = $name)`,
+    // the planner turned the semi-join into a join that starts from
+    // `projects` and walked `symbols_project_type_leafname_idx` over every
+    // symbol of the project with the statement's type: the containers read
+    // of `data { "mutex" }` read 522,713 linux data symbols to return 3 rows
+    // (983 ms; 10 ms driven from the child ids).  As a filter against a
+    // scalar subquery (`IS NOT DISTINCT FROM (SELECT …)`) it was no longer an
+    // access path, but its value was unknown when the plan was made, so the
+    // planner took one project for a seventh of the rows when linux is most
+    // of them, and the complement read of the same query drove from
+    // `symbols_type_idx` (114 ms -> 380 ms).  A bound id is estimated from
+    // the column's statistics, as `current` estimates the project's name.
+    fn derive_child_expr(&self, vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        Some(match vis.project_id(&self.project_name) {
+            Some(id) => Box::new(index_schema::symbols::dsl::project_id.eq(id)),
+            None => Box::new(OwnedSql::<Bool>::new("FALSE".into())),
+        })
+    }
+    fn derive_parent_expr(&self, vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        Some(match vis.project_id(&self.project_name) {
+            Some(id) => Box::new(
+                PARENT_SYMBOLS_ALIAS
+                    .field(index_schema::symbols::dsl::project_id)
+                    .eq(id),
+            ),
+            None => Box::new(OwnedSql::<Bool>::new("FALSE".into())),
+        })
+    }
+    fn derive_has_child_expr(&self, vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        Some(match vis.project_id(&self.project_name) {
+            Some(id) => Box::new(
+                CONTAINED_SYMBOL_ALIAS
+                    .field(index_schema::symbols::dsl::project_id)
+                    .eq(id),
+            ),
+            None => Box::new(OwnedSql::<Bool>::new("FALSE".into())),
+        })
+    }
+    fn derive_has_parent_expr(&self, vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        Some(match vis.project_id(&self.project_name) {
+            Some(id) => Box::new(
+                CONTAINER_SYMBOL_ALIAS
+                    .field(index_schema::symbols::dsl::project_id)
+                    .eq(id),
+            ),
+            None => Box::new(OwnedSql::<Bool>::new("FALSE".into())),
+        })
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
     }
 
     /// Object-level constraint: restrict to objects belonging to a project whose
@@ -2122,8 +2431,8 @@ impl FilterLeaf for DefaultSymbolTypeMixin {
     }
 }
 
-/// PackageDescendantLeaf — matches descendants of a package path (excluding exact match).
-/// Used by IgnoreVerb for package exclusion via `Not(Leaf(PackageDescendantLeaf))`.
+/// PackageDescendantLeaf — matches descendants of a package path (excluding exact match):
+/// `package("fmt")`, and under `not` / `hide(…)` a package exclusion.
 #[derive(Debug, Clone)]
 pub struct PackageDescendantLeaf {
     base_path: String,
@@ -2140,13 +2449,48 @@ impl PackageDescendantLeaf {
     }
 }
 
+impl PackageDescendantLeaf {
+    /// "Descendants only, not the exact match", on `column` (a symbol's
+    /// `symbol_path`, qualified by its table or alias).  The path is
+    /// sanitised by `symbol_name_to_path`.
+    fn below_sql(&self, column: &str) -> String {
+        format!(
+            "( '{base}'::ltree @> {column} ) AND ({column} <> '{base}')",
+            base = self.base_path
+        )
+    }
+}
+
 impl FilterLeaf for PackageDescendantLeaf {
     fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
-        // "descendants only, not exact match" — sanitized via symbol_name_to_path
-        Some(Box::new(OwnedSql::<Bool>::new(format!(
-            "( '{}'::ltree @> symbols.symbol_path ) AND (symbols.symbol_path <> '{}')",
-            self.base_path, self.base_path
-        ))))
+        Some(Box::new(OwnedSql::<Bool>::new(
+            self.below_sql("symbols.symbol_path"),
+        )))
+    }
+
+    // The derive channels (roadmap unit L2c), on the neighbour's path.
+    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        Some(Box::new(OwnedSql::<Bool>::new(
+            self.below_sql("symbols.symbol_path"),
+        )))
+    }
+    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        Some(Box::new(OwnedSql::<Bool>::new(
+            self.below_sql("parent_symbols.symbol_path"),
+        )))
+    }
+    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        Some(Box::new(OwnedSql::<Bool>::new(
+            self.below_sql("contained_symbols.symbol_path"),
+        )))
+    }
+    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        Some(Box::new(OwnedSql::<Bool>::new(
+            self.below_sql("container_symbols.symbol_path"),
+        )))
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
     }
 
     fn hash_into(&self, h: &mut Sha256) {
@@ -2391,6 +2735,162 @@ mod tests {
         let mixin = CompoundNameMixin::new("-*-");
         assert!(mixin.tokens.is_empty());
         assert!(mixin.lquery.is_none());
+    }
+
+    // === One polarity rule for `not` per read channel (roadmap unit L2c) ===
+
+    fn type_leaf() -> CompositeFilter {
+        CompositeFilter::leaf(SymbolTypeMixin::new(SYMBOL_TYPE_FUNCTION))
+    }
+
+    /// The one node leaf with no expression in the derive channels: what a
+    /// statement's words never write (a by-id re-read conjoins it itself).
+    fn ids_leaf() -> CompositeFilter {
+        CompositeFilter::leaf(SymbolInstanceIdMixin::new(&[SymbolInstanceId::new(1)]))
+    }
+
+    /// Whether each of the four derive channels renders `tree`, and whether
+    /// the has-children shape probe agrees with its channel.
+    fn derive_channels(tree: &CompositeFilter) -> [bool; 4] {
+        let eph = EphContext::rooted(vec![]);
+        let vis = EphVisibility::combined(&eph);
+        let has_children = tree.compose_derive_has_children(&vis).is_some();
+        assert_eq!(
+            has_children,
+            tree.constrains_derive_has_children(),
+            "the shape probe agrees with its channel: {tree:?}"
+        );
+        [
+            tree.compose_derive_child(&vis).is_some(),
+            tree.compose_derive_parent(&vis).is_some(),
+            has_children,
+            tree.compose_derive_has_parents(&vis).is_some(),
+        ]
+    }
+
+    #[test]
+    fn under_not_a_test_a_channel_cannot_read_makes_the_whole_not_absent() {
+        let eph = EphContext::rooted(vec![]);
+        let vis = EphVisibility::combined(&eph);
+        let not = |f| CompositeFilter::Not(Box::new(f));
+
+        // Positive: the AND drops what the channel cannot read and keeps
+        // the type, a wider pre-read.
+        let and = CompositeFilter::And(vec![type_leaf(), ids_leaf()]);
+        assert_eq!(derive_channels(&and), [true; 4]);
+
+        // Under `not`, the same AND read as `not func` would leave out every
+        // function: the whole `not` is absent instead.
+        for tree in [
+            not(CompositeFilter::And(vec![type_leaf(), ids_leaf()])),
+            not(CompositeFilter::And(vec![ids_leaf(), type_leaf()])),
+            // An OR with a child it cannot read is absent already; so is its
+            // negation.
+            not(CompositeFilter::Or(vec![type_leaf(), ids_leaf()])),
+            // Deeper: the inner `not` is absent, so the AND around it is a
+            // wider reading, and the outer `not` is absent too.
+            not(CompositeFilter::And(vec![
+                type_leaf(),
+                not(CompositeFilter::And(vec![type_leaf(), ids_leaf()])),
+            ])),
+            not(not(CompositeFilter::And(vec![type_leaf(), ids_leaf()]))),
+        ] {
+            assert_eq!(derive_channels(&tree), [false; 4], "{tree:?}");
+            // `current` reads every node leaf: nothing changes there.
+            assert!(tree.compose_current(&vis).is_some(), "{tree:?}");
+        }
+
+        // What the channel reads exactly is negated as before.
+        for tree in [
+            not(type_leaf()),
+            not(CompositeFilter::And(vec![
+                type_leaf(),
+                CompositeFilter::leaf(LeafNameMixin::new("a", true)),
+            ])),
+            not(CompositeFilter::Or(vec![])),
+            // `not X or B` of a hidden set: exact when both are.
+            CompositeFilter::Or(vec![
+                not(CompositeFilter::leaf(
+                    PackageDescendantLeaf::new("fmt").unwrap(),
+                )),
+                CompositeFilter::leaf(LeafNameMixin::new("Sprintf", true)),
+            ]),
+        ] {
+            assert_eq!(derive_channels(&tree), [true; 4], "{tree:?}");
+        }
+        // An AND beside an absent `not` keeps what it reads.
+        let beside = CompositeFilter::And(vec![
+            type_leaf(),
+            not(CompositeFilter::And(vec![type_leaf(), ids_leaf()])),
+        ]);
+        assert_eq!(derive_channels(&beside), [true; 4]);
+    }
+
+    #[test]
+    fn the_objects_channel_has_the_same_polarity_rule() {
+        let not = |f| CompositeFilter::Not(Box::new(f));
+        let project = || CompositeFilter::leaf(ProjectFilterMixin::new("p"));
+        let name = || CompositeFilter::leaf(LeafNameMixin::new("a", true));
+        assert!(not(project()).compose_objects().is_some());
+        assert!(CompositeFilter::And(vec![project(), name()])
+            .compose_objects()
+            .is_some());
+        // `not (project("p") and "a")` is not `not project("p")`.
+        assert!(not(CompositeFilter::And(vec![project(), name()]))
+            .compose_objects()
+            .is_none());
+    }
+
+    /// A project test in a derive read binds the visible project's id; a
+    /// project no visible root is of matches no row a read can see.
+    #[test]
+    fn a_project_in_a_derive_read_is_the_visible_projects_id() {
+        use crate::db_diesel::selection::RootLayer;
+        let eph = EphContext::rooted(vec![RootLayer {
+            id: 1000001,
+            project_id: 7,
+            name: "linux".into(),
+            hash: vec![],
+        }]);
+        let vis = EphVisibility::combined(&eph);
+        let render = |name: &str| {
+            let expr = ProjectFilterMixin::new(name)
+                .derive_parent_expr(&vis)
+                .expect("a project has a derive expression");
+            diesel::debug_query::<Pg, _>(&expr).to_string()
+        };
+        let linux = render("linux");
+        assert!(
+            linux.contains(r#""parent_symbols"."project_id" = $1"#) && linux.ends_with("[7]"),
+            "{linux}"
+        );
+        assert!(!linux.contains("projects"), "{linux}");
+        assert_eq!(render("kueue"), "FALSE -- binds: []");
+    }
+
+    /// Every leaf a statement's words can write has an expression in every
+    /// derive channel, so a statement's exclusions and its hidden set are
+    /// applied inside the listing's read, before its LIMIT.
+    #[test]
+    fn every_node_leaf_a_statement_writes_has_every_derive_channel() {
+        let leaves: Vec<CompositeFilter> = vec![
+            CompositeFilter::leaf(LeafNameMixin::new("a", true)),
+            CompositeFilter::leaf(GlobNameMixin::new(&[lit("a"), GlobPiece::Star], true, true)),
+            CompositeFilter::leaf(GlobNameMixin::new(&[lit("A"), GlobPiece::Star], true, true)),
+            CompositeFilter::leaf(FullNameGlobMixin::new("fmt.*")),
+            CompositeFilter::leaf(FullNameGlobMixin::new("Fmt.*")),
+            CompositeFilter::leaf(ExactNameMixin::new("fmt.Sprintf")),
+            CompositeFilter::leaf(CompoundNameMixin::new("fmt.Sprintf")),
+            CompositeFilter::leaf(ProjectFilterMixin::new("p")),
+            CompositeFilter::leaf(PackageDescendantLeaf::new("fmt").unwrap()),
+            type_leaf(),
+            CompositeFilter::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_DATA])),
+        ];
+        for leaf in leaves {
+            assert_eq!(derive_channels(&leaf), [true; 4], "{leaf:?}");
+            let not = CompositeFilter::Not(Box::new(leaf.clone()));
+            assert_eq!(derive_channels(&not), [true; 4], "{not:?}");
+        }
     }
 
     // === Folding a list of predicates ===
