@@ -35,6 +35,7 @@ mod anchor;
 pub(crate) mod context;
 mod core;
 mod drawn;
+pub(crate) mod hidden;
 mod notices;
 mod parse;
 pub(crate) mod predicate;
@@ -410,7 +411,7 @@ impl Statement {
                 );
             }
         }
-        let predicate = StatementPredicate::of(&command);
+        let predicate = StatementPredicate::of(&command, hidden::hidden_set(&command));
         Rc::new(Statement {
             command,
             predicate,

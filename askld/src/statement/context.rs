@@ -2,7 +2,7 @@
 //!
 //! Beside its own command, every statement holds the record of its block
 //! ([`BlockContext`]): the settings in force there by kind, the hidden
-//! entries, and the relationship of the block's statements to the block's
+//! list and what is shown again, and the relationship of the block's statements to the block's
 //! owner, each with the place it was written and its structural identity.
 //!
 //! The record is filled by the rules of carrying and by nothing else: by
@@ -24,17 +24,24 @@
 //! |---|---|---|
 //! | a predicate kind ([`Dimension`]: type, project, package) | a `context` line | until a nearer `context` line sets the kind; a statement's own term of the kind replaces it for that statement only |
 //! | hidden | `hide(…)` on a `context` line | along the whole path, never replaced; hidings add up |
+//! | shown again | `unhide(…)` or a bare `unhide` on a `context` line | for what is hidden farther out, along the whole path |
+//! | a setting cancelled | `any(type)`, `any(project)`, `any(package)` on a `context` line | as a setting of its kind |
 //! | relationship | a `context` line | until a nearer `context` line sets it; a statement's own word replaces it for that statement only |
 //! | limits | `limits(…)` on a `context` line | per field, the nearest |
 //! | nesting | `unnest` or `nested` on a `context` line | until a nearer `context` line sets it |
 //!
 //! A name, a source, a label, a unit (`_`) and `not E` are never on a
 //! `context` line, so never in a record.
+//!
+//! The hidden set a statement selects under is compiled from the record's
+//! hidden list and what is shown again, with the depth of each entry, and
+//! the statement's own hiding words
+//! ([`crate::statement::hidden::hidden_set`]).
 
 use crate::command::Command;
 use crate::relationship::Relationship;
 use crate::span::Span;
-use crate::verb::{Dimension, Verb, VerbClass};
+use crate::verb::{Dimension, Hiding, Verb, VerbClass};
 use index::db_diesel::{NodePredicate, TraversalMode};
 use index::edge::{Edge, EdgeExpr};
 use sha2::{Digest, Sha256};
@@ -54,12 +61,28 @@ impl Identity {
     /// unit `_`) by its name.
     pub fn of_term(term: &dyn Verb) -> Identity {
         let mut h = Sha256::new();
-        if let Some(filter) = term.as_filter() {
+        if let Some(hiding) = term.hiding() {
+            // What it hides or shows again; the depth is where it stands.
+            let (word, filter) = match hiding {
+                Hiding::Hide { hidden, .. } => (b"hide".as_slice(), Some(hidden)),
+                Hiding::Unhide { shown, .. } => (b"unhide".as_slice(), shown),
+            };
+            h.update(word);
+            if let Some(filter) = filter {
+                NodePredicate::new(filter).hash_into(&mut h);
+            }
+        } else if let Some(filter) = term.as_filter() {
             h.update(b"filter");
             let predicate = match filter.get_composite_filter() {
                 Some(filter) => NodePredicate::new(filter),
-                // A filter that constrains nothing (a bare `any`).
-                None => NodePredicate::and(Vec::new()),
+                // A filter that constrains nothing (a bare `any`, an
+                // `any(kind)`): which kinds it holds tells them apart.
+                None => {
+                    for dimension in term.dimensions() {
+                        format!("{dimension:?}").hash(&mut Feed(&mut h));
+                    }
+                    NodePredicate::and(Vec::new())
+                }
             };
             predicate.hash_into(&mut h);
         } else if let Some(limits) = term.as_limits() {
@@ -170,7 +193,7 @@ pub struct CarriedTerm {
     setting: Setting<Arc<dyn Verb>>,
     /// The kinds it is the setting of ([`Verb::dimensions`]), so what a
     /// nearer `context` line, or a statement's own term, of one of them
-    /// replaces.  None for a hidden entry.
+    /// replaces.
     kinds: Vec<Dimension>,
 }
 
@@ -265,10 +288,14 @@ pub struct BlockContext {
     /// statement ([`Self::with_relationship`]).
     line_relationship: Option<Setting<Relationship>>,
     /// The predicate terms carried into the block, in the order the command
-    /// keeps (and conjoins) them: the settings of the predicate kinds, the
-    /// hidden entries and the units.  Kept in one list because the order of
-    /// the conjunction is the order of the SQL.
+    /// keeps (and conjoins) them: the settings of the predicate kinds.  Kept
+    /// in one list because the order of the conjunction is the order of the
+    /// SQL.
     predicate: Vec<CarriedTerm>,
+    /// The hiding words carried into the block, outside in: the hidden list
+    /// (`hide(…)`) and what is shown again (`unhide(…)`, a bare `unhide`),
+    /// each with its place and, in the word, its depth.
+    hiding: Vec<Setting<Arc<dyn Verb>>>,
     /// Carried labels, in order.
     labels: Vec<Setting<Arc<dyn Verb>>>,
     /// Carried limits, in order: each field is set by the last that sets it
@@ -296,6 +323,7 @@ impl BlockContext {
             line_relationship,
             relationship,
             predicate: Vec::new(),
+            hiding: Vec::new(),
             labels: Vec::new(),
             limits: Vec::new(),
             nesting: None,
@@ -315,6 +343,7 @@ impl BlockContext {
             VerbClass::Relationship => self.nesting = Some(setting),
             VerbClass::Binding => self.labels.push(setting),
             VerbClass::Env => self.limits.push(setting),
+            VerbClass::Hiding => self.hiding.push(setting),
         }
     }
 
@@ -358,13 +387,26 @@ impl BlockContext {
             .map(|term| &term.setting)
     }
 
-    /// The hidden entries: the predicate terms that hold no kind, in the
-    /// order the lines that hold them stand from the outside in.
+    /// The hidden list: the `hide(…)` of the `context` lines around the
+    /// block, from the outside in.
     pub fn hidden(&self) -> impl Iterator<Item = &Setting<Arc<dyn Verb>>> {
-        self.predicate
+        self.hiding
             .iter()
-            .filter(|term| term.kinds.is_empty())
-            .map(|term| &term.setting)
+            .filter(|setting| matches!(setting.value.hiding(), Some(Hiding::Hide { .. })))
+    }
+
+    /// What is shown again: the `unhide(…)` and bare `unhide` of the
+    /// `context` lines around the block, from the outside in.
+    pub fn shown_again(&self) -> impl Iterator<Item = &Setting<Arc<dyn Verb>>> {
+        self.hiding
+            .iter()
+            .filter(|setting| matches!(setting.value.hiding(), Some(Hiding::Unhide { .. })))
+    }
+
+    /// The hidden list and what is shown again, as the lines stand from the
+    /// outside in.
+    pub fn hiding(&self) -> &[Setting<Arc<dyn Verb>>] {
+        &self.hiding
     }
 
     /// Every carried predicate term, in order.
@@ -436,6 +478,7 @@ impl BlockContext {
         for (aspect, record, terms) in [
             ("label", &self.labels[..], command.inherited_binding_terms()),
             ("limit", &self.limits[..], command.inherited_env_terms()),
+            ("hiding", &self.hiding[..], command.inherited_hiding_terms()),
             (
                 "nesting",
                 &nesting[..],
@@ -711,8 +754,10 @@ mod tests {
             assert_eq!(hidden.len(), 2, "two hidings reach `{words}`");
             written_at(hidden[0], q, r#"hide("len")"#, 0);
             written_at(hidden[1], q, r#"hide("make")"#, 0);
-            // Hidden entries hold no kind.
-            assert!(c.predicate().iter().all(|t| t.kinds().is_empty()));
+            // Hiding words are no settings of a kind: they are in the
+            // hidden list, not among the predicate's terms.
+            assert!(c.predicate().is_empty());
+            assert_eq!(c.hiding().len(), 2);
         }
 
         // From a top-level `context` line, to every statement, before it or

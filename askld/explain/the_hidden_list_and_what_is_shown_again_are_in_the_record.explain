@@ -1,0 +1,86 @@
+askl explain
+limits: read cap 1000, probe cap 1000, edge cap 0
+query:
+   1 | context hide(package("test"))
+   2 | "main" unhide {
+   3 |   context unhide("b") any(type)
+   4 |   { context unhide }
+   5 | }
+
+statements:
+%1 = statement `context hide(package("test"))` line 1 : no selection
+     in       top level
+     role     listing
+     own      nothing
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `"main" unhide { … }` line 2 : Set<Instance, whole> 2 (2 symbols)
+     in       top level
+     role     core
+     own      "main", unhide
+     relates  nothing (top level)
+     context
+       line 1  hidden: hide(package("test"))
+%3 = statement `{ context unhide }` line 4 : Set<Instance, whole> 2 (2 symbols)
+     in       %2
+     role     listing
+     own      nothing
+     relates  has or refs (bare)
+     context
+       line 3  type: any(type)
+       line 1  hidden: hide(package("test"))
+       line 3  shown again: unhide("b")
+%4 = statement `{ context unhide }` line 4 : Set<Instance, whole> 2 (2 symbols)
+     in       %3
+     role     listing
+     own      nothing
+     relates  has or refs (bare)
+     context
+       line 3  type: any(type)
+       line 1  hidden: hide(package("test"))
+       line 3  shown again: unhide("b")
+       line 4  shown again: unhide
+
+probes:
+%5 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 2
+%6 = probe of %3, attempt 1, round 1: role %2 (2 instances) through refs, has -> resolved : Set<Instance, whole> 2
+%7 = probe of %4, attempt 1, round 2: role %3 (2 instances) through refs, has -> resolved : Set<Instance, whole> 2
+
+reads:
+%8 = read for %2, probe %5: cached_read plain #ae555f65db1549f2 limit 1001 rows 2 : whole
+%9 = read for %2, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 2 : whole
+%10 = read for %2, own read: cached_read persistent #413a879dc8a32739 limit 1001 rows 0 : whole
+%11 = read for %2, own read: cached_read persistent #7b4c6075656afbd6 limit 1001 rows 2 : whole
+%12 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
+%13 = read for %3, probe %6: cached_read plain #0dd4e1ae119c361b limit 1001 rows 2 : whole
+%14 = read for %3, probe %6: cached_read plain #54e8e03e81c13201 limit 1001 rows 0 : whole
+%15 = read for %3, notified by %2: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
+%16 = read for %3, notified by %2: cached_read persistent #7b0754f9640adec3 limit 1001 rows 2 : whole
+%17 = read for %3, notified by %2: cached_read persistent #9241c2706d7bf773 limit 1001 rows 0 : whole
+%18 = read for %3, notified by %2: cached_read persistent #ad3d96afb188a157 limit 1001 rows 0 : whole
+%19 = read for %3, notified by %2: cached_read persistent #eaeeaf6796b3a5c1 limit 1001 rows 2 : whole
+%20 = read for %3, notified by %2: cached_read persistent #ec9c47d27c1e4aee limit 1001 rows 0 : whole
+%21 = read for %3, notified by %2: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
+%22 = read for %3, notified by %2: cached_read plain #a93355046012854e no limit
+%23 = read for %3, notified by %2: cached_read plain #d5fd4830752386ae limit 1001 rows 2 : whole
+%24 = read for %3, notified by %2: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole
+%25 = read for %4, probe %7: cached_read plain #77d63f5e99494598 limit 1001 rows 0 : whole
+%26 = read for %4, probe %7: cached_read plain #82005a2007acc474 limit 1001 rows 2 : whole
+%27 = read for %4, notified by %3: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
+%28 = read for %4, notified by %3: cached_read persistent #ad3d96afb188a157 limit 1001 rows 0 : whole
+%29 = read for %4, notified by %3: cached_read persistent #ec9c47d27c1e4aee limit 1001 rows 0 : whole
+%30 = read for %4, notified by %3: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
+%31 = read for %4, notified by %3: cached_read persistent #f943556e336374ce limit 1001 rows 2 : whole
+%32 = read for %4, notified by %3: cached_read plain #d5fd4830752386ae limit 1001 rows 2 : whole
+%33 = read for %4, notified by %3: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole
+
+not for one statement:
+%34 = read for the notices: cached_read plain #07d3fd81ee72ae52 no limit
+%35 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%36 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%37 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     6 instances of 6 symbols, 4 references drawn as 4 edges, 0 containment edges
+warnings:
+     none

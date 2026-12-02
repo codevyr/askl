@@ -104,9 +104,12 @@
 //!   when it reaches the braces below too, or `bare` with the edge read
 //!   when no word was written; `context` the record of its block, what the
 //!   `context` lines of the blocks around it hold for it: the settings in
-//!   force by kind (`project`, `type`, `package`, `relationship`), then the
-//!   hidden entries, the limits and a nesting marker, one per line as `line
-//!   N  kind: term`, or `nothing carried`.
+//!   force by kind (`project`, `type`, `package`, `relationship`; a
+//!   setting cancelled by `any(kind)` is the setting of its kind), then the
+//!   hidden list and what is shown again, outside in (`hidden: hide(…)`,
+//!   `shown again: unhide(…)` or `shown again: unhide`), the limits and a
+//!   nesting marker, one per line as `line N  kind: term`, or `nothing
+//!   carried`.
 //! - **A probe** (`%n = probe of %s, attempt a, round r: …`): the
 //!   statement probed, the attempt's number among that statement's
 //!   attempts, the round (0 is wave 0), how it was asked (`own words`;
@@ -182,7 +185,7 @@ use crate::execution_context::{statement_key, Asked, BoundNeighbour, ExecutionCo
 use crate::span::Span;
 use crate::statement::context::InForce;
 use crate::statement::{ExecutionResult, Role, Statement};
-use crate::verb::Dimension;
+use crate::verb::{Dimension, Hiding};
 
 /// What is printed of what may differ between two runs of one query.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -571,8 +574,15 @@ impl Explanation<'_> {
         if let Some(setting) = context.line_relationship() {
             entry("relationship", setting.place());
         }
-        for setting in context.hidden() {
-            entry("hidden", setting.place());
+        // The hidden list and what is shown again, outside in: what a
+        // statement selects under is compiled from both, with the depth of
+        // each (`crate::statement::hidden`).
+        for setting in context.hiding() {
+            match setting.value().hiding() {
+                Some(Hiding::Hide { .. }) => entry("hidden", setting.place()),
+                Some(Hiding::Unhide { .. }) => entry("shown again", setting.place()),
+                None => {}
+            }
         }
         for setting in context.limits() {
             entry("limits", setting.place());

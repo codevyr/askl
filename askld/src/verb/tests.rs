@@ -462,10 +462,12 @@ fn slot_cascade_replaces_within_a_dimension() {
     let filters: Vec<String> = cmd.filters().map(|f| format!("{}", f)).collect();
     assert_eq!(filters, vec!["TypeSelector(data)".to_string()]);
 
-    // Hidings have no dimension: hide("a") hide("b") both survive.
+    // Hidings have no dimension: hide("a") hide("b") both survive, as two
+    // terms of the hidden set and two terms of the filter.
     let ast = crate::parser::parse(r#""x" hide("a") hide("b")"#).unwrap();
     let x = ast.scope().statements().next().unwrap();
-    assert_eq!(x.command().filters().count(), 2);
+    assert_eq!(x.command().hiding_terms().len(), 2);
+    assert_eq!(x.predicate().filter_parts().len(), 2);
 }
 
 /// `filter("type", ...)` and the bare type verbs share the type dimension,

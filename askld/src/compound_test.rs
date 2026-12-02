@@ -226,14 +226,24 @@ fn a_context_line_holds_a_type_and_a_hiding_for_its_block() {
     let outer: Vec<_> = ast.scope().statements().collect();
     assert_eq!(outer[0].command().filters().count(), 0);
     let inner: Vec<_> = outer[0].scope().statements().collect();
+    // The type is a filter term; the hiding a term of the hidden set, which
+    // the statement compiles into its filter after the block's terms.
     let child: Vec<String> = inner[0]
         .command()
         .filters()
         .map(|f| format!("{}", f))
         .collect();
-    assert_eq!(child.len(), 2, "the type and the hiding: {:?}", child);
+    assert_eq!(child.len(), 1, "the type: {:?}", child);
     assert!(child[0].contains("function"), "{:?}", child);
-    assert!(child[1].contains("not"), "{:?}", child);
+    assert_eq!(inner[0].command().hiding_terms().len(), 1);
+    let parts: Vec<String> = inner[0]
+        .predicate()
+        .filter_parts()
+        .iter()
+        .map(|f| format!("{:?}", f))
+        .collect();
+    assert_eq!(parts.len(), 2, "the type and the hiding: {:?}", parts);
+    assert!(parts[1].starts_with("Not("), "{:?}", parts);
 }
 
 /// A later type filter used to conjoin with an anchor group that names

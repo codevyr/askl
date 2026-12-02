@@ -176,6 +176,18 @@ fn a_hidden_term_is_in_the_context_below() {
     );
 }
 
+/// The record holds the hidden list and what is shown again, each with its
+/// line, outside in; a cancelled setting is the setting of its kind.
+#[test]
+fn the_hidden_list_and_what_is_shown_again_are_in_the_record() {
+    explained(
+        "the_hidden_list_and_what_is_shown_again_are_in_the_record",
+        TEST_INPUT_MODULES,
+        "context hide(package(\"test\"))\n\"main\" unhide {\n  context unhide(\"b\") any(type)\n  { context unhide }\n}",
+        None,
+    );
+}
+
 #[test]
 fn a_label_and_its_use() {
     explained(

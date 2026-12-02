@@ -160,6 +160,18 @@ impl Relationship {
         }
     }
 
+    /// `any(relationship)`: any of the four relationships, the edge a bare
+    /// `{ }` reads, with the four words that name it.
+    pub fn any() -> Relationship {
+        Relationship {
+            expr: EdgeExpr::row(Edge::ALL),
+            words: Word::ALL
+                .into_iter()
+                .filter(|word| word.is_relationship())
+                .collect(),
+        }
+    }
+
     /// Either: the union of the expressions, and the words of both in the
     /// order they were written, each once.
     pub fn or(mut self, other: Relationship) -> Relationship {

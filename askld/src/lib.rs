@@ -58,3 +58,5 @@ mod timeout_test;
 mod tree_browser_test;
 #[cfg(test)]
 mod type_filter_test;
+#[cfg(test)]
+mod unhide_test;

@@ -270,9 +270,25 @@ separate statements; a `{` must be on the same line as its verb to attach.
   own word, replaces a farther one of its kind; two `context` lines in one
   block that both set a project (or a type, a relationship, …) are refused,
   wherever they stand; `project("a") or project("b")` is one setting.
+  `any(type)`, `any(project)`, `any(package)`, `any(relationship)` cancel
+  the setting of their kind: `"x" { context func; { context any(type) } }`
+  gives the grandchildren every type again.
   Braces that hold only `context` lines are empty braces. A `context` line
   selects nothing: no names, sources or labels in it, no braces, and no
   `not E` (write `hide(E)`).
+- **Hiding comes before selecting.** What is hidden is not found, not even
+  by its name: under `context hide(package("fmt"))`, `"Sprintf"` is the
+  Sprintf of every other package, and finding nothing that way is an empty
+  answer, not an error. `unhide(B)` shows again what `B` selects of what is
+  hidden farther out (by set: `context hide(package("k8s.io")); "main" {
+  context unhide(package("k8s.io/klog")) }`); a bare `unhide` shows
+  everything again. On a statement it acts on that statement only
+  (`"Sprintf" unhide` finds the hidden Sprintf); on a `context` line for
+  the block. Depth is the only order: an `unhide` reaches what is hidden
+  farther out, and a `hide` nearer in hides again. `unhide` never selects,
+  and a top-level `context unhide` is refused (nothing is hidden outside
+  the query). Hiding is local: a symbol another statement selects is in the
+  answer with its lines.
 - **Scoping to a project is cheaper as an argument than as a verb:** pass
   `projects: ["linux"]` to `askl_run` and the other projects stop existing for
   that call, instead of being filtered out of the results afterwards. Use
@@ -295,8 +311,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `not "test"` excludes symbols whose **leaf** is `test` (so `not "foo"`
   keeps `foo.bar`). `func and not g"test_*"` = functions except test_*.
   Beside a name, `not` joins with `and`: `"main" and not "len"`. `not E`
-  tests the one statement it is written on; `hide(…)` stands beside
-  anything.
+  tests the one statement it is written on; `hide(…)` and `unhide(…)`
+  stand beside anything.
 - A `context` line holds a group as one setting: `context project("a") or
   project("b")`, `context func or method`. It is **replaced wholesale** by a
   statement's own term of the same kind.

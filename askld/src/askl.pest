@@ -60,11 +60,24 @@ forced_verb = { forced_kw ~ ("(" ~ nl ~ forced_words? ~ nl ~ ")")? }
 // told what to write.  `nest_in` stands behind `nl`, as in `group`.
 hide_kw = @{ "hide" ~ !XID_CONTINUE }
 hide_verb = { hide_kw ~ ("(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")")? }
+// `unhide( … )` shows again what its tests select of what is hidden farther
+// out; a bare `unhide` shows again everything hidden farther out.  The
+// parentheses hold an expression of tests, as in `hide`.
+unhide_kw = @{ "unhide" ~ !XID_CONTINUE }
+unhide_verb = { unhide_kw ~ ("(" ~ nl ~ nest_in ~ compound_expr ~ nl ~ nest_out ~ ")")? }
+// `any(type)`, `any(project)`, `any(package)`, `any(relationship)`: the
+// setting of that kind cancelled.  What stands in the parentheses is a bare
+// word, so `any("x")` (the name of any type) stays a generic verb; which
+// words are kinds is the builder's question, which tells the others what
+// to write.
+any_kw = @{ "any" ~ !XID_CONTINUE }
+any_kind_verb = { any_kw ~ "(" ~ nl ~ ident ~ nl ~ ")" }
 // special_verb must precede generic_verb so a prefixed string like g"foo"
 // parses as a filter rather than as verb ident `g` followed by a string.
-// forced_verb and hide_verb must precede it too: `forced(calls)` and
-// `hide(package("fmt"))` are no argument lists.
-verb = { label_shortcut | use_shortcut | special_verb | forced_verb | hide_verb | generic_verb }
+// forced_verb, hide_verb, unhide_verb and any_kind_verb must precede it too:
+// `forced(calls)`, `hide(package("fmt"))` and `any(type)` are no argument
+// lists.
+verb = { label_shortcut | use_shortcut | special_verb | forced_verb | hide_verb | unhide_verb | any_kind_verb | generic_verb }
 // Boolean operators over predicate verbs.  The keywords are guarded with
 // !XID_CONTINUE so idents like `order` don't split; verb names stay ordinary
 // idents classified in the builder.  Precedence (not > and > or) lives in
