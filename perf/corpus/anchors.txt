@@ -44,3 +44,9 @@ walk-amdgpu-spinlock | query | mod("amdgpu") { { "spinlock_t" } } | two hops und
 label-where-func | query | @x "vfs_read" or "READ_ONCE"; #x where func | a label filtered by `where` (L1b): its rows re-read by id with the test
 label-where-many | query | @x g"*_lock"; #x where macro | a label of many rows filtered by `where` (L1b)
 union-where | query | @x "kfree"; @y "kmalloc"; (#x union #y) where func | a union of labels filtered by `where` (L1b)
+some-vfs_read-func | query | "vfs_read" { some func } | `some` under a small named parent (L4): read from the parent's rows, no own read of every function
+some-amdgpu-func | query | mod("amdgpu") { some func } | `some` under a huge module (L4): derived from 931 module instances, then narrows the module
+some-fs.h-type | query | file("/linux/include/linux/fs.h") { some type } | `some` under a big header (L4), containment and references
+some-mm-func-kfree | query | dir("/linux/mm") { some func { "kfree" } } | `some` on a statement between two names (L4): the middle of a two-hop chain under a huge directory
+label-in-braces | query | quiet @k "rw_verify_area"; "vfs_read" { #k } | a label use under a parent narrows it as a name does (L4): the which-relate ask on the label's rows
+label-in-braces-hub | query | quiet @k "kfree"; dir("/linux/mm") { #k } | a label of a hub (kfree, 36k references) under a huge directory (L4)

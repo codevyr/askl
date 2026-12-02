@@ -7,7 +7,7 @@ statements:
 %1 = statement `quiet @foo "a" or "b" { }` line 1 : Set<Instance, whole> 2 (2 symbols)
      in       top level
      quiet    computed, not drawn: its braces neither
-     role     core
+     role     core: names a start
      own      "a" or "b", @foo
      relates  nothing (top level)
      context  nothing carried
@@ -19,7 +19,7 @@ statements:
      context  nothing carried
 %3 = statement `#foo where "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core
+     role     core: names a start
      own      "a", #foo
      relates  nothing (top level)
      context  nothing carried

@@ -8,11 +8,11 @@ answer:
 warnings:
     NoMatch at 0..27 "search(\"nonexistent_xyzzy\")": "`search(\"nonexistent_xyzzy\")` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
-    Root root=1000001 truncated=false L:c1c4f559b67f
-    Root root=1000002 truncated=false L:0a81d385d8ea
+    Root root=1000001 truncated=false L:c7517b8ca671
+    Root root=1000002 truncated=false L:98703ca11eae
 probes:
 sql:
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
-        binds: int8[] ARRAY[L:0a81d385d8ea,L:c1c4f559b67f]
+        binds: int8[] ARRAY[L:98703ca11eae,L:c7517b8ca671]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

@@ -6,13 +6,13 @@ query:
 statements:
 %1 = statement `"main" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core
+     role     core: names a start
      own      "main"
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `refs "a" { context refs }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     role     core
+     role     core: names a start
      own      "a"
      relates  refs, line 1
      context  nothing carried

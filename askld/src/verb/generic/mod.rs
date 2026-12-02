@@ -33,7 +33,7 @@ pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
 pub(super) use self::filters::{PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, UnnestModifier,
+    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, SomeWord, UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
 pub(super) use self::selectors::TypeSelector;
@@ -94,13 +94,6 @@ pub(crate) fn build_generic_verb(
     }
 
     let res = match ident_name.as_str() {
-        // `select` at top level is gone (`all where …` replaced it); in braces
-        // it stays until unit L4.  A word that does not exist is refused as
-        // every word that does not exist is.
-        GenericSelector::NAME if ctx.statement_is_top_level() => {
-            Err(anyhow::anyhow!("unknown verb : {}", ident_name))
-        }
-        GenericSelector::NAME => GenericSelector::new(verb_span, &args),
         // `all` is the whole index at top level.  In braces it would be what
         // the parent relates to, and is written only as the left side of
         // `minus` (`6-selections.md` §3.5), which this unit does not have.
@@ -112,6 +105,7 @@ pub(crate) fn build_generic_verb(
         )),
         GenericSelector::NAME_ALL => GenericSelector::all(verb_span, &args),
         QuietWord::NAME => QuietWord::new(verb_span, &args),
+        SomeWord::NAME => SomeWord::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),

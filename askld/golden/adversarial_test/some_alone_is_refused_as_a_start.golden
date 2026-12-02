@@ -1,0 +1,18 @@
+# golden answers of adversarial_test::some_alone_is_refused_as_a_start; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::some_alone_is_refused_as_a_start ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func { some data }
+error:
+     --> 1:1
+      |
+    1 | func { some data }
+      | ^----------------^
+      |
+      = `func { some data }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all where func { some data }`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

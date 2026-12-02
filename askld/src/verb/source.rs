@@ -630,6 +630,12 @@ impl Verb for WhereTest {
         self.test.kinds()
     }
 
+    /// A name after `where` is a name the statement wrote: `{ #x where "a" }`
+    /// names a start as `{ "a" }` does ([`crate::statement::condition`]).
+    fn has_name_constraint(&self) -> bool {
+        self.test.has_name_constraint() || self.test.anchor_kind() == Some(super::AnchorKind::Name)
+    }
+
     fn as_filter<'a>(&'a self) -> Option<&'a dyn super::Filter> {
         Some(self)
     }

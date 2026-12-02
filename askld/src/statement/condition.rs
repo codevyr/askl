@@ -1,0 +1,71 @@
+//! CONDITIONS AND LISTINGS, STATED (decision 7; roadmap unit L4;
+//! `DECISIONS.md` §1 "Children").
+//!
+//! The rule, in one place:
+//!
+//! > **A statement is a condition (in the core) when it names a start -- a
+//! > name, a glob, a source -- or is written with `some`, or lies between two
+//! > statements that do.  Any other statement is a listing: it shows what its
+//! > neighbour relates to and never removes it.**
+//!
+//! Each part of the rule is one function here, and every place of the engine
+//! that tells a condition from a listing asks it:
+//!
+//! - [`names_a_start`]: what the statement's words say.  A name or a glob,
+//!   written as a test on the statement (`"main"`, `g"vfs_*"`,
+//!   `func("main")`, `"a" and not "b"`) or after a source's `where`; or a
+//!   source (`#x`, `search(…)`, `loc(…)`, `layer { }`, `all`).  An `or` names
+//!   a start only when every part does (the user, 2026-12-01, "Listing":
+//!   `"p" { "x" or macro }` is a listing); a name under `not` names nothing
+//!   (`{ not "b" }` keeps its literal meaning, a listing); a type word, a
+//!   project, a package, a relationship word, `hide`, `unhide` and a label
+//!   definition (`@x`) name nothing.  Read by [`starts`], by the top-level
+//!   refusal ([`super::anchor`]) and by the notices, which describe how a
+//!   statement was read: a statement that names nothing is derived from its
+//!   neighbour, whatever its role.
+//! - [`starts`]: names a start, or is written with `some`
+//!   ([`super::ChildKind::Some`]).  What law 8 counts as a terminal.
+//! - [`roles`]: the core is every statement that starts and every statement
+//!   on a route between two that do ([`super::core::core_roles`], which says
+//!   what "between" means once a label use closes a cycle).  The executor
+//!   reads the role of each statement ([`super::Role`]): a listing seeds a
+//!   neighbour with no rows and never narrows one that has them.
+//!
+//! OPEN (L4): `all` inside braces would be the default written out (what
+//! the parent relates to), so it would be a listing (`reference-draft-4.md`
+//! §5: "A child that is a source is a condition, except `all`"); it is
+//! refused in braces today (`verb/generic/mod.rs`, OPEN (L1b)), so every
+//! source that can stand in braces names a start, and this module does not
+//! yet need the exception.  The unit that lets `all` into braces (A11, as
+//! the left side of `minus`) adds it here.
+
+use super::core::{core_roles, CoreRecord, Role};
+use super::ChildKind;
+use crate::command::Command;
+use crate::verb::{AnchorKind, Verb};
+
+/// Whether one word of a statement names where to start: a source, or a
+/// name or a glob as a positive test.
+fn word_names_a_start(verb: &dyn Verb) -> bool {
+    verb.is_source() || verb.anchor_kind() == Some(AnchorKind::Name) || verb.has_name_constraint()
+}
+
+/// Whether the statement's words name a start: a name, a glob or a source.
+pub(crate) fn names_a_start(command: &Command) -> bool {
+    command
+        .all_verbs()
+        .any(|verb| word_names_a_start(verb.as_ref()))
+}
+
+/// Whether a statement starts something: it names a start, or it is
+/// written with `some`.  `names_a_start` is [`names_a_start`] of its
+/// command (the statement record holds it, folded once).
+pub(crate) fn starts(names_a_start: bool, kind: &ChildKind) -> bool {
+    names_a_start || matches!(kind, ChildKind::Some)
+}
+
+/// Each statement's role, in the order of `records`: the core holds every
+/// statement that [`starts`] and every one between two that do.
+pub(crate) fn roles(records: &[CoreRecord]) -> Vec<Role> {
+    core_roles(records)
+}

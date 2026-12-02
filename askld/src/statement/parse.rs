@@ -47,6 +47,10 @@ pub fn build_statement<'a>(
     let mut wheres: Vec<pest::Span> = Vec::new();
     let mut phase = Placed::BeforeWhere;
     let mut first_term: Option<usize> = None;
+    // Where `some ` would go in the braces, for the top-level refusal
+    // (`anchor::Written`).
+    let mut some_at: Vec<usize> = Vec::new();
+    let mut says_some = false;
 
     for pair in iter.by_ref() {
         if pair.as_rule() != Rule::scope && first_term.is_none() {
@@ -97,6 +101,20 @@ pub fn build_statement<'a>(
                     .clone()
                     .into_inner()
                     .any(|statement| !is_context_line(&statement));
+                for child in pair.clone().into_inner() {
+                    if is_context_line(&child) {
+                        continue;
+                    }
+                    match first_word(&child).as_deref() {
+                        Some("some") => says_some = true,
+                        Some("forced") => {}
+                        _ => some_at.push(child.as_span().start()),
+                    }
+                }
+                if !scope_has_real_children {
+                    // Into the empty braces, after the `{`.
+                    some_at.push(pair.as_span().start() + 1);
+                }
                 scope_built = true;
                 // The statements of the braces are reached from this one as
                 // each says, or as a `context` line of the braces or around
@@ -159,9 +177,10 @@ pub fn build_statement<'a>(
 
     // `forced` makes the statement a drawn child: the line from its parent
     // is the query's.  A top-level statement has no parent to draw from.
-    let kind = match sub_ctx.forced() {
-        None => ChildKind::Plain,
-        Some((_, place)) if top_level => {
+    let forced = sub_ctx.forced();
+    let some = sub_ctx.some();
+    let kind = match (&forced, &some) {
+        (Some((_, place)), _) if top_level => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
                     message: "`forced` draws a line from its parent, and a top-level \
@@ -172,7 +191,40 @@ pub fn build_statement<'a>(
                 place.as_pest_span(),
             ));
         }
-        Some((line, _)) => ChildKind::Drawn(line),
+        // `some` (decision 7): the statement is a condition on its parent,
+        // the word in front of it.  On a top-level statement it is refused
+        // below, once the statement's words are known.
+        //
+        // OPEN (L4): `some` beside `forced` is refused (one says the line is
+        // a condition, the other that it is drawn with none); the decisions
+        // are silent.
+        (Some(_), Some(place)) => {
+            return Err(Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`some` makes a statement a condition on its parent, and \
+                              `forced` draws its line with no condition: keep one"
+                        .to_string(),
+                },
+                place.as_pest_span(),
+            ));
+        }
+        (None, Some(place)) if first_term != Some(place.start()) => {
+            return Err(Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: "`some` is written in front of its statement: `some …`".to_string(),
+                },
+                place.as_pest_span(),
+            ));
+        }
+        (Some((line, _)), None) => ChildKind::Drawn(line.clone()),
+        // OPEN (L4), both readings taken from law 9 of `1-semantics.md` ("the
+        // parent relates to at least one symbol of S, whatever S names"):
+        // `some` in front of a statement that names a start already says
+        // what the statement says, and is accepted (`{ some "a" }` is
+        // `{ "a" }`); `some` with nothing else (`"p" { some }`) is accepted:
+        // p is kept only if it relates to anything.
+        (None, Some(_)) if !top_level => ChildKind::Some,
+        (None, _) => ChildKind::Plain,
     };
 
     // The statement's relationship to its parent is its block's, in the
@@ -184,8 +236,82 @@ pub fn build_statement<'a>(
         }
     }
     let mode = command.traversal_mode();
-    let statement = Statement::new_full(command, context, scope.clone(), mode, kind, quiet);
+    let statement = Statement::new_full(
+        command,
+        context,
+        scope.clone(),
+        mode,
+        kind,
+        quiet,
+        context_line,
+    );
     scope.set_parent(Rc::downgrade(&statement));
+
+    // A top-level statement, with its children, starts from something
+    // definite somewhere, and so does a drawn one (`anchor`).  The refusal
+    // is made here, where what was written is known, and given when the
+    // query runs: a query is parsed by itself too (the editor's checks, the
+    // parser's tests), and what it starts from is a question of running it.
+    if top_level && !context_line {
+        let source_text = sub_ctx.source();
+        let source: &str = &source_text;
+        let first_test = terms
+            .iter()
+            .zip(&places)
+            .find(|(term, _)| term.is_test())
+            .map(|(_, place)| place.start());
+        let start = match sub_ctx.quiet() {
+            Some(place) => place.end(),
+            None => statement_span.start(),
+        };
+        // Left out of every offer, each with the space after it: `some`, and
+        // `_`, which says nothing beside a source.
+        let with_gap = |from: usize, to: usize| {
+            let rest = &source[to..];
+            (from, to - from + rest.len() - rest.trim_start().len())
+        };
+        let mut drops: Vec<(usize, usize)> = some
+            .iter()
+            .map(|place| with_gap(place.start(), place.end()))
+            .collect();
+        drops.extend(
+            places
+                .iter()
+                .filter(|place| place.as_str().trim() == "_")
+                .map(|place| with_gap(place.start(), place.end())),
+        );
+        let written = super::anchor::Written {
+            span: (statement_span.start(), statement_span.end()),
+            first_test,
+            start,
+            some_at,
+            says_some,
+            drops,
+        };
+        // OPEN (L4): the roadmap offers `some` for a top-level statement
+        // that starts from nothing definite; a top-level statement has no
+        // parent to be a condition on, so `some` written on one is refused,
+        // and the `some` the refusal of `anchor` offers stands in front of
+        // the statements of the braces of `all where …`.
+        if let Some(place) = &some {
+            return Err(super::anchor::some_with_no_parent(
+                statement.names_a_start(),
+                &written,
+                source,
+                place.as_pest_span(),
+            ));
+        }
+        if !super::anchor::tree_names_a_start(&statement) {
+            statement.refuse_when_run(super::anchor::starts_from_nothing(
+                &statement, &written, source,
+            ));
+        }
+    }
+    if matches!(statement.kind(), ChildKind::Drawn(_))
+        && !super::anchor::tree_names_a_start(&statement)
+    {
+        statement.refuse_when_run(super::anchor::drawn_starts_from_nothing(&statement));
+    }
 
     Ok(statement)
 }
@@ -200,6 +326,31 @@ pub(crate) fn is_context_line(statement: &pest::iterators::Pair<Rule>) -> bool {
         .into_inner()
         .next()
         .is_some_and(|term| begins_with_context(&term))
+}
+
+/// The first word of `statement` as written: the word of a generic verb
+/// (`some`, `context`, `func`, …) or `forced`; `None` for a name, a label,
+/// braces.
+fn first_word(statement: &pest::iterators::Pair<Rule>) -> Option<String> {
+    let atom = statement
+        .clone()
+        .into_inner()
+        .next()
+        .filter(|term| term.as_rule() == Rule::compound_filter)?
+        .into_inner()
+        .next()
+        .filter(|atom| atom.as_rule() == Rule::verb)?
+        .into_inner()
+        .next()?;
+    match atom.as_rule() {
+        Rule::forced_verb => Some("forced".to_string()),
+        Rule::generic_verb => atom
+            .into_inner()
+            .next()
+            .filter(|ident| ident.as_rule() == Rule::ident)
+            .map(|ident| ident.as_str().to_string()),
+        _ => None,
+    }
 }
 
 /// Whether a term of a statement begins with the word `context`.

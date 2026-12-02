@@ -46,13 +46,9 @@ pub struct StatementPredicate {
     /// Per emitting selector, in order: the existence probe of its own
     /// branch, `None` for a branch that adds nothing to the filters.
     no_match_probes: Vec<Option<NodePredicate>>,
-    /// Every selector is non-constraining: the statement lists what its
-    /// neighbours relate to and names nothing itself.
-    listing: bool,
-    /// The statement constrains on its own (no [`Command::is_non_constraining`]):
-    /// it names what to start from, and is in its component's core (law 8,
-    /// [`crate::statement::core`]).
-    constraining: bool,
+    /// The statement's words name a start: a name, a glob, a source
+    /// ([`crate::statement::condition::names_a_start`]).
+    names_a_start: bool,
 }
 
 impl StatementPredicate {
@@ -137,8 +133,7 @@ impl StatementPredicate {
             })
             .collect();
 
-        let listing = selectors.iter().all(|s| s.is_non_constraining_selector());
-        let constraining = !command.is_non_constraining();
+        let names_a_start = crate::statement::condition::names_a_start(command);
 
         Self {
             filter_parts,
@@ -147,16 +142,16 @@ impl StatementPredicate {
             scope_condition,
             fused,
             no_match_probes,
-            listing,
-            constraining,
+            names_a_start,
         }
     }
 
-    /// Whether the statement constrains on its own: it names what to start
-    /// from, which puts it in its component's core whatever its neighbours
-    /// are ([`crate::statement::core::core_roles`]).
-    pub fn constraining(&self) -> bool {
-        self.constraining
+    /// Whether the statement's words name a start -- a name, a glob, a
+    /// source ([`crate::statement::condition::names_a_start`]).  Such a
+    /// statement is in its component's core whatever its neighbours are; one
+    /// that names nothing is derived from a neighbour.
+    pub fn names_a_start(&self) -> bool {
+        self.names_a_start
     }
 
     /// The terms of the filter conjunction, in source order: what a derive
@@ -201,7 +196,7 @@ impl StatementPredicate {
         self.probe
             .as_ref()
             .or(self.scope_condition.as_ref())
-            .or(self.listing.then_some(&self.conjunction))
+            .or((!self.names_a_start).then_some(&self.conjunction))
     }
 
     /// What the statement itself asks for, as a notice about what an edge
@@ -213,7 +208,7 @@ impl StatementPredicate {
         self.probe
             .as_ref()
             .or(self.scope_condition.as_ref())
-            .or(self.listing.then_some(&self.conjunction))
+            .or((!self.names_a_start).then_some(&self.conjunction))
     }
 
     /// The filters a notice about the slots a listing passed over tests

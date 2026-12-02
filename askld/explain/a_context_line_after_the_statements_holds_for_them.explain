@@ -7,7 +7,7 @@ query:
 statements:
 %1 = statement `"a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core
+     role     core: names a start
      own      "a"
      relates  nothing (top level)
      context

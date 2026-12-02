@@ -267,6 +267,64 @@ impl Display for QuietWord {
     }
 }
 
+/// `some`, a word in front of a statement in braces (decision 7,
+/// `DECISIONS.md` §1 "Children"): the statement is a condition on its parent
+/// whatever it names -- the parent is kept only if it relates to some row of
+/// the statement by the line the statement names.  A word of the statement,
+/// like `quiet` and `forced`: no part of its predicate, consumed into the
+/// parser context ([`ParserContext::write_some`]), never carried.
+#[derive(Debug)]
+pub(in crate::verb) struct SomeWord {
+    span: Span,
+}
+
+impl SomeWord {
+    pub(in crate::verb) const NAME: &'static str = "some";
+
+    pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+        if !args.no_positional() || args.accepts(0, &[]).is_err() {
+            bail!(
+                "`some` takes no arguments: write `some` in front of the statement \
+                 (`\"p\" {{ some func }}`)"
+            );
+        }
+        Ok(Arc::new(Self { span }))
+    }
+}
+
+impl Verb for SomeWord {
+    fn name(&self) -> &str {
+        SomeWord::NAME
+    }
+
+    fn span(&self) -> pest::Span<'_> {
+        self.span.as_pest_span()
+    }
+
+    fn class(&self) -> VerbClass {
+        VerbClass::Env
+    }
+
+    fn compound_admission(&self) -> std::result::Result<(), String> {
+        Err(
+            "`some` is a word of its statement and cannot appear in a filter expression: \
+             write it in front of the statement (`some \"a\" or \"b\"`)"
+                .to_string(),
+        )
+    }
+
+    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
+        ctx.write_some(self.span.clone())?;
+        Ok(true) // consumed - don't add to command
+    }
+}
+
+impl Display for SomeWord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SomeWord")
+    }
+}
+
 /// UnnestModifier - lists everything a scope contains, folded symbols too.
 /// Without it, `{ }` lists the descendants whose symbol is not folded: it
 /// reaches through every level, generated declarations included, and leaves

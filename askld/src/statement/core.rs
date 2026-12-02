@@ -1,22 +1,20 @@
 //! The core of a statement, and its listings.
 //!
-//! Law 8: **every name in a query is matched together; everything else is
-//! listed around the match.**  The *core* of a component is the smallest
-//! subtree of statements that contains every statement naming what to start
-//! from (a name, a label, `search`, `loc`) or marked `some`.  Every line
-//! inside the core narrows both of its ends.  A statement
-//! outside the core is a *listing*: it shows what its neighbour relates to
-//! and never removes it.  Each statement therefore has one [`Role`]:
-//! [`Role::Core`] or [`Role::Listing`].
+//! Law 8, as decision 7 states it ([`super::condition`]): **a statement is a
+//! condition (in the core) when it names a start -- a name, a glob, a source
+//! -- or is written with `some`, or lies between two statements that do.**
+//! Every line inside the core narrows both of its ends.  A statement outside
+//! the core is a *listing*: it shows what its neighbour relates to and never
+//! removes it.  Each statement therefore has one [`Role`]: [`Role::Core`] or
+//! [`Role::Listing`].  This module says what "between" means; whether a
+//! statement starts is [`super::condition::starts`].
 //!
 //! The query graph of one top-level statement has a vertex per substatement
 //! and an undirected edge per scope nesting and per label use inside that
-//! statement.  A statement that names what to start from (a *terminal*: it
-//! constrains on its own, [`crate::command::Command::is_non_constraining`]
-//! is false; `some` is not in the language yet) is in the core.  The rule
-//! for the rest:
+//! statement.  A statement that starts (a *terminal*) is in the core.  The
+//! rule for the rest:
 //!
-//! > A vertex that names nothing is in the core iff it reaches two
+//! > A vertex that starts nothing is in the core iff it reaches two
 //! > different terminals along two routes that share no vertex except
 //! > itself.
 //!
@@ -25,9 +23,9 @@
 //! terminal-to-terminal paths: the core of a statement is one connected
 //! component.  On a tree (a statement without label uses) there is one
 //! simple path between two vertices, so the rule says what law 8 says: a
-//! statement is in the core iff it lies on the path between two anchors,
+//! statement is in the core iff it lies on the path between two that start,
 //! and the union of those paths is the smallest subtree holding every
-//! anchor.  The routes are what keep the rule well defined once a label use
+//! one of them.  The routes are what keep the rule well defined once a label use
 //! closes a cycle.  (A *minimum* Steiner tree would be NP-hard and not
 //! unique; this union is unique and order-independent.)
 //!
@@ -53,12 +51,13 @@ pub enum Role {
     Listing,
 }
 
-/// What law 8 reads of one statement: whether it names what to start from,
-/// and its lines to the other statements of the list.
+/// What law 8 reads of one statement: whether it starts something, and its
+/// lines to the other statements of the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CoreRecord {
-    /// The statement constrains on its own: it names what to start from.
-    pub(crate) constraining: bool,
+    /// The statement starts something ([`super::condition::starts`]): it
+    /// names a start, or it is written with `some`.
+    pub(crate) starts: bool,
     /// The position of its parent in the list, when the parent is one of the
     /// query's statements (the query's own root wraps every top-level
     /// statement and is not).
@@ -83,7 +82,7 @@ pub(crate) fn core_roles(records: &[CoreRecord]) -> Vec<Role> {
     };
     let roots: Vec<usize> = (0..records.len()).map(root_of).collect();
 
-    let terminal: Vec<bool> = records.iter().map(|r| r.constraining).collect();
+    let terminal: Vec<bool> = records.iter().map(|r| r.starts).collect();
     let mut edges = Vec::new();
     for (i, record) in records.iter().enumerate() {
         if let Some(j) = record.parent {
@@ -106,7 +105,7 @@ pub(crate) fn core_roles(records: &[CoreRecord]) -> Vec<Role> {
 }
 
 /// For each vertex, whether it is in the core.  `terminal[v]` marks the
-/// constraining vertices (always in the core); `edges` are undirected.
+/// vertices that start (always in the core); `edges` are undirected.
 fn in_core(terminal: &[bool], edges: &[(usize, usize)]) -> Vec<bool> {
     let n = terminal.len();
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -308,9 +307,9 @@ mod tests {
         assert_eq!(core(5, &[1, 3, 4], &edges), vec![0, 2]);
     }
 
-    fn record(constraining: bool, parent: Option<usize>, uses: &[usize]) -> CoreRecord {
+    fn record(starts: bool, parent: Option<usize>, uses: &[usize]) -> CoreRecord {
         CoreRecord {
-            constraining,
+            starts,
             parent,
             uses: uses.to_vec(),
         }

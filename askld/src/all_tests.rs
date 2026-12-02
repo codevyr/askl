@@ -214,14 +214,16 @@ fn missing_child_query() {
 
 #[test]
 fn no_selectors() {
+    // Braces alone start from nothing definite: refused, as every top-level
+    // statement that names no start is (unit L4; it answered nothing).
     const QUERY: &str = r#"{{}}"#;
-    let res = run_query(TEST_INPUT_A, QUERY);
-
-    println!("{:#?}", res.nodes);
-    println!("{:#?}", res.edges);
-    assert_eq!(res.nodes.as_vec(), vec![]);
-    let edges = format_edges(res.edges);
-    assert_eq!(edges, Vec::<String>::new());
+    let err = run_query_err(TEST_INPUT_A, QUERY)
+        .err()
+        .expect("braces alone are refused");
+    assert!(
+        err.to_string().contains("starts from nothing definite"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -888,7 +890,7 @@ fn project_double_parent_query() {
     // statement: a name cannot be put in a context.  (Before L3:
     // `filter("compound_name", "test")`, the label `test` anywhere in the
     // dotted name; on this fixture every such name starts with it.)
-    // The outer command is in the core twice over — `select` is a real
+    // The outer command is in the core twice over — `all` is a source
     // selector, and the name filter is a constraint in its own right — so the
     // bare middle scope is sandwiched between a parent and a child in the core
     // and is in the core too.
@@ -908,7 +910,7 @@ fn project_double_parent_query() {
     let edges = format_edges(res.edges);
     assert_eq!(edges, vec!["91-92", "942-91", "942-92"]);
 
-    // Dropping `select` must not change the answer: the outer command is
+    // Dropping `all` must not change the answer: the outer command is
     // unit+filter, but a name filter is a constraint, so the statement is
     // still in the core and the same three-level composition applies.  (While
     // it was a listing, the echo also kept test.c (93) — a caller of test.b that
@@ -1515,12 +1517,12 @@ fn a_capped_attempt_escalates_to_a_composition_that_bounds_it() {
     //
     // Composing at r1 would have been wasted work on every query where one
     // neighbour is enough; not composing at r2 leaves this one unbounded.
-    const QUERY: &str = r#"mod("modx") { select { "lock" } }"#;
+    const QUERY: &str = r#"mod("modx") { some { "lock" } }"#;
     let (res, acts) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 5);
 
     let middle: Vec<_> = acts
         .iter()
-        .filter(|a| a.query_statement.trim() == r#"select { "lock" }"#)
+        .filter(|a| a.query_statement.trim() == r#"some { "lock" }"#)
         .collect();
     assert!(
         middle.iter().any(|a| a.round == 1 && a.resolved.is_none()),
@@ -2301,8 +2303,8 @@ fn type_selector_function_filter_at_root() {
 }
 
 #[test]
-fn type_selector_function_explicit_select_all() {
-    // `func select`
+fn type_selector_function_explicit_all() {
+    // `all where func`
     // Explicitly select all functions (was func(filter="false")).
     const QUERY: &str = r#"all where func"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
@@ -2913,12 +2915,12 @@ fn directory_refs_children() {
 }
 
 // ============================================================================
-// Generic select tests, and what the removed `filter` verb said, in the
+// Tests of `all`, and what the removed `filter` verb said, in the
 // words that say it now (L3)
 // ============================================================================
 
 #[test]
-fn generic_filter_type_func_with_name_and_select() {
+fn generic_filter_type_func_with_name_and_all() {
     // A type and a name after `where`: the function "a".
     const QUERY: &str = r#"all where func "a""#;
     let res = run_query(TEST_INPUT_A, QUERY);
@@ -2957,7 +2959,7 @@ fn generic_filter_compound_name_on_every_statement() {
     // Callers of test.b are test.a, test.c and test.main, but only test.a has
     // a caller of its own inside the namespace (test.main) — so test.c drops
     // out at the middle level, exactly as it does when the same query is
-    // written with an explicit `select` (see `project_double_parent_query`).
+    // written with an explicit `all` (see `project_double_parent_query`).
     const QUERY: &str = r#"g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
@@ -3041,10 +3043,10 @@ fn generic_filter_type_filter_alone_is_weak() {
 }
 
 #[test]
-fn generic_filter_with_select_constrains_parent() {
-    // A type + select is in the core because select is a real (non-unit) selector.
-    // The child selects directories, foo doesn't call any dirs → foo constrained away.
-    const QUERY: &str = r#""foo" { dir select }"#;
+fn a_some_child_constrains_its_parent() {
+    // `some` makes the child a condition: the child lists directories, foo
+    // relates to none, so foo is constrained away.
+    const QUERY: &str = r#""foo" { some dir }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
@@ -3256,14 +3258,14 @@ fn weak_parent_does_not_eliminate_child() {
 }
 
 #[test]
-fn generic_select_alone_enumerates() {
-    // Bare `select` is the bindness verb with the All anchor: it declares
+fn generic_all_alone_enumerates() {
+    // Bare `all` is the default source with the All anchor: it declares
     // the tree binding and enumerates everything its filters allow,
     // budget-bounded — no warning, no error.
     let res = run_query(TEST_INPUT_A, r#"all"#);
     assert!(
         !res.nodes.as_vec().is_empty(),
-        "select must enumerate under the budget"
+        "`all` must enumerate under the budget"
     );
 }
 
@@ -3280,7 +3282,7 @@ fn generic_filter_with_name_selector() {
 }
 
 #[test]
-fn generic_select_queries_all_types_without_type_filter() {
+fn generic_all_queries_all_types_without_type_filter() {
     // Both GenericSelector and NameSelector now query all types at root level
     // because the root-level default type filter is [] (no filtering).
     // GenericSelector with a name after `where` finds all types.
@@ -3309,8 +3311,8 @@ fn generic_select_queries_all_types_without_type_filter() {
 }
 
 #[test]
-fn generic_select_is_idempotent() {
-    // select is now a simple marker — multiple selects collapse to one.
+fn generic_all_is_idempotent() {
+    // `all` is a simple marker — `all union all` collapses to one.
     // (The query used to write a name filter for "foo" too, which the second
     // name filter replaced; two name expressions side by side are refused
     // now, so the query writes the one that ran.)
@@ -7081,18 +7083,19 @@ fn a_role_word_reads_a_drawn_edge_as_a_reference_that_states_nothing() {
         assert_eq!(drawn(word), (vec![20, 60], Vec::new()), "{word}");
     }
 
-    // A label use (`#l`) is the same kind of row.  The label's own statement
-    // prints `my_read` whatever happens; the question is what becomes of
-    // `other`.  A word that reads the reference table and does not admit the
-    // row leaves `other` as it was, role words exactly as `holds` and
-    // `declares` do.  (`has`, which reads no reference at all, drops it.)
+    // A label use (`#l`) is not drawn: it is a source, and under a parent it
+    // narrows it as a name does (unit L4).  The label's own statement prints
+    // `my_read` whatever happens; `other` relates to `my_read` by no row of
+    // the index, so it is not kept, whatever the word -- as with
+    // `"other" { "my_read" }`.  (Until unit L4 the use was called cut and
+    // narrowed nothing, so `other` stayed.)
     let labelled = |word: &str| ids(&format!(r#"@l "my_read"; "other" {{ {word} #l }}"#));
-    assert_eq!(labelled(""), vec![20, 60]);
-    assert_eq!(labelled("refs"), vec![20, 60]);
-    for word in ["holds", "declares", "calls", "writes", "takes", "reads"] {
-        assert_eq!(labelled(word), vec![20, 60], "{word}");
+    for word in [
+        "", "refs", "has", "holds", "declares", "calls", "writes", "takes", "reads",
+    ] {
+        assert_eq!(labelled(word), vec![60], "{word}");
     }
-    assert_eq!(labelled("has"), vec![60]);
+    assert_eq!(ids(r#""other" { "my_read" }"#), Vec::<i64>::new());
 }
 
 #[test]
@@ -12693,8 +12696,8 @@ context project("other_project")"#;
 }
 
 #[test]
-fn select_verb_enumerates_and_composes_with_constraints() {
-    // `select` — the explicit enumerate-everything anchor.
+fn all_verb_enumerates_and_composes_with_constraints() {
+    // `all` — the explicit enumerate-everything anchor.
     let res = run_query(TEST_INPUT_A, r#"all"#);
     assert!(!res.nodes.as_vec().is_empty(), "all must return symbols");
 
@@ -12796,7 +12799,7 @@ fn probe_skips_layer_and_derived_statements() {
 
 #[test]
 fn refinement_resolves_capped_statement() {
-    // cap=5: `select` (11 instances) caps in wave 0; `"b"` resolves.  Round 1
+    // cap=5: `all` (11 instances) caps in wave 0; `"b"` resolves.  Round 1
     // re-probes the outer statement under the child's refs+has role
     // branches (the `{ }` default relationship counts either edge kind)
     // and unions the branch results: the INSTANCES around the calls of b (a,
@@ -12841,7 +12844,7 @@ fn refinement_resolves_capped_statement() {
 fn refinement_cascades_through_unanchored_middle() {
     // The worst-case shape in miniature: a broad anchored container, an
     // unanchored pure-constraint middle, a selective leaf.  cap=4:
-    //   wave 0: `select` caps; `"g"` resolves.
+    //   wave 0: `all` caps; `"g"` resolves.
     //   round 1: the middle `func { }` — never wave-0 probed (unanchored,
     //            and its inherited bare type selector is not even a
     //            selector) — re-probes its filter conjunction under the
@@ -12940,7 +12943,7 @@ fn sibling_children_conjoin_while_sibling_selectors_disjoin() {
     // evidence with EVERY participating child.  On TEST_INPUT_A the callers
     // of b are a (91) and main (942); the only caller of e is d (94); the
     // file (1001) and the two directory instances (1002, 1003) contain
-    // both.  So `select { "b" ; "e" }` keeps the containers and drops all
+    // both.  So `all { "b" ; "e" }` keeps the containers and drops all
     // three callers — d most pointedly, since it calls e but not b.
     //
     // `X { A or B }` — one child whose name expression is a disjunction —
@@ -13090,15 +13093,15 @@ fn refinement_binds_a_participant_with_an_unresolved_sibling() {
     // under-approximated and deleted answers.  A conjunction has no such
     // obligation: every conjunct is an independently sound upper bound, so
     // one resolved participant binds even while its sibling is still
-    // capped.  Here `select` (11 instances) caps at 6, `"g"` resolves, and
+    // capped.  Here `some` (11 instances) caps at 6, `"g"` resolves, and
     // the outer refines off `"g"` alone to g's 4 callers/containers.
-    const QUERY: &str = r#"all { select ; "g" }"#;
+    const QUERY: &str = r#"all { some ; "g" }"#;
     let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 6);
     assert!(
         acts.iter()
-            .filter(|a| a.query_statement.trim() == "select")
+            .filter(|a| a.query_statement.trim() == "some")
             .all(|a| a.resolved.is_none()),
-        "the inner bare select must stay capped: {acts:?}",
+        "the inner bare `some` must stay capped: {acts:?}",
     );
     let outer: Vec<_> = acts
         .iter()
@@ -13119,7 +13122,7 @@ fn refinement_binds_a_participant_with_an_unresolved_sibling() {
 #[test]
 fn func_scope_conjoins_siblings_but_disjoins_selectors() {
     // The same discriminator in the shape a user actually writes: a type
-    // selector as the parent rather than `select`.
+    // selector as the parent rather than `all`.
     //
     // TEST_INPUT_A has main -> {a, b}, a -> b, d -> {e, f}, f -> g, so the
     // callers of b are {a, main} and the only caller of e is d.  Nothing

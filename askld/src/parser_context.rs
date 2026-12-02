@@ -76,6 +76,8 @@ pub struct ParserContext {
     forced: RefCell<Option<(DrawnLine, Span)>>,
     /// `quiet` was written on THIS statement, and where.  Never carried.
     quiet: RefCell<Option<Span>>,
+    /// `some` was written on THIS statement, and where.  Never carried.
+    some: RefCell<Option<Span>>,
     /// Shared ephemeral ops vec for the current layer block.
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
@@ -122,6 +124,7 @@ impl ParserContext {
             braces_line_relationship: RefCell::new(None),
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
+            some: RefCell::new(None),
             eph_ops: RefCell::new(None),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -164,6 +167,7 @@ impl ParserContext {
             braces_line_relationship: RefCell::new(None),
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
+            some: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -403,7 +407,7 @@ impl ParserContext {
     /// block, which [`Self::derive`] seeded it with.  Dropping it is what
     /// makes "a `context` line is unit-only by construction" true rather
     /// than merely intended: a `context` line is not a statement and must
-    /// never be held to the anchor rule (see [`Command::demands_anchoring`]).
+    /// never be held to the top-level refusal (`crate::statement::anchor`).
     ///
     /// The query's context has no statement of its own; its command is what
     /// holds for the whole query.
@@ -536,6 +540,29 @@ impl ParserContext {
     /// The `quiet` this statement wrote, if it did, and where.
     pub fn quiet(&self) -> Option<Span> {
         self.quiet.borrow().clone()
+    }
+
+    /// `some` written on this statement, at `place`.  A statement says it
+    /// once; a `context` line is no statement and has no parent to be a
+    /// condition on.
+    pub fn write_some(&self, place: Span) -> anyhow::Result<()> {
+        if self.redirects_to_block() {
+            anyhow::bail!(
+                "`some` makes a statement a condition on its parent, and a `context` line is not \
+                 a statement"
+            );
+        }
+        let mut some = self.some.borrow_mut();
+        if some.is_some() {
+            anyhow::bail!("`some` is written twice in one statement: keep one, in front");
+        }
+        *some = Some(place);
+        Ok(())
+    }
+
+    /// The `some` this statement wrote, if it did, and where.
+    pub fn some(&self) -> Option<Span> {
+        self.some.borrow().clone()
     }
 
     /// The statement this context builds stands at the top level of the

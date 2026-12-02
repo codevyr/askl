@@ -492,8 +492,8 @@ pub enum VerbClass {
 pub enum Dimension {
     /// `project(...)`.
     Project,
-    /// `select`.
-    Select,
+    /// `all`.
+    All,
     /// Type words (`func`, `data("x")`, `any("x")`) — one dimension.  The
     /// filters among them hold it and replace each other; a named selector
     /// writes it without holding it (see [`Verb::writes`]).
@@ -619,7 +619,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// filter-expressions design: an atom must denote ONE concrete predicate
     /// — so verbs whose emission is not a single predicate query (`search`,
     /// `loc`, layer literals) and verbs that constrain
-    /// nothing (bare `any`, `select`, units) stay out.  `Ok` is a structural,
+    /// nothing (`all`, units) stay out.  `Ok` is a structural,
     /// eph-independent guarantee that the atom compiles to `Some` filter;
     /// [`crate::verb::compound`] relies on it.
     ///
@@ -742,7 +742,7 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// names a set as tightly as `"foo"` does.  It is the same condition
     /// [`Verb::anchor_kind`] reports as [`AnchorKind::Name`], which is what
     /// makes `anchored ⇒ in the core` hold by construction (see
-    /// [`crate::command::Command::is_non_constraining`]).
+    /// [`crate::statement::condition::names_a_start`]).
     ///
     /// Type predicates are structural, not naming: bare `func` and
     /// `func or data` stay `false`, so they remain listing candidates
@@ -841,6 +841,9 @@ impl SelectorState {
     /// [`Self::constrain_selection`], saying "incomplete" when the statement
     /// was whole and comes out a subset.  For the callers that narrow without
     /// the "none of them relate" note of [`Self::constrain_with_warning`].
+    /// `asked` is what the index said about the rows the lists leave open
+    /// ([`Self::unproven`]), as on the default path: without it a row the
+    /// lists cannot prove related is dropped and the statement is called cut.
     pub(crate) fn constrain_saying_cut(
         &mut self,
         dependency: &Selection,
@@ -848,9 +851,10 @@ impl SelectorState {
         rel_type: Edge,
         span: Span,
         for_echo: bool,
+        asked: Option<&Related>,
     ) -> (bool, Vec<Diagnostic>) {
         let Narrowed { changed, newly_cut } =
-            self.narrow(dependency, role, rel_type, for_echo, None);
+            self.narrow(dependency, role, rel_type, for_echo, asked);
         let warnings = if newly_cut {
             vec![Diagnostic::incomplete(span)]
         } else {

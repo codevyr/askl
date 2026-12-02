@@ -16,7 +16,7 @@ statements:
      context  nothing carried
 %2 = statement `"main" unhide { … }` line 2 : Set<Instance, whole> 2 (2 symbols)
      in       top level
-     role     core
+     role     core: names a start
      own      "main", unhide
      relates  nothing (top level)
      context

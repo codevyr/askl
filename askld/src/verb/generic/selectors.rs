@@ -196,14 +196,14 @@ impl Display for UnitVerb {
 ///
 /// - `func` (no name) -> pure constraint (derives from neighbours)
 /// - `func("foo")` (with name) -> selector (name-anchored)
-/// - `func select` -> enumerate all functions, budget-bounded
+/// - `all where func` -> enumerate all functions, budget-bounded
 ///
 /// # Examples
 ///
 /// ```text
 /// file("main.go") { has func }             // constraint: derives functions from file
 /// func("main")                              // selector: queries for "main" function
-/// func select                               // enumerates ALL functions (budget-bounded)
+/// all where func                            // enumerates ALL functions (budget-bounded)
 /// func                                      // constraint: anchor error at root, derives in scopes
 /// ```
 #[derive(Debug)]
@@ -398,7 +398,7 @@ impl Verb for TypeSelector {
     }
 
     /// `func("foo")` anchors by name; bare `func` is a pure constraint
-    /// (`func select` is the enumerate-all opt-in).
+    /// (`all where func` is the enumerate-all opt-in).
     fn anchor_kind(&self) -> Option<AnchorKind> {
         self.is_branch().then_some(AnchorKind::Name)
     }
@@ -591,44 +591,32 @@ impl Display for TypeSelector {
 }
 
 // ============================================================================
-// GenericSelector — select
+// GenericSelector — all
 // ============================================================================
 
-/// `select` (inside braces, until unit L4) and `all`, the default source
-/// written out (`DECISIONS.md` §1): at top level, the whole index, which
-/// `where` filters (`all where func` is what `func select` was).  The two
-/// words are one verb; only `all` is a source.
+/// `all`, the default source written out (`DECISIONS.md` §1): at top level,
+/// the whole index, which `where` filters (`all where func`).
 #[derive(Debug)]
 pub struct GenericSelector {
     span: Span,
-    word: &'static str,
 }
 
 impl GenericSelector {
-    pub const NAME: &'static str = "select";
     pub const NAME_ALL: &'static str = "all";
 
-    pub(in crate::verb) fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        Self::with_word(span, args, Self::NAME)
-    }
-
     pub(in crate::verb) fn all(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
-        Self::with_word(span, args, Self::NAME_ALL)
-    }
-
-    fn with_word(span: Span, args: &Args, word: &'static str) -> Result<Arc<dyn Verb>> {
         args.accepts(0, &[])?;
-        Ok(Arc::new(Self { span, word }))
+        Ok(Arc::new(Self { span }))
     }
 }
 
 impl Verb for GenericSelector {
     fn name(&self) -> &str {
-        self.word
+        Self::NAME_ALL
     }
 
     fn is_source(&self) -> bool {
-        self.word == Self::NAME_ALL
+        true
     }
 
     fn span(&self) -> pest::Span<'_> {
@@ -642,7 +630,7 @@ impl Verb for GenericSelector {
     fn compound_admission(&self) -> Result<(), String> {
         Err(format!(
             "`{}` constrains nothing of its own and cannot appear in a filter expression",
-            self.word
+            Self::NAME_ALL
         ))
     }
 
@@ -650,16 +638,15 @@ impl Verb for GenericSelector {
         Some(self)
     }
 
-    /// `select` is the bindness verb: it declares the tree binding ("I
-    /// want instances"), puts its own command in the core, and carries the All
-    /// anchor — an unanchored command with `select` enumerates everything
-    /// its filters allow, budget-bounded with a truncation warning.
+    /// `all` carries the All anchor: a statement that starts from it
+    /// enumerates everything its filters allow, budget-bounded with a
+    /// truncation warning.
     fn anchor_kind(&self) -> Option<AnchorKind> {
         Some(AnchorKind::All)
     }
 
     fn dimension(&self) -> Option<Dimension> {
-        Some(Dimension::Select)
+        Some(Dimension::All)
     }
 }
 
@@ -674,8 +661,8 @@ impl Selector for GenericSelector {
         }
     }
 
-    /// No constraint of its own: `select` emits whatever the command's
-    /// filters allow.
+    /// No constraint of its own: `all` emits whatever the command's filters
+    /// allow.
     fn own_predicate(&self) -> OwnPredicate {
         OwnPredicate::Filter(None)
     }

@@ -65,8 +65,8 @@ fn non_concrete_atoms_are_rejected_in_expressions() {
         err
     );
 
-    let err = parse_err(r#""p" { select or "a" }"#);
-    assert!(err.contains("constrains nothing"), "{}", err);
+    let err = parse_err(r#""p" { some or "a" }"#);
+    assert!(err.contains("`some` is a word of its statement"), "{}", err);
 
     let err = parse_err(r#""p" { forced or "b" }"#);
     assert!(err.contains("forced"), "{}", err);

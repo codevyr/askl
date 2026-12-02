@@ -6,14 +6,14 @@ query:
 statements:
 %1 = statement `"a" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core
+     role     core: names a start
      own      "a"
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `forced(calls) "g"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
      drawn    a line from its parent, drawn by `forced(calls)`, no condition
-     role     core
+     role     core: names a start
      own      "g"
      relates  has or refs (bare)
      context  nothing carried

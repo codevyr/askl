@@ -9,7 +9,7 @@ query:
 statements:
 %1 = statement `"main" hide("b") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core
+     role     core: names a start
      own      "main", hide("b")
      relates  nothing (top level)
      context  nothing carried

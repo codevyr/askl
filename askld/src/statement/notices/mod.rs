@@ -181,14 +181,12 @@ fn answered_nothing(statement: &Rc<Statement>, ctx: &ExecutionContext) -> bool {
         .is_none_or(|selection| selection.is_empty() && !selection.cut())
 }
 
-/// The statement names nothing itself and lists what its neighbour relates
-/// to.  A listing leaves folded symbols out; a statement that names a symbol
-/// shows it folded or not.
-fn is_listing(statement: &Rc<Statement>) -> bool {
-    statement
-        .command()
-        .selectors()
-        .all(|s| s.is_non_constraining_selector())
+/// The statement's words name nothing ([`Statement::names_a_start`]): it was
+/// derived from what its neighbour relates to, whatever its role.  What is
+/// derived leaves folded symbols out; a statement that names a symbol shows
+/// it folded or not.
+fn names_nothing(statement: &Rc<Statement>) -> bool {
+    !statement.names_a_start()
 }
 
 /// What the statement itself asks for, as these notices name it
@@ -372,7 +370,7 @@ async fn related(
     cfg: &ControlFlowGraph,
 ) -> anyhow::Result<Operand<SymbolInstanceId>> {
     let mode = asked_statement.listing_mode();
-    let lists = is_listing(asked_statement) && mode != TraversalMode::Unnest;
+    let lists = names_nothing(asked_statement) && mode != TraversalMode::Unnest;
     let filter = NodePredicate::and(parts);
     match asked {
         Asked::Child => {

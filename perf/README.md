@@ -6,7 +6,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | Check | Command | Compares |
 |---|---|---|
 | answers | `answers.py record <label>`, then `answers.py compare <a> <b>` | the full warm answer of 73 queries |
-| plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for 31 anchors |
+| plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for the 40 anchors of `corpus/anchors.txt` |
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 | cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
 

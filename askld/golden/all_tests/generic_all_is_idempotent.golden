@@ -1,5 +1,5 @@
-# golden answers of all_tests::generic_select_is_idempotent; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::generic_select_is_idempotent ) </dev/null
+# golden answers of all_tests::generic_all_is_idempotent; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::generic_all_is_idempotent ) </dev/null
 === query 1
 funnel: roots=all
 query:

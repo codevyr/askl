@@ -1,5 +1,5 @@
-# golden answers of all_tests::select_verb_enumerates_and_composes_with_constraints; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::select_verb_enumerates_and_composes_with_constraints ) </dev/null
+# golden answers of all_tests::all_verb_enumerates_and_composes_with_constraints; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::all_verb_enumerates_and_composes_with_constraints ) </dev/null
 === query 1
 funnel: roots=all
 query:
