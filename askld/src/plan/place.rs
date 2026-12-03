@@ -32,24 +32,48 @@
 //!   ALL FIT THEIR BUDGETS ([`Fit`]); when none does, the first, as above.
 //!   This is a rule of `place_reads` by `7-ir.md` §4's sentence: it exists
 //!   to keep the read exact (a walk past its budget makes the core a lower
-//!   bound, decision 12), and it never moves the root for speed alone.
+//!   bound, decision 12).
 //!   Measured on the kernel (A4d, warm, third run): `dir("/linux/mm") {
 //!   some func { "kfree" } }` was read from `"kfree"` (4 instances; its
 //!   references past the 30,000 budget: the read cut, every statement "at
 //!   least", 429 ms); the directory's walks take 102,833 and 13,931 of
 //!   500,000, so it is read from the directory: whole, 185 ms.
-//!   OPEN (A4d): "the bounded count that says which side is smaller; the
-//!   choice of a core's root" (A3's row) also reads as: the root is the
-//!   candidate whose largest walk takes the smallest share of its budget,
-//!   even when every candidate fits.  Measured, that reading reads
-//!   `"Run" { func { "Errorf" } }` (kubernetes; 18,252 of 30,000 from
-//!   `"Errorf"`, 3,370 and 163 of 500,000 from `"Run"`) from `"Run"`: the
-//!   same rows, 426 -> 20 ms of execution, but the plan's estimated cost
-//!   (the smaller-side test's per-row arm, priced though a one-time filter
-//!   turns it off) passes `jit_optimize_above_cost` on fresh statistics and
-//!   the read took 1,018 ms, 996 of them JIT.  It is a choice for speed,
-//!   which the sentence puts in a relation's SQL variant, and it waits on
-//!   the JIT question (a unit of its own, A4b's finding).
+//! - AND THE SMALLER WALK (unit A4e): of the candidates whose walks all
+//!   fit, A LATER CANDIDATE TAKES THE ROOT FROM THE ROOT SO FAR WHEN ITS
+//!   LARGEST WALK TAKES LESS THAN A QUARTER ([`SMALLER_BY`]) OF THE SHARE OF
+//!   ITS BUDGET THAT THE ROOT SO FAR'S LARGEST WALK TAKES OF ITS OWN
+//!   ([`root_of_counted`]); candidates are taken in the order above, so a
+//!   near tie stays with it.  The measure is the share, not the rows: the
+//!   budgets (30,000 references from a target, 500,000 rows of an extent)
+//!   are what one walk may cost, so a share is a walk's cost against what
+//!   it may cost.  Measured on the kernel and kubernetes (A4e, warm, third
+//!   of three `EXPLAIN (ANALYZE, BUFFERS)`, JIT taken out), the two cores of
+//!   the perf sets whose candidates all fit: `"Run" { func { "Errorf" } }`
+//!   from `"Errorf"` (18,252 of 30,000) 303 ms, 367,148 buffers; from
+//!   `"Run"` (3,370 and 163 of 500,000) 27 ms, 26,858 buffers, the same 249
+//!   rows: moved.  `file("/linux/kernel/sched/core.c") { has func {
+//!   "schedule" } }` from the file (920 of 500,000) 0.6 ms, 313 buffers;
+//!   from `"schedule"` (556 and 44 of 30,000 and 500,000: FEWER rows, ten
+//!   times the share) 19 ms, 19,286 buffers: stays.  The count of rows
+//!   would have moved the second; the share does not.
+//!   WHY THIS IS `place_reads`'s, AND NOT A SQL VARIANT'S, though it only
+//!   makes an exact read faster: `7-ir.md` §4 puts in a relation's SQL
+//!   variant what makes one relation's read faster, and choosing the root is
+//!   no relation's: it decides which statement every read of the core
+//!   walks from.  The root has always been chosen here by size
+//!   (`2-algebra.md` §5, "root the core at its smallest whole statement";
+//!   `7-ir.md` §10.3, "the smaller extent drives"), which is a choice for
+//!   speed already; A4e only measures "smallest" by the walks the read
+//!   would make, the alternative A3's OPEN above names, where A3 measured
+//!   a statement's own rows.  It stays a pure function of the IR, the
+//!   bounded counts and the budgets, and moves the root only between reads
+//!   that are both exact.  The engine counts a later candidate only as far
+//!   as it must to beat the root so far ([`bound_to_beat`]).
+//!   OPEN (A4e): the factor 4 is a guard against noise chosen from two
+//!   cores (share ratios 10 the other way and 90 this way); alternatives: 2
+//!   (moves on smaller differences, larger counts), 8 (fewer moves); the
+//!   rows walked (refuted above); the sum of the shares of a candidate's
+//!   walks rather than the largest (the same choice on both cores).
 //! - FROM THE ROOT OUTWARD, line by line (lines in number order): a line
 //!   from a statement read whole is a read of its own, walking from that
 //!   statement's ids; the statement at the other end is read by itself when
@@ -162,6 +186,18 @@ pub enum RootWhy {
         own: u64,
         fits: bool,
         largest: Option<(Count, u64)>,
+    },
+    /// Chosen with the count reads (unit A4e): a candidate after `over`,
+    /// the first whose walks fit, whose walks all fit too and whose largest
+    /// walk takes less than [`SMALLER_BY`]-th of the share of its budget
+    /// that `over`'s takes; its own count, its counted walk that takes the
+    /// largest share of its budget and `over`'s, each with that budget
+    /// (`None`: it walks nothing).
+    SmallerWalks {
+        own: u64,
+        largest: Option<(Count, u64)>,
+        over: Value,
+        over_largest: Option<(Count, u64)>,
     },
     /// No statement was read whole: the smallest side that names a start,
     /// with its count when one was made.
@@ -369,6 +405,85 @@ impl Fit {
             None => Fit::Unknown,
         }
     }
+}
+
+/// How many times smaller the share of its budget a later candidate's
+/// largest walk must take than the root so far's, to take the root from it
+/// (unit A4e): a near tie stays with the order of A3.
+pub(crate) const SMALLER_BY: u64 = 4;
+
+/// The rows of a counted walk: an exact count, or what "more than" says.
+fn rows(c: Count) -> u64 {
+    c.rank().0
+}
+
+/// Whether a candidate whose largest walk is `largest` takes the root from
+/// one whose largest walk is `over` (unit A4e): its share of its budget
+/// times [`SMALLER_BY`] is less than `over`'s share of its own.  A
+/// candidate that walks nothing (`None`) takes it from one that walks
+/// something; nothing takes it from one that walks nothing.
+fn smaller_walks(largest: Option<(Count, u64)>, over: Option<(Count, u64)>) -> bool {
+    let Some(over) = over else {
+        return false;
+    };
+    let Some(largest) = largest else {
+        return rows(over.0) > 0;
+    };
+    u128::from(rows(largest.0)) * u128::from(over.1) * u128::from(SMALLER_BY)
+        < u128::from(rows(over.0)) * u128::from(largest.1)
+}
+
+/// How far a walk with budget `budget` of a candidate after the root so far
+/// needs to be counted (unit A4e): the largest count with which it could
+/// still take the root from one whose largest walk is `over`
+/// ([`smaller_walks`]); a count past it cannot.  `None` when no count can
+/// (the root so far walks nothing).  At most a quarter of `budget`, as the
+/// root so far fits its own.
+pub(crate) fn bound_to_beat(over: (Count, u64), budget: u64) -> Option<u64> {
+    let beyond = u128::from(rows(over.0)) * u128::from(budget);
+    if beyond == 0 || over.1 == 0 {
+        return None;
+    }
+    let bound = (beyond - 1) / (u128::from(over.1) * u128::from(SMALLER_BY));
+    Some(u64::try_from(bound).unwrap_or(u64::MAX).min(budget))
+}
+
+/// THE ROOT BY THE COUNT READS (units A4d and A4e), of candidates in the
+/// order A3 chooses among them, each with its walks and a lookup of what
+/// was counted: the position of the first candidate whose walks all fit
+/// their budgets, then, candidate by candidate after it, of any whose walks
+/// all fit and are smaller ([`smaller_walks`]) than the root so far; `None`
+/// when no candidate's walks all fit.  Shared by the placement and by the
+/// engine's count reads, which count a later candidate only as far as it
+/// must to beat the root so far ([`bound_to_beat`]).
+pub(crate) fn root_of_counted(
+    candidates: &[(Value, Vec<CoreWalk>)],
+    counted: impl Fn(&CoreWalk) -> Option<Count>,
+) -> Option<(usize, Option<usize>)> {
+    let fits = |ws: &[CoreWalk]| {
+        ws.iter()
+            .all(|w| Fit::of(counted(w), w.budget) == Fit::Fits)
+    };
+    let largest = |ws: &[CoreWalk]| largest_walk(ws, &counted);
+    let first = candidates.iter().position(|(_, ws)| fits(ws))?;
+    let mut root = first;
+    for (at, (_, ws)) in candidates.iter().enumerate().skip(first + 1) {
+        if fits(ws) && smaller_walks(largest(ws), largest(&candidates[root].1)) {
+            root = at;
+        }
+    }
+    Some((first, (root != first).then_some(root)))
+}
+
+/// The counted walk of `walks` that takes the largest share of its budget.
+pub(crate) fn largest_walk(
+    walks: &[CoreWalk],
+    counted: impl Fn(&CoreWalk) -> Option<Count>,
+) -> Option<(Count, u64)> {
+    walks
+        .iter()
+        .filter_map(|w| counted(w).map(|c| (c, w.budget)))
+        .reduce(larger_share)
 }
 
 /// The larger of two counted walks by the share of its budget it takes
@@ -734,12 +849,14 @@ impl Placer<'_> {
         walks
     }
 
-    /// The root by the count reads (unit A4d), when any walk of the core's
-    /// candidates was counted: the first candidate (in the order without
-    /// counts: smallest own count, then written first) whose walks all fit
-    /// their budgets ([`Fit`]); when none does, the first candidate, as
-    /// without counts.  `None` when nothing of the core was counted (always
-    /// with the switch off): the root is then A3's.
+    /// The root by the count reads (units A4d and A4e), when any walk of
+    /// the core's candidates was counted ([`root_of_counted`]): the first
+    /// candidate (in the order without counts: smallest own count, then
+    /// written first) whose walks all fit their budgets ([`Fit`]), or a
+    /// later one whose walks fit and are smaller by [`SMALLER_BY`]; when
+    /// none fits, the first candidate, as without counts.  `None` when
+    /// nothing of the core was counted (always with the switch off): the
+    /// root is then A3's.
     fn root_by_walks(
         &self,
         members: &[Value],
@@ -758,30 +875,48 @@ impl Placer<'_> {
         {
             return None;
         }
-        let fits = |ws: &[CoreWalk]| {
-            ws.iter()
-                .all(|w| Fit::of(counted(w), w.budget) == Fit::Fits)
-        };
-        let (root, root_walks, fit) = match walks.iter().find(|(_, ws)| fits(ws)) {
-            Some((c, ws)) => (*c, ws, true),
-            None => (walks[0].0, &walks[0].1, false),
-        };
-        let own = match self.count(root) {
+        let own = |root: Value| match self.count(root) {
             Some(Count::Exact(n)) => n,
             _ => unreachable!("a candidate is read whole"),
         };
-        let largest = root_walks
-            .iter()
-            .filter_map(|w| counted(w).map(|c| (c, w.budget)))
-            .reduce(larger_share);
-        Some((
-            Some(root),
-            RootWhy::Counted {
-                own,
-                fits: fit,
-                largest,
-            },
-        ))
+        let why = match root_of_counted(&walks, counted) {
+            None => {
+                let (root, ws) = &walks[0];
+                (
+                    *root,
+                    RootWhy::Counted {
+                        own: own(*root),
+                        fits: false,
+                        largest: largest_walk(ws, counted),
+                    },
+                )
+            }
+            Some((first, None)) => {
+                let (root, ws) = &walks[first];
+                (
+                    *root,
+                    RootWhy::Counted {
+                        own: own(*root),
+                        fits: true,
+                        largest: largest_walk(ws, counted),
+                    },
+                )
+            }
+            Some((first, Some(moved))) => {
+                let (root, ws) = &walks[moved];
+                let (over, over_ws) = &walks[first];
+                (
+                    *root,
+                    RootWhy::SmallerWalks {
+                        own: own(*root),
+                        largest: largest_walk(ws, counted),
+                        over: *over,
+                        over_largest: largest_walk(over_ws, counted),
+                    },
+                )
+            }
+        };
+        Some((Some(why.0), why.1))
     }
 
     /// A statement's own read: from its sources when it has any that name

@@ -64,14 +64,15 @@ reads:
 %20 = read for %2, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
 %21 = read for %2, rows of compiled read %6: cached_read plain #455f43fc0dc60017 no limit, 144.313 ms
 %22 = read for %3, probe %8: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole, 14.403 ms
-%23 = read for %3, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole, 216.833 ms
-%24 = read for %3, rows of compiled read %6: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole, 153.104 ms
-%25 = read for %3, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
+%23 = read for %3, count of a walk: cached_read plain #5d8bca298ed4524d no limit, 187.629 ms
+%24 = read for %3, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole, 216.833 ms
+%25 = read for %3, rows of compiled read %6: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole, 153.104 ms
+%26 = read for %3, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
 
 not for one statement:
-%26 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit, 73.452 ms
-%27 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit, 161.470 ms
-%28 = read: cached_read plain #bfc7f4e051b644ca no limit, 43.665 ms
+%27 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit, 73.452 ms
+%28 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit, 161.470 ms
+%29 = read: cached_read plain #bfc7f4e051b644ca no limit, 43.665 ms
 
 answer:
      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge
@@ -79,10 +80,10 @@ warnings:
      none
 
 time:
-     request 880.412 ms; 20 statements took 2654.468 ms in all (they may overlap)
+     request 880.412 ms; 21 statements took 2842.097 ms in all (they may overlap)
 slowest:
      %14 221.740 ms for %1, rows of compiled read %6: cached_read persistent #7094a47168d73c64
      %18 221.740 ms for %2, rows of compiled read %6: cached_read persistent #7094a47168d73c64
      %17 216.833 ms for %2, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b
-     %23 216.833 ms for %3, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b
+     %24 216.833 ms for %3, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b
      %11 205.052 ms for %1, count of a walk: cached_read plain #67441becfeb15015

@@ -368,3 +368,49 @@ fn adversarial_case_17_compiled_keeps_to_the_oracle() {
         );
     });
 }
+
+/// THE ROOT MOVED TO THE SMALLER WALK (unit A4e) answers the same: on the
+/// escalation fixture, `mod("modx") { some { "lock" } }` is read from
+/// `"lock"` under an extent budget of 12 (what the module holds takes 10 of
+/// it) and from `mod("modx")` under the default budgets; both answers are
+/// whole and the same, and the same as the worklist's and the oracle's.
+#[test]
+fn a_root_moved_to_its_smaller_walk_answers_the_same() {
+    let case = Case {
+        test: "a_root_moved_to_its_smaller_walk_answers_the_same",
+        fixture: crate::test_util::TEST_INPUT_ESCALATION,
+        query: r#"mod("modx") { some { "lock" } }"#,
+        read_cap: None,
+        probe_cap: None,
+    };
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let local = tokio::task::LocalSet::new();
+    local.block_on(&rt, async {
+        let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
+        let index = || crate::test_util::get_shared_index(case.fixture);
+        let small = crate::plan::Budgets {
+            extent_walk: 12,
+            ..crate::plan::Budgets::default()
+        };
+        let moved = run_with(index().await, &case, TieOrder::AsWritten, true, Some(small))
+            .await
+            .unwrap();
+        let stayed = run(index().await, &case, TieOrder::AsWritten, true)
+            .await
+            .unwrap();
+        let worklist = run(index().await, &case, TieOrder::AsWritten, false)
+            .await
+            .unwrap();
+        assert_eq!(moved.compiled, 1, "{moved:?}");
+        assert_eq!(stayed.compiled, 1, "{stayed:?}");
+        assert!(!moved.cut && !stayed.cut, "{moved:?} {stayed:?}");
+        assert!(!moved.rows.is_empty(), "{moved:?}");
+        assert_eq!(moved.rows, stayed.rows);
+        assert_eq!(moved.rows, worklist.rows);
+        assert_eq!(
+            within(&moved.rows, &oracle, true),
+            None,
+            "{moved:?} {oracle:?}"
+        );
+    });
+}

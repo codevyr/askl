@@ -922,13 +922,15 @@ fn a_walk_past_its_budget_gives_the_root_to_one_whose_walks_fit() {
     assert!(matches!(read_of(&placed, 3).driver, Driver::Own));
 }
 
-/// Where the first candidate's walks fit, it stays the root, however small
-/// the others' walks are: the counts keep a read exact and never move the
-/// root for speed alone (`7-ir.md` §4).  Kubernetes' `"Run" { func {
-/// "Errorf" } }`: 18,252 of 30,000 from `"Errorf"`, 3,370 of 500,000 from
-/// `"Run"`: still `"Errorf"`.  Where no candidate's walks fit, the first.
+/// THE ROOT IS THE CANDIDATE WHOSE WALKS ARE MUCH SMALLER (unit A4e): of
+/// the candidates whose walks all fit, a later one takes the root from the
+/// one before it when its largest walk takes less than a quarter of the
+/// share of its budget that the other's takes ([`place::SMALLER_BY`]).
+/// Kubernetes' `"Run" { func { "Errorf" } }`: 18,252 of 30,000 from
+/// `"Errorf"`, 3,370 and 163 of 500,000 from `"Run"`: read from `"Run"`
+/// (measured: 303 -> 27 ms of execution, the same 249 rows).
 #[test]
-fn where_the_first_candidates_walks_fit_it_stays_the_root() {
+fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
     let ir = around_some();
     let run = place(
         &ir,
@@ -939,17 +941,121 @@ fn where_the_first_candidates_walks_fit_it_stays_the_root() {
             ((4, FROM_P_HAS), exact(163)),
         ]),
     );
-    assert_eq!(run.cores[0].root, Some(3));
+    assert_eq!(run.cores[0].root, Some(1));
     assert_eq!(
         run.cores[0].why,
-        RootWhy::Counted {
-            own: 4,
-            fits: true,
-            largest: Some((exact(18_252), 30_000))
+        RootWhy::SmallerWalks {
+            own: 150,
+            largest: Some((exact(3_370), 500_000)),
+            over: 3,
+            over_largest: Some((exact(18_252), 30_000)),
         }
     );
-    // Only the first candidate counted, as the engine counts when its walks
-    // fit: the same root.
+    // Read from `p`: its line is a walk from it, whole by its counts.
+    assert_eq!(read_of(&run, 4).mode, ReadMode::Whole);
+    assert!(matches!(read_of(&run, 3).driver, Driver::Own));
+    // A later candidate whose read walks nothing takes the root from one
+    // whose read walks something.
+    let nothing = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), exact(10)),
+            ((5, FROM_C_HAS), exact(0)),
+            ((4, FROM_P_REFS), exact(0)),
+            ((4, FROM_P_HAS), exact(0)),
+        ]),
+    );
+    assert_eq!(nothing.cores[0].root, Some(1));
+    // The share decides, not the rows: the kernel's
+    // `file("/linux/kernel/sched/core.c") { has func { "schedule" } }`
+    // (A4e): from `"schedule"` 556 of 30,000 references (19 ms of
+    // execution), from the file 920 of 500,000 instances (0.6 ms).  Here
+    // the first candidate has the fewer rows and ten times the share.
+    let more_rows = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), exact(556)),
+            ((5, FROM_C_HAS), exact(44)),
+            ((4, FROM_P_REFS), exact(0)),
+            ((4, FROM_P_HAS), exact(920)),
+        ]),
+    );
+    assert_eq!(more_rows.cores[0].root, Some(1));
+}
+
+/// A NEAR TIE STAYS with the first candidate that fits: the later one must
+/// be smaller by the factor, not just smaller.  At exactly a quarter of
+/// the share, and nearer, the first stays; past it, the later one.
+#[test]
+fn a_near_tie_stays_with_the_first_candidate_that_fits() {
+    let ir = around_some();
+    let root = |c_refs: u64, p_refs: u64| {
+        place(
+            &ir,
+            &with_walks(&[
+                ((5, FROM_C_REFS), exact(c_refs)),
+                ((5, FROM_C_HAS), exact(0)),
+                ((4, FROM_P_REFS), exact(p_refs)),
+                ((4, FROM_P_HAS), exact(0)),
+            ]),
+        )
+        .cores[0]
+            .root
+    };
+    // `c`: 3,000 of 30,000 (a tenth); `p` of 500,000.
+    assert_eq!(root(3_000, 50_000), Some(3), "the same share");
+    assert_eq!(root(3_000, 20_000), Some(3), "two and a half times smaller");
+    assert_eq!(root(3_000, 12_500), Some(3), "exactly four times smaller");
+    assert_eq!(root(3_000, 12_499), Some(1), "more than four times smaller");
+}
+
+/// A CANDIDATE PAST ITS BUDGET, OR COUNTED ONLY TO WHAT IT HAD TO BEAT,
+/// NEVER TAKES THE ROOT, however small its other walks: only a candidate
+/// whose walks all fit is compared.  A walk not counted is not known to
+/// fit.
+#[test]
+fn a_candidate_that_is_not_known_to_fit_never_takes_the_root() {
+    let ir = around_some();
+    let first = [
+        ((5, FROM_C_REFS), exact(18_252)),
+        ((5, FROM_C_HAS), exact(197)),
+    ];
+    for later in [
+        [
+            ((4, FROM_P_REFS), Count::MoreThan(500_000)),
+            ((4, FROM_P_HAS), exact(0)),
+        ],
+        [
+            ((4, FROM_P_REFS), Count::MoreThan(76_049)),
+            ((4, FROM_P_HAS), exact(0)),
+        ],
+    ] {
+        let walks: Vec<_> = first.iter().chain(later.iter()).copied().collect();
+        let placed = place(&ir, &with_walks(&walks));
+        assert_eq!(placed.cores[0].root, Some(3), "{later:?}");
+        assert!(
+            matches!(placed.cores[0].why, RootWhy::Counted { fits: true, .. }),
+            "{:?}",
+            placed.cores[0].why
+        );
+    }
+    let uncounted = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), exact(18_252)),
+            ((5, FROM_C_HAS), exact(197)),
+            ((4, FROM_P_HAS), exact(0)),
+        ]),
+    );
+    assert_eq!(uncounted.cores[0].root, Some(3));
+}
+
+/// Where only the first candidate was counted (the engine counts no later
+/// one when nothing could beat it), it stays the root; where no
+/// candidate's walks fit, the first (A4d).
+#[test]
+fn where_the_first_candidate_alone_was_counted_or_none_fits_it_stays_the_root() {
+    let ir = around_some();
     let first_only = place(
         &ir,
         &with_walks(&[
@@ -958,6 +1064,14 @@ fn where_the_first_candidates_walks_fit_it_stays_the_root() {
         ]),
     );
     assert_eq!(first_only.cores[0].root, Some(3));
+    assert_eq!(
+        first_only.cores[0].why,
+        RootWhy::Counted {
+            own: 4,
+            fits: true,
+            largest: Some((exact(18_252), 30_000))
+        }
+    );
     // Both past their budgets: neither read is exact; the first.
     let both = place(
         &ir,
@@ -986,6 +1100,52 @@ fn where_the_first_candidates_walks_fit_it_stays_the_root() {
         ]),
     );
     assert_eq!(unknown.cores[0].root, Some(3));
+    // Nothing counted: A3's root.
+    let none = place(&ir, &with_walks(&[]));
+    assert_eq!(none.cores[0].root, Some(3));
+    assert_eq!(none.cores[0].why, RootWhy::SmallestWhole(4));
+}
+
+/// THE BOUNDED COUNT OF A LATER CANDIDATE (unit A4e): a walk of a candidate
+/// after the root so far is counted only to the largest count with which
+/// it could still beat that root ([`place::bound_to_beat`]): an exact count
+/// within the bound beats, "more than" the bound cannot.  None when
+/// nothing can beat (the root so far walks nothing).
+#[test]
+fn a_later_candidate_is_counted_only_as_far_as_it_must_beat() {
+    let best = (exact(18_252), 30_000);
+    // 18,252 / 30,000 / 4 of 500,000 is 76,050: fewer than that beat.
+    assert_eq!(place::bound_to_beat(best, 500_000), Some(76_049));
+    assert_eq!(place::bound_to_beat(best, 30_000), Some(4_562));
+    assert_eq!(place::bound_to_beat((exact(0), 30_000), 500_000), None);
+    assert_eq!(place::bound_to_beat((exact(1), 30_000), 500_000), Some(4));
+    // At most a quarter of the walk's budget: the root so far fits its own.
+    assert_eq!(
+        place::bound_to_beat((exact(30_000), 30_000), 30_000),
+        Some(7_499)
+    );
+    assert_eq!(
+        place::bound_to_beat((exact(500_000), 500_000), 30_000),
+        Some(7_499)
+    );
+    // The bound and the rule agree: at the bound it beats, past it not.
+    let ir = around_some();
+    let root = |p_refs: Count| {
+        place(
+            &ir,
+            &with_walks(&[
+                ((5, FROM_C_REFS), exact(18_252)),
+                ((5, FROM_C_HAS), exact(0)),
+                ((4, FROM_P_REFS), p_refs),
+                ((4, FROM_P_HAS), exact(0)),
+            ]),
+        )
+        .cores[0]
+            .root
+    };
+    assert_eq!(root(exact(76_049)), Some(1));
+    assert_eq!(root(exact(76_050)), Some(3));
+    assert_eq!(root(Count::MoreThan(76_049)), Some(3));
 }
 
 /// Of candidates whose walks fit, the smaller own count, then the statement

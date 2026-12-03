@@ -122,9 +122,11 @@
 //!   ephemeral chains is A5's measurement.
 
 use super::*;
-use crate::plan::place::{CoreWalk, Fit, Placement, Stop};
+use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement, Stop};
 use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Value, Walk};
-use index::db_diesel::{CoreLine, CoreNode, CoreRead, CountedWalk, SideCount, WalkBudgets};
+use index::db_diesel::{
+    BoundedCount, CoreLine, CoreNode, CoreRead, CountedWalk, SideCount, WalkBudgets,
+};
 use std::collections::BTreeMap;
 
 /// What the compiled cores of a request read and kept, and the cores that
@@ -324,33 +326,46 @@ impl TreePlan {
     }
 }
 
-/// THE COUNT READS THAT CHOOSE A COMPILED CORE'S ROOT (unit A4d), made for
-/// top-level statement `tree` after its wave 0, before its plan is placed,
-/// only with the switch on.  For each core the compiler takes whose
+/// THE COUNT READS THAT CHOOSE A COMPILED CORE'S ROOT (units A4d and A4e),
+/// made for top-level statement `tree` after its wave 0, before its plan is
+/// placed, only with the switch on.  For each core the compiler takes whose
 /// direction is in doubt ([`crate::plan::place::doubts`]: two or more of its
 /// statements read whole, and the read would walk differently from each),
-/// the walks each candidate root would make from rows in hand are counted,
-/// each to its budget ([`SideCount::of_ids`], seeded by the ids the
-/// statement was read whole to), candidate by candidate in the order the
-/// root is chosen without counts, STOPPING AT THE FIRST CANDIDATE WHOSE
-/// WALKS ALL FIT: that one is the root ([`crate::plan::place`]), and no
-/// later count could change it.  So where the root A3 chooses walks within
-/// its budgets, its own walks are all that is counted; the next candidate is
-/// counted only where that read would be cut.  The walks of one candidate
-/// are counted concurrently.
+/// the walks each candidate root would make from rows in hand are counted
+/// ([`SideCount::of_ids`], seeded by the ids the statement was read whole
+/// to), candidate by candidate in the order the root is chosen without
+/// counts.  UNTIL A CANDIDATE'S WALKS ALL FIT, each walk is counted to its
+/// budget (A4d: the first that fits is the root unless a later one beats
+/// it).  AFTER IT, EACH WALK OF A LATER CANDIDATE IS COUNTED ONLY TO THE
+/// LARGEST COUNT WITH WHICH IT COULD STILL TAKE THE ROOT FROM THE ROOT SO
+/// FAR ([`bound_to_beat`]: less than a quarter of the root so far's largest
+/// share of its budget, so at most a quarter of the walk's own budget): a
+/// count past that bound says "more than" and its candidate cannot be the
+/// root; one within it is exact, and the placement compares it
+/// ([`root_of_counted`], the same function).  The bounds only shrink as the
+/// root so far gets smaller, so a walk counted for an earlier candidate is
+/// never needed further.  Where the root so far walks nothing, no later
+/// candidate is counted.  The walks of a candidate counted to their budgets
+/// are counted concurrently; those of a later candidate one at a time, in
+/// the order of [`crate::plan::place::Placer::walks_from`], stopping at the
+/// first that comes back past its bound.
 ///
 /// Measured on the kernel (A4d, warm, third run, as the engine waited):
 /// `mod("amdgpu") { { "spinlock_t" } }`, the references to `spinlock_t`
-/// (5,001) and what holds it: 2.5 and 1.7 ms, nothing more;
+/// (5,001) and what holds it: 2.5 and 1.7 ms;
 /// `dir("/linux/mm") { some func { "kfree" } }`, the references to `kfree`
 /// past 30,000 (6 ms), then the directory's two walks (21 and 29 ms):
-/// read from the directory.
+/// read from the directory.  What the bound saves (A4e, the module's walks
+/// counted to their whole budgets as a later candidate: about 94 and 69 ms
+/// on `mod("amdgpu") { func { "drm_dev_enter" } }`): those walks are counted
+/// to 874 rows behind 210 of 30,000 references.
 /// OPEN (A4d): where the first candidate's walk is past its budget and the
 /// next one's is too (`mod("amdgpu") { unnest func { "kfree" } }`: the
 /// module's references past 500,000), that count reads its whole budget
 /// (100 ms, beside 67 ms for what the module holds) to learn that the root
 /// stays.  No fact in hand before it says so (the module's own count, 931
-/// instances, does not).  Alternatives: no count of a later candidate (the
+/// instances, does not), and A4e's bound does not apply: no candidate
+/// before it fits.  Alternatives: no count of a later candidate (the
 /// directory query above would stay cut); a count bounded below the budget
 /// (it could not say "fits").
 pub(super) async fn count_walks(
@@ -383,10 +398,28 @@ pub(super) async fn count_walks(
         )
     };
     for doubt in doubts {
-        for (_, walks) in &doubt.candidates {
-            let eph = ctx.eph.clone();
-            let mut asked: Vec<(CoreWalk, SideCount, Issuer)> = Vec::new();
+        for (at, (_, walks)) in doubt.candidates.iter().enumerate() {
+            let counted = |w: &CoreWalk| ctx.compiled.walk_counts.get(&key(w)).copied();
+            // The root so far: past it, a candidate is counted only as far
+            // as it must be to take the root (unit A4e).
+            let over = root_of_counted(&doubt.candidates[..at], counted).map(|(first, moved)| {
+                largest_walk(&doubt.candidates[moved.unwrap_or(first)].1, counted)
+            });
+            let mut budgets = Vec::with_capacity(walks.len());
             for w in walks {
+                budgets.push(match over {
+                    None => Some(w.budget),
+                    // It walks nothing: nothing takes the root from it.
+                    Some(None) => None,
+                    Some(Some(over)) => bound_to_beat(over, w.budget),
+                });
+            }
+            if budgets.iter().any(Option::is_none) {
+                break;
+            }
+            let eph = ctx.eph.clone();
+            let mut asked: Vec<(CoreWalk, SideCount, usize)> = Vec::new();
+            for (w, budget) in walks.iter().zip(budgets) {
                 if ctx.compiled.walk_counts.contains_key(&key(w)) {
                     continue;
                 }
@@ -401,31 +434,48 @@ pub(super) async fn count_walks(
                     (End::Parent, Arm::Containment) => CountedWalk::HeldBy,
                     (End::Child, Arm::Containment) => CountedWalk::Holding,
                 };
+                asked.push((
+                    *w,
+                    SideCount::of_ids(
+                        ids.ids().to_vec(),
+                        walk,
+                        budget.expect("every walk has a bound"),
+                    ),
+                    seed,
+                ));
+            }
+            let mut issue = |seed: usize| {
                 let issuer = Issuer {
                     statement: Some(seed),
                     step: Step::Count(ctx.compiled.counts_made),
                 };
                 ctx.compiled.counts_made += 1;
-                asked.push((
-                    *w,
-                    SideCount::of_ids(ids.ids().to_vec(), walk, w.budget),
-                    issuer,
-                ));
-            }
-            let futs = asked
-                .iter()
-                .map(|(_, side, issuer)| issued_for(*issuer, cfg.index.count_side(side, &eph)));
-            let answers = futures::future::join_all(futs).await;
+                issuer
+            };
+            let answers = if over.is_none() {
+                let issuers: Vec<Issuer> = asked.iter().map(|(_, _, seed)| issue(*seed)).collect();
+                let futs = asked.iter().zip(&issuers).map(|((_, side, _), issuer)| {
+                    issued_for(*issuer, cfg.index.count_side(side, &eph))
+                });
+                futures::future::join_all(futs).await
+            } else {
+                // A later candidate: one walk at a time, stopping at the
+                // first past its bound (it cannot take the root then).
+                let mut answers = Vec::with_capacity(asked.len());
+                for (_, side, seed) in &asked {
+                    let answer = issued_for(issue(*seed), cfg.index.count_side(side, &eph)).await;
+                    let past = matches!(answer, Ok(BoundedCount::MoreThan(_)));
+                    answers.push(answer);
+                    if past {
+                        break;
+                    }
+                }
+                answers
+            };
             for ((w, _, _), answer) in asked.iter().zip(answers) {
                 let count =
                     answer.map_err(|e| failed(&statements[w.from - 1], "count a walk", e))?;
                 ctx.compiled.walk_counts.insert(key(w), Count::from(count));
-            }
-            let fits = walks.iter().all(|w| {
-                Fit::of(ctx.compiled.walk_counts.get(&key(w)).copied(), w.budget) == Fit::Fits
-            });
-            if fits {
-                break;
             }
         }
     }
