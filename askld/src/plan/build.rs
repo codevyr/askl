@@ -55,12 +55,20 @@ pub(crate) fn of_statements(
     statements: &[Rc<Statement>],
     root: &Rc<Statement>,
 ) -> (Ir, HashMap<usize, Value>) {
+    of_statements_under(statements, statement_key(root))
+}
+
+/// [`of_statements`], the query's root given by its identity
+/// ([`statement_key`]).
+pub(crate) fn of_statements_under(
+    statements: &[Rc<Statement>],
+    root_key: usize,
+) -> (Ir, HashMap<usize, Value>) {
     let numbers: HashMap<usize, Value> = statements
         .iter()
         .enumerate()
         .map(|(i, s)| (statement_key(s), i + 1))
         .collect();
-    let root_key = statement_key(root);
     let parent_of = |s: &Rc<Statement>| {
         s.written_parent()
             .map(|p| statement_key(&p))

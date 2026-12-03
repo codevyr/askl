@@ -366,6 +366,10 @@ impl Explanation<'_> {
             .last()
             .map_or(next, |i| next.max(i.value + 1));
 
+        // What the compiled cores read (unit A4's switch; nothing with it
+        // off): each compiled read a value, numbered on from the plan.
+        let compiled_number = compiled(&mut out, &self.ctx.compiled, &mut next);
+
         // Probes, in the order they were settled.
         let mut probe_number: HashMap<usize, usize> = HashMap::new();
         let activations = self.ctx.probes.activations();
@@ -431,9 +435,10 @@ impl Explanation<'_> {
                 Step::Materialise => (0, 0),
                 Step::Probe(p) => (1, p),
                 Step::Read => (2, 0),
-                Step::Notify(from) => (3, number.get(&from).copied().unwrap_or(usize::MAX)),
-                Step::Notices => (4, 0),
-                Step::Answer => (5, 0),
+                Step::Compiled(k) => (3, k),
+                Step::Notify(from) => (4, number.get(&from).copied().unwrap_or(usize::MAX)),
+                Step::Notices => (5, 0),
+                Step::Answer => (6, 0),
             }
         };
         let step_words = |step: Step| -> String {
@@ -444,6 +449,10 @@ impl Explanation<'_> {
                     None => "probe %?".to_string(),
                 },
                 Step::Read => "own read".to_string(),
+                Step::Compiled(k) => match compiled_number.get(&k) {
+                    Some(n) => format!("compiled read %{n}"),
+                    None => "compiled read %?".to_string(),
+                },
                 Step::Notify(from) => format!("notified by {}", name(from)),
                 Step::Notices => "the notices".to_string(),
                 Step::Answer => "the answer".to_string(),
@@ -675,6 +684,86 @@ pub fn refused(message: &str) -> String {
 /// The plan's own values (the conditions and the operands: the statements
 /// are printed above) and where SQL ends: the placed plan
 /// ([`crate::plan::place_reads`]).
+/// What the compiled cores read and kept, and the cores that fell back to
+/// the worklist; each compiled read a value `%n` from `next` on.  Returns
+/// each read's value by its position among the request's compiled reads.
+/// Prints nothing when nothing was compiled or fell back (the switch off).
+fn compiled(
+    out: &mut String,
+    facts: &crate::statement::compiled::CompiledFacts,
+    next: &mut usize,
+) -> HashMap<usize, usize> {
+    let mut numbers = HashMap::new();
+    if facts.cores.is_empty() && facts.fallbacks.is_empty() {
+        return numbers;
+    }
+    let numbered = |values: &[usize]| {
+        values
+            .iter()
+            .map(|v| format!("%{v}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    out.push_str("\ncompiled:\n");
+    for core in &facts.cores {
+        let _ = writeln!(
+            out,
+            "core {}, lines {}; read from root %{}",
+            numbered(&core.statements),
+            numbered(&core.conditions),
+            core.root
+        );
+        for read in &core.reads {
+            numbers.insert(read.number, *next);
+            let from = match (read.from, read.along, read.given) {
+                (Some(from), Some(along), false) => {
+                    format!("walked along %{along} from what was kept of %{from}")
+                }
+                (Some(from), Some(along), true) => format!(
+                    "its ids read whole, tested along %{along} against what was kept of %{from}"
+                ),
+                (_, _, false) => "its own rows".to_string(),
+                (_, _, true) => "its ids read whole".to_string(),
+            };
+            let kept = if read.skipped {
+                "not read: nothing kept to walk from".to_string()
+            } else {
+                format!(
+                    "kept {}",
+                    set_value("Instance", read.lower_bound, read.rows)
+                )
+            };
+            let cut = match (read.cut, read.lower_bound) {
+                (true, _) => ", cut: a lower bound",
+                (false, true) => ", a lower bound: walked from a cut value",
+                (false, false) => "",
+            };
+            let _ = writeln!(
+                out,
+                "%{} = compiled read of %{}: {from} : {kept}{cut}",
+                *next, read.statement
+            );
+            for (value, depth, ids) in &read.tests {
+                let _ = writeln!(
+                    out,
+                    "{INDENT}test %{value}, depth {depth}{}",
+                    if *ids { ", its ids read whole" } else { "" }
+                );
+            }
+            *next += 1;
+        }
+    }
+    for fallback in &facts.fallbacks {
+        let _ = writeln!(
+            out,
+            "core {}: answered by the worklist: {}",
+            numbered(&fallback.statements),
+            fallback.why
+        );
+    }
+    numbers
+}
+
 fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
     use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
     use crate::plan::{Op, Source};

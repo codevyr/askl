@@ -127,7 +127,7 @@ async fn engine_answer(
 }
 
 /// The instances the engine draws for each statement, by span.
-fn engine_rows(res: &ExecutionResult) -> HashMap<(usize, usize), BTreeSet<i64>> {
+pub(super) fn engine_rows(res: &ExecutionResult) -> HashMap<(usize, usize), BTreeSet<i64>> {
     let mut rows: HashMap<(usize, usize), BTreeSet<i64>> = HashMap::new();
     for node in res.nodes.0.iter() {
         for stmt in &node.query_statements {

@@ -349,6 +349,7 @@ async fn prepare(
     let roots = narrow_roots(roots, projects)?;
     let mut ctx = ExecutionContext::new(roots);
     ctx.probe_cap = data.probe_cap;
+    ctx.compile_core = data.compile_core;
     // Read and probe share one cap, so "Resolved" (probe ≤ cap) and "not
     // truncated" (read ≤ cap) name the same threshold.
     ctx.eph.set_read_cap(data.probe_cap);

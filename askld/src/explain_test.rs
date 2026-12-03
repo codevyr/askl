@@ -32,6 +32,17 @@ fn explain_with(
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
 ) -> String {
+    explain_switched(fixture, query, read_cap, timing, false)
+}
+
+/// [`explain_with`], with the compiled core (unit A4's switch) on or off.
+fn explain_switched(
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+    timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
+    compile_core: bool,
+) -> String {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
@@ -45,6 +56,7 @@ fn explain_with(
                 ctx.probe_cap = cap;
                 ctx.eph.set_read_cap(cap);
             }
+            ctx.compile_core = compile_core;
             let outcome = root
                 .execute(&mut ctx, &cfg)
                 .await
@@ -264,6 +276,77 @@ fn a_plan_reads_each_operand_before_its_union() {
         "a_plan_reads_each_operand_before_its_union",
         TEST_INPUT_A,
         "@x \"a\";\n@y \"b\";\n#x union #y { }",
+        None,
+    );
+}
+
+/// [`explained`] with the compiled core on (unit A4's switch).
+fn explained_compiled(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
+    let first = explain_switched(fixture, query, read_cap, None, true);
+    let second = explain_switched(fixture, query, read_cap, None, true);
+    assert_eq!(first, second, "two runs of `{query}` explain differently");
+    snapshot(name, &first);
+}
+
+/// THE COMPILED CORE (unit A4, switch on): a chain of three whole
+/// statements.  The root's read binds the ids of the two others and tests
+/// them, nested; each statement outward is read from what the read before
+/// it kept of its neighbour.
+#[test]
+fn a_compiled_core_whose_statements_are_all_whole() {
+    explained_compiled(
+        "a_compiled_core_whose_statements_are_all_whole",
+        TEST_INPUT_A,
+        r#""main" { "a" { "b" } }"#,
+        None,
+    );
+}
+
+/// The compiled core with a statement probed cut between two whole ones:
+/// it is walked to from the root and tested; its own rows are read
+/// top-down from what the root's read kept.
+#[test]
+fn a_compiled_core_walks_to_a_cut_statement_between_two_names() {
+    explained_compiled(
+        "a_compiled_core_walks_to_a_cut_statement_between_two_names",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { g"in_*" { "lock" } }"#,
+        Some(3),
+    );
+}
+
+/// The compiled core of a `some` statement between a whole parent and a
+/// whole child.
+#[test]
+fn a_compiled_core_with_some_between_two_names() {
+    explained_compiled(
+        "a_compiled_core_with_some_between_two_names",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { some { "lock" } }"#,
+        Some(5),
+    );
+}
+
+/// The compiled core whose reads are cut at a small read cap: what they
+/// kept is a lower bound, and the answer says "at least N".
+#[test]
+fn a_compiled_core_cut_at_a_small_read_cap() {
+    explained_compiled(
+        "a_compiled_core_cut_at_a_small_read_cap",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { g"in_*" }"#,
+        Some(2),
+    );
+}
+
+/// A core with a source is answered by the worklist with the switch on,
+/// and the explanation says why; the listing after it is the worklist's.
+#[test]
+fn a_core_with_a_label_use_falls_back_to_the_worklist() {
+    explained_compiled(
+        "a_core_with_a_label_use_falls_back_to_the_worklist",
+        TEST_INPUT_A,
+        "quiet @x \"a\";\n\"main\" { #x { } }",
         None,
     );
 }

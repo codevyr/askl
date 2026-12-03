@@ -435,12 +435,39 @@ impl ProbeNeighbour {
         candidates: &RelationName,
         vis: &EphVisibility,
     ) -> (Vec<Relation>, String) {
-        let seed = self.seed();
+        relates_test(
+            &self.seed(),
+            self.parent_side,
+            self.edge,
+            &format!("probe_test_{k}"),
+            candidates,
+            vis,
+        )
+    }
+}
+
+/// TESTING AGAINST a neighbour whose rows are `seed` (ids, or a relation of
+/// the same statement): the relations that decide which rows of
+/// `candidates` relate to it along `edge`, named `<prefix>_extents`,
+/// `<prefix>_has`, `<prefix>_refs`, and the test on a candidate `c`.  The
+/// neighbour is the candidates' parent when `parent_side`.  The probe's test
+/// ([`ProbeNeighbour::test`]) and the compiled core's nested tests
+/// (`read/core.rs`) are this one relation.
+pub(super) fn relates_test(
+    seed: &InstanceSet,
+    parent_side: bool,
+    edge: Edge,
+    prefix: &str,
+    candidates: &RelationName,
+    vis: &EphVisibility,
+) -> (Vec<Relation>, String) {
+    let seed = seed.clone();
+    {
         let mut relations = Vec::new();
         let mut tests: Vec<String> = Vec::new();
 
         let extents = Relation::new(
-            format!("probe_test_{k}_extents"),
+            format!("{prefix}_extents"),
             EphSqlFragment::<diesel::sql_types::BigInt>::builder()
                 .sql(
                     "SELECT x.symbol AS symbol, x.object_id AS object_id, \
@@ -456,26 +483,26 @@ impl ProbeNeighbour {
         let extents_name = extents.name().clone();
         relations.push(extents);
 
-        if self.edge.has() {
+        if edge.has() {
             let held = Relation::new(
-                format!("probe_test_{k}_has"),
-                containment::held_test(candidates, &extents_name, self.parent_side),
+                format!("{prefix}_has"),
+                containment::held_test(candidates, &extents_name, parent_side),
             );
             tests.push(held.name().holds("c.id", "id"));
             relations.push(held);
         }
-        let refs = self.edge.refs();
-        if let (Some(test), true) = (refs, self.parent_side) {
+        let refs = edge.refs();
+        if let (Some(test), true) = (refs, parent_side) {
             let referred = Relation::new(
-                format!("probe_test_{k}_refs"),
+                format!("{prefix}_refs"),
                 references_in::lateral_test(candidates, &extents_name, test, vis),
             );
             tests.push(referred.name().holds("c.symbol", "symbol"));
             relations.push(referred);
         }
-        if let (Some(test), false) = (refs, self.parent_side) {
+        if let (Some(test), false) = (refs, parent_side) {
             let refers = Relation::new(
-                format!("probe_test_{k}_refs"),
+                format!("{prefix}_refs"),
                 references_to::lateral_test(candidates, &extents_name, test, vis),
             );
             tests.push(refers.name().holds("c.id", "id"));

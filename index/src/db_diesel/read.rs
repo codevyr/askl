@@ -60,6 +60,7 @@ use crate::edge::{Edge, RefTest};
 use super::{mixins, relation, selection, sql_cache, sql_trace, MIGRATIONS};
 
 mod assembly;
+mod compiled;
 mod connect;
 mod count;
 mod derive;
@@ -73,6 +74,7 @@ mod search;
 mod statement;
 
 pub use assembly::*;
+pub use compiled::*;
 pub use connect::*;
 pub use count::*;
 pub use drive::*;

@@ -114,6 +114,8 @@ mod agreement;
 #[cfg(test)]
 mod corpus;
 #[cfg(test)]
+mod differential;
+#[cfg(test)]
 mod tests;
 
 pub(crate) use data::{fixture_data, FixtureData, Inst};
