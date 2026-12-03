@@ -30,6 +30,8 @@ mod all_tests;
 #[cfg(test)]
 mod child_word_test;
 #[cfg(test)]
+mod compiled_notices_test;
+#[cfg(test)]
 mod compound_test;
 #[cfg(test)]
 mod condition_test;

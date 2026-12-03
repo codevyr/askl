@@ -195,6 +195,19 @@ fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
     statement.predicate().for_notice().cloned()
 }
 
+/// Whether the edge between `child` and its parent carries a role word and
+/// no `refs` beside it to admit what states nothing: where notice 3
+/// ([`unstated_roles`]) is worked out, empty answer or not, reading the
+/// probe facts of the statements around it (`rows_not_read_through`).
+pub(crate) fn edge_is_narrowed_to_roles(child: &Statement) -> bool {
+    child
+        .relationship()
+        .expr()
+        .row_test()
+        .refs()
+        .is_some_and(|test| !test.any_ordinary() && test.roles().bits() != 0)
+}
+
 /// Which end of the edge answered nothing, and so is the one asked about.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Asked {
@@ -243,8 +256,7 @@ pub(super) async fn notices(
             }
         }
         let empty = answered_nothing(child, ctx) || answered_nothing(&parent, ctx);
-        // A role word, and no `refs` beside it to admit what states nothing.
-        let narrowed_to_roles = !test.any_ordinary() && test.roles().bits() != 0;
+        let narrowed_to_roles = edge_is_narrowed_to_roles(child);
         let relation_words = relation_words(asked);
 
         let mut notices: Vec<anyhow::Result<Option<String>>> = Vec::new();

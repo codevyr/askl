@@ -1520,6 +1520,92 @@ impl Command {
             warnings,
         })
     }
+
+    /// What [`Self::compute_selection`] says of a statement whose rows a
+    /// compiled core gives (unit A4c), without its read: no selection, and
+    /// the warnings its fused read would have raised that do not depend on
+    /// the rows it read.  `matched` is whether the statement's own words
+    /// match anything, from its wave-0 probe
+    /// (`statement::compiled::own_words_matched`).
+    ///
+    /// - Nothing matched: each emitting selector "matched no symbols", as the
+    ///   empty fused read says it.
+    /// - Something matched and there are several emitting selectors: the
+    ///   same per-branch existence checks the fused read makes (a LIMIT 1
+    ///   read per constrained branch), since the shared result cannot say
+    ///   which branch matched nothing.
+    /// - The cut and budget warnings of the fused read are not said: they
+    ///   spoke of rows that no longer decide the answer, and the compiled read
+    ///   says its own ("at least N").
+    ///
+    /// Only for a statement whose selectors are all fusable and none
+    /// layer-backed (it had a wave-0 probe); `phase1_warnings` are carried as
+    /// `compute_selection` carries them.
+    pub async fn own_read_notices(
+        &self,
+        predicate: &StatementPredicate,
+        cfg: &ControlFlowGraph,
+        eph: &EphContext,
+        matched: bool,
+        phase1_warnings: Vec<Diagnostic>,
+    ) -> Result<ComputeResult, pest::error::Error<Rule>> {
+        let fused: Vec<&dyn Selector> = self
+            .selectors()
+            .filter(|s| !s.has_layer_spec() && s.fusable())
+            .collect();
+        debug_assert_eq!(
+            fused.len(),
+            self.selectors().count(),
+            "a statement with a wave-0 probe emits through its fused read alone"
+        );
+        let mut warnings = phase1_warnings;
+        if fused.is_empty() {
+            return Ok(ComputeResult {
+                selections: Vec::new(),
+                warnings,
+            });
+        }
+        if !matched {
+            for sel in &fused {
+                warnings.push(Diagnostic::no_match(
+                    Span::from_pest(sel.span(), self.span().input()),
+                    sel.matched_token(),
+                ));
+            }
+        } else if fused.len() > 1 {
+            debug_assert_eq!(
+                predicate.no_match_probes().len(),
+                fused.len(),
+                "statement record disagrees on the emitting selectors"
+            );
+            for (sel, probe) in fused.iter().zip(predicate.no_match_probes()) {
+                if let Some(probe) = probe {
+                    let found = cfg
+                        .index
+                        .has_symbol_matching(probe, eph)
+                        .await
+                        .map_err(|e| {
+                            pest::error::Error::new_from_span(
+                                pest::error::ErrorVariant::CustomError {
+                                    message: e.to_string(),
+                                },
+                                self.span().as_pest_span(),
+                            )
+                        })?;
+                    if !found {
+                        warnings.push(Diagnostic::no_match(
+                            Span::from_pest(sel.span(), self.span().input()),
+                            sel.matched_token(),
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(ComputeResult {
+            selections: Vec::new(),
+            warnings,
+        })
+    }
 }
 
 pub struct LabeledStatements(HashMap<String, Vec<Rc<Statement>>>);
