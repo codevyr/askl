@@ -266,6 +266,10 @@ pub struct ExecutionContext {
     /// the start of its command's span: what a test compares to see that a
     /// tie order reached the worklist.
     pub worklist_taken: Vec<usize>,
+    /// The budgets the plan is placed under ([`crate::plan::Budgets`]): the
+    /// defaults unless a caller sets them.  Read by `askl explain`; nothing
+    /// in the execution reads them yet (unit A4 will).
+    pub budgets: crate::plan::Budgets,
 }
 
 /// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
@@ -287,6 +291,7 @@ impl ExecutionContext {
             probes: ProbeFacts::default(),
             tie_break: TieBreak::new(TieOrder::default()),
             worklist_taken: Vec::new(),
+            budgets: crate::plan::Budgets::default(),
         }
     }
 }

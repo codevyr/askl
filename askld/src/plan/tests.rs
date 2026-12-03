@@ -1,0 +1,791 @@
+//! Pure tests of the plan: the IR a query builds, and `place_reads` rule by
+//! rule, each with a case that would break it.
+
+use super::place::{Bound, Driver, Placement, ReadMode, RootWhy, Stage, Stop, WalkKind};
+use super::*;
+use crate::statement::Role;
+use index::edge::Edge;
+
+// ---- building IRs by hand -------------------------------------------------
+
+/// A statement of the first tree.
+fn st(parent: Option<Value>, role: Role, tests_name: bool) -> Op {
+    Op::Statement(StatementOp {
+        tree: 0,
+        parent,
+        role,
+        kind: Kind::Plain,
+        tests_name,
+        quiet: false,
+        operands: Vec::new(),
+        text: String::new(),
+    })
+}
+
+fn named(parent: Option<Value>, text: &str) -> Op {
+    match st(parent, Role::Core, true) {
+        Op::Statement(s) => Op::Statement(StatementOp {
+            text: text.to_string(),
+            ..s
+        }),
+        _ => unreachable!(),
+    }
+}
+
+fn line(parent: Value, child: Value, edge: Edge) -> Op {
+    Op::Condition(ConditionOp {
+        parent,
+        child,
+        edge,
+    })
+}
+
+fn ir(ops: Vec<(Value, Op)>) -> Ir {
+    Ir::new(
+        ops.into_iter()
+            .map(|(value, op)| Instruction { value, op })
+            .collect(),
+    )
+}
+
+fn counts(own: &[(Value, Count)]) -> Counts {
+    Counts {
+        own: own.iter().copied().collect(),
+        walks: Default::default(),
+    }
+}
+
+fn exact(n: u64) -> Count {
+    Count::Exact(n)
+}
+
+/// Capped by a probe of 1,000.
+fn capped() -> Count {
+    Count::MoreThan(1000)
+}
+
+fn place(ir: &Ir, counts: &Counts) -> Placed {
+    place_reads(ir, counts, &Budgets::default())
+}
+
+/// The read an instruction went to, read by itself.
+fn read_of(placed: &Placed, value: Value) -> &place::Read {
+    match placed.placement.get(&value) {
+        Some(Placement::Read(at)) => &placed.reads[*at],
+        other => panic!("%{value} is not read by itself: {other:?}\n{placed:#?}"),
+    }
+}
+
+/// The read an instruction was fused into, and how deep.
+fn fused_in(placed: &Placed, value: Value) -> (usize, usize) {
+    match placed.placement.get(&value) {
+        Some(Placement::Fused { read, depth }) => (*read, *depth),
+        other => panic!("%{value} is not fused: {other:?}\n{placed:#?}"),
+    }
+}
+
+// ---- the IR ---------------------------------------------------------------
+
+/// One instruction per statement, per condition (a line of a core) and per
+/// set operand; a listing's line is no condition; the statements keep the
+/// numbers `askl explain` gives them, the rest come after.
+#[test]
+fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
+    let query = "@x \"a\";\n@y \"c\";\n\"main\" { \"b\" { func }; #x union #y }";
+    let ir = build::of_query_for_test(query);
+    let words: Vec<String> = ir
+        .instructions()
+        .iter()
+        .map(|i| match &i.op {
+            Op::Statement(s) => format!(
+                "%{} statement {} tree {} parent {:?} {:?}",
+                i.value, s.text, s.tree, s.parent, s.role
+            ),
+            Op::Condition(c) => format!("%{} condition %{} on %{}", i.value, c.child, c.parent),
+            Op::Operand(o) => format!(
+                "%{} operand {} of %{} {:?}",
+                i.value, o.text, o.statement, o.source
+            ),
+        })
+        .collect();
+    assert_eq!(
+        words,
+        vec![
+            "%1 statement @x \"a\" tree 0 parent None Core",
+            "%2 statement @y \"c\" tree 1 parent None Core",
+            "%3 statement \"main\" { … } tree 2 parent None Core",
+            "%4 statement \"b\" { … } tree 2 parent Some(3) Core",
+            "%5 statement func tree 2 parent Some(4) Listing",
+            "%6 statement #x union #y tree 2 parent Some(3) Core",
+            "%7 condition %4 on %3",
+            "%8 condition %6 on %3",
+            "%9 operand #x of %6 Label { provider: Some(1) }",
+            "%10 operand #y of %6 Label { provider: Some(2) }",
+        ],
+        "{ir:#?}"
+    );
+    // Row types: a statement and a line are instances; a label is its
+    // symbols.
+    assert_eq!(ir.get(3).unwrap().row_type(), RowType::Instance);
+    assert_eq!(ir.get(7).unwrap().row_type(), RowType::Instance);
+    assert_eq!(ir.get(9).unwrap().row_type(), RowType::Symbol);
+    match ir.get(7) {
+        Some(Op::Condition(c)) => {
+            assert_eq!(c.visits(), vec![RowType::Reference, RowType::Instance])
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A `context` line is no statement of the plan: it has no instruction,
+/// and the statements keep their numbers.
+#[test]
+fn a_context_line_is_no_instruction() {
+    let ir = build::of_query_for_test("context project(\"p\"); \"a\" { \"b\" }");
+    let values: Vec<Value> = ir.instructions().iter().map(|i| i.value).collect();
+    assert_eq!(values, vec![2, 3, 4], "{ir:#?}");
+    assert!(ir.statement(1).is_none());
+    assert_eq!(ir.statement(2).unwrap().text, "\"a\" { … }");
+    let placed = place(&ir, &counts(&[(2, exact(1)), (3, exact(1))]));
+    assert!(placed.placement.keys().all(|v| *v != 1), "{placed:#?}");
+}
+
+// ---- the root -------------------------------------------------------------
+
+/// A core is read from its smallest whole statement.
+#[test]
+fn the_root_is_the_smallest_whole_statement() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::ALL)),
+    ]);
+    let placed = place(&ir, &counts(&[(1, exact(5)), (2, exact(2))]));
+    assert_eq!(placed.cores.len(), 1);
+    assert_eq!(placed.cores[0].root, Some(2));
+    assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(2));
+    assert_eq!(placed.cores[0].statements, vec![1, 2]);
+    assert_eq!(placed.cores[0].conditions, vec![3]);
+}
+
+/// A tie goes to the statement written first, whatever order the counts
+/// were found in: the choice is deterministic and reads no hash order.
+#[test]
+fn a_tie_for_the_root_goes_to_the_statement_written_first() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, named(Some(1), "\"c\"")),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(1, 3, Edge::ALL)),
+    ]);
+    for order in [[1, 2, 3], [3, 2, 1], [2, 3, 1]] {
+        let mut c = Counts::default();
+        for v in order {
+            c.own.insert(v, if v == 1 { exact(9) } else { exact(4) });
+        }
+        let placed = place(&ir, &c);
+        assert_eq!(placed.cores[0].root, Some(2), "{order:?}");
+    }
+    // Every statement as large: the first.
+    let placed = place(&ir, &counts(&[(1, exact(4)), (2, exact(4)), (3, exact(4))]));
+    assert_eq!(placed.cores[0].root, Some(1));
+}
+
+/// With no whole statement the smallest side that names a start is the
+/// root; a count stopped lower ranks before one stopped higher, an
+/// uncounted side last; a `some` statement, which names nothing, never.
+#[test]
+fn with_nothing_whole_the_smallest_side_that_names_a_start_is_the_root() {
+    let some = Op::Statement(StatementOp {
+        kind: Kind::Some,
+        ..match st(Some(1), Role::Core, false) {
+            Op::Statement(s) => s,
+            _ => unreachable!(),
+        }
+    });
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, some),
+        (3, named(Some(2), "\"b\"")),
+        (4, named(Some(2), "\"c\"")),
+        (5, line(1, 2, Edge::ALL)),
+        (6, line(2, 3, Edge::ALL)),
+        (7, line(2, 4, Edge::ALL)),
+    ]);
+    let placed = place(&ir, &counts(&[(1, Count::MoreThan(40_000)), (3, capped())]));
+    assert_eq!(placed.cores[0].root, Some(3));
+    assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(Some(capped())));
+    // Nothing counted: the first that names a start.
+    let placed = place(&ir, &Counts::default());
+    assert_eq!(placed.cores[0].root, Some(1));
+    assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(None));
+}
+
+// ---- rule 1 ---------------------------------------------------------------
+
+/// RULE 1: NEVER SPLIT ACROSS A CUT VALUE.  `"a" { m { "b" } }` with `m`
+/// cut: `m` is fused, and so is everything read through it, into the one
+/// read that walks from the root: nothing is read from `m`'s cut rows.
+#[test]
+fn never_split_across_a_cut_value() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "m")),
+        (3, named(Some(2), "\"b\"")),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(2, 3, Edge::ALL)),
+    ]);
+    let placed = place(&ir, &counts(&[(1, exact(3)), (2, capped()), (3, exact(2))]));
+    assert_eq!(placed.cores[0].root, Some(3));
+    // The line from the root is a read of its own, walking from the root.
+    let walk = read_of(&placed, 5);
+    assert!(
+        matches!(walk.driver, Driver::Walk { from: 3, .. }),
+        "{walk:?}"
+    );
+    // m and the line beyond it are tests inside that read.
+    let at = match placed.placement[&5] {
+        Placement::Read(at) => at,
+        _ => unreachable!(),
+    };
+    assert_eq!(fused_in(&placed, 2), (at, 1));
+    assert_eq!(fused_in(&placed, 4), (at, 2));
+    // "a" is whole: read by itself and bound inside, fenced.
+    assert_eq!(read_of(&placed, 1).driver, Driver::Own);
+    assert_eq!(
+        placed.reads[at].bound,
+        vec![Bound {
+            value: 1,
+            fenced: true
+        }]
+    );
+    // "a" is read before the read it is bound into.
+    assert!(matches!(placed.placement[&1], Placement::Read(a) if a < at));
+    // Nothing is driven by, or bound from, the cut value.
+    for read in &placed.reads {
+        assert_ne!(read.of, 2, "{read:?}");
+        assert!(
+            !matches!(read.driver, Driver::Walk { from: 2, .. }),
+            "{read:?}"
+        );
+        assert!(read.bound.iter().all(|b| b.value != 2), "{read:?}");
+    }
+    assert!(placed.stops.is_empty());
+}
+
+// ---- rule 2 ---------------------------------------------------------------
+
+/// RULE 2: A READ BEFORE EVERY SET OPERAND.  `#x union #y`: each whole
+/// operand is read by itself, before the statement that combines them in
+/// the engine; an operand that was cut is fused into its consumer as a test
+/// (`7-ir.md` §10.4), never read into the union.
+#[test]
+fn a_read_before_every_set_operand() {
+    let statement = |operands: Vec<Value>| {
+        Op::Statement(StatementOp {
+            operands,
+            ..match st(None, Role::Core, false) {
+                Op::Statement(s) => s,
+                _ => unreachable!(),
+            }
+        })
+    };
+    let label = |provider| {
+        Op::Operand(OperandOp {
+            statement: 3,
+            source: Source::Label {
+                provider: Some(provider),
+            },
+            text: String::new(),
+        })
+    };
+    let ir = ir(vec![
+        (1, named(None, "\"x\"")),
+        (2, named(None, "\"y\"")),
+        (3, statement(vec![4, 5])),
+        (4, label(1)),
+        (5, label(2)),
+    ]);
+    // Trees: 1 and 2 are earlier top-level statements.
+    let ir = Ir::new(
+        ir.instructions()
+            .iter()
+            .cloned()
+            .map(|mut i| {
+                if let Op::Statement(s) = &mut i.op {
+                    s.tree = i.value.min(3) - 1;
+                }
+                i
+            })
+            .collect(),
+    );
+    let whole = counts(&[
+        (1, exact(3)),
+        (2, exact(4)),
+        (3, exact(7)),
+        (4, exact(3)),
+        (5, exact(4)),
+    ]);
+    let placed = place(&ir, &whole);
+    for operand in [4, 5] {
+        let read = read_of(&placed, operand);
+        assert_eq!(read.stage, Stage::Operand);
+        assert_eq!(read.mode, ReadMode::Whole);
+    }
+    let combined = read_of(&placed, 3);
+    assert_eq!(combined.driver, Driver::Operands(vec![4, 5]));
+    // The operands' reads come before the statement's.
+    let at = |v| match placed.placement[&v] {
+        Placement::Read(at) => at,
+        _ => unreachable!(),
+    };
+    assert!(at(4) < at(3) && at(5) < at(3));
+
+    // #y cut: fused into the statement's read, not read into the union.
+    let mut cut = whole.clone();
+    cut.own.insert(5, Count::MoreThan(1000));
+    cut.own.insert(3, Count::MoreThan(1000));
+    let placed = place(&ir, &cut);
+    assert_eq!(read_of(&placed, 4).stage, Stage::Operand);
+    let (into, _) = fused_in(&placed, 5);
+    assert_eq!(placed.reads[into].of, 3);
+}
+
+// ---- rule 4 ---------------------------------------------------------------
+
+/// RULE 4: STAGING ONLY FROM A WHOLE STAGE.  With the root cut (no whole
+/// statement) its lines are tests inside the root's own read, never reads
+/// bound from the root's cut rows; with the root whole, a line is a read of
+/// its own that walks from the root's ids.
+#[test]
+fn staging_only_from_a_whole_stage() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::ALL)),
+    ]);
+    let placed = place(&ir, &counts(&[(1, capped()), (2, capped())]));
+    let root = read_of(&placed, 1);
+    assert_eq!(root.driver, Driver::Own);
+    let at = match placed.placement[&1] {
+        Placement::Read(at) => at,
+        _ => unreachable!(),
+    };
+    assert_eq!(fused_in(&placed, 3), (at, 1));
+    assert_eq!(fused_in(&placed, 2), (at, 1));
+    assert!(placed
+        .reads
+        .iter()
+        .all(|r| !matches!(r.driver, Driver::Walk { .. })));
+
+    let placed = place(&ir, &counts(&[(1, exact(3)), (2, capped())]));
+    let walk = read_of(&placed, 3);
+    assert!(
+        matches!(walk.driver, Driver::Walk { from: 1, .. }),
+        "{walk:?}"
+    );
+}
+
+// ---- rule 5 ---------------------------------------------------------------
+
+/// RULE 5, FIRST HALF: A FENCE ON EVERY WALK FROM A TARGET.  Walking from a
+/// child along a reference word reads the references to it: fenced at the
+/// target budget.  Its containment arm and every walk from a parent are
+/// extent walks, under the extent budget, unfenced.
+#[test]
+fn a_fence_on_every_walk_from_a_target() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::ALL)),
+    ]);
+    // From the child.
+    let placed = place(&ir, &counts(&[(1, capped()), (2, exact(2))]));
+    let Driver::Walk { from: 2, arms } = &read_of(&placed, 3).driver else {
+        panic!("{placed:#?}");
+    };
+    assert_eq!(arms.len(), 2);
+    let refs = arms.iter().find(|a| a.walk.arm == Arm::References).unwrap();
+    assert_eq!(
+        (refs.kind, refs.rows, refs.budget, refs.fenced),
+        (WalkKind::Target, RowType::Reference, 30_000, true)
+    );
+    let has = arms
+        .iter()
+        .find(|a| a.walk.arm == Arm::Containment)
+        .unwrap();
+    assert_eq!(
+        (has.kind, has.rows, has.budget, has.fenced),
+        (WalkKind::Extent, RowType::Instance, 500_000, false)
+    );
+    // From the parent.
+    let placed = place(&ir, &counts(&[(1, exact(2)), (2, capped())]));
+    let Driver::Walk { from: 1, arms } = &read_of(&placed, 3).driver else {
+        panic!("{placed:#?}");
+    };
+    assert!(arms
+        .iter()
+        .all(|a| a.kind == WalkKind::Extent && !a.fenced && a.budget == 500_000));
+}
+
+/// RULE 5, SECOND HALF: A FENCE ON EVERY BOUND ID ARRAY THAT IS NOT THE
+/// SOLE ANCHOR.  Two whole statements: the line walks from the smaller,
+/// whose ids are its sole anchor (unfenced), and binds the other's as a
+/// test (fenced).  A statement read from its one whole operand binds it
+/// as its sole anchor, unfenced.
+#[test]
+fn a_fence_on_every_bound_id_array_that_is_not_the_sole_anchor() {
+    let ir1 = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::EVERY_REFERENCE)),
+    ]);
+    let placed = place(&ir1, &counts(&[(1, exact(2)), (2, exact(9))]));
+    let line_read = read_of(&placed, 3);
+    assert!(matches!(line_read.driver, Driver::Walk { from: 1, .. }));
+    assert_eq!(
+        line_read.bound,
+        vec![Bound {
+            value: 2,
+            fenced: true
+        }]
+    );
+
+    let ir2 = ir(vec![
+        (1, named(None, "\"x\"")),
+        (
+            2,
+            Op::Statement(StatementOp {
+                tree: 1,
+                operands: vec![3],
+                ..match st(None, Role::Core, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (
+            3,
+            Op::Operand(OperandOp {
+                statement: 2,
+                source: Source::Label { provider: Some(1) },
+                text: "#x".to_string(),
+            }),
+        ),
+    ]);
+    let placed = place(
+        &ir2,
+        &counts(&[(1, exact(2)), (2, exact(2)), (3, exact(2))]),
+    );
+    let read = read_of(&placed, 2);
+    assert_eq!(read.driver, Driver::Operands(vec![3]));
+    assert!(read.bound.is_empty(), "{read:?}");
+}
+
+// ---- the budgets ----------------------------------------------------------
+
+/// `"r" { m { c1; …; cg } }` with `m` cut and `w` whole operands of `m`:
+/// one read holds `m`, each `ci` and its line, and the operands' ids.
+fn wide(g: usize, w: usize) -> (Ir, Counts) {
+    let mut ops = vec![(1, named(None, "\"r\""))];
+    let mut c = counts(&[(1, exact(1)), (2, capped())]);
+    let first_child = 3;
+    let first_line = first_child + g;
+    let first_operand = first_line + g + 1;
+    let operands: Vec<Value> = (0..w).map(|k| first_operand + k).collect();
+    ops.push((
+        2,
+        Op::Statement(StatementOp {
+            operands: operands.clone(),
+            text: "m".to_string(),
+            ..match st(Some(1), Role::Core, true) {
+                Op::Statement(s) => s,
+                _ => unreachable!(),
+            }
+        }),
+    ));
+    for k in 0..g {
+        ops.push((first_child + k, named(Some(2), "c")));
+        c.own.insert(first_child + k, capped());
+    }
+    ops.push((first_line, line(1, 2, Edge::ALL)));
+    for k in 0..g {
+        ops.push((first_line + 1 + k, line(2, first_child + k, Edge::ALL)));
+    }
+    for &o in &operands {
+        ops.push((
+            o,
+            Op::Operand(OperandOp {
+                statement: 2,
+                source: Source::Materialised,
+                text: "search(\"x\")".to_string(),
+            }),
+        ));
+        c.own.insert(o, exact(3));
+    }
+    (ir(ops), c)
+}
+
+fn tests_of_widest(placed: &Placed) -> usize {
+    placed
+        .reads
+        .iter()
+        .map(|r| r.tests.len() + r.bound.len())
+        .max()
+        .unwrap_or(0)
+}
+
+/// K = 16 TESTS: a read of K−1 and of K tests is placed, one of K+1 stops.
+#[test]
+fn one_read_holds_at_most_k_tests() {
+    for (g, w, tests) in [(7, 0, 15), (7, 1, 16), (8, 0, 17)] {
+        let (ir, c) = wide(g, w);
+        let placed = place(&ir, &c);
+        assert_eq!(tests_of_widest(&placed), tests, "{placed:#?}");
+        let stopped = placed
+            .stops
+            .iter()
+            .any(|s| matches!(s, Stop::TooManyTests { tests: n, .. } if *n == tests));
+        assert_eq!(stopped, tests > 16, "{tests}: {:?}", placed.stops);
+    }
+    // The same plan under K set to its size −1, its size, its size +1.
+    let (ir, c) = wide(7, 1);
+    for (k, stops) in [(15, true), (16, false), (17, false)] {
+        let placed = place_reads(
+            &ir,
+            &c,
+            &Budgets {
+                tests: k,
+                ..Budgets::default()
+            },
+        );
+        assert_eq!(!placed.stops.is_empty(), stops, "K = {k}");
+    }
+}
+
+/// `"r" { c1 { c2 { … cn } } }` with every `ci` cut: one read nesting `n`
+/// deep.
+fn deep(n: usize) -> (Ir, Counts) {
+    let mut ops = vec![(1, named(None, "\"r\""))];
+    let mut c = counts(&[(1, exact(1))]);
+    for k in 0..n {
+        ops.push((2 + k, named(Some(1 + k), "c")));
+        c.own.insert(2 + k, capped());
+    }
+    for k in 0..n {
+        ops.push((2 + n + k, line(1 + k, 2 + k, Edge::ALL)));
+    }
+    (ir(ops), c)
+}
+
+/// D: a read nesting D−1 and D deep is placed, D+1 stops.
+#[test]
+fn one_read_nests_at_most_d_deep() {
+    let budgets = Budgets {
+        tests: 100,
+        ..Budgets::default()
+    };
+    assert_eq!(budgets.depth, 8);
+    for (n, stops) in [(7, false), (8, false), (9, true)] {
+        let (ir, c) = deep(n);
+        let placed = place_reads(&ir, &c, &budgets);
+        let depth = placed
+            .reads
+            .iter()
+            .flat_map(|r| r.tests.iter().map(|(_, d)| *d))
+            .max()
+            .unwrap_or(0);
+        assert_eq!(depth, n, "{placed:#?}");
+        let stopped = placed
+            .stops
+            .iter()
+            .any(|s| matches!(s, Stop::TooDeep { depth: d, .. } if *d == n));
+        assert_eq!(stopped, stops, "{n}: {:?}", placed.stops);
+    }
+}
+
+/// THE WALK BUDGETS: a walk counted to its budget is whole, past it cut (a
+/// lower bound), and one whose count stopped below its budget is decided by
+/// its fence when it runs.  At budget −1, budget, budget +1, for a walk from
+/// a target and for an extent walk.
+#[test]
+fn a_walk_is_whole_to_its_budget_and_cut_past_it() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::EVERY_REFERENCE)),
+    ]);
+    let mode = |root: Value, walk: Walk, count: Count| {
+        let mut c = counts(&[
+            (1, if root == 1 { exact(1) } else { capped() }),
+            (2, if root == 2 { exact(1) } else { capped() }),
+        ]);
+        c.walks.insert((3, walk), count);
+        read_of(&place(&ir, &c), 3).mode
+    };
+    let target = Walk {
+        from: End::Child,
+        arm: Arm::References,
+    };
+    let extent = Walk {
+        from: End::Parent,
+        arm: Arm::References,
+    };
+    for (root, walk, budget) in [(2, target, 30_000), (1, extent, 500_000)] {
+        assert_eq!(mode(root, walk, exact(budget - 1)), ReadMode::Whole);
+        assert_eq!(mode(root, walk, exact(budget)), ReadMode::Whole);
+        assert_eq!(mode(root, walk, exact(budget + 1)), ReadMode::Cut);
+        assert_eq!(mode(root, walk, Count::MoreThan(budget)), ReadMode::Cut);
+        assert_eq!(mode(root, walk, Count::MoreThan(999)), ReadMode::AtRunTime);
+    }
+    // Not counted at all: decided at run time.
+    let placed = place(&ir, &counts(&[(1, exact(1)), (2, capped())]));
+    assert_eq!(read_of(&placed, 3).mode, ReadMode::AtRunTime);
+}
+
+/// The budgets are injected: a smaller extent budget makes the same root
+/// read cut.
+#[test]
+fn the_budgets_are_the_ones_given() {
+    let ir = ir(vec![(1, named(None, "\"a\""))]);
+    let c = counts(&[(1, exact(5))]);
+    assert_eq!(read_of(&place(&ir, &c), 1).mode, ReadMode::Whole);
+    for (extent, mode) in [
+        (4, ReadMode::Cut),
+        (5, ReadMode::Whole),
+        (6, ReadMode::Whole),
+    ] {
+        let placed = place_reads(
+            &ir,
+            &c,
+            &Budgets {
+                extent_walk: extent,
+                ..Budgets::default()
+            },
+        );
+        assert_eq!(read_of(&placed, 1).mode, mode, "extent budget {extent}");
+        assert_eq!(placed.budgets.extent_walk, extent);
+    }
+}
+
+// ---- listings -------------------------------------------------------------
+
+/// A listing is read after its core, from what the core kept of its
+/// parent; it is never fused and never a condition.
+#[test]
+fn a_listing_is_read_after_its_core_from_its_parent() {
+    let chain = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Listing, false)),
+        (3, st(Some(2), Role::Listing, false)),
+    ]);
+    let placed = place(&chain, &counts(&[(1, exact(2))]));
+    let first = read_of(&placed, 2);
+    assert_eq!(
+        (first.stage, &first.driver),
+        (Stage::Listing, &Driver::Kept(1))
+    );
+    let second = read_of(&placed, 3);
+    assert_eq!(second.driver, Driver::Kept(2));
+    let at = |v| match placed.placement[&v] {
+        Placement::Read(at) => at,
+        _ => unreachable!(),
+    };
+    assert!(at(1) < at(2) && at(2) < at(3));
+
+    // `{ "b" }`: a listing at top level is read from its child in the core.
+    let top = ir(vec![
+        (1, st(None, Role::Listing, false)),
+        (2, named(Some(1), "\"b\"")),
+    ]);
+    let placed = place(&top, &counts(&[(2, exact(1))]));
+    assert_eq!(read_of(&placed, 1).driver, Driver::Kept(2));
+    assert!(matches!(
+        (placed.placement[&2], placed.placement[&1]),
+        (Placement::Read(b), Placement::Read(l)) if b < l
+    ));
+}
+
+// ---- the stops ------------------------------------------------------------
+
+/// Where nothing names a start, the stop says so; its sentence is the
+/// refusal's text.
+#[test]
+fn nothing_to_start_from_is_a_stop() {
+    let ir = ir(vec![
+        (
+            1,
+            Op::Statement(StatementOp {
+                operands: vec![2],
+                text: "all where func".to_string(),
+                ..match st(None, Role::Core, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (
+            2,
+            Op::Operand(OperandOp {
+                statement: 1,
+                source: Source::All,
+                text: "all".to_string(),
+            }),
+        ),
+    ]);
+    let placed = place(&ir, &Counts::default());
+    assert_eq!(placed.cores[0].root, None);
+    assert_eq!(placed.cores[0].why, RootWhy::Nothing);
+    assert_eq!(placed.stops, vec![Stop::NothingAnchors { statement: 1 }]);
+    assert_eq!(
+        placed.stops[0].sentence(&ir, &placed),
+        "`all where func` cannot be read: nothing in it or in the statements \
+         it is matched with names where to start (a name, a glob or a source \
+         that is not `all`)"
+    );
+}
+
+/// The budget stops name the statement the read is for and the budget.
+#[test]
+fn a_budget_stop_says_which_budget() {
+    let (ir, c) = wide(8, 0);
+    let placed = place(&ir, &c);
+    let stop = placed
+        .stops
+        .iter()
+        .find(|s| matches!(s, Stop::TooManyTests { .. }))
+        .expect("a stop");
+    assert_eq!(
+        stop.sentence(&ir, &placed),
+        "`\"r\"` cannot be read within the budgets: one of its reads would \
+         hold 17 tests, more than the 16 a read may hold"
+    );
+    let (ir, c) = deep(9);
+    let placed = place_reads(
+        &ir,
+        &c,
+        &Budgets {
+            tests: 100,
+            ..Budgets::default()
+        },
+    );
+    let stop = placed
+        .stops
+        .iter()
+        .find(|s| matches!(s, Stop::TooDeep { .. }))
+        .expect("a stop");
+    assert_eq!(
+        stop.sentence(&ir, &placed),
+        "`\"r\"` cannot be read within the budgets: one of its reads would \
+         nest its tests 9 deep, more than the 8 a read may nest"
+    );
+}
+
+/// The placement is a function of its inputs: the same IR and counts place
+/// the same plan.
+#[test]
+fn the_placement_is_a_function_of_its_inputs() {
+    let (ir, c) = wide(5, 2);
+    assert_eq!(place(&ir, &c), place(&ir, &c));
+}

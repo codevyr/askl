@@ -1,0 +1,253 @@
+//! The IR of a query, built from its statement records, and the counts the
+//! execution's probes found for it.
+//!
+//! The statements are numbered in the order given, which is the order
+//! `askl explain` prints them (pre-order of the query, `scope::visit`), so a
+//! statement's instruction has the number of its statement value.  Then, for
+//! each statement in the same order, its condition (the line to its parent,
+//! when both are in a core and the statement is not drawn) and its
+//! operands, in the order written.
+//!
+//! A `context` line, which the explanation prints among the statements, is
+//! no instruction.
+//!
+//! OPEN (A3), each the conservative reading, with the alternatives in the
+//! unit's report:
+//! - a listing's line is no condition: a listing is read after its core
+//!   from what the core kept (`2-algebra.md` §5), so its line is part of
+//!   its own read;
+//! - a drawn statement (`forced`) has no condition (decision 15/16: "no
+//!   condition"); it is read by its own words, a core of its own when it is
+//!   in the core;
+//! - a label use is an operand whose provider is the statement that
+//!   defines the label, in an earlier top-level statement (the label order
+//!   of L3); its value is the provider's value as the engine left it.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use super::{
+    ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StatementOp, Value,
+};
+use crate::execution_context::{statement_key, Asked, ExecutionContext};
+use crate::execution_state::DependencyRole;
+use crate::statement::condition::word_names_a_start;
+use crate::statement::{ChildKind, Role, Statement};
+use crate::verb::Verb;
+use index::db_diesel::Operand;
+
+/// A statement's words as `askl explain` prints them: up to its braces,
+/// with `{ … }` for braces that hold statements.
+pub(crate) fn statement_text(statement: &Statement) -> String {
+    let command = statement.command();
+    let words = command.query_statement_span();
+    let braces = if words.end() < command.span().end() {
+        " { … }"
+    } else {
+        ""
+    };
+    format!("{}{braces}", words.as_str().trim())
+}
+
+/// The IR of `statements` (in pre-order, the query's own root left out),
+/// and the number of each statement by identity ([`statement_key`]).
+pub(crate) fn of_statements(
+    statements: &[Rc<Statement>],
+    root: &Rc<Statement>,
+) -> (Ir, HashMap<usize, Value>) {
+    let numbers: HashMap<usize, Value> = statements
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (statement_key(s), i + 1))
+        .collect();
+    let root_key = statement_key(root);
+    let parent_of = |s: &Rc<Statement>| {
+        s.written_parent()
+            .map(|p| statement_key(&p))
+            .filter(|key| *key != root_key)
+            .and_then(|key| numbers.get(&key).copied())
+    };
+
+    // The top-level statement each statement is written in, by position.
+    let mut trees: HashMap<Value, usize> = HashMap::new();
+    let mut next_tree = 0;
+    for (i, s) in statements.iter().enumerate() {
+        let value = i + 1;
+        let tree = match parent_of(s) {
+            None => {
+                next_tree += 1;
+                next_tree - 1
+            }
+            Some(p) => trees[&p],
+        };
+        trees.insert(value, tree);
+    }
+
+    let mut next = statements.len() + 1;
+    let mut statement_ops = Vec::new();
+    let mut later = Vec::new();
+    for (i, s) in statements.iter().enumerate() {
+        let value = i + 1;
+        // A `context` line holds words for its block and is no statement:
+        // it has no instruction (its number stays its explanation's).
+        if s.is_context_line() {
+            continue;
+        }
+        let parent = parent_of(s);
+        let role = s.get_state().role;
+        let kind = match s.kind() {
+            ChildKind::Plain => Kind::Plain,
+            ChildKind::Some => Kind::Some,
+            ChildKind::Drawn(_) => Kind::Drawn,
+        };
+        let command = s.command();
+        let tests_name = command
+            .all_verbs()
+            .any(|v| !v.is_source() && word_names_a_start(v.as_ref()));
+
+        // The condition: a line of a core.
+        if let Some(p) = parent {
+            let parent_role = statements[p - 1].get_state().role;
+            if role == Role::Core && parent_role == Role::Core && kind != Kind::Drawn {
+                later.push(Instruction {
+                    value: next,
+                    op: Op::Condition(ConditionOp {
+                        parent: p,
+                        child: value,
+                        edge: s.edge_expr().row_test(),
+                    }),
+                });
+                next += 1;
+            }
+        }
+
+        // The operands.
+        let mut operands = Vec::new();
+        for verb in command.all_verbs().filter(|v| v.is_source()) {
+            let source = match (verb.label_used(), verb.name()) {
+                (Some(label), _) => Source::Label {
+                    provider: provider(s, label).and_then(|p| numbers.get(&p).copied()),
+                },
+                (None, "all") => Source::All,
+                (None, _) => Source::Materialised,
+            };
+            operands.push(next);
+            later.push(Instruction {
+                value: next,
+                op: Op::Operand(OperandOp {
+                    statement: value,
+                    source,
+                    text: verb_text(verb.as_ref()),
+                }),
+            });
+            next += 1;
+        }
+
+        statement_ops.push(Instruction {
+            value,
+            op: Op::Statement(StatementOp {
+                tree: trees[&value],
+                parent,
+                role,
+                kind,
+                tests_name,
+                quiet: s.is_quiet(),
+                operands,
+                text: statement_text(s),
+            }),
+        });
+    }
+    // Statements first; the rest were numbered after them in order.
+    statement_ops.extend(later);
+    (Ir::new(statement_ops), numbers)
+}
+
+/// A verb as written.
+fn verb_text(verb: &dyn Verb) -> String {
+    verb.span().as_str().trim().to_string()
+}
+
+/// The statement that defines `label` for `user`: among the statements it
+/// uses, by identity.
+fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
+    user.get_state()
+        .dependencies
+        .iter()
+        .filter(|d| {
+            matches!(
+                d.dependency_role,
+                DependencyRole::User | DependencyRole::PreSeedLabel(_)
+            )
+        })
+        .find(|d| {
+            d.dependency
+                .command()
+                .get_labels()
+                .iter()
+                .any(|l| l == label)
+        })
+        .map(|d| statement_key(&d.dependency))
+}
+
+/// What the execution found that the placement reads: for each statement,
+/// its wave-0 probe on its own words (round 0, bound by no neighbour: the
+/// instruction "by itself"), exact when it resolved, more than the probe
+/// cap when it capped; for each label operand, the value its provider was
+/// left with, exact when whole, more than what it kept when cut.  Walks are
+/// not counted: nothing in the execution makes the count reads yet.
+pub(crate) fn counts_of(
+    statements: &[Rc<Statement>],
+    numbers: &HashMap<usize, Value>,
+    ir: &Ir,
+    ctx: &ExecutionContext,
+) -> Counts {
+    let mut counts = Counts::default();
+    for probe in ctx.probes.activations() {
+        if probe.round != 0 || probe.asked != Asked::Alone {
+            continue;
+        }
+        let Some(&value) = numbers.get(&probe.statement) else {
+            continue;
+        };
+        let count = match probe.resolved {
+            Some(n) => Count::Exact(n as u64),
+            None => Count::MoreThan(ctx.probe_cap as u64),
+        };
+        counts.own.insert(value, count);
+    }
+    for instruction in ir.instructions() {
+        let Op::Operand(OperandOp {
+            source: Source::Label {
+                provider: Some(provider),
+            },
+            ..
+        }) = &instruction.op
+        else {
+            continue;
+        };
+        let Some(selection) = statements[provider - 1].get_selection(ctx) else {
+            continue;
+        };
+        let count = match selection.instance_ids() {
+            Operand::Whole(ids) => Count::Exact(ids.len() as u64),
+            Operand::Cut(ids) => Count::MoreThan(ids.len() as u64),
+        };
+        counts.own.insert(instruction.value, count);
+    }
+    counts
+}
+
+/// The IR of `query`, parsed, its dependencies built and its roles marked,
+/// with no database.
+#[cfg(test)]
+pub(crate) fn of_query_for_test(query: &str) -> Ir {
+    let root = crate::parser::parse(query).expect("the query parses");
+    let _ = root.roles_for_test();
+    let mut statements = Vec::new();
+    crate::scope::visit::<_, ()>(root.scope(), &mut |s| {
+        statements.push(s);
+        Ok(true)
+    })
+    .unwrap();
+    of_statements(&statements, &root).0
+}

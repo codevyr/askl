@@ -1,5 +1,6 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | "a"
 
@@ -10,6 +11,10 @@ statements:
      own      "a"
      relates  nothing (top level)
      context  nothing carried
+
+where SQL ends:
+core %1; root %1, the smallest whole statement (1)
+R1 = read of %1: its own words : whole
 
 probes:
 %2 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1

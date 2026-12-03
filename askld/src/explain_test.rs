@@ -230,6 +230,44 @@ fn a_probe_that_walks_one_neighbour_and_tests_the_other() {
     );
 }
 
+/// THE PLACED PLAN (unit A3): three whole statements of a chain; the
+/// smallest is the root, each line a read of its own walking from a whole
+/// statement, the statement beyond read by itself and bound in, fenced.
+#[test]
+fn a_plan_whose_statements_are_all_whole() {
+    explained(
+        "a_plan_whose_statements_are_all_whole",
+        TEST_INPUT_A,
+        r#""main" { "a" { "b" } }"#,
+        None,
+    );
+}
+
+/// The placed plan with a statement probed cut between two whole ones: it
+/// is fused into the read that walks from the root, and so is the line
+/// beyond it (never split across a cut value).
+#[test]
+fn a_plan_with_a_cut_statement_between_two_names() {
+    explained(
+        "a_plan_with_a_cut_statement_between_two_names",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { g"in_*" { "lock" } }"#,
+        Some(3),
+    );
+}
+
+/// The placed plan of a union of two labels: each operand read before the
+/// statement that combines them; a listing read after the core.
+#[test]
+fn a_plan_reads_each_operand_before_its_union() {
+    explained(
+        "a_plan_reads_each_operand_before_its_union",
+        TEST_INPUT_A,
+        "@x \"a\";\n@y \"b\";\n#x union #y { }",
+        None,
+    );
+}
+
 /// The timed format: each read's time and, at the end, the request's time
 /// and its slowest reads.  The times are made up from what each statement
 /// is (its shape and issuer), so the snapshot holds still; a server's are

@@ -46,7 +46,7 @@ use crate::verb::{AnchorKind, Verb};
 
 /// Whether one word of a statement names where to start: a source, or a
 /// name or a glob as a positive test.
-fn word_names_a_start(verb: &dyn Verb) -> bool {
+pub(crate) fn word_names_a_start(verb: &dyn Verb) -> bool {
     verb.is_source() || verb.anchor_kind() == Some(AnchorKind::Name) || verb.has_name_constraint()
 }
 

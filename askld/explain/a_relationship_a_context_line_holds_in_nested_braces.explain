@@ -1,5 +1,6 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | "main" { refs "a" { context refs } }
 
@@ -24,31 +25,42 @@ statements:
      context
        line 1  relationship: refs
 
+plan:
+%4 = condition %2 in %1: refs RefTest { any: true, roles: Roles(0), unstated: false, relations: Relations { declares: false, holds: false } } : Set<Instance, unread>, visits Reference
+
+where SQL ends:
+core %1 %2, lines %4; root %1, the smallest whole statement (1)
+R1 = read of %1: its own words : whole
+R2 = read of %2: its own words : whole
+R3 = read of %4: walk from %1 (refs extent walk, 500000 references) : decided when read
+     ids of %2, fenced
+R4 = read of %3 after the core: what was kept of %2 : decided when read
+
 probes:
-%4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%5 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%6 = probe of %3, attempt 1, round 1: role %2 (1 instance) through refs -> resolved : Set<Instance, whole> 1
+%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%6 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%7 = probe of %3, attempt 1, round 1: role %2 (1 instance) through refs -> resolved : Set<Instance, whole> 1
 
 reads:
-%7 = read for %1, probe %4: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%8 = read for %1, own read: cached_read persistent #365d54287384cf2e limit 1001 rows 1 : whole
-%9 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
-%10 = read for %1, own read: cached_read plain #455f43fc0dc60017 no limit
-%11 = read for %2, probe %5: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%12 = read for %2, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
-%13 = read for %2, own read: cached_read persistent #5c8f2c1da494f057 limit 1001 rows 2 : whole
-%14 = read for %2, own read: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 1 : whole
-%15 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
-%16 = read for %3, probe %6: cached_read plain #d8a257224d92559e limit 1001 rows 1 : whole
-%17 = read for %3, notified by %2: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 2 : whole
-%18 = read for %3, notified by %2: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
-%19 = read for %3, notified by %2: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
-%20 = read for %3, notified by %2: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 1 : whole
+%8 = read for %1, probe %5: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%9 = read for %1, own read: cached_read persistent #365d54287384cf2e limit 1001 rows 1 : whole
+%10 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+%11 = read for %1, own read: cached_read plain #455f43fc0dc60017 no limit
+%12 = read for %2, probe %6: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%13 = read for %2, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+%14 = read for %2, own read: cached_read persistent #5c8f2c1da494f057 limit 1001 rows 2 : whole
+%15 = read for %2, own read: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 1 : whole
+%16 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
+%17 = read for %3, probe %7: cached_read plain #d8a257224d92559e limit 1001 rows 1 : whole
+%18 = read for %3, notified by %2: cached_read persistent #e8c3445b8e058b45 limit 1001 rows 2 : whole
+%19 = read for %3, notified by %2: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
+%20 = read for %3, notified by %2: cached_read plain #19dccfef092bae98 limit 1001 rows 0 : whole
+%21 = read for %3, notified by %2: cached_read plain #c11d6b837bb4ff73 limit 1001 rows 1 : whole
 
 not for one statement:
-%21 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%22 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%23 = read: cached_read plain #bfc7f4e051b644ca no limit
+%22 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%23 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%24 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      3 instances of 3 symbols, 4 references drawn as 3 edges, 0 containment edges

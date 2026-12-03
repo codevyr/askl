@@ -13,6 +13,7 @@ pub mod name_pattern;
 pub mod offset_range;
 pub mod parser;
 pub mod parser_context;
+pub mod plan;
 pub mod proto;
 pub mod relationship;
 pub mod scope;
