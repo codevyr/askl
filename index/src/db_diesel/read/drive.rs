@@ -451,9 +451,10 @@ impl ProbeNeighbour {
 /// `candidates` relate to it along `edge`, named `<prefix>_extents`,
 /// `<prefix>_has`, `<prefix>_refs`, and the test on a candidate `c`.  The
 /// neighbour is the candidates' parent when `parent_side`.  The probe's test
-/// ([`ProbeNeighbour::test`]) and the compiled core's nested tests
-/// (`read/core.rs`) are this one relation.
-pub(super) fn relates_test(
+/// ([`ProbeNeighbour::test`]).  The compiled core (`read/compiled.rs`,
+/// `relates`) tests with the same arms, except that it reads "encloses a
+/// reference to one of these symbols" from the smaller side.
+fn relates_test(
     seed: &InstanceSet,
     parent_side: bool,
     edge: Edge,

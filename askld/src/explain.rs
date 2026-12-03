@@ -713,45 +713,38 @@ fn compiled(
             numbered(&core.conditions),
             core.root
         );
-        for read in &core.reads {
-            numbers.insert(read.number, *next);
-            let from = match (read.from, read.along, read.given) {
+        numbers.insert(core.read, *next);
+        let _ = writeln!(
+            out,
+            "%{} = compiled read of the core from %{}: walked outward keeping pairs, survivors \
+             kept inward, each statement read back out from what its neighbour kept",
+            *next, core.root
+        );
+        for one in &core.kept {
+            let from = match (one.from, one.along, one.given) {
                 (Some(from), Some(along), false) => {
-                    format!("walked along %{along} from what was kept of %{from}")
+                    format!("walked along %{along}, read back out from what was kept of %{from}")
                 }
                 (Some(from), Some(along), true) => format!(
-                    "its ids read whole, tested along %{along} against what was kept of %{from}"
+                    "its ids read whole, tested along %{along} both ways, read back out \
+                     against what was kept of %{from}"
                 ),
                 (_, _, false) => "its own rows".to_string(),
                 (_, _, true) => "its ids read whole".to_string(),
             };
-            let kept = if read.skipped {
-                "not read: nothing kept to walk from".to_string()
-            } else {
-                format!(
-                    "kept {}",
-                    set_value("Instance", read.lower_bound, read.rows)
-                )
-            };
-            let cut = match (read.cut, read.lower_bound) {
-                (true, _) => ", cut: a lower bound",
-                (false, true) => ", a lower bound: walked from a cut value",
-                (false, false) => "",
-            };
             let _ = writeln!(
                 out,
-                "%{} = compiled read of %{}: {from} : {kept}{cut}",
-                *next, read.statement
+                "{INDENT}%{}: {from} : kept {}{}",
+                one.statement,
+                set_value("Instance", one.lower_bound, one.rows),
+                if one.lower_bound {
+                    ", a lower bound"
+                } else {
+                    ""
+                }
             );
-            for (value, depth, ids) in &read.tests {
-                let _ = writeln!(
-                    out,
-                    "{INDENT}test %{value}, depth {depth}{}",
-                    if *ids { ", its ids read whole" } else { "" }
-                );
-            }
-            *next += 1;
         }
+        *next += 1;
     }
     for fallback in &facts.fallbacks {
         let _ = writeln!(

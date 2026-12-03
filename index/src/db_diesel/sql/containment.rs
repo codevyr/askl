@@ -16,6 +16,7 @@
 //! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the probe's `HasChildrenOf` / `HasParentsOf` roles and its walk from a neighbour along containment | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
+//! | [`has_pairs_body`] | a compiled core's walk along containment (`read/compiled.rs`) | the role's text with the seed's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs in 66 ms, kernel, A4b) |
 //! | [`held_test`] | the probe's test of candidates against a neighbour (`Index::drive`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
@@ -265,6 +266,75 @@ pub(crate) fn has_role_cte_body(
                 .select((
                     container_instance.field(symbol_instances::dsl::symbol),
                     container_instance.field(symbol_instances::dsl::id),
+                ))
+                .into_boxed::<Pg>(),
+        )
+    }
+}
+
+/// A compiled core's walk along containment (unit A4b, `read/compiled.rs`):
+/// [`has_role_cte_body`]'s join and filters, with the seed's side of every
+/// pair kept, as `(near, symbol, id)`: `near` the seed instance, `(symbol,
+/// id)` the instance on the other side.  The same rows as the role (one per
+/// pair), so the walk's budget counts what it counted; the near side is what
+/// lets the core keep a statement's rows from the pairs that survive instead
+/// of testing them back.  `seed_container`: the seed is the containing side.
+pub(crate) fn has_pairs_body(
+    seed: &InstanceSet,
+    seed_container: bool,
+    vis: &EphVisibility,
+) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
+    use crate::schema_diesel::*;
+    use diesel::sql_types::BigInt;
+
+    let container_instance = CONTAINER_INSTANCE_ALIAS;
+    let container_symbol = CONTAINER_SYMBOL_ALIAS;
+    let container_type = CONTAINER_TYPE_ALIAS;
+
+    let base = symbol_instances::dsl::symbol_instances
+        .inner_join(symbols::dsl::symbols.on(symbol_instances::dsl::symbol.eq(symbols::dsl::id)))
+        .inner_join(
+            symbol_types::dsl::symbol_types.on(symbols::dsl::symbol_type.eq(symbol_types::dsl::id)),
+        )
+        .inner_join(
+            container_instance.on(container_instance
+                .field(symbol_instances::dsl::object_id)
+                .eq(symbol_instances::dsl::object_id)),
+        )
+        .inner_join(
+            container_symbol.on(container_symbol
+                .field(symbols::dsl::id)
+                .eq(container_instance.field(symbol_instances::dsl::symbol))),
+        )
+        .inner_join(
+            container_type.on(container_type
+                .field(symbol_types::dsl::id)
+                .eq(container_symbol.field(symbols::dsl::symbol_type))),
+        )
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
+            "container_instances",
+            "symbol_instances",
+        )))
+        .filter(vis.subquery_pred("symbol_instances.layer"))
+        .filter(vis.subquery_pred("symbols.layer"))
+        .filter(vis.subquery_pred("container_instances.layer"))
+        .filter(vis.subquery_pred("container_symbols.layer"));
+
+    if seed_container {
+        Box::new(
+            base.filter(seed.holds("container_instances.id"))
+                .select(diesel::dsl::sql::<(BigInt, BigInt, BigInt)>(
+                    "container_instances.id AS near, symbol_instances.symbol AS symbol, \
+                     symbol_instances.id AS id",
+                ))
+                .into_boxed::<Pg>(),
+        )
+    } else {
+        Box::new(
+            base.filter(seed.holds("symbol_instances.id"))
+                .select(diesel::dsl::sql::<(BigInt, BigInt, BigInt)>(
+                    "symbol_instances.id AS near, container_instances.symbol AS symbol, \
+                     container_instances.id AS id",
                 ))
                 .into_boxed::<Pg>(),
         )
@@ -546,6 +616,35 @@ mod agreement {
                 "role {seed_container}, {at}"
             );
             assert!(role.iter().all(|(s, id)| symbol_of.get(id) == Some(s)));
+            compared += 1;
+
+            // A compiled core's walk: the role's pairs, the seed's side kept.
+            let paired: Vec<(i64, i64, i64)> = f
+                .rows(with::<(BigInt, BigInt, BigInt)>(
+                    vec![Relation::new(
+                        "walk",
+                        has_pairs_body(&seed_set, seed_container, &vis),
+                    )],
+                    "SELECT near, symbol, id FROM walk",
+                ))
+                .await;
+            assert!(paired.iter().all(|(_, s, id)| symbol_of.get(id) == Some(s)));
+            let pairs: BTreeSet<(i64, i64)> = paired
+                .iter()
+                .map(|(near, _, id)| {
+                    if seed_container {
+                        (*near, *id)
+                    } else {
+                        (*id, *near)
+                    }
+                })
+                .collect();
+            let expected = if seed_container {
+                held_by_seed.clone()
+            } else {
+                holding_seed.clone()
+            };
+            assert_eq!(pairs, expected, "paired walk {seed_container}, {at}");
             compared += 1;
         }
 

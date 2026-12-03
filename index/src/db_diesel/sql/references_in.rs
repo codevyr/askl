@@ -16,6 +16,7 @@
 //! | [`children_in_scope`] | the scope of a children read: the referenced symbol has an instance in the scope | `+ 0` ([`Hint::FilterOnly`]): the plan starts from the parents; `{ "device" }` 12.9 s to 25 ms, `macro { "task_struct" }` 89 ms to 8 ms.  The scope's instances are named ([`super::relation::Targets::Instances`]): its callers hold ids only (a neighbour's or a probe's); bound symbols measured faster in the family read (2026-12-01, kernel: 56 statements 2.2 s to 1.1 s, none slower) but slower in the derive (`file("…/bt-bmc.c") { }` 3 to 13 ms) and for an empty scope (5 to 43 ms) |
 //! | [`refs_children_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances the parents refer to | the target as a JOIN of its instances (`si.symbol = sr.to_symbol`); a pre-filter that reads no test; no measured reason recorded |
 //! | [`role_body`] | the probe's `RefsChildrenOf` role, and its walk from a parent neighbour | MATERIALIZED, as every role: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
+//! | [`walk_referred_pairs`] | a compiled core's extent walk (`read/compiled.rs`) | the role's text with the seed instance kept: the core keeps a statement's rows from the pairs that survive, where testing the module's 931 instances back against 23,231 walked symbols took 21.6 million probes and 16.9 s (`mod("amdgpu") { some func }`, kernel, A4b) |
 //! | [`lateral_test`] | the probe's test of candidates against a parent neighbour | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
 //! | [`ask_inside`], [`ask_answer`] | `which_relate`, read from the parents | the references inside the parents, from `(from_object, dfs_enter)`; the 823,002 inside `mod("amdgpu")` in 212 ms |
 //! | [`find_edges_relations`], [`EdgesBetween`] | the reference edges among an answer (`find_edges_between`) | the candidates MATERIALIZED (~141K rows scanned to ~2.7K, ~1000x on the empty-eph case); at most two targets per symbol (a module with 931 instances made an 865,830-row self-join, 3.4M buffer hits for 191 edges) |
@@ -396,6 +397,33 @@ pub(crate) fn role_body(
     )
 }
 
+/// A compiled core's extent walk (unit A4b, `read/compiled.rs`):
+/// [`role_body`]'s text with the seed instance kept, as `(near, symbol)`:
+/// the instance of `seed` a reference sits in, and the symbol it names.  One
+/// row per reference, as the role, so the walk's budget counts what it
+/// counted.
+pub(crate) fn walk_referred_pairs(
+    seed: &InstanceSet,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
+    let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
+    Box::new(
+        builder
+            .sql(format!(
+                "SELECT pd.id AS near, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE ",
+                enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(" AND ")
+            .eph_visibility("pd.layer", vis)
+            .sql(" AND ")
+            .in_set("pd.id", seed)
+            .sql(and_passes("sr", test))
+            .build(),
+    )
+}
+
 /// The probe's test against a parent neighbour, as the body of a relation:
 /// the symbols of `candidates` that a reference inside `extents_name` (the
 /// neighbour's extents) names, as `symbol`.
@@ -722,6 +750,24 @@ mod agreement {
             ))
             .await;
         assert_eq!(set(role), named, "role, {at}");
+        compared += 1;
+
+        // A compiled core's extent walk: the role's references, each with the
+        // instance of the seed it sits in.
+        let paired: Vec<(i64, i64)> = f
+            .rows(with::<(BigInt, BigInt)>(
+                vec![Relation::new(
+                    "walk",
+                    walk_referred_pairs(&seed_set, test, &vis),
+                )],
+                "SELECT near, symbol FROM walk",
+            ))
+            .await;
+        assert_eq!(
+            paired.into_iter().collect::<BTreeSet<_>>(),
+            rows.iter().map(|r| (r.0, r.2)).collect::<BTreeSet<_>>(),
+            "paired extent walk, {at}"
+        );
         compared += 1;
 
         // The scope of a children read (`+ 0`), against the family read
