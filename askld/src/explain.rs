@@ -842,6 +842,29 @@ fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
                     )
                 }
             }
+            (
+                Some(r),
+                RootWhy::SmallerWalks {
+                    own,
+                    largest,
+                    over,
+                    over_largest,
+                },
+            ) => {
+                let walk = |largest: Option<(crate::plan::Count, u64)>| {
+                    largest.map_or("nothing".to_string(), |(count, budget)| {
+                        format!("{} of {budget}", count.text())
+                    })
+                };
+                format!(
+                    "root %{r}, whose walks fit their budgets and whose largest takes less \
+                     than 1/{} of the share of its budget that %{over}'s takes ({own}; its \
+                     largest walk counted {}, %{over}'s {})",
+                    crate::plan::place::SMALLER_BY,
+                    walk(largest),
+                    walk(over_largest)
+                )
+            }
             (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
                 "root %{r}, none whole: the smallest that names a start ({})",
                 count.text()

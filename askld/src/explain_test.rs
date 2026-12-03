@@ -333,6 +333,27 @@ fn a_compiled_core_is_read_from_a_statement_whose_walks_fit() {
     );
 }
 
+/// THE ROOT MOVED TO THE SMALLER WALK (unit A4e): under an extent budget of
+/// 12, what `mod("modx")` holds (10) fits, but takes most of that budget;
+/// the walks from `"lock"` take a far smaller share of theirs, so the core
+/// is read from `"lock"`, though `mod("modx")` is written first.  The
+/// answer is the one read from the module
+/// (`reference_answer::differential`,
+/// `a_root_moved_to_its_smaller_walk_answers_the_same`).
+#[test]
+fn a_compiled_core_is_read_from_the_statement_whose_walks_are_smaller() {
+    explained_compiled_within(
+        "a_compiled_core_is_read_from_the_statement_whose_walks_are_smaller",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { some { "lock" } }"#,
+        None,
+        Some(crate::plan::Budgets {
+            extent_walk: 12,
+            ..crate::plan::Budgets::default()
+        }),
+    );
+}
+
 /// THE COMPILED CORE (unit A4, switch on): a chain of three whole
 /// statements.  The root's read binds the ids of the two others and tests
 /// them, nested; each statement outward is read from what the read before
