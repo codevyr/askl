@@ -88,11 +88,13 @@
 //!   "too many results" (`Truncation`) warning of a compiled statement that
 //!   kept its own read is still dropped: the compiled read says its own
 //!   (the "at least N" notice).
-//! - OPEN (A4c): the notes the worklist's notifications say when a
-//!   neighbour empties a statement ("matched symbols, but none of them
-//!   relate to …", "`some …` found nothing that relates to …") are not said
-//!   for a compiled core (since A4): it is not notified, and which
-//!   statement is the origin of an empty core is not settled.
+//! - The notes the worklist's notifications say when a neighbour empties a
+//!   statement ("matched symbols, but none of them relate to …", "`some …`
+//!   found nothing that relates to …") are said for a compiled core of two
+//!   statements from wave 0 and the read's empty, uncut rows, on the
+//!   statement read from the root (unit A5b, [`emptiness_note`]).  OPEN
+//!   (A5b): a core of three or more statements says neither; which line
+//!   emptied it is not in what the read returns.
 //! - OPEN (A4): every statement's rows are read to the request's read cap
 //!   (the safety cap every discovery read has, `LIMIT cap+1`), its walks to
 //!   the plan's budgets.  Alternative: the budgets alone, which would let
@@ -603,6 +605,124 @@ pub(super) fn own_words_matched(ctx: &ExecutionContext, statement: &Rc<Statement
         .map(|a| a.resolved != Some(0))
 }
 
+/// What is known of a statement's own words without its own read, for the
+/// note of an empty core ([`emptiness_note`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OwnWords {
+    /// Its words match symbols: its wave-0 probe resolved to rows or was
+    /// capped, or (no probe) its own read found rows.
+    Matched,
+    /// Its words match nothing: "matched no symbols" is said of it.
+    Nothing,
+    /// No probe, and its own read gave it no rows of its own: its rows are
+    /// derived from a neighbour's (`some func`).
+    Derived,
+}
+
+/// [`OwnWords`] of `statement`, from wave 0 ([`own_words_matched`]), or,
+/// without a wave-0 probe, from what its own read (made in that case, phase
+/// R) installed; read before the compiled rows take its place.
+fn own_words(ctx: &ExecutionContext, statement: &Rc<Statement>) -> OwnWords {
+    match own_words_matched(ctx, statement) {
+        Some(true) => OwnWords::Matched,
+        Some(false) => OwnWords::Nothing,
+        None => match statement.get_selection(ctx) {
+            None => OwnWords::Derived,
+            Some(selection) if selection.nodes.is_empty() => OwnWords::Nothing,
+            Some(_) => OwnWords::Matched,
+        },
+    }
+}
+
+/// THE NOTE OF AN EMPTY CORE (unit A5b): what the worklist says when a
+/// neighbour empties a statement, said for a compiled core of TWO
+/// statements, which the worklist does not notify.  The receiver and the
+/// notes said on it.
+///
+/// What is known, with no read: wave 0 (or the own read of a statement
+/// without a probe) says what each statement's words match ([`own_words`]),
+/// and the compiled read kept no row of either and was not cut.  A core of
+/// two statements has one line, so the rows of one statement relate to no
+/// row of the other's, and the note is true as written:
+///
+/// - both statements matched symbols: "`B` matched symbols, but none of
+///   them [also] relate to `A`", on the statement read back out from the
+///   root (`B`, from the root `A`), with "also" when the root is its child
+///   (the worklist's words for a child narrowing its parent).  The worklist
+///   says it on whichever of the two its notification reached second; the
+///   compiled core's rule is the read's: the root is the statement the
+///   other is read from.
+/// - a `some` condition with no rows of its own whose parent matched
+///   symbols: "`some …` found nothing that relates to `P`, so `P` is left
+///   out", on the condition.
+/// - otherwise nothing: a statement that matched nothing has its "matched
+///   no symbols", which explains the emptiness (the worklist says nothing
+///   more either); a derived statement that is not a `some` condition is
+///   derived empty, which the worklist does not say.
+///
+/// A cut read says "at least N" of every statement and no note: what it did
+/// not read may relate.  OPEN (A5b): a core of three or more statements
+/// says no note.  Every statement kept none, and which line emptied it (the
+/// one statement the worklist names) is not in what the read returns: in
+/// `X { Y { Z } }` the empty line may be either, and the note on the other
+/// would be false.  Alternative: the read returns, per statement, whether
+/// its candidates and survivors were empty (no further read; it changes the
+/// compiled read's SQL).
+fn emptiness_note(
+    ctx: &ExecutionContext,
+    statements: &[Rc<Statement>],
+    lines: &[(Value, ConditionOp)],
+    kept: &[CompiledStatement],
+) -> Option<(Value, Vec<Diagnostic>)> {
+    let [root, other] = kept else {
+        return None;
+    };
+    if kept.iter().any(|k| k.rows > 0 || k.lower_bound) {
+        return None;
+    }
+    let line = lines.iter().find(|(c, _)| Some(*c) == other.along)?.1;
+    let (a, b) = (root.statement, other.statement);
+    let statement = |v: Value| &statements[v - 1];
+    match (own_words(ctx, statement(a)), own_words(ctx, statement(b))) {
+        (OwnWords::Matched, OwnWords::Matched) => {
+            let receiver = statement(b);
+            let command = receiver.command();
+            let own = command.query_statement_span();
+            let neighbour = statement(a).command().query_statement_span();
+            let conjoined = line.child == a;
+            let notes = command
+                .selectors()
+                .map(|selector| {
+                    crate::verb::none_of_them_relate(
+                        crate::span::Span::from_pest(selector.span(), command.span().input()),
+                        own,
+                        neighbour,
+                        conjoined,
+                    )
+                })
+                .collect();
+            Some((b, notes))
+        }
+        (OwnWords::Matched, OwnWords::Derived) | (OwnWords::Derived, OwnWords::Matched) => {
+            let (condition, parent) = (line.child, line.parent);
+            let derived = if own_words(ctx, statement(a)) == OwnWords::Derived {
+                a
+            } else {
+                b
+            };
+            if derived != condition || !matches!(statement(condition).kind(), ChildKind::Some) {
+                return None;
+            }
+            let note = crate::verb::a_failed_some(
+                statement(condition).command().query_statement_span(),
+                statement(parent).command().query_statement_span(),
+            );
+            Some((condition, vec![note]))
+        }
+        _ => None,
+    }
+}
+
 /// The "at least N" notice of a statement a cut walk left a lower bound of.
 /// OPEN (A4): the design gives the words "at least N" and no sentence.
 pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
@@ -701,6 +821,10 @@ pub(super) async fn compile_tree(
             );
         }
 
+        // The note of an empty core, decided before the compiled rows take
+        // the place of what the statements' own reads found.
+        let note = emptiness_note(ctx, statements, &lines, &kept);
+
         // Each statement's rows, read back by id with their families, are
         // its selection.  The scopes bind each compiled neighbour by what the
         // read kept of it (`CompiledFacts::kept_of`), so the read-backs of a
@@ -771,6 +895,12 @@ pub(super) async fn compile_tree(
             }
             drop(state);
             ctx.compiled.finals.insert(statement_key(&statement));
+        }
+        if let Some((receiver, notes)) = note {
+            statements[receiver - 1]
+                .get_state_mut()
+                .warnings
+                .extend(notes);
         }
         ctx.compiled.cores.push(CompiledCore {
             tree,
