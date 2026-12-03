@@ -57,17 +57,28 @@ pub const EPH_POOL_IDLE_IN_TXN_TIMEOUT: &str = "60s";
 /// Planning every execution costs 2-15 ms on the widest statements.
 pub const POOL_PLAN_CACHE_MODE: &str = "force_custom_plan";
 
+/// THE ENGINE READS WITHOUT JIT.  Postgres compiles a plan whose ESTIMATED
+/// cost passes the JIT thresholds and caches nothing: every execution pays
+/// it.  Bounded reads estimated at their `LIMIT` crossed them (49 of the 223
+/// kernel and kubernetes plans saved in units A4 to A4d); one read of
+/// `"Run" { func { "Errorf" } }` took 1,018 ms of which 996 JIT, for 20 ms
+/// of work -- and which reads crossed flipped with each restart's
+/// statistics.  On the day it was turned off (2026-12-03) the gain was
+/// small: 19 of 754 statements of the perf corpus had JIT, about 10 ms each.
+pub const POOL_JIT: &str = "off";
+
 /// What every pooled session is told when it opens: the idle-in-transaction
-/// backstop and the plan cache mode.  Every `custom_setup` calls this -- a
-/// replaced `custom_setup` does not compose with the one it replaces, and
-/// the settings were once repeated by hand at each site.
+/// backstop, the plan cache mode and JIT off.  Every `custom_setup` calls
+/// this -- a replaced `custom_setup` does not compose with the one it
+/// replaces, and the settings were once repeated by hand at each site.
 pub async fn setup_pool_session(
     conn: &mut AsyncPgConnection,
 ) -> std::result::Result<(), diesel::ConnectionError> {
     use diesel_async::SimpleAsyncConnection;
     conn.batch_execute(&format!(
         "SET idle_in_transaction_session_timeout = '{EPH_POOL_IDLE_IN_TXN_TIMEOUT}'; \
-         SET plan_cache_mode = {POOL_PLAN_CACHE_MODE}"
+         SET plan_cache_mode = {POOL_PLAN_CACHE_MODE}; \
+         SET jit = {POOL_JIT}"
     ))
     .await
     .map_err(diesel::ConnectionError::CouldntSetupConfiguration)
