@@ -209,6 +209,17 @@
 //!   statement's work), its path, its cache branch and its shape: the
 //!   statement to look at first, found by one request.
 //!
+//! ## In part
+//!
+//! [`Sections::Plan`] (`sections=plan`) prints the plan only: `statements:`,
+//! `plan:`, `where SQL ends:` and `compiled:`, each as the whole
+//! explanation prints it and absent where the whole has none, then, for a
+//! query that failed, its `error:`; a query that could not be run is its
+//! `error:` alone.  The first line, `limits:`, `budgets:` and `query:` are
+//! left out (the plan names the query's lines by number, and an error
+//! quotes its line), and so is what the run did after the plan: the probes,
+//! the reads, the answer, the warnings and the time.
+//!
 //! ## Snapshots
 //!
 //! [`Style::Snapshot`] prints what is the same from run to run on a shared
@@ -246,6 +257,33 @@ pub enum Style {
     Live,
     /// What is the same from run to run (see the module's documentation).
     Snapshot,
+}
+
+/// Which sections are printed (`sections=` on `/query?format=explain`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sections {
+    /// The plan only: `statements:`, `plan:`, `where SQL ends:` and
+    /// `compiled:`, each as the whole explanation prints it, and for a query
+    /// that failed or was refused its `error:`.  Not the first line, the
+    /// limits, the budgets or the query (the plan names its lines by
+    /// number), nor what the run did (probes, reads), the answer, its
+    /// warnings or the time.
+    Plan,
+    /// Everything (the default).
+    All,
+}
+
+impl Sections {
+    /// The value of `sections=`: absent is [`Sections::All`].
+    pub fn from_name(name: Option<&str>) -> Result<Sections, String> {
+        match name {
+            None | Some("all") => Ok(Sections::All),
+            Some("plan") => Ok(Sections::Plan),
+            Some(other) => Err(format!(
+                "unknown sections '{other}'; expected 'plan' or 'all'"
+            )),
+        }
+    }
 }
 
 /// One query's execution, as the explanation reads it.
@@ -317,8 +355,13 @@ fn set_value(row: &str, cut: bool, len: usize) -> String {
 }
 
 impl Explanation<'_> {
-    /// The explanation, as text.
+    /// The explanation, as text: every section.
     pub fn render(&self, style: Style) -> String {
+        self.render_in(style, Sections::All)
+    }
+
+    /// The explanation, as text: the sections asked for.
+    pub fn render_in(&self, style: Style, sections: Sections) -> String {
         let mut statements: Vec<Rc<Statement>> = Vec::new();
         let _ = crate::scope::visit::<_, ()>(self.root.scope(), &mut |s| {
             statements.push(s);
@@ -336,26 +379,11 @@ impl Explanation<'_> {
         let mut next = statements.len() + 1;
 
         let mut out = String::new();
-        out.push_str(HEADER);
-        let _ = writeln!(
-            out,
-            "limits: read cap {}, probe cap {}, edge cap {}",
-            self.ctx.eph.read_cap(),
-            self.ctx.probe_cap,
-            self.ctx.eph.edge_cap()
-        );
-        let budgets = &self.ctx.budgets;
-        let _ = writeln!(
-            out,
-            "budgets: target walk {} references, extent walk {} rows, {} tests, {} deep",
-            budgets.target_walk, budgets.extent_walk, budgets.tests, budgets.depth
-        );
-        out.push_str("query:\n");
-        for (at, text) in self.query.lines().enumerate() {
-            let _ = writeln!(out, "{:>4} | {text}", at + 1);
+        if sections == Sections::All {
+            self.preamble(&mut out);
+            out.push('\n');
         }
-
-        out.push_str("\nstatements:\n");
+        out.push_str("statements:\n");
         for (i, statement) in statements.iter().enumerate() {
             self.statement(&mut out, i + 1, statement, &name);
         }
@@ -374,6 +402,14 @@ impl Explanation<'_> {
         // What the compiled cores read (unit A4's switch; nothing with it
         // off): each compiled read a value, numbered on from the plan.
         let compiled_number = compiled(&mut out, &self.ctx.compiled, &mut next);
+
+        // The plan sections end here; a query that failed says so.
+        if sections == Sections::Plan {
+            if let Err(message) = self.outcome {
+                error(&mut out, message);
+            }
+            return out;
+        }
 
         // Probes, in the order they were settled.
         let mut probe_number: HashMap<usize, usize> = HashMap::new();
@@ -527,6 +563,29 @@ impl Explanation<'_> {
         out
     }
 
+    /// What comes before the statements: the first line, the limits, the
+    /// budgets and the query with its line numbers.
+    fn preamble(&self, out: &mut String) {
+        out.push_str(HEADER);
+        let _ = writeln!(
+            out,
+            "limits: read cap {}, probe cap {}, edge cap {}",
+            self.ctx.eph.read_cap(),
+            self.ctx.probe_cap,
+            self.ctx.eph.edge_cap()
+        );
+        let budgets = &self.ctx.budgets;
+        let _ = writeln!(
+            out,
+            "budgets: target walk {} references, extent walk {} rows, {} tests, {} deep",
+            budgets.target_walk, budgets.extent_walk, budgets.tests, budgets.depth
+        );
+        out.push_str("query:\n");
+        for (at, text) in self.query.lines().enumerate() {
+            let _ = writeln!(out, "{:>4} | {text}", at + 1);
+        }
+    }
+
     /// One statement's value and its record.
     fn statement(
         &self,
@@ -544,7 +603,13 @@ impl Explanation<'_> {
         } else {
             ""
         };
-        let value = match statement.get_selection(self.ctx) {
+        // A statement the run never reached (it failed first) has no
+        // selection to ask for.
+        let selection = statement
+            .is_computed(self.ctx)
+            .then(|| statement.get_selection(self.ctx))
+            .flatten();
+        let value = match selection {
             Some(selection) => {
                 let symbols: BTreeSet<i64> = selection.nodes.iter().map(|n| n.symbol.id).collect();
                 let (cut, len) = match selection.instance_ids() {
@@ -688,7 +753,16 @@ impl Explanation<'_> {
 /// The explanation of a query that could not be run at all (it does not
 /// parse, it names a project that is not indexed): the error alone.
 pub fn refused(message: &str) -> String {
-    let mut out = String::from(HEADER);
+    refused_in(message, Sections::All)
+}
+
+/// [`refused`], in the sections asked for: the plan sections of a query
+/// that could not be run are its error alone.
+pub fn refused_in(message: &str, sections: Sections) -> String {
+    let mut out = String::new();
+    if sections == Sections::All {
+        out.push_str(HEADER);
+    }
     error(&mut out, message);
     out
 }
@@ -981,8 +1055,12 @@ fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
 /// The first line of every explanation.
 const HEADER: &str = "askl explain\n";
 
+/// The error section; a blank line before it unless it is all there is.
 fn error(out: &mut String, message: &str) {
-    out.push_str("\nerror:\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    out.push_str("error:\n");
     for text in message.lines() {
         let _ = writeln!(out, "{}", format!("{INDENT}{text}").trim_end());
     }
