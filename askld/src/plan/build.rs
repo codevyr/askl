@@ -250,6 +250,18 @@ pub(crate) fn counts_of(
         };
         counts.own.insert(instruction.value, count);
     }
+    // The walks counted after wave 0 to choose a compiled core's root (unit
+    // A4d; only with the switch of A4 on), by the child statement of the line
+    // walked: each statement is the child of one line.
+    if !ctx.compiled.walk_counts.is_empty() {
+        let line_of: HashMap<Value, Value> = ir.conditions().map(|(v, c)| (c.child, v)).collect();
+        for ((child, walk), count) in &ctx.compiled.walk_counts {
+            let Some(line) = numbers.get(child).and_then(|c| line_of.get(c)) else {
+                continue;
+            };
+            counts.walks.insert((*line, *walk), *count);
+        }
+    }
     counts
 }
 

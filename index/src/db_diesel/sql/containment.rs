@@ -16,7 +16,7 @@
 //! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the probe's `HasChildrenOf` / `HasParentsOf` roles and its walk from a neighbour along containment | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
-//! | [`has_pairs_body`] | a compiled core's walk along containment (`read/compiled.rs`) | the role's text with the seed's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs in 66 ms, kernel, A4b) |
+//! | [`has_pairs_from_rows`] | a compiled core's walk along containment (`read/compiled.rs`) | from the columns of the compiled step it starts from, the step's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs, kernel, A4b). Not joined back to `symbol_instances` by id: that join is estimated at its limit and pushed whole reads past the JIT's optimisation threshold (A4d: 1,062 -> 80 ms on one read) |
 //! | [`held_test`] | the probe's test of candidates against a neighbour (`Index::drive`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
@@ -272,73 +272,49 @@ pub(crate) fn has_role_cte_body(
     }
 }
 
-/// A compiled core's walk along containment (unit A4b, `read/compiled.rs`):
-/// [`has_role_cte_body`]'s join and filters, with the seed's side of every
-/// pair kept, as `(near, symbol, id)`: `near` the seed instance, `(symbol,
-/// id)` the instance on the other side.  The same rows as the role (one per
-/// pair), so the walk's budget counts what it counted; the near side is what
-/// lets the core keep a statement's rows from the pairs that survive instead
-/// of testing them back.  `seed_container`: the seed is the containing side.
-pub(crate) fn has_pairs_body(
-    seed: &InstanceSet,
-    seed_container: bool,
+/// A compiled core's walk along containment (units A4b, A4d,
+/// `read/compiled.rs`), FROM THE ROWS OF ONE OF ITS OWN STEPS: `rows` is a
+/// relation of the same statement with the columns every compiled step has
+/// (`id`, `object_id`, `dfs_enter`, `dfs_exit`), and each pair keeps the
+/// step's row, as `(near, symbol, id)`: `near` the step's instance, `(symbol,
+/// id)` the instance on the other side, one row per pair as in the role
+/// ([`has_role_cte_body`]), so the walk's budget counts what the role counts.
+/// `rows_container`: the step's rows are the containing side.
+///
+/// Why from the step's columns, not joined back to `symbol_instances` by id
+/// (as A4b's spelling did, the role's join with the seed bound by id): the
+/// planner cannot estimate that join (an interval on both sides) and puts it
+/// at its `LIMIT`, 500,001 rows, and that estimate, carried into every step
+/// after it, pushed the compiled read's plan past `jit_optimize_above_cost`.
+/// Kernel, warm, third run, `"Run" { func { "Errorf" } }` read from `"Run"`
+/// (A4d): the walk estimated 500,001 rows for 163, the read's cost 656,146,
+/// JIT 1,039 ms of an execution of 1,062 ms; spelled from the step's
+/// columns, 219,172, JIT 58 ms (no inlining or optimisation), 80 ms.  The
+/// same rows on seven compiled reads; never slower (`mod("amdgpu") { some
+/// func }` 715 -> 685 ms, `dir("/linux/mm") { some func { "kfree" } }` read
+/// from the directory 260 -> 185 ms).  The step's rows passed their layer
+/// conditions in their own step; the instance and symbol walked to name
+/// theirs here.
+pub(crate) fn has_pairs_from_rows(
+    rows: &RelationName,
+    rows_container: bool,
     vis: &EphVisibility,
-) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-    use crate::schema_diesel::*;
-    use diesel::sql_types::BigInt;
-
-    let container_instance = CONTAINER_INSTANCE_ALIAS;
-    let container_symbol = CONTAINER_SYMBOL_ALIAS;
-    let container_type = CONTAINER_TYPE_ALIAS;
-
-    let base = symbol_instances::dsl::symbol_instances
-        .inner_join(symbols::dsl::symbols.on(symbol_instances::dsl::symbol.eq(symbols::dsl::id)))
-        .inner_join(
-            symbol_types::dsl::symbol_types.on(symbols::dsl::symbol_type.eq(symbol_types::dsl::id)),
-        )
-        .inner_join(
-            container_instance.on(container_instance
-                .field(symbol_instances::dsl::object_id)
-                .eq(symbol_instances::dsl::object_id)),
-        )
-        .inner_join(
-            container_symbol.on(container_symbol
-                .field(symbols::dsl::id)
-                .eq(container_instance.field(symbol_instances::dsl::symbol))),
-        )
-        .inner_join(
-            container_type.on(container_type
-                .field(symbol_types::dsl::id)
-                .eq(container_symbol.field(symbols::dsl::symbol_type))),
-        )
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
-            "container_instances",
-            "symbol_instances",
-        )))
-        .filter(vis.subquery_pred("symbol_instances.layer"))
-        .filter(vis.subquery_pred("symbols.layer"))
-        .filter(vis.subquery_pred("container_instances.layer"))
-        .filter(vis.subquery_pred("container_symbols.layer"));
-
-    if seed_container {
-        Box::new(
-            base.filter(seed.holds("container_instances.id"))
-                .select(diesel::dsl::sql::<(BigInt, BigInt, BigInt)>(
-                    "container_instances.id AS near, symbol_instances.symbol AS symbol, \
-                     symbol_instances.id AS id",
-                ))
-                .into_boxed::<Pg>(),
-        )
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    let held = if rows_container {
+        contains("c", "o")
     } else {
-        Box::new(
-            base.filter(seed.holds("symbol_instances.id"))
-                .select(diesel::dsl::sql::<(BigInt, BigInt, BigInt)>(
-                    "symbol_instances.id AS near, container_instances.symbol AS symbol, \
-                     container_instances.id AS id",
-                ))
-                .into_boxed::<Pg>(),
-        )
-    }
+        contains("o", "c")
+    };
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT c.id AS near, o.symbol AS symbol, o.id AS id FROM {rows} c \
+             JOIN index.symbol_instances o ON o.object_id = c.object_id AND {held} \
+             JOIN index.symbols os ON os.id = o.symbol WHERE "
+        ))
+        .eph_visibility("o.layer", vis)
+        .sql(" AND ")
+        .eph_visibility("os.layer", vis)
+        .build()
 }
 
 /// The probe's test against a neighbour along containment, as the body of a
@@ -618,13 +594,16 @@ mod agreement {
             assert!(role.iter().all(|(s, id)| symbol_of.get(id) == Some(s)));
             compared += 1;
 
-            // A compiled core's walk: the role's pairs, the seed's side kept.
+            // A compiled core's walk from the rows of a step: the role's
+            // pairs, the step's side kept.
+            let rows = extents("rows", &seed_set, &vis);
+            let walk = Relation::new(
+                "walk",
+                has_pairs_from_rows(rows.name(), seed_container, &vis),
+            );
             let paired: Vec<(i64, i64, i64)> = f
                 .rows(with::<(BigInt, BigInt, BigInt)>(
-                    vec![Relation::new(
-                        "walk",
-                        has_pairs_body(&seed_set, seed_container, &vis),
-                    )],
+                    vec![rows, walk],
                     "SELECT near, symbol, id FROM walk",
                 ))
                 .await;

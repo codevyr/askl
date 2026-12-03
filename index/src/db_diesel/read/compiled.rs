@@ -390,21 +390,22 @@ impl Steps<'_> {
         self.push(relation)
     }
 
-    /// The candidates of `node` reached from `seed` (the candidates of the
-    /// statement nearer the root) along `edge`: one bounded walk per kind of
-    /// relation the edge accepts, each keeping its pairs, the rows they lead
-    /// to unioned.  `seed_is_parent`: the seed's statement holds this one in
-    /// its braces.
+    /// The candidates of `node` reached from `seed_rows` (the candidates of
+    /// the statement nearer the root, a step of this read) along `edge`: one
+    /// bounded walk per kind of relation the edge accepts, each keeping its
+    /// pairs, the rows they lead to unioned.  `seed_is_parent`: the seed's
+    /// statement holds this one in its braces.
     fn walked_candidates(
         &mut self,
         node: &CoreNode,
-        seed: &InstanceSet,
+        seed_rows: &RelationName,
         edge: Edge,
         seed_is_parent: bool,
     ) -> (RelationName, Vec<(PairKind, RelationName)>) {
         let mut arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = Vec::new();
         let mut walks = Vec::new();
         let vis = self.vis;
+        let seed = &InstanceSet::Of(seed_rows.clone());
         if let Some(test) = edge.refs() {
             if seed_is_parent {
                 // An extent walk: the symbols referred to from within the
@@ -446,9 +447,11 @@ impl Steps<'_> {
             } else {
                 "walk_holding"
             });
-            let related =
-                Relation::new(name, containment::has_pairs_body(seed, seed_is_parent, vis))
-                    .bounded(bound(self.budgets.extent_walk));
+            let related = Relation::new(
+                name,
+                containment::has_pairs_from_rows(seed_rows, seed_is_parent, vis),
+            )
+            .bounded(bound(self.budgets.extent_walk));
             let admits = instance_member_sql(related.name());
             walks.push((PairKind::Contained, self.push(related)));
             arms.push(Self::select_rows(
@@ -468,7 +471,6 @@ impl Steps<'_> {
         let mut tests: Vec<String> = Vec::new();
         let mut lines = Vec::new();
         for line in &node.beyond {
-            let seed = InstanceSet::Of(candidates.clone());
             if line.node.given.is_some() {
                 // Read whole by itself: its ids, bound; the line is a test.
                 let beyond = self.own_candidates(&line.node);
@@ -486,8 +488,12 @@ impl Steps<'_> {
                 tests.push(test);
                 lines.push((line.edge, line.beyond_is_child, LineRead::Given, beyond));
             } else {
-                let (beyond, walks) =
-                    self.walked_candidates(&line.node, &seed, line.edge, line.beyond_is_child);
+                let (beyond, walks) = self.walked_candidates(
+                    &line.node,
+                    &candidates,
+                    line.edge,
+                    line.beyond_is_child,
+                );
                 let beyond = self.inward(&line.node, beyond);
                 let mut kept = Vec::new();
                 let mut any = Vec::new();
@@ -855,13 +861,20 @@ mod tests {
             budgets: BUDGETS,
         };
         let sql = text(&read.render(&vis, ReadLimit::one_more_than(4)));
+        let holding = format!(
+            "{} JOIN index.symbols os ON os.id = o.symbol WHERE ",
+            crate::db_diesel::fragments::contains("o", "c")
+        );
+        assert!(sql.contains(&holding), "{holding}: {sql}");
         for step in [
             "core_2_walk_points AS MATERIALIZED (SELECT sr.to_symbol AS near_symbol, ",
             " LIMIT 30001) ",
             "core_3_walk_referring AS MATERIALIZED (SELECT pt.near_symbol AS near_symbol, \
                pd.symbol AS symbol, pd.id AS id FROM core_2_walk_points pt ",
-            "core_4_walk_holding AS MATERIALIZED (SELECT symbol_instances.id AS near, \
-               container_instances.symbol AS symbol, container_instances.id AS id ",
+            // Containment walked from the step's own columns (A4d).
+            "core_4_walk_holding AS MATERIALIZED (SELECT c.id AS near, o.symbol AS symbol, \
+               o.id AS id FROM core_1_candidates c JOIN index.symbol_instances o \
+               ON o.object_id = c.object_id AND ",
             // Inward: the middle's candidates against `b`, which is their
             // parent: the probe's tests.
             "core_7_test_extents AS MATERIALIZED (",

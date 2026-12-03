@@ -130,6 +130,10 @@ pub enum Step {
     /// the rest of the engine consumes of them (unit A4c): the position of
     /// that compiled read.  Issued only with the switch on.
     CompiledRows(usize),
+    /// A count of a walk from the statement, made to choose a compiled
+    /// core's root (unit A4d): its position among the request's counts.
+    /// Issued only with the switch on.
+    Count(usize),
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With
