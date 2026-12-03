@@ -32,6 +32,7 @@ use std::pin::Pin;
 use std::rc::{Rc, Weak};
 
 mod anchor;
+pub(crate) mod compiled;
 pub(crate) mod condition;
 pub(crate) mod context;
 mod core;
@@ -1129,7 +1130,14 @@ impl Statement {
         statements: &[Rc<Statement>],
     ) -> Result<(), pest::error::Error<Rule>> {
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
-        for top in &top_level {
+        // With the switch of unit A4 on, the cores of each tree that can be
+        // compiled are read as nested tests first (`compiled`), and the
+        // worklist then sends their statements nothing.  Off, none of it
+        // runs.
+        let plan = ctx
+            .compile_core
+            .then(|| compiled::Plan::of(statements, self, ctx));
+        for (position, top) in top_level.iter().enumerate() {
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
                 bool,
@@ -1145,6 +1153,9 @@ impl Statement {
                 .filter(|s| members.contains(&Rc::as_ptr(s)))
                 .cloned()
                 .collect();
+            if let Some(plan) = &plan {
+                compiled::compile_tree(ctx, cfg, statements, plan, position).await?;
+            }
             self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
         }
         Ok(())
@@ -1232,6 +1243,11 @@ impl Statement {
                 // A label use of a later tree: it takes the label's rows when
                 // its tree starts, once these are final.
                 if !members.contains(&Rc::as_ptr(&dependent.statement)) {
+                    continue;
+                }
+                // A statement of a compiled core is final (unit A4's switch;
+                // never with it off): nothing narrows or derives it.
+                if ctx.compiled.is_final(statement_key(&dependent.statement)) {
                     continue;
                 }
                 let issuer = Issuer {

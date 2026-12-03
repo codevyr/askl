@@ -270,6 +270,18 @@ pub struct ExecutionContext {
     /// defaults unless a caller sets them.  Read by `askl explain`; nothing
     /// in the execution reads them yet (unit A4 will).
     pub budgets: crate::plan::Budgets,
+    /// THE SWITCH OF UNIT A4, off by default: with it on, every core of two
+    /// or more statements whose form the compiler takes is answered by
+    /// `compile_core` (nested tests from the plan's root,
+    /// [`crate::statement::compiled`]) instead of the worklist's
+    /// notifications; the worklist still derives the listings from what the
+    /// compiled core kept.  With it off nothing of that code runs.  Set by
+    /// the server from `--compile-core` / `ASKL_COMPILE_CORE`.
+    pub compile_core: bool,
+    /// What the compiled cores read and kept, and the cores that fell back
+    /// to the worklist, with why: for `askl explain` and the tests.  Empty
+    /// with the switch off.
+    pub compiled: crate::statement::compiled::CompiledFacts,
 }
 
 /// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
@@ -292,6 +304,8 @@ impl ExecutionContext {
             tie_break: TieBreak::new(TieOrder::default()),
             worklist_taken: Vec::new(),
             budgets: crate::plan::Budgets::default(),
+            compile_core: false,
+            compiled: Default::default(),
         }
     }
 }

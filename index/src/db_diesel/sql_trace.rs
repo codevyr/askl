@@ -122,6 +122,10 @@ pub enum Step {
     Notices,
     /// The edges and the containment drawn between the answer's rows.
     Answer,
+    /// One read of a compiled core (unit A4, `read/compiled.rs`): its
+    /// position among the request's compiled reads.  Issued only with the
+    /// switch `ExecutionContext::compile_core` on.
+    Compiled(usize),
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With

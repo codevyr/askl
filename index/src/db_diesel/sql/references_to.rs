@@ -197,6 +197,25 @@ pub(crate) fn walk_referring(
         .build()
 }
 
+/// The second step of a compiled core's walk from a child (`read/core.rs`):
+/// the declarations around the `points` of [`walk_points`], as `(symbol,
+/// id)`, read WHETHER OR NOT the points were read whole.  A cut walk keeps
+/// what it reached (decision 12: a lower bound), where the probe's
+/// [`walk_referring`] drops it.  The same text without the guard.
+pub(crate) fn walk_referring_kept(
+    points: &Relation,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt {around} WHERE ",
+            points = points.name(),
+            around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
+        ))
+        .eph_visibility("pd.layer", vis)
+        .build()
+}
+
 /// The probe's test against a child neighbour, as the body of a relation:
 /// the rows of `candidates` (`symbol, id, object_id, dfs_enter, dfs_exit`)
 /// whose INSTANCE encloses a reference to one of the symbols of
