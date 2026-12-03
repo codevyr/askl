@@ -32,7 +32,7 @@ fn explain_with(
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
 ) -> String {
-    explain_switched(fixture, query, read_cap, timing, false)
+    explain_switched(fixture, query, read_cap, timing, false, None)
 }
 
 /// [`explain_with`], with the compiled core (unit A4's switch) on or off.
@@ -42,6 +42,7 @@ fn explain_switched(
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
     compile_core: bool,
+    budgets: Option<crate::plan::Budgets>,
 ) -> String {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
@@ -57,6 +58,9 @@ fn explain_switched(
                 ctx.eph.set_read_cap(cap);
             }
             ctx.compile_core = compile_core;
+            if let Some(budgets) = budgets {
+                ctx.budgets = budgets;
+            }
             let outcome = root
                 .execute(&mut ctx, &cfg)
                 .await
@@ -282,10 +286,39 @@ fn a_plan_reads_each_operand_before_its_union() {
 
 /// [`explained`] with the compiled core on (unit A4's switch).
 fn explained_compiled(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
-    let first = explain_switched(fixture, query, read_cap, None, true);
-    let second = explain_switched(fixture, query, read_cap, None, true);
+    explained_compiled_within(name, fixture, query, read_cap, None);
+}
+
+/// [`explained_compiled`] under the budgets given.
+fn explained_compiled_within(
+    name: &str,
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+    budgets: Option<crate::plan::Budgets>,
+) {
+    let first = explain_switched(fixture, query, read_cap, None, true, budgets);
+    let second = explain_switched(fixture, query, read_cap, None, true, budgets);
     assert_eq!(first, second, "two runs of `{query}` explain differently");
     snapshot(name, &first);
+}
+
+/// THE ROOT CHOSEN WITH THE COUNT READS (unit A4d): under an extent budget
+/// of 5, what `mod("modx")` holds is counted past it (10), so a read from it
+/// would be cut; the walks from `"lock"` are counted within their budgets,
+/// so the core is read from `"lock"` and is whole.
+#[test]
+fn a_compiled_core_is_read_from_a_statement_whose_walks_fit() {
+    explained_compiled_within(
+        "a_compiled_core_is_read_from_a_statement_whose_walks_fit",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { some { "lock" } }"#,
+        Some(5),
+        Some(crate::plan::Budgets {
+            extent_walk: 5,
+            ..crate::plan::Budgets::default()
+        }),
+    );
 }
 
 /// THE COMPILED CORE (unit A4, switch on): a chain of three whole

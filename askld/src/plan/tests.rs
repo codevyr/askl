@@ -789,3 +789,226 @@ fn the_placement_is_a_function_of_its_inputs() {
     let (ir, c) = wide(5, 2);
     assert_eq!(place(&ir, &c), place(&ir, &c));
 }
+
+// ---- the root by the count reads (unit A4d) -------------------------------
+
+/// `"p" { some { "c" } }`: two statements read whole around one that is not.
+fn around_some() -> Ir {
+    let some = Op::Statement(StatementOp {
+        kind: Kind::Some,
+        ..match st(Some(1), Role::Core, false) {
+            Op::Statement(s) => s,
+            _ => unreachable!(),
+        }
+    });
+    ir(vec![
+        (1, named(None, "\"p\"")),
+        (2, some),
+        (3, named(Some(2), "\"c\"")),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(2, 3, Edge::ALL)),
+    ])
+}
+
+const FROM_C_REFS: Walk = Walk {
+    from: End::Child,
+    arm: Arm::References,
+};
+const FROM_C_HAS: Walk = Walk {
+    from: End::Child,
+    arm: Arm::Containment,
+};
+const FROM_P_REFS: Walk = Walk {
+    from: End::Parent,
+    arm: Arm::References,
+};
+const FROM_P_HAS: Walk = Walk {
+    from: End::Parent,
+    arm: Arm::Containment,
+};
+
+/// Wave 0 of `around_some` (`p` 150 instances, `c` 4) and the walks counted.
+fn with_walks(walks: &[((Value, Walk), Count)]) -> Counts {
+    let mut c = counts(&[(1, exact(150)), (3, exact(4))]);
+    c.walks.extend(walks.iter().copied());
+    c
+}
+
+/// THE CORES WHOSE DIRECTION IS IN DOUBT: two statements read whole and a
+/// read that walks differently from each.  The candidates come in the order
+/// the root is chosen without counts (smallest own count first), each with
+/// the walks its read would make from rows in hand: from `c` along its line
+/// to `some` (references to `c`, what holds `c`), from `p` along its line
+/// (references in `p`, what `p` holds).
+#[test]
+fn a_core_is_in_doubt_when_two_whole_statements_would_walk_differently() {
+    let ir = around_some();
+    let doubts = place::doubts(&ir, &with_walks(&[]), &Budgets::default());
+    assert_eq!(doubts.len(), 1, "{doubts:#?}");
+    let walks = |i: usize| -> Vec<(Value, Walk, Value, Value, u64)> {
+        doubts[0].candidates[i]
+            .1
+            .iter()
+            .map(|w| (w.line, w.walk, w.from, w.to, w.budget))
+            .collect()
+    };
+    assert_eq!(doubts[0].candidates[0].0, 3);
+    assert_eq!(
+        walks(0),
+        vec![
+            (5, FROM_C_REFS, 3, 2, 30_000),
+            (5, FROM_C_HAS, 3, 2, 500_000)
+        ]
+    );
+    assert_eq!(doubts[0].candidates[1].0, 1);
+    assert_eq!(
+        walks(1),
+        vec![
+            (4, FROM_P_REFS, 1, 2, 500_000),
+            (4, FROM_P_HAS, 1, 2, 500_000)
+        ]
+    );
+
+    // Not in doubt: one statement read whole (the direction is fixed) ...
+    let one = place::doubts(&ir, &counts(&[(1, exact(150))]), &Budgets::default());
+    assert!(one.is_empty(), "{one:#?}");
+    // ... or two whose read walks nowhere: a line between them is a test.
+    let pair = ir_pair();
+    let none = place::doubts(
+        &pair,
+        &counts(&[(1, exact(5)), (2, exact(2))]),
+        &Budgets::default(),
+    );
+    assert!(none.is_empty(), "{none:#?}");
+}
+
+fn ir_pair() -> Ir {
+    ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::ALL)),
+    ])
+}
+
+/// THE ROOT IS THE FIRST CANDIDATE WHOSE WALKS FIT THEIR BUDGETS.  The
+/// kernel's `dir("/linux/mm") { some func { "kfree" } }` (A4d): the
+/// references to `"kfree"` run past their 30,000, which would make the read
+/// a lower bound; the directory's walks take 102,833 and 13,931 of 500,000:
+/// read from the directory, though it has more rows of its own, and whole.
+#[test]
+fn a_walk_past_its_budget_gives_the_root_to_one_whose_walks_fit() {
+    let ir = around_some();
+    let placed = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+            ((5, FROM_C_HAS), exact(8)),
+            ((4, FROM_P_REFS), exact(102_833)),
+            ((4, FROM_P_HAS), exact(13_931)),
+        ]),
+    );
+    assert_eq!(placed.cores[0].root, Some(1));
+    assert_eq!(
+        placed.cores[0].why,
+        RootWhy::Counted {
+            own: 150,
+            fits: true,
+            largest: Some((exact(102_833), 500_000))
+        }
+    );
+    // Read from `p`: its line is a walk from it, whole by its counts; `c`
+    // is read whole by itself and bound.
+    assert_eq!(read_of(&placed, 4).mode, ReadMode::Whole);
+    assert!(matches!(read_of(&placed, 3).driver, Driver::Own));
+}
+
+/// Where the first candidate's walks fit, it stays the root, however small
+/// the others' walks are: the counts keep a read exact and never move the
+/// root for speed alone (`7-ir.md` §4).  Kubernetes' `"Run" { func {
+/// "Errorf" } }`: 18,252 of 30,000 from `"Errorf"`, 3,370 of 500,000 from
+/// `"Run"`: still `"Errorf"`.  Where no candidate's walks fit, the first.
+#[test]
+fn where_the_first_candidates_walks_fit_it_stays_the_root() {
+    let ir = around_some();
+    let run = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), exact(18_252)),
+            ((5, FROM_C_HAS), exact(197)),
+            ((4, FROM_P_REFS), exact(3_370)),
+            ((4, FROM_P_HAS), exact(163)),
+        ]),
+    );
+    assert_eq!(run.cores[0].root, Some(3));
+    assert_eq!(
+        run.cores[0].why,
+        RootWhy::Counted {
+            own: 4,
+            fits: true,
+            largest: Some((exact(18_252), 30_000))
+        }
+    );
+    // Only the first candidate counted, as the engine counts when its walks
+    // fit: the same root.
+    let first_only = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), exact(18_252)),
+            ((5, FROM_C_HAS), exact(197)),
+        ]),
+    );
+    assert_eq!(first_only.cores[0].root, Some(3));
+    // Both past their budgets: neither read is exact; the first.
+    let both = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+            ((5, FROM_C_HAS), exact(8)),
+            ((4, FROM_P_REFS), Count::MoreThan(500_000)),
+            ((4, FROM_P_HAS), exact(46_506)),
+        ]),
+    );
+    assert_eq!(both.cores[0].root, Some(3));
+    assert_eq!(
+        both.cores[0].why,
+        RootWhy::Counted {
+            own: 4,
+            fits: false,
+            largest: Some((Count::MoreThan(30_000), 30_000))
+        }
+    );
+    // A walk not counted is not known to fit.
+    let unknown = place(
+        &ir,
+        &with_walks(&[
+            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+            ((4, FROM_P_REFS), exact(10)),
+        ]),
+    );
+    assert_eq!(unknown.cores[0].root, Some(3));
+}
+
+/// Of candidates whose walks fit, the smaller own count, then the statement
+/// written first, whatever order the counts were found in; with no walk
+/// counted the root is A3's, so with the switch off nothing changes.
+#[test]
+fn of_candidates_that_fit_the_smaller_then_the_first_written() {
+    let ir = around_some();
+    let tied = [
+        ((5, FROM_C_REFS), exact(3_000)),
+        ((5, FROM_C_HAS), exact(0)),
+        ((4, FROM_P_REFS), exact(50_000)),
+        ((4, FROM_P_HAS), exact(0)),
+    ];
+    for order in [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]] {
+        let walks: Vec<_> = order.iter().map(|&i| tied[i]).collect();
+        assert_eq!(place(&ir, &with_walks(&walks)).cores[0].root, Some(3));
+        // As large by their own counts too: the first written.
+        let mut c = counts(&[(1, exact(4)), (3, exact(4))]);
+        c.walks.extend(walks.iter().copied());
+        assert_eq!(place(&ir, &c).cores[0].root, Some(1), "{order:?}");
+    }
+    let placed = place(&ir, &with_walks(&[]));
+    assert_eq!(placed.cores[0].root, Some(3));
+    assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(4));
+}

@@ -980,10 +980,15 @@ impl Statement {
             probe::wave_zero(ctx, cfg, &statements).await?;
             // The switch of unit A4: which cores of this tree the compiler
             // takes, decided from wave 0, which is all the plan reads.
-            let tree_plan = ctx.compile_core.then(|| {
+            // Its root chosen with the count reads where the direction of a
+            // core is in doubt (unit A4d, [`compiled::count_walks`]).
+            let tree_plan = if ctx.compile_core {
+                compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
                 let plan = compiled::Plan::of(all_statements, self, ctx);
-                compiled::TreePlan::decide(plan, all_statements, position)
-            });
+                Some(compiled::TreePlan::decide(plan, all_statements, position))
+            } else {
+                None
+            };
             let compiled_here: HashSet<usize> = tree_plan
                 .as_ref()
                 .map_or_else(HashSet::new, |t| t.compiled(all_statements));

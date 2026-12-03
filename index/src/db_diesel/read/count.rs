@@ -31,9 +31,11 @@
 //! hold; their bodies come from the relation modules (`sql/`), so the text
 //! of a walk is written once.
 //!
-//! NOTHING IN THE ENGINE'S EXECUTION CALLS THIS YET: the worklist is the
-//! executor until `compile_core` (unit A4).  It is exercised by its own
-//! tests and by the plan corpus (`perf/`).
+//! Called by the engine only with the switch of unit A4 on
+//! (`ExecutionContext::compile_core`), after wave 0, for a core whose
+//! direction is in doubt (unit A4d, `askld/src/statement/compiled.rs`):
+//! seeded by the ids a statement was read whole to ([`SideCount::of_ids`]),
+//! the rows the compiled read is given.
 
 use super::*;
 
@@ -49,13 +51,26 @@ pub enum CountedWalk {
     /// An extent walk: the instances the rows' extents hold.  Counted in
     /// instances.
     HeldBy,
+    /// An extent walk: the instances whose extents hold the rows (a walk
+    /// along containment from a child, unit A4d).  Counted in instances.
+    Holding,
+}
+
+/// The rows a count walks from.
+#[derive(Debug, Clone)]
+enum CountSeed {
+    /// The rows the predicate selects, read to the seed budget.
+    Rows(NodePredicate),
+    /// Rows already read whole, by id (unit A4d: a statement whose probe
+    /// resolved it, the rows a compiled read is given).
+    Ids(Vec<SymbolInstanceId>),
 }
 
 /// One side to count: the statement's rows (its predicate), the walk from
 /// them, and the two bounds.
 #[derive(Debug, Clone)]
 pub struct SideCount {
-    predicate: NodePredicate,
+    seed: CountSeed,
     walk: CountedWalk,
     /// The walk is read to at most this many rows plus one.
     budget: u64,
@@ -102,7 +117,21 @@ impl SideCount {
     /// rows, the rows themselves to at most `seed_budget`.
     pub fn new(predicate: NodePredicate, walk: CountedWalk, budget: u64, seed_budget: u64) -> Self {
         Self {
-            predicate,
+            seed: CountSeed::Rows(predicate),
+            walk,
+            budget,
+            seed_budget,
+        }
+    }
+
+    /// Count `walk` from the instances `ids`, read whole, to at most
+    /// `budget` rows: the walk a compiled read makes from a statement it is
+    /// given by id (unit A4d).  The seed is bound by its own length, so it
+    /// is never past its bound.
+    pub fn of_ids(ids: Vec<SymbolInstanceId>, walk: CountedWalk, budget: u64) -> Self {
+        let seed_budget = ids.len() as u64;
+        Self {
+            seed: CountSeed::Ids(ids),
             walk,
             budget,
             seed_budget,
@@ -120,8 +149,18 @@ impl SideCount {
     /// The count as SQL under `vis`.
     pub(super) fn render(&self, vis: &EphVisibility) -> With<CountRow> {
         let mut rows = build_current_id_query(vis);
-        if let Some(expr) = self.predicate.compose_current(vis) {
-            rows = rows.filter(expr);
+        match &self.seed {
+            CountSeed::Rows(predicate) => {
+                if let Some(expr) = predicate.compose_current(vis) {
+                    rows = rows.filter(expr);
+                }
+            }
+            CountSeed::Ids(ids) => {
+                rows = rows.filter(
+                    InstanceSet::Ids(canonical_ids(ids.iter().copied()))
+                        .holds("symbol_instances.id"),
+                );
+            }
         }
         let seed = Relation::new("count_seed", rows).bounded(bound(self.seed_budget));
         let seed_set = InstanceSet::Of(seed.name().clone());
@@ -131,6 +170,7 @@ impl SideCount {
             }
             CountedWalk::ReferencesIn(test) => references_in::role_body(&seed_set, test, vis),
             CountedWalk::HeldBy => has_role_cte_body(&seed_set, true, vis),
+            CountedWalk::Holding => has_role_cte_body(&seed_set, false, vis),
         };
         let walk = Relation::new("count_walk", body).bounded(bound(self.budget));
         let sql = format!(
@@ -229,6 +269,7 @@ mod tests {
                 "FROM index.symbol_refs sr JOIN ",
             ),
             (CountedWalk::HeldBy, "AS \"container_instances\""),
+            (CountedWalk::Holding, "AS \"container_instances\""),
         ] {
             let side = SideCount::new(kfree(), walk, 30_000, 500_000);
             let sql = text(&side.render(&vis));
@@ -270,6 +311,7 @@ mod tests {
             CountedWalk::ReferencesTo(every()),
             CountedWalk::ReferencesIn(every()),
             CountedWalk::HeldBy,
+            CountedWalk::Holding,
         ] {
             let sql = text(
                 &SideCount::new(
@@ -283,6 +325,29 @@ mod tests {
             let missing = crate::db_diesel::sql::layers_named::unnamed_layers(&sql);
             assert!(missing.is_empty(), "{walk:?}: {missing:?}: {sql}");
         }
+    }
+
+    /// A count seeded by ids reads those ids, bound, as its seed (never
+    /// past its bound: the bound is their number); a walk along containment
+    /// from a child reads what holds the ids.
+    #[test]
+    fn a_count_from_ids_reads_them_as_its_seed() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        let ids = SymbolInstanceId::all([9, 3, 5]);
+        let side = SideCount::of_ids(ids, CountedWalk::Holding, 500_000);
+        let sql = text(&side.render(&vis));
+        assert!(sql.contains(" LIMIT 4) "), "the seed's bound: {sql}");
+        assert!(sql.contains(" LIMIT 500001) "), "{sql}");
+        assert!(
+            sql.contains(
+                "SELECT \"container_instances\".\"symbol\", \"container_instances\".\"id\""
+            ) && sql.contains("symbol_instances.id IN (SELECT id FROM count_seed)"),
+            "the containers of the seed: {sql}"
+        );
+        let binds = sql.split("-- binds: ").nth(1).expect("binds");
+        assert!(binds.contains("[3, 5, 9]"), "{binds}");
+        assert_eq!(side.outcome(7, 3), BoundedCount::Exact(7));
     }
 
     /// Exact up to the budget, "more than the budget" past it, and a lower

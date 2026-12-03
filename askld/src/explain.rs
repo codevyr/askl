@@ -438,6 +438,7 @@ impl Explanation<'_> {
                 Step::Materialise => (0, 0),
                 Step::Probe(p) => (1, p),
                 Step::Read => (2, 0),
+                Step::Count(k) => (2, 1 + k),
                 Step::Compiled(k) => (3, 2 * k),
                 Step::CompiledRows(k) => (3, 2 * k + 1),
                 Step::Notify(from) => (4, number.get(&from).copied().unwrap_or(usize::MAX)),
@@ -453,6 +454,7 @@ impl Explanation<'_> {
                     None => "probe %?".to_string(),
                 },
                 Step::Read => "own read".to_string(),
+                Step::Count(_) => "count of a walk".to_string(),
                 Step::Compiled(k) => match compiled_number.get(&k) {
                     Some(n) => format!("compiled read %{n}"),
                     None => "compiled read %?".to_string(),
@@ -821,6 +823,22 @@ fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
         let root = match (core.root, core.why) {
             (Some(r), RootWhy::SmallestWhole(n)) => {
                 format!("root %{r}, the smallest whole statement ({n})")
+            }
+            (Some(r), RootWhy::Counted { own, fits, largest }) => {
+                let largest = largest.map_or(String::new(), |(count, budget)| {
+                    format!("; its largest walk counted {} of {budget}", count.text())
+                });
+                if fits {
+                    format!(
+                        "root %{r}, the smallest whole statement whose walks fit their \
+                         budgets ({own}{largest})"
+                    )
+                } else {
+                    format!(
+                        "root %{r}, the smallest whole statement ({own}); no candidate's \
+                         walks fit their budgets{largest}"
+                    )
+                }
             }
             (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
                 "root %{r}, none whole: the smallest that names a start ({})",

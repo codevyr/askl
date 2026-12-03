@@ -15,9 +15,11 @@
 //!
 //! Phase M and wave 0 of the probes run as without the switch.  Then:
 //!
-//! 1. The plan of the query is placed ([`crate::plan`]) from wave 0, which
-//!    is all it reads (`Counts::own`), and the cores of the tree the compiler
-//!    takes are decided ([`TreePlan`], unit A4c).  Their statements are not
+//! 1. The plan of the query is placed ([`crate::plan`]) from wave 0
+//!    (`Counts::own`) and, for a core whose direction is in doubt, from the
+//!    count reads made right after it ([`count_walks`], unit A4d:
+//!    `Counts::walks`, which choose the core's root), and the cores of the
+//!    tree the compiler takes are decided ([`TreePlan`], unit A4c).  Their statements are not
 //!    refined (the refinement rounds resolve a statement for the worklist;
 //!    the compiled read resolves it), except in a core with an edge narrowed
 //!    to a role word, whose notice reads those probes
@@ -62,6 +64,14 @@
 //! of the full reduction (rule (c) of A5; the argument, with the pairs, is
 //! in `index::db_diesel::read::compiled`).  The answer carries the "at least
 //! N" notice on each cut statement ([`at_least`]).
+//!
+//! The root does not enter that argument: it holds for whichever statement
+//! the read starts from, and every walk of the read, from any root, is cut
+//! only by dropping pairs.  What a different root changes is WHICH walks
+//! there are, so which can be cut: read from `"kfree"`, `dir("/linux/mm") {
+//! some func { "kfree" } }` walks the references to `kfree` and is cut at
+//! 30,000 of them; read from the directory (unit A4d) it walks the
+//! directory's extents, within their budget, and is whole.
 //!
 //! # What falls back to the worklist
 //!
@@ -108,9 +118,10 @@
 //!   ephemeral chains is A5's measurement.
 
 use super::*;
-use crate::plan::place::{Placement, Stop};
-use crate::plan::{ConditionOp, Ir, Placed, Value};
-use index::db_diesel::{CoreLine, CoreNode, CoreRead, WalkBudgets};
+use crate::plan::place::{CoreWalk, Fit, Placement, Stop};
+use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Value, Walk};
+use index::db_diesel::{CoreLine, CoreNode, CoreRead, CountedWalk, SideCount, WalkBudgets};
+use std::collections::BTreeMap;
 
 /// What the compiled cores of a request read and kept, and the cores that
 /// fell back to the worklist.
@@ -129,6 +140,13 @@ pub struct CompiledFacts {
     /// read-back does not wait on, nor depend on, the order the
     /// statements are installed in.
     kept: HashMap<usize, Kept>,
+    /// The walks counted to choose a compiled core's root (unit A4d,
+    /// [`count_walks`]), by the identity of the child statement of the line
+    /// walked and the walk: what `plan::build::counts_of` gives the plan as
+    /// `Counts::walks`.
+    pub(crate) walk_counts: BTreeMap<(usize, Walk), Count>,
+    /// How many count reads the request issued (`Step::Count`).
+    counts_made: usize,
 }
 
 /// What a compiled core's read kept of one statement.
@@ -198,6 +216,7 @@ pub struct Fallback {
 pub(super) struct Plan {
     pub(super) ir: Ir,
     pub(super) placed: Placed,
+    counts: Counts,
 }
 
 impl Plan {
@@ -213,7 +232,7 @@ impl Plan {
         let (ir, numbers) = crate::plan::build::of_statements_under(statements, root_key);
         let counts = crate::plan::build::counts_of(statements, &numbers, &ir, ctx);
         let placed = crate::plan::place_reads(&ir, &counts, &ctx.budgets);
-        Plan { ir, placed }
+        Plan { ir, placed, counts }
     }
 }
 
@@ -299,6 +318,114 @@ impl TreePlan {
             .map(|&v| statement_key(&statements[v - 1]))
             .collect()
     }
+}
+
+/// THE COUNT READS THAT CHOOSE A COMPILED CORE'S ROOT (unit A4d), made for
+/// top-level statement `tree` after its wave 0, before its plan is placed,
+/// only with the switch on.  For each core the compiler takes whose
+/// direction is in doubt ([`crate::plan::place::doubts`]: two or more of its
+/// statements read whole, and the read would walk differently from each),
+/// the walks each candidate root would make from rows in hand are counted,
+/// each to its budget ([`SideCount::of_ids`], seeded by the ids the
+/// statement was read whole to), candidate by candidate in the order the
+/// root is chosen without counts, STOPPING AT THE FIRST CANDIDATE WHOSE
+/// WALKS ALL FIT: that one is the root ([`crate::plan::place`]), and no
+/// later count could change it.  So where the root A3 chooses walks within
+/// its budgets, its own walks are all that is counted; the next candidate is
+/// counted only where that read would be cut.  The walks of one candidate
+/// are counted concurrently.
+///
+/// Measured on the kernel (A4d, warm, third run, as the engine waited):
+/// `mod("amdgpu") { { "spinlock_t" } }`, the references to `spinlock_t`
+/// (5,001) and what holds it: 2.5 and 1.7 ms, nothing more;
+/// `dir("/linux/mm") { some func { "kfree" } }`, the references to `kfree`
+/// past 30,000 (6 ms), then the directory's two walks (21 and 29 ms):
+/// read from the directory.
+/// OPEN (A4d): where the first candidate's walk is past its budget and the
+/// next one's is too (`mod("amdgpu") { unnest func { "kfree" } }`: the
+/// module's references past 500,000), that count reads its whole budget
+/// (100 ms, beside 67 ms for what the module holds) to learn that the root
+/// stays.  No fact in hand before it says so (the module's own count, 931
+/// instances, does not).  Alternatives: no count of a later candidate (the
+/// directory query above would stay cut); a count bounded below the budget
+/// (it could not say "fits").
+pub(super) async fn count_walks(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    root: &Statement,
+    tree: usize,
+) -> Result<(), pest::error::Error<Rule>> {
+    let plan = Plan::of(statements, root, ctx);
+    let taken: Vec<Vec<Value>> =
+        TreePlan::decide(Plan::of(statements, root, ctx), statements, tree)
+            .cores
+            .iter()
+            .map(|c| c.statements.clone())
+            .collect();
+    let doubts: Vec<_> = crate::plan::place::doubts(&plan.ir, &plan.counts, &ctx.budgets)
+        .into_iter()
+        .filter(|d| d.tree == tree && taken.contains(&d.statements))
+        .collect();
+    let condition = |line: Value| match plan.ir.get(line) {
+        Some(crate::plan::Op::Condition(c)) => *c,
+        _ => unreachable!("a walk is along a line"),
+    };
+    // A count is kept by the identity of the child statement of its line.
+    let key = |w: &CoreWalk| {
+        (
+            statement_key(&statements[condition(w.line).child - 1]),
+            w.walk,
+        )
+    };
+    for doubt in doubts {
+        for (_, walks) in &doubt.candidates {
+            let eph = ctx.eph.clone();
+            let mut asked: Vec<(CoreWalk, SideCount, Issuer)> = Vec::new();
+            for w in walks {
+                if ctx.compiled.walk_counts.contains_key(&key(w)) {
+                    continue;
+                }
+                let seed = statement_key(&statements[w.from - 1]);
+                let Some(ids) = ctx.probes.resolved(seed) else {
+                    continue;
+                };
+                let refs = || condition(w.line).edge.refs().expect("a reference walk");
+                let walk = match (w.walk.from, w.walk.arm) {
+                    (End::Child, Arm::References) => CountedWalk::ReferencesTo(refs()),
+                    (End::Parent, Arm::References) => CountedWalk::ReferencesIn(refs()),
+                    (End::Parent, Arm::Containment) => CountedWalk::HeldBy,
+                    (End::Child, Arm::Containment) => CountedWalk::Holding,
+                };
+                let issuer = Issuer {
+                    statement: Some(seed),
+                    step: Step::Count(ctx.compiled.counts_made),
+                };
+                ctx.compiled.counts_made += 1;
+                asked.push((
+                    *w,
+                    SideCount::of_ids(ids.ids().to_vec(), walk, w.budget),
+                    issuer,
+                ));
+            }
+            let futs = asked
+                .iter()
+                .map(|(_, side, issuer)| issued_for(*issuer, cfg.index.count_side(side, &eph)));
+            let answers = futures::future::join_all(futs).await;
+            for ((w, _, _), answer) in asked.iter().zip(answers) {
+                let count =
+                    answer.map_err(|e| failed(&statements[w.from - 1], "count a walk", e))?;
+                ctx.compiled.walk_counts.insert(key(w), Count::from(count));
+            }
+            let fits = walks.iter().all(|w| {
+                Fit::of(ctx.compiled.walk_counts.get(&key(w)).copied(), w.budget) == Fit::Fits
+            });
+            if fits {
+                break;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Why a core cannot be compiled, if it cannot: the first statement whose
