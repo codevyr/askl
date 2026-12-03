@@ -96,11 +96,29 @@ pub struct ServeArgs {
     pub sql_trace_log: bool,
 
     /// Answer every core of two or more statements with the compiled core
-    /// (unit A4, `askld::statement::compiled`: nested tests from the plan's
-    /// root) instead of the worklist's notifications.  Off by default; read
-    /// once at start-up.  For the differential runs of the new executor.
-    #[clap(long, env = "ASKL_COMPILE_CORE")]
+    /// (`askld::statement::compiled`: nested tests from the plan's root).
+    /// ON by default since unit A6; read once at start-up.  `off`
+    /// (`--compile-core off` / `ASKL_COMPILE_CORE=off`) answers cores with
+    /// the old executor, the worklist's notifications, instead.  The off
+    /// value goes away with the worklist (unit A7, one release after A6).
+    #[clap(
+        long,
+        env = "ASKL_COMPILE_CORE",
+        default_value = "on",
+        value_name = "on|off",
+        parse(try_from_str = parse_on_off)
+    )]
     pub compile_core: bool,
+}
+
+/// `on` / `off` (also `1` / `0`, `true` / `false`) for a switch that takes
+/// a value.
+fn parse_on_off(value: &str) -> Result<bool, String> {
+    match value {
+        "on" | "1" | "true" => Ok(true),
+        "off" | "0" | "false" => Ok(false),
+        other => Err(format!("expected `on` or `off`, not `{other}`")),
+    }
 }
 
 /// CLI mirror of [`index::db_diesel::BootAnalyze`].  Kept here so the `index`
@@ -263,28 +281,38 @@ impl IndexCommand {
 mod tests {
     use super::*;
 
-    fn serve(argv: &[&str]) -> ServeArgs {
+    fn try_serve(argv: &[&str]) -> Result<Args, clap::Error> {
         let mut full = vec!["askld", "serve", "--database-url", "postgres://unused"];
         full.extend_from_slice(argv);
-        match Args::try_parse_from(full).unwrap().command {
+        Args::try_parse_from(full)
+    }
+
+    fn serve(argv: &[&str]) -> ServeArgs {
+        match try_serve(argv).unwrap().command {
             Command::Serve(serve) => serve,
             other => panic!("not serve: {other:?}"),
         }
     }
 
-    /// The SQL trace log is decided when the arguments are parsed, once, at
-    /// start-up: by `--sql-trace-log` or `ASKL_SQL_TRACE_LOG`.  Off unless
-    /// asked for; `0` and `false` say off.  This is the only test that sets
-    /// the variable.
-    /// The compiled core is off unless asked for, by `--compile-core` or
-    /// `ASKL_COMPILE_CORE`.  This is the only test that sets the variable.
+    /// The compiled core is on unless turned off (unit A6), by
+    /// `--compile-core off` or `ASKL_COMPILE_CORE=off`.  This is the only
+    /// test that sets the variable.
     #[test]
-    fn the_compiled_core_is_off_unless_asked_for() {
+    fn the_compiled_core_is_on_unless_turned_off() {
         const VAR: &str = "ASKL_COMPILE_CORE";
         std::env::remove_var(VAR);
-        assert!(!serve(&[]).compile_core);
-        assert!(serve(&["--compile-core"]).compile_core);
-        for (value, on) in [("1", true), ("true", true), ("0", false), ("false", false)] {
+        assert!(serve(&[]).compile_core);
+        assert!(!serve(&["--compile-core", "off"]).compile_core);
+        assert!(serve(&["--compile-core", "on"]).compile_core);
+        assert!(try_serve(&["--compile-core", "maybe"]).is_err());
+        for (value, on) in [
+            ("on", true),
+            ("1", true),
+            ("true", true),
+            ("off", false),
+            ("0", false),
+            ("false", false),
+        ] {
             std::env::set_var(VAR, value);
             let parsed = serve(&[]).compile_core;
             std::env::remove_var(VAR);
@@ -292,6 +320,10 @@ mod tests {
         }
     }
 
+    /// The SQL trace log is decided when the arguments are parsed, once, at
+    /// start-up: by `--sql-trace-log` or `ASKL_SQL_TRACE_LOG`.  Off unless
+    /// asked for; `0` and `false` say off.  This is the only test that sets
+    /// the variable.
     #[test]
     fn the_sql_trace_log_is_off_unless_asked_for() {
         const VAR: &str = "ASKL_SQL_TRACE_LOG";

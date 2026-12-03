@@ -1,11 +1,11 @@
 use crate::statement::Role;
 use crate::test_util::{
     format_edges, get_shared_db_url, get_shared_index, run_query, run_query_err,
-    run_query_probe_traced, run_query_traced, run_query_with_budget, run_query_with_edge_cap,
-    run_query_with_read_cap, TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_CONTAINMENT,
-    TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC,
-    TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH, TEST_INPUT_STRUCT_FIELDS,
-    TEST_INPUT_TREE_BROWSER, VERB_TEST,
+    run_query_probe_traced, run_query_probe_traced_with_executor, run_query_traced,
+    run_query_with_budget, run_query_with_edge_cap, run_query_with_read_cap, TEST_INPUT_A,
+    TEST_INPUT_B, TEST_INPUT_CONTAINMENT, TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN,
+    TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC, TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH,
+    TEST_INPUT_STRUCT_FIELDS, TEST_INPUT_TREE_BROWSER, VERB_TEST,
 };
 use index::db_diesel::{FamilyDemands, ReadBound};
 use index::symbols::{SymbolId, SymbolInstanceId};
@@ -1399,7 +1399,8 @@ fn non_existent_symbol_warning() {
 #[test]
 fn non_existent_child_warning() {
     const QUERY: &str = r#""a" { {"a"} }"#;
-    let res = run_query(TEST_INPUT_A, QUERY);
+    // The worklist's note, pinned to the worklist (goes with it, unit A7).
+    let (res, _) = crate::test_util::run_query_with_executor(TEST_INPUT_A, QUERY, false, None);
 
     assert_eq!(res.nodes.as_vec(), vec![]);
     // a's callees (b) do not call a.  The middle statement is where the
@@ -1409,6 +1410,13 @@ fn non_existent_child_warning() {
         warnings,
         vec![r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#]
     );
+
+    // The compiled core (the default since unit A6) answers the same and
+    // says no note: which line emptied a core of three statements is not in
+    // what its read returns (OPEN, A5b).
+    let (res, _) = crate::test_util::run_query_with_executor(TEST_INPUT_A, QUERY, true, None);
+    assert_eq!(res.nodes.as_vec(), vec![]);
+    assert!(res.warnings.is_empty(), "{:?}", res.warnings);
 }
 
 // ============================================================================
@@ -1508,7 +1516,9 @@ fn a_capped_attempt_escalates_to_a_composition_that_bounds_it() {
     // Composing at r1 would have been wasted work on every query where one
     // neighbour is enough; not composing at r2 leaves this one unbounded.
     const QUERY: &str = r#"mod("modx") { some { "lock" } }"#;
-    let (res, acts) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 5);
+    // The worklist's refinement rounds, pinned to the worklist (goes with
+    // it, unit A7); the compiled core skips them (A4c) and is checked below.
+    let (res, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, QUERY, 5, false);
 
     let middle: Vec<_> = acts
         .iter()
@@ -1532,6 +1542,15 @@ fn a_capped_attempt_escalates_to_a_composition_that_bounds_it() {
         nodes,
         vec![10, 1001, 3000],
         "the module, the one function inside it that calls lock, and lock"
+    );
+
+    // The compiled core (the default since unit A6) answers the same.
+    let (res, _) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 5);
+    let (said, ids) = incomplete_and_ids(&res);
+    assert_eq!(ids, vec![10, 1001, 3000], "the compiled core");
+    assert!(
+        said.is_empty(),
+        "the compiled core: nothing was cut, got {said:?}"
     );
 }
 
@@ -1706,7 +1725,9 @@ fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110], "premise: flood and knob");
 
-    let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 8));
+    // The worklist's ask, pinned to the worklist (goes with it, unit A7).
+    let (worklist, _) = crate::test_util::run_query_with_executor(fixture, query, false, Some(8));
+    let (said, ids) = incomplete_and_ids(&worklist);
     assert_eq!(ids, truth, "nothing unrelated is shown");
     // The two names are one expression of one statement, read once and
     // narrowed once, so it is said once, of the expression (two names side
@@ -1717,6 +1738,13 @@ fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
         "the functions could not be accounted for, and only they: {:?}",
         said
     );
+
+    // The compiled core (the default since unit A6) walks the pairs within
+    // its walk budget and answers whole at the same cap (A5, class (b)).
+    let (compiled, _) = crate::test_util::run_query_with_executor(fixture, query, true, Some(8));
+    let (said, ids) = incomplete_and_ids(&compiled);
+    assert_eq!(ids, truth, "the compiled core: flood and knob");
+    assert!(said.is_empty(), "the compiled core is whole: {said:?}");
 }
 
 #[test]
@@ -1794,7 +1822,9 @@ fn a_probe_walks_from_one_neighbour_and_tests_the_other() {
     // left cut.  Walking from `lock` reads its ten references, and each
     // declaration reached is tested against modx.
     const QUERY: &str = r#"mod("modx") { { refs "lock" } }"#;
-    let (res, acts) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 1);
+    // The worklist's refinement probe, pinned to the worklist (goes with it,
+    // unit A7); the compiled core skips it (A4c) and is checked below.
+    let (res, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, QUERY, 1, false);
     let middle: Vec<_> = acts
         .iter()
         .filter(|a| a.query_statement.trim() == r#"{ refs "lock" }"#)
@@ -1812,6 +1842,15 @@ fn a_probe_walks_from_one_neighbour_and_tests_the_other() {
     let (said, ids) = incomplete_and_ids(&res);
     assert_eq!(ids, vec![10, 1001, 3000], "modx, in_1 and lock");
     assert!(said.is_empty(), "nothing was cut, got {:?}", said);
+
+    // The compiled core (the default since unit A6) answers the same.
+    let (res, _) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 1);
+    let (said, ids) = incomplete_and_ids(&res);
+    assert_eq!(ids, vec![10, 1001, 3000], "the compiled core");
+    assert!(
+        said.is_empty(),
+        "the compiled core: nothing was cut, got {said:?}"
+    );
 }
 
 #[test]
@@ -1824,7 +1863,10 @@ fn a_statement_the_probe_resolved_is_derived_within_what_the_probe_found() {
     // ten callers do not fit a cap of five -- so the answer was a cut sample
     // of one side although the probe already held the exact set.
     let query = r#"mod("modx") { { "lock" } }"#;
-    let (_, acts) = run_query_probe_traced(TEST_INPUT_ESCALATION, query, 5);
+    // The worklist's refinement round, pinned to the worklist (goes with it,
+    // unit A7); the compiled core skips it (A4c).  The answers below are
+    // asserted under both executors.
+    let (_, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, query, 5, false);
     assert_eq!(
         acts.iter()
             .filter(|a| a.query_statement.trim() == r#"{ "lock" }"#)
@@ -1834,18 +1876,30 @@ fn a_statement_the_probe_resolved_is_derived_within_what_the_probe_found() {
         "premise: the probe resolves the middle to one instance: {acts:?}"
     );
 
-    let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, query, 5);
-    let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(ids, vec![10, 1001, 3000], "modx, in_1 and lock");
-    assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-
-    // With a filter in force the middle was probed before this change, and
-    // resolved -- and was still derived from `lock` alone and cut.
     let filtered = r#"context project("test_project"); mod("modx") { { "lock" } }"#;
-    let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, filtered, 5);
-    let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(ids, vec![10, 1001, 3000]);
-    assert!(said.is_empty(), "nothing was cut, got {:?}", said);
+    for worklist in [true, false] {
+        let run = |q: &str| {
+            if worklist {
+                crate::test_util::run_query_with_executor(TEST_INPUT_ESCALATION, q, false, Some(5))
+                    .0
+            } else {
+                run_query_with_read_cap(TEST_INPUT_ESCALATION, q, 5)
+            }
+        };
+        let (said, ids) = incomplete_and_ids(&run(query));
+        assert_eq!(
+            ids,
+            vec![10, 1001, 3000],
+            "modx, in_1 and lock (worklist: {worklist})"
+        );
+        assert!(said.is_empty(), "nothing was cut, got {:?}", said);
+
+        // With a filter in force the middle was probed before this change,
+        // and resolved -- and was still derived from `lock` alone and cut.
+        let (said, ids) = incomplete_and_ids(&run(filtered));
+        assert_eq!(ids, vec![10, 1001, 3000], "worklist: {worklist}");
+        assert!(said.is_empty(), "nothing was cut, got {:?}", said);
+    }
 }
 
 #[test]
@@ -13210,6 +13264,17 @@ fn a_bridge_with_an_unmatched_sibling_is_empty() {
 /// each probe cap.
 fn notes_at(query: &str, cap: usize) -> Vec<String> {
     let (res, _) = run_query_probe_traced(TEST_INPUT_A, query, cap);
+    notes_of(&res)
+}
+
+/// [`notes_at`] under the executor chosen (`compile_core`; the worklist goes
+/// with unit A7).
+fn notes_at_with(query: &str, cap: usize, compile_core: bool) -> Vec<String> {
+    let (res, _) = run_query_probe_traced_with_executor(TEST_INPUT_A, query, cap, compile_core);
+    notes_of(&res)
+}
+
+fn notes_of(res: &crate::statement::ExecutionResult) -> Vec<String> {
     res.warnings
         .iter()
         .filter(|w| w.kind == crate::diagnostic::DiagnosticKind::Note)
@@ -13235,7 +13300,16 @@ fn siblings_with_no_common_caller_are_reported_once_by_name() {
     // b's callers are main and a; e's caller is d.  `func` resolves from one
     // child and the other empties it.
     for cap in [0, 5, 1000] {
-        let notes = notes_at(r#"func { "b" ; "e" }"#, cap);
+        // The compiled core (the default since unit A6) says no note: which
+        // line emptied a core of three statements is not in what its read
+        // returns (OPEN, A5b).
+        let compiled = notes_at_with(r#"func { "b" ; "e" }"#, cap, true);
+        assert!(
+            compiled.is_empty(),
+            "the compiled core, cap {cap}: {compiled:?}"
+        );
+        // The worklist's note, pinned to the worklist (goes with it, A7).
+        let notes = notes_at_with(r#"func { "b" ; "e" }"#, cap, false);
         assert_eq!(notes.len(), 1, "cap {cap}: {notes:?}");
         let note = &notes[0];
         assert!(

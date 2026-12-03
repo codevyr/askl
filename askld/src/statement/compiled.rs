@@ -1,5 +1,7 @@
-//! `compile_core`: THE SECOND EXECUTOR OF A CORE (unit A4), behind the
-//! switch [`ExecutionContext::compile_core`], off by default.
+//! `compile_core`: THE EXECUTOR OF A CORE (unit A4), behind the switch
+//! [`ExecutionContext::compile_core`], on by default since unit A6.  With
+//! the switch off (`ASKL_COMPILE_CORE=off`) the worklist answers every core
+//! as before A4; the off value and the worklist's core path go with unit A7.
 //!
 //! A core is an acyclic join; its meaning is the full reduction, every row
 //! of every statement taking part in a match of the whole core (`2-algebra.md`

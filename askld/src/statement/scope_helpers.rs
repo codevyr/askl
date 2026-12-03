@@ -373,7 +373,11 @@ mod tests {
     ///
     /// Not a `run_query*` funnel: the scopes are asked of the statement tree
     /// and the context the funnels do not hand back.
-    fn settled_scopes(leaf: &str, read_cap: usize) -> (bool, bool, ScopeContext, ScopeContext) {
+    fn settled_scopes(
+        leaf: &str,
+        read_cap: usize,
+        compile_core: bool,
+    ) -> (bool, bool, ScopeContext, ScopeContext) {
         let middle_text = format!("func {{ {leaf} }}");
         let query = format!("mod(\"modx\") {{ {middle_text} }}");
         let mut rt = tokio::runtime::Runtime::new().unwrap();
@@ -385,6 +389,7 @@ mod tests {
             let mut ctx = ExecutionContext::new(roots);
             ctx.probe_cap = read_cap;
             ctx.eph.set_read_cap(read_cap);
+            ctx.compile_core = compile_core;
             ast.execute(&mut ctx, &cfg).await.unwrap();
             let middle = find(&ast, &middle_text).expect("func");
             let leaf = find(&ast, leaf).expect("leaf");
@@ -407,9 +412,12 @@ mod tests {
     /// At a cap of 3, `func` (what modx holds or refers to) and `g"in_*"` (ten
     /// functions) are both cut.  Uncapped, `func { g"lo*" }` settles whole and
     /// not empty (`in_1` calls `lock`), so both are bound by their rows.
+    ///
+    /// Pinned to the worklist, whose cut reads it needs (goes with the
+    /// worklist, unit A7); the compiled core is checked in the next test.
     #[test]
     fn a_cut_neighbour_is_bound_as_part_of_its_side() {
-        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3);
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3, false);
         assert!(
             middle_cut && leaf_cut,
             "premise: both are cut at a cap of 3"
@@ -417,8 +425,19 @@ mod tests {
         assert_eq!(whole_side(&children), Some(false), "a cut child");
         assert_eq!(whole_side(&parent), Some(false), "a cut parent");
 
-        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"lo*""#, 0);
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"lo*""#, 0, false);
         assert!(!middle_cut && !leaf_cut, "premise: nothing is cut uncapped");
+        assert_eq!(whole_side(&children), Some(true), "a whole child");
+        assert_eq!(whole_side(&parent), Some(true), "a whole parent");
+    }
+
+    /// The compiled core (the default since unit A6) reads the same core at
+    /// a cap of 3 within its walk budget: neither statement is cut, and each
+    /// is bound by what the compiled read kept, its whole side.
+    #[test]
+    fn a_compiled_core_binds_its_neighbours_whole_at_a_small_cap() {
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3, true);
+        assert!(!middle_cut && !leaf_cut, "neither is cut");
         assert_eq!(whole_side(&children), Some(true), "a whole child");
         assert_eq!(whole_side(&parent), Some(true), "a whole parent");
     }

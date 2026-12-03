@@ -9,7 +9,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for the 40 anchors of `corpus/anchors.txt` |
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 | cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
-| switch off / on | `answers.py record` twice (the server without and with `ASKL_COMPILE_CORE=1`), then `switch_compare.py <off> <on>` | the two executors' answers by the rule of A5 as far as it reaches without an oracle, notices by family, warm times |
+| switch off / on | `answers.py record` twice (the server with `ASKL_COMPILE_CORE=off` and plain: on by default since A6; `off` goes with A7), then `switch_compare.py <off> <on>` | the two executors' answers by the rule of A5 as far as it reaches without an oracle, notices by family, warm times |
 
 And one tool that compares nothing, for finding where a query's time goes:
 

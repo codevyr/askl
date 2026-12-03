@@ -5,7 +5,8 @@
     switch_compare.py <off-label> <on-label> [--runs-dir DIR] [--noise S] [--ratio R]
 
 The runs are recorded with `answers.py record` against the same server,
-restarted between them with and without `ASKL_COMPILE_CORE=1`.  Per query
+restarted between them with `ASKL_COMPILE_CORE=off` and without it (the
+switch is on by default since unit A6; `off` goes away with unit A7).  Per query
 (matched by set and position) the rows are the (node, instance) pairs of the
 answer and "cut" is its `incomplete` flag; each query is:
 

@@ -16,9 +16,11 @@
 //! IR's other instructions, the conditions (the lines of a core) and the
 //! operands (the sources of a statement), follow them, and then WHERE SQL
 //! ENDS: the plan placed by [`crate::plan::place_reads`] from the probes
-//! the execution made.  The placed plan is not what the execution did: the
-//! worklist is the executor until unit A4, and the probes and reads that
-//! follow are what it did.  A value is written `%n = …`; values are
+//! the execution made.  The placed plan is not what the execution did: a
+//! core the compiled core took (the default since unit A6) is printed under
+//! `compiled:`, a core it left to the worklist (or every core, with the
+//! switch off: `ASKL_COMPILE_CORE=off` until unit A7) is answered by the
+//! worklist, and the probes and reads that follow are what was done.  A value is written `%n = …`; values are
 //! numbered in the order they are printed, statements first, so a probe or a
 //! read can name the statement it was for, and a probe the neighbours it was
 //! bound by, by number.
