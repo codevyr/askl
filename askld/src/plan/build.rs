@@ -233,7 +233,15 @@ pub(crate) fn counts_of(
         else {
             continue;
         };
-        let Some(selection) = statements[provider - 1].get_selection(ctx) else {
+        // A provider not computed yet is in the tree being probed or a later
+        // one (the plan of each tree is placed right after its wave 0 with
+        // the switch of A4 on, unit A4c): its count is for a later tree's
+        // core, placed once it has run.
+        let provider = &statements[provider - 1];
+        if !provider.is_computed(ctx) {
+            continue;
+        }
+        let Some(selection) = provider.get_selection(ctx) else {
             continue;
         };
         let count = match selection.instance_ids() {

@@ -166,7 +166,10 @@
 //!   instance set, or `capped at C : Set<Instance, cut>`.
 //! - **A read** (`%n = read for %s, step: …`): one SQL statement the engine
 //!   issued for statement `%s`, in step `materialise` (its ephemeral
-//!   layers), `probe %p`, `own read` (phase R) or `notified by %m` (a
+//!   layers), `probe %p`, `own read` (phase R), `compiled read %c` (the
+//!   read of a compiled core, issued for its root), `rows of compiled read
+//!   %c` (what that read kept of the statement, read back with its
+//!   families) or `notified by %m` (a
 //!   notification from `%m` changing its selection); then the path
 //!   (`cached_read`, `direct_load`, `fetch_more`, `layer_populate`: a
 //!   statement of a layer's populate transaction is a `populate` value, not
@@ -435,7 +438,8 @@ impl Explanation<'_> {
                 Step::Materialise => (0, 0),
                 Step::Probe(p) => (1, p),
                 Step::Read => (2, 0),
-                Step::Compiled(k) => (3, k),
+                Step::Compiled(k) => (3, 2 * k),
+                Step::CompiledRows(k) => (3, 2 * k + 1),
                 Step::Notify(from) => (4, number.get(&from).copied().unwrap_or(usize::MAX)),
                 Step::Notices => (5, 0),
                 Step::Answer => (6, 0),
@@ -452,6 +456,10 @@ impl Explanation<'_> {
                 Step::Compiled(k) => match compiled_number.get(&k) {
                     Some(n) => format!("compiled read %{n}"),
                     None => "compiled read %?".to_string(),
+                },
+                Step::CompiledRows(k) => match compiled_number.get(&k) {
+                    Some(n) => format!("rows of compiled read %{n}"),
+                    None => "rows of compiled read %?".to_string(),
                 },
                 Step::Notify(from) => format!("notified by {}", name(from)),
                 Step::Notices => "the notices".to_string(),

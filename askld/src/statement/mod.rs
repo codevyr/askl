@@ -806,7 +806,7 @@ impl Statement {
     }
 
     /// Check if this statement's selectors have been computed (added to registry).
-    fn is_computed(&self, ctx: &ExecutionContext) -> bool {
+    pub(crate) fn is_computed(&self, ctx: &ExecutionContext) -> bool {
         self.command()
             .selectors()
             .all(|s| ctx.registry.contains(&s.id()))
@@ -870,16 +870,24 @@ impl Statement {
     /// (M, P, R) by the time the referencing tree starts — so label
     /// resolution just reads the dependency's completed selection, never
     /// needing a mid-phase read.
+    ///
+    /// With the switch of unit A4 on, the compiler decides right after wave
+    /// 0 of each tree which of its cores it takes ([`compiled::TreePlan`],
+    /// returned per tree for [`Self::run_worklist`]); their statements are
+    /// not refined and their own reads are not made, since the compiled
+    /// read replaces both (unit A4c, [`compiled`]).  Off, every entry is
+    /// `None` and nothing of it runs.
     async fn compute_roots(
         &self,
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
-        _statements: &Vec<Rc<Statement>>,
-    ) -> Result<(), pest::error::Error<Rule>> {
+        all_statements: &Vec<Rc<Statement>>,
+    ) -> Result<Vec<Option<compiled::TreePlan>>, pest::error::Error<Rule>> {
         let _span = tracing::info_span!("compute_roots").entered();
 
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
-        for top in top_level {
+        let mut tree_plans: Vec<Option<compiled::TreePlan>> = Vec::with_capacity(top_level.len());
+        for (position, top) in top_level.into_iter().enumerate() {
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
                 bool,
@@ -969,7 +977,20 @@ impl Statement {
             // tree-complete visibility (see `probe`). ----
             let statements: Vec<Rc<Statement>> =
                 staged.iter().map(|s| s.statement.clone()).collect();
-            probe::run(ctx, cfg, &statements).await?;
+            probe::wave_zero(ctx, cfg, &statements).await?;
+            // The switch of unit A4: which cores of this tree the compiler
+            // takes, decided from wave 0, which is all the plan reads.
+            let tree_plan = ctx.compile_core.then(|| {
+                let plan = compiled::Plan::of(all_statements, self, ctx);
+                compiled::TreePlan::decide(plan, all_statements, position)
+            });
+            let compiled_here: HashSet<usize> = tree_plan
+                .as_ref()
+                .map_or_else(HashSet::new, |t| t.compiled(all_statements));
+            let not_refined: HashSet<usize> = tree_plan
+                .as_ref()
+                .map_or_else(HashSet::new, |t| t.not_refined(all_statements));
+            probe::refine(ctx, cfg, &statements, &not_refined).await?;
 
             // ---- Phase R: concurrent reads under tree-complete
             // visibility. ----
@@ -982,6 +1003,38 @@ impl Statement {
             let mut pending: Vec<PendingRead<'_>> = Vec::new();
             for m in staged {
                 let (layer_ids, warnings) = (m.layer_ids, m.warnings);
+                // A statement of a compiled core: the compiled read gives its
+                // rows, and what its own read would have said is said from
+                // wave 0 ([`compiled::own_words_matched`]).  Its own read is
+                // made only when that cannot tell, or when a later tree's
+                // label reads its rows before the compiled read runs.
+                if compiled_here.contains(&statement_key(&m.statement))
+                    && !compiled::feeds_a_later_tree(&m.statement)
+                {
+                    if let Some(matched) = compiled::own_words_matched(ctx, &m.statement) {
+                        let eph = ctx.eph.clone();
+                        let stmt = m.statement.clone();
+                        let issuer = Issuer {
+                            statement: Some(statement_key(&stmt)),
+                            step: Step::Read,
+                        };
+                        pending.push(PendingRead {
+                            statement: m.statement,
+                            future: Box::pin(issued_for(issuer, async move {
+                                stmt.command()
+                                    .own_read_notices(
+                                        stmt.predicate(),
+                                        cfg,
+                                        &eph,
+                                        matched,
+                                        warnings,
+                                    )
+                                    .await
+                            })),
+                        });
+                        continue;
+                    }
+                }
                 let (eph, parent_scope, children_scope, demands, bound) =
                     stage_read(ctx, &m.statement);
                 let probe_ids = ctx.probes.resolved(statement_key(&m.statement)).cloned();
@@ -1023,8 +1076,9 @@ impl Statement {
             for (stmt, cr) in computed? {
                 cr.apply(ctx, &stmt);
             }
+            tree_plans.push(tree_plan);
         }
-        Ok(())
+        Ok(tree_plans)
     }
 
     fn build_dependency_graph(
@@ -1128,15 +1182,13 @@ impl Statement {
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
         statements: &[Rc<Statement>],
+        tree_plans: &[Option<compiled::TreePlan>],
     ) -> Result<(), pest::error::Error<Rule>> {
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
         // With the switch of unit A4 on, the cores of each tree that can be
-        // compiled are read as nested tests first (`compiled`), and the
-        // worklist then sends their statements nothing.  Off, none of it
-        // runs.
-        let plan = ctx
-            .compile_core
-            .then(|| compiled::Plan::of(statements, self, ctx));
+        // compiled are read as nested tests first (`compiled`, decided per
+        // tree in `compute_roots`), and the worklist then sends their
+        // statements nothing.  Off, none of it runs.
         for (position, top) in top_level.iter().enumerate() {
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
@@ -1153,8 +1205,8 @@ impl Statement {
                 .filter(|s| members.contains(&Rc::as_ptr(s)))
                 .cloned()
                 .collect();
-            if let Some(plan) = &plan {
-                compiled::compile_tree(ctx, cfg, statements, plan, position).await?;
+            if let Some(Some(tree_plan)) = tree_plans.get(position) {
+                compiled::compile_tree(ctx, cfg, statements, tree_plan).await?;
             }
             self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
         }
@@ -1324,9 +1376,10 @@ impl Statement {
         // references via the `PreSeedLabel` edges installed above — each
         // dependency lives in an earlier, fully-run tree, so its
         // completed selection is simply read.
-        self.compute_roots(ctx, cfg, &statements).await?;
+        let tree_plans = self.compute_roots(ctx, cfg, &statements).await?;
 
-        self.run_worklist(ctx, cfg, &statements).await?;
+        self.run_worklist(ctx, cfg, &statements, &tree_plans)
+            .await?;
 
         Ok(statements)
     }

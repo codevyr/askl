@@ -126,6 +126,10 @@ pub enum Step {
     /// position among the request's compiled reads.  Issued only with the
     /// switch `ExecutionContext::compile_core` on.
     Compiled(usize),
+    /// The rows a compiled read kept of the statement, read back with what
+    /// the rest of the engine consumes of them (unit A4c): the position of
+    /// that compiled read.  Issued only with the switch on.
+    CompiledRows(usize),
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With

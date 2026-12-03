@@ -1,4 +1,4 @@
-use crate::execution_context::ExecutionContext;
+use crate::execution_context::{statement_key, ExecutionContext};
 use crate::hierarchy::Hierarchy;
 use index::db_diesel::{CompositeFilter, NodePredicate, Operand, ScopeContext, Selection};
 use index::db_diesel::{FamilyDemand, FamilyDemands, TraversalMode};
@@ -105,6 +105,15 @@ fn bound_rows(neighbour: &Selection) -> Vec<SymbolInstanceId> {
 pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     match statement.parent().and_then(|p| p.upgrade()) {
         Some(parent) => {
+            // What a compiled core kept of the parent, before it is installed
+            // as the parent's selection (unit A4c; never with the switch off).
+            if let Some(kept) = ctx.compiled.kept_of(statement_key(&parent)) {
+                return ScopeContext::Scope {
+                    ids: kept.ids.clone(),
+                    filter: None,
+                    whole_side: !kept.lower_bound,
+                };
+            }
             if parent.is_computed(ctx) {
                 match parent.get_selection(ctx) {
                     Some(sel) => ScopeContext::Scope {
@@ -190,6 +199,16 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
 
     for child in statement.children() {
         has_children = true;
+        // What a compiled core kept of the child, before it is installed as
+        // the child's selection (unit A4c; never with the switch off).
+        if let Some(kept) = ctx.compiled.kept_of(statement_key(&child)) {
+            // An empty one still forces the Scope branch, as an empty
+            // probe-resolved set does: it means "this child has no row".
+            any_probe_resolved = true;
+            any_left_out |= kept.lower_bound;
+            selected_ids.extend(kept.ids.iter().copied());
+            continue;
+        }
         if child.is_computed(ctx) {
             match child.get_selection(ctx) {
                 Some(sel) => {

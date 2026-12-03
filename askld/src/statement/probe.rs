@@ -555,14 +555,17 @@ async fn ask(
     Ok(answered)
 }
 
-/// Phase P of one tree: wave 0, then refinement rounds to fixpoint, into
+/// Phase P of one tree is [`wave_zero`], then [`refine`] to fixpoint, into
 /// `ctx.probes`.
-pub(super) async fn run(
+///
+/// Wave 0 of Phase P: every eligible statement of the tree alone, on its own
+/// words.  What the plan reads (`crate::plan::Counts::own`), so it runs
+/// whatever executor answers the core.
+pub(super) async fn wave_zero(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     staged: &[Rc<Statement>],
 ) -> Result<(), pest::error::Error<Rule>> {
-    // Wave 0.
     let alone: Vec<Probed> = staged
         .iter()
         .filter_map(|statement| {
@@ -583,7 +586,24 @@ pub(super) async fn run(
     )
     .await?;
     ctx.probes.settle(0, answered);
+    Ok(())
+}
 
+/// The refinement rounds of Phase P, to fixpoint, after [`wave_zero`].
+///
+/// `compiled` are the statements (by identity) of the tree's cores the
+/// compiled core answers (unit A4c, the switch of A4 on; empty with it
+/// off): they are not refined.  A refinement round only resolves a
+/// statement for the worklist, and the compiled read resolves those
+/// statements instead, from the plan, which reads wave 0 alone.  They are
+/// not candidates; they stay neighbours of the others with what wave 0
+/// resolved them to.
+pub(super) async fn refine(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    staged: &[Rc<Statement>],
+    compiled: &HashSet<usize>,
+) -> Result<(), pest::error::Error<Rule>> {
     // Refinement rounds, to fixpoint.  Who may refine, its predicate and its
     // neighbours are fixed for the tree; what has resolved is not.
     //
@@ -603,6 +623,7 @@ pub(super) async fn run(
     let refining: Vec<Probed> = staged
         .iter()
         .filter(|statement| refinable(statement.command()))
+        .filter(|statement| !compiled.contains(&statement_key(statement)))
         .filter_map(|statement| {
             Some(Probed {
                 statement: statement.clone(),

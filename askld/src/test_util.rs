@@ -248,6 +248,12 @@ struct Knobs {
     /// query whose golden answer differs under another tie order is what
     /// the setting is there to find.
     tie_order: Option<TieOrder>,
+    /// The executor of the cores, chosen by the test: `Some(true)` the
+    /// compiled core (`ExecutionContext::compile_core`), `Some(false)` the
+    /// worklist.  A query run with an executor chosen is a comparison of the
+    /// two and is not checked against its golden answer, which records the
+    /// default (unit A4c).
+    compile_core: Option<bool>,
 }
 
 /// The tie order the suite runs under: `ASKL_TIE_ORDER` (`as-written`,
@@ -262,6 +268,22 @@ fn suite_tie_order() -> TieOrder {
                 .unwrap_or_else(|e| panic!("ASKL_TIE_ORDER: {e}")),
         });
     *ORDER
+}
+
+/// Whether the suite runs with the switch of unit A4 on
+/// (`ExecutionContext::compile_core`): `ASKL_SUITE_COMPILE_CORE=1`, read here,
+/// in test support, never by the engine.  Off when unset.  Under it the
+/// golden answers are not compared: they record the worklist (the switch
+/// off), and what a run with the switch on is for is the tests' own
+/// assertions, the notices among them (unit A4c).
+pub(crate) fn suite_compile_core() -> bool {
+    static ON: LazyLock<bool> = LazyLock::new(|| {
+        matches!(
+            std::env::var("ASKL_SUITE_COMPILE_CORE").as_deref(),
+            Ok("1") | Ok("true")
+        )
+    });
+    *ON
 }
 
 impl Knobs {
@@ -281,6 +303,12 @@ impl Knobs {
             ctx.probe_cap = cap;
         }
         ctx.tie_break = TieBreak::new(self.tie_order.unwrap_or_else(suite_tie_order));
+        if suite_compile_core() {
+            ctx.compile_core = true;
+        }
+        if let Some(on) = self.compile_core {
+            ctx.compile_core = on;
+        }
     }
 
     fn describe(&self, roots: Option<&[index::db_diesel::RootLayer]>) -> String {
@@ -355,6 +383,9 @@ async fn execute_in_funnel(
             untimed.is_empty(),
             "{askl_query}: statements without a time: {untimed:#?}"
         );
+    }
+    if suite_compile_core() || knobs.compile_core.is_some() {
+        return (outcome, ctx);
     }
     crate::golden::observe(
         &golden_index,
@@ -477,6 +508,23 @@ pub fn run_query_with_budget(askl_input: &str, askl_query: &str, cap: usize) -> 
         ..Knobs::default()
     };
     run_on_fixture(askl_input, askl_query, knobs).0
+}
+
+/// Run with the executor of the cores chosen (`compile_core`: the compiled
+/// core when true, the worklist when false) and, when given, a read cap;
+/// not checked against a golden answer (see `Knobs::compile_core`).
+pub fn run_query_with_executor(
+    askl_input: &str,
+    askl_query: &str,
+    compile_core: bool,
+    read_cap: Option<usize>,
+) -> (ExecutionResult, ExecutionContext) {
+    let knobs = Knobs {
+        read_cap,
+        compile_core: Some(compile_core),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs)
 }
 
 /// Run with an explicit read (safety) cap, so a small cap can force the capped

@@ -13,25 +13,37 @@
 //!
 //! # What it does, per top-level statement
 //!
-//! After the probes and the statements' own reads (phases M, P, R, as
-//! without the switch), before the worklist:
+//! Phase M and wave 0 of the probes run as without the switch.  Then:
 //!
-//! 1. The plan of the query is placed ([`crate::plan`]), from the probes
-//!    the execution made, as `askl explain` places it.
+//! 1. The plan of the query is placed ([`crate::plan`]) from wave 0, which
+//!    is all it reads (`Counts::own`), and the cores of the tree the compiler
+//!    takes are decided ([`TreePlan`], unit A4c).  Their statements are not
+//!    refined (the refinement rounds resolve a statement for the worklist;
+//!    the compiled read resolves it), except in a core with an edge narrowed
+//!    to a role word, whose notice reads those probes
+//!    ([`TreePlan::not_refined`]); and their own reads (phase R) are not
+//!    made: what those said that a user sees, "matched no symbols", is said
+//!    from wave 0 ([`own_words_matched`], `Command::own_read_notices`).  A
+//!    statement whose label a later tree uses keeps its own read
+//!    ([`feeds_a_later_tree`]), and so does one with no wave-0 probe.
 //! 2. For each core of two or more statements whose form the compiler takes
 //!    ([`unsupported`]), ONE compiled read ([`index::db_diesel::CoreRead`],
-//!    unit A4b): from the root, the statements beyond are walked to outward
+//!    unit A4b), when the tree's worklist starts: from the root, the
+//!    statements beyond are walked to outward
 //!    (each walk keeping the pairs it found), their survivors kept inward
 //!    (the nested tests), and each statement's rows read back out from the
 //!    rows kept of its neighbour toward the root; every statement's rows
 //!    come back tagged by the statement.  A statement the plan reads by
-//!    itself (`Placement::Read`: its probe resolved it, whole) is not walked
-//!    to: its ids are bound and its line is a test, both ways.
-//! 3. Each statement's kept rows are read back by id
+//!    itself (`Placement::Read`: its wave-0 probe resolved it, whole) is not
+//!    walked to: its ids are bound and its line is a test, both ways.
+//! 3. Each statement's kept rows are read back by id with their families
 //!    ([`crate::verb::find_symbol_by_instance_id`], the read the worklist
-//!    derives with) and installed as its selection: the form the rest of
-//!    the engine consumes.  The statement is FINAL: the worklist sends it
-//!    no notification.
+//!    derives with), concurrently, each scope binding a compiled neighbour
+//!    by what the read kept of it ([`CompiledFacts::kept_of`]), and
+//!    installed as its selection: the form the rest of the engine consumes
+//!    (the families draw the answer's edges beyond the edge cap, and feed
+//!    the listings).  The statement is FINAL: the worklist sends it no
+//!    notification.
 //! 4. The worklist then runs as it does without the switch, and derives the
 //!    listings, outward, from what the compiled core kept.  Drawn statements,
 //!    edges, notices and the response are produced by the code that exists.
@@ -62,13 +74,15 @@
 //!
 //! # Readings the design does not settle
 //!
-//! - OPEN (A4): the statements' own reads (phase R) are made as without
-//!   the switch, and their warnings stand, except a "too many results"
-//!   (`Truncation`) warning of a compiled statement, which spoke of a read
-//!   whose rows no longer decide the answer; the compiled read says its
-//!   own (the "at least N" notice).  Alternative: skip phase R for the
-//!   statements of a compiled core, which loses the no-match notices their
-//!   own reads raise.
+//! - A4's reading "phase R still runs" is replaced (unit A4c, above).  A
+//!   "too many results" (`Truncation`) warning of a compiled statement that
+//!   kept its own read is still dropped: the compiled read says its own
+//!   (the "at least N" notice).
+//! - OPEN (A4c): the notes the worklist's notifications say when a
+//!   neighbour empties a statement ("matched symbols, but none of them
+//!   relate to …", "`some …` found nothing that relates to …") are not said
+//!   for a compiled core (since A4): it is not notified, and which
+//!   statement is the origin of an empty core is not settled.
 //! - OPEN (A4): every statement's rows are read to the request's read cap
 //!   (the safety cap every discovery read has, `LIMIT cap+1`), its walks to
 //!   the plan's budgets.  Alternative: the budgets alone, which would let
@@ -83,8 +97,10 @@
 //!   walking again from the kept rows; not done, since a cut walk already
 //!   marks the whole core cut.
 //! - OPEN (A4): a statement placed `Read` (whole by itself) is bound by the
-//!   ids its probe resolved, which may be a later round's (narrowed by
-//!   resolved neighbours, a superset of its reduced rows).
+//!   ids its probe resolved: wave 0's, its own words (unit A4c: it is no
+//!   longer refined, unless its core keeps the refinement rounds for the
+//!   role notice; then a later round's, narrowed by resolved neighbours, a
+//!   superset of its reduced rows).
 //! - OPEN (A4): the text of the "at least N" notice ([`at_least`]); the
 //!   design gives "at least N" and nothing more.
 //! - OPEN (A4): reads under the combined visibility, as the probes are;
@@ -94,7 +110,7 @@
 use super::*;
 use crate::plan::place::{Placement, Stop};
 use crate::plan::{ConditionOp, Ir, Placed, Value};
-use index::db_diesel::{CoreLine, CoreNode, CoreRead, Selection, WalkBudgets};
+use index::db_diesel::{CoreLine, CoreNode, CoreRead, WalkBudgets};
 
 /// What the compiled cores of a request read and kept, and the cores that
 /// fell back to the worklist.
@@ -107,12 +123,33 @@ pub struct CompiledFacts {
     finals: HashSet<usize>,
     /// How many compiled reads the request issued.
     reads: usize,
+    /// What each compiled core's read kept of each of its statements, by
+    /// identity, from the moment the read returns: the scope builders bind
+    /// a compiled neighbour by these rows ([`Self::kept_of`]), so the rows'
+    /// read-back does not wait on, nor depend on, the order the
+    /// statements are installed in.
+    kept: HashMap<usize, Kept>,
+}
+
+/// What a compiled core's read kept of one statement.
+#[derive(Debug, Clone)]
+pub struct Kept {
+    pub ids: Vec<SymbolInstanceId>,
+    /// A lower bound: the statement is cut ([`CompiledStatement::lower_bound`]).
+    pub lower_bound: bool,
 }
 
 impl CompiledFacts {
     /// Whether `statement` (by identity) was answered by a compiled core.
     pub fn is_final(&self, statement: usize) -> bool {
         self.finals.contains(&statement)
+    }
+
+    /// What a compiled core kept of `statement` (by identity), once its read
+    /// has returned; `None` for every other statement, and always with the
+    /// switch off.
+    pub fn kept_of(&self, statement: usize) -> Option<&Kept> {
+        self.kept.get(&statement)
     }
 }
 
@@ -177,6 +214,90 @@ impl Plan {
         let counts = crate::plan::build::counts_of(statements, &numbers, &ir, ctx);
         let placed = crate::plan::place_reads(&ir, &counts, &ctx.budgets);
         Plan { ir, placed }
+    }
+}
+
+/// What the compiler does with the cores of one top-level statement: the
+/// cores it takes, and those it leaves to the worklist with why.  Decided
+/// once per tree, right after wave 0 of the tree's probes (unit A4c): the
+/// plan reads wave 0 alone ([`crate::plan::build::counts_of`]), so the
+/// decision is the same one later, and what the compiled read replaces
+/// (the refinement rounds, phase R) is not paid for these statements.
+pub(super) struct TreePlan {
+    pub(super) plan: Plan,
+    tree: usize,
+    cores: Vec<crate::plan::place::CorePlan>,
+    fallbacks: Vec<Fallback>,
+}
+
+impl TreePlan {
+    /// Decide for top-level statement `tree` (by position).
+    pub(super) fn decide(plan: Plan, statements: &[Rc<Statement>], tree: usize) -> Self {
+        let mut cores = Vec::new();
+        let mut fallbacks = Vec::new();
+        for core in plan
+            .placed
+            .cores
+            .iter()
+            .filter(|c| c.tree == tree && c.statements.len() > 1)
+        {
+            let why = match core.root {
+                None => Some("nothing in the core names where to start".to_string()),
+                Some(_) => unsupported(&plan, &core.statements, statements),
+            };
+            match why {
+                Some(why) => fallbacks.push(Fallback {
+                    tree,
+                    statements: core.statements.clone(),
+                    why,
+                }),
+                None => cores.push(core.clone()),
+            }
+        }
+        TreePlan {
+            plan,
+            tree,
+            cores,
+            fallbacks,
+        }
+    }
+
+    /// The statements (by identity) of the cores the compiler takes.
+    pub(super) fn compiled(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
+        self.cores
+            .iter()
+            .flat_map(|c| c.statements.iter())
+            .map(|&v| statement_key(&statements[v - 1]))
+            .collect()
+    }
+
+    /// The statements (by identity) of the compiled cores whose refinement
+    /// probes nothing needs: every compiled core but one with an edge
+    /// narrowed to a role word at one of its statements
+    /// ([`super::notices::edge_is_narrowed_to_roles`]).  Notice 3 (what a
+    /// role word passed over) is worked out at such an edge whether or not
+    /// the answer is empty, from what a probe resolved its ends to without
+    /// being bound by the edge (`ProbeFacts::through`), and of the rows of
+    /// the other statements around it; the compiled read keeps only rows
+    /// chosen through every edge, so for such a core the refinement rounds
+    /// are kept, as without unit A4c.  OPEN (A4c): the alternative is that
+    /// the compiled read returns, per statement, the rows its walk reached
+    /// before the reduction (its candidates), which the notice could read
+    /// from instead.
+    pub(super) fn not_refined(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
+        self.cores
+            .iter()
+            .filter(|c| {
+                !c.statements.iter().any(|&v| {
+                    let s = &statements[v - 1];
+                    super::notices::edge_is_narrowed_to_roles(s)
+                        || s.children()
+                            .any(|child| super::notices::edge_is_narrowed_to_roles(&child))
+                })
+            })
+            .flat_map(|c| c.statements.iter())
+            .map(|&v| statement_key(&statements[v - 1]))
+            .collect()
     }
 }
 
@@ -319,6 +440,42 @@ impl Nodes<'_> {
     }
 }
 
+/// Whether a later top-level statement reads `statement`'s rows before the
+/// compiled read runs: a label it defines is used later (its rows seed a
+/// layer in phase M of that tree, or are the use's rows).  Such a statement
+/// keeps its own read (phase R), as without unit A4c, so what the later tree
+/// reads is unchanged.  OPEN (A4c): the alternative is to run the compiled
+/// read of a tree before the next tree starts, so the label is given the
+/// compiled rows; that changes what a label holds with the switch on, which
+/// is A5's to compare.
+pub(super) fn feeds_a_later_tree(statement: &Statement) -> bool {
+    statement.get_state().dependents.iter().any(|d| {
+        matches!(
+            d.dependency_role,
+            DependencyRole::PreSeedLabel(_) | DependencyRole::User
+        )
+    })
+}
+
+/// What the statement's own read (phase R) would have found of its own
+/// words, as far as its no-match notices need it: whether they match
+/// anything, from its wave-0 probe.  That probe reads the predicate the own
+/// read reads (`StatementPredicate::probe` is `fused` when it exists: every
+/// selector fusable, the statement anchored), so the probe resolving to no
+/// row is the own read finding none, and a probe resolved to rows or capped
+/// is the own read finding some.  `None` when the statement had no wave-0
+/// probe: its own read is then made.
+pub(super) fn own_words_matched(ctx: &ExecutionContext, statement: &Rc<Statement>) -> Option<bool> {
+    let key = statement_key(statement);
+    ctx.probes
+        .activations()
+        .iter()
+        .find(|a| {
+            a.statement == key && a.round == 0 && a.asked == crate::execution_context::Asked::Alone
+        })
+        .map(|a| a.resolved != Some(0))
+}
+
 /// The "at least N" notice of a statement a cut walk left a lower bound of.
 /// OPEN (A4): the design gives the words "at least N" and no sentence.
 pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
@@ -343,40 +500,23 @@ fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::E
     )
 }
 
-/// Compile the cores of top-level statement `tree` (by position) that can
-/// be compiled: read them, install their rows as the statements'
-/// selections, and mark the statements final.
+/// Compile the cores of one top-level statement that the compiler takes
+/// ([`TreePlan`]): read each, install its rows as the statements'
+/// selections, and mark the statements final.  The cores it does not take
+/// are recorded as fallbacks.
 pub(super) async fn compile_tree(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statements: &[Rc<Statement>],
-    plan: &Plan,
-    tree: usize,
+    tree_plan: &TreePlan,
 ) -> Result<(), pest::error::Error<Rule>> {
-    let cores: Vec<crate::plan::place::CorePlan> = plan
-        .placed
-        .cores
-        .iter()
-        .filter(|c| c.tree == tree && c.statements.len() > 1)
-        .cloned()
-        .collect();
-    for core in cores {
-        let Some(root) = core.root else {
-            ctx.compiled.fallbacks.push(Fallback {
-                tree,
-                statements: core.statements.clone(),
-                why: "nothing in the core names where to start".to_string(),
-            });
-            continue;
-        };
-        if let Some(why) = unsupported(plan, &core.statements, statements) {
-            ctx.compiled.fallbacks.push(Fallback {
-                tree,
-                statements: core.statements.clone(),
-                why,
-            });
-            continue;
-        }
+    let plan = &tree_plan.plan;
+    let tree = tree_plan.tree;
+    ctx.compiled
+        .fallbacks
+        .extend(tree_plan.fallbacks.iter().cloned());
+    for core in &tree_plan.cores {
+        let root = core.root.expect("a core without a root falls back");
         let lines = lines_of(plan, &core.conditions);
         let budgets = WalkBudgets {
             target_walk: ctx.budgets.target_walk,
@@ -412,7 +552,6 @@ pub(super) async fn compile_tree(
             .map_err(|e| failed(root_statement, "read a compiled core", e))?;
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
-        let mut kept_rows: HashMap<Value, (Vec<SymbolInstanceId>, bool)> = HashMap::new();
         let mut kept: Vec<CompiledStatement> = Vec::new();
         for (v, near) in outward(root, &lines) {
             let k = by_tag
@@ -426,33 +565,66 @@ pub(super) async fn compile_tree(
                 rows: k.ids.ids().len(),
                 lower_bound: k.cut,
             });
-            kept_rows.insert(v, (k.ids.into_ids(), k.cut));
+            ctx.compiled.kept.insert(
+                statement_key(&statements[v - 1]),
+                Kept {
+                    ids: k.ids.into_ids(),
+                    lower_bound: k.cut,
+                },
+            );
         }
 
-        // Each statement's rows, read back by id, are its selection.
-        for one in &kept {
-            let statement = statements[one.statement - 1].clone();
-            let (ids, lower_bound) = kept_rows[&one.statement].clone();
-            let (eph, parent_scope, children_scope, demands, bound) = stage_read(ctx, &statement);
-            let issuer = Issuer {
-                statement: Some(statement_key(&statement)),
-                step: Step::Compiled(number),
-            };
-            let mut selection: Selection = issued_for(
-                issuer,
-                crate::verb::find_symbol_by_instance_id(
-                    &cfg.index,
-                    statement.predicate(),
-                    &ids,
+        // Each statement's rows, read back by id with their families, are
+        // its selection.  The scopes bind each compiled neighbour by what the
+        // read kept of it (`CompiledFacts::kept_of`), so the read-backs of a
+        // core depend on nothing but the read and run concurrently.
+        let staged: Vec<_> = kept
+            .iter()
+            .map(|one| {
+                let statement = statements[one.statement - 1].clone();
+                let kept = ctx.compiled.kept[&statement_key(&statement)].clone();
+                let (eph, parent_scope, children_scope, demands, bound) =
+                    stage_read(ctx, &statement);
+                (
+                    statement,
+                    kept,
+                    eph,
                     parent_scope,
                     children_scope,
                     demands,
                     bound,
-                    &eph,
-                ),
-            )
-            .await
-            .map_err(|e| failed(&statement, "read a compiled core's rows", e))?;
+                )
+            })
+            .collect();
+        let futs = staged.iter().map(
+            |(statement, kept, eph, parent_scope, children_scope, demands, bound)| {
+                let issuer = Issuer {
+                    statement: Some(statement_key(statement)),
+                    step: Step::CompiledRows(number),
+                };
+                issued_for(
+                    issuer,
+                    crate::verb::find_symbol_by_instance_id(
+                        &cfg.index,
+                        statement.predicate(),
+                        &kept.ids,
+                        parent_scope.clone(),
+                        children_scope.clone(),
+                        *demands,
+                        *bound,
+                        eph,
+                    ),
+                )
+            },
+        );
+        let selections = futures::future::join_all(futs).await;
+        let mut read_back = Vec::with_capacity(staged.len());
+        for ((statement, kept, ..), selection) in staged.iter().zip(selections) {
+            let selection =
+                selection.map_err(|e| failed(statement, "read a compiled core's rows", e))?;
+            read_back.push((statement.clone(), kept.lower_bound, selection));
+        }
+        for (statement, lower_bound, mut selection) in read_back {
             if lower_bound {
                 selection.mark_cut();
             }
