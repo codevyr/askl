@@ -9,6 +9,7 @@ kernel index on the dev deployment, expecting "identical" for a refactoring:
 | plans | `plans.py check` (and `plans.py record` to rewrite the expectations) | stable facts of the plans of every read the engine sends for the 40 anchors of `corpus/anchors.txt` |
 | generic plans | `plans.py generic-check` (and `generic-record`) | the same reads' generic plans against their custom plans, and whether `auto` would switch to them |
 | cache classes | `cache_classes.py run <label>` | statements, hits and misses of the hot batch per cache key class, as it is and under an ephemeral chain |
+| switch off / on | `answers.py record` twice (the server without and with `ASKL_COMPILE_CORE=1`), then `switch_compare.py <off> <on>` | the two executors' answers by the rule of A5 as far as it reaches without an oracle, notices by family, warm times |
 
 And one tool that compares nothing, for finding where a query's time goes:
 
@@ -623,7 +624,7 @@ python3 cache_classes.py answers mylabel      # compare plain and chained answer
 ```
 
 In one server session it sends the hot batch twice as it is, then twice
-with each query under an ephemeral chain, `project("<p>") search("zqxjvkwq")`
+with each query under an ephemeral chain, `search("zqxjvkwq") where project("<p>")`
 on a line before the query (a search that matches nothing in the index: no
 row is added to the answer, but its layer is materialised and becomes the
 chain of the statement after it), then the chain giver alone.  It counts,

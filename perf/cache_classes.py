@@ -19,13 +19,14 @@ chain) when its filter is chain-dependent.  `plain` reads (`cached_load`)
 are keyed on their SQL and binds, which hold the visible layers when the
 read has any.
 
-`run` sends the 33 queries of `corpus/hot.txt` to a server whose result
+`run` sends the 33 queries of `corpus/hot.txt` (or of `--set`: unit A5 ran
+`compiled`, whose cores the compiled core's switch reads) to a server whose result
 cache is ON and whose SQL trace log is on (`compose.cache-classes.yaml`),
 in one server session, in five passes:
 
   plain-1    each query as it is (`project("<p>") <query>`)
   plain-2    the same again
-  chained-1  each query under a chain: `project("<p>") search("<MISS>")`, a
+  chained-1  each query under a chain: `search("<MISS>") where project("<p>")`, a
              newline, then the query.  The search matches nothing in the
              index, so it adds no row to the answer, but it materialises its
              layer (empty) and the query that follows is a statement of its
@@ -68,7 +69,8 @@ CLASSES = ("plain", "combined", "persistent", "ephemeral", "direct_load", "fetch
 
 
 def giver(project: str) -> str:
-    return f'project("{project}") search("{MISS}")'
+    # A test beside a source takes `where` (the language since unit L2b).
+    return f'search("{MISS}") where project("{project}")'
 
 
 def chained(project: str, query: str) -> str:
@@ -166,7 +168,7 @@ def cmd_run(args) -> int:
         print("the server's result cache did not answer a repeated request: it is off "
               "(run with compose.cache-classes.yaml)", file=sys.stderr)
         return 2
-    queries = ap.read_queries("hot")
+    queries = ap.read_queries(args.set)
     meta = {"label": args.label, "started": ap.utc_now(), "server": ap.server_identity(args),
             "index": ap.index_identity(args), "miss": MISS, "queries": queries, "passes": {}}
     last = max((b["head"]["request"] for b in ap.trace_blocks(
@@ -308,6 +310,8 @@ def main() -> int:
     parser.add_argument("cmd", choices=("run", "report", "answers"))
     parser.add_argument("label")
     parser.add_argument("--runs-dir", default=DEFAULT_RUNS)
+    parser.add_argument("--set", default="hot",
+                        help="run: the corpus file, or a path to a query file (default %(default)s)")
     args = parser.parse_args()
     ap.use_common_args(args)
     if args.cmd == "run":

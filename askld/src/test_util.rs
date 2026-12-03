@@ -275,7 +275,9 @@ fn suite_tie_order() -> TieOrder {
 /// in test support, never by the engine.  Off when unset.  Under it the
 /// golden answers are not compared: they record the worklist (the switch
 /// off), and what a run with the switch on is for is the tests' own
-/// assertions, the notices among them (unit A4c).
+/// assertions, the notices among them (unit A4c).  With `ASKL_GOLDEN_DIR`
+/// set they are, against that directory (unit A5: `ASKL_GOLDEN=record`
+/// into a copy of `askld/golden`, then a diff of the two).
 pub(crate) fn suite_compile_core() -> bool {
     static ON: LazyLock<bool> = LazyLock::new(|| {
         matches!(
@@ -384,7 +386,12 @@ async fn execute_in_funnel(
             "{askl_query}: statements without a time: {untimed:#?}"
         );
     }
-    if suite_compile_core() || knobs.compile_core.is_some() {
+    // Under the suite's switch the golden answers are compared only against
+    // another directory (`ASKL_GOLDEN_DIR`): the repository's record the
+    // worklist.
+    if (suite_compile_core() && std::env::var_os("ASKL_GOLDEN_DIR").is_none())
+        || knobs.compile_core.is_some()
+    {
         return (outcome, ctx);
     }
     crate::golden::observe(

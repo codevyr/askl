@@ -160,9 +160,9 @@ def set_http_timeout(seconds) -> None:
 
 
 def read_queries(name: str) -> list:
-    """The queries of `corpus/<name>.txt`: one per line, '#' comments and
-    blank lines skipped."""
-    path = CORPUS / f"{name}.txt"
+    """The queries of `corpus/<name>.txt`, or of the file `name` when it
+    holds a `/`: one per line, '#' comments and blank lines skipped."""
+    path = Path(name) if "/" in name else CORPUS / f"{name}.txt"
     out = []
     for line in path.read_text().splitlines():
         if not line.strip() or line.lstrip().startswith("#"):

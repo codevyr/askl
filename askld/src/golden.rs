@@ -105,8 +105,13 @@ fn mode() -> Mode {
     *MODE
 }
 
+/// `askld/golden`, or the directory `ASKL_GOLDEN_DIR` names (test support:
+/// unit A5 records the suite under the compiled core's switch into a copy).
 fn golden_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("golden")
+    match std::env::var_os("ASKL_GOLDEN_DIR") {
+        Some(dir) => PathBuf::from(dir),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).join("golden"),
+    }
 }
 
 fn dict_path() -> PathBuf {
