@@ -53,7 +53,7 @@ reads:
 %9 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
 %10 = read for %1, count of a walk: cached_read plain #ca5cc3310392dacb no limit
 %11 = read for %1, count of a walk: cached_read plain #67441becfeb15015 no limit
-%12 = read for %1, compiled read %6: cached_read plain #02b6f01711d4c443 no limit
+%12 = read for %1, compiled read %6: cached_read plain #b95884257f7eaf9d no limit
 %13 = read for %1, rows of compiled read %6: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
 %14 = read for %1, rows of compiled read %6: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole
 %15 = read for %1, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole

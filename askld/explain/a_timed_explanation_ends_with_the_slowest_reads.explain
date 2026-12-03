@@ -53,7 +53,7 @@ reads:
 %9 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole, 96.388 ms
 %10 = read for %1, count of a walk: cached_read plain #ca5cc3310392dacb no limit, 82.628 ms
 %11 = read for %1, count of a walk: cached_read plain #67441becfeb15015 no limit, 205.052 ms
-%12 = read for %1, compiled read %6: cached_read plain #02b6f01711d4c443 no limit, 24.858 ms
+%12 = read for %1, compiled read %6: cached_read plain #b95884257f7eaf9d no limit, 52.136 ms
 %13 = read for %1, rows of compiled read %6: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole, 62.427 ms
 %14 = read for %1, rows of compiled read %6: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole, 221.740 ms
 %15 = read for %1, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
@@ -80,7 +80,7 @@ warnings:
      none
 
 time:
-     request 880.412 ms; 21 statements took 2842.097 ms in all (they may overlap)
+     request 880.412 ms; 21 statements took 2869.375 ms in all (they may overlap)
 slowest:
      %14 221.740 ms for %1, rows of compiled read %6: cached_read persistent #7094a47168d73c64
      %18 221.740 ms for %2, rows of compiled read %6: cached_read persistent #7094a47168d73c64

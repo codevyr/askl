@@ -765,6 +765,14 @@ fn compiled(
                 }
             );
         }
+        // The line an empty core's facts name (unit A5c).
+        if let Some(e) = core.emptied {
+            let _ = writeln!(
+                out,
+                "{INDENT}emptied along %{}: said on %{}, naming %{}",
+                e.along, e.receiver, e.neighbour
+            );
+        }
         *next += 1;
     }
     for fallback in &facts.fallbacks {

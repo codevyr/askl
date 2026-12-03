@@ -419,6 +419,19 @@ fn a_compiled_core_tests_a_some_leaf_per_row() {
     );
 }
 
+/// An empty compiled core of three statements (unit A5c): its read returned
+/// the facts of an empty core, and the explanation names the line its note
+/// names, on which statement it is said and which it names.
+#[test]
+fn an_empty_compiled_core_names_the_line_that_emptied_it() {
+    explained_compiled(
+        "an_empty_compiled_core_names_the_line_that_emptied_it",
+        TEST_INPUT_A,
+        r#""main" { "a" { "e" } }"#,
+        None,
+    );
+}
+
 /// A core with a source is answered by the worklist with the switch on,
 /// and the explanation says why; the listing after it is the worklist's.
 #[test]

@@ -112,10 +112,10 @@
 //! - The notes the worklist's notifications say when a neighbour empties a
 //!   statement ("matched symbols, but none of them relate to …", "`some …`
 //!   found nothing that relates to …") are said for a compiled core of two
-//!   statements from wave 0 and the read's empty, uncut rows, on the
-//!   statement read from the root (unit A5b, [`emptiness_note`]).  OPEN
-//!   (A5b): a core of three or more statements says neither; which line
-//!   emptied it is not in what the read returns.
+//!   statements from wave 0 and the read's empty, uncut rows (unit A5b), and
+//!   for a core of any size from the facts the read returns when its root
+//!   kept no row (unit A5c, [`emptiness_note`], which states the reading
+//!   the notes are true under, OPEN (A5c)).
 //! - OPEN (A4): every statement's rows are read to the request's read cap
 //!   (the safety cap every discovery read has, `LIMIT cap+1`), its walks to
 //!   the plan's budgets.  Alternative: the budgets alone, which would let
@@ -208,6 +208,11 @@ pub struct CompiledCore {
     /// (`Step::Compiled`).
     pub read: usize,
     pub kept: Vec<CompiledStatement>,
+    /// How many fact rows the read returned (unit A5c): none unless the
+    /// root kept no row.
+    pub fact_rows: usize,
+    /// The line an empty core's note names, and its ends ([`emptiness_note`]).
+    pub emptied: Option<Emptied>,
 }
 
 /// What the core's read kept of one statement, and how it reached it.
@@ -744,93 +749,223 @@ fn own_words(ctx: &ExecutionContext, statement: &Rc<Statement>) -> OwnWords {
     }
 }
 
-/// THE NOTE OF AN EMPTY CORE (unit A5b): what the worklist says when a
-/// neighbour empties a statement, said for a compiled core of TWO
-/// statements, which the worklist does not notify.  The receiver and the
-/// notes said on it.
+/// The line an empty core's note names (unit A5c): the statement it is
+/// said on, the neighbour it names, the line between them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Emptied {
+    pub receiver: Value,
+    pub neighbour: Value,
+    pub along: Value,
+}
+
+/// THE NOTE OF AN EMPTY CORE (units A5b, A5c): what the worklist says when
+/// a neighbour empties a statement, said for a compiled core, which the
+/// worklist does not notify.  At most one note per core: the line it names
+/// and the notes said on its receiver (one per selector of a "none of
+/// them" receiver, as the worklist says it).
 ///
-/// What is known, with no read: wave 0 (or the own read of a statement
-/// without a probe) says what each statement's words match ([`own_words`]),
-/// and the compiled read kept no row of either and was not cut.  A core of
-/// two statements has one line, so the rows of one statement relate to no
-/// row of the other's, and the note is true as written:
+/// THE READING THE NOTES ARE TRUE UNDER (OPEN (A5c)).  "`S` matched symbols,
+/// but none of them [also] relate to `N`", said along the line between `S`
+/// and `N`: `S`'s words match rows, `N` AS THE REST OF THE QUERY BEYOND IT
+/// (AWAY FROM `S`) NARROWS IT has rows, and no row `S`'s words match relates
+/// along the line to one of those.  "Also" (`N` is `S`'s child, which
+/// narrows it together with its siblings) only weakens the claim, so a note
+/// true without it is true with it.  "`some S` found nothing that relates to
+/// `P`, so `P` is left out" (`S` a `some` condition with no words of its
+/// own, `P` its parent): nothing of `S`'s kind relates to `P` as the rest
+/// beyond `P` narrows it, and the core is empty, so `P` keeps no row.  The
+/// alternative reading (OPEN (A5c)): "them" is `S`'s rows as the rest of the
+/// query on `S`'s side narrows them; under it every note said here is true
+/// as well (its rows are a subset), and some of the worklist's notes that
+/// are false under this one are true (`all_tests::non_existent_child_warning`).
 ///
-/// - both statements matched symbols: "`B` matched symbols, but none of
-///   them [also] relate to `A`", on the statement read back out from the
-///   root (`B`, from the root `A`), with "also" when the root is its child
-///   (the worklist's words for a child narrowing its parent).  The worklist
-///   says it on whichever of the two its notification reached second; the
-///   compiled core's rule is the read's: the root is the statement the
-///   other is read from.
-/// - a `some` condition with no rows of its own whose parent matched
-///   symbols: "`some …` found nothing that relates to `P`, so `P` is left
-///   out", on the condition.
-/// - otherwise nothing: a statement that matched nothing has its "matched
-///   no symbols", which explains the emptiness (the worklist says nothing
-///   more either); a derived statement that is not a `some` condition is
-///   derived empty, which the worklist does not say.
+/// WHAT IS KNOWN.  Wave 0 (or the own read of a statement without a probe)
+/// says what each statement's words match ([`own_words`]); the read kept no
+/// row of any statement and was not cut; and, because its root kept no row,
+/// the read returned its facts ([`index::db_diesel::CoreFacts`]): for every
+/// statement `x` with a line beyond it, whether its candidates `cand(x)` and
+/// its survivors `surv(x)` are empty, and per line whether that line's test
+/// alone, and the other lines' tests together, leave a candidate.  From the
+/// read's own construction, with `p` the neighbour of `v` toward the root
+/// and `R_p` = `p` as the rest beyond it (away from `v`) narrows it, `H_v` =
+/// `v`'s rows with a match of the part of the core beyond `v`:
 ///
-/// A cut read says "at least N" of every statement and no note: what it did
-/// not read may relate.  OPEN (A5b): a core of three or more statements
-/// says no note.  Every statement kept none, and which line emptied it (the
-/// one statement the worklist names) is not in what the read returns: in
-/// `X { Y { Z } }` the empty line may be either, and the note on the other
-/// would be false.  Alternative: the read returns, per statement, whether
-/// its candidates and survivors were empty (no further read; it changes the
-/// compiled read's SQL).
+/// - `surv(v)` = `cand(v)` ∩ `H_v`, and a candidate of `p` passes the line's
+///   test exactly when it relates to a row of `H_v` (the walk kept every
+///   pair it found, a given statement's survivors are `H_v`).
+/// - `R_p` ⊆ `cand(p)`.  `R_p` = `cand(p)` narrowed by `p`'s other lines when
+///   `p` is WHOLE ON ITS SIDE: the root, or walked to (not given, not
+///   tested) from a statement whole on its side that has `p` as its only
+///   line beyond.
+/// - All of this holds of a given statement only when its ids are its
+///   words' rows (a probe of wave 0); a later round's probe (in a core whose
+///   role words keep the refinement rounds) gave rows a neighbour narrowed,
+///   and such a statement is neither whole on its side nor an end of (N).
+/// - A walked `v` has `cand(v)` = the rows of `v`'s words that relate to
+///   `cand(p)`.
+///
+/// THE RULE.  Over the lines of the read in its order (from the root,
+/// pre-order), the first line `p` → `v` for which one of these holds, in
+/// this order, names the line:
+///
+/// - (F) on `v`, naming `p`, when `p` is whole on its side, the other lines
+///   of `p` leave it a candidate (so `R_p` has rows), and `v` is a leaf
+///   (then a row of `v` relating to `R_p` would be a full match) or is
+///   walked and reached no candidate (`v`'s rows relate to no row of
+///   `cand(p)` ⊇ `R_p`).  Said when `v`'s words matched ("`v` matched
+///   symbols, but none of them [also] relate to `p`") or `v` is a `some`
+///   condition of `p` with no words of its own (the failed-`some` note).
+/// - (N) on `p`, naming `v`, when `p` is the root or given (its candidates
+///   are its words' rows), this line's test alone leaves it no candidate (no
+///   row of `p` relates to `H_v`), and `H_v` has rows (`v`'s survivors are
+///   not empty, or `v` is a leaf whose words matched).  Said when `p`'s
+///   words matched.
+///
+/// On a core of two statements this is A5b's rule: the one line, from the
+/// root `a` (a candidate: its words matched) to the leaf `b`, by (F), on
+/// `b`.  A core with a statement whose words matched nothing says no note:
+/// that statement has its "matched no symbols", the cause, and the worklist
+/// says nothing more (another line can be empty as well: `"main" { type
+/// "a"; has "a" }`, where the second line is empty too, is true but not
+/// said).  A cut read says "at least N" of every
+/// statement and no note: what it did not read may relate.  Where no line
+/// satisfies a case the core says nothing (`emptiness_note` is silent
+/// rather than guessing from the query's shape): a given statement in the
+/// middle of the root's side, a fan away from the root, a walked statement
+/// with rows beyond it that its walk did reach (the module doc of
+/// `empty_core_test.rs` and the unit's report list the shapes).
 fn emptiness_note(
     ctx: &ExecutionContext,
     statements: &[Rc<Statement>],
     lines: &[(Value, ConditionOp)],
+    read: &CoreRead,
+    facts: Option<&index::db_diesel::CoreFacts>,
     kept: &[CompiledStatement],
-) -> Option<(Value, Vec<Diagnostic>)> {
-    let [root, other] = kept else {
-        return None;
-    };
+) -> Option<(Emptied, Vec<Diagnostic>)> {
     if kept.iter().any(|k| k.rows > 0 || k.lower_bound) {
         return None;
     }
-    let line = lines.iter().find(|(c, _)| Some(*c) == other.along)?.1;
-    let (a, b) = (root.statement, other.statement);
+    let facts = facts?;
     let statement = |v: Value| &statements[v - 1];
-    match (own_words(ctx, statement(a)), own_words(ctx, statement(b))) {
-        (OwnWords::Matched, OwnWords::Matched) => {
-            let receiver = statement(b);
-            let command = receiver.command();
-            let own = command.query_statement_span();
-            let neighbour = statement(a).command().query_statement_span();
-            let conjoined = line.child == a;
-            let notes = command
-                .selectors()
-                .map(|selector| {
-                    crate::verb::none_of_them_relate(
-                        crate::span::Span::from_pest(selector.span(), command.span().input()),
-                        own,
-                        neighbour,
-                        conjoined,
-                    )
-                })
-                .collect();
-            Some((b, notes))
-        }
-        (OwnWords::Matched, OwnWords::Derived) | (OwnWords::Derived, OwnWords::Matched) => {
-            let (condition, parent) = (line.child, line.parent);
-            let derived = if own_words(ctx, statement(a)) == OwnWords::Derived {
-                a
-            } else {
-                b
-            };
-            if derived != condition || !matches!(statement(condition).kind(), ChildKind::Some) {
-                return None;
-            }
-            let note = crate::verb::a_failed_some(
-                statement(condition).command().query_statement_span(),
-                statement(parent).command().query_statement_span(),
-            );
-            Some((condition, vec![note]))
-        }
-        _ => None,
+    // A statement whose words matched nothing is the cause, and says so
+    // ("matched no symbols"); nothing else is said of the core, as the
+    // worklist says nothing more (`an_inherited_emptiness_is_not_reported_again`).
+    if kept
+        .iter()
+        .any(|k| own_words(ctx, statement(k.statement)) == OwnWords::Nothing)
+    {
+        return None;
     }
+    let along = |p: &CoreNode, line: &CoreLine| {
+        let (parent, child) = if line.beyond_is_child {
+            (p.tag, line.node.tag)
+        } else {
+            (line.node.tag, p.tag)
+        };
+        lines
+            .iter()
+            .find(|(_, l)| l.parent == parent && l.child == child)
+            .map(|(c, _)| *c)
+    };
+    // "`own` matched symbols, but none of them [also] relate to
+    // `neighbour`", once per selector of `own`, as the worklist says it.
+    let none_relate = |own: Value, neighbour: Value, conjoined: bool| -> Vec<Diagnostic> {
+        let receiver = statement(own);
+        let command = receiver.command();
+        let own_span = command.query_statement_span();
+        let neighbour = statement(neighbour).command().query_statement_span();
+        command
+            .selectors()
+            .map(|selector| {
+                crate::verb::none_of_them_relate(
+                    crate::span::Span::from_pest(selector.span(), command.span().input()),
+                    own_span,
+                    neighbour,
+                    conjoined,
+                )
+            })
+            .collect()
+    };
+    // Whether a statement's candidates are the rows of its words: walked
+    // to or read by its own rows, or given by a probe of its own words
+    // (wave 0).  A probe of a later round (a core whose role words keep the
+    // refinement rounds) gave rows narrowed by a neighbour, a subset.
+    let by_own_words = |node: &CoreNode| {
+        node.given.is_none()
+            || ctx
+                .probes
+                .through(statement_key(statement(node.tag)))
+                .is_some_and(|through| through.is_empty())
+    };
+    // The lines in the read's order, each with whether its near end is
+    // whole on its side.
+    let mut order: Vec<(&CoreNode, usize, &CoreLine, bool)> = Vec::new();
+    fn collect<'a>(
+        p: &'a CoreNode,
+        whole: bool,
+        order: &mut Vec<(&'a CoreNode, usize, &'a CoreLine, bool)>,
+    ) {
+        for (i, line) in p.beyond.iter().enumerate() {
+            order.push((p, i, line, whole));
+            let walked = line.node.given.is_none() && line.tested.is_none();
+            collect(&line.node, whole && p.beyond.len() == 1 && walked, order);
+        }
+    }
+    collect(&read.root, by_own_words(&read.root), &mut order);
+    for (p, i, line, whole) in order {
+        let v = &line.node;
+        let leaf = v.beyond.is_empty();
+        let walked = v.given.is_none() && line.tested.is_none();
+        let Some(along) = along(p, line) else {
+            continue;
+        };
+        let emptied = |receiver: Value, neighbour: Value| Emptied {
+            receiver,
+            neighbour,
+            along,
+        };
+        // (F): on `v`, naming `p`.
+        let far = whole
+            && facts.others(p.tag, i) == Some(true)
+            && (leaf || (walked && facts.reaches(v.tag) == Some(false)));
+        if far {
+            match own_words(ctx, statement(v.tag)) {
+                OwnWords::Matched => {
+                    return Some((
+                        emptied(v.tag, p.tag),
+                        none_relate(v.tag, p.tag, !line.beyond_is_child),
+                    ));
+                }
+                OwnWords::Derived
+                    if line.beyond_is_child
+                        && matches!(statement(v.tag).kind(), ChildKind::Some) =>
+                {
+                    let note = crate::verb::a_failed_some(
+                        statement(v.tag).command().query_statement_span(),
+                        statement(p.tag).command().query_statement_span(),
+                    );
+                    return Some((emptied(v.tag, p.tag), vec![note]));
+                }
+                _ => {}
+            }
+        }
+        // (N): on `p`, naming `v`.
+        let own_rows = (p.tag == read.root.tag || p.given.is_some()) && by_own_words(p);
+        let beyond_has_rows = facts.holds(v.tag) == Some(true)
+            || (leaf && own_words(ctx, statement(v.tag)) == OwnWords::Matched);
+        let near = own_rows
+            && by_own_words(v)
+            && facts.alone(p.tag, i) == Some(false)
+            && beyond_has_rows
+            && own_words(ctx, statement(p.tag)) == OwnWords::Matched;
+        if near {
+            return Some((
+                emptied(p.tag, v.tag),
+                none_relate(p.tag, v.tag, line.beyond_is_child),
+            ));
+        }
+    }
+    None
 }
 
 /// The "at least N" notice of a statement a cut walk left a lower bound of.
@@ -917,6 +1052,8 @@ pub(super) async fn compile_tree(
         let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
             .await
             .map_err(|e| failed(root_statement, "read a compiled core", e))?;
+        let core_facts = rows.facts;
+        let fact_rows = rows.fact_rows;
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
         let mut kept: Vec<CompiledStatement> = Vec::new();
@@ -944,7 +1081,7 @@ pub(super) async fn compile_tree(
 
         // The note of an empty core, decided before the compiled rows take
         // the place of what the statements' own reads found.
-        let note = emptiness_note(ctx, statements, &lines, &kept);
+        let note = emptiness_note(ctx, statements, &lines, &read, core_facts.as_ref(), &kept);
 
         // Each statement's rows, read back by id with their families, are
         // its selection.  The scopes bind each compiled neighbour by what the
@@ -1017,8 +1154,9 @@ pub(super) async fn compile_tree(
             drop(state);
             ctx.compiled.finals.insert(statement_key(&statement));
         }
-        if let Some((receiver, notes)) = note {
-            statements[receiver - 1]
+        let emptied = note.as_ref().map(|(emptied, _)| *emptied);
+        if let Some((emptied, notes)) = note {
+            statements[emptied.receiver - 1]
                 .get_state_mut()
                 .warnings
                 .extend(notes);
@@ -1030,6 +1168,8 @@ pub(super) async fn compile_tree(
             root,
             read: number,
             kept,
+            fact_rows,
+            emptied,
         });
     }
     Ok(())

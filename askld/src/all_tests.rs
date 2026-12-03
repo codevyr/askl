@@ -1399,24 +1399,28 @@ fn non_existent_symbol_warning() {
 #[test]
 fn non_existent_child_warning() {
     const QUERY: &str = r#""a" { {"a"} }"#;
-    // The worklist's note, pinned to the worklist (goes with it, unit A7).
-    let (res, _) = crate::test_util::run_query_with_executor(TEST_INPUT_A, QUERY, false, None);
+    let res = run_query(TEST_INPUT_A, QUERY);
 
     assert_eq!(res.nodes.as_vec(), vec![]);
-    // a's callees (b) do not call a.  The middle statement is where the
-    // query goes empty; the outer "a" only inherits it.
     let warnings: Vec<String> = res.warnings.iter().map(|w| w.to_string()).collect();
-    assert_eq!(
-        warnings,
-        vec![r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#]
-    );
-
-    // The compiled core (the default since unit A6) answers the same and
-    // says no note: which line emptied a core of three statements is not in
-    // what its read returns (OPEN, A5b).
-    let (res, _) = crate::test_util::run_query_with_executor(TEST_INPUT_A, QUERY, true, None);
-    assert_eq!(res.nodes.as_vec(), vec![]);
-    assert!(res.warnings.is_empty(), "{:?}", res.warnings);
+    if crate::test_util::suite_compile_core() {
+        // The compiled core (unit A5c), read from the outer "a": the walk
+        // from it reaches b, the inner "a" is tested against b and none of
+        // its rows relate (b calls nothing), so the inner "a" is named
+        // against the middle as the outer "a" narrows it.
+        assert_eq!(
+            warnings,
+            vec![r#"`"a"` matched symbols, but none of them relate to `{"a"}`"#]
+        );
+    } else {
+        // The worklist: a's callees (b) do not call a.  The middle
+        // statement is where the query goes empty; the outer "a" only
+        // inherits it.
+        assert_eq!(
+            warnings,
+            vec![r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#]
+        );
+    }
 }
 
 // ============================================================================
@@ -13267,13 +13271,6 @@ fn notes_at(query: &str, cap: usize) -> Vec<String> {
     notes_of(&res)
 }
 
-/// [`notes_at`] under the executor chosen (`compile_core`; the worklist goes
-/// with unit A7).
-fn notes_at_with(query: &str, cap: usize, compile_core: bool) -> Vec<String> {
-    let (res, _) = run_query_probe_traced_with_executor(TEST_INPUT_A, query, cap, compile_core);
-    notes_of(&res)
-}
-
 fn notes_of(res: &crate::statement::ExecutionResult) -> Vec<String> {
     res.warnings
         .iter()
@@ -13300,16 +13297,19 @@ fn siblings_with_no_common_caller_are_reported_once_by_name() {
     // b's callers are main and a; e's caller is d.  `func` resolves from one
     // child and the other empties it.
     for cap in [0, 5, 1000] {
-        // The compiled core (the default since unit A6) says no note: which
-        // line emptied a core of three statements is not in what its read
-        // returns (OPEN, A5b).
-        let compiled = notes_at_with(r#"func { "b" ; "e" }"#, cap, true);
-        assert!(
-            compiled.is_empty(),
-            "the compiled core, cap {cap}: {compiled:?}"
-        );
-        // The worklist's note, pinned to the worklist (goes with it, A7).
-        let notes = notes_at_with(r#"func { "b" ; "e" }"#, cap, false);
+        let notes = notes_at(r#"func { "b" ; "e" }"#, cap);
+        if crate::test_util::suite_compile_core() {
+            // The compiled core (unit A5c) reads the core from "b": the
+            // walk reaches `func` (main, a), whose test against "e" empties
+            // it; "e" is named against `func` as "b" narrows it.
+            assert_eq!(
+                notes,
+                vec![r#"`"e"` matched symbols, but none of them relate to `func`"#],
+                "cap {cap}"
+            );
+            continue;
+        }
+        // The worklist: one note, on `func`, naming either child.
         assert_eq!(notes.len(), 1, "cap {cap}: {notes:?}");
         let note = &notes[0];
         assert!(

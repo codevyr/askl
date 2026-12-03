@@ -49,7 +49,7 @@ probes:
 
 reads:
 %9 = read for %1, probe %6: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%10 = read for %1, compiled read %5: cached_read plain #93f13f2f71cadcc9 no limit
+%10 = read for %1, compiled read %5: cached_read plain #997a240c0f8b296e no limit
 %11 = read for %1, rows of compiled read %5: cached_read persistent #365d54287384cf2e limit 1001 rows 1 : whole
 %12 = read for %1, rows of compiled read %5: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
 %13 = read for %1, rows of compiled read %5: cached_read plain #455f43fc0dc60017 no limit
