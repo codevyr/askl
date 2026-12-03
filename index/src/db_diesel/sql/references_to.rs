@@ -17,6 +17,8 @@
 //! | [`refs_parents_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances that refer to the children | the target as a JOIN of the instances (`si.symbol = sr.to_symbol`), not the semi-join; a pre-filter that reads no test; no measured reason recorded |
 //! | [`role_body`] | the probe's `RefsParentsOf` role | the instances named ([`Targets::Instances`]): bound symbols measured no better (`{ "inode" }` 28 to 47 ms); a semi-join, not a join (a symbol with sixty instances is one thing referred to: `struct task_struct`); MATERIALIZED: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
 //! | [`walk_points`], [`walk_referring`] | the probe's walk from a child neighbour (`Index::drive`) | the instances named, as in the role (bound: 214 ms either way for `mod("amdgpu") { { "spinlock_t" } }`, whose time is the candidates and the lateral test); the budget is on the references read, before they fan out into the declarations around them (`spinlock_t`: 5,001 references, 21,044 pairs) |
+//! | [`walk_points_paired`], [`walk_referring_paired`] | a compiled core's walk from a target (`read/compiled.rs`) | the walk's text with the symbol each reference names kept beside the declaration it sits in; the declarations read whether or not the points were all read (a cut walk keeps a lower bound, decision 12) |
+//! | [`smaller_side_test`] | a compiled core's test of candidates against a statement whose rows are known | the references counted first, bounded at the per-row probes, and the side with fewer rows visited: per-row probes 0.55 s against 3 ms for the references (`mod("amdgpu")` against 820 kept functions), the references 49 ms against 5 ms for the probes (`u32`) (kernel, A4b) |
 //! | [`lateral_test`] | the probe's test of candidates against a child neighbour | per candidate and symbol, `LATERAL (… LIMIT 1)`: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), and a lateral over the base tables took 6.5 s for a question this shape answers in 0.1 s |
 //! | [`ask_points`], [`ask_answer`] | `which_relate`, read from the children | the target as a semi-join on a relation of the statement (`… IN (SELECT DISTINCT symbol FROM ask_children)`), no instance table; 167,488 references to the 129 symbols between `mod("amdgpu")` and `spinlock_t` in 70 ms |
 //!
@@ -197,23 +199,157 @@ pub(crate) fn walk_referring(
         .build()
 }
 
-/// The second step of a compiled core's walk from a child (`read/core.rs`):
-/// the declarations around the `points` of [`walk_points`], as `(symbol,
-/// id)`, read WHETHER OR NOT the points were read whole.  A cut walk keeps
-/// what it reached (decision 12: a lower bound), where the probe's
-/// [`walk_referring`] drops it.  The same text without the guard.
-pub(crate) fn walk_referring_kept(
+/// A compiled core's walk from a target, first step (unit A4b,
+/// `read/compiled.rs`): [`walk_points`]'s text with the symbol each
+/// reference names kept, as `near_symbol`: the seed's side of the pair.  One
+/// row per reference, so the walk's budget counts what it counted.
+pub(crate) fn walk_points_paired(
+    seed: &InstanceSet,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(
+            "SELECT sr.to_symbol AS near_symbol, sr.from_object AS object_id, \
+                    sr.dfs_enter AS dfs_enter, sr.relation AS relation, \
+                    sr.nesting_level AS nesting_level \
+             FROM index.symbol_refs sr WHERE ",
+        )
+        .eph_visibility("sr.layer", vis)
+        .sql(" AND ")
+        .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
+        .sql(and_passes("sr", test))
+        .build()
+}
+
+/// The second step of a compiled core's walk from a target: the
+/// declarations around the `points` of [`walk_points_paired`], as
+/// `(near_symbol, symbol, id)`, read WHETHER OR NOT the points were read
+/// whole.  A cut walk keeps what it reached (decision 12: a lower bound),
+/// where the probe's [`walk_referring`] drops it; and the symbol the
+/// reference names stays with the declaration it sits in, so the core keeps
+/// the seed's rows from the pairs that survive instead of testing them back.
+pub(crate) fn walk_referring_paired(
     points: &Relation,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
-            "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt {around} WHERE ",
+            "SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id \
+             FROM {points} pt {around} WHERE ",
             points = points.name(),
             around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
         ))
         .eph_visibility("pd.layer", vis)
         .build()
+}
+
+/// A compiled core's test of `candidates` against a statement whose rows are
+/// known (`extents_name`, its extents): the candidates whose INSTANCE
+/// encloses a reference to one of its symbols, as `{prefix}_refs (id)`, read
+/// from THE SMALLER SIDE (unit A4b).  The probe's [`lateral_test`] makes one
+/// probe per candidate and symbol; reading the references to the symbols and
+/// joining them to the candidates on their object visits each such reference
+/// once.  Which is fewer depends on the data: the per-row probes took 0.55 s
+/// for the 931 instances of `mod("amdgpu")` against 820 kept functions,
+/// where their 4,945 references take 3 ms; the references to `u32` took 49 ms
+/// where 931 probes take 5 ms (kernel, A4b).  So the references are counted
+/// first, bounded at the number of probes (`{prefix}_probes`), and the arm
+/// that visits fewer rows runs; the other is behind a one-time filter that is
+/// false.  The count is a decision, not a read of the answer: past its bound
+/// it says "the probes are fewer", nothing is cut.  Both arms give the same
+/// rows (the agreement test below).
+///
+/// OPEN (A4b): a reference read and a probe are counted as equal, though a
+/// probe costs more (it descends the unique index, then reads the heap);
+/// the rule is "fewer rows visited", not a measured ratio, which would be a
+/// number to keep true.  And only this arm has two sides here: the test the
+/// other way ("a reference inside the neighbour names the candidate's
+/// symbol", [`super::references_in::lateral_test`]) is the probe's, not
+/// measured slow on the kernel queries of A4b.
+pub(crate) fn smaller_side_test(
+    prefix: &str,
+    candidates: &RelationName,
+    extents_name: &RelationName,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> Vec<Relation> {
+    let probes = Relation::new(
+        format!("{prefix}_probes"),
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(format!(
+                "SELECT (SELECT count(*) FROM {candidates}) * \
+                        (SELECT count(DISTINCT symbol) FROM {extents_name}) AS probes"
+            ))
+            .build(),
+    );
+    let visits = Relation::new(
+        format!("{prefix}_visits"),
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(format!(
+                "SELECT count(*) AS refs FROM (SELECT 1 \
+                   FROM (SELECT DISTINCT symbol FROM {extents_name}) n \
+                   JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol WHERE "
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(format!(
+                "{} LIMIT (SELECT probes FROM {}) + 1) x",
+                and_passes("sr", test),
+                probes.name()
+            ))
+            .build(),
+    );
+    let fewer_references = format!(
+        "(SELECT refs FROM {}) <= (SELECT probes FROM {})",
+        visits.name(),
+        probes.name()
+    );
+    let refs = smaller_side_arms(
+        prefix,
+        candidates,
+        extents_name,
+        test,
+        vis,
+        &fewer_references,
+    );
+    vec![probes, visits, refs]
+}
+
+/// The two arms of [`smaller_side_test`], as `{prefix}_refs (id)`: the
+/// references read from the symbols where `fewer_references` holds, the
+/// per-row probes where it does not.
+fn smaller_side_arms(
+    prefix: &str,
+    candidates: &RelationName,
+    extents_name: &RelationName,
+    test: RefTest,
+    vis: &EphVisibility,
+    fewer_references: &str,
+) -> Relation {
+    Relation::new(
+        format!("{prefix}_refs"),
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql(format!(
+                "(SELECT c.id AS id FROM (SELECT DISTINCT symbol FROM {extents_name}) n \
+                   JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol \
+                   JOIN {candidates} c ON {} WHERE ",
+                sits_in("sr", "c")
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(format!(
+                "{} AND {fewer_references}) UNION ALL (SELECT c.id AS id FROM {candidates} c \
+                   CROSS JOIN (SELECT DISTINCT symbol FROM {extents_name}) n \
+                   CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr WHERE ",
+                and_passes("sr", test)
+            ))
+            .eph_visibility("sr.layer", vis)
+            .sql(format!(
+                " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit WHERE NOT ({fewer_references}))",
+                sits_in("sr", "c"),
+                and_passes("sr", test)
+            ))
+            .build(),
+    )
 }
 
 /// The probe's test against a child neighbour, as the body of a relation:
@@ -559,6 +695,69 @@ mod agreement {
                 .copied()
                 .collect();
             assert_eq!(set(tested), expected, "lateral test, {at}");
+            compared += 1;
+        }
+
+        // A compiled core's walk from a target: the same declarations, each
+        // with the symbol its reference names.
+        let points =
+            Relation::new("points", walk_points_paired(&seed_set, test, &vis)).bounded(100_000);
+        let around = Relation::new("around", walk_referring_paired(&points, &vis));
+        let paired: Vec<(i64, i64)> = f
+            .rows(with::<(BigInt, BigInt)>(
+                vec![points, around],
+                "SELECT id, near_symbol FROM around",
+            ))
+            .await;
+        assert_eq!(
+            paired.iter().copied().collect::<BTreeSet<_>>(),
+            referred_from,
+            "paired walk, {at}"
+        );
+        compared += 1;
+
+        // A compiled core's test from the smaller side: either arm, and the
+        // rule, give the lateral test's rows.
+        for candidates in [all.to_vec(), vec![610, 600, 20, 10, 60, 620, -620, 510]] {
+            let expected: BTreeSet<i64> = declarations
+                .intersection(&set(candidates.iter().copied()))
+                .copied()
+                .collect();
+            for fewer_references in ["TRUE", "FALSE"] {
+                let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
+                let ext = extents("ext", &seed_set, &vis);
+                let arms = smaller_side_arms(
+                    "side",
+                    cands.name(),
+                    ext.name(),
+                    test,
+                    &vis,
+                    fewer_references,
+                );
+                let tested: Vec<i64> = f
+                    .rows(with::<BigInt>(
+                        vec![cands, ext, arms],
+                        "SELECT id FROM side_refs",
+                    ))
+                    .await;
+                assert_eq!(
+                    set(tested),
+                    expected,
+                    "smaller side {fewer_references}, {at}"
+                );
+                compared += 1;
+            }
+            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
+            let ext = extents("ext", &seed_set, &vis);
+            let mut relations = vec![];
+            let steps = smaller_side_test("side", cands.name(), ext.name(), test, &vis);
+            relations.push(cands);
+            relations.push(ext);
+            relations.extend(steps);
+            let tested: Vec<i64> = f
+                .rows(with::<BigInt>(relations, "SELECT id FROM side_refs"))
+                .await;
+            assert_eq!(set(tested), expected, "smaller side, {at}");
             compared += 1;
         }
 

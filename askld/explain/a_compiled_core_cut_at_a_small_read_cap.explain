@@ -29,40 +29,39 @@ R2 = read of %3: walk from %1 (refs extent walk, 500000 references; has extent w
 
 compiled:
 core %1 %2, lines %3; read from root %1
-%4 = compiled read of %1: its ids read whole : kept Set<Instance, whole> 1
-     test %2, depth 1
-%5 = compiled read of %2: walked along %3 from what was kept of %1 : kept Set<Instance, cut> 3, cut: a lower bound
+%4 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
+     %1: its ids read whole : kept Set<Instance, whole> 1
+     %2: walked along %3, read back out from what was kept of %1 : kept Set<Instance, cut> 3, a lower bound
 
 probes:
-%6 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%7 = probe of %2, attempt 1, round 0: own words -> capped at 2 : Set<Instance, cut>
-%8 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 2 : Set<Instance, cut>
+%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%6 = probe of %2, attempt 1, round 0: own words -> capped at 2 : Set<Instance, cut>
+%7 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 2 : Set<Instance, cut>
 
 reads:
-%9 = read for %1, probe %6: cached_read plain #dca488b56bf01fed limit 3 rows 1 : whole
-%10 = read for %1, own read: cached_read persistent #0edaabb79fd00fa4 limit 3 rows 3 : cut unordered
-%11 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 3 rows 0 : whole
-%12 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 3 rows 1 : whole
-%13 = read for %1, own read: cached_read plain #3aa222c67e3428b2 limit 3 rows 0 : whole
-%14 = read for %1, compiled read %4: cached_read persistent #17adc25f033687c1 limit 3 rows 0 : whole
-%15 = read for %1, compiled read %4: cached_read persistent #7094a47168d73c64 limit 3 rows 3 : cut unordered
-%16 = read for %1, compiled read %4: cached_read persistent #f943556e336374ce limit 3 rows 1 : whole
-%17 = read for %1, compiled read %4: cached_read plain #2b6a53429037d72e limit 3 rows 1 : whole
-%18 = read for %2, probe %7: cached_read plain #65b49be9a5c3272f limit 3 rows 3 : cut unordered
-%19 = read for %2, probe %8: cached_read plain #342f46adb6c464f9 limit 3 rows 3 : cut unordered
-%20 = read for %2, probe %8: cached_read plain #aeb75151a6efdf0e limit 3 rows 0 : whole
-%21 = read for %2, own read: cached_read persistent #6dd7c0d42956573b limit 3 rows 0 : whole
-%22 = read for %2, own read: cached_read persistent #944cd17aad248a46 limit 3 rows 3 : cut unordered
-%23 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 3 rows 3 : cut unordered
-%24 = read for %2, compiled read %5: cached_read persistent #6dd7c0d42956573b limit 3 rows 0 : whole
-%25 = read for %2, compiled read %5: cached_read persistent #f1b0ab3afcdbd5c2 limit 3 rows 3 : cut unordered
-%26 = read for %2, compiled read %5: cached_read persistent #f943556e336374ce limit 3 rows 3 : cut unordered
-%27 = read for %2, compiled read %5: cached_read plain #c0654e5d93d73abf limit 3 rows 3 : cut unordered
+%8 = read for %1, probe %5: cached_read plain #dca488b56bf01fed limit 3 rows 1 : whole
+%9 = read for %1, own read: cached_read persistent #0edaabb79fd00fa4 limit 3 rows 3 : cut unordered
+%10 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 3 rows 0 : whole
+%11 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 3 rows 1 : whole
+%12 = read for %1, own read: cached_read plain #3aa222c67e3428b2 limit 3 rows 0 : whole
+%13 = read for %1, compiled read %4: cached_read persistent #17adc25f033687c1 limit 3 rows 0 : whole
+%14 = read for %1, compiled read %4: cached_read persistent #7094a47168d73c64 limit 3 rows 3 : cut unordered
+%15 = read for %1, compiled read %4: cached_read persistent #f943556e336374ce limit 3 rows 1 : whole
+%16 = read for %1, compiled read %4: cached_read plain #9b9fd22f74c656b0 no limit
+%17 = read for %2, probe %6: cached_read plain #65b49be9a5c3272f limit 3 rows 3 : cut unordered
+%18 = read for %2, probe %7: cached_read plain #342f46adb6c464f9 limit 3 rows 3 : cut unordered
+%19 = read for %2, probe %7: cached_read plain #aeb75151a6efdf0e limit 3 rows 0 : whole
+%20 = read for %2, own read: cached_read persistent #6dd7c0d42956573b limit 3 rows 0 : whole
+%21 = read for %2, own read: cached_read persistent #944cd17aad248a46 limit 3 rows 3 : cut unordered
+%22 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 3 rows 3 : cut unordered
+%23 = read for %2, compiled read %4: cached_read persistent #6dd7c0d42956573b limit 3 rows 0 : whole
+%24 = read for %2, compiled read %4: cached_read persistent #f1b0ab3afcdbd5c2 limit 3 rows 3 : cut unordered
+%25 = read for %2, compiled read %4: cached_read persistent #f943556e336374ce limit 3 rows 3 : cut unordered
 
 not for one statement:
-%28 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%29 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%30 = read: cached_read plain #bfc7f4e051b644ca no limit
+%26 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%27 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%28 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      4 instances of 4 symbols, 0 references drawn as 0 edges, 3 containment edges

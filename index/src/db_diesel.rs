@@ -34,8 +34,8 @@ pub use mixins::{
 };
 pub use read::{
     eph_pool_manager_config, layer_shard_hash, purge_eph_cache, selection_shard_hash,
-    setup_pool_session, AskSide, BoundedCount, ContainmentEdge, CoreLine, CoreNode, CoreRead,
-    CoreRows, CoreStart, CountedWalk, Drive, Driver, EphInstanceRow, EphLayerKind, EphLayerMeta,
+    setup_pool_session, AskSide, BoundedCount, ContainmentEdge, CoreKept, CoreLine, CoreNode,
+    CoreRead, CoreRows, CountedWalk, Drive, Driver, EphInstanceRow, EphLayerKind, EphLayerMeta,
     EphRefRow, EphScopedFut, EphSymbolRow, EphTransaction, FamilyDemand, FamilyDemands, Fence,
     ImplicitEdge, Index, LayerBatch, LayerOutcome, MatchedInstance, MaterialisedLayer,
     NameSuggestionRow, Order, ProbeNeighbour, ProbeOutcome, ProbeRole, ProjectStates, Related,

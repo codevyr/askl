@@ -39,59 +39,55 @@ R3 = read of %4: walk from %1 (refs extent walk, 500000 references; has extent w
 
 compiled:
 core %1 %2 %3, lines %4 %5; read from root %1
-%6 = compiled read of %1: its ids read whole : kept Set<Instance, whole> 1
-     test %2, depth 1
-     test %3, depth 2, its ids read whole
-%7 = compiled read of %2: walked along %4 from what was kept of %1 : kept Set<Instance, whole> 1
-     test %3, depth 1, its ids read whole
-%8 = compiled read of %3: its ids read whole, tested along %5 against what was kept of %2 : kept Set<Instance, whole> 1
+%6 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
+     %1: its ids read whole : kept Set<Instance, whole> 1
+     %2: walked along %4, read back out from what was kept of %1 : kept Set<Instance, whole> 1
+     %3: its ids read whole, tested along %5 both ways, read back out against what was kept of %2 : kept Set<Instance, whole> 1
 
 probes:
-%9 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%10 = probe of %2, attempt 1, round 0: own words -> capped at 3 : Set<Instance, cut>
-%11 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%12 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 3 : Set<Instance, cut>
-%13 = probe of %2, attempt 3, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%8 = probe of %2, attempt 1, round 0: own words -> capped at 3 : Set<Instance, cut>
+%9 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%10 = probe of %2, attempt 2, round 1: role %1 (1 instance) through refs, has -> capped at 3 : Set<Instance, cut>
+%11 = probe of %2, attempt 3, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
 
 reads:
-%14 = read for %1, probe %9: cached_read plain #dca488b56bf01fed limit 4 rows 1 : whole
-%15 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 4 rows 0 : whole
-%16 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 4 rows 1 : whole
-%17 = read for %1, own read: cached_read persistent #7094a47168d73c64 limit 4 rows 1 : whole
-%18 = read for %1, compiled read %6: cached_read persistent #17adc25f033687c1 limit 4 rows 0 : whole
-%19 = read for %1, compiled read %6: cached_read persistent #7094a47168d73c64 limit 4 rows 1 : whole
-%20 = read for %1, compiled read %6: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
-%21 = read for %1, compiled read %6: cached_read plain #9c0cbe6405af594d limit 4 rows 1 : whole
-%22 = read for %2, probe %10: cached_read plain #65b49be9a5c3272f limit 4 rows 4 : cut unordered
-%23 = read for %2, probe %12: cached_read plain #2ad0532f38e53407 limit 4 rows 4 : cut unordered
-%24 = read for %2, probe %12: cached_read plain #2edaf6e9e8d545b6 limit 4 rows 0 : whole
-%25 = read for %2, probe %13: cached_read plain #56e81b943d6ca979 limit 4 rows 1 : whole
-%26 = read for %2, own read: cached_read persistent #17adc25f033687c1 limit 4 rows 1 : whole
-%27 = read for %2, own read: cached_read persistent #6dd7c0d42956573b limit 4 rows 0 : whole
-%28 = read for %2, own read: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
-%29 = read for %2, own read: cached_read persistent #ae74a61206d6b573 limit 4 rows 1 : whole
-%30 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 1 : whole
-%31 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
-%32 = read for %2, compiled read %7: cached_read persistent #17adc25f033687c1 limit 4 rows 1 : whole
-%33 = read for %2, compiled read %7: cached_read persistent #6dd7c0d42956573b limit 4 rows 0 : whole
-%34 = read for %2, compiled read %7: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
-%35 = read for %2, compiled read %7: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 1 : whole
-%36 = read for %2, compiled read %7: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
-%37 = read for %2, compiled read %7: cached_read plain #455f43fc0dc60017 no limit
-%38 = read for %2, compiled read %7: cached_read plain #64c14205c9ea2b74 limit 4 rows 1 : whole
-%39 = read for %3, probe %11: cached_read plain #ae555f65db1549f2 limit 4 rows 1 : whole
-%40 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 4 rows 1 : whole
-%41 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 4 rows 1 : whole
-%42 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 0 : whole
-%43 = read for %3, compiled read %8: cached_read persistent #6dd7c0d42956573b limit 4 rows 1 : whole
-%44 = read for %3, compiled read %8: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 0 : whole
-%45 = read for %3, compiled read %8: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
-%46 = read for %3, compiled read %8: cached_read plain #85c717a9cd3f308a limit 4 rows 1 : whole
+%12 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 4 rows 1 : whole
+%13 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 4 rows 0 : whole
+%14 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 4 rows 1 : whole
+%15 = read for %1, own read: cached_read persistent #7094a47168d73c64 limit 4 rows 1 : whole
+%16 = read for %1, compiled read %6: cached_read persistent #17adc25f033687c1 limit 4 rows 0 : whole
+%17 = read for %1, compiled read %6: cached_read persistent #7094a47168d73c64 limit 4 rows 1 : whole
+%18 = read for %1, compiled read %6: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
+%19 = read for %1, compiled read %6: cached_read plain #88413dd4bb23b2ec no limit
+%20 = read for %2, probe %8: cached_read plain #65b49be9a5c3272f limit 4 rows 4 : cut unordered
+%21 = read for %2, probe %10: cached_read plain #2ad0532f38e53407 limit 4 rows 4 : cut unordered
+%22 = read for %2, probe %10: cached_read plain #2edaf6e9e8d545b6 limit 4 rows 0 : whole
+%23 = read for %2, probe %11: cached_read plain #56e81b943d6ca979 limit 4 rows 1 : whole
+%24 = read for %2, own read: cached_read persistent #17adc25f033687c1 limit 4 rows 1 : whole
+%25 = read for %2, own read: cached_read persistent #6dd7c0d42956573b limit 4 rows 0 : whole
+%26 = read for %2, own read: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
+%27 = read for %2, own read: cached_read persistent #ae74a61206d6b573 limit 4 rows 1 : whole
+%28 = read for %2, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 1 : whole
+%29 = read for %2, own read: cached_read plain #455f43fc0dc60017 no limit
+%30 = read for %2, compiled read %6: cached_read persistent #17adc25f033687c1 limit 4 rows 1 : whole
+%31 = read for %2, compiled read %6: cached_read persistent #6dd7c0d42956573b limit 4 rows 0 : whole
+%32 = read for %2, compiled read %6: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
+%33 = read for %2, compiled read %6: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 1 : whole
+%34 = read for %2, compiled read %6: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
+%35 = read for %2, compiled read %6: cached_read plain #455f43fc0dc60017 no limit
+%36 = read for %3, probe %9: cached_read plain #ae555f65db1549f2 limit 4 rows 1 : whole
+%37 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 4 rows 1 : whole
+%38 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 4 rows 1 : whole
+%39 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 0 : whole
+%40 = read for %3, compiled read %6: cached_read persistent #6dd7c0d42956573b limit 4 rows 1 : whole
+%41 = read for %3, compiled read %6: cached_read persistent #f1b0ab3afcdbd5c2 limit 4 rows 0 : whole
+%42 = read for %3, compiled read %6: cached_read persistent #f943556e336374ce limit 4 rows 1 : whole
 
 not for one statement:
-%47 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%48 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%49 = read: cached_read plain #bfc7f4e051b644ca no limit
+%43 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%44 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%45 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge

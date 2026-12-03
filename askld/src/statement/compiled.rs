@@ -19,14 +19,14 @@
 //! 1. The plan of the query is placed ([`crate::plan`]), from the probes
 //!    the execution made, as `askl explain` places it.
 //! 2. For each core of two or more statements whose form the compiler takes
-//!    ([`unsupported`]), one compiled read per statement
-//!    ([`index::db_diesel::CoreRead`]): the root's first, its rows that have
-//!    a full match of every other statement of the core, by nested tests;
-//!    then each statement outward from the root, walked from the rows the
-//!    read before it kept of its neighbour toward the root, again with the
-//!    statements beyond it as nested tests.  A statement the plan reads by
+//!    ([`unsupported`]), ONE compiled read ([`index::db_diesel::CoreRead`],
+//!    unit A4b): from the root, the statements beyond are walked to outward
+//!    (each walk keeping the pairs it found), their survivors kept inward
+//!    (the nested tests), and each statement's rows read back out from the
+//!    rows kept of its neighbour toward the root; every statement's rows
+//!    come back tagged by the statement.  A statement the plan reads by
 //!    itself (`Placement::Read`: its probe resolved it, whole) is not walked
-//!    to: its ids are bound and its line is a test.
+//!    to: its ids are bound and its line is a test, both ways.
 //! 3. Each statement's kept rows are read back by id
 //!    ([`crate::verb::find_symbol_by_instance_id`], the read the worklist
 //!    derives with) and installed as its selection: the form the rest of
@@ -37,20 +37,19 @@
 //!    edges, notices and the response are produced by the code that exists.
 //!
 //! WHERE A STATEMENT FUSED AS A TEST GETS ITS ROWS (it is still drawn):
-//! from its own top-down read, walked from the rows its neighbour toward the
-//! root kept, with the statements beyond it tested.  `2-algebra.md` §5 says
-//! it ("then the rest is read top-down from the survivors"); `7-ir.md` does
-//! not say more.
+//! from the pass back out of the core's read, from the rows its neighbour
+//! toward the root kept.  `2-algebra.md` §5 says it ("then the rest is read
+//! top-down from the survivors"); `7-ir.md` does not say more.
 //!
 //! # A cut walk keeps its survivors (decisions 11, 12)
 //!
-//! A walk that ran past its budget, a root whose own rows ran past theirs,
-//! or rows past the read cap: the read is CUT, and what it kept is
-//! returned all the same.  Each kept row has a full match among the rows
-//! the walks reached, so it is a true row of the full reduction (rule (c)
-//! of A5).  The statement is marked cut, every statement read from it is
-//! cut too (its rows came from a part of its neighbour), and the answer
-//! carries the "at least N" notice on each ([`at_least`]).
+//! A walk that ran past its budget, a root whose own rows ran past theirs:
+//! every statement of the core is CUT, and what the read kept is returned
+//! all the same.  A statement whose rows ran past the read cap is cut, and
+//! so is every statement read back out from it.  Each kept row is a true row
+//! of the full reduction (rule (c) of A5; the argument, with the pairs, is
+//! in `index::db_diesel::read::compiled`).  The answer carries the "at least
+//! N" notice on each cut statement ([`at_least`]).
 //!
 //! # What falls back to the worklist
 //!
@@ -70,10 +69,19 @@
 //!   own (the "at least N" notice).  Alternative: skip phase R for the
 //!   statements of a compiled core, which loses the no-match notices their
 //!   own reads raise.
-//! - OPEN (A4): every compiled read's rows are read to the request's read
-//!   cap (the safety cap every discovery read has, `LIMIT cap+1`), its walks
-//!   to the plan's budgets.  Alternative: the budgets alone, which would let
+//! - OPEN (A4): every statement's rows are read to the request's read cap
+//!   (the safety cap every discovery read has, `LIMIT cap+1`), its walks to
+//!   the plan's budgets.  Alternative: the budgets alone, which would let
 //!   one statement draw up to 30,000 rows.
+//! - OPEN (A4b): one walk serves the pass back out.  A4 walked a statement
+//!   again from the rows kept of its neighbour (at most the read cap), with
+//!   a fresh budget; the core's one read reads it back out from the pairs of
+//!   the walk made from all the neighbour's candidates.  Whole answers are
+//!   the same; where that walk was cut, the lower bound may be a different
+//!   one (smaller where A4's second walk would have stayed within its
+//!   budget).  Alternative: a second read per statement whose walk was cut,
+//!   walking again from the kept rows; not done, since a cut walk already
+//!   marks the whole core cut.
 //! - OPEN (A4): a statement placed `Read` (whole by itself) is bound by the
 //!   ids its probe resolved, which may be a later round's (narrowed by
 //!   resolved neighbours, a superset of its reduced rows).
@@ -86,7 +94,7 @@
 use super::*;
 use crate::plan::place::{Placement, Stop};
 use crate::plan::{ConditionOp, Ir, Placed, Value};
-use index::db_diesel::{CoreLine, CoreNode, CoreRead, CoreStart, Selection, WalkBudgets};
+use index::db_diesel::{CoreLine, CoreNode, CoreRead, Selection, WalkBudgets};
 
 /// What the compiled cores of a request read and kept, and the cores that
 /// fell back to the worklist.
@@ -108,44 +116,37 @@ impl CompiledFacts {
     }
 }
 
-/// One compiled core: its statements (plan values), its root, its reads in
-/// the order issued.
+/// One compiled core: its statements (plan values), its root, its read, and
+/// what the read kept of each statement, the root first, then outward.
 #[derive(Debug, Clone)]
 pub struct CompiledCore {
     pub tree: usize,
     pub statements: Vec<Value>,
     pub conditions: Vec<Value>,
     pub root: Value,
-    pub reads: Vec<CompiledRead>,
+    /// The read's position among the request's compiled reads
+    /// (`Step::Compiled`).
+    pub read: usize,
+    pub kept: Vec<CompiledStatement>,
 }
 
-/// One compiled read: for which statement, from which neighbour, which
-/// statements it tested and at what depth, which it bound by id, and what it
-/// kept.
+/// What the core's read kept of one statement, and how it reached it.
 #[derive(Debug, Clone)]
-pub struct CompiledRead {
-    /// Its position among the request's compiled reads (`Step::Compiled`).
-    pub number: usize,
+pub struct CompiledStatement {
     pub statement: Value,
-    /// The neighbour toward the root it was walked from (its kept rows);
-    /// `None` for the root.
+    /// The neighbour toward the root it was read back out from; `None` for
+    /// the root.
     pub from: Option<Value>,
-    /// The line it was walked along from `from`.
+    /// The line between them.
     pub along: Option<Value>,
     /// The statement's own rows were given (whole, by id), not walked to.
     pub given: bool,
-    /// The statements beyond it, tested, each with its depth (1: a test of
-    /// the read's own rows) and whether it was bound by id.
-    pub tests: Vec<(Value, usize, bool)>,
     /// The rows it kept.
     pub rows: usize,
-    /// Its own walks or rows were cut.
-    pub cut: bool,
-    /// What it kept is a lower bound: it was cut, or the neighbour it was
-    /// walked from was.
+    /// What it kept is a lower bound: a walk of the core was cut, or its
+    /// rows ran past the read cap, or those of a neighbour toward the root
+    /// did.
     pub lower_bound: bool,
-    /// Not issued: the neighbour it would walk from kept nothing.
-    pub skipped: bool,
 }
 
 /// A core the worklist answered, and why.
@@ -262,9 +263,7 @@ pub(crate) fn outward(
     order
 }
 
-/// The statements beyond `v`, away from `from`, as nodes of a compiled read,
-/// with each statement's depth and whether it was given, in the order they
-/// are tested.
+/// The statements of a core as nodes of its compiled read, from the root.
 struct Nodes<'a> {
     plan: &'a Plan,
     statements: &'a [Rc<Statement>],
@@ -285,18 +284,8 @@ impl Nodes<'_> {
             .map(|ids| ids.ids().to_vec())
     }
 
-    fn node(
-        &self,
-        v: Value,
-        from: Option<Value>,
-        depth: usize,
-        tests: &mut Vec<(Value, usize, bool)>,
-    ) -> CoreNode {
+    fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
         let statement = &self.statements[v - 1];
-        let given = self.given(v);
-        if depth > 0 {
-            tests.push((v, depth, given.is_some()));
-        }
         let mut beyond = Vec::new();
         for (_, line) in self.lines {
             let (y, beyond_is_child) = if line.parent == v {
@@ -312,10 +301,11 @@ impl Nodes<'_> {
             beyond.push(CoreLine {
                 edge: line.edge,
                 beyond_is_child,
-                node: self.node(y, Some(v), depth + 1, tests),
+                node: self.node(y, Some(v)),
             });
         }
         CoreNode {
+            tag: v,
             predicate: statement
                 .predicate()
                 .refinement()
@@ -323,7 +313,7 @@ impl Nodes<'_> {
                 .clone(),
             unfolded_only: !statement.names_a_start()
                 && statement.listing_mode() != TraversalMode::Unnest,
-            given,
+            given: self.given(v),
             beyond,
         }
     }
@@ -393,81 +383,60 @@ pub(super) async fn compile_tree(
             extent_walk: ctx.budgets.extent_walk,
         };
 
-        // The reads, root first, outward.
-        let mut kept: HashMap<Value, (Vec<SymbolInstanceId>, bool)> = HashMap::new();
-        let mut reads: Vec<CompiledRead> = Vec::new();
+        // The core's read, from its root.
+        let nodes = Nodes {
+            plan,
+            statements,
+            lines: &lines,
+            ctx,
+        };
+        let read = CoreRead {
+            root: nodes.node(root, None),
+            budgets,
+        };
+        let given: HashSet<Value> = core
+            .statements
+            .iter()
+            .copied()
+            .filter(|&v| nodes.given(v).is_some())
+            .collect();
+        let number = ctx.compiled.reads;
+        ctx.compiled.reads += 1;
+        let root_statement = &statements[root - 1];
+        let issuer = Issuer {
+            statement: Some(statement_key(root_statement)),
+            step: Step::Compiled(number),
+        };
+        let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
+            .await
+            .map_err(|e| failed(root_statement, "read a compiled core", e))?;
+        let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
+            rows.kept.into_iter().map(|k| (k.tag, k)).collect();
+        let mut kept_rows: HashMap<Value, (Vec<SymbolInstanceId>, bool)> = HashMap::new();
+        let mut kept: Vec<CompiledStatement> = Vec::new();
         for (v, near) in outward(root, &lines) {
-            let statement = &statements[v - 1];
-            let mut tests = Vec::new();
-            let nodes = Nodes {
-                plan,
-                statements,
-                lines: &lines,
-                ctx,
-            };
-            let node = nodes.node(v, near.map(|(n, _, _)| n), 0, &mut tests);
-            let given = node.given.is_some();
-            let number = ctx.compiled.reads;
-            ctx.compiled.reads += 1;
-            let (start, near_cut) = match near {
-                None => (Some(CoreStart::Root), false),
-                Some((n, c, near_is_parent)) => {
-                    let (rows, cut) = &kept[&n];
-                    let edge = lines
-                        .iter()
-                        .find(|(value, _)| *value == c)
-                        .map(|(_, line)| line.edge)
-                        .expect("a line of the core");
-                    // Nothing kept of the neighbour: nothing relates to it.
-                    let start = (!rows.is_empty()).then(|| CoreStart::From {
-                        near: rows.clone(),
-                        edge,
-                        near_is_parent,
-                    });
-                    (start, *cut)
-                }
-            };
-            let (ids, cut, skipped) = match start {
-                Some(start) => {
-                    let read = CoreRead {
-                        start,
-                        node,
-                        budgets,
-                    };
-                    let issuer = Issuer {
-                        statement: Some(statement_key(statement)),
-                        step: Step::Compiled(number),
-                    };
-                    let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
-                        .await
-                        .map_err(|e| failed(statement, "read a compiled core", e))?;
-                    (rows.ids.into_ids(), rows.cut, false)
-                }
-                None => (Vec::new(), false, true),
-            };
-            reads.push(CompiledRead {
-                number,
+            let k = by_tag
+                .remove(&v)
+                .expect("the read keeps every statement of the core");
+            kept.push(CompiledStatement {
                 statement: v,
                 from: near.map(|(n, _, _)| n),
                 along: near.map(|(_, c, _)| c),
-                given,
-                tests,
-                rows: ids.len(),
-                cut,
-                lower_bound: cut || near_cut,
-                skipped,
+                given: given.contains(&v),
+                rows: k.ids.ids().len(),
+                lower_bound: k.cut,
             });
-            kept.insert(v, (ids, cut || near_cut));
+            kept_rows.insert(v, (k.ids.into_ids(), k.cut));
         }
 
         // Each statement's rows, read back by id, are its selection.
-        for read in &reads {
-            let statement = statements[read.statement - 1].clone();
-            let (ids, lower_bound) = kept[&read.statement].clone();
+        for one in &kept {
+            let statement = statements[one.statement - 1].clone();
+            let (ids, lower_bound) = kept_rows[&one.statement].clone();
             let (eph, parent_scope, children_scope, demands, bound) = stage_read(ctx, &statement);
             let issuer = Issuer {
                 statement: Some(statement_key(&statement)),
-                step: Step::Compiled(read.number),
+                step: Step::Compiled(number),
             };
             let mut selection: Selection = issued_for(
                 issuer,
@@ -509,7 +478,8 @@ pub(super) async fn compile_tree(
             statements: core.statements.clone(),
             conditions: core.conditions.clone(),
             root,
-            reads,
+            read: number,
+            kept,
         });
     }
     Ok(())
