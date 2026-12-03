@@ -2871,6 +2871,47 @@ async fn a_pooled_session_plans_for_the_values_it_is_given() -> anyhow::Result<(
     Ok(())
 }
 
+/// THE ENGINE READS WITHOUT JIT: every session a pool opens has `jit` off.
+/// Postgres compiles a plan whose estimated cost passes the JIT thresholds
+/// and never caches the code; a bounded read estimated at its `LIMIT` paid
+/// 996 of 1,018 ms for it (kubernetes, `"Run" { func { "Errorf" } }`).
+#[tokio::test(flavor = "current_thread")]
+async fn a_pooled_session_reads_without_jit() -> anyhow::Result<()> {
+    use crate::db_diesel::{eph_pool_manager_config, POOL_JIT};
+    use diesel_async::pooled_connection::{bb8::Pool, AsyncDieselConnectionManager};
+    use diesel_async::{AsyncPgConnection, RunQueryDsl};
+
+    #[derive(diesel::QueryableByName)]
+    struct Setting {
+        #[diesel(sql_type = diesel::sql_types::Text)]
+        value: String,
+    }
+
+    let docker = clients::Cli::default();
+    let (_node, url) = start_postgres(&docker);
+    wait_for_postgres(&url).await?;
+
+    // The server's default, so the assertion below is the pool's doing.
+    let mut plain = <AsyncPgConnection as diesel_async::AsyncConnection>::establish(&url).await?;
+    let default: Setting = diesel::sql_query("SELECT current_setting('jit') AS value")
+        .get_result(&mut plain)
+        .await?;
+    assert_eq!(default.value, "on");
+
+    let manager = AsyncDieselConnectionManager::<AsyncPgConnection>::new_with_config(
+        &url,
+        eph_pool_manager_config(),
+    );
+    let pool = Pool::builder().max_size(1).build(manager).await?;
+    let mut conn = pool.get().await?;
+    let jit: Setting = diesel::sql_query("SELECT current_setting('jit') AS value")
+        .get_result(&mut conn)
+        .await?;
+    assert_eq!(jit.value, POOL_JIT);
+    assert_eq!(jit.value, "off");
+    Ok(())
+}
+
 /// The SQL rendering of a reference test and its in-memory reading are one
 /// test: over every reference row of a fixture, `reference_test::passes`
 /// (the reads) and `RefTest::admits` (narrowing) say the same.

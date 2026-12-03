@@ -41,7 +41,7 @@ pub use read::{
     NameSuggestionRow, Order, ProbeNeighbour, ProbeOutcome, ProbeRole, ProjectStates, Related,
     ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount, Test,
     WalkBudgets, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE,
-    EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_PLAN_CACHE_MODE,
+    EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_JIT, POOL_PLAN_CACHE_MODE,
     PROBE_ROLE_ROWS_PER_CAP,
 };
 pub use read_limit::{ReadBound, ReadLimit};
