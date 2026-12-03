@@ -32,7 +32,8 @@ fn explain_with(
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
 ) -> String {
-    explain_switched(fixture, query, read_cap, timing, false, None)
+    // The server's default since unit A6: the compiled core.
+    explain_switched(fixture, query, read_cap, timing, true, None)
 }
 
 /// [`explain_with`], with the compiled core (unit A4's switch) on or off.
@@ -236,9 +237,11 @@ fn a_statement_cut_at_a_small_read_cap() {
     );
 }
 
+/// The worklist's refinement probe, pinned to the worklist (goes with it,
+/// unit A7): the compiled core skips refinement (A4c).
 #[test]
 fn a_probe_that_walks_one_neighbour_and_tests_the_other() {
-    explained(
+    explained_on_worklist(
         "a_probe_that_walks_one_neighbour_and_tests_the_other",
         TEST_INPUT_ESCALATION,
         r#"mod("modx") { some { "lock" } }"#,
@@ -282,6 +285,15 @@ fn a_plan_reads_each_operand_before_its_union() {
         "@x \"a\";\n@y \"b\";\n#x union #y { }",
         None,
     );
+}
+
+/// [`explained`] with the compiled core off: the worklist answers every core
+/// (goes with the worklist, unit A7).
+fn explained_on_worklist(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
+    let first = explain_switched(fixture, query, read_cap, None, false, None);
+    let second = explain_switched(fixture, query, read_cap, None, false, None);
+    assert_eq!(first, second, "two runs of `{query}` explain differently");
+    snapshot(name, &first);
 }
 
 /// [`explained`] with the compiled core on (unit A4's switch).

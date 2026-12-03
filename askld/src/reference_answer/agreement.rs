@@ -40,8 +40,13 @@ struct Known {
 }
 
 impl Known {
+    /// Every pin is the worklist's: the compiled core, the engine's executor
+    /// since unit A6, keeps to the oracle on both, so a pin applies only to
+    /// a suite run under the worklist (`ASKL_SUITE_COMPILE_CORE=off`; the
+    /// pins go with the worklist, unit A7).
     fn applies(&self) -> bool {
-        self.tie_order.map_or(true, |order| order == tie_order())
+        !crate::test_util::suite_compile_core()
+            && self.tie_order.map_or(true, |order| order == tie_order())
     }
 }
 
@@ -123,6 +128,7 @@ async fn engine_answer(
         ctx.probe_cap = cap;
     }
     ctx.tie_break = TieBreak::new(tie_order());
+    ctx.compile_core = crate::test_util::suite_compile_core();
     Ok(ast.execute(&mut ctx, &cfg).await?)
 }
 

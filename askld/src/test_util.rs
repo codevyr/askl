@@ -250,9 +250,9 @@ struct Knobs {
     tie_order: Option<TieOrder>,
     /// The executor of the cores, chosen by the test: `Some(true)` the
     /// compiled core (`ExecutionContext::compile_core`), `Some(false)` the
-    /// worklist.  A query run with an executor chosen is a comparison of the
-    /// two and is not checked against its golden answer, which records the
-    /// default (unit A4c).
+    /// worklist (a test pinned to the worklist goes with it, unit A7).  A
+    /// query run with an executor chosen is not checked against its golden
+    /// answer, which records the default (unit A4c).
     compile_core: Option<bool>,
     /// The plan's walk budgets (target, extent) in place of the defaults
     /// (`ExecutionContext::budgets`); a run with them chooses its executor
@@ -275,20 +275,23 @@ fn suite_tie_order() -> TieOrder {
 }
 
 /// Whether the suite runs with the switch of unit A4 on
-/// (`ExecutionContext::compile_core`): `ASKL_SUITE_COMPILE_CORE=1`, read here,
-/// in test support, never by the engine.  Off when unset.  Under it the
-/// golden answers are not compared: they record the worklist (the switch
-/// off), and what a run with the switch on is for is the tests' own
-/// assertions, the notices among them (unit A4c).  With `ASKL_GOLDEN_DIR`
+/// (`ExecutionContext::compile_core`), as the engine does by default since
+/// unit A6.  `ASKL_SUITE_COMPILE_CORE=off` runs the whole suite under the
+/// worklist instead (read here, in test support, never by the engine; goes
+/// away with the worklist, unit A7).  Under it the golden answers are not
+/// compared: they record the compiled core, and what a run under the
+/// worklist is for is the tests' own assertions.  With `ASKL_GOLDEN_DIR`
 /// set they are, against that directory (unit A5: `ASKL_GOLDEN=record`
 /// into a copy of `askld/golden`, then a diff of the two).
 pub(crate) fn suite_compile_core() -> bool {
-    static ON: LazyLock<bool> = LazyLock::new(|| {
-        matches!(
-            std::env::var("ASKL_SUITE_COMPILE_CORE").as_deref(),
-            Ok("1") | Ok("true")
-        )
-    });
+    static ON: LazyLock<bool> =
+        LazyLock::new(
+            || match std::env::var("ASKL_SUITE_COMPILE_CORE").as_deref() {
+                Err(_) | Ok("") | Ok("on") | Ok("1") | Ok("true") => true,
+                Ok("off") | Ok("0") | Ok("false") => false,
+                Ok(other) => panic!("ASKL_SUITE_COMPILE_CORE: `on` or `off`, not `{other}`"),
+            },
+        );
     *ON
 }
 
@@ -309,9 +312,7 @@ impl Knobs {
             ctx.probe_cap = cap;
         }
         ctx.tie_break = TieBreak::new(self.tie_order.unwrap_or_else(suite_tie_order));
-        if suite_compile_core() {
-            ctx.compile_core = true;
-        }
+        ctx.compile_core = suite_compile_core();
         if let Some(on) = self.compile_core {
             ctx.compile_core = on;
         }
@@ -394,10 +395,10 @@ async fn execute_in_funnel(
             "{askl_query}: statements without a time: {untimed:#?}"
         );
     }
-    // Under the suite's switch the golden answers are compared only against
-    // another directory (`ASKL_GOLDEN_DIR`): the repository's record the
-    // worklist.
-    if (suite_compile_core() && std::env::var_os("ASKL_GOLDEN_DIR").is_none())
+    // With the suite under the worklist the golden answers are compared only
+    // against another directory (`ASKL_GOLDEN_DIR`): the repository's record
+    // the compiled core.
+    if (!suite_compile_core() && std::env::var_os("ASKL_GOLDEN_DIR").is_none())
         || knobs.compile_core.is_some()
     {
         return (outcome, ctx);
@@ -601,6 +602,28 @@ pub fn run_query_probe_traced(
 ) {
     let knobs = Knobs {
         probe_cap: Some(probe_cap),
+        ..Knobs::default()
+    };
+    let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);
+    (res, ctx.probes.into_activations())
+}
+
+/// [`run_query_probe_traced`] with the executor of the cores chosen
+/// (`compile_core`; see `Knobs::compile_core`): not checked against a golden
+/// answer.  A test that reads the worklist's refinement probes pins the
+/// worklist with it (and goes with the worklist, unit A7).
+pub fn run_query_probe_traced_with_executor(
+    askl_input: &str,
+    askl_query: &str,
+    probe_cap: usize,
+    compile_core: bool,
+) -> (
+    ExecutionResult,
+    Vec<crate::execution_context::ProbeActivation>,
+) {
+    let knobs = Knobs {
+        probe_cap: Some(probe_cap),
+        compile_core: Some(compile_core),
         ..Knobs::default()
     };
     let (res, ctx) = run_on_fixture(askl_input, askl_query, knobs);

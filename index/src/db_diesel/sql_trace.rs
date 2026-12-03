@@ -124,7 +124,7 @@ pub enum Step {
     Answer,
     /// One read of a compiled core (unit A4, `read/compiled.rs`): its
     /// position among the request's compiled reads.  Issued only with the
-    /// switch `ExecutionContext::compile_core` on.
+    /// switch `ExecutionContext::compile_core` on (the default since A6).
     Compiled(usize),
     /// The rows a compiled read kept of the statement, read back with what
     /// the rest of the engine consumes of them (unit A4c): the position of

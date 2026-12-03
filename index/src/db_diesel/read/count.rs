@@ -32,7 +32,7 @@
 //! of a walk is written once.
 //!
 //! Called by the engine only with the switch of unit A4 on
-//! (`ExecutionContext::compile_core`), after wave 0, for a core whose
+//! (`ExecutionContext::compile_core`, the default since A6), after wave 0, for a core whose
 //! direction is in doubt (unit A4d, `askld/src/statement/compiled.rs`):
 //! seeded by the ids a statement was read whole to ([`SideCount::of_ids`]),
 //! the rows the compiled read is given.
