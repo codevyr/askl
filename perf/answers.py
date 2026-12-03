@@ -158,14 +158,14 @@ def cmd_record(args) -> int:
                 times.append(round(secs, 4))
                 hashes.append(answer_hash(answer))
                 earlier[run] = body
-            name = f"{set_name}-{n:02d}"
+            name = f"{Path(set_name).stem}-{n:02d}"
             (run_dir / "answers" / f"{name}.json").write_bytes(body)
             if len(set(hashes)) > 1:
                 # Keep the other answers of an unstable query for diagnosis.
                 for run in range(1, WARM_RUN):
                     if hashes[run - 1] != hashes[-1]:
                         (run_dir / "answers" / f"{name}.run{run}.json").write_bytes(earlier[run])
-            entry = {"set": set_name, "n": n, "name": name, "query": query, "sent": text,
+            entry = {"set": Path(set_name).stem, "n": n, "name": name, "query": query, "sent": text,
                      "status": answer.get("http_status", 200), "times_s": times,
                      "warm_s": times[-1], "hashes": hashes, "stable": len(set(hashes)) == 1,
                      "bytes": len(body)}
@@ -543,7 +543,8 @@ def main() -> int:
     rec = sub.add_parser("record", help="record a run")
     rec.add_argument("label")
     rec.add_argument("--sets", default=",".join(SETS),
-                     help="comma-separated corpus files (default %(default)s)")
+                     help="comma-separated corpus files, or paths to query files "
+                          "(a name with a `/`; default %(default)s)")
     rec.add_argument("--pause", type=float, default=0.0,
                      help="seconds to wait between two queries (default %(default)s; "
                           "use one on production)")

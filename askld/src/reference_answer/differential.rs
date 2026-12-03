@@ -41,13 +41,15 @@ const KNOWN: &[Known] = &[];
 
 /// One engine run, as the rule reads it.
 #[derive(Debug, Clone, PartialEq)]
-struct Answer {
-    rows: Rows,
-    cut: bool,
+pub(super) struct Answer {
+    pub(super) rows: Rows,
+    pub(super) cut: bool,
     /// Cores the compiled core answered.
-    compiled: usize,
+    pub(super) compiled: usize,
     /// Cores that fell back to the worklist, with why.
-    fallbacks: Vec<String>,
+    pub(super) fallbacks: Vec<String>,
+    /// Every warning and notice, as `kind: message` (unit A5 compares them).
+    pub(super) notices: BTreeSet<String>,
 }
 
 async fn run(
@@ -55,6 +57,17 @@ async fn run(
     case: &Case,
     order: TieOrder,
     compile_core: bool,
+) -> anyhow::Result<Answer> {
+    run_with(index, case, order, compile_core, None).await
+}
+
+/// [`run`] with the walk budgets given (unit A5's small-budget run).
+pub(super) async fn run_with(
+    index: index::db_diesel::Index,
+    case: &Case,
+    order: TieOrder,
+    compile_core: bool,
+    budgets: Option<crate::plan::Budgets>,
 ) -> anyhow::Result<Answer> {
     let roots = index.load_root_layers().await?;
     let cfg = ControlFlowGraph::from_symbols(index);
@@ -69,6 +82,9 @@ async fn run(
     }
     ctx.tie_break = TieBreak::new(order);
     ctx.compile_core = compile_core;
+    if let Some(budgets) = budgets {
+        ctx.budgets = budgets;
+    }
     let res = ast.execute(&mut ctx, &cfg).await?;
     Ok(Answer {
         rows: engine_rows(&res).into_iter().collect(),
@@ -83,12 +99,17 @@ async fn run(
             .iter()
             .map(|f| f.why.clone())
             .collect(),
+        notices: res
+            .warnings
+            .iter()
+            .map(|w| format!("{:?}: {}", w.kind, w.message))
+            .collect(),
     })
 }
 
 /// The oracle's rows of the drawn statements, by span (two statements of
 /// one span: their union, as the answer names them).
-fn oracle_rows(oracle: &ReferenceAnswer) -> Rows {
+pub(super) fn oracle_rows(oracle: &ReferenceAnswer) -> Rows {
     let mut rows = Rows::new();
     for s in oracle.statements.iter().filter(|s| s.drawn) {
         rows.entry(s.span)
@@ -100,7 +121,7 @@ fn oracle_rows(oracle: &ReferenceAnswer) -> Rows {
 
 /// Whether every row of `got` is in `want`, span by span, and, when
 /// `equal`, they are the same; the differences when not.
-fn within(got: &Rows, want: &Rows, equal: bool) -> Option<String> {
+pub(super) fn within(got: &Rows, want: &Rows, equal: bool) -> Option<String> {
     let mut details = String::new();
     let spans: BTreeSet<&(usize, usize)> = got.keys().chain(want.keys()).collect();
     let empty = BTreeSet::new();
@@ -121,7 +142,7 @@ fn within(got: &Rows, want: &Rows, equal: bool) -> Option<String> {
 }
 
 #[derive(Debug)]
-enum Class {
+pub(super) enum Class {
     A,
     B,
     C,
@@ -137,7 +158,14 @@ enum Class {
 }
 
 fn classify(oracle: &ReferenceAnswer, old: &Answer, reversed: &Answer, new: &Answer) -> Class {
+    classify_orders(oracle, &[old, reversed], new)
+}
+
+/// [`classify`] against the worklist under any number of tie orders, the
+/// first of them the as-written one: the orders agree when all of them do.
+pub(super) fn classify_orders(oracle: &ReferenceAnswer, olds: &[&Answer], new: &Answer) -> Class {
     let oracle = oracle_rows(oracle);
+    let old = olds[0];
     if new.compiled == 0 {
         return if new.rows == old.rows && new.cut == old.cut {
             if new.fallbacks.is_empty() {
@@ -153,13 +181,14 @@ fn classify(oracle: &ReferenceAnswer, old: &Answer, reversed: &Answer, new: &Ans
             ))
         };
     }
-    let orders_agree = old.rows == reversed.rows && old.cut == reversed.cut;
+    let orders_agree = olds.iter().all(|o| o.rows == old.rows && o.cut == old.cut);
+    let cut = |a: &Answer| if a.cut { "cut" } else { "whole" };
     let report = |rule: &str, d: String| {
         Class::Finding(format!(
-            "    {rule}: new {} / old {} / reversed {}\n{d}      new  {:?}\n      old  {:?}\n      oracle {:?}",
-            if new.cut { "cut" } else { "whole" },
-            if old.cut { "cut" } else { "whole" },
-            if reversed.cut { "cut" } else { "whole" },
+            "    {rule}: new {} / old {} / other orders {:?}\n{d}      new  {:?}\n      old  {:?}\n      oracle {:?}",
+            cut(new),
+            cut(old),
+            olds[1..].iter().map(|o| cut(o)).collect::<Vec<_>>(),
             new.rows,
             old.rows,
             oracle
@@ -198,7 +227,7 @@ fn classify(oracle: &ReferenceAnswer, old: &Answer, reversed: &Answer, new: &Ans
     }
 }
 
-fn case_line(case: &Case) -> String {
+pub(super) fn case_line(case: &Case) -> String {
     format!(
         "[{}] {} read_cap={:?} probe_cap={:?} ({})",
         case.fixture,

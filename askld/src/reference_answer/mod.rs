@@ -110,6 +110,8 @@ mod data;
 mod test_of;
 
 #[cfg(test)]
+mod a5;
+#[cfg(test)]
 mod agreement;
 #[cfg(test)]
 mod corpus;
