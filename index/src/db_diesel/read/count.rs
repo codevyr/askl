@@ -1,0 +1,305 @@
+//! THE BOUNDED COUNT THAT SAYS WHICH SIDE IS SMALLER (unit A3;
+//! `2-algebra.md` §5, `7-ir.md` §4 and §10).
+//!
+//! When two statements of a core both come back cut from their probes, one
+//! of them must drive the read that joins them and the other is tested per
+//! row.  Which one is decided by the size of the walk each would drive,
+//! found WITHOUT COUNTING A TOTAL: the walk is read to at most its budget
+//! plus one row and the rows are counted, so the answer is an exact count
+//! up to the budget, or "more than the budget" ([`BoundedCount`]).  The
+//! budget is the walk's own (`plan::Budgets` in the engine): about 30,000
+//! references for a walk from a target, about 500,000 rows for an extent,
+//! counted in the row type the walk visits.
+//!
+//! A count is a read of its own ([`Index::count_side`]):
+//!
+//! ```text
+//! WITH count_seed AS MATERIALIZED (
+//!        <the statement's own rows, as instance ids, under every layer>
+//!        LIMIT seed_budget + 1),
+//!      count_walk AS MATERIALIZED (
+//!        <the walk from them, as the probe walks it> LIMIT budget + 1)
+//! SELECT (SELECT count(*) FROM count_walk), (SELECT count(*) FROM count_seed)
+//! ```
+//!
+//! Both steps are bounded: the seed at `seed_budget` instances, the walk at
+//! `budget` rows.  A seed that ran past its bound did not see all the
+//! statement's rows, so its walk is not all there either and the count is a
+//! lower bound ([`BoundedCount::MoreThan`] of what was walked).  The walks
+//! are the probe's (`ProbeNeighbour::walk`): references to the seed's
+//! symbols, references inside the seed's extents, instances its extents
+//! hold; their bodies come from the relation modules (`sql/`), so the text
+//! of a walk is written once.
+//!
+//! NOTHING IN THE ENGINE'S EXECUTION CALLS THIS YET: the worklist is the
+//! executor until `compile_core` (unit A4).  It is exercised by its own
+//! tests and by the plan corpus (`perf/`).
+
+use super::*;
+
+/// The walk from a statement's rows whose size is counted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CountedWalk {
+    /// A walk FROM A TARGET: the references to the symbols of the rows that
+    /// the test admits.  Counted in references.
+    ReferencesTo(RefTest),
+    /// An extent walk: the references inside the rows' extents that the test
+    /// admits.  Counted in references.
+    ReferencesIn(RefTest),
+    /// An extent walk: the instances the rows' extents hold.  Counted in
+    /// instances.
+    HeldBy,
+}
+
+/// One side to count: the statement's rows (its predicate), the walk from
+/// them, and the two bounds.
+#[derive(Debug, Clone)]
+pub struct SideCount {
+    predicate: NodePredicate,
+    walk: CountedWalk,
+    /// The walk is read to at most this many rows plus one.
+    budget: u64,
+    /// The statement's rows are read to at most this many plus one.
+    seed_budget: u64,
+}
+
+/// A count read to its budget: exact up to it, "more than" past it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoundedCount {
+    /// Every row was counted: there are exactly this many.
+    Exact(u64),
+    /// There are more than this many rows.
+    MoreThan(u64),
+}
+
+/// The outer query of a count: one row, the rows walked and the rows of the
+/// seed, each read under its bound.
+pub(super) struct CountRow {
+    sql: String,
+}
+
+impl diesel::query_builder::QueryId for CountRow {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl diesel::query_builder::Query for CountRow {
+    type SqlType = (diesel::sql_types::BigInt, diesel::sql_types::BigInt);
+}
+
+impl diesel::query_builder::QueryFragment<Pg> for CountRow {
+    fn walk_ast<'b>(
+        &'b self,
+        mut out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+    ) -> diesel::QueryResult<()> {
+        out.push_sql(&self.sql);
+        Ok(())
+    }
+}
+
+impl SideCount {
+    /// Count `walk` from the rows `predicate` selects, to at most `budget`
+    /// rows, the rows themselves to at most `seed_budget`.
+    pub fn new(predicate: NodePredicate, walk: CountedWalk, budget: u64, seed_budget: u64) -> Self {
+        Self {
+            predicate,
+            walk,
+            budget,
+            seed_budget,
+        }
+    }
+
+    pub fn walk(&self) -> CountedWalk {
+        self.walk
+    }
+
+    pub fn budget(&self) -> u64 {
+        self.budget
+    }
+
+    /// The count as SQL under `vis`.
+    pub(super) fn render(&self, vis: &EphVisibility) -> With<CountRow> {
+        let mut rows = build_current_id_query(vis);
+        if let Some(expr) = self.predicate.compose_current(vis) {
+            rows = rows.filter(expr);
+        }
+        let seed = Relation::new("count_seed", rows).bounded(bound(self.seed_budget));
+        let seed_set = InstanceSet::Of(seed.name().clone());
+        let body: Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> = match self.walk {
+            CountedWalk::ReferencesTo(test) => {
+                Box::new(references_to::walk_points(&seed_set, test, vis))
+            }
+            CountedWalk::ReferencesIn(test) => references_in::role_body(&seed_set, test, vis),
+            CountedWalk::HeldBy => has_role_cte_body(&seed_set, true, vis),
+        };
+        let walk = Relation::new("count_walk", body).bounded(bound(self.budget));
+        let sql = format!(
+            "SELECT (SELECT count(*) FROM {walk}) AS walked, (SELECT count(*) FROM {seed}) AS seeded",
+            walk = walk.name(),
+            seed = seed.name()
+        );
+        With::new(vec![seed, walk], CountRow { sql })
+    }
+
+    /// The count's SQL under `eph`'s combined visibility, with its binds
+    /// written after it (`diesel::debug_query`): what the plan corpus keeps
+    /// and explains on the dev database.
+    pub fn debug_sql(&self, eph: &EphContext) -> String {
+        let vis = EphVisibility::combined(eph);
+        format!("{}", diesel::debug_query::<Pg, _>(&self.render(&vis)))
+    }
+
+    /// What the two counts say: exact when neither step ran past its bound.
+    fn outcome(&self, walked: u64, seeded: u64) -> BoundedCount {
+        if walked > self.budget {
+            BoundedCount::MoreThan(self.budget)
+        } else if seeded > self.seed_budget {
+            // The seed was not all read, so neither was its walk.
+            BoundedCount::MoreThan(walked)
+        } else {
+            BoundedCount::Exact(walked)
+        }
+    }
+}
+
+/// A bound as the relation takes it.
+fn bound(rows: u64) -> i64 {
+    i64::try_from(rows).unwrap_or(i64::MAX - 1)
+}
+
+impl Index {
+    /// Count one side's walk, bounded ([`SideCount`]).  The read the planner
+    /// asks "which side is smaller" with; read under the request's combined
+    /// visibility, as the probes are.
+    pub async fn count_side(&self, side: &SideCount, eph: &EphContext) -> Result<BoundedCount> {
+        let _span = tracing::info_span!(
+            "count_side",
+            walk = ?side.walk,
+            budget = side.budget,
+            seed_budget = side.seed_budget
+        )
+        .entered();
+        let vis = EphVisibility::combined(eph);
+        let rows: std::sync::Arc<Vec<(i64, i64)>> = self.cached_load(side.render(&vis)).await?;
+        let (walked, seeded) = rows.iter().next().copied().unwrap_or((0, 0));
+        Ok(side.outcome(
+            u64::try_from(walked).unwrap_or(0),
+            u64::try_from(seeded).unwrap_or(0),
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db_diesel::ExactNameMixin;
+
+    fn eph() -> EphContext {
+        EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 424242,
+            name: "p1".to_string(),
+            hash: vec![0x42; 32],
+        }])
+    }
+
+    fn text<Q: diesel::query_builder::QueryFragment<Pg>>(query: &Q) -> String {
+        format!("{}", diesel::debug_query::<Pg, _>(query))
+    }
+
+    fn every() -> RefTest {
+        Edge::EVERY_REFERENCE.refs().expect("references")
+    }
+
+    /// Each count is two bounded, materialised steps, the seed and the walk,
+    /// and one row of two counts; the bounds are the budgets plus one; the
+    /// walk is the probe's.
+    #[test]
+    fn a_count_reads_its_seed_and_its_walk_each_to_its_bound_plus_one() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        let kfree = || NodePredicate::leaf(ExactNameMixin::new("kfree"));
+        for (walk, step) in [
+            (
+                CountedWalk::ReferencesTo(every()),
+                "FROM index.symbol_refs sr WHERE ",
+            ),
+            (
+                CountedWalk::ReferencesIn(every()),
+                "FROM index.symbol_refs sr JOIN ",
+            ),
+            (CountedWalk::HeldBy, "AS \"container_instances\""),
+        ] {
+            let side = SideCount::new(kfree(), walk, 30_000, 500_000);
+            let sql = text(&side.render(&vis));
+            assert!(
+                sql.starts_with("WITH count_seed AS MATERIALIZED (SELECT "),
+                "{walk:?}: {sql}"
+            );
+            assert!(sql.contains(" LIMIT 500001) "), "{walk:?}: {sql}");
+            assert!(
+                sql.contains(", count_walk AS MATERIALIZED ("),
+                "{walk:?}: {sql}"
+            );
+            assert!(sql.contains(" LIMIT 30001) "), "{walk:?}: {sql}");
+            assert!(sql.contains(step), "{walk:?}: {step}: {sql}");
+            assert!(
+                sql.contains("IN (SELECT id FROM count_seed)"),
+                "the walk starts from the seed: {walk:?}: {sql}"
+            );
+            assert!(
+                sql.contains(
+                    "SELECT (SELECT count(*) FROM count_walk) AS walked, \
+                     (SELECT count(*) FROM count_seed) AS seeded"
+                ),
+                "{walk:?}: {sql}"
+            );
+            // No order is paid for: a count has none to keep.
+            assert!(!sql.contains("ORDER BY"), "{walk:?}: {sql}");
+            let binds = sql.split("-- binds: ").nth(1).expect("binds");
+            assert!(binds.contains("\"kfree\""), "{binds}");
+        }
+    }
+
+    /// Every layered table the count reads names its layers.
+    #[test]
+    fn every_layered_table_of_a_count_names_its_layers() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        for walk in [
+            CountedWalk::ReferencesTo(every()),
+            CountedWalk::ReferencesIn(every()),
+            CountedWalk::HeldBy,
+        ] {
+            let sql = text(
+                &SideCount::new(
+                    NodePredicate::leaf(ExactNameMixin::new("kfree")),
+                    walk,
+                    3,
+                    4,
+                )
+                .render(&vis),
+            );
+            let missing = crate::db_diesel::sql::layers_named::unnamed_layers(&sql);
+            assert!(missing.is_empty(), "{walk:?}: {missing:?}: {sql}");
+        }
+    }
+
+    /// Exact up to the budget, "more than the budget" past it, and a lower
+    /// bound when the seed was not all read.
+    #[test]
+    fn a_count_is_exact_to_its_budget_and_more_than_it_past() {
+        let side = SideCount::new(
+            NodePredicate::and(vec![]),
+            CountedWalk::ReferencesTo(every()),
+            3,
+            5,
+        );
+        assert_eq!(side.outcome(2, 5), BoundedCount::Exact(2));
+        assert_eq!(side.outcome(3, 5), BoundedCount::Exact(3));
+        assert_eq!(side.outcome(4, 5), BoundedCount::MoreThan(3));
+        assert_eq!(side.outcome(4, 6), BoundedCount::MoreThan(3));
+        assert_eq!(side.outcome(2, 6), BoundedCount::MoreThan(2));
+        assert_eq!(side.outcome(0, 0), BoundedCount::Exact(0));
+    }
+}

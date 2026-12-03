@@ -1,5 +1,6 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | context project("test_project") hide("c")
    2 | "a" {
@@ -44,6 +45,12 @@ statements:
        line 3  relationship: refs
        line 1  hidden: hide("c")
        line 3  hidden: hide("d")
+
+where SQL ends:
+core %2; root %2, the smallest whole statement (2)
+R1 = read of %2: its own words : whole
+R2 = read of %3 after the core: what was kept of %2 : decided when read
+R3 = read of %4 after the core: what was kept of %3 : decided when read
 
 probes:
 %5 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 2

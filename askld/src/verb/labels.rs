@@ -107,6 +107,10 @@ impl Verb for UserVerb {
     fn is_source(&self) -> bool {
         true
     }
+
+    fn label_used(&self) -> Option<&str> {
+        Some(&self.label)
+    }
 }
 
 #[async_trait(?Send)]

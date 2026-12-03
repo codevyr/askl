@@ -1,5 +1,6 @@
 askl explain
 limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | @foo "a"; #foo {}
 
@@ -23,24 +24,35 @@ statements:
      relates  has or refs (bare)
      context  nothing carried
 
+plan:
+%4 = operand of %2: `#foo`, the value of %1 : Set<Symbol, unread>
+
+where SQL ends:
+core %1; root %1, the smallest whole statement (1)
+core %2; root %2, none whole or counted: the first that names a start
+R1 = read of %1: its own words : whole
+R2 = read of %4 before its statement: the value of %1, read whole : whole
+R3 = read of %2: the ids of %4 : decided when read
+R4 = read of %3 after the core: what was kept of %2 : decided when read
+
 probes:
-%4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
 
 reads:
-%5 = read for %1, probe %4: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%6 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
-%7 = read for %3, notified by %2: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
-%8 = read for %3, notified by %2: cached_read persistent #9241c2706d7bf773 limit 1001 rows 0 : whole
-%9 = read for %3, notified by %2: cached_read persistent #c48cfce6f4842c1c limit 1001 rows 0 : whole
-%10 = read for %3, notified by %2: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
-%11 = read for %3, notified by %2: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
-%12 = read for %3, notified by %2: cached_read plain #231708285212c6db limit 1001 rows 1 : whole
-%13 = read for %3, notified by %2: cached_read plain #96df4fc8e7220af6 limit 1001 rows 0 : whole
+%6 = read for %1, probe %5: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%7 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+%8 = read for %3, notified by %2: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
+%9 = read for %3, notified by %2: cached_read persistent #9241c2706d7bf773 limit 1001 rows 0 : whole
+%10 = read for %3, notified by %2: cached_read persistent #c48cfce6f4842c1c limit 1001 rows 0 : whole
+%11 = read for %3, notified by %2: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
+%12 = read for %3, notified by %2: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
+%13 = read for %3, notified by %2: cached_read plain #231708285212c6db limit 1001 rows 1 : whole
+%14 = read for %3, notified by %2: cached_read plain #96df4fc8e7220af6 limit 1001 rows 0 : whole
 
 not for one statement:
-%14 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%15 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%16 = read: cached_read plain #bfc7f4e051b644ca no limit
+%15 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%16 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%17 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 answer:
      2 instances of 2 symbols, 2 references drawn as 1 edge, 0 containment edges

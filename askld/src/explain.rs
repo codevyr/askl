@@ -11,8 +11,14 @@
 //! `POST /query?format=explain` with it (`text/plain`); the tests keep
 //! snapshots of it ([`Style::Snapshot`]).
 //!
-//! There is no plan IR yet, so the values are the ones the executor has:
-//! statements, probes and reads.  A value is written `%n = …`; values are
+//! The values are the plan's and the executor's.  The statements are the
+//! statement instructions of the plan's IR ([`crate::plan`], unit A3); the
+//! IR's other instructions, the conditions (the lines of a core) and the
+//! operands (the sources of a statement), follow them, and then WHERE SQL
+//! ENDS: the plan placed by [`crate::plan::place_reads`] from the probes
+//! the execution made.  The placed plan is not what the execution did: the
+//! worklist is the executor until unit A4, and the probes and reads that
+//! follow are what it did.  A value is written `%n = …`; values are
 //! numbered in the order they are printed, statements first, so a probe or a
 //! read can name the statement it was for, and a probe the neighbours it was
 //! bound by, by number.
@@ -22,6 +28,7 @@
 //! ```text
 //! askl explain
 //! limits: read cap 5, probe cap 5, edge cap 0
+//! budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 //! query:
 //!    1 | mod("modx") { some { "lock" } }
 //!
@@ -42,22 +49,35 @@
 //! %3 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
 //!      …
 //!
+//! plan:
+//! %4 = condition %2 in %1: has or refs : Set<Instance, unread>, visits Reference, Instance
+//! %5 = condition %3 in %2: has or refs : Set<Instance, unread>, visits Reference, Instance
+//!
+//! where SQL ends:
+//! core %1 %2 %3, lines %4 %5; root %1, the smallest whole statement (1)
+//! R1 = read of %1: its own words : whole
+//! R2 = read of %3: its own words : whole
+//! R3 = read of %4: walk from %1 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
+//!      test %2, depth 1
+//!      test %5, depth 2
+//!      ids of %3, fenced
+//!
 //! probes:
-//! %4 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %5 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %6 = probe of %2, attempt 1, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
-//! %7 = probe of %2, attempt 2, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+//! %6 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+//! %7 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+//! %8 = probe of %2, attempt 1, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
+//! %9 = probe of %2, attempt 2, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
 //!
 //! reads:
-//! %8 = read for %1, probe %4: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
-//! %9 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
-//! %12 = read for %2, probe %6: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole
-//! %15 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
+//! %10 = read for %1, probe %6: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
+//! %11 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
+//! %14 = read for %2, probe %8: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole
+//! %17 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
 //! …
 //!
 //! not for one statement:
-//! %27 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-//! %29 = read: cached_read plain #bfc7f4e051b644ca no limit
+//! %29 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+//! %31 = read: cached_read plain #bfc7f4e051b644ca no limit
 //!
 //! answer:
 //!      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge
@@ -87,6 +107,9 @@
 //! - `limits:` the request's read cap (a read cut at it is `cut`), probe cap
 //!   (a probe resolves at most this many instances) and per-node edge cap
 //!   (`0`: none).
+//! - `budgets:` the budgets the plan is placed under
+//!   ([`crate::plan::Budgets`]): a walk from a target in references, an
+//!   extent walk in rows, K tests and D levels in one read.
 //! - `query:` the query with its line numbers; every `line N` below is one
 //!   of these.
 //! - **A statement** (`%n = statement …`), every statement of the query in
@@ -112,6 +135,27 @@
 //!   `shown again: unhide(…)` or `shown again: unhide`), the limits and a
 //!   nesting marker, one per line as `line N  kind: term`, or `nothing
 //!   carried`.
+//! - `plan:` the IR's conditions (`%n = condition %c in %p: <edge> :
+//!   Set<Instance, unread>, visits …`: the line by which `%c` is reached
+//!   from `%p`, as a read of its own, and the row types that read visits)
+//!   and operands (`%n = operand of %s: `#x`, the value of %d :
+//!   Set<Symbol, unread>`; a source that is not a label is `materialised
+//!   into a layer`, `all` is `every row`).  Printed only when there is one.
+//! - `where SQL ends:` the placed plan.  One line per core: its statements,
+//!   its lines and its root with the reason (`the smallest whole statement
+//!   (N)`, or with none whole the smallest that names a start, or the first
+//!   when nothing was counted).  Then the reads, in the order they can run,
+//!   `Rk = read of %v[ before its statement| after the core]: <driver> :
+//!   <mode>`: the driver is `its own words`, `the ids of %o` / `the union
+//!   of %o %p` (its operands), `the value of %d, read whole` (a label's),
+//!   `its layer`, `walk from %x (<arm>; …)` with each arm's relation, kind
+//!   (`target` or `extent`), budget in the rows it visits, `fenced`, and
+//!   its count when one was made, or `what was kept of %p` (a listing); the
+//!   mode is `whole`, `cut, a lower bound` or `decided when read` (not
+//!   counted to its budget).  Under a read: `test %v, depth d` for each
+//!   instruction fused into it, `ids of %v[, fenced]` for each whole value
+//!   bound into it that does not drive it.  Then `not placed:` (what a core
+//!   that stopped left) and `stop:` with each stop's sentence.
 //! - **A probe** (`%n = probe of %s, attempt a, round r: …`): the
 //!   statement probed, the attempt's number among that statement's
 //!   attempts, the round (0 is wave 0), how it was asked (`own words`;
@@ -295,6 +339,12 @@ impl Explanation<'_> {
             self.ctx.probe_cap,
             self.ctx.eph.edge_cap()
         );
+        let budgets = &self.ctx.budgets;
+        let _ = writeln!(
+            out,
+            "budgets: target walk {} references, extent walk {} rows, {} tests, {} deep",
+            budgets.target_walk, budgets.extent_walk, budgets.tests, budgets.depth
+        );
         out.push_str("query:\n");
         for (at, text) in self.query.lines().enumerate() {
             let _ = writeln!(out, "{:>4} | {text}", at + 1);
@@ -304,6 +354,17 @@ impl Explanation<'_> {
         for (i, statement) in statements.iter().enumerate() {
             self.statement(&mut out, i + 1, statement, &name);
         }
+
+        // The plan: the IR's conditions and operands (its statements are
+        // the values above), then where SQL ends.
+        let (ir, numbers) = crate::plan::build::of_statements(&statements, self.root);
+        let counts = crate::plan::build::counts_of(&statements, &numbers, &ir, self.ctx);
+        let placed = crate::plan::place_reads(&ir, &counts, &self.ctx.budgets);
+        plan(&mut out, &ir, &placed);
+        next = ir
+            .instructions()
+            .last()
+            .map_or(next, |i| next.max(i.value + 1));
 
         // Probes, in the order they were settled.
         let mut probe_number: HashMap<usize, usize> = HashMap::new();
@@ -609,6 +670,162 @@ pub fn refused(message: &str) -> String {
     let mut out = String::from(HEADER);
     error(&mut out, message);
     out
+}
+
+/// The plan's own values (the conditions and the operands: the statements
+/// are printed above) and where SQL ends: the placed plan
+/// ([`crate::plan::place_reads`]).
+fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
+    use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
+    use crate::plan::{Op, Source};
+
+    let mut values = ir
+        .instructions()
+        .iter()
+        .filter(|i| !matches!(i.op, Op::Statement(_)))
+        .peekable();
+    if values.peek().is_some() {
+        out.push_str("\nplan:\n");
+    }
+    for instruction in values {
+        let row = instruction.op.row_type().word();
+        match &instruction.op {
+            Op::Condition(c) => {
+                let visits: Vec<&str> = c.visits().into_iter().map(|r| r.word()).collect();
+                let _ = writeln!(
+                    out,
+                    "%{} = condition %{} in %{}: {} : Set<{row}, unread>, visits {}",
+                    instruction.value,
+                    c.child,
+                    c.parent,
+                    edge_words(c.edge),
+                    visits.join(", ")
+                );
+            }
+            Op::Operand(o) => {
+                let source = match o.source {
+                    Source::Label { provider: Some(p) } => format!("the value of %{p}"),
+                    Source::Label { provider: None } => "a label not defined".to_string(),
+                    Source::Materialised => "materialised into a layer".to_string(),
+                    Source::All => "every row".to_string(),
+                };
+                let _ = writeln!(
+                    out,
+                    "%{} = operand of %{}: `{}`, {source} : Set<{row}, unread>",
+                    instruction.value, o.statement, o.text
+                );
+            }
+            Op::Statement(_) => {}
+        }
+    }
+
+    out.push_str("\nwhere SQL ends:\n");
+    let numbered = |values: &[usize]| {
+        values
+            .iter()
+            .map(|v| format!("%{v}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    for core in &placed.cores {
+        let root = match (core.root, core.why) {
+            (Some(r), RootWhy::SmallestWhole(n)) => {
+                format!("root %{r}, the smallest whole statement ({n})")
+            }
+            (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
+                "root %{r}, none whole: the smallest that names a start ({})",
+                count.text()
+            ),
+            (Some(r), RootWhy::NoneWhole(None)) => {
+                format!("root %{r}, none whole or counted: the first that names a start")
+            }
+            _ => "no root: nothing names a start".to_string(),
+        };
+        let lines = if core.conditions.is_empty() {
+            String::new()
+        } else {
+            format!(", lines {}", numbered(&core.conditions))
+        };
+        let _ = writeln!(out, "core {}{lines}; {root}", numbered(&core.statements));
+    }
+    for (at, read) in placed.reads.iter().enumerate() {
+        let driver = match &read.driver {
+            Driver::Own => "its own words".to_string(),
+            Driver::Given(p) => format!("the value of %{p}, read whole"),
+            Driver::Materialised => "its layer".to_string(),
+            Driver::Operands(o) if o.len() == 1 => format!("the ids of %{}", o[0]),
+            Driver::Operands(o) => format!("the union of {}", numbered(o)),
+            Driver::Walk { from, arms } => {
+                let arms: Vec<String> = arms
+                    .iter()
+                    .map(|a| {
+                        format!(
+                            "{} {} walk, {} {}s{}{}",
+                            match a.walk.arm {
+                                crate::plan::Arm::References => "refs",
+                                crate::plan::Arm::Containment => "has",
+                            },
+                            match a.kind {
+                                WalkKind::Target => "target",
+                                WalkKind::Extent => "extent",
+                            },
+                            a.budget,
+                            a.rows.word().to_lowercase(),
+                            if a.fenced { ", fenced" } else { "" },
+                            a.count
+                                .map_or(String::new(), |c| format!(", counted {}", c.text()))
+                        )
+                    })
+                    .collect();
+                format!("walk from %{from} ({})", arms.join("; "))
+            }
+            Driver::Kept(p) => format!("what was kept of %{p}"),
+        };
+        let stage = match read.stage {
+            Stage::Operand => " before its statement",
+            Stage::Core => "",
+            Stage::Listing => " after the core",
+        };
+        let mode = match read.mode {
+            ReadMode::Whole => "whole",
+            ReadMode::Cut => "cut, a lower bound",
+            ReadMode::AtRunTime => "decided when read",
+        };
+        let _ = writeln!(
+            out,
+            "R{} = read of %{}{stage}: {driver} : {mode}",
+            at + 1,
+            read.of
+        );
+        for (value, depth) in &read.tests {
+            let _ = writeln!(out, "{INDENT}test %{value}, depth {depth}");
+        }
+        for bound in &read.bound {
+            let _ = writeln!(
+                out,
+                "{INDENT}ids of %{}{}",
+                bound.value,
+                if bound.fenced { ", fenced" } else { "" }
+            );
+        }
+    }
+    // What was placed nowhere (a core that stopped).
+    let unplaced: Vec<usize> = ir
+        .instructions()
+        .iter()
+        .map(|i| i.value)
+        .filter(|v| !placed.placement.contains_key(v))
+        .collect();
+    if !unplaced.is_empty() {
+        let _ = writeln!(out, "not placed: {}", numbered(&unplaced));
+    }
+    debug_assert!(placed
+        .placement
+        .values()
+        .all(|p| matches!(p, Placement::Read(r) | Placement::Fused { read: r, .. } if *r < placed.reads.len())));
+    for stop in &placed.stops {
+        let _ = writeln!(out, "stop: {}", stop.sentence(ir, placed));
+    }
 }
 
 /// The first line of every explanation.

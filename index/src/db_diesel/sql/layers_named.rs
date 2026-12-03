@@ -93,7 +93,7 @@ const ALLOWED: &[Allowed] = &[Allowed {
 
 /// The occurrences of layered tables in `sql` that have no layer condition,
 /// as `table alias`.
-pub(super) fn unnamed_layers(sql: &str) -> Vec<String> {
+pub(crate) fn unnamed_layers(sql: &str) -> Vec<String> {
     let tokens = tokens(sql);
     let mut missing = Vec::new();
     for own in blocks(&tokens) {

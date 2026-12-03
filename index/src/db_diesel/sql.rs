@@ -41,7 +41,7 @@ mod enclosing_by_index;
 #[cfg(test)]
 mod instances_of_a_symbol_by_index;
 #[cfg(test)]
-mod layers_named;
+pub(crate) mod layers_named;
 #[cfg(test)]
 mod partition;
 #[cfg(test)]

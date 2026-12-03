@@ -622,6 +622,13 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
         false
     }
 
+    /// The label a label use (`#x`, `use("x")`) reads, as written; `None`
+    /// for every other verb.  The plan names an operand's provider by it
+    /// (`crate::plan::build`).
+    fn label_used(&self) -> Option<&str> {
+        None
+    }
+
     /// What every row of this source is, whatever filters it: a match of
     /// `search(…)` and a `loc(…)` are symbols of their own, of the content
     /// type, so a filter that can never hold of that is refused with the
