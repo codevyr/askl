@@ -734,6 +734,15 @@ fn compiled(
         );
         for one in &core.kept {
             let from = match (one.from, one.along, one.given) {
+                (Some(from), Some(along), false) if one.tested.is_some() => {
+                    let bounds = one.tested.expect("guarded");
+                    format!(
+                        "tested per row of %{from} along %{along}, not walked: at most {} rows \
+                         per row and arm, then, for the rows left undecided, what the \
+                         decided rows did not read of {} per arm; read out from what was kept of %{from} to the read cap",
+                        bounds.per_row, bounds.total
+                    )
+                }
                 (Some(from), Some(along), false) => {
                     format!("walked along %{along}, read back out from what was kept of %{from}")
                 }

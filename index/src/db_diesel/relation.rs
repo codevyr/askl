@@ -209,6 +209,40 @@ impl<'a> From<&'a InstanceSet> for Targets<'a> {
     }
 }
 
+/// SQL text and fragments, walked in the order given: a relation body that
+/// holds a Diesel expression (a statement's predicate, with its binds) inside
+/// a hand-built text.
+#[derive(Default)]
+pub(crate) struct Spliced {
+    parts: Vec<Box<dyn QueryFragment<Pg> + Send>>,
+}
+
+impl Spliced {
+    pub(crate) fn new() -> Self {
+        Self::default()
+    }
+
+    /// Text, as it is.
+    pub(crate) fn sql(self, text: impl Into<String>) -> Self {
+        self.part(EphSqlFragment::<Bool>::builder().sql(text).build())
+    }
+
+    /// A fragment, with its binds.
+    pub(crate) fn part(mut self, part: impl QueryFragment<Pg> + Send + 'static) -> Self {
+        self.parts.push(Box::new(part));
+        self
+    }
+}
+
+impl QueryFragment<Pg> for Spliced {
+    fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> diesel::QueryResult<()> {
+        for part in &self.parts {
+            part.walk_ast(out.reborrow())?;
+        }
+        Ok(())
+    }
+}
+
 /// `(a) UNION (b) UNION …`: the rows of several queries of one shape, each
 /// once.  A relation body; the arms are walked as they are.
 pub(crate) struct UnionOf {

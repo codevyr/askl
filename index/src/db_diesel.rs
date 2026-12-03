@@ -37,7 +37,7 @@ pub use read::{
     setup_pool_session, AskSide, BoundedCount, ContainmentEdge, CoreKept, CoreLine, CoreNode,
     CoreRead, CoreRows, CountedWalk, Drive, Driver, EphInstanceRow, EphLayerKind, EphLayerMeta,
     EphRefRow, EphScopedFut, EphSymbolRow, EphTransaction, FamilyDemand, FamilyDemands, Fence,
-    ImplicitEdge, Index, LayerBatch, LayerOutcome, MatchedInstance, MaterialisedLayer,
+    ImplicitEdge, Index, LayerBatch, LayerOutcome, LeafTest, MatchedInstance, MaterialisedLayer,
     NameSuggestionRow, Order, ProbeNeighbour, ProbeOutcome, ProbeRole, ProjectStates, Related,
     ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount, Test,
     WalkBudgets, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE,

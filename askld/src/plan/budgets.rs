@@ -44,6 +44,20 @@ pub const TESTS: usize = 16;
 /// bad.  To be measured with A4's compiled cores.
 pub const DEPTH: usize = 8;
 
+impl Budgets {
+    /// THE FIRST ROUND OF A PER-ROW TEST (unit A4f, "a `some` leaf is
+    /// tested, not walked"; `7-ir.md` §4 rule 3): the rows each arm of the
+    /// test reads of ONE of `rows` rows before that row is undecided,
+    /// `⌊extent_walk / rows⌋`, so the round reads at most the extent budget
+    /// per arm (one more per row: a prefix is read to `k + 1` to tell "ran
+    /// out" from "more", as every bounded read here).  With no rows, the
+    /// whole budget.  The second round gives the undecided rows what the
+    /// rows the first decided did not read of [`Self::extent_walk`].
+    pub fn per_row_prefix(&self, rows: usize) -> u64 {
+        self.extent_walk / (rows.max(1) as u64)
+    }
+}
+
 impl Default for Budgets {
     fn default() -> Self {
         Self {

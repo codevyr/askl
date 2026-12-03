@@ -1,0 +1,58 @@
+askl explain
+limits: read cap 4, probe cap 4, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+query:
+   1 | mod("modx") { some func }
+
+statements:
+%1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+     in       top level
+     role     core: names a start
+     own      mod("modx")
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `some func` line 1 : Set<Instance, cut> 5 (5 symbols)
+     in       %1
+     some     a condition on its parent, whatever it names
+     role     core: some
+     own      func
+     relates  has or refs (bare)
+     context  nothing carried
+
+plan:
+%3 = condition %2 in %1: has or refs : Set<Instance, unread>, visits Reference, Instance
+
+where SQL ends:
+core %1 %2, lines %3; root %1, the smallest whole statement (1)
+R1 = read of %1: its own words : whole
+R2 = read of %3: walk from %1 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
+     test %2, depth 1
+
+compiled:
+core %1 %2, lines %3; read from root %1
+%4 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
+     %1: its ids read whole : kept Set<Instance, whole> 1
+     %2: tested per row of %1 along %3, not walked: at most 500000 rows per row and arm, then, for the rows left undecided, what the decided rows did not read of 500000 per arm; read out from what was kept of %1 to the read cap : kept Set<Instance, cut> 5, a lower bound
+
+probes:
+%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+
+reads:
+%6 = read for %1, probe %5: cached_read plain #dca488b56bf01fed limit 5 rows 1 : whole
+%7 = read for %1, compiled read %4: cached_read plain #3eed16c0e7a86dc8 no limit
+%8 = read for %1, rows of compiled read %4: cached_read persistent #17adc25f033687c1 limit 5 rows 0 : whole
+%9 = read for %1, rows of compiled read %4: cached_read persistent #7094a47168d73c64 limit 5 rows 5 : cut unordered
+%10 = read for %1, rows of compiled read %4: cached_read persistent #f943556e336374ce limit 5 rows 1 : whole
+%11 = read for %2, rows of compiled read %4: cached_read persistent #6dd7c0d42956573b limit 5 rows 0 : whole
+%12 = read for %2, rows of compiled read %4: cached_read persistent #ec6c7243fd91ff48 limit 5 rows 5 : cut unordered
+%13 = read for %2, rows of compiled read %4: cached_read persistent #f1b0ab3afcdbd5c2 limit 5 rows 5 : cut unordered
+
+not for one statement:
+%14 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%15 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%16 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+answer:
+     6 instances of 6 symbols, 0 references drawn as 0 edges, 5 containment edges
+warnings:
+     Truncation line 1 `some func`: at least 5 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

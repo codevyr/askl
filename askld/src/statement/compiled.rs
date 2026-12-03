@@ -52,6 +52,25 @@
 //!    listings, outward, from what the compiled core kept.  Drawn statements,
 //!    edges, notices and the response are produced by the code that exists.
 //!
+//! A `some` LEAF IS TESTED, NOT WALKED (unit A4f; [`Nodes::tested`]).  A
+//! statement of a compiled core that starts by `some`, has nothing beyond
+//! it in the core, is no label's definition and is read by no later
+//! statement, is not under `no`, and whose neighbour toward the root (its
+//! parent) was read whole with its ids bound, is tested per row of that
+//! neighbour instead of walked to: the neighbour's rows are kept by a
+//! bounded per-row test (`Budgets::per_row_prefix` rows per row and arm,
+//! then, for the rows left undecided, what the decided rows did not read
+//! of the extent budget, counted before it is walked; a
+//! row still undecided is dropped and the core is cut, "at least N"), and
+//! the leaf's rows are streamed from the rows kept to the read cap.  Named
+//! leaves keep the walk (the user's choice, 2026-12-03).  The choice is a
+//! hand-built variant of the line's read, not a placement: `place_reads`
+//! fuses the leaf into its parent's line as before, and the read spells
+//! that line differently (`index::db_diesel::read::compiled`, "a leaf
+//! tested per row", which says why and what it measured).  The engine
+//! makes the choice because it reads what the plan does not see (`some`,
+//! labels, later readers), and hands it to the read on the line.
+//!
 //! WHERE A STATEMENT FUSED AS A TEST GETS ITS ROWS (it is still drawn):
 //! from the pass back out of the core's read, from the rows its neighbour
 //! toward the root kept.  `2-algebra.md` §5 says it ("then the rest is read
@@ -125,7 +144,7 @@ use super::*;
 use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement, Stop};
 use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Value, Walk};
 use index::db_diesel::{
-    BoundedCount, CoreLine, CoreNode, CoreRead, CountedWalk, SideCount, WalkBudgets,
+    BoundedCount, CoreLine, CoreNode, CoreRead, CountedWalk, LeafTest, SideCount, WalkBudgets,
 };
 use std::collections::BTreeMap;
 
@@ -202,6 +221,11 @@ pub struct CompiledStatement {
     pub along: Option<Value>,
     /// The statement's own rows were given (whole, by id), not walked to.
     pub given: bool,
+    /// The line from `from` was tested per row of `from` under these
+    /// bounds, and the statement's rows streamed from what was kept of
+    /// `from` to the read cap (unit A4f); `None`: walked, or a test both
+    /// ways (`given`).
+    pub tested: Option<LeafTest>,
     /// The rows it kept.
     pub rows: usize,
     /// What it kept is a lower bound: a walk of the core was cut, or its
@@ -586,6 +610,39 @@ impl Nodes<'_> {
             .map(|ids| ids.ids().to_vec())
     }
 
+    /// THE RULE OF UNIT A4f: the line from `near` to `y` is tested per row
+    /// of `near`, not walked, when `y` starts by `some`, has nothing beyond
+    /// it in the core, is no label's definition and is read by no later
+    /// statement, is not under `no`, and its neighbour toward the root,
+    /// `near`, is its parent and was read whole with its ids bound.  The
+    /// bounds: `Budgets::per_row_prefix` of `near`'s rows, and the extent
+    /// budget for the whole test.  (The language has no `no` yet: the
+    /// parser refuses it, so that condition holds of every statement here;
+    /// when `no` comes, a statement under it must not take this path until
+    /// its notice for an undecided row is written.)
+    fn tested(&self, near: Value, y: Value, line: &ConditionOp) -> Option<LeafTest> {
+        let statement = &self.statements[y - 1];
+        let leaf = self
+            .lines
+            .iter()
+            .filter(|(_, l)| l.parent == y || l.child == y)
+            .count()
+            == 1;
+        let fires = line.parent == near
+            && matches!(statement.kind(), ChildKind::Some)
+            && leaf
+            && statement.command().get_labels().is_empty()
+            && !feeds_a_later_tree(statement);
+        if !fires {
+            return None;
+        }
+        let ids = self.given(near)?;
+        Some(LeafTest {
+            per_row: self.ctx.budgets.per_row_prefix(ids.len()),
+            total: self.ctx.budgets.extent_walk,
+        })
+    }
+
     fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
         let statement = &self.statements[v - 1];
         let mut beyond = Vec::new();
@@ -604,6 +661,7 @@ impl Nodes<'_> {
                 edge: line.edge,
                 beyond_is_child,
                 node: self.node(y, Some(v)),
+                tested: self.tested(v, y, line),
             });
         }
         CoreNode {
@@ -833,6 +891,16 @@ pub(super) async fn compile_tree(
             root: nodes.node(root, None),
             budgets,
         };
+        let mut tested: HashMap<Value, LeafTest> = HashMap::new();
+        fn tested_of(node: &CoreNode, out: &mut HashMap<Value, LeafTest>) {
+            for line in &node.beyond {
+                if let Some(bounds) = line.tested {
+                    out.insert(line.node.tag, bounds);
+                }
+                tested_of(&line.node, out);
+            }
+        }
+        tested_of(&read.root, &mut tested);
         let given: HashSet<Value> = core
             .statements
             .iter()
@@ -861,6 +929,7 @@ pub(super) async fn compile_tree(
                 from: near.map(|(n, _, _)| n),
                 along: near.map(|(_, c, _)| c),
                 given: given.contains(&v),
+                tested: tested.get(&v).copied(),
                 rows: k.ids.ids().len(),
                 lower_bound: k.cut,
             });

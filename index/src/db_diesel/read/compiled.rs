@@ -93,9 +93,106 @@
 //!
 //! Read under the request's combined visibility, as the probes are: every
 //! layered table of every step names its layers.
+//!
+//! # A LEAF TESTED PER ROW, NOT WALKED (unit A4f)
+//!
+//! A line marked [`CoreLine::tested`] (the engine's rule: a `some` leaf
+//! whose parent's ids are given) is not walked to the walk budget.  Its
+//! parent's survivors are decided per row, and the leaf's rows are streamed
+//! out to the read cap (the step numbers are those of a core of two
+//! statements with both arms; the steps of an arm the line does not have
+//! are left out):
+//!
+//! ```text
+//! core_2_tested_held   per row c: (held, held_read), a LATERAL that reads at
+//!                      most k+1 held instances and stops at the first that is
+//!                      a row of the leaf (containment::held_prefix_test)
+//! core_3_tested_pairs  per row c not decided above: its first k+1 references
+//!                      (references_in::prefix_pairs_from_rows)
+//! core_4/5_tested_hits the symbols of the pairs that are the leaf's (each
+//!                      tested once), then the rows whose prefix names one
+//! core_7_tested        per row: held, refs in {1 yes, 0 no, -1 undecided} and
+//!                      the rows each arm read
+//! core_8 .. core_15    ROUND 2, per arm: the rows left undecided there; their
+//!                      rows on the arm counted to what the rows round 1
+//!                      decided did not read of the budget; walked (and their
+//!                      hits found) only when they fit
+//! core_16_decided      the rows a hit decided, in either round
+//! ... survivors: c.id IN (SELECT id FROM core_16_decided) AND the other lines
+//! core_18_out          the parent's rows kept, to the read cap
+//! core_19_outermost, core_20_stream_held, core_21_stream_referred
+//! core_22_out          the leaf: (what the outermost kept rows hold, that is a
+//!                      row of the leaf) UNION ALL (the leaf's instances of what
+//!                      ANY kept row refers to, held by none of the outermost),
+//!                      LIMIT cap+1
+//! UNION ALL (SELECT 0, 0 WHERE a row is undecided after round 2)
+//! UNION ALL (SELECT -<leaf>, 0 WHERE the leaf has fewer than cap+1 rows and a
+//!                      stream arm ran past the extent budget)
+//! ```
+//!
+//! WHY IT IS TRUE.  A row is kept only on a hit: a held instance, or a
+//! reference the line's test admits, that is a row of the leaf (the
+//! predicate is the leaf's own, [`Steps::rows_of`]'s); it relates.  A row
+//! is dropped as a "no" only when every arm read all its rows (a prefix that
+//! ended before `k + 1`, or a round-2 walk within what it was given) and
+//! none was a hit.  Any other row is UNDECIDED: dropped, and the whole core
+//! is cut, "at least N" (decision 12), never "no": the rows read out from
+//! the parent depend on its rows, and so does every statement inward of it.
+//! The leaf's stream reads from the parent's rows kept (`out`) only, so
+//! every row it shows relates to a kept row; whole, it shows all of them
+//! (the held arm reaches each held instance from the one outermost kept
+//! row around it; the referred arm reads the references of EVERY kept row,
+//! since a relation row is attributed only to the declaration it sits
+//! directly in, the critic's amendment 3), and the two arms are disjoint by
+//! the anti-join, so N streamed rows are N distinct rows.  With cap+1 rows
+//! it is cut by the cap; with fewer, it is cut only when a stream arm ran
+//! past the extent budget (the negative mark), which cuts the leaf alone:
+//! the parent was decided without it.
+//!
+//! THE BUDGETS (`7-ir.md` §4 rule 3).  Round 1 reads at most `k + 1` rows
+//! per row and arm (`LeafTest::per_row`, `⌊extent budget / rows⌋`), so at
+//! most the extent budget (plus one per row) per arm.  Round 2 gives the
+//! rows left undecided on an arm what the rows round 1 DECIDED did not read
+//! of the budget, and reads their rows from their start: their prefixes are
+//! read again, so the test reads at most the budget plus the undecided
+//! prefixes (at most `k + 1` per undecided row) per arm.  That is what keeps
+//! class (d) out: where the line's walk fits the budget, the undecided rows'
+//! rows fit what the decided ones left, so round 2 decides them all; a test
+//! is cut only where the walk would be.  (Charging the undecided prefixes
+//! to round 1, the reading that keeps the reads within the budget itself,
+//! cut `dir("/linux/sound/soc/codecs") { some mod }`, whole by the walk.)
+//! Round 2 counts before it walks (the count reads no symbol), and walks
+//! only rows that fit, so a line past its budget pays a count, not a walk.
+//! The stream's arms read at most the extent budget each.  No `ORDER BY`
+//! anywhere: which rows a cut stream shows is the executor's order (cut
+//! reads stay unordered).
+//!
+//! WHERE THE CHOICE LIVES.  This is a hand-built variant of ONE LINE'S READ
+//! (`7-ir.md` §4: "a rule that only makes a correct plan faster belongs in
+//! that relation's SQL variant"), not a placement: `place_reads` still
+//! fuses the leaf into its parent's line read as a test, with the same
+//! walk arms and budgets, and the root is the same statement.  What changes
+//! is how that one line is spelled.  The choice is the engine's (it reads
+//! facts the plan does not: `some`, a label's definition, a later reader)
+//! and is handed to the read as [`CoreLine::tested`].
+//!
+//! Measured through the engine (kernel, dev, `askld:a4f`, warm third run,
+//! the read's time in the SQL trace; the request's time against `askld:a4e`
+//! in brackets, unit A4f's notes): `mod("amdgpu") { some func }` 63 ms
+//! (request 0.86 -> 0.33 s; the worklist 0.38 s): 923 module rows, whole,
+//! where the walk said "at least 923" (round 1 leaves one row of 18,872
+//! references undecided, round 2 decides it); `dir("/linux/mm") { some func
+//! }` 18 ms (0.27 -> 0.12 s); the files under `amd/include/asic_reg/` with
+//! `{ some func }` 510 ms (1.24 -> 0.58 s) and `{ some type }` 531 ms (1.30
+//! -> 0.62 s); `dir(".../asic_reg/dcn") { some mod }` 747 ms (1.25 -> 0.72
+//! s); `.../nbio` 560 ms (1.32 -> 0.55 s); `mod("amdgpu") { some mod }` 332
+//! ms (0.31 -> 0.31 s); `dir("/linux/sound/soc/codecs") { some mod }` 604 ms
+//! (0.41 -> 0.60 s: SLOWER, a leaf that matches nowhere costs a walk's
+//! worth of prefixes and then the walk of the undecided rows; OPEN (A4f)).
 
 use super::probe::instance_member_sql;
 use super::*;
+use std::collections::HashSet;
 
 /// The columns every candidates, survivors and out step has, in this order:
 /// what a test reads of a candidate `c`.
@@ -138,6 +235,30 @@ pub struct CoreLine {
     /// it); otherwise it is its parent.
     pub beyond_is_child: bool,
     pub node: CoreNode,
+    /// The statement beyond is TESTED per row of the nearer one, not walked
+    /// to (unit A4f, "a `some` leaf is tested, not walked"), under these
+    /// bounds.  The engine sets it by its rule
+    /// (`askld::statement::compiled`); the read honours it only on a line
+    /// from a statement whose ids are given to a CHILD with no statement
+    /// beyond it, and walks the line otherwise.
+    pub tested: Option<LeafTest>,
+}
+
+/// The bounds of a line tested per row (unit A4f; `7-ir.md` §4 rule 3): the
+/// test reads at most `total` rows per arm of the line (containment, the
+/// references), the extent budget.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeafTest {
+    /// FIRST ROUND: rows each arm reads of ONE row of the nearer statement,
+    /// in index order, before that row is undecided:
+    /// `⌊total / its rows⌋` (`askld::plan::Budgets::per_row_prefix`).
+    pub per_row: u64,
+    /// The budget of the whole test, per arm.  SECOND ROUND: what the rows
+    /// the first round decided did not read of it is given to the undecided
+    /// rows, counted and, when they fit, walked together; a row still
+    /// undecided after it is dropped and the core is cut ("at least N",
+    /// decision 12).
+    pub total: u64,
 }
 
 /// The budgets a compiled read's walks are bounded by (`plan::Budgets`).
@@ -243,6 +364,10 @@ enum LineRead {
     Walked(Vec<(PairKind, RelationName)>),
     /// The statement beyond was read whole: a test.
     Given,
+    /// The statement beyond (a leaf) was tested per row of the nearer one
+    /// (unit A4f): it has no step of its own inward; back out its rows are
+    /// streamed from the rows kept of the nearer one, to the read cap.
+    Tested(CoreNode),
 }
 
 /// A statement as the inward pass left it: its survivors, and its lines.
@@ -319,6 +444,29 @@ struct Steps<'a> {
     limit: ReadLimit,
     relations: Vec<Relation>,
     next: usize,
+    /// Rows the outer query returns besides the statements' rows, each
+    /// `(tag, condition)`: tag 0 cuts every statement (a tested row left
+    /// undecided), a negative tag `-t` the statement tagged `t` alone (a
+    /// tested leaf whose stream ran past its budget).
+    marks: Vec<(i64, String)>,
+}
+
+/// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
+/// the unaliased `symbols`, `symbol_instances`, `projects` and `objects`:
+/// whether a row there is one of the statement's (its words, its hidden set,
+/// its fold rule), never NULL.  What [`Steps::rows_of`] filters by, as a
+/// column.
+fn leaf_hit(node: &CoreNode, vis: &EphVisibility) -> relation::Spliced {
+    let mut hit = relation::Spliced::new().sql("coalesce((");
+    hit = match node.predicate.compose_current(vis) {
+        Some(expr) => hit.part(expr),
+        None => hit.sql("true"),
+    };
+    hit.sql(if node.unfolded_only {
+        ") AND NOT symbols.folded, false)"
+    } else {
+        "), false)"
+    })
 }
 
 impl Steps<'_> {
@@ -471,7 +619,24 @@ impl Steps<'_> {
         let mut tests: Vec<String> = Vec::new();
         let mut lines = Vec::new();
         for line in &node.beyond {
-            if line.node.given.is_some() {
+            let tested = line
+                .tested
+                .filter(|_| node.given.is_some() && line.beyond_is_child)
+                .filter(|_| line.node.beyond.is_empty() && line.node.given.is_none());
+            if let Some(bounds) = tested {
+                let decided = self.tested_line(&line.node, &candidates, line.edge, bounds);
+                tests.push(decided.holds("c.id", "id"));
+                lines.push((
+                    line.edge,
+                    true,
+                    LineRead::Tested(line.node.clone()),
+                    Inward {
+                        tag: line.node.tag,
+                        survivors: decided,
+                        lines: Vec::new(),
+                    },
+                ));
+            } else if line.node.given.is_some() {
                 // Read whole by itself: its ids, bound; the line is a test.
                 let beyond = self.own_candidates(&line.node);
                 let beyond = self.inward(&line.node, beyond);
@@ -529,13 +694,311 @@ impl Steps<'_> {
         }
     }
 
+    /// A LEAF TESTED PER ROW (unit A4f): the rows of `rows` (the candidates
+    /// of a statement given by id) that relate along `edge` to some row of
+    /// `leaf`, decided per row under `bounds`, as a step with an `id`
+    /// column; a row left undecided is not in it, and the read is cut
+    /// (a mark of tag 0).  See the module doc for the two rounds.
+    fn tested_line(
+        &mut self,
+        leaf: &CoreNode,
+        rows: &RelationName,
+        edge: Edge,
+        bounds: LeafTest,
+    ) -> RelationName {
+        let vis = self.vis;
+        let k = bounds.per_row;
+        let total = bounds.total;
+        // ROUND 1, containment: each row's first k+1 held instances, the
+        // first hit deciding.
+        let held = if edge.has() {
+            let name = self.name("tested_held");
+            let body = relation::Spliced::new()
+                .sql(format!(
+                    "SELECT {ROW_OF_C}, h.held AS held, h.held_read AS held_read \
+                     FROM {rows} c CROSS JOIN LATERAL "
+                ))
+                .part(containment::held_prefix_test(k, leaf_hit(leaf, vis), vis))
+                .sql(" h");
+            Some(self.push(Relation::new(name, body)))
+        } else {
+            None
+        };
+        let near = held.clone().unwrap_or_else(|| rows.clone());
+        let held_cols = if held.is_some() {
+            "c.held AS held, c.held_read AS held_read"
+        } else {
+            "0 AS held, 0::bigint AS held_read"
+        };
+        // ROUND 1, the references: each row's first k+1 references (of the
+        // rows containment did not decide), their symbols tested once each.
+        let tested = match edge.refs() {
+            Some(test) => {
+                let name = self.name("tested_pairs");
+                let gate = if held.is_some() { "c.held <> 1" } else { "true" };
+                let pairs = self.push(Relation::new(
+                    name,
+                    references_in::prefix_pairs_from_rows(&near, gate, k, test, vis),
+                ));
+                let hits = self.symbols_of_leaf("tested_hits", leaf, &pairs);
+                let counts = self.raw(
+                    "tested_counts",
+                    format!("SELECT near AS id, count(*) AS n FROM {pairs} GROUP BY near"),
+                );
+                self.raw(
+                    "tested",
+                    format!(
+                        "SELECT {ROW_OF_C}, {held_cols}, \
+                         CASE WHEN {held_yes} THEN 0 WHEN c.id IN (SELECT id FROM {hits}) THEN 1 \
+                         WHEN coalesce(n.n, 0) <= {k} THEN 0 ELSE -1 END AS refs, \
+                         coalesce(n.n, 0) AS refs_read \
+                         FROM {near} c LEFT JOIN {counts} n ON n.id = c.id",
+                        held_yes = if held.is_some() { "c.held = 1" } else { "false" },
+                    ),
+                )
+            }
+            None => self.raw(
+                "tested",
+                format!("SELECT {ROW_OF_C}, {held_cols}, 0 AS refs, 0::bigint AS refs_read FROM {near} c"),
+            ),
+        };
+        // ROUND 2: what the rows round 1 DECIDED on an arm did not read of
+        // that arm's budget is given to the rows it left undecided there:
+        // their rows on the arm are COUNTED to it first (no predicate, so a
+        // read of the index alone), and walked together, from their start,
+        // only when they fit it; otherwise they stay undecided.  Not what
+        // all of round 1 read: the prefixes of the undecided rows are read
+        // again, and charged to round 1 they would cut a test whose walk
+        // fits the budget (`dir("/linux/sound/soc/codecs") { some mod }`:
+        // 213,754 references in round 1, 189 rows undecided whose
+        // references, prefixes included, are more than the 286,246 left;
+        // the walk of all 716 rows fits 500,000).  So a test is cut only
+        // where the line's walk would be: the undecided rows' rows are at
+        // most the walk's less what the decided rows read.  And not walked
+        // past the budget to learn it: where they do not fit (the line's
+        // walk is past its budget), the count stops at what is left, and
+        // the walk, which tests each row against the leaf, is not made
+        // (`dir(".../asic_reg/dcn") { some mod }`: 435,228 held instances
+        // walked to the budget took the read from 0.73 to 1.55 s).
+        let left = |arm: &str, other: &str| {
+            format!(
+                "greatest({total} - (SELECT coalesce(sum({arm}_read), 0) FROM {tested} \
+                 WHERE NOT ({arm} = -1 AND {other} <> 1)), 0)"
+            )
+        };
+        let open = "c.held <> 1 AND c.refs <> 1";
+        let mut yes = vec![format!(
+            "SELECT c.id AS id FROM {tested} c WHERE c.held = 1 OR c.refs = 1"
+        )];
+        let mut undecided = Vec::new();
+        if edge.has() {
+            let rows_open = self.raw(
+                "open_held",
+                format!("SELECT {ROW_OF_C} FROM {tested} c WHERE c.held = -1 AND {open}"),
+            );
+            let left = left("held", "refs");
+            let name = self.name("count_held");
+            let counted = self.push(Relation::new(
+                name,
+                relation::Spliced::new()
+                    .sql("SELECT count(*) AS n FROM (")
+                    .part(containment::held_count_from_rows(&rows_open, vis))
+                    .sql(format!(" LIMIT {left} + 1) x")),
+            ));
+            let fits = format!("(SELECT n FROM {counted}) <= {left}");
+            let name = self.name("second_held");
+            let body = containment::held_hits_from_rows(&rows_open, leaf_hit(leaf, vis), vis)
+                .sql(format!(" AND {fits} LIMIT {left} + 1"));
+            let second = self.push(Relation::new(name, body));
+            yes.push(format!("SELECT w.near AS id FROM {second} w WHERE w.hit"));
+            undecided.push(format!("(c.held = -1 AND NOT {fits})"));
+        }
+        if let Some(test) = edge.refs() {
+            let rows_open = self.raw(
+                "open_refs",
+                format!("SELECT {ROW_OF_C} FROM {tested} c WHERE c.refs = -1 AND {open}"),
+            );
+            let left = left("refs", "held");
+            let name = self.name("count_refs");
+            let counted = self.push(Relation::new(
+                name,
+                relation::Spliced::new()
+                    .sql("SELECT count(*) AS n FROM (")
+                    .part(references_in::walk_referred_pairs(
+                        &InstanceSet::Of(rows_open.clone()),
+                        test,
+                        vis,
+                    ))
+                    .sql(format!(" LIMIT {left} + 1) x")),
+            ));
+            let fits = format!("(SELECT n FROM {counted}) <= {left}");
+            let name = self.name("second_refs");
+            let body = relation::Spliced::new()
+                .part(references_in::walk_referred_pairs(
+                    &InstanceSet::Of(rows_open),
+                    test,
+                    vis,
+                ))
+                .sql(format!(" AND {fits} LIMIT {left} + 1"));
+            let second = self.push(Relation::new(name, body));
+            let hits = self.symbols_of_leaf("second_hits", leaf, &second);
+            yes.push(format!("SELECT id FROM {hits}"));
+            undecided.push(format!("(c.refs = -1 AND NOT {fits})"));
+        }
+        let decided = self.raw(
+            "decided",
+            yes.iter()
+                .map(|arm| format!("({arm})"))
+                .collect::<Vec<_>>()
+                .join(" UNION "),
+        );
+        // A row neither side decided: dropped, and the core is a lower bound.
+        self.marks.push((
+            0,
+            format!(
+                "EXISTS (SELECT 1 FROM {tested} c WHERE {open} AND \
+                 c.id NOT IN (SELECT id FROM {decided}) AND ({}))",
+                undecided.join(" OR ")
+            ),
+        ));
+        decided
+    }
+
+    /// The `near` rows of the pairs `pairs` (`near`, `symbol`) whose symbol
+    /// is one of `leaf`'s, as `id`: each distinct symbol tested once against
+    /// the leaf's rows ([`Self::rows_of`]).
+    fn symbols_of_leaf(
+        &mut self,
+        what: &str,
+        leaf: &CoreNode,
+        pairs: &RelationName,
+    ) -> RelationName {
+        // The matching symbols are a step of their own: as an `IN` over the
+        // pairs, the planner tested them again for every pair (383,670
+        // times, 722 ms, `mod("amdgpu") { some mod }`'s second round).
+        let name = self.name(&format!("{what}_symbols"));
+        let leaf_rows = self
+            .rows_of(leaf)
+            .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                "symbols.id = d.symbol",
+            ));
+        let symbols = self.push(Relation::new(
+            name,
+            relation::Spliced::new()
+                .sql(format!(
+                    "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {pairs}) d \
+                     WHERE EXISTS ("
+                ))
+                .part(leaf_rows)
+                .sql(")"),
+        ));
+        self.raw(
+            what,
+            format!(
+                "SELECT DISTINCT p.near AS id FROM {pairs} p \
+                 WHERE p.symbol IN (SELECT symbol FROM {symbols})"
+            ),
+        )
+    }
+
+    /// BACK OUT, a tested leaf (unit A4f): its rows streamed from `out`
+    /// (the rows kept of the nearer statement) to the read cap: what the
+    /// outermost of them hold (each held instance is reached from one), then
+    /// the instances of what any of them refers to that none of them holds,
+    /// each arm bounded by the extent budget.  A stream cut by its budget
+    /// before the cap cuts the leaf alone (a negative mark).
+    fn tested_out(&mut self, leaf: &CoreNode, edge: Edge, out: &RelationName) -> RelationName {
+        let vis = self.vis;
+        let budget = bound(self.budgets.extent_walk);
+        let mut arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = Vec::new();
+        let mut walks = Vec::new();
+        let outermost = if edge.has() {
+            let outermost = self.raw(
+                "outermost",
+                format!(
+                    "SELECT {ROW_OF_C} FROM {out} c WHERE NOT EXISTS (SELECT 1 FROM {out} d \
+                     WHERE d.object_id = c.object_id AND {})",
+                    crate::db_diesel::fragments::contains("d", "c")
+                ),
+            );
+            let name = self.name("stream_held");
+            let body = containment::held_hits_from_rows(&outermost, leaf_hit(leaf, vis), vis)
+                .sql(format!(" LIMIT {}", budget + 1));
+            let held = self.push(Relation::new(name, body));
+            arms.push(Box::new(
+                relation::Spliced::new()
+                    .sql(format!("SELECT {ROW_OF_C} FROM {held} c WHERE c.hit")),
+            ));
+            walks.push(held);
+            Some(outermost)
+        } else {
+            None
+        };
+        if let Some(test) = edge.refs() {
+            let name = self.name("stream_referred");
+            let body = relation::Spliced::new()
+                .part(references_in::walk_referred_pairs(
+                    &InstanceSet::Of(out.clone()),
+                    test,
+                    vis,
+                ))
+                .sql(format!(" LIMIT {}", budget + 1));
+            let referred = self.push(Relation::new(name, body));
+            let mut q = self
+                .rows_of(leaf)
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                    &referred.holds("symbols.id", "symbol"),
+                ));
+            if let Some(outermost) = &outermost {
+                q = q.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&format!(
+                    "NOT EXISTS (SELECT 1 FROM {outermost} h \
+                     WHERE h.object_id = symbol_instances.object_id AND {})",
+                    crate::db_diesel::fragments::contains("h", "symbol_instances")
+                )));
+            }
+            arms.push(Self::select_rows(q));
+            walks.push(referred);
+        }
+        let name = self.name("out");
+        let mut body = relation::Spliced::new().sql(format!("SELECT {ROW_OF_C} FROM ("));
+        for (i, arm) in arms.into_iter().enumerate() {
+            body = body
+                .sql(if i == 0 { "(" } else { " UNION ALL (" })
+                .part(arm)
+                .sql(")");
+        }
+        let leaf_out = self.push(Relation::new(
+            name,
+            body.sql(format!(") c LIMIT {}", self.limit.get())),
+        ));
+        let past: Vec<String> = walks
+            .iter()
+            .map(|w| format!("(SELECT count(*) FROM {w}) > {budget}"))
+            .collect();
+        self.marks.push((
+            -(leaf.tag as i64),
+            format!(
+                "(SELECT count(*) FROM {leaf_out}) < {} AND ({})",
+                self.limit.get(),
+                past.join(" OR ")
+            ),
+        ));
+        leaf_out
+    }
+
     /// BACK OUT: the rows kept of each statement beyond `near`, whose rows
     /// kept are `out`: its survivors that pair with (or pass the test
     /// against) them, to the read cap.  Pushes `(tag, out)` in pre-order.
     fn outward(&mut self, near: Inward, out: RelationName, kept: &mut Vec<(usize, RelationName)>) {
         kept.push((near.tag, out.clone()));
         for (edge, beyond_is_child, read, beyond) in near.lines {
+            if let LineRead::Tested(leaf) = &read {
+                let leaf_out = self.tested_out(leaf, edge, &out);
+                kept.push((beyond.tag, leaf_out));
+                continue;
+            }
             let test = match read {
+                LineRead::Tested(_) => unreachable!("streamed above"),
                 LineRead::Walked(pairs) => {
                     let any: Vec<String> = pairs
                         .iter()
@@ -610,6 +1073,7 @@ impl CoreRead {
             limit,
             relations: Vec::new(),
             next: 0,
+            marks: Vec::new(),
         };
         let candidates = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates);
@@ -623,13 +1087,18 @@ impl CoreRead {
         );
         let mut kept = Vec::new();
         steps.outward(root, root_out, &mut kept);
-        let sql = kept
-            .iter()
-            .map(|(tag, out)| {
-                format!("(SELECT {tag}::bigint AS statement, c.id AS id FROM {out} c)")
-            })
-            .collect::<Vec<_>>()
-            .join(" UNION ALL ");
+        let sql =
+            kept.iter()
+                .map(|(tag, out)| {
+                    format!("(SELECT {tag}::bigint AS statement, c.id AS id FROM {out} c)")
+                })
+                .chain(
+                    steps.marks.iter().map(|(tag, when)| {
+                        format!("(SELECT ({tag})::bigint, 0::bigint WHERE {when})")
+                    }),
+                )
+                .collect::<Vec<_>>()
+                .join(" UNION ALL ");
         With::new(steps.relations, CoreOut { sql })
             .or_overflow_row(format!("0::bigint, {}::bigint", relation::PROBE_OVERFLOW))
     }
@@ -650,33 +1119,52 @@ impl CoreRows {
     /// statement's ids, and whether they are a lower bound.
     fn of(read: &CoreRead, limit: ReadLimit, rows: &[(i64, i64)]) -> Self {
         let overflow = rows.iter().any(|(tag, _)| *tag == 0);
+        // A negative tag marks the statement it negates cut by itself (a
+        // tested leaf whose stream ran past its budget).
+        let marked: HashSet<usize> = rows
+            .iter()
+            .filter(|(tag, _)| *tag < 0)
+            .map(|(tag, _)| tag.unsigned_abs() as usize)
+            .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
         for (tag, id) in rows {
-            if *tag != 0 {
+            if *tag > 0 {
                 by_tag.entry(*tag as usize).or_default().push(*id);
             }
         }
         let mut kept = Vec::new();
+        struct Walk<'a> {
+            overflow: bool,
+            marked: &'a HashSet<usize>,
+            limit: ReadLimit,
+        }
         fn walk(
             node: &CoreNode,
             near_cut: bool,
-            overflow: bool,
-            limit: ReadLimit,
+            how: &Walk<'_>,
             by_tag: &mut HashMap<usize, Vec<i64>>,
             kept: &mut Vec<CoreKept>,
         ) {
             let ids = by_tag.remove(&node.tag).unwrap_or_default();
-            let cut = overflow || near_cut || limit.is_cut(ids.len());
+            let cut = how.overflow
+                || near_cut
+                || how.limit.is_cut(ids.len())
+                || how.marked.contains(&node.tag);
             kept.push(CoreKept {
                 tag: node.tag,
                 ids: Set::canonical(SymbolInstanceId::all(ids)),
                 cut,
             });
             for line in &node.beyond {
-                walk(&line.node, cut, overflow, limit, by_tag, kept);
+                walk(&line.node, cut, how, by_tag, kept);
             }
         }
-        walk(&read.root, false, overflow, limit, &mut by_tag, &mut kept);
+        let how = Walk {
+            overflow,
+            marked: &marked,
+            limit,
+        };
+        walk(&read.root, false, &how, &mut by_tag, &mut kept);
         CoreRows { kept }
     }
 }
@@ -757,6 +1245,7 @@ mod tests {
                 1,
                 named("a"),
                 vec![CoreLine {
+                    tested: None,
                     edge: Edge::EVERY_REFERENCE,
                     beyond_is_child: true,
                     node: CoreNode {
@@ -765,6 +1254,7 @@ mod tests {
                             2,
                             NodePredicate::and(vec![]),
                             vec![CoreLine {
+                                tested: None,
                                 edge: Edge::EVERY_REFERENCE,
                                 beyond_is_child: true,
                                 node: node(3, named("b"), vec![]),
@@ -841,12 +1331,14 @@ mod tests {
                     1,
                     named("a"),
                     vec![CoreLine {
+                        tested: None,
                         edge: Edge::ALL,
                         beyond_is_child: false,
                         node: node(
                             2,
                             NodePredicate::and(vec![]),
                             vec![CoreLine {
+                                tested: None,
                                 edge: Edge::ALL,
                                 beyond_is_child: false,
                                 node: CoreNode {
@@ -914,6 +1406,7 @@ mod tests {
     fn a_cut_read_keeps_its_rows_as_a_lower_bound() {
         let leaf = |tag| node(tag, named("x"), vec![]);
         let line = |n| CoreLine {
+            tested: None,
             edge: Edge::ALL,
             beyond_is_child: true,
             node: n,
@@ -949,6 +1442,82 @@ mod tests {
         assert_eq!(
             cuts(&[(1, 5), (0, relation::PROBE_OVERFLOW), (4, 8)]),
             vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
+        );
+        // A negative mark cuts its statement alone (a tested leaf whose
+        // stream ran past its budget).
+        assert_eq!(
+            cuts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-4, 0)]),
+            vec![(1, 1, false), (2, 1, false), (3, 1, false), (4, 1, true)]
+        );
+    }
+
+    /// A LEAF TESTED PER ROW (unit A4f): the given parent's rows decided
+    /// per row (a prefix of `per_row + 1` rows per arm, then a second round
+    /// bounded by what the first did not read), the leaf streamed from the
+    /// rows kept to the read cap, each stream arm bounded by the extent
+    /// budget; a mark of tag 0 for a row left undecided, a negative one for
+    /// a stream past its budget; no walk of the line to the budget, no
+    /// order, every layered table naming its layers.  A line marked tested
+    /// from a parent that is not given is walked.
+    #[test]
+    fn a_tested_leaf_is_decided_per_row_and_streamed_to_the_cap() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        let read = |given: Option<Vec<SymbolInstanceId>>| CoreRead {
+            root: CoreNode {
+                given,
+                ..node(
+                    1,
+                    named("a"),
+                    vec![CoreLine {
+                        edge: Edge::ALL,
+                        beyond_is_child: true,
+                        node: CoreNode {
+                            unfolded_only: true,
+                            ..node(2, NodePredicate::and(vec![]), vec![])
+                        },
+                        tested: Some(LeafTest {
+                            per_row: 7,
+                            total: 21,
+                        }),
+                    }],
+                )
+            },
+            budgets: BUDGETS,
+        };
+        let sql = text(&read(Some(ids(&[1, 2, 3]))).render(&vis, ReadLimit::one_more_than(4)));
+        for step in [
+            "core_2_tested_held AS MATERIALIZED (SELECT c.symbol AS symbol, ",
+            " LIMIT 8) UNION ALL (SELECT NULL::boolean)) y) z WHERE z.hit IS NOT FALSE OR z.rn > 7 LIMIT 1) h",
+            "core_3_tested_pairs AS MATERIALIZED (SELECT c.id AS near, x.symbol AS symbol FROM core_2_tested_held c CROSS JOIN LATERAL",
+            " LIMIT 8) x WHERE c.held <> 1)",
+            "greatest(21 - (SELECT coalesce(sum(held_read), 0) FROM core_7_tested \
+               WHERE NOT (held = -1 AND refs <> 1)), 0)",
+            "greatest(21 - (SELECT coalesce(sum(refs_read), 0) FROM core_7_tested \
+               WHERE NOT (refs = -1 AND held <> 1)), 0)",
+            "core_9_count_held AS MATERIALIZED (SELECT count(*) AS n FROM (SELECT 1 FROM core_8_open_held c ",
+            "AND (SELECT n FROM core_9_count_held) <= greatest(",
+            "FROM core_1_candidates c WHERE c.id IN (SELECT id FROM core_16_decided))",
+            " LIMIT 500001)",
+            ") c LIMIT 5)",
+            "(SELECT (0)::bigint, 0::bigint WHERE EXISTS (SELECT 1 FROM core_7_tested c",
+            "(SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_22_out) < 5 AND ",
+            "AND NOT symbols.folded, false)",
+        ] {
+            let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(sql.contains(&step), "{step}: {sql}");
+        }
+        assert!(
+            !sql.contains("walk_referred AS") && !sql.contains("walk_held AS"),
+            "the line is not walked: {sql}"
+        );
+        assert!(!sql.contains("ORDER BY"), "{sql}");
+        let missing = crate::db_diesel::sql::layers_named::unnamed_layers(&sql);
+        assert!(missing.is_empty(), "{missing:?}: {sql}");
+        let walked = text(&read(None).render(&vis, ReadLimit::one_more_than(4)));
+        assert!(
+            walked.contains("walk_referred AS") && !walked.contains("tested"),
+            "{walked}"
         );
     }
 }
