@@ -405,6 +405,20 @@ fn a_compiled_core_cut_at_a_small_read_cap() {
     );
 }
 
+/// A `some` leaf of a compiled core, whose neighbour toward the root was
+/// read whole, is tested per row of it, not walked (unit A4f): the
+/// explanation says so and with what budget; the leaf, read out to the
+/// read cap, says "at least N", and the module stays whole.
+#[test]
+fn a_compiled_core_tests_a_some_leaf_per_row() {
+    explained_compiled(
+        "a_compiled_core_tests_a_some_leaf_per_row",
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { some func }"#,
+        Some(4),
+    );
+}
+
 /// A core with a source is answered by the worklist with the switch on,
 /// and the explanation says why; the listing after it is the worklist's.
 #[test]

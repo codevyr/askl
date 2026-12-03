@@ -17,6 +17,7 @@
 //! | [`refs_children_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances the parents refer to | the target as a JOIN of its instances (`si.symbol = sr.to_symbol`); a pre-filter that reads no test; no measured reason recorded |
 //! | [`role_body`] | the probe's `RefsChildrenOf` role, and its walk from a parent neighbour | MATERIALIZED, as every role: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
 //! | [`walk_referred_pairs`] | a compiled core's extent walk (`read/compiled.rs`) | the role's text with the seed instance kept: the core keeps a statement's rows from the pairs that survive, where testing the module's 931 instances back against 23,231 walked symbols took 21.6 million probes and 16.9 s (`mod("amdgpu") { some func }`, kernel, A4b) |
+//! | [`prefix_pairs_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`), the references arm of the first round | each row's first `k + 1` references as pairs, their symbols tested afterwards once each: `mod("amdgpu") { some mod }` 621 -> 335 ms against testing each reference as it streams (326,689 lookups) |
 //! | [`lateral_test`] | the probe's test of candidates against a parent neighbour | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
 //! | [`ask_inside`], [`ask_answer`] | `which_relate`, read from the parents | the references inside the parents, from `(from_object, dfs_enter)`; the 823,002 inside `mod("amdgpu")` in 212 ms |
 //! | [`find_edges_relations`], [`EdgesBetween`] | the reference edges among an answer (`find_edges_between`) | the candidates MATERIALIZED (~141K rows scanned to ~2.7K, ~1000x on the empty-eph case); at most two targets per symbol (a module with 931 instances made an 865,830-row self-join, 3.4M buffer hits for 191 edges) |
@@ -422,6 +423,48 @@ pub(crate) fn walk_referred_pairs(
             .sql(and_passes("sr", test))
             .build(),
     )
+}
+
+/// A COMPILED CORE'S PER-ROW TEST ALONG THE REFERENCES (unit A4f,
+/// `read/compiled.rs`, "a `some` leaf is tested, not walked"): for each row
+/// `c` of `rows` (a step with the columns every compiled step has) that
+/// passes `gate` (a condition on `c`), the first `per_row + 1` references
+/// `test` admits that sit in it ([`sits_in`]: a relation row only in the
+/// declaration it sits directly in), in index order (no `ORDER BY`), as
+/// `(near, symbol)`.  Every row of `rows` is read, not only the outermost:
+/// a relation row of an inner row is not one of the row around it.  The
+/// symbols are tested afterwards, set at a time (each distinct symbol
+/// once), by the caller: a row whose prefix holds a symbol of the leaf is a
+/// match, one whose prefix ran out before `per_row + 1` holds none, and the
+/// rest are undecided.
+///
+/// Measured (kernel, dev, unit A4f, hand spelling, third of three `EXPLAIN
+/// (ANALYZE, BUFFERS)`, JIT taken out): `mod("amdgpu") { some mod }`, no
+/// module inside it, 326,689 references read in prefixes: testing each
+/// reference's symbol as it streamed (stopping at a row's first match) took
+/// 621 ms, the pairs with their symbols tested once each 335 ms: a lookup
+/// per reference against one per distinct symbol.  The whole compiled read
+/// in the engine: 332 ms (the walk's request 0.31 s, unchanged).
+pub(crate) fn prefix_pairs_from_rows(
+    rows: &RelationName,
+    gate: &str,
+    per_row: u64,
+    test: RefTest,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT c.id AS near, x.symbol AS symbol FROM {rows} c CROSS JOIN LATERAL \
+             (SELECT sr.to_symbol AS symbol FROM index.symbol_refs sr WHERE {} AND ",
+            sits_in("sr", "c")
+        ))
+        .eph_visibility("sr.layer", vis)
+        .sql(format!(
+            "{} LIMIT {}) x WHERE {gate}",
+            and_passes("sr", test),
+            per_row.saturating_add(1)
+        ))
+        .build()
 }
 
 /// The probe's test against a parent neighbour, as the body of a relation:

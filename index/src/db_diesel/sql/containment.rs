@@ -17,6 +17,7 @@
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the probe's `HasChildrenOf` / `HasParentsOf` roles and its walk from a neighbour along containment | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
 //! | [`has_pairs_from_rows`] | a compiled core's walk along containment (`read/compiled.rs`) | from the columns of the compiled step it starts from, the step's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs, kernel, A4b). Not joined back to `symbol_instances` by id: that join is estimated at its limit and pushed whole reads past the JIT's optimisation threshold (A4d: 1,062 -> 80 ms on one read) |
+//! | [`held_prefix_test`], [`held_hits_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`): the first round per row, the second round and the leaf's stream from rows | the statement's predicate a column of the held row (unaliased tables), not an `EXISTS` per held instance: the `asic_reg` files with `{ some func }` 1,192 -> 776 ms; a held row stops its row's test at the first hit (`mod("amdgpu") { some func }`: 12,861 held instances read for 931 rows) |
 //! | [`held_test`] | the probe's test of candidates against a neighbour (`Index::drive`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
@@ -337,6 +338,116 @@ pub(crate) fn held_test(
               AND {held}",
             held = contains(outer, inner)
         ))
+        .build()
+}
+
+/// The instances a row `c` holds, as the per-row test and the leaf stream of
+/// a compiled core read them (unit A4f): `symbol_instances`, `symbols`,
+/// `projects` and `objects` UNALIASED, so that a statement's predicate,
+/// rendered against those tables (`NodePredicate::compose_current`), is a
+/// column of the row (`hit`) and costs no lookup of its own.  Every layered
+/// table names its layers.
+fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
+    EphSqlFragment::<diesel::sql_types::Bool>::builder()
+        .sql(format!(
+            "index.symbol_instances JOIN index.symbols ON symbols.id = symbol_instances.symbol \
+             JOIN index.projects ON projects.id = symbols.project_id \
+             JOIN index.objects ON objects.id = symbol_instances.object_id \
+             WHERE symbol_instances.object_id = c.object_id AND {} AND ",
+            contains("c", "symbol_instances")
+        ))
+        .eph_visibility("symbol_instances.layer", vis)
+        .sql(" AND ")
+        .eph_visibility("symbols.layer", vis)
+        .sql(" AND ")
+        .eph_visibility("objects.layer", vis)
+        .build()
+}
+
+/// A COMPILED CORE'S PER-ROW TEST ALONG CONTAINMENT (unit A4f,
+/// `read/compiled.rs`, "a `some` leaf is tested, not walked"): for ONE row
+/// `c` of a step (a `LATERAL` body), whether it holds an instance whose
+/// `hit` (the leaf's predicate over the unaliased tables, never NULL) holds,
+/// reading at most `per_row + 1` held instances in index order (no `ORDER
+/// BY`), as `(held, held_read)`: `held` is 1 (a hit), 0 (every held instance
+/// read, none a hit) or -1 (undecided: the prefix ran out first);
+/// `held_read` the instances it read.  The first of three rows decides, as
+/// they stream: a hit, the `per_row + 1`-th instance, or a sentinel after
+/// the last instance; `row_number()` over the stream counts what was read
+/// (a row decided by a hit stops at it, which is why a module's 922 rows
+/// with a function cost 12,861 held instances, not 500,000).
+///
+/// Measured (kernel, dev, unit A4f): the whole compiled read in the
+/// engine's SQL trace, warm, `mod("amdgpu") { some func }` 63 ms (the walk
+/// 0.5 s); the 468 files under `amd/include/asic_reg/` with `{ some func }`,
+/// the worst held extents (millions of macro instances), 510 ms.  The
+/// predicate as a column of the held row, not an `EXISTS` per row against
+/// the statement's rows (hand spelling, third of three `EXPLAIN (ANALYZE,
+/// BUFFERS)`, JIT taken out): 1,192 -> 776 ms on the latter (a lookup in
+/// four tables per held instance).
+pub(crate) fn held_prefix_test(
+    per_row: u64,
+    hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    vis: &EphVisibility,
+) -> super::relation::Spliced {
+    super::relation::Spliced::new()
+        .sql(
+            "(SELECT CASE WHEN z.hit THEN 1 WHEN z.hit IS NULL THEN 0 ELSE -1 END AS held, \
+             CASE WHEN z.hit IS NULL THEN z.rn - 1 ELSE z.rn END AS held_read \
+             FROM (SELECT y.hit AS hit, row_number() OVER () AS rn FROM ((SELECT ",
+        )
+        .part(hit)
+        .sql(" AS hit FROM ")
+        .part(held_by_c(vis))
+        .sql(format!(
+            " LIMIT {}) UNION ALL (SELECT NULL::boolean)) y) z \
+             WHERE z.hit IS NOT FALSE OR z.rn > {per_row} LIMIT 1)",
+            per_row.saturating_add(1)
+        ))
+}
+
+/// A compiled core's walk along containment from the rows `rows` (a step
+/// with the columns every compiled step has), each held instance with its
+/// `hit` (as in [`held_prefix_test`]): `(near, symbol, id, object_id,
+/// dfs_enter, dfs_exit, nesting_level, hit)`, one row per pair, so a budget
+/// counts what [`has_pairs_from_rows`] counts.  No `LIMIT`: the caller bounds
+/// it (unit A4f: the second round of the per-row test, to what the first
+/// round left of the budget; the leaf stream, to the extent budget).
+pub(crate) fn held_hits_from_rows(
+    rows: &RelationName,
+    hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    vis: &EphVisibility,
+) -> super::relation::Spliced {
+    super::relation::Spliced::new()
+        .sql(
+            "SELECT c.id AS near, symbols.id AS symbol, symbol_instances.id AS id, \
+             symbol_instances.object_id AS object_id, symbol_instances.dfs_enter AS dfs_enter, \
+             symbol_instances.dfs_exit AS dfs_exit, \
+             symbol_instances.nesting_level AS nesting_level, ",
+        )
+        .part(hit)
+        .sql(format!(" AS hit FROM {rows} c, "))
+        .part(held_by_c(vis))
+}
+
+/// The instances the rows `rows` hold, counted (unit A4f, the second round
+/// of the per-row test: whether the undecided rows' held instances fit what
+/// the first round left of the budget, before they are walked): one row per
+/// held instance, no predicate and no join beyond the instance, so the count
+/// can be read from the index; at least what [`held_hits_from_rows`] reads
+/// (it also asks the symbol and the object to be visible).  No `LIMIT`: the
+/// caller bounds it.
+pub(crate) fn held_count_from_rows(
+    rows: &RelationName,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT 1 FROM {rows} c JOIN index.symbol_instances o \
+             ON o.object_id = c.object_id AND {} WHERE ",
+            contains("c", "o")
+        ))
+        .eph_visibility("o.layer", vis)
         .build()
 }
 
