@@ -112,6 +112,8 @@ mod test_of;
 #[cfg(test)]
 mod a5;
 #[cfg(test)]
+mod a5c;
+#[cfg(test)]
 mod agreement;
 #[cfg(test)]
 mod corpus;
@@ -218,6 +220,120 @@ pub(crate) fn reference_answer_on(
         .filter(|s| !s.is_context_line())
         .collect();
     Evaluation::new(data, &statements)?.run()
+}
+
+/// WHETHER AN EMPTY CORE'S NOTE IS TRUE (unit A5c), for each pair of
+/// neighbouring core statements written `own` (the receiver) and
+/// `neighbour`: the query's core is cut at their line, and the side of each
+/// is reduced by itself.  `literal`: the receiver's words match rows
+/// (`D(own)`), the neighbour as the rest beyond it (away from the receiver)
+/// narrows it has rows, and no row of `D(own)` relates along the line to
+/// one of those (the reading `statement::compiled::emptiness_note` states).
+/// `halves`: each side, reduced by itself, has rows at its end of the line,
+/// and no pair across the line relates (the alternative reading: "them" is
+/// the receiver's rows as its own side narrows them).  `found_nothing`: the
+/// failed-`some` reading, no row of `D(own)` relates to the neighbour's
+/// side and that side has rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct NoteTruth {
+    pub(crate) literal: bool,
+    pub(crate) halves: bool,
+    pub(crate) found_nothing: bool,
+}
+
+/// [`NoteTruth`] of every pair of neighbouring core statements written
+/// `own` and `neighbour` in `query` (several when two statements share a
+/// text).  Not supported: what [`reference_answer`] does not answer, and a
+/// label use.
+pub(crate) fn note_truth(
+    fixture: &str,
+    query: &str,
+    own: &str,
+    neighbour: &str,
+) -> Result<Vec<NoteTruth>, NotSupported> {
+    let data = fixture_data(fixture);
+    let ast = crate::parser::parse(query)
+        .map_err(|e| NotSupported(format!("the query does not parse: {e}")))?;
+    let mut statements: Vec<Rc<Statement>> = Vec::new();
+    let _ = crate::scope::visit::<_, ()>(ast.scope(), &mut |s| {
+        statements.push(s);
+        Ok(true)
+    });
+    if let Some(refused) = statements.iter().find_map(|s| s.refused()) {
+        return Err(NotSupported(format!("the engine refuses it: {refused}")));
+    }
+    let statements: Vec<Rc<Statement>> = statements
+        .into_iter()
+        .filter(|s| !s.is_context_line())
+        .collect();
+    let e = Evaluation::new(&data, &statements)?;
+    if e.shapes
+        .iter()
+        .any(|s| s.branches.iter().any(|b| matches!(b, Branch::Label(_))))
+    {
+        return Err(NotSupported("a label use".to_string()));
+    }
+    let n = statements.len();
+    let mut out = Vec::new();
+    for root in (0..n).filter(|&i| e.parent[i].is_none()) {
+        let tree = e.tree(root);
+        let parts = e.parts(&tree)?;
+        let part: HashMap<usize, Part> = tree.iter().copied().zip(parts).collect();
+        let core: Vec<usize> = tree
+            .iter()
+            .copied()
+            .filter(|s| part[s] == Part::Core)
+            .collect();
+        let candidates: HashMap<usize, Rows> = core
+            .iter()
+            .map(|&s| Ok((s, e.candidates(s, Part::Core, &HashMap::new())?)))
+            .collect::<Result<_, NotSupported>>()?;
+        let edges: Vec<(usize, usize)> = core
+            .iter()
+            .filter_map(|&c| e.parent[c].map(|p| (p, c)))
+            .filter(|(p, _)| part.get(p) == Some(&Part::Core))
+            .collect();
+        for &(p, c) in &edges {
+            for (s, nb) in [(p, c), (c, p)] {
+                if e.text(s) != own || e.text(nb) != neighbour {
+                    continue;
+                }
+                // Each side reduced by itself, the line between them cut.
+                let side = |end: usize| -> Rows {
+                    let mut reduced: HashMap<usize, Rows> =
+                        core.iter().map(|&x| (x, candidates[&x].clone())).collect();
+                    loop {
+                        let mut changed = false;
+                        for &(a, b) in edges.iter().filter(|&&edge| edge != (p, c)) {
+                            let (ka, kb) = e.semi_join(&reduced[&a], &reduced[&b], b, false);
+                            changed |= ka.len() != reduced[&a].len();
+                            changed |= kb.len() != reduced[&b].len();
+                            reduced.insert(a, ka);
+                            reduced.insert(b, kb);
+                        }
+                        if !changed {
+                            break;
+                        }
+                    }
+                    reduced.remove(&end).unwrap_or_default()
+                };
+                let related = |x: &Rows, y: &Rows| -> bool {
+                    // `x` the rows of `s`, `y` of `nb`.
+                    let (parents, children) = if s == p { (x, y) } else { (y, x) };
+                    !e.semi_join(parents, children, c, false).0.is_empty()
+                };
+                let own_rows = &candidates[&s];
+                let near = side(nb);
+                let mine = side(s);
+                out.push(NoteTruth {
+                    literal: !own_rows.is_empty() && !near.is_empty() && !related(own_rows, &near),
+                    halves: !mine.is_empty() && !near.is_empty() && !related(&mine, &near),
+                    found_nothing: !near.is_empty() && !related(own_rows, &near),
+                });
+            }
+        }
+    }
+    Ok(out)
 }
 
 // ------------------------------------------------------------------ the run

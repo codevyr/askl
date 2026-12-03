@@ -190,6 +190,31 @@
 //! (0.41 -> 0.60 s: SLOWER, a leaf that matches nowhere costs a walk's
 //! worth of prefixes and then the walk of the undecided rows; OPEN (A4f)).
 
+//!
+//! # THE FACTS OF AN EMPTY CORE (unit A5c)
+//!
+//! When the root kept no row, the read also returns what tells which line
+//! emptied the core (the engine's rule is `askld::statement::compiled`,
+//! `emptiness_note`), as rows `(-tag, code)` ([`CoreFact`]), each returned
+//! when its fact holds; of every statement with a line beyond it:
+//!
+//! ```text
+//! Reaches(x)    EXISTS (SELECT 1 FROM <x's candidates>)
+//! Holds(x)      EXISTS (SELECT 1 FROM <x's survivors>)          (not the root)
+//! Alone(x, i)   EXISTS (<x's candidates> c WHERE <line i's test>)   (2+ lines)
+//! Others(x, i)  EXISTS (<x's candidates> c WHERE <every other line's test>)  (3+ lines)
+//! ```
+//!
+//! Each behind the gate `NOT EXISTS (SELECT 1 FROM <the root's out>)`,
+//! written first in its `WHERE`: for a core that is not empty the gate is
+//! false and no fact's sub-select runs (`EXPLAIN (ANALYZE)`: "never
+//! executed"); no further read is made either way.  The tests are the
+//! inward pass's own conditions over its own steps, so a fact reads only
+//! what the read made, or would have made had a test not stopped first.
+//! A line's "alone" when it is the only one is the statement's survivors'
+//! fact, and its "others" the candidates' fact; of two lines, each line's
+//! "others" is the other's "alone" ([`CoreFacts`]): those are not asked.
+
 use super::probe::instance_member_sql;
 use super::*;
 use std::collections::HashSet;
@@ -295,6 +320,119 @@ pub struct CoreKept {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoreRows {
     pub kept: Vec<CoreKept>,
+    /// The facts of an empty core (unit A5c): `Some` exactly when the root
+    /// kept no row.
+    pub facts: Option<CoreFacts>,
+    /// How many fact rows the read returned: none when the root kept a row.
+    pub fact_rows: usize,
+}
+
+/// ONE FACT OF AN EMPTY CORE (unit A5c): what the read returns, besides the
+/// statements' rows, when its root kept no row, about one statement by its
+/// tag; a line by its position among the statement's lines beyond it
+/// (`CoreNode::beyond`).  Each is a row `(-tag, code)`, the statement's tag
+/// negated and a positive code ([`CoreFact::row`]), returned when the fact
+/// holds: a statement's rows have its positive tag (and an instance id of
+/// either sign: an ephemeral instance's is negative), the marks tag 0 or a
+/// negated tag with id 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CoreFact {
+    /// The statement's CANDIDATES are not empty: the rows the read reached
+    /// it with (walked to from the candidates of its neighbour toward the
+    /// root, or its own rows at the root and when given).
+    Reaches(usize),
+    /// Its SURVIVORS are not empty: some candidate passes the test of every
+    /// line beyond it (relates to a survivor beyond each).
+    Holds(usize),
+    /// Some candidate passes the test of this line ALONE.
+    Alone(usize, usize),
+    /// Some candidate passes the tests of every line beyond it but this one.
+    Others(usize, usize),
+}
+
+impl CoreFact {
+    /// The fact's row: its statement's tag negated and a positive code.
+    pub fn row(self) -> (i64, i64) {
+        let tag = |t: usize| -(t as i64);
+        let line = |l: usize| l as i64;
+        match self {
+            CoreFact::Reaches(t) => (tag(t), 1),
+            CoreFact::Holds(t) => (tag(t), 2),
+            CoreFact::Alone(t, l) => (tag(t), 3 + 2 * line(l)),
+            CoreFact::Others(t, l) => (tag(t), 4 + 2 * line(l)),
+        }
+    }
+
+    /// The fact a row `(tag, code)` is, if it is one.
+    fn of_row(tag: i64, code: i64) -> Option<Self> {
+        if tag >= 0 || code <= 0 {
+            return None;
+        }
+        let t = tag.unsigned_abs() as usize;
+        Some(match code {
+            1 => CoreFact::Reaches(t),
+            2 => CoreFact::Holds(t),
+            n if n % 2 == 1 => CoreFact::Alone(t, ((n - 3) / 2) as usize),
+            n => CoreFact::Others(t, ((n - 4) / 2) as usize),
+        })
+    }
+}
+
+/// THE FACTS OF AN EMPTY CORE (unit A5c), as the engine's rule reads them.
+/// Each answer is `None` where the read did not ask (a leaf has no lines;
+/// a fact the read does not ask is derived from one it does, below) and
+/// otherwise whether the fact holds.  Asked only when the root kept no row,
+/// so the root's survivors are known empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoreFacts {
+    root: usize,
+    /// How many lines beyond each statement, by tag.
+    lines: HashMap<usize, usize>,
+    held: HashSet<CoreFact>,
+}
+
+impl CoreFacts {
+    fn asked(&self, tag: usize) -> Option<usize> {
+        self.lines.get(&tag).copied().filter(|&n| n > 0)
+    }
+
+    /// [`CoreFact::Reaches`] of a statement with a line beyond it.
+    pub fn reaches(&self, tag: usize) -> Option<bool> {
+        self.asked(tag)?;
+        Some(self.held.contains(&CoreFact::Reaches(tag)))
+    }
+
+    /// [`CoreFact::Holds`] of a statement with a line beyond it (the root's
+    /// is false: it kept no row).
+    pub fn holds(&self, tag: usize) -> Option<bool> {
+        self.asked(tag)?;
+        Some(tag != self.root && self.held.contains(&CoreFact::Holds(tag)))
+    }
+
+    /// [`CoreFact::Alone`] of line `line` of `tag`: of its only line, its
+    /// survivors' fact.
+    pub fn alone(&self, tag: usize, line: usize) -> Option<bool> {
+        let n = self.asked(tag)?;
+        if line >= n {
+            return None;
+        }
+        if n == 1 {
+            return self.holds(tag);
+        }
+        Some(self.held.contains(&CoreFact::Alone(tag, line)))
+    }
+
+    /// [`CoreFact::Others`] of line `line` of `tag`: of its only line, its
+    /// candidates' fact; of one of two, the other's "alone".
+    pub fn others(&self, tag: usize, line: usize) -> Option<bool> {
+        let n = self.asked(tag)?;
+        match n {
+            _ if line >= n => None,
+            1 => self.reaches(tag),
+            2 => self.alone(tag, 1 - line),
+            _ => Some(self.held.contains(&CoreFact::Others(tag, line))),
+        }
+    }
 }
 
 /// How a walked line keeps its pairs: which columns are the near side.
@@ -449,6 +587,12 @@ struct Steps<'a> {
     /// undecided), a negative tag `-t` the statement tagged `t` alone (a
     /// tested leaf whose stream ran past its budget).
     marks: Vec<(i64, String)>,
+    /// What the read returns when the root kept no row (unit A5c), each
+    /// `(fact, condition)`: see [`CoreFact`].
+    facts: Vec<(CoreFact, String)>,
+    /// The root's tag: its survivors are known empty when the facts are
+    /// asked, so they are not asked.
+    root: usize,
 }
 
 /// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
@@ -677,7 +821,7 @@ impl Steps<'_> {
             }
         }
         let survivors = if tests.is_empty() {
-            candidates
+            candidates.clone()
         } else {
             self.raw(
                 "survivors",
@@ -687,10 +831,68 @@ impl Steps<'_> {
                 ),
             )
         };
+        self.ask_facts(node, &candidates, &survivors, &tests);
         Inward {
             tag: node.tag,
             survivors,
             lines,
+        }
+    }
+
+    /// THE FACTS OF AN EMPTY CORE (unit A5c) about `node`, whose
+    /// `candidates` and `survivors` are steps of this read and whose lines
+    /// beyond have the `tests` (one per line, in order): asked of every
+    /// statement with a line beyond it, the smallest set the engine's rule
+    /// reads (`askld::statement::compiled::emptiness_note`).  A leaf is
+    /// asked nothing (its survivors are its candidates and the rule needs
+    /// neither); one line's "alone" is the survivors' fact and its
+    /// "others" the candidates', two lines' "others" each the other's
+    /// "alone", so neither is asked again.
+    fn ask_facts(
+        &mut self,
+        node: &CoreNode,
+        candidates: &RelationName,
+        survivors: &RelationName,
+        tests: &[String],
+    ) {
+        if tests.is_empty() {
+            return;
+        }
+        let tag = node.tag;
+        self.facts.push((
+            CoreFact::Reaches(tag),
+            format!("EXISTS (SELECT 1 FROM {candidates})"),
+        ));
+        if tag != self.root {
+            self.facts.push((
+                CoreFact::Holds(tag),
+                format!("EXISTS (SELECT 1 FROM {survivors})"),
+            ));
+        }
+        if tests.len() >= 2 {
+            for (line, test) in tests.iter().enumerate() {
+                self.facts.push((
+                    CoreFact::Alone(tag, line),
+                    format!("EXISTS (SELECT 1 FROM {candidates} c WHERE {test})"),
+                ));
+            }
+        }
+        if tests.len() >= 3 {
+            for line in 0..tests.len() {
+                let others: Vec<&str> = tests
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| *i != line)
+                    .map(|(_, t)| t.as_str())
+                    .collect();
+                self.facts.push((
+                    CoreFact::Others(tag, line),
+                    format!(
+                        "EXISTS (SELECT 1 FROM {candidates} c WHERE {})",
+                        others.join(" AND ")
+                    ),
+                ));
+            }
         }
     }
 
@@ -1074,6 +1276,8 @@ impl CoreRead {
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
+            facts: Vec::new(),
+            root: self.root.tag,
         };
         let candidates = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates);
@@ -1086,7 +1290,10 @@ impl CoreRead {
             ),
         );
         let mut kept = Vec::new();
-        steps.outward(root, root_out, &mut kept);
+        steps.outward(root, root_out.clone(), &mut kept);
+        // The facts, behind the gate: asked only when the root kept no row,
+        // the gate first so that a core that is not empty reads none of them.
+        let gate = format!("NOT EXISTS (SELECT 1 FROM {root_out})");
         let sql =
             kept.iter()
                 .map(|(tag, out)| {
@@ -1097,6 +1304,10 @@ impl CoreRead {
                         format!("(SELECT ({tag})::bigint, 0::bigint WHERE {when})")
                     }),
                 )
+                .chain(steps.facts.iter().map(|(fact, when)| {
+                    let (tag, code) = fact.row();
+                    format!("(SELECT ({tag})::bigint, {code}::bigint WHERE {gate} AND {when})")
+                }))
                 .collect::<Vec<_>>()
                 .join(" UNION ALL ");
         With::new(steps.relations, CoreOut { sql })
@@ -1119,11 +1330,12 @@ impl CoreRows {
     /// statement's ids, and whether they are a lower bound.
     fn of(read: &CoreRead, limit: ReadLimit, rows: &[(i64, i64)]) -> Self {
         let overflow = rows.iter().any(|(tag, _)| *tag == 0);
-        // A negative tag marks the statement it negates cut by itself (a
-        // tested leaf whose stream ran past its budget).
+        // A negative tag with id 0 marks the statement it negates cut by
+        // itself (a tested leaf whose stream ran past its budget); with a
+        // positive id it is a fact of an empty core.
         let marked: HashSet<usize> = rows
             .iter()
-            .filter(|(tag, _)| *tag < 0)
+            .filter(|(tag, id)| *tag < 0 && *id == 0)
             .map(|(tag, _)| tag.unsigned_abs() as usize)
             .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
@@ -1165,7 +1377,34 @@ impl CoreRows {
             limit,
         };
         walk(&read.root, false, &how, &mut by_tag, &mut kept);
-        CoreRows { kept }
+        let held: HashSet<CoreFact> = rows
+            .iter()
+            .filter_map(|&(tag, code)| CoreFact::of_row(tag, code))
+            .collect();
+        let fact_rows = rows
+            .iter()
+            .filter(|&&(tag, code)| CoreFact::of_row(tag, code).is_some())
+            .count();
+        let facts = kept[0].ids.ids().is_empty().then(|| {
+            let mut lines = HashMap::new();
+            fn count(node: &CoreNode, lines: &mut HashMap<usize, usize>) {
+                lines.insert(node.tag, node.beyond.len());
+                for line in &node.beyond {
+                    count(&line.node, lines);
+                }
+            }
+            count(&read.root, &mut lines);
+            CoreFacts {
+                root: read.root.tag,
+                lines,
+                held,
+            }
+        });
+        CoreRows {
+            kept,
+            facts,
+            fact_rows,
+        }
     }
 }
 
@@ -1297,8 +1536,9 @@ mod tests {
                WHERE w.near IN (SELECT id FROM core_11_out))) LIMIT 9)",
             "((SELECT 1::bigint AS statement, c.id AS id FROM core_10_out c) \
                UNION ALL (SELECT 2::bigint AS statement, c.id AS id FROM core_11_out c) \
-               UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_12_out c)) \
-               UNION ALL (SELECT 0::bigint, 0::bigint WHERE ",
+               UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_12_out c) \
+               UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_10_out) ",
+            ") UNION ALL (SELECT 0::bigint, 0::bigint WHERE ",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -1519,5 +1759,118 @@ mod tests {
             walked.contains("walk_referred AS") && !walked.contains("tested"),
             "{walked}"
         );
+    }
+
+    /// THE FACTS OF AN EMPTY CORE (unit A5c): asked of every statement with
+    /// a line beyond it, each behind the gate on the root's rows, the gate
+    /// written first; nothing ordered, every layered table naming its
+    /// layers.
+    #[test]
+    fn the_facts_of_an_empty_core_are_behind_the_gate() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        let line = |n| CoreLine {
+            tested: None,
+            edge: Edge::ALL,
+            beyond_is_child: true,
+            node: n,
+        };
+        // 1 { 2 { 3 } ; 4 ; 5 }
+        let read = CoreRead {
+            root: node(
+                1,
+                named("a"),
+                vec![
+                    line(node(2, named("b"), vec![line(node(3, named("c"), vec![]))])),
+                    line(node(4, named("d"), vec![])),
+                    line(node(5, named("e"), vec![])),
+                ],
+            ),
+            budgets: BUDGETS,
+        };
+        let sql = text(&read.render(&vis, ReadLimit::one_more_than(8)));
+        let gate = "WHERE NOT EXISTS (SELECT 1 FROM core_";
+        // Statement 2 (one line): reaches and holds; statement 1 (the root,
+        // three lines): reaches, alone and others per line; the leaves
+        // nothing.
+        for (tag, code) in [
+            (-2, 1),
+            (-2, 2),
+            (-1, 1),
+            (-1, 3),
+            (-1, 5),
+            (-1, 7),
+            (-1, 4),
+            (-1, 6),
+            (-1, 8),
+        ] {
+            let row = format!("(SELECT ({tag})::bigint, {code}::bigint {gate}");
+            assert!(sql.contains(&row), "{row}: {sql}");
+        }
+        for absent in [
+            "(SELECT (-1)::bigint, 2::bigint",
+            "(SELECT (-3)::bigint",
+            "(SELECT (-4)::bigint",
+            "(SELECT (-5)::bigint",
+        ] {
+            assert!(!sql.contains(absent), "{absent}: {sql}");
+        }
+        assert_eq!(sql.matches(gate).count(), 9, "{sql}");
+        assert!(!sql.contains("ORDER BY"), "{sql}");
+        let missing = crate::db_diesel::sql::layers_named::unnamed_layers(&sql);
+        assert!(missing.is_empty(), "{missing:?}: {sql}");
+    }
+
+    /// The facts come back only when the root kept no row, and are told
+    /// from the statements' rows (an ephemeral instance's id is negative)
+    /// and from the marks; the facts not asked are derived.
+    #[test]
+    fn the_facts_are_read_from_their_rows() {
+        let line = |n| CoreLine {
+            tested: None,
+            edge: Edge::ALL,
+            beyond_is_child: true,
+            node: n,
+        };
+        // 1 { 2 { 3 } ; 4 }
+        let read = CoreRead {
+            root: node(
+                1,
+                named("x"),
+                vec![
+                    line(node(2, named("x"), vec![line(node(3, named("x"), vec![]))])),
+                    line(node(4, named("x"), vec![])),
+                ],
+            ),
+            budgets: BUDGETS,
+        };
+        let limit = ReadLimit::one_more_than(8);
+        // Not empty: an ephemeral row of 3 and the root's row; no facts.
+        let rows = CoreRows::of(&read, limit, &[(1, 5), (3, -77), (2, 6), (4, 8)]);
+        assert_eq!(rows.facts, None);
+        assert_eq!(rows.kept[2].ids.ids().len(), 1);
+        assert_eq!(rows.fact_rows, 0);
+        // Empty: 2 reached rows that kept none; 1's first line passes alone.
+        let facts = [
+            CoreFact::Reaches(2),
+            CoreFact::Reaches(1),
+            CoreFact::Alone(1, 0),
+        ];
+        let raw: Vec<(i64, i64)> = facts.iter().map(|f| f.row()).collect();
+        let rows = CoreRows::of(&read, limit, &raw);
+        assert_eq!(rows.fact_rows, 3);
+        assert!(rows.kept.iter().all(|k| k.ids.ids().is_empty() && !k.cut));
+        let f = rows.facts.expect("the root kept no row");
+        assert_eq!(f.reaches(2), Some(true));
+        assert_eq!(f.holds(2), Some(false));
+        assert_eq!(f.alone(2, 0), Some(false), "one line: its survivors");
+        assert_eq!(f.others(2, 0), Some(true), "one line: its candidates");
+        assert_eq!(f.holds(1), Some(false), "the root kept none");
+        assert_eq!(f.alone(1, 0), Some(true));
+        assert_eq!(f.alone(1, 1), Some(false));
+        assert_eq!(f.others(1, 0), Some(false), "two lines: the other alone");
+        assert_eq!(f.others(1, 1), Some(true));
+        assert_eq!(f.reaches(3), None, "a leaf is asked nothing");
+        assert_eq!(f.alone(1, 2), None);
     }
 }

@@ -65,7 +65,7 @@ reads:
 %21 = read for %3, probe %8: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
 %22 = read for %3, count of a walk: cached_read plain #4c09311163a1c2e4 no limit
 %23 = read for %3, count of a walk: cached_read plain #f01051b3eb66fe1d no limit
-%24 = read for %3, compiled read %6: cached_read plain #4cfe39470d1574db no limit
+%24 = read for %3, compiled read %6: cached_read plain #5ce6823cf7659c84 no limit
 %25 = read for %3, rows of compiled read %6: cached_read persistent #6dd7c0d42956573b limit 1001 rows 1 : whole
 %26 = read for %3, rows of compiled read %6: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
 %27 = read for %3, rows of compiled read %6: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole

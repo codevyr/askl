@@ -8,10 +8,9 @@
 //!
 //! - SAME: the notice is said with the switch on as with it off.
 //! - REWORDED: "too many results" of a cut statement becomes "at least N".
-//! - SAID FOR A CORE OF TWO STATEMENTS (unit A5b): the notes the
-//!   worklist's notifications say when a neighbour empties a statement.
-//!   NOT SAID for a larger core: OPEN (A5b), see
-//!   `statement::compiled::emptiness_note`.
+//! - SAID FOR AN EMPTY CORE (units A5b, A5c): the notes the worklist's
+//!   notifications say when a neighbour empties a statement, on the line
+//!   the compiled read's facts name (`statement::compiled::emptiness_note`).
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::test_util::{
@@ -291,26 +290,30 @@ fn a_core_emptied_by_a_cut_walk_says_at_least_and_no_note() {
     );
 }
 
-/// NOT SAID for a core of three or more statements (OPEN (A5b)): which
-/// line emptied it is not in what the read returns (every statement kept
-/// none), and naming a wrong one would be false.  Pinned so that saying
-/// them is seen.  `func { "nonexistent" ; "b" }`: the compiled core says
-/// only the no-match, not the worklist's "`"b"` matched no symbols".
+/// SAID for a core of three or more statements (unit A5c): the read
+/// returns, when the root kept no row, what tells which line emptied the
+/// core, and the note names it, on the far end of that line
+/// (`statement::compiled::emptiness_note`).  Where the worklist names the
+/// same line from its other end, both notes are true (class (ii) of A5c).
+/// `func { "nonexistent" ; "b" }`: the compiled core says only the
+/// no-match, not the worklist's "`"b"` matched no symbols".
 #[test]
-fn the_notes_of_a_larger_core_are_not_said() {
-    for (q, gone) in [
+fn the_notes_of_a_larger_core_are_said() {
+    for (q, worklist, compiled) in [
         (
             r#""a" { {"a"} }"#,
             r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#,
+            r#"`"a"` matched symbols, but none of them relate to `{"a"}`"#,
         ),
         (
             r#"func { "b" ; "e" }"#,
             r#"`func` matched symbols, but none of them also relate to `"e"`"#,
+            r#"`"e"` matched symbols, but none of them relate to `func`"#,
         ),
     ] {
         let (only_off, only_on) = differs(TEST_INPUT_A, q, None);
-        assert_eq!(only_off, vec![gone.to_string()], "`{q}`");
-        assert!(only_on.is_empty(), "`{q}`: {only_on:?}");
+        assert_eq!(only_off, vec![worklist.to_string()], "`{q}`");
+        assert_eq!(only_on, vec![compiled.to_string()], "`{q}`");
     }
     // The worklist says "`"b"` matched no symbols" here at probe cap 0
     // (`b` does match; its sibling emptied it); the compiled core, at every
