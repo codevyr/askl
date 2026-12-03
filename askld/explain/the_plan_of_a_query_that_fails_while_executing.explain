@@ -1,0 +1,23 @@
+statements:
+%1 = statement `loc("nonexistent_file.c", 1)` line 1 : no selection
+     in       top level
+     role     core: names a start
+     own      loc("nonexistent_file.c", 1)
+     relates  nothing (top level)
+     context  nothing carried
+
+plan:
+%2 = operand of %1: `loc("nonexistent_file.c", 1)`, materialised into a layer : Set<Instance, unread>
+
+where SQL ends:
+core %1; root %1, none whole or counted: the first that names a start
+R1 = read of %2 before its statement: its layer : decided when read
+R2 = read of %1: the ids of %2 : decided when read
+
+error:
+      --> 1:1
+       |
+     1 | loc("nonexistent_file.c", 1)
+       | ^--------------------------^
+       |
+       = loc: no file matching 'nonexistent_file.c' found in index

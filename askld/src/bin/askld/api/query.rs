@@ -1,7 +1,7 @@
 use actix_web::http::StatusCode;
 use actix_web::{get, post, web, HttpResponse, Responder};
 use askld::execution_context::ExecutionContext;
-use askld::explain::{refused, Explanation, Style};
+use askld::explain::{refused_in, Explanation, Sections, Style};
 use askld::line_index::LineIndex;
 use askld::offset_range::range_bounds_to_offsets;
 use askld::parser::parse;
@@ -197,6 +197,13 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
         },
     };
 
+    // `sections` is explain only, and like `projection` (markdown only) a
+    // bad value is refused whatever the format.
+    let sections = match sections(opts) {
+        Ok(sections) => sections,
+        Err(response) => return response,
+    };
+
     // `skeleton` answers with symbol relationships only — instances and call
     // sites are fetched per node/edge. `full` keeps the inlined shape for
     // one-shot consumers (MCP) that cannot lazy-load.
@@ -216,7 +223,7 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
     // the wire.
     let listing = if want_skeleton { Some(0) } else { opts.listing };
     if format == Format::Explain {
-        return explain(data, req_body, opts.limit, &projects, listing).await;
+        return explain(data, req_body, opts.limit, &projects, listing, sections).await;
     }
     let mut result_graph =
         match build_result_graph(data, req_body, opts.limit, &projects, listing).await {
@@ -701,7 +708,8 @@ async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) ->
 /// query that fails while executing is explained up to the failure, with
 /// the status the other formats answer it with; one that cannot be
 /// prepared (a parse error, an unknown project) is answered with the error
-/// alone.  The response is not assembled: the explanation reports the
+/// alone.  `sections` picks what is printed (the plan sections, or
+/// everything).  The response is not assembled: the explanation reports the
 /// engine's answer before the response caps.  It is always timed: the wall
 /// time of the preparation and the run, and each statement's own.
 async fn explain(
@@ -710,6 +718,7 @@ async fn explain(
     limit: Option<usize>,
     projects: &[String],
     listing: Option<usize>,
+    sections: Sections,
 ) -> HttpResponse {
     let started = std::time::Instant::now();
     let (ran, records) = collect_here(async {
@@ -720,7 +729,7 @@ async fn explain(
     .await;
     let elapsed = started.elapsed();
     let (status, text) = match ran {
-        Err(err) => (err.status(), refused(&err.to_text())),
+        Err(err) => (err.status(), refused_in(&err.to_text(), sections)),
         Ok((prepared, res)) => {
             let (status, message) = match &res {
                 Ok(_) => (StatusCode::OK, String::new()),
@@ -737,10 +746,17 @@ async fn explain(
                 records: &records,
                 elapsed: Some(elapsed),
             };
-            (status, explanation.render(Style::Live))
+            (status, explanation.render_in(Style::Live, sections))
         }
     };
     explanation_response(status, text)
+}
+
+/// The sections `format=explain` prints (`sections=plan|all`, default
+/// `all`); any other value is a 400.
+fn sections(opts: &QueryOpts) -> Result<Sections, HttpResponse> {
+    Sections::from_name(opts.sections.as_deref())
+        .map_err(|message| HttpResponse::BadRequest().body(message))
 }
 
 /// Whether a response body is too large to send: json and explain answer
@@ -841,6 +857,9 @@ pub struct QueryOpts {
     /// Truncated listings are surfaced via `edges_truncated` /
     /// `instances_truncated` for fetch-more, never warned about.
     listing: Option<usize>,
+    /// `plan` (the plan sections and, for a query that failed, its error)
+    /// or `all` (the default), explain only.
+    sections: Option<String>,
 }
 
 /// Split a `projects=a,b` query parameter into names, dropping empty entries so
@@ -1359,6 +1378,33 @@ mod tests {
         );
     }
 
+    /// `sections=` is `plan` or `all` (absent: `all`); any other value is a
+    /// 400 naming both.
+    #[actix_web::test]
+    async fn sections_is_plan_or_all_and_anything_else_is_a_400() {
+        let opts = |q: &str| web::Query::<QueryOpts>::from_query(q).unwrap().into_inner();
+        assert_eq!(sections(&opts("format=explain")).ok(), Some(Sections::All));
+        assert_eq!(
+            sections(&opts("format=explain&sections=all")).ok(),
+            Some(Sections::All)
+        );
+        assert_eq!(
+            sections(&opts("format=explain&sections=plan")).ok(),
+            Some(Sections::Plan)
+        );
+        let Err(response) = sections(&opts("format=explain&sections=probes")) else {
+            panic!("an unknown value must be refused");
+        };
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let body = actix_web::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        assert_eq!(
+            std::str::from_utf8(&body).unwrap(),
+            "unknown sections 'probes'; expected 'plan' or 'all'"
+        );
+    }
+
     /// An explanation answers an error with the status the other formats
     /// answer it with, and a query that does not parse is explained by its
     /// error alone, with the hint the report gives.
@@ -1385,7 +1431,7 @@ mod tests {
                 assert_eq!(again.into_http_response(markdown).status(), status);
             }
         }
-        let text = refused(&parse_error().to_text());
+        let text = refused_in(&parse_error().to_text(), Sections::All);
         assert!(text.starts_with("askl explain\n\nerror:\n     "), "{text}");
         assert!(text.contains(SYNTAX_HINT), "{text}");
     }

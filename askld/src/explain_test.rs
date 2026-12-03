@@ -9,7 +9,7 @@
 
 use crate::cfg::ControlFlowGraph;
 use crate::execution_context::ExecutionContext;
-use crate::explain::{Explanation, Style};
+use crate::explain::{refused, refused_in, Explanation, Sections, Style};
 use crate::parser::parse;
 use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_MODULES};
 use index::db_diesel::sql_trace::{collect_here, SqlRecord, Step};
@@ -45,6 +45,29 @@ fn explain_switched(
     compile_core: bool,
     budgets: Option<crate::plan::Budgets>,
 ) -> String {
+    let mut texts = explain_in(
+        fixture,
+        query,
+        read_cap,
+        timing,
+        compile_core,
+        budgets,
+        &[Sections::All],
+    );
+    texts.remove(0)
+}
+
+/// [`explain_switched`], one run rendered once per `sections` given, in
+/// their order.
+fn explain_in(
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+    timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
+    compile_core: bool,
+    budgets: Option<crate::plan::Budgets>,
+    sections: &[Sections],
+) -> Vec<String> {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
@@ -75,15 +98,23 @@ fn explain_switched(
                 record.took_us = Some(took(record));
             }
         }
-        Explanation {
+        let explanation = Explanation {
             query,
             root: &root,
             ctx: &ctx,
             outcome: outcome.as_ref().map_err(String::as_str),
             records: &records,
             elapsed: timing.map(|(wall, _)| wall),
-        }
-        .render(Style::Snapshot)
+        };
+        // `render` is every section.
+        assert_eq!(
+            explanation.render(Style::Snapshot),
+            explanation.render_in(Style::Snapshot, Sections::All)
+        );
+        sections
+            .iter()
+            .map(|s| explanation.render_in(Style::Snapshot, *s))
+            .collect()
     })
 }
 
@@ -478,4 +509,141 @@ fn a_timed_explanation_ends_with_the_slowest_reads() {
     let untimed = explain(TEST_INPUT_ESCALATION, query, Some(5));
     assert!(first.starts_with(untimed.split("\nreads:\n").next().unwrap()));
     snapshot("a_timed_explanation_ends_with_the_slowest_reads", &first);
+}
+
+/// THE PLAN SECTIONS (unit U1, `sections=plan`): one run rendered whole and
+/// in part.  The whole explanation is the snapshot `whole` (unchanged by the
+/// part); the part is the snapshot `name`.  Every paragraph of the part is a
+/// paragraph of the whole, printed the same, and the part holds the plan
+/// sections only: no header, limits, budgets, query, probes, reads, answer,
+/// warnings or time.
+fn planned(name: &str, whole: &str, fixture: &str, query: &str, compile_core: bool) {
+    let texts = explain_in(
+        fixture,
+        query,
+        None,
+        None,
+        compile_core,
+        None,
+        &[Sections::All, Sections::Plan],
+    );
+    let (all, plan) = (&texts[0], &texts[1]);
+    snapshot(whole, all);
+    snapshot(name, plan);
+    for paragraph in plan.split("\n\n") {
+        let paragraph = paragraph.trim_end_matches('\n');
+        assert!(
+            all.contains(&format!("\n{paragraph}\n")),
+            "the part prints `{paragraph}` other than the whole does:\n{all}"
+        );
+    }
+    for heading in [
+        "askl explain",
+        "limits:",
+        "budgets:",
+        "query:",
+        "probes:",
+        "reads:",
+        "not for one statement:",
+        "answer:",
+        "warnings:",
+        "time:",
+    ] {
+        assert!(
+            !plan
+                .lines()
+                .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
+            "the plan sections hold no `{heading}`:\n{plan}"
+        );
+    }
+    assert!(plan.starts_with("statements:\n"), "{plan}");
+}
+
+/// (a) A compiled core: its statements, its conditions, where SQL ends and
+/// what the compiled read kept.
+#[test]
+fn the_plan_of_a_compiled_core() {
+    planned(
+        "the_plan_of_a_compiled_core",
+        "a_compiled_core_whose_statements_are_all_whole",
+        TEST_INPUT_A,
+        r#""main" { "a" { "b" } }"#,
+        true,
+    );
+}
+
+/// (b) One statement: no conditions, so no `plan:`, and nothing compiled.
+#[test]
+fn the_plan_of_one_statement() {
+    planned(
+        "the_plan_of_one_statement",
+        "a_bare_name",
+        TEST_INPUT_A,
+        r#""a""#,
+        true,
+    );
+}
+
+/// A core the worklist answered: `compiled:` says so.
+#[test]
+fn the_plan_of_a_core_the_worklist_answered() {
+    planned(
+        "the_plan_of_a_core_the_worklist_answered",
+        "a_core_with_a_label_use_falls_back_to_the_worklist",
+        TEST_INPUT_A,
+        "quiet @x \"a\";\n\"main\" { #x { } }",
+        true,
+    );
+}
+
+/// (c) A query that fails while executing: the plan as far as it got, then
+/// the error, in both the part and the whole.
+#[test]
+fn the_plan_of_a_query_that_fails_while_executing() {
+    let query = r#"loc("nonexistent_file.c", 1)"#;
+    planned(
+        "the_plan_of_a_query_that_fails_while_executing",
+        "a_query_that_fails_while_executing",
+        crate::test_util::VERB_TEST,
+        query,
+        true,
+    );
+    let plan = explain_in(
+        crate::test_util::VERB_TEST,
+        query,
+        None,
+        None,
+        true,
+        None,
+        &[Sections::Plan],
+    )
+    .remove(0);
+    let error = plan
+        .find("\nerror:\n")
+        .expect("the part ends with the error");
+    assert!(plan[error..].contains("no file matching"), "{plan}");
+}
+
+/// (d) A query that could not be run (it does not parse): the part is the
+/// error alone, without the header; the whole is what it always was.
+#[test]
+fn the_plan_of_a_query_that_is_refused() {
+    let message = crate::parser::parse("\"a\" {").unwrap_err().to_string();
+    let plan = refused_in(&message, Sections::Plan);
+    assert!(plan.starts_with("error:\n     "), "{plan}");
+    assert_eq!(format!("askl explain\n\n{plan}"), refused(&message));
+    assert_eq!(refused_in(&message, Sections::All), refused(&message));
+}
+
+/// The parameter's values: `plan`, `all`, and absent is `all`; any other
+/// is refused with both named.
+#[test]
+fn sections_is_plan_or_all() {
+    assert_eq!(Sections::from_name(None), Ok(Sections::All));
+    assert_eq!(Sections::from_name(Some("all")), Ok(Sections::All));
+    assert_eq!(Sections::from_name(Some("plan")), Ok(Sections::Plan));
+    assert_eq!(
+        Sections::from_name(Some("probes")),
+        Err("unknown sections 'probes'; expected 'plan' or 'all'".to_string())
+    );
 }
