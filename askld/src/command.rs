@@ -1080,13 +1080,9 @@ impl Command {
                     .as_ref()
                     .is_some_and(|sel| sel.nodes.is_empty() && !sel.cut())
             {
-                let parent = notifier.command().query_statement_span().as_str().trim();
-                warnings.push(Diagnostic::note(
-                    self.query_statement_span().clone(),
-                    format!(
-                        "`{}` found nothing that relates to `{parent}`, so `{parent}` is left out",
-                        self.query_statement_span().as_str().trim(),
-                    ),
+                warnings.push(crate::verb::a_failed_some(
+                    self.query_statement_span(),
+                    notifier.command().query_statement_span(),
                 ));
             }
             let changed_here = selector_state_with(&mut ctx.registry, selector, |state| {

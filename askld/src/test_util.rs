@@ -254,6 +254,10 @@ struct Knobs {
     /// two and is not checked against its golden answer, which records the
     /// default (unit A4c).
     compile_core: Option<bool>,
+    /// The plan's walk budgets (target, extent) in place of the defaults
+    /// (`ExecutionContext::budgets`); a run with them chooses its executor
+    /// and is not checked against its golden answer.
+    walk_budgets: Option<(u64, u64)>,
 }
 
 /// The tie order the suite runs under: `ASKL_TIE_ORDER` (`as-written`,
@@ -310,6 +314,10 @@ impl Knobs {
         }
         if let Some(on) = self.compile_core {
             ctx.compile_core = on;
+        }
+        if let Some((target, extent)) = self.walk_budgets {
+            ctx.budgets.target_walk = target;
+            ctx.budgets.extent_walk = extent;
         }
     }
 
@@ -529,6 +537,23 @@ pub fn run_query_with_executor(
     let knobs = Knobs {
         read_cap,
         compile_core: Some(compile_core),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs)
+}
+
+/// [`run_query_with_executor`] under the walk budgets (target, extent) given
+/// in place of the plan's defaults: a small budget cuts a compiled core's
+/// walks on a tiny fixture.
+pub fn run_query_with_walk_budgets(
+    askl_input: &str,
+    askl_query: &str,
+    compile_core: bool,
+    walk_budgets: (u64, u64),
+) -> (ExecutionResult, ExecutionContext) {
+    let knobs = Knobs {
+        compile_core: Some(compile_core),
+        walk_budgets: Some(walk_budgets),
         ..Knobs::default()
     };
     run_on_fixture(askl_input, askl_query, knobs)

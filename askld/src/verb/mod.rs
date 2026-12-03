@@ -1041,18 +1041,49 @@ impl SelectorState {
             && self.selection.as_ref().unwrap().nodes.is_empty()
             && !self.selection.as_ref().unwrap().cut()
         {
-            warnings.push(Diagnostic::note(
-                span,
-                format!(
-                    "`{}` matched symbols, but none of them {}relate to `{}`",
-                    own.as_str().trim(),
-                    if conjoined { "also " } else { "" },
-                    neighbour.as_str().trim(),
-                ),
-            ));
+            warnings.push(none_of_them_relate(span, own, neighbour, conjoined));
         }
         (true, changed, warnings)
     }
+}
+
+/// The note of a neighbour that empties a statement that matched symbols:
+/// "`own` matched symbols, but none of them [also] relate to `neighbour`",
+/// at `span` (the statement's selector).  `conjoined`: the neighbour is the
+/// statement's child, which narrows it together with its siblings.  Said by
+/// the worklist ([`SelectorState::constrain_with_warning`]) and by a
+/// compiled core (`statement::compiled`, unit A5b).
+pub(crate) fn none_of_them_relate(
+    span: Span,
+    own: &Span,
+    neighbour: &Span,
+    conjoined: bool,
+) -> Diagnostic {
+    Diagnostic::note(
+        span,
+        format!(
+            "`{}` matched symbols, but none of them {}relate to `{}`",
+            own.as_str().trim(),
+            if conjoined { "also " } else { "" },
+            neighbour.as_str().trim(),
+        ),
+    )
+}
+
+/// The note of a `some` condition that fails (roadmap unit L4b): "`own`
+/// found nothing that relates to `parent`, so `parent` is left out", at
+/// the condition's statement.  Said by the worklist
+/// (`Command::accept_notification`) and by a compiled core
+/// (`statement::compiled`, unit A5b).
+pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
+    let parent = parent.as_str().trim();
+    Diagnostic::note(
+        own.clone(),
+        format!(
+            "`{}` found nothing that relates to `{parent}`, so `{parent}` is left out",
+            own.as_str().trim(),
+        ),
+    )
 }
 
 /// The rows of `own` that some list ties to `dependency`, by instance id.

@@ -8,14 +8,16 @@
 //!
 //! - SAME: the notice is said with the switch on as with it off.
 //! - REWORDED: "too many results" of a cut statement becomes "at least N".
-//! - GONE (since unit A4, not by A4c): the notes the worklist's
-//!   notifications say when a neighbour empties a statement.  OPEN (A4c),
-//!   see the report.
+//! - SAID FOR A CORE OF TWO STATEMENTS (unit A5b): the notes the
+//!   worklist's notifications say when a neighbour empties a statement.
+//!   NOT SAID for a larger core: OPEN (A5b), see
+//!   `statement::compiled::emptiness_note`.
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::test_util::{
-    run_query_with_executor, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN,
-    TEST_INPUT_MODULES, TEST_INPUT_ROLE_WORDS, VERB_TEST,
+    run_query_with_executor, run_query_with_walk_budgets, TEST_INPUT_A, TEST_INPUT_ESCALATION,
+    TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_REFERENCE_ROLES,
+    TEST_INPUT_ROLE_WORDS, VERB_TEST,
 };
 
 /// What a user sees of one warning: its kind, its words, what it offers.
@@ -178,36 +180,150 @@ fn a_cut_compiled_statement_says_at_least() {
     assert!(new[0].contains(r#"at least 3 in `g"in_*"`"#), "{new:?}");
 }
 
-/// GONE SINCE UNIT A4 (not by A4c): the notes the worklist's notifications
-/// say when a neighbour empties a statement.  A compiled core is not
-/// notified; nothing replaces them yet.  OPEN (A4c): who the origin of an
-/// empty compiled core is.  Pinned so that bringing them back is seen.
+/// What a statement's notes of a neighbour that empties it say, for a core
+/// of two statements (unit A5b): the worklist's words, on the same
+/// statement, from what is known without a read: wave 0 says both
+/// statements matched symbols, the compiled read kept no row of either and
+/// was not cut, and the core has one line.
 #[test]
-fn the_notes_of_the_worklists_notifications_are_not_said() {
+fn a_neighbour_that_empties_a_two_statement_core_is_named() {
     for (fixture, q, note) in [
-        (
-            TEST_INPUT_A,
-            r#""a" { {"a"} }"#,
-            r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#,
-        ),
         (
             TEST_INPUT_A,
             r#""a" { "e" }"#,
             r#"`"e"` matched symbols, but none of them relate to `"a"`"#,
         ),
         (
-            TEST_INPUT_A,
-            r#""g" { some func }"#,
-            r#"`some func` found nothing that relates to `"g"`, so `"g"` is left out"#,
-        ),
-        (
             TEST_INPUT_ROLE_WORDS,
             r#""noisy" { calls "maybe" }"#,
             r#"`calls "maybe"` matched symbols, but none of them relate to `"noisy"`"#,
         ),
+        (
+            TEST_INPUT_ESCALATION,
+            r#"mod("modx") { "out_1" }"#,
+            r#"`"out_1"` matched symbols, but none of them relate to `mod("modx")`"#,
+        ),
+        (
+            TEST_INPUT_ESCALATION,
+            r#"mod("modx") { some "out_1" }"#,
+            r#"`some "out_1"` matched symbols, but none of them relate to `mod("modx")`"#,
+        ),
     ] {
-        let (gone, new) = differs(fixture, q, None);
-        assert_eq!(gone, vec![note.to_string()], "`{q}`");
-        assert!(new.is_empty(), "`{q}`: {new:?}");
+        let said = same(fixture, q, None);
+        let notes: Vec<&String> = said.iter().filter(|w| w.contains("none of them")).collect();
+        assert_eq!(notes, vec![note], "`{q}`");
     }
+}
+
+/// A failed `some` of a compiled core of two statements says why, as the
+/// worklist does (unit L4b): the condition's rows are the parent's
+/// relatives, none was kept, and the parent matched symbols.
+#[test]
+fn a_failed_some_of_a_compiled_core_says_why() {
+    for (fixture, q, own, parent) in [
+        (TEST_INPUT_A, r#""g" { some func }"#, "some func", r#""g""#),
+        (
+            TEST_INPUT_REFERENCE_ROLES,
+            r#""caller" { some has func }"#,
+            "some has func",
+            r#""caller""#,
+        ),
+    ] {
+        assert_eq!(
+            same(fixture, q, None),
+            vec![format!(
+                "`{own}` found nothing that relates to `{parent}`, so `{parent}` is left out"
+            )],
+            "`{q}`"
+        );
+    }
+}
+
+/// The note is said once, naming both statements, whatever the read cap.
+#[test]
+fn the_note_of_a_compiled_core_is_said_once_by_name() {
+    for cap in [None, Some(5), Some(1000)] {
+        let on = run(TEST_INPUT_A, r#""a" { "e" }"#, true, cap);
+        assert!(on.compiled > 0, "cap {cap:?}");
+        let notes: Vec<&String> = on
+            .warnings
+            .iter()
+            .map(|w| &w.1)
+            .filter(|w| w.contains("matched symbols, but none of them"))
+            .collect();
+        assert_eq!(notes.len(), 1, "cap {cap:?}: {notes:?}");
+        assert!(
+            notes[0].contains(r#"`"a"`"#) && notes[0].contains(r#"`"e"`"#),
+            "{notes:?}"
+        );
+    }
+}
+
+/// A core the compiled read emptied only because a walk was cut says "at
+/// least 0" of each statement and no note: what was not read may relate.
+#[test]
+fn a_core_emptied_by_a_cut_walk_says_at_least_and_no_note() {
+    let q = r#"mod("modx") { g"out_*" }"#;
+    // Whole, the note is due (the worklist says it, and so does the
+    // compiled core).
+    assert_eq!(
+        same(TEST_INPUT_ESCALATION, q, None),
+        vec![r#"`g"out_*"` matched symbols, but none of them relate to `mod("modx")`"#]
+    );
+    let (res, ctx) = run_query_with_walk_budgets(TEST_INPUT_ESCALATION, q, true, (3, 6));
+    assert_eq!(ctx.compiled.cores.len(), 1);
+    assert!(
+        ctx.compiled.cores[0]
+            .kept
+            .iter()
+            .all(|k| k.rows == 0 && k.lower_bound),
+        "{:?}",
+        ctx.compiled.cores[0].kept
+    );
+    let said: Vec<String> = res.warnings.iter().map(|w| w.to_string()).collect();
+    assert!(said.iter().all(|w| !w.contains("none of them")), "{said:?}");
+    assert_eq!(
+        said.iter()
+            .filter(|w| w.starts_with("at least 0 in "))
+            .count(),
+        2,
+        "{said:?}"
+    );
+}
+
+/// NOT SAID for a core of three or more statements (OPEN (A5b)): which
+/// line emptied it is not in what the read returns (every statement kept
+/// none), and naming a wrong one would be false.  Pinned so that saying
+/// them is seen.  `func { "nonexistent" ; "b" }`: the compiled core says
+/// only the no-match, not the worklist's "`"b"` matched no symbols".
+#[test]
+fn the_notes_of_a_larger_core_are_not_said() {
+    for (q, gone) in [
+        (
+            r#""a" { {"a"} }"#,
+            r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#,
+        ),
+        (
+            r#"func { "b" ; "e" }"#,
+            r#"`func` matched symbols, but none of them also relate to `"e"`"#,
+        ),
+    ] {
+        let (only_off, only_on) = differs(TEST_INPUT_A, q, None);
+        assert_eq!(only_off, vec![gone.to_string()], "`{q}`");
+        assert!(only_on.is_empty(), "`{q}`: {only_on:?}");
+    }
+    // The worklist says "`"b"` matched no symbols" here at probe cap 0
+    // (`b` does match; its sibling emptied it); the compiled core, at every
+    // cap, says only the no-match of `"nonexistent"`.
+    let on = run(
+        TEST_INPUT_A,
+        r#"func { "nonexistent" ; "b" }"#,
+        true,
+        Some(0),
+    );
+    assert!(on.compiled > 0);
+    assert_eq!(
+        on.warnings.iter().map(|w| w.1.clone()).collect::<Vec<_>>(),
+        vec![r#"`"nonexistent"` matched no symbols"#]
+    );
 }
