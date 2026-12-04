@@ -21,7 +21,7 @@ const PLACEMENT_RULE: &[u8] = b"placed-in:text-agrees-with-tree";
 /// layers cached by the engine before it never hit again and age out (no data
 /// is migrated, no cache is purged).  It is folded into every layer cache key
 /// beside [`PLACEMENT_RULE`].  Named after the last unit that changed it.
-const LANGUAGE: &[u8] = b"language:c1-a-label-use-is-given-its-labels-rows";
+const LANGUAGE: &[u8] = b"language:c2-all-is-walked-to-never-read";
 
 /// Drop every non-canary ephemeral layer.  Run this on a connection that
 /// is already inside the write transaction that mutated the persistent

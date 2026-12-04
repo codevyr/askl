@@ -12926,7 +12926,10 @@ fn refinement_resolves_capped_statement() {
     // main, the file, and the directory's instance in that file -- not the
     // directory's other instance, which encloses no call) plus b's containers.
     const QUERY: &str = r#"all { "b" }"#;
-    let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 5);
+    // The worklist's refinement rounds, pinned to the worklist (goes with
+    // it, unit A7): the compiled core walks to `all` and skips them (unit
+    // C2).  The answers are compared under the default executor below.
+    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 5, false);
 
     let outer: Vec<_> = acts
         .iter()
@@ -12974,7 +12977,10 @@ fn refinement_cascades_through_unanchored_middle() {
     // place of the bare `func` condition the index would otherwise have
     // to materialise in full.
     const QUERY: &str = r#"all { func { "g" } }"#;
-    let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 4);
+    // The worklist's refinement rounds, pinned to the worklist (goes with
+    // it, unit A7): the compiled core walks to `all` and skips them (unit
+    // C2).  The answers are compared under the default executor below.
+    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 4, false);
 
     assert_eq!(acts.len(), 4, "no wasted probes: {:?}", acts);
     let middle = acts
@@ -13178,7 +13184,10 @@ fn refinement_starts_with_one_participant_of_the_conjunction() {
     // `mod("amdgpu") { func { "drm_dev_enter" } }` from 400 ms to 2.7 s.
     // Composition is for when one neighbour is not enough.
     const QUERY: &str = r#"all { "b" ; "e" }"#;
-    let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 6);
+    // The worklist's refinement rounds, pinned to the worklist (goes with
+    // it, unit A7): the compiled core walks to `all` and skips them (unit
+    // C2).  The answers are compared under the default executor below.
+    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 6, false);
 
     for name in [r#""b""#, r#""e""#] {
         let child = acts
@@ -13216,7 +13225,10 @@ fn refinement_binds_a_participant_with_an_unresolved_sibling() {
     // capped.  Here `some` (11 instances) caps at 6, `"g"` resolves, and
     // the outer refines off `"g"` alone to g's 4 callers/containers.
     const QUERY: &str = r#"all { some ; "g" }"#;
-    let (refined, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 6);
+    // The worklist's refinement rounds, pinned to the worklist (goes with
+    // it, unit A7): the compiled core walks to `all` and skips them (unit
+    // C2).  The answers are compared under the default executor below.
+    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 6, false);
     assert!(
         acts.iter()
             .filter(|a| a.query_statement.trim() == "some")

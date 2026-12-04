@@ -140,6 +140,13 @@
 //! - A `some` statement and one between two that start have no read of
 //!   their own words (they name nothing), so they are never whole by
 //!   themselves and never a root: they are fused.
+//! - `all` IS WALKED TO, NEVER READ (unit C2): IN A CORE THAT HAS ANOTHER
+//!   START, a statement that reads the source `all` is walked to: it is not
+//!   whole by itself and not the root, whatever its count; it is fused, its
+//!   filter conjunction the test of the walk that reaches it.  A core that
+//!   nothing else starts has no root here ([`Stop::NothingAnchors`]); OPEN
+//!   (C4): such a core may later be read from `all` as a budgeted driver,
+//!   each row tested in SQL, cut.
 //! - A `quiet` statement is placed as any other: it is computed.
 //! - A drawn statement is a core of its own (it has no condition).
 //! - The stop texts are not in the design: a stop is a token
@@ -754,9 +761,29 @@ impl Placer<'_> {
         self.counts.own.get(&v).copied()
     }
 
-    /// Read whole by itself: an exact count within the extent budget.
+    /// Read whole by itself: an exact count within the extent budget.  A
+    /// statement that reads the source `all` is not: in a core it is walked
+    /// to ([`Self::reads_all`]).
     fn whole(&self, v: Value) -> bool {
-        matches!(self.count(v), Some(c @ Count::Exact(_)) if c.fits(self.budgets.extent_walk) == Some(true))
+        !self.reads_all(v)
+            && matches!(self.count(v), Some(c @ Count::Exact(_)) if c.fits(self.budgets.extent_walk) == Some(true))
+    }
+
+    /// `all` IS WALKED TO, NEVER READ (unit C2): in a core that has another
+    /// start, a statement that reads the source `all` is not read whole by
+    /// itself and not the root; its rows are what a walk from its neighbour
+    /// reaches, its filter conjunction the walk's test.  Its count is that
+    /// of the whole index under its filter, which says nothing of how many
+    /// of those rows relate to anything.  A core of one is its own read,
+    /// `all` or not; a core nothing else starts is left without a root here
+    /// (OPEN (C4): a budgeted read from `all`, its rows tested in SQL).
+    fn reads_all(&self, v: Value) -> bool {
+        // `v` may be an operand (a label read whole by itself): no statement.
+        self.ir.statement(v).is_some_and(|s| {
+            s.operands
+                .iter()
+                .any(|o| matches!(self.ir.operand(*o).map(|o| o.source), Some(Source::All)))
+        })
     }
 
     /// A read of a statement's own rows (or an operand's): whole within the
@@ -875,8 +902,11 @@ impl Placer<'_> {
         if let Some(chosen) = self.root_by_walks(members, lines) {
             return chosen;
         }
+        // In a core that has another start, `all` is walked to (unit C2).
+        let rootable = |v: &Value| members.len() == 1 || !self.reads_all(*v);
         let smallest_whole = members
             .iter()
+            .filter(|v| rootable(v))
             .filter_map(|&v| match self.count(v) {
                 Some(Count::Exact(n)) => Some((n, v)),
                 _ => None,
@@ -888,6 +918,7 @@ impl Placer<'_> {
         let smallest_side = members
             .iter()
             .copied()
+            .filter(|v| rootable(v))
             .filter(|&v| self.anchored(self.statement(v)))
             .min_by_key(|&v| {
                 let count = self.count(v);
