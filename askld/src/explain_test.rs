@@ -689,6 +689,71 @@ fn a_core_with_a_cut_label_is_compiled_and_cut() {
     assert!(text.contains("at least"), "{text}");
 }
 
+/// A MATERIALISED SOURCE GIVES ITS LAYER'S ROWS (unit C3): a core with a
+/// `search`, a `loc` or a `layer { }` and a named neighbour is compiled.  The
+/// layer is made first (`materialise`); its rows are read under the
+/// statement's own words before the tree is placed (`step=given`), then the
+/// core's one read.  Nothing falls back to the worklist.
+#[test]
+fn a_core_with_a_materialised_source_is_compiled_from_its_layers_rows() {
+    for (fixture, query) in [
+        (
+            crate::test_util::TEST_INPUT_SEARCH,
+            r#"func("fn_basic") { search("foo") }"#,
+        ),
+        (
+            crate::test_util::TEST_INPUT_SEARCH,
+            r#"search("foo") { "fn_basic" }"#,
+        ),
+        (
+            crate::test_util::VERB_TEST,
+            r#""wrap_loc_target" { loc("main.c", 1) }"#,
+        ),
+        (
+            crate::test_util::VERB_TEST,
+            r#""foo" { has layer { ephemeral_instance(symbol_id=4, object_id=1, start=911, end=912, instance_type=1) } }"#,
+        ),
+    ] {
+        let text = explain_switched(fixture, query, None, None, true, None);
+        assert!(!text.contains("worklist why="), "{text}");
+        assert!(text.contains("step=given"), "{text}");
+        assert!(text.contains("= compiled %"), "{text}");
+    }
+    explained_compiled(
+        "a_core_with_a_search_is_compiled_from_its_layers_rows",
+        crate::test_util::TEST_INPUT_SEARCH,
+        r#"func("fn_basic") { search("foo") }"#,
+        None,
+    );
+}
+
+/// A LAYER LARGER THAN A PROBE READS (`search("zqx")` matches 31 times in
+/// `fn_many`; the read and probe caps are 2) is not bound as ids: its rows'
+/// read before placement is cut, and the core's one read reads the layer's
+/// rows by its layer.
+#[test]
+fn a_core_with_a_large_layer_reads_it_by_its_layer() {
+    let query = r#"func("fn_many") { search("zqx") }"#;
+    let text = explain_switched(
+        crate::test_util::TEST_INPUT_SEARCH,
+        query,
+        Some(2),
+        None,
+        true,
+        None,
+    );
+    assert!(!text.contains("worklist why="), "{text}");
+    assert!(text.contains("= read %2 step=given"), "{text}");
+    assert!(text.contains("= compiled %"), "{text}");
+    assert!(!text.contains("kept %2 how=ids"), "{text}");
+    explained_compiled(
+        "a_core_with_a_large_layer_reads_it_by_its_layer",
+        crate::test_util::TEST_INPUT_SEARCH,
+        query,
+        Some(2),
+    );
+}
+
 /// The timed format: each read's time and, at the end, the request's time
 /// and its slowest reads.  The times are made up from what each statement
 /// is (its shape and issuer), so the snapshot holds still; a server's are

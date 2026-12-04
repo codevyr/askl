@@ -1556,9 +1556,12 @@ impl Command {
     ///   spoke of rows that no longer decide the answer, and the compiled read
     ///   says its own ("at least N").
     ///
-    /// Only for a statement whose selectors are all fusable and none
-    /// layer-backed (it had a wave-0 probe); `phase1_warnings` are carried as
-    /// `compute_selection` carries them.
+    /// For a statement whose selectors are all fusable and none layer-backed
+    /// (it had a wave-0 probe), or all layer-backed (a materialised source,
+    /// unit C3: `matched` is whether its layers hold a row that passes its
+    /// words, and each layer-backed selector "matched no symbols" when none
+    /// does, as its layer read says it); `phase1_warnings` (a layer's own
+    /// notice) are carried as `compute_selection` carries them.
     pub async fn own_read_notices(
         &self,
         predicate: &StatementPredicate,
@@ -1571,12 +1574,21 @@ impl Command {
             .selectors()
             .filter(|s| !s.has_layer_spec() && s.fusable())
             .collect();
-        debug_assert_eq!(
-            fused.len(),
-            self.selectors().count(),
-            "a statement with a wave-0 probe emits through its fused read alone"
+        let layered: Vec<&dyn Selector> = self.selectors().filter(|s| s.has_layer_spec()).collect();
+        debug_assert!(
+            fused.len() == self.selectors().count() || layered.len() == self.selectors().count(),
+            "a statement with a wave-0 probe emits through its fused read alone, \
+             and a materialised source through its layers alone"
         );
         let mut warnings = phase1_warnings;
+        if !matched {
+            for sel in &layered {
+                warnings.push(Diagnostic::no_match(
+                    Span::from_pest(sel.span(), self.span().input()),
+                    sel.matched_token(),
+                ));
+            }
+        }
         if fused.is_empty() {
             return Ok(ComputeResult {
                 selections: Vec::new(),

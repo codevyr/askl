@@ -965,6 +965,20 @@ impl Statement {
                 });
             }
 
+            // The layers each statement made, for the read that gives a
+            // materialised source its layers' rows in a compiled core (unit
+            // C3, [`given`]).
+            if ctx.compile_core {
+                for m in staged
+                    .iter()
+                    .filter(|m| m.statement.command().has_layer_spec())
+                {
+                    ctx.compiled
+                        .layers_made
+                        .insert(statement_key(&m.statement), m.layer_ids.clone());
+                }
+            }
+
             // The tree's layers enter visibility as ONE materialisation:
             // substatement pre-order, each command's layers in their canonical
             // internal order — making the last layer per root the tree's new
@@ -988,7 +1002,10 @@ impl Statement {
             // core is in doubt (unit A4d, [`compiled::count_walks`]).
             // A label use in a core the compiler takes is given its labels'
             // rows first, the operand read placed `stage=before` (unit C1,
-            // [`given`]): the plan counts them and the core binds them.
+            // [`given`]): the plan counts them and the core binds them.  A
+            // materialised source has its layers' rows read there too (unit
+            // C3): given the same way when few, read by the core's read by
+            // its layers when many.
             let tree_plan = if ctx.compile_core {
                 given::give_before_placement(ctx, cfg, all_statements, self, position).await?;
                 compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
@@ -1002,6 +1019,7 @@ impl Statement {
                     all_statements,
                     position,
                     &ctx.compiled.given,
+                    &ctx.compiled.layered,
                 ))
             } else {
                 None

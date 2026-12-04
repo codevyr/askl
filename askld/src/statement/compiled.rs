@@ -131,16 +131,34 @@
 //! argument of `index::db_diesel::read::compiled` holds for whichever root
 //! the read starts from and whatever its walks' bounds).
 
+//! # A materialised source gives its layer's rows (unit C3)
+//!
+//! A statement whose sources are materialised (`search(…)`, `loc(…)`,
+//! `layer { … }`) has as its rows the rows of the layers its tree made for
+//! it in phase M that pass its own words.  They are read right after wave
+//! 0, before the tree is placed ([`super::given`]), to the probe cap: within
+//! it they are given as a label use's rows are (counted exact, bound into
+//! the core's read as ids); past it nothing is bound, and the statement's
+//! predicate in the core's read is its filter conjunction and "in one of
+//! these layers" ([`super::given::Layered`],
+//! `index::db_diesel::InstanceLayerMixin`): the core's one read reads the
+//! layer's rows by the layers' ids, as its root's own rows or as the test
+//! of the rows a walk reaches, and a cut is a lower bound as for any
+//! statement.  Its own read (phase R) is not made; its notices are said
+//! from that read and from phase M ([`own_words_matched`]).
+//!
 //! # What falls back to the worklist
 //!
-//! A core whose statements include another source (`search`, `loc`, a
-//! layer), whose words the engine cannot say as one predicate, or about
-//! which the plan stops (`Stop`: past K tests or D levels in one read), is
-//! answered by the worklist as
-//! without the switch; the fallback is recorded with why
-//! ([`CompiledFacts::fallbacks`]).  A core of one statement needs no
-//! compiling: its own read is its answer, as without the switch (a lone
-//! label use is given its rows by [`super::given::give_lone`]).
+//! A core about which the plan stops (`Stop`: past K tests or D levels in
+//! one read), a core with a statement that joins sources of two kinds under
+//! one `union` (a label use with a materialised source, either with `all`:
+//! `FallbackWhy::Source`), or with a statement that writes the unit `_`
+//! beside a name (`"a" _`, whose words are no one predicate:
+//! `FallbackWhy::Predicate`), is answered by the worklist as without the
+//! switch; the fallback is recorded with why ([`CompiledFacts::fallbacks`]).
+//! A core of one statement needs no compiling: its own read is its answer,
+//! as without the switch (a lone label use is given its rows by
+//! [`super::given::give_lone`]).
 //!
 //! # Readings the design does not settle
 //!
@@ -229,6 +247,18 @@ pub struct CompiledFacts {
     /// ([`super::given::give_lone`]), by identity: the worklist notifies
     /// them of nothing from their labels.
     pub(crate) lone: HashSet<usize>,
+    /// The layers each statement with a materialised source made in phase
+    /// M of its tree, by identity (unit C3): what its rows are read from.
+    pub(crate) layers_made: HashMap<usize, Vec<i64>>,
+    /// The materialised sources of the cores the compiler takes whose
+    /// layers' rows were too many to give (unit C3): the core's read reads
+    /// them by their layers ([`super::given::Layered`]).  Those within the
+    /// probe cap are in [`Self::given`].
+    pub(crate) layered: HashMap<usize, super::given::Layered>,
+    /// Whether a materialised source's layers hold rows that pass its own
+    /// words, from the read that gave them (unit C3): what its own read
+    /// would have said "matched no symbols" from.
+    pub(crate) layer_matched: HashMap<usize, bool>,
 }
 
 /// What a compiled core's read kept of one statement.
@@ -251,9 +281,17 @@ impl CompiledFacts {
         self.lone.contains(&statement)
     }
 
-    /// Whether `statement` was given its rows before its tree was placed.
+    /// Whether `statement` was given its rows before its tree was placed,
+    /// or, for a materialised source, had its layers' rows read then.
     pub fn given_before_placement(&self, statement: usize) -> bool {
-        self.given.contains_key(&statement)
+        self.given.contains_key(&statement) || self.layered.contains_key(&statement)
+    }
+
+    /// Whether `statement` (by identity) takes its rows from its layers in a
+    /// compiled core (unit C3), and whether they hold any that pass its
+    /// words; `None` for every other statement.
+    pub(crate) fn layer_matched(&self, statement: usize) -> Option<bool> {
+        self.layer_matched.get(&statement).copied()
     }
 
     /// What a compiled core kept of `statement` (by identity), once its read
@@ -326,12 +364,15 @@ pub struct Fallback {
 pub enum FallbackWhy {
     /// The plan stops at a statement of the core.
     Stop(Stop),
-    /// Statement `at` reads a source (`text`: the operand as written).
+    /// Statement `at` reads a source the compiler does not take there
+    /// (`text`: the operand as written): sources of two kinds joined under
+    /// one `union` (a label use with a materialised source, either with
+    /// `all`), or any source in a core that holds such a statement.
     Source { at: Value, text: String },
-    /// Statement `at` materialises a layer.
-    Materialised { at: Value },
     /// The words of statement `at` are not one predicate the compiler can
-    /// read.
+    /// read: it writes the unit `_` beside a name (`"a" _`), the one
+    /// statement with no source that says no predicate
+    /// (`reference_answer::layer_cores`, the test of what falls back).
     Predicate { at: Value },
 }
 
@@ -340,7 +381,6 @@ impl FallbackWhy {
         match self {
             FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
             FallbackWhy::Source { .. } => vocab::FallbackWhy::Source,
-            FallbackWhy::Materialised { .. } => vocab::FallbackWhy::Materialised,
             FallbackWhy::Predicate { .. } => vocab::FallbackWhy::Predicate,
         }
     }
@@ -362,7 +402,7 @@ impl std::fmt::Display for FallbackWhy {
                 Key::Text,
                 text.replace('`', "``")
             ),
-            FallbackWhy::Materialised { at } | FallbackWhy::Predicate { at } => {
+            FallbackWhy::Predicate { at } => {
                 write!(f, " {}=%{at}", Key::At)
             }
         }
@@ -415,6 +455,7 @@ impl TreePlan {
         statements: &[Rc<Statement>],
         tree: usize,
         given: &HashMap<usize, super::given::Given>,
+        layered: &HashMap<usize, super::given::Layered>,
     ) -> Self {
         let mut cores = Vec::new();
         let mut fallbacks = Vec::new();
@@ -424,7 +465,7 @@ impl TreePlan {
             .iter()
             .filter(|c| c.tree == tree && c.statements.len() > 1)
         {
-            match unsupported(&plan, &core.statements, statements, given) {
+            match unsupported(&plan, &core.statements, statements, given, layered) {
                 Some(why) => fallbacks.push(Fallback {
                     tree,
                     statements: core.statements.clone(),
@@ -545,6 +586,7 @@ pub(super) async fn count_walks(
         statements,
         tree,
         &ctx.compiled.given,
+        &ctx.compiled.layered,
     )
     .cores
     .iter()
@@ -665,6 +707,7 @@ fn unsupported(
     members: &[Value],
     statements: &[Rc<Statement>],
     given: &HashMap<usize, super::given::Given>,
+    layered: &HashMap<usize, super::given::Layered>,
 ) -> Option<FallbackWhy> {
     if let Some(stop) = plan
         .placed
@@ -677,7 +720,9 @@ fn unsupported(
     for &v in members {
         let op = plan.ir.statement(v)?;
         let statement = &statements[v - 1];
-        if given.contains_key(&statement_key(statement)) {
+        if given.contains_key(&statement_key(statement))
+            || layered.contains_key(&statement_key(statement))
+        {
             continue;
         }
         // `all` is walked to with the statement's filter as the test (unit
@@ -693,9 +738,6 @@ fn unsupported(
                 at: v,
                 text: o.text.clone(),
             });
-        }
-        if statement.command().has_layer_spec() {
-            return Some(FallbackWhy::Materialised { at: v });
         }
         if statement.predicate().refinement().is_none() {
             return Some(FallbackWhy::Predicate { at: v });
@@ -841,24 +883,25 @@ impl Nodes<'_> {
                 tested: self.tested(v, y, line),
             });
         }
-        // A label use is read by the rows it was given (its own words are
-        // in them); the predicate is its filter, which those rows pass.
-        let label = self
-            .ctx
-            .compiled
-            .given
-            .contains_key(&statement_key(statement));
+        // A source's statement is read by the rows it was given (a label
+        // use's, or a layer's within the probe cap: its own words are in
+        // them); the predicate is its filter, which those rows pass.  A
+        // layer too large to give is read by its layers (unit C3).
+        let key = statement_key(statement);
+        let predicate = if let Some(layered) = self.ctx.compiled.layered.get(&key) {
+            layered.predicate.clone()
+        } else if self.ctx.compiled.given.contains_key(&key) {
+            statement.predicate().conjunction().clone()
+        } else {
+            statement
+                .predicate()
+                .refinement()
+                .expect("a statement with no source is one predicate (`no_core_falls_back_for_its_words`)")
+                .clone()
+        };
         CoreNode {
             tag: v,
-            predicate: if label {
-                statement.predicate().conjunction().clone()
-            } else {
-                statement
-                    .predicate()
-                    .refinement()
-                    .expect("checked by `unsupported`")
-                    .clone()
-            },
+            predicate,
             unfolded_only: !statement.names_a_start()
                 && statement.listing_mode() != TraversalMode::Unnest,
             given: self.given(v).or_else(|| self.cut_label(v)),
@@ -875,8 +918,15 @@ impl Nodes<'_> {
 /// row is the own read finding none, and a probe resolved to rows or capped
 /// is the own read finding some.  `None` when the statement had no wave-0
 /// probe: its own read is then made.
+///
+/// A materialised source of a compiled core (unit C3) has no wave-0 probe:
+/// what its own read would have found is what the read of its layers'
+/// rows before placement found ([`super::given`], `layer_matched`).
 pub(super) fn own_words_matched(ctx: &ExecutionContext, statement: &Rc<Statement>) -> Option<bool> {
     let key = statement_key(statement);
+    if let Some(matched) = ctx.compiled.layer_matched(key) {
+        return Some(matched);
+    }
     ctx.probes
         .activations()
         .iter()
@@ -904,7 +954,12 @@ enum OwnWords {
 /// without a wave-0 probe, from what its own read (made in that case, phase
 /// R) installed; read before the compiled rows take its place.
 fn own_words(ctx: &ExecutionContext, statement: &Rc<Statement>) -> OwnWords {
-    // A label use's words matched what its labels gave it (unit C1).
+    // A layer too large to give holds rows that pass its words (unit C3).
+    if ctx.compiled.layered.contains_key(&statement_key(statement)) {
+        return OwnWords::Matched;
+    }
+    // A label use's (or a layer's) words matched what it was given (units
+    // C1, C3).
     if let Some(given) = ctx.compiled.given.get(&statement_key(statement)) {
         return if given.ids.is_empty() {
             OwnWords::Nothing
@@ -1349,9 +1404,18 @@ pub(super) async fn compile_tree(
                 ctx.registry.add_by_id(id, Some(selection.clone()));
             }
             let mut state = statement.get_state_mut();
-            state
-                .warnings
-                .retain(|w| w.kind != DiagnosticKind::Truncation);
+            // What a materialised source carries is its layer's own notice
+            // (a `search` cut at its `limit`, phase M): its own read, whose
+            // cut it would replace, was not made (unit C3).
+            if ctx
+                .compiled
+                .layer_matched(statement_key(&statement))
+                .is_none()
+            {
+                state
+                    .warnings
+                    .retain(|w| w.kind != DiagnosticKind::Truncation);
+            }
             if lower_bound {
                 state
                     .warnings

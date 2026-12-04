@@ -104,7 +104,7 @@ legend:
      key   step=answer          the edges and the containment drawn between the answer's rows
      key   step=compiled        the compiled read it names (compiled:%n), issued for its root
      key   step=count           a count of a walk, made to choose a compiled core's root
-     key   step=given           the rows of the statement's labels that pass its own words, read by id, without a notification
+     key   step=given           the rows its source gives it before its tree is placed: its labels' rows that pass its own words, read by id, without a notification; or its layers' rows that pass its own words, to the probe cap
      key   step=materialise     making the statement's ephemeral layers
      key   step=notices         the warnings and notices said once every statement ran
      key   step=notify          a notification from the statement it names (notify:%n), which changed its selection
@@ -129,7 +129,6 @@ legend:
      key   why=depth            one of its reads would nest its tests deeper than the budget a read may nest
      key   why=first            none was read whole or counted: the first that names a start
      key   why=fits             the smallest whole statement whose walks fit their budgets
-     key   why=materialised     the statement at= materialises a layer
      key   why=nowhole          none was read whole: the smallest that names a start
      key   why=predicate        the words of the statement at= are not one predicate the compiler can read
      key   why=smaller          its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes
