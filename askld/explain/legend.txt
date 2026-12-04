@@ -65,6 +65,7 @@ legend:
      key   for=                 the statement it was issued for
      key   from=                the value it is read from
      key   how=                 how it was read
+     key   how=cutlabel         the rows a cut label gave it, bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=: every statement of the core is then cut
      key   how=ids              its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=
      key   how=own              its own rows
      key   how=perrow           tested per row of from= along the condition along=, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap
@@ -102,6 +103,7 @@ legend:
      key   step=answer          the edges and the containment drawn between the answer's rows
      key   step=compiled        the compiled read it names (compiled:%n), issued for its root
      key   step=count           a count of a walk, made to choose a compiled core's root
+     key   step=given           the rows of the statement's labels that pass its own words, read by id, without a notification
      key   step=materialise     making the statement's ephemeral layers
      key   step=notices         the warnings and notices said once every statement ran
      key   step=notify          a notification from the statement it names (notify:%n), which changed its selection

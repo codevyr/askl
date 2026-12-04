@@ -374,6 +374,7 @@ tokens! {
     KeptHow (At::After(Key::How)) {
         Own => "own", "its own rows";
         Ids => "ids", "its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=";
+        Cutlabel => "cutlabel", "the rows a cut label gave it, bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=: every statement of the core is then cut";
         Walk => "walk", "walked along the condition along=, read back out from what was kept of from=";
         Perrow => "perrow", "tested per row of from= along the condition along=, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap";
     }
@@ -407,6 +408,7 @@ tokens! {
         Probe => "probe", "issued for the probe it names (probe:%n)";
         Own => "own", "the statement's own read";
         Count => "count", "a count of a walk, made to choose a compiled core's root";
+        Given => "given", "the rows of the statement's labels that pass its own words, read by id, without a notification";
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
         Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";

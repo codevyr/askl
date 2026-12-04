@@ -68,8 +68,8 @@ R3 = read %4 stage=before driver=value from=%1 : whole
 R4 = read %3 driver=ids from=%4 : runtime
 
 worklist of %3:
-notifications:
-%22 = read %3 step=notify:%1 cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
+given:
+%22 = read %3 step=given cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 
 results:
 value %1 symbols=2 : Set<Instance, whole> 2

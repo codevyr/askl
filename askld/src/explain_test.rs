@@ -548,16 +548,80 @@ fn an_empty_compiled_core_names_the_line_that_emptied_it() {
     );
 }
 
-/// A core with a source is answered by the worklist with the switch on, and the
-/// explanation says why; the optional statement after it is the worklist's.
+/// A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1): a core with a label use
+/// is compiled.  The use's rows are read before its tree is placed, by id
+/// from its label's statement (`step=given`), and the core's read binds
+/// them; the worklist sends the use no notification.  The optional
+/// statement after the core is still the worklist's.
 #[test]
-fn a_core_with_a_label_use_falls_back_to_the_worklist() {
+fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
+    let query = "quiet @x \"a\";\n\"main\" { #x where func { } }";
+    let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+    assert!(!text.contains("why=source"), "{text}");
+    assert!(text.contains("= read %3 step=given"), "{text}");
+    assert!(text.contains("= compiled %"), "{text}");
+    assert!(!text.contains("read %3 step=notify"), "{text}");
     explained_compiled(
-        "a_core_with_a_label_use_falls_back_to_the_worklist",
+        "a_core_with_a_label_use_is_compiled_from_the_labels_rows",
         TEST_INPUT_A,
-        "quiet @x \"a\";\n\"main\" { #x { } }",
+        query,
         None,
     );
+}
+
+/// A lone label use, with words of its own or with none, is given its rows
+/// without a notification; with the switch off the worklist notifies it.
+#[test]
+fn a_lone_label_use_is_given_its_rows_without_a_notification() {
+    for query in [
+        r#"@x "e" or "M"; #x where func"#,
+        r#"@x "e" or "M"; #x where not func"#,
+        r#"label("x") "e" or "M"; use("x") where func"#,
+    ] {
+        let on = explain_switched(
+            crate::test_util::TEST_INPUT_B,
+            query,
+            None,
+            None,
+            true,
+            None,
+        );
+        assert!(on.contains("= read %2 step=given"), "{on}");
+        assert!(!on.contains("read %2 step=notify"), "{on}");
+        let off = explain_switched(
+            crate::test_util::TEST_INPUT_B,
+            query,
+            None,
+            None,
+            false,
+            None,
+        );
+        assert!(off.contains("read %2 step=notify"), "{off}");
+    }
+    explained_compiled(
+        "a_lone_label_use_is_given_its_rows_without_a_notification",
+        crate::test_util::TEST_INPUT_B,
+        r#"@x "e" or "M"; #x where func"#,
+        None,
+    );
+}
+
+/// A CUT LABEL (`"lock"` has ten callers, the read cap is three) is bound
+/// into the core's read by the rows it has, and every statement of the core
+/// is then a lower bound, "at least N".
+#[test]
+fn a_core_with_a_cut_label_is_compiled_and_cut() {
+    let query = r#"@res { "lock" }; mod("modx") { #res where func }"#;
+    let text = explain_switched(TEST_INPUT_ESCALATION, query, Some(3), None, true, None);
+    assert!(!text.contains("why=source"), "{text}");
+    assert!(text.contains("= read %4 step=given"), "{text}");
+    assert!(text.contains("= compiled %"), "{text}");
+    assert!(text.contains("kept %4 how=cutlabel"), "{text}");
+    assert!(
+        text.contains("kept %3 how=") && text.contains(": Set<Instance, cut>"),
+        "{text}"
+    );
+    assert!(text.contains("at least"), "{text}");
 }
 
 /// The timed format: each read's time and, at the end, the request's time

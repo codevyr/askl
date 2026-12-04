@@ -261,7 +261,9 @@
 //! - `start of %t:` for each top-level statement `%t`, in the order written,
 //!   what the engine did to start its tree (`run_trees`):
 //!   `materialise:` the reads that made its ephemeral layers (phase M);
-//!   `probes:` wave 0, each probe followed by its reads; `counts:` the walks
+//!   `probes:` wave 0, each probe followed by its reads; `given:` the rows
+//!   of the label uses of the cores the compiled core takes, read before the
+//!   tree is placed (unit C1); `counts:` the walks
 //!   counted to choose a compiled core's root (unit A4d); `placement:` the
 //!   placement the engine made of the tree right after them, as it kept it
 //!   (none for a tree it did not place: the execution failed before it, or
@@ -272,7 +274,9 @@
 //!   its worklist did (`run_tree_worklist`) to finish its tree before the
 //!   next one starts (unit C5): `compiled:` each core the compiled core took (the default since unit
 //!   A6), its compiled read and what it kept, then that read's statements,
-//!   and each core it left to the worklist with why; `notifications:` the
+//!   and each core it left to the worklist with why; `given:` the rows of
+//!   its lone label uses (a label use in no core of two statements), read
+//!   by id from their labels (unit C1); `notifications:` the
 //!   reads made when a neighbour's selection changed.
 //! - `results:` each statement's value, `value %s symbols=N :
 //!   Set<Instance, whole|cut> N`, the instances it selected in the end (cut:
@@ -315,7 +319,8 @@
 //! - **A read** (`%n = read %s step=… <path> [<branch>] [hit|miss] #<shape>
 //!   …`): one SQL statement the engine issued for statement `%s`, in
 //!   `step=materialise` (its ephemeral layers), `probe:%p`, `count` (a
-//!   count of a walk), `own` (its own read, phase R), `compiled:%c` (the
+//!   count of a walk), `given` (a label use's rows, read from its labels'
+//!   rows by id), `own` (its own read, phase R), `compiled:%c` (the
 //!   read of a compiled core, issued for its root), `rows:%c` (what that
 //!   read kept of the statement, read back with its families) or
 //!   `notify:%m` (a notification from `%m` changing its selection);
@@ -1072,9 +1077,9 @@ enum Slot {
     /// Before the query ran (the root layers).
     Preparation,
     /// In a tree's start (`run_trees`), by position: `materialise:`,
-    /// `probes:` (wave 0), `counts:`, `refinement:`, `own reads:`.
+    /// `probes:` (wave 0), `given:`, `counts:`, `refinement:`, `own reads:`.
     Start(usize, StartPart),
-    /// In a tree's worklist (`run_tree_worklist`): `compiled:`,
+    /// In a tree's worklist (`run_tree_worklist`): `compiled:`, `given:`,
     /// `notifications:`.
     Worklist(usize, WorklistPart),
     /// After every statement: the notices, the answer, and anything that
@@ -1086,6 +1091,7 @@ enum Slot {
 enum StartPart {
     Materialise,
     Probes,
+    Given,
     Counts,
     Refinement,
     Own,
@@ -1094,6 +1100,7 @@ enum StartPart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WorklistPart {
     Compiled,
+    Given,
     Notifications,
 }
 
@@ -1135,6 +1142,7 @@ impl<'r> Printer<'r> {
             Step::Probe(p) => named(StepWord::Probe, self.probe_number.get(&p)),
             Step::Read => StepWord::Own.word().to_string(),
             Step::Count(_) => StepWord::Count.word().to_string(),
+            Step::Given => StepWord::Given.word().to_string(),
             Step::Compiled(k) => named(StepWord::Compiled, self.compiled_number.get(&k)),
             Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
             Step::Notify(from) => named(StepWord::Notify, self.number.get(&from)),
@@ -1261,6 +1269,13 @@ impl Execution<'_> {
                             }
                         }
                         (Some(t), Step::Count(_)) => Slot::Start(t, StartPart::Counts),
+                        // A label use of a core the compiler takes is given
+                        // its rows before the tree is placed; a lone one
+                        // before the worklist (unit C1).
+                        (Some(t), Step::Given) if ctx.compiled.given_before_placement(key) => {
+                            Slot::Start(t, StartPart::Given)
+                        }
+                        (Some(t), Step::Given) => Slot::Worklist(t, WorklistPart::Given),
                         (Some(t), Step::Read) => Slot::Start(t, StartPart::Own),
                         (Some(t), Step::Compiled(_) | Step::CompiledRows(_)) => {
                             Slot::Worklist(t, WorklistPart::Compiled)
@@ -1311,8 +1326,13 @@ impl Execution<'_> {
                 (false, "refinement:\n", StartPart::Refinement),
             ] {
                 if !round_zero {
-                    // The count reads and the placement come between wave
-                    // 0 and the refinement.
+                    // The label uses' rows, the count reads and the
+                    // placement come between wave 0 and the refinement.
+                    let given = in_slot(Slot::Start(tree, StartPart::Given));
+                    if !given.is_empty() {
+                        block.push_str("given:\n");
+                        p.reads(&mut block, given);
+                    }
                     let counts = in_slot(Slot::Start(tree, StartPart::Counts));
                     if !counts.is_empty() {
                         block.push_str("counts:\n");
@@ -1411,6 +1431,11 @@ impl Execution<'_> {
                     })
                     .collect();
                 p.reads(&mut block, unkept);
+            }
+            let given = in_slot(Slot::Worklist(tree, WorklistPart::Given));
+            if !given.is_empty() {
+                block.push_str("given:\n");
+                p.reads(&mut block, given);
             }
             let notified = in_slot(Slot::Worklist(tree, WorklistPart::Notifications));
             if !notified.is_empty() {
@@ -1555,6 +1580,14 @@ fn compiled_core(
             )
         };
         let how = match (one.from, one.along, one.given) {
+            (Some(from), Some(along), _) if one.cut_label => {
+                format!(
+                    "{} {}",
+                    kv(Key::How, KeptHow::Cutlabel),
+                    from_along(from, along)
+                )
+            }
+            (_, _, _) if one.cut_label => kv(Key::How, KeptHow::Cutlabel),
             (Some(from), Some(along), false) if one.tested.is_some() => {
                 let bounds = one.tested.expect("guarded");
                 format!(
