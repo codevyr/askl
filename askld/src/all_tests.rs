@@ -2145,7 +2145,10 @@ fn a_cut_statement_shows_only_what_its_neighbour_confirms() {
     //    hits were read.  The three used to be kept, and shown.
     //
     // And nothing claims "none of them relate": only some were looked at.
-    let capped = run_query_with_read_cap(TEST_INPUT_SEARCH, r#"search("foo") { "fn_basic" }"#, 2);
+    // That is the worklist's reading (the switch off).
+    let query = r#"search("foo") { "fn_basic" }"#;
+    let (capped, _) =
+        crate::test_util::run_query_with_executor(TEST_INPUT_SEARCH, query, false, Some(2));
     let (said, ids) = incomplete_and_ids(&capped);
     assert_eq!(ids, vec![110], "fn_basic alone; no search hit is confirmed");
     assert_eq!(said.len(), 1, "the search says it was cut: {:?}", said);
@@ -2156,6 +2159,25 @@ fn a_cut_statement_shows_only_what_its_neighbour_confirms() {
             .any(|w| w.message.contains("none of them")),
         "a cut statement cannot say none of its rows relate: {:?}",
         capped.warnings
+    );
+
+    // The compiled core (unit C3) reads the search's layer by its layers
+    // inside its one read, from `fn_basic`: nothing is cut, and the answer
+    // is the uncapped one, empty.
+    let (compiled, _) =
+        crate::test_util::run_query_with_executor(TEST_INPUT_SEARCH, query, true, Some(2));
+    assert!(
+        compiled.nodes.as_vec().is_empty(),
+        "the compiled answer is the uncapped one: {:?}",
+        compiled.nodes.as_vec()
+    );
+    assert!(
+        !compiled
+            .warnings
+            .iter()
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
+        "nothing is cut: {:?}",
+        compiled.warnings
     );
 }
 

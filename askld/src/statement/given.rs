@@ -1,5 +1,11 @@
-//! A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1), with the switch of unit
-//! A4 on.  `13-a7-plan.md` §2(b); `7-ir.md` §10.
+//! A SOURCE GIVES ITS STATEMENT'S ROWS (units C1 and C3), with the switch
+//! of unit A4 on.  `13-a7-plan.md` §2(b); `7-ir.md` §10.  Two sources, one
+//! law, two reads:
+//!
+//! - A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1).
+//! - A MATERIALISED SOURCE GIVES ITS LAYER'S ROWS (unit C3).
+//!
+//! # A label use (unit C1)
 //!
 //! A statement whose sources are all label uses (`#x`, `use("x")`, joined by
 //! `union`) is GIVEN its rows: its labels' statements, in earlier top-level
@@ -31,14 +37,43 @@
 //!   rows and families are what the notification gave.  Its worklist then
 //!   sends it no notification from its labels.
 //!
-//! A label use in a core the compiler leaves to the worklist (with `all`,
-//! `search`, `loc` or a layer beside it, or a stopped plan) takes its rows
-//! by notification, as before.
+//! # A materialised source (unit C3)
+//!
+//! A statement whose sources are all materialised (`search(…)`, `loc(…)`,
+//! `layer { … }`, joined by `union`) has as its rows THE ROWS OF THE LAYERS
+//! ITS TREE MADE FOR IT IN PHASE M that pass its own words: the rows its own
+//! read (phase R, `Command::compute_selection`) lists by the layers' ids.
+//! In a core the compiler takes they are read right after wave 0, before
+//! the tree is placed ([`give_before_placement`], [`Step::Given`]), by the
+//! statement's filter conjunction and the test "in one of these layers"
+//! ([`index::db_diesel::InstanceLayerMixin`]), to the probe cap, as a
+//! wave-0 probe reads a statement's own words:
+//!
+//! - **few** (within the probe cap): whole, and given as a label use's rows
+//!   are: counted exact for the plan, bound into the core's read as ids;
+//! - **many** (past the probe cap): nothing is bound.  The statement's
+//!   predicate in the core's read is its conjunction AND its layers
+//!   ([`Layered::predicate`]), so the core's one read reads the layer's rows
+//!   by the layers' ids: as its root's own rows (bounded by the root
+//!   budget), or as the test of the rows a walk reaches.  Counted "more
+//!   than the probe cap" for the plan.
+//!
+//! The statement's own read (phase R) is not made: what it would have said
+//! that a user sees, "matched no symbols", is said from this read, and the
+//! layer's own notice (a `search` cut at its `limit`) from phase M, as
+//! before.  A layer is the source as it was materialised: a `search` cut at
+//! its `limit` gives the rows its layer holds, whole for the core, as the
+//! worklist reads it.
+//!
+//! A source in a core the compiler leaves to the worklist (a stopped plan,
+//! or a statement that joins a label use and a materialised source, or
+//! either with `all`, under one `union`) takes its rows as before: a label
+//! use by notification, a materialised source by its own read.
 
 use super::*;
 use crate::execution_context::selector_state_with;
-use crate::plan::{Op, Source};
-use index::db_diesel::FamilyDemand;
+use crate::plan::{Ir, Op, Source};
+use index::db_diesel::{FamilyDemand, InstanceLayerMixin, NodePredicate};
 
 /// What a label use was given before its tree was placed.
 #[derive(Debug, Clone)]
@@ -47,6 +82,15 @@ pub struct Given {
     pub ids: Vec<SymbolInstanceId>,
     /// A label it reads was cut, or the read was: a lower bound.
     pub cut: bool,
+}
+
+/// A materialised source's rows too many to give (past the probe cap, unit
+/// C3): the core's read reads them by their layers.
+#[derive(Debug, Clone)]
+pub struct Layered {
+    /// The statement's rows in the core's read: its filter conjunction and
+    /// "in one of the layers its tree made for it".
+    pub predicate: NodePredicate,
 }
 
 /// Whether every source of `statement` is a label use, and it has one.
@@ -76,13 +120,60 @@ fn providers(statement: &Statement) -> Vec<Rc<Statement>> {
     out
 }
 
-/// The label uses of tree `tree` (by position) whose core the compiler can
-/// take: a core of two or more statements in which every other statement
-/// is one the compiler reads (no source, no layer, one predicate).  Read
-/// from the IR, which counts nothing; whether the plan then stops at the
-/// core is decided after it is placed, and a stopped core falls back to
-/// the worklist, which notifies the use as before.
-fn in_cores_taken(statements: &[Rc<Statement>], root: &Statement, tree: usize) -> Vec<usize> {
+/// How the compiler takes one statement of a core, by its sources: none
+/// (its words are one predicate), all label uses, all materialised, all
+/// `all`.  `None`: a statement it does not take (its sources mix two of
+/// those, or a label use names no provider).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Taken {
+    Words,
+    Labels,
+    Materialised,
+    All,
+}
+
+fn taken(ir: &Ir, v: crate::plan::Value, statement: &Statement) -> Option<Taken> {
+    let op = ir.statement(v)?;
+    let sources: Vec<Source> = op
+        .operands
+        .iter()
+        .filter_map(|&o| match ir.get(o) {
+            Some(Op::Operand(operand)) => Some(operand.source),
+            _ => None,
+        })
+        .collect();
+    if sources.is_empty() {
+        return (!statement.command().has_layer_spec()
+            && statement.predicate().refinement().is_some())
+        .then_some(Taken::Words);
+    }
+    if sources
+        .iter()
+        .all(|s| matches!(s, Source::Label { provider: Some(_) }))
+    {
+        return uses_labels_only(statement).then_some(Taken::Labels);
+    }
+    if sources.iter().all(|s| *s == Source::Materialised) {
+        return Some(Taken::Materialised);
+    }
+    if sources.iter().all(|s| *s == Source::All) {
+        return Some(Taken::All);
+    }
+    None
+}
+
+/// The statements of tree `tree` (by position) whose sources give them
+/// their rows, in the cores the compiler can take: a core of two or more
+/// statements every one of which it takes ([`taken`]).  Each with how it is
+/// taken: [`Taken::Labels`] or [`Taken::Materialised`].  Read from the IR,
+/// which counts nothing; whether the plan then stops at the core is decided
+/// after it is placed, and a stopped core falls back to the worklist, which
+/// answers it as before.
+fn in_cores_taken(
+    statements: &[Rc<Statement>],
+    root: &Statement,
+    tree: usize,
+) -> Vec<(usize, Taken)> {
     let root_key = root as *const Statement as usize;
     let (ir, _) = crate::plan::build::of_statements_under(statements, root_key);
     let mut out = Vec::new();
@@ -90,41 +181,36 @@ fn in_cores_taken(statements: &[Rc<Statement>], root: &Statement, tree: usize) -
         if members.len() < 2 {
             continue;
         }
-        let takes = members.iter().all(|&v| {
-            let statement = &statements[v - 1];
-            let Some(op) = ir.statement(v) else {
-                return false;
-            };
-            if op.operands.is_empty() {
-                return !statement.command().has_layer_spec()
-                    && statement.predicate().refinement().is_some();
-            }
-            uses_labels_only(statement)
-                && op.operands.iter().all(|&o| {
-                    matches!(
-                        ir.get(o),
-                        Some(Op::Operand(operand))
-                            if matches!(operand.source, Source::Label { provider: Some(_) })
-                    )
-                })
-        });
-        if takes {
-            out.extend(
-                members
-                    .iter()
-                    .filter(|&&v| uses_labels_only(&statements[v - 1])),
-            );
-        }
+        let how: Option<Vec<Taken>> = members
+            .iter()
+            .map(|&v| taken(&ir, v, &statements[v - 1]))
+            .collect();
+        let Some(how) = how else {
+            continue;
+        };
+        out.extend(
+            members
+                .iter()
+                .zip(how)
+                .filter(|(_, how)| matches!(how, Taken::Labels | Taken::Materialised))
+                .map(|(&v, how)| (v, how)),
+        );
     }
     out
 }
 
-/// THE OPERAND READ OF A LABEL USE IN A CORE THE COMPILER TAKES, made right
-/// after wave 0 of tree `tree`, before it is placed: for each such use, its
-/// labels' rows filtered by its own words ([`find_symbol_by_instance_id`],
-/// the read a notification derives it with), its rows only.  With no words
-/// of its own it is its labels' rows and nothing is read.  What it gives is
-/// kept in [`super::compiled::CompiledFacts::given`].
+/// THE READS THAT GIVE A STATEMENT ITS SOURCES' ROWS IN A CORE THE COMPILER
+/// TAKES, made right after wave 0 of tree `tree`, before it is placed, each
+/// issued as [`Step::Given`]; what each gives is kept in
+/// [`super::compiled::CompiledFacts::given`] (and, for a layer too large to
+/// give, [`super::compiled::CompiledFacts::layered`]):
+///
+/// - a label use (unit C1): its labels' rows filtered by its own words
+///   ([`find_symbol_by_instance_id`], the read a notification derives it
+///   with), its rows only.  With no words of its own it is its labels' rows
+///   and nothing is read.
+/// - a materialised source (unit C3, [`give_layer`]): its layers' rows that
+///   pass its words, to the probe cap.
 pub(super) async fn give_before_placement(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -132,8 +218,12 @@ pub(super) async fn give_before_placement(
     root: &Statement,
     tree: usize,
 ) -> Result<(), pest::error::Error<Rule>> {
-    for v in in_cores_taken(statements, root, tree) {
+    for (v, how) in in_cores_taken(statements, root, tree) {
         let statement = &statements[v - 1];
+        if how == Taken::Materialised {
+            give_layer(ctx, cfg, statement).await?;
+            continue;
+        }
         let mut ids: Vec<SymbolInstanceId> = Vec::new();
         let mut cut = false;
         for provider in providers(statement) {
@@ -176,14 +266,7 @@ pub(super) async fn give_before_placement(
                 ),
             )
             .await
-            .map_err(|e| {
-                pest::error::Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!("Failed to read a label's rows: {e}"),
-                    },
-                    statement.command().query_statement_span().as_pest_span(),
-                )
-            })?;
+            .map_err(|e| failed_to_read(statement, "a label's rows", e))?;
             cut |= rows.cut();
             ids = match rows.instance_ids() {
                 Operand::Whole(rows) => rows.into_ids(),
@@ -193,6 +276,80 @@ pub(super) async fn give_before_placement(
         ctx.compiled
             .given
             .insert(statement_key(statement), Given { ids, cut });
+    }
+    Ok(())
+}
+
+fn failed_to_read(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
+    pest::error::Error::new_from_span(
+        pest::error::ErrorVariant::CustomError {
+            message: format!("Failed to read {what}: {e}"),
+        },
+        statement.command().query_statement_span().as_pest_span(),
+    )
+}
+
+/// THE READ OF A MATERIALISED SOURCE'S LAYER (unit C3): the instances of the
+/// layers its tree made for `statement` in phase M that pass its filter
+/// conjunction, to the probe cap (the bounded read a wave-0 probe makes of
+/// a statement's own words, its predicate the conjunction and the layers).
+/// Within the cap they are its rows, whole, given as a label use's are;
+/// past it nothing is given, and the core's read reads the layers by their
+/// ids ([`Layered`]).  A statement whose tree made it no layer (no project
+/// is visible) is given no rows; its own read says why.
+async fn give_layer(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statement: &Rc<Statement>,
+) -> Result<(), pest::error::Error<Rule>> {
+    let key = statement_key(statement);
+    let layers = ctx
+        .compiled
+        .layers_made
+        .get(&key)
+        .cloned()
+        .unwrap_or_default();
+    if layers.is_empty() {
+        ctx.compiled.given.insert(
+            key,
+            Given {
+                ids: Vec::new(),
+                cut: false,
+            },
+        );
+        return Ok(());
+    }
+    let mut parts = statement.predicate().filter_parts().to_vec();
+    parts.push(index::db_diesel::CompositeFilter::leaf(
+        InstanceLayerMixin::new(&layers),
+    ));
+    let predicate = NodePredicate::and(parts);
+    let issuer = Issuer {
+        statement: Some(key),
+        step: Step::Given,
+    };
+    let outcome = issued_for(
+        issuer,
+        cfg.index
+            .probe_instance_ids(&predicate, Vec::new(), ctx.probe_cap, &ctx.eph),
+    )
+    .await
+    .map_err(|e| failed_to_read(statement, "a layer's rows", e))?;
+    match outcome {
+        index::db_diesel::ProbeOutcome::Resolved(ids) => {
+            ctx.compiled.layer_matched.insert(key, !ids.is_empty());
+            ctx.compiled.given.insert(
+                key,
+                Given {
+                    ids: ids.into_ids(),
+                    cut: false,
+                },
+            );
+        }
+        index::db_diesel::ProbeOutcome::Capped => {
+            ctx.compiled.layer_matched.insert(key, true);
+            ctx.compiled.layered.insert(key, Layered { predicate });
+        }
     }
     Ok(())
 }

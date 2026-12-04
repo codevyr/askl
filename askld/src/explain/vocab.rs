@@ -384,7 +384,6 @@ tokens! {
     FallbackWhy (At::After(Key::Why)) {
         Stop => "stop", "the placement stops at the statement at=";
         Source => "source", "the statement at= reads a source";
-        Materialised => "materialised", "the statement at= materialises a layer";
         Predicate => "predicate", "the words of the statement at= are not one predicate the compiler can read";
     }
 }
@@ -405,7 +404,7 @@ tokens! {
         Probe => "probe", "issued for the probe it names (probe:%n)";
         Own => "own", "the statement's own read";
         Count => "count", "a count of a walk, made to choose a compiled core's root";
-        Given => "given", "the rows of the statement's labels that pass its own words, read by id, without a notification";
+        Given => "given", "the rows its source gives it before its tree is placed: its labels' rows that pass its own words, read by id, without a notification; or its layers' rows that pass its own words, to the probe cap";
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
         Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";
