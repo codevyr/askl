@@ -180,7 +180,8 @@ fn a_relation_row_of_an_inner_root_row_reaches_the_leaf() {
 
 /// A BOUNDED TEST THAT GIVES UP: under a small extent budget the module's
 /// one row is undecided after both rounds: it is dropped, the root says
-/// "at least 0", no undecided row is shown, and every row shown is the
+/// "none found … there may be some", no undecided row is shown, and every
+/// row shown is the
 /// oracle's.
 #[test]
 fn a_test_that_gives_up_says_at_least_and_shows_no_undecided_row() {
@@ -191,9 +192,9 @@ fn a_test_that_gives_up_says_at_least_and_shows_no_undecided_row() {
     assert!(root.lower_bound && leaf.lower_bound, "{:?}", got.kept);
     assert_eq!((root.rows, leaf.rows), (0, 0), "{:?}", got.kept);
     assert!(
-        got.warnings
-            .iter()
-            .any(|w| w.starts_with(r#"at least 0 in `mod("modx")`"#)),
+        got.warnings.iter().any(|w| w.starts_with(
+            r#"none found in `mod("modx")` within the read's limit; there may be some"#
+        )),
         "{:?}",
         got.warnings
     );
@@ -247,7 +248,7 @@ fn the_test_is_whole_to_its_budget_and_gives_up_past_it() {
 /// first decided did not read, counts its references within that, and
 /// walks it: the root is a whole "no".  Under 8 (one per row) three rows
 /// are left undecided, their references do not fit what is left, and the
-/// root says "at least 0".
+/// root says "none found … there may be some".
 #[test]
 fn the_second_round_decides_what_the_first_left_undecided() {
     let q = r#"g"vfs_*" { some refs mod }"#;
