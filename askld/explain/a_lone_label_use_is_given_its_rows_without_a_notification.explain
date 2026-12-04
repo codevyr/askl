@@ -1,0 +1,60 @@
+askl explain
+query:
+   1 | @x "e" or "M"; #x where func
+
+== IR ==
+%1 = statement `@x "e" or "M"` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"e" or "M"` `@x`
+     relates  none
+     context  none
+%2 = statement `#x where func` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `func` `#x`
+     relates  none
+     context  none
+%3 = operand %2 source=label text=`#x` from=%1 : Set<Symbol>
+core %1
+core %2
+
+== execution ==
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
+
+preparation:
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%5 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 3
+%6 = read %1 step=probe:%5 cached_read plain #093a5b34abc771f8 limit=1001 rows=3 : whole
+placement:
+core %1 root=%1 why=smallest rows=3
+R1 = read %1 driver=own : whole
+own reads:
+%7 = read %1 step=own cached_read persistent #8cddb4618fcf58f9 limit=1001 rows=3 : whole
+
+start of %2:
+placement:
+core %2 root=%2 why=first
+R2 = read %3 stage=before driver=value from=%1 : whole
+R3 = read %2 driver=ids from=%3 : runtime
+
+worklist of %2:
+given:
+%8 = read %2 step=given cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
+
+results:
+value %1 symbols=2 : Set<Instance, whole> 3
+value %2 symbols=1 : Set<Instance, whole> 1
+
+after the statements:
+%9 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%10 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+
+answer:
+     totals instances=3 symbols=2 references=0 edges=0 containment=1
+warnings:
+     none

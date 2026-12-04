@@ -134,6 +134,10 @@ pub enum Step {
     /// core's root (unit A4d): its position among the request's counts.
     /// Issued only with the switch on.
     Count(usize),
+    /// The rows of a label use, given by its label's statement and filtered
+    /// by the use's own words (unit C1): the operand read placed
+    /// `stage=before`.  Issued only with the switch on.
+    Given,
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With
