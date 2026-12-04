@@ -19,15 +19,13 @@ sql:
         binds: int8[] ARRAY[94]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94,95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[94,95]
-    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'e'; int8[] ARRAY[95]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94,95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    2x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[5]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[94]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8 1001
-    2x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[94]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[94]; int8 1001

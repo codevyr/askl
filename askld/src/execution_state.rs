@@ -26,7 +26,7 @@ pub enum DependencyRole {
     /// Label resolution edge from an `@label` argument inside a
     /// layer-creating verb to the labelled statement.  Like
     /// `PreSeedSibling` this carries no selection-notification
-    /// semantics, but additionally names the label so `compute_roots`
+    /// semantics, but additionally names the label so `run_trees`
     /// can read the dep's completed selection (the labelled statement
     /// always lives in an earlier, fully-run tree — parse-enforced)
     /// and pass its symbol IDs through `LabelResolutions`.

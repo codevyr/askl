@@ -1411,15 +1411,20 @@ fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
 }
 
 /// The execution is printed in the order the engine ran it: the reads
-/// before the query (the root layers), then each tree's start in the order
-/// written (its materialisation, wave 0, the count reads, the placement,
-/// the refinement, the own reads), then each tree's worklist in the same
-/// order (the compiled reads, the notifications), then the final values,
-/// the reads after every statement, and the answer.  Each probe and each
-/// read stands under the tree of the statement it is for.
+/// before the query (the root layers), then each tree in the order written,
+/// answered whole before the next starts (unit C5): its start (its
+/// materialisation, wave 0, the count reads, the placement, the refinement,
+/// the own reads), then its worklist (the compiled reads, the
+/// notifications); then the final values, the reads after every statement,
+/// and the answer.  Each probe and each read stands under the tree of the
+/// statement it is for.
 #[test]
 fn the_execution_is_printed_in_the_order_it_ran() {
-    let text = explain(TEST_INPUT_A, "@x \"a\";\n@y \"b\";\n#x union #y { }", None);
+    let text = explain(
+        TEST_INPUT_A,
+        "@x \"a\" { };\n@y \"b\";\n#x union #y { }",
+        None,
+    );
     let trees = trees_of(ir_block(&text).expect("the IR is printed"));
     let execution = text
         .split_once("\n== execution ==\n")
@@ -1437,26 +1442,27 @@ fn the_execution_is_printed_in_the_order_it_ran() {
         _ => None,
     };
     let number = |s: &str| s.trim_start_matches('%').parse::<usize>().unwrap();
-    // (rank of the top heading, tree), and under it the last sub-heading.
-    let mut tops: Vec<(usize, usize)> = Vec::new();
+    // (rank of the top heading, tree, start 1 or worklist 2), and under it
+    // the last sub-heading.
+    let mut tops: Vec<(usize, usize, usize)> = Vec::new();
     let mut sub: Option<(usize, usize)> = None;
     for line in execution.lines() {
         let top = match line {
-            "preparation:" => Some((0, 0)),
-            "results:" => Some((3, 0)),
-            "after the statements:" => Some((4, 0)),
-            "answer:" => Some((5, 0)),
-            "time:" => Some((6, 0)),
+            "preparation:" => Some((0, 0, 0)),
+            "results:" => Some((3, 0, 0)),
+            "after the statements:" => Some((4, 0, 0)),
+            "answer:" => Some((5, 0, 0)),
+            "time:" => Some((6, 0, 0)),
             _ => {
                 if let Some(t) = line
                     .strip_prefix("start of ")
                     .and_then(|r| r.strip_suffix(':'))
                 {
-                    Some((1, number(t)))
+                    Some((1, number(t), 1))
                 } else {
                     line.strip_prefix("worklist of ")
                         .and_then(|r| r.strip_suffix(':'))
-                        .map(|t| (2, number(t)))
+                        .map(|t| (1, number(t), 2))
                 }
             }
         };
@@ -1466,7 +1472,7 @@ fn the_execution_is_printed_in_the_order_it_ran() {
             continue;
         }
         if let Some(rank) = sub_rank(line) {
-            let (kind, tree) = *tops.last().expect("a sub-heading under a heading");
+            let (_, tree, kind) = *tops.last().expect("a sub-heading under a heading");
             assert_eq!(
                 rank.0 + 1,
                 kind,
@@ -1488,19 +1494,24 @@ fn the_execution_is_printed_in_the_order_it_ran() {
             })
             .map(|(_, rest)| number(rest.split(' ').next().unwrap()));
         if let Some(statement) = for_statement {
-            let (kind, tree) = *tops.last().unwrap();
-            assert!(kind == 1 || kind == 2, "{line} is under no tree:\n{text}");
+            let (rank, tree, _) = *tops.last().unwrap();
+            assert!(rank == 1, "{line} is under no tree:\n{text}");
             assert_eq!(
                 trees[&statement], tree,
                 "{line} under the wrong tree:\n{text}"
             );
         }
     }
-    let starts: Vec<usize> = tops.iter().filter(|t| t.0 == 1).map(|t| t.1).collect();
-    assert_eq!(starts, vec![1, 2, 3], "{text}");
+    let starts: Vec<usize> = tops
+        .iter()
+        .filter(|t| t.0 == 1 && t.2 == 1)
+        .map(|t| t.1)
+        .collect();
+    assert_eq!(starts.len(), 3, "{text}");
+    // The first tree is finished (its worklist) before the second starts.
     assert!(
-        tops.iter().any(|t| t.0 == 2),
-        "a tree has a worklist:\n{text}"
+        tops.contains(&(1, starts[0], 2)),
+        "the first tree has a worklist:\n{text}"
     );
     let mut sorted = tops.clone();
     sorted.sort();
@@ -1508,8 +1519,8 @@ fn the_execution_is_printed_in_the_order_it_ran() {
         tops, sorted,
         "the headings out of the engine's order:\n{text}"
     );
-    assert_eq!(tops.first(), Some(&(0, 0)), "{text}");
-    assert_eq!(tops.last(), Some(&(5, 0)), "{text}");
+    assert_eq!(tops.first(), Some(&(0, 0, 0)), "{text}");
+    assert_eq!(tops.last(), Some(&(5, 0, 0)), "{text}");
 }
 
 /// THE LEGEND'S LINE, as a parser: its group, its token and its meaning.

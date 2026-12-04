@@ -829,14 +829,14 @@ pub fn build_dependency_graph(
     // The verb itself isn't a user-selector — its label reference is
     // buried inside its arguments — so it doesn't get picked up by the
     // selector iteration above.  Surface them as `PreSeedLabel` edges
-    // so (a) the label name travels with the edge and `compute_roots`
+    // so (a) the label name travels with the edge and `run_trees`
     // can resolve it from the dependency's completed selection without
     // needing the `labeled_statements` map at execution time, and
     // (b) the budget gate in `stage_read` sees that the labelled
     // statement's selection is consumed.
     //
     // We use `PreSeedLabel`, not `User`, because the notification path
-    // (`run_worklist` → `derive_from_provider`) is a no-op for
+    // (`run_tree_worklist` → `derive_from_provider`) is a no-op for
     // layer-using statements (their selection is already determined by
     // `compute_selected` once the layer materialises).  `User` would
     // fire pointless notifications.  `PreSeedLabel` is the right

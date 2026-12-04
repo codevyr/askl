@@ -259,7 +259,7 @@
 //!   read.
 //! - `preparation:` the reads issued before the query ran: the root layers.
 //! - `start of %t:` for each top-level statement `%t`, in the order written,
-//!   what the engine did to start its tree (`compute_roots`):
+//!   what the engine did to start its tree (`run_trees`):
 //!   `materialise:` the reads that made its ephemeral layers (phase M);
 //!   `probes:` wave 0, each probe followed by its reads; `counts:` the walks
 //!   counted to choose a compiled core's root (unit A4d); `placement:` the
@@ -268,9 +268,9 @@
 //!   the compiled core is switched off, `ASKL_COMPILE_CORE=off` until unit
 //!   A7); `refinement:` the later probe rounds, each probe followed by its
 //!   reads; `own reads:` its statements' own reads (phase R).
-//! - `worklist of %t:` for each top-level statement, in the order written,
-//!   what its worklist did (`run_worklist`), after every tree has started:
-//!   `compiled:` each core the compiled core took (the default since unit
+//! - `worklist of %t:` right after the start of the same statement, what
+//!   its worklist did (`run_tree_worklist`) to finish its tree before the
+//!   next one starts (unit C5): `compiled:` each core the compiled core took (the default since unit
 //!   A6), its compiled read and what it kept, then that read's statements,
 //!   and each core it left to the worklist with why; `notifications:` the
 //!   reads made when a neighbour's selection changed.
@@ -1071,10 +1071,10 @@ pub fn refused_in(message: &str, sections: Sections) -> String {
 enum Slot {
     /// Before the query ran (the root layers).
     Preparation,
-    /// In a tree's start (`compute_roots`), by position: `materialise:`,
+    /// In a tree's start (`run_trees`), by position: `materialise:`,
     /// `probes:` (wave 0), `counts:`, `refinement:`, `own reads:`.
     Start(usize, StartPart),
-    /// In a tree's worklist (`run_worklist`): `compiled:`,
+    /// In a tree's worklist (`run_tree_worklist`): `compiled:`,
     /// `notifications:`.
     Worklist(usize, WorklistPart),
     /// After every statement: the notices, the answer, and anything that
@@ -1296,7 +1296,9 @@ impl Execution<'_> {
         let placed = crate::plan::Placed::joined(&ir.ir, placements, ctx.budgets);
         let tops = ir.tops();
 
-        // Each tree's start, in the order written.
+        // Each tree, in the order written: its start, then its worklist,
+        // since the engine answers one tree whole before the next starts.
+        let facts = &ctx.compiled;
         for (tree, top) in tops.iter().enumerate() {
             let mut block = String::new();
             let materialise = in_slot(Slot::Start(tree, StartPart::Materialise));
@@ -1366,11 +1368,7 @@ impl Execution<'_> {
             if !block.is_empty() {
                 let _ = write!(out, "\nstart of %{top}:\n{block}");
             }
-        }
 
-        // Each tree's worklist, in the order written.
-        let facts = &ctx.compiled;
-        for (tree, top) in tops.iter().enumerate() {
             let mut block = String::new();
             let compiled_reads = in_slot(Slot::Worklist(tree, WorklistPart::Compiled));
             let cores: Vec<&crate::statement::compiled::CompiledCore> =
