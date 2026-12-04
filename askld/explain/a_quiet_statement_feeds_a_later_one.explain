@@ -51,12 +51,6 @@ own reads:
 %13 = read %1 step=own cached_read persistent #8cddb4618fcf58f9 limit=1001 rows=2 : whole
 %14 = read %1 step=own cached_read plain #455f43fc0dc60017 nolimit
 
-start of %3:
-placement:
-core %3 root=%3 why=first
-R3 = read %4 stage=before driver=value from=%1 : whole
-R4 = read %3 driver=ids from=%4 : runtime
-
 worklist of %1:
 notifications:
 %15 = read %2 step=notify:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
@@ -66,6 +60,12 @@ notifications:
 %19 = read %2 step=notify:%1 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 %20 = read %2 step=notify:%1 cached_read plain #d5fd4830752386ae limit=1001 rows=1 : whole
 %21 = read %2 step=notify:%1 cached_read plain #e501ca60e1c6e788 limit=1001 rows=0 : whole
+
+start of %3:
+placement:
+core %3 root=%3 why=first
+R3 = read %4 stage=before driver=value from=%1 : whole
+R4 = read %3 driver=ids from=%4 : runtime
 
 worklist of %3:
 notifications:

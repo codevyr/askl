@@ -47,7 +47,10 @@ separate statements; a `{` must be on the same line as its verb to attach.
 - **A label is used only by the top-level statements after the one that
   defines it** (`@x "a"; "b" { #x }`); a use before it is an error, and a
   use inside the same top-level statement is refused as not executable yet:
-  define the label in an earlier statement, separated by `;`.
+  define the label in an earlier statement, separated by `;`. Each
+  top-level statement is answered whole before the next starts, so a label
+  holds its statement's final rows, for a `#x` and for a `@x` inside a
+  later `layer { }` alike.
 - **A source is followed by `where` and the tests that filter it**:
   `#x where func`, `search("TODO") where project("linux")`, `all where func`
   (every function, budget-bounded). After `where` a name filters too:

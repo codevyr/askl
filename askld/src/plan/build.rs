@@ -285,7 +285,7 @@ pub(crate) fn of_query(
         Ok(true)
     })?;
 
-    // Build the dependency graph first: `compute_roots` reads
+    // Build the dependency graph first: `run_trees` reads
     // `DependencyRole::PreSeedLabel` edges to resolve `@label` references
     // (each dependency lives in an earlier, fully-run tree, the parse-time
     // ordering rule), the budget gate in `stage_read` consults all edges,

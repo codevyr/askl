@@ -5832,7 +5832,7 @@ fn ephemeral_instance_with_label_input_resolves_to_labelled_selection() {
     //   - The layer materialises a new ephemeral instance (negative id)
     //     pointing at the same symbol id (=1) that "@target" resolved to.
     //   - End-to-end ordering: parser adds a User edge from @target's
-    //     statement to the layer statement; `compute_roots` pre-drains
+    //     statement to the layer statement; `run_trees` pre-drains
     //     before pushing the layer statement; `LabelResolutions`
     //     resolves @target → [1] at push time; the populate batch
     //     emits one EphInstanceRow with symbol_id=1.
@@ -5858,6 +5858,60 @@ fn ephemeral_instance_with_label_input_resolves_to_labelled_selection() {
         "layer should materialise a new ephemeral instance with negative id; got {:?}",
         nodes
     );
+}
+
+/// A label a later statement's layer reads holds its statement's FINAL rows
+/// (unit C5: each top-level statement is answered whole before the next
+/// starts).  `"lockf"` alone is eight fields; under `"guard"` it is the one
+/// `guard` refers to, `S1.lockf` (symbol 11).  The layer makes one instance
+/// per symbol of `@x`, so it makes one, the same row a plain `#x` gets.
+#[test]
+fn a_label_read_by_a_later_layer_holds_its_statements_final_rows() {
+    const QUERY: &str = concat!(
+        r#""guard" { @x "lockf" }; "#,
+        r#"layer { ephemeral_instance(symbol_id="@x", object_id=1, "#,
+        r#"start=50000, end=50100, instance_type=1) }"#,
+    );
+    const USE: &str = r#""guard" { @x "lockf" }; #x"#;
+    let made = |res: &crate::statement::ExecutionResult| {
+        let mut made: Vec<i64> = res
+            .nodes
+            .0
+            .iter()
+            .filter(|n| i64::from(n.symbol_instance.id) < 0)
+            .map(|n| i64::from(n.symbol.id))
+            .collect();
+        made.sort();
+        made
+    };
+    let symbols = |res: &crate::statement::ExecutionResult| {
+        let mut used: Vec<i64> = res.nodes.0.iter().map(|n| i64::from(n.symbol.id)).collect();
+        used.sort();
+        used.dedup();
+        used
+    };
+    let fixture = crate::test_util::TEST_INPUT_NAME_IN_MANY_STRUCTS;
+    // The default executor (checked against the golden answer), then the
+    // worklist: the order of the statements is not the executor's.
+    let runs = [
+        (run_query(fixture, QUERY), run_query(fixture, USE)),
+        (
+            crate::test_util::run_query_with_executor(fixture, QUERY, false, None).0,
+            crate::test_util::run_query_with_executor(fixture, USE, false, None).0,
+        ),
+    ];
+    for (layered, used) in &runs {
+        assert_eq!(
+            made(layered),
+            vec![11],
+            "the layer is seeded by the label's final rows (S1.lockf only)"
+        );
+        assert_eq!(
+            symbols(used),
+            vec![11, 30],
+            "a plain use gets the same rows"
+        );
+    }
 }
 
 /// `symbol_id` is a union type, and the argument's TYPE picks the arm: an

@@ -356,7 +356,7 @@ impl TypedStatement {
 /// never fetched.
 ///
 /// `PreSeedSibling` carries no data at all.  `PreSeedLabel` always counts,
-/// echo or not: `compute_roots` reads the selection for `@label` resolution,
+/// echo or not: `run_trees` reads the selection for `@label` resolution,
 /// and a truncated, order-arbitrary id set would both seed the layer wrongly
 /// and destabilise its input hash.
 fn edge_consumes_rows(role: &DependencyRole, neighbour: &Rc<Statement>) -> bool {
@@ -438,8 +438,8 @@ struct PreparedMaterialise {
 /// construction, both cheap immutable reads of `ctx`.
 ///
 /// The parse-time ordering rule guarantees every label dep lives in an
-/// EARLIER tree, fully run (M, P, R) before this tree started — so
-/// resolution just reads the dependency's completed selection; nothing
+/// EARLIER tree, answered whole before this tree started — so
+/// resolution just reads the dependency's final selection; nothing
 /// a tree-mate's materialisation could change.  That independence is
 /// what lets the executor prepare ALL of a tree's substatements before
 /// fanning their materialisations out concurrently.
@@ -814,10 +814,12 @@ impl Statement {
             .all(|s| ctx.registry.contains(&s.id()))
     }
 
-    /// Compute initial selections for every statement — PHASED (M, P, R),
-    /// per top-level statement tree, trees in source order.  ONE
-    /// materialisation per tree: nesting no longer sequences; `;` is the only
-    /// time axis.
+    /// EACH TOP-LEVEL STATEMENT IS ANSWERED WHOLE BEFORE THE NEXT STARTS
+    /// (unit C5), trees in source order: phases M, P and R, then its core
+    /// and its optional statements (the compiled core, then
+    /// [`Self::run_tree_worklist`]), all inside one iteration.  ONE
+    /// materialisation per tree: nesting no longer sequences; `;` is the
+    /// only time axis.
     ///
     /// - **Phase M (materialise, concurrent):** runs per tree — a
     ///   visibility snapshot is taken ONCE before any of the tree's
@@ -864,31 +866,30 @@ impl Statement {
     ///   composes because each side's Phase R sees the other's layer).
     ///
     /// Trees run sequentially, so cross-tree `@label` deps and layer chaining
-    /// always see prior trees fully applied — this subsumes the old
+    /// always see prior trees answered whole — this subsumes the old
     /// PreSeedSibling pre-drains (the edges still exist for the notification
     /// pass and the budget gate).  A `@label` always references a statement
     /// from an EARLIER tree (enforced at parse time by
-    /// `build_dependency_graph`'s ordering rule), which has fully run
-    /// (M, P, R) by the time the referencing tree starts — so label
-    /// resolution just reads the dependency's completed selection, never
-    /// needing a mid-phase read.
+    /// `build_dependency_graph`'s ordering rule), which has been answered by
+    /// the time the referencing tree starts — so a layer's `@label` and a
+    /// use `#label` both read the dependency's final selection, never a
+    /// mid-phase one.  Nothing of a later tree is visible to an earlier
+    /// one: its layers are not yet made when the earlier tree is answered.
     ///
     /// With the switch of unit A4 on, the compiler decides right after wave
-    /// 0 of each tree which of its cores it takes ([`compiled::TreePlan`],
-    /// returned per tree for [`Self::run_worklist`]); their statements are
-    /// not refined and their own reads are not made, since the compiled
-    /// read replaces both (unit A4c, [`compiled`]).  Off, every entry is
-    /// `None` and nothing of it runs.
-    async fn compute_roots(
+    /// 0 of each tree which of its cores it takes ([`compiled::TreePlan`]);
+    /// their statements are not refined and their own reads are not made,
+    /// since the compiled read replaces both (unit A4c, [`compiled`]).  Off,
+    /// nothing of it runs and the worklist answers every core.
+    async fn run_trees(
         &self,
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
         all_statements: &Vec<Rc<Statement>>,
-    ) -> Result<Vec<Option<compiled::TreePlan>>, pest::error::Error<Rule>> {
-        let _span = tracing::info_span!("compute_roots").entered();
+    ) -> Result<(), pest::error::Error<Rule>> {
+        let _span = tracing::info_span!("run_trees").entered();
 
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
-        let mut tree_plans: Vec<Option<compiled::TreePlan>> = Vec::with_capacity(top_level.len());
         for (position, top) in top_level.into_iter().enumerate() {
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
@@ -1017,11 +1018,8 @@ impl Statement {
                 // A statement of a compiled core: the compiled read gives its
                 // rows, and what its own read would have said is said from
                 // wave 0 ([`compiled::own_words_matched`]).  Its own read is
-                // made only when that cannot tell, or when a later tree's
-                // label reads its rows before the compiled read runs.
-                if compiled_here.contains(&statement_key(&m.statement))
-                    && !compiled::feeds_a_later_tree(&m.statement)
-                {
+                // made only when that cannot tell.
+                if compiled_here.contains(&statement_key(&m.statement)) {
                     if let Some(matched) = compiled::own_words_matched(ctx, &m.statement) {
                         let eph = ctx.eph.clone();
                         let stmt = m.statement.clone();
@@ -1087,9 +1085,26 @@ impl Statement {
             for (stmt, cr) in computed? {
                 cr.apply(ctx, &stmt);
             }
-            tree_plans.push(tree_plan);
+
+            // ---- The core and the optional statements: the tree is
+            // answered whole here, before the next one starts, so a later
+            // tree's labels (its layers' `@x`, its uses `#x`) read the final
+            // rows.  With the switch of unit A4 on, the cores the compiler
+            // takes are read first ([`compiled::compile_tree`]); the worklist
+            // then sends their statements nothing. ----
+            if let Some(tree_plan) = &tree_plan {
+                compiled::compile_tree(ctx, cfg, all_statements, tree_plan).await?;
+            }
+            // Keep the order of `all_statements`, which seeds the worklist.
+            let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
+            let tree: Vec<Rc<Statement>> = all_statements
+                .iter()
+                .filter(|s| members.contains(&Rc::as_ptr(s)))
+                .cloned()
+                .collect();
+            self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
         }
-        Ok(tree_plans)
+        Ok(())
     }
 
     pub(crate) fn build_dependency_graph(
@@ -1175,8 +1190,10 @@ impl Statement {
         }
     }
 
-    /// The worklist, ONE TOP-LEVEL STATEMENT AT A TIME, in the order they
-    /// are written.
+    /// One tree's worklist, run as the last step of its tree
+    /// ([`Self::run_trees`]).  `members` are the tree's statements: a
+    /// dependent outside it is a label use of a later tree, which takes the
+    /// label's rows when its own tree starts.
     ///
     /// A label is used only by later top-level statements (the label order,
     /// `parse::refuse_out_of_order`), and nothing else crosses a `;`: a
@@ -1188,45 +1205,6 @@ impl Statement {
     /// the other way round, a parent reached the use before its label had
     /// spoken and the query was refused as a "circular dependency" (N4, A4;
     /// `quiet @x "a"; "main" { #x }`).
-    async fn run_worklist(
-        &self,
-        ctx: &mut ExecutionContext,
-        cfg: &ControlFlowGraph,
-        statements: &[Rc<Statement>],
-        tree_plans: &[Option<compiled::TreePlan>],
-    ) -> Result<(), pest::error::Error<Rule>> {
-        let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
-        // With the switch of unit A4 on, the cores of each tree that can be
-        // compiled are read as nested tests first (`compiled`, decided per
-        // tree in `compute_roots`), and the worklist then sends their
-        // statements nothing.  Off, none of it runs.
-        for (position, top) in top_level.iter().enumerate() {
-            let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
-            crate::scope::visit(top.scope(), &mut |s| -> Result<
-                bool,
-                pest::error::Error<Rule>,
-            > {
-                tree.push(s.clone());
-                Ok(true)
-            })?;
-            // Keep the order of `statements`, which seeds the worklist.
-            let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
-            let tree: Vec<Rc<Statement>> = statements
-                .iter()
-                .filter(|s| members.contains(&Rc::as_ptr(s)))
-                .cloned()
-                .collect();
-            if let Some(Some(tree_plan)) = tree_plans.get(position) {
-                compiled::compile_tree(ctx, cfg, statements, tree_plan).await?;
-            }
-            self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
-        }
-        Ok(())
-    }
-
-    /// One tree's worklist (see [`Self::run_worklist`]).  `members` are the
-    /// tree's statements: a dependent outside it is a label use of a later
-    /// tree, which takes the label's rows when its own tree starts.
     async fn run_tree_worklist(
         &self,
         ctx: &mut ExecutionContext,
@@ -1342,14 +1320,11 @@ impl Statement {
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
 
-        // Compute initial selections.  `compute_roots` resolves `@label`
-        // references via the `PreSeedLabel` edges installed above — each
-        // dependency lives in an earlier, fully-run tree, so its
-        // completed selection is simply read.
-        let tree_plans = self.compute_roots(ctx, cfg, &statements).await?;
-
-        self.run_worklist(ctx, cfg, &statements, &tree_plans)
-            .await?;
+        // Each top-level statement answered whole, in the order written.
+        // `run_trees` resolves `@label` references via the `PreSeedLabel`
+        // edges installed above — each dependency lives in an earlier tree,
+        // answered whole, so its final selection is simply read.
+        self.run_trees(ctx, cfg, &statements).await?;
 
         Ok(statements)
     }
@@ -1763,7 +1738,7 @@ impl Statement {
         // PreSeed edges carry no selection data — they exist only to
         // express "compute me after this dep's selection has applied."
         // Ordering is guaranteed by sequential tree execution (labels
-        // reference earlier trees only); by the time `run_worklist` is
+        // reference earlier trees only); by the time `run_tree_worklist` is
         // calling `notify`, the receiver's `compute_selected` has
         // already run with the right `eph` and resolved labels.
         // Nothing to propagate.
