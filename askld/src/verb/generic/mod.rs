@@ -38,6 +38,42 @@ pub(super) use self::modifiers::{
 pub(super) use self::search::SearchSelector;
 pub(super) use self::selectors::TypeSelector;
 
+/// Every verb name [`build_generic_verb`] knows (the relationship words
+/// aside: [`Word::ALL`]), for the test that keeps the explanation's tokens
+/// apart from the query's words (`crate::explain::vocab`).
+#[cfg(test)]
+pub(crate) fn verb_names() -> Vec<&'static str> {
+    vec![
+        GenericSelector::NAME_ALL,
+        QuietWord::NAME,
+        SomeWord::NAME,
+        ProjectFilter::NAME,
+        PackageFilter::NAME,
+        LabelVerb::NAME,
+        UserVerb::NAME,
+        ContextVerb::NAME,
+        LimitsVerb::NAME,
+        UnnestModifier::NAME,
+        NestedModifier::NAME,
+        TypeSelector::NAME_ANY,
+        TypeSelector::NAME_FUNCTION,
+        TypeSelector::NAME_FILE,
+        TypeSelector::NAME_MODULE,
+        TypeSelector::NAME_DIRECTORY,
+        TypeSelector::NAME_TYPE,
+        TypeSelector::NAME_DATA,
+        TypeSelector::NAME_MACRO,
+        TypeSelector::NAME_FIELD,
+        TypeSelector::NAME_METHOD,
+        LocSelector::NAME,
+        SearchSelector::NAME,
+        LayerVerb::NAME,
+        EphemeralSymbolVerb::NAME,
+        EphemeralInstanceVerb::NAME,
+        EphemeralRefVerb::NAME,
+    ]
+}
+
 pub(crate) fn build_generic_verb(
     ctx: Rc<crate::parser_context::ParserContext>,
     pair: pest::iterators::Pair<Rule>,

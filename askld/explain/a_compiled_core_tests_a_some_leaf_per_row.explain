@@ -3,62 +3,64 @@ query:
    1 | mod("modx") { some func }
 
 == IR ==
-%1 = statement `mod("modx") { … }` line 1 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      mod("modx")
-     relates  nothing (top level)
-     context  nothing carried
-%2 = statement `some func` line 1 : Set<Instance>
+%1 = statement `mod("modx") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `mod("modx")`
+     relates  none
+     context  none
+%2 = statement `some func` line=1 : Set<Instance>
      in       %1
-     some     required, whatever it names
-     role     required: some
-     own      func
-     relates  has or refs (bare)
-     context  nothing carried
-%3 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
-core %1 %2, lines %3
+     some
+     role     required why=some
+     own      `func`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 lines=%3
 
 == execution ==
-limits: read cap 4, probe cap 4, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+limits: read=4 probe=4 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
 
 preparation:
-%4 = read: cached_read plain #bfc7f4e051b644ca no limit
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
 
 start of %1:
 probes:
-%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%6 = read for %1, probe %5: cached_read plain #dca488b56bf01fed limit 5 rows 1 : whole
+%5 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%6 = read %1 step=probe:%5 cached_read plain #dca488b56bf01fed limit=5 rows=1 : whole
 placement:
-core %1 %2; root %1, the smallest whole statement (1)
-R1 = read of %1: its own words : whole
-R2 = read of %3: walk from %1 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
-     test %2, depth 1
+core %1 %2 root=%1 why=smallest rows=1
+R1 = read %1 driver=own : whole
+R2 = read %3 driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     test %2 depth=1
 
 worklist of %1:
 compiled:
-core %1 %2; read from root %1
-%7 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
-     %1: its ids read whole : kept Set<Instance, whole> 1
-     %2: tested per row of %1 along %3, not walked: at most 500000 rows per row and arm, then, for the rows left undecided, what the decided rows did not read of 500000 per arm; read out from what was kept of %1 to the read cap : kept Set<Instance, cut> 5, a lower bound
-%8 = read for %1, compiled read %7: cached_read plain #59878378ca67ede7 no limit
-%9 = read for %1, rows of compiled read %7: cached_read persistent #17adc25f033687c1 limit 5 rows 0 : whole
-%10 = read for %1, rows of compiled read %7: cached_read persistent #7094a47168d73c64 limit 5 rows 5 : cut unordered
-%11 = read for %1, rows of compiled read %7: cached_read persistent #f943556e336374ce limit 5 rows 1 : whole
-%12 = read for %2, rows of compiled read %7: cached_read persistent #6dd7c0d42956573b limit 5 rows 0 : whole
-%13 = read for %2, rows of compiled read %7: cached_read persistent #ec6c7243fd91ff48 limit 5 rows 5 : cut unordered
-%14 = read for %2, rows of compiled read %7: cached_read persistent #f1b0ab3afcdbd5c2 limit 5 rows 5 : cut unordered
+core %1 %2 root=%1
+%7 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=perrow along=%3 from=%1 per=500000 total=500000 : Set<Instance, cut> 5
+%8 = read %1 step=compiled:%7 cached_read plain #59878378ca67ede7 nolimit
+%9 = read %1 step=rows:%7 cached_read persistent #17adc25f033687c1 limit=5 rows=0 : whole
+%10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=5 rows=5 unordered : cut
+%11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=5 rows=1 : whole
+%12 = read %2 step=rows:%7 cached_read persistent #6dd7c0d42956573b limit=5 rows=0 : whole
+%13 = read %2 step=rows:%7 cached_read persistent #ec6c7243fd91ff48 limit=5 rows=5 unordered : cut
+%14 = read %2 step=rows:%7 cached_read persistent #f1b0ab3afcdbd5c2 limit=5 rows=5 unordered : cut
 
 results:
-%1 : Set<Instance, whole> 1 (1 symbol)
-%2 : Set<Instance, cut> 5 (5 symbols)
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=5 : Set<Instance, cut> 5
 
 after the statements:
-%15 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%16 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%15 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%16 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     6 instances of 6 symbols, 0 references drawn as 0 edges, 5 containment edges
+     totals instances=6 symbols=6 references=0 edges=0 containment=5
 warnings:
      Truncation line 1 `some func`: at least 5 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

@@ -231,20 +231,28 @@ fn each_statement_says_whether_it_is_required_and_why() {
         None,
     );
     for line in [
-        "     role     required: names a start\n",
-        "     role     required: between two that start\n",
-        "     some     required, whatever it names\n",
-        "     role     required: some\n",
+        "     role     required why=start\n",
+        "     role     required why=between\n",
+        "     some\n",
+        "     role     required why=some\n",
         "     role     optional\n",
     ] {
         assert!(text.contains(line), "{line:?} not in:\n{text}");
     }
     let text = explain(TEST_INPUT_A, r#""a" { forced(calls) "g" }"#, None);
-    assert!(
-        text.contains("     drawn    a line from its parent, drawn by `forced(calls)`, that requires nothing\n"),
-        "{text}"
-    );
+    assert!(text.contains("     drawn    `forced(calls)`\n"), "{text}");
     assert!(!text.contains("no condition"), "{text}");
+}
+
+/// A condition with a role word: its edge is the word.
+#[test]
+fn a_condition_with_calls() {
+    explained(
+        "a_condition_with_calls",
+        TEST_INPUT_A,
+        r#""main" { calls "a" }"#,
+        None,
+    );
 }
 
 #[test]
@@ -639,8 +647,8 @@ fn a_context_line_is_printed_as_a_context_line() {
     let text = fresh_ir(query).expect("the query is not refused");
     assert!(
         text.starts_with(
-            "== IR ==\n%1 = context line `context project(\"test_project\")` line 1\n\
-             %2 = statement `\"a\" { }` line 2 : Set<Instance>\n"
+            "== IR ==\n%1 = context `context project(\"test_project\")` line=1\n\
+             %2 = statement `\"a\" { }` line=2 : Set<Instance>\n"
         ),
         "{text}"
     );
@@ -824,26 +832,124 @@ fn the_ir_part_knows_nothing_of_the_run() {
             None,
         ),
     ];
-    let run_words = [
-        "whole",
-        "cut",
-        "unread",
-        "root",
-        "probe",
-        "read",
-        "reads",
-        "ms",
-        "hit",
-        "miss",
-        "rows",
-        "counted",
-        "cap",
-        "placement",
-        "compiled",
-    ];
+    // The tokens of a run (the modes, the placement's, the compiled
+    // core's, the probes', the reads', the answer's), and the keys that
+    // carry only a run's facts.
+    use crate::explain::vocab::{
+        Asked, Branch, Cache, Driver, Flag, KeptHow, Key, Mode, Op, Path, RootWhy, Stage, Step,
+        StopWhy, WalkKind,
+    };
+    let mut run_words: Vec<&str> = vec!["unread", "ms", "counted", "cap", "placement"];
+    run_words.extend(Mode::ALL.iter().map(|t| t.word()));
+    run_words.extend(RootWhy::ALL.iter().map(|t| t.word()));
+    run_words.extend(
+        Driver::ALL
+            .iter()
+            .map(|t| t.word())
+            // `own` is the record's field, `materialised` an operand's
+            // source: words of the IR too.
+            .filter(|w| !["own", "materialised"].contains(w)),
+    );
+    run_words.extend(Stage::ALL.iter().map(|t| t.word()));
+    run_words.extend(WalkKind::ALL.iter().map(|t| t.word()));
+    run_words.extend(StopWhy::ALL.iter().map(|t| t.word()));
+    run_words.extend(
+        KeptHow::ALL
+            .iter()
+            .map(|t| t.word())
+            .filter(|w| *w != "own"),
+    );
+    run_words.extend(Asked::ALL.iter().map(|t| t.word()).filter(|w| *w != "own"));
+    run_words.extend(Step::ALL.iter().map(|t| t.word()).filter(|w| *w != "own"));
+    run_words.extend(Path::ALL.iter().map(|t| t.word()));
+    run_words.extend(Branch::ALL.iter().map(|t| t.word()));
+    run_words.extend(Cache::ALL.iter().map(|t| t.word()));
+    run_words.extend(
+        [
+            Op::Read,
+            Op::Populate,
+            Op::Probe,
+            Op::Compiled,
+            Op::Kept,
+            Op::Emptied,
+            Op::Arm,
+            Op::Test,
+            Op::Ids,
+            Op::Unplaced,
+            Op::Stop,
+            Op::Value,
+            Op::Totals,
+            Op::Edgecapped,
+            Op::Request,
+            Op::Slow,
+        ]
+        .iter()
+        .map(|t| t.word()),
+    );
+    run_words.extend(
+        [
+            Flag::Fenced,
+            Flag::Worklist,
+            Flag::Nolimit,
+            Flag::Ordered,
+            Flag::Unordered,
+        ]
+        .iter()
+        .map(|t| t.word()),
+    );
+    run_words.extend(
+        [
+            Key::Root,
+            Key::Rows,
+            Key::Largest,
+            Key::Over,
+            Key::Overlargest,
+            Key::Stage,
+            Key::Driver,
+            Key::Kind,
+            Key::Budget,
+            Key::Count,
+            Key::Depth,
+            Key::Tests,
+            Key::How,
+            Key::Along,
+            Key::Per,
+            Key::Total,
+            Key::Receiver,
+            Key::Neighbour,
+            Key::At,
+            Key::Read,
+            Key::Probe,
+            Key::Target,
+            Key::Extent,
+            Key::Attempt,
+            Key::Round,
+            Key::Asked,
+            Key::By,
+            Key::Through,
+            Key::Walked,
+            Key::Tested,
+            Key::Step,
+            Key::Limit,
+            Key::Took,
+            Key::Instances,
+            Key::Symbols,
+            Key::References,
+            Key::Edges,
+            Key::Containment,
+            Key::Statements,
+            Key::Summed,
+            Key::Unfinished,
+            Key::For,
+        ]
+        .iter()
+        .map(|t| t.word()),
+    );
     for text in &texts {
         let ir = ir_block(text).expect("the IR is printed");
-        for word in ir.split(|c: char| !c.is_alphanumeric()) {
+        // The query's own words (in backticks) are not the explanation's.
+        let tokens: String = ir.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+        for word in tokens.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
             assert!(
                 !run_words.contains(&word),
                 "the IR part says `{word}`:\n{ir}"
@@ -860,7 +966,7 @@ fn the_ir_part_knows_nothing_of_the_run() {
         }
         // Every IR value is a set of rows, with no mode and no size.
         for line in ir.lines().filter(|l| l.starts_with('%')) {
-            if line.contains(" = context line ") {
+            if line.contains(" = context `") {
                 assert!(!line.contains(" : "), "{line}");
                 continue;
             }
@@ -873,6 +979,356 @@ fn the_ir_part_knows_nothing_of_the_run() {
     }
 }
 
+/// THE LINE GRAMMAR, as a parser: `Err` names what does not fit.
+///
+/// ```text
+/// line     := "askl explain" | "== IR ==" | "== execution ==" | heading
+///           | value | plain | detail | entry | blank
+/// heading  := label ":" (" " attr)*        -- label: lowercase words, a %n
+/// value    := name " = " body               -- name: %n or Rn
+/// plain    := body                          -- at the margin (a core, …)
+/// detail   := 5 spaces body                 -- under the line above
+/// entry    := 7 spaces body                 -- a context entry
+/// body     := op subject* attr* [" : " type]   -- parts split by spaces
+/// subject  := ref | quoted | word (one, right after the op)
+/// attr     := word | "#" hex | word "=" atom ("," atom)*
+/// atom     := ref | n | n "+" | n "/" n | ref "(" n ")" | word | Row
+///           | word ":" ref | quoted | n "." ddd "ms" | "?"
+/// type     := "Set<" Row [", " mode] ">" [" " n] | mode
+/// word     := [a-z][a-z0-9_]* ("|" word)*
+/// ```
+///
+/// The prose sections (`query:`, `warnings:`, `error:`) are not parsed: the
+/// caller skips them.
+fn parse_line(line: &str) -> Result<(), String> {
+    if line.is_empty() || ["askl explain", "== IR ==", "== execution =="].contains(&line) {
+        return Ok(());
+    }
+    let (indent, rest) = match line.find(|c: char| c != ' ') {
+        Some(at) => line.split_at(at),
+        None => return Err("a line of spaces".to_string()),
+    };
+    match indent.len() {
+        0 => {}
+        5 | 7 => return body(rest),
+        n => return Err(format!("an indent of {n}")),
+    }
+    if let Some((name, rest)) = rest.split_once(" = ") {
+        let digits = name
+            .strip_prefix('%')
+            .or_else(|| name.strip_prefix('R'))
+            .ok_or_else(|| format!("`{name}` is no value name"))?;
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(format!("`{name}` is no value name"));
+        }
+        return body(rest);
+    }
+    if let Some((label, attrs)) = heading(rest) {
+        for part in split_parts(attrs)? {
+            attr(&part)?;
+        }
+        return label_ok(label);
+    }
+    body(rest)
+}
+
+/// A heading's label and what follows its colon, if `line` is a heading: a
+/// colon ends its label, and the label holds no `=` and no backtick.
+fn heading(line: &str) -> Option<(&str, &str)> {
+    let (label, rest) = line.split_once(':')?;
+    if label.contains(['=', '`']) || !(rest.is_empty() || rest.starts_with(' ')) {
+        return None;
+    }
+    Some((label, rest.trim_start()))
+}
+
+fn label_ok(label: &str) -> Result<(), String> {
+    for part in label.split(' ') {
+        if !(is_word(part) || is_ref(part)) {
+            return Err(format!("heading `{label}`: `{part}`"));
+        }
+    }
+    Ok(())
+}
+
+/// A line's parts, split at spaces outside backticks (a run of spaces is one
+/// split: the record's fields are padded).
+fn split_parts(text: &str) -> Result<Vec<String>, String> {
+    let mut parts = Vec::new();
+    let mut part = String::new();
+    let mut quoted = false;
+    for c in text.chars() {
+        match c {
+            '`' => {
+                quoted = !quoted;
+                part.push(c);
+            }
+            ' ' if !quoted => {
+                if !part.is_empty() {
+                    parts.push(std::mem::take(&mut part));
+                }
+            }
+            _ => part.push(c),
+        }
+    }
+    if quoted {
+        return Err(format!("an open backtick in `{text}`"));
+    }
+    if !part.is_empty() {
+        parts.push(part);
+    }
+    Ok(parts)
+}
+
+/// The text before the type, and the type: split at the last ` : ` outside
+/// backticks.
+fn split_type(text: &str) -> (&str, Option<&str>) {
+    let mut quoted = false;
+    let mut at = None;
+    for (i, c) in text.char_indices() {
+        if c == '`' {
+            quoted = !quoted;
+        } else if !quoted && text[i..].starts_with(" : ") {
+            at = Some(i);
+        }
+    }
+    match at {
+        Some(i) => (&text[..i], Some(&text[i + 3..])),
+        None => (text, None),
+    }
+}
+
+fn body(text: &str) -> Result<(), String> {
+    let (head, ty) = split_type(text);
+    if let Some(ty) = ty {
+        type_ok(ty)?;
+    }
+    let parts = split_parts(head)?;
+    let mut parts = parts.iter();
+    let op = parts.next().ok_or("no operation")?;
+    if !is_word(op) || op.contains('|') {
+        return Err(format!("operation `{op}`"));
+    }
+    let mut parts = parts.peekable();
+    // The subject: refs, quoted text, or one word.
+    let mut subject = false;
+    while let Some(part) = parts.peek() {
+        if is_ref(part) || is_quoted(part) {
+            parts.next();
+            subject = true;
+        } else {
+            break;
+        }
+    }
+    if !subject {
+        if let Some(part) = parts.peek() {
+            if is_word(part) {
+                parts.next();
+            }
+        }
+    }
+    for part in parts {
+        attr(part).map_err(|e| format!("{e} in `{text}`"))?;
+    }
+    Ok(())
+}
+
+fn attr(part: &str) -> Result<(), String> {
+    if is_word(part) {
+        return Ok(());
+    }
+    if let Some(hex) = part.strip_prefix('#') {
+        if !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Ok(());
+        }
+    }
+    let Some((key, value)) = part.split_once('=') else {
+        return Err(format!("attribute `{part}`"));
+    };
+    if !is_word(key) || key.contains('|') {
+        return Err(format!("key `{key}`"));
+    }
+    if is_quoted(value) {
+        return Ok(());
+    }
+    for atom in value.split(',') {
+        if !is_atom(atom) {
+            return Err(format!("value `{atom}` of `{key}`"));
+        }
+    }
+    Ok(())
+}
+
+fn is_number(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_ref(s: &str) -> bool {
+    s.strip_prefix('%').is_some_and(is_number)
+}
+
+fn is_quoted(s: &str) -> bool {
+    s.len() >= 2 && s.starts_with('`') && s.ends_with('`')
+}
+
+fn is_word(s: &str) -> bool {
+    !s.is_empty()
+        && s.split('|').all(|w| {
+            let mut chars = w.chars();
+            chars.next().is_some_and(|c| c.is_ascii_lowercase())
+                && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        })
+}
+
+fn is_atom(s: &str) -> bool {
+    const ROWS: [&str; 4] = ["Symbol", "Instance", "Object", "Reference"];
+    if s == "?" || is_ref(s) || is_number(s) || is_word(s) || is_quoted(s) || ROWS.contains(&s) {
+        return true;
+    }
+    if let Some(n) = s.strip_suffix('+') {
+        return is_number(n);
+    }
+    if let Some((a, b)) = s.split_once('/') {
+        return (is_number(a) || a.strip_suffix('+').is_some_and(is_number)) && is_number(b);
+    }
+    if let Some(time) = s.strip_suffix("ms") {
+        return time
+            .split_once('.')
+            .is_some_and(|(ms, us)| is_number(ms) && us.len() == 3 && is_number(us));
+    }
+    if let Some((r, n)) = s.split_once('(') {
+        return is_ref(r) && n.strip_suffix(')').is_some_and(is_number);
+    }
+    if let Some((w, r)) = s.split_once(':') {
+        return is_word(w) && is_ref(r);
+    }
+    false
+}
+
+fn type_ok(ty: &str) -> Result<(), String> {
+    let mode = |m: &str| ["whole", "cut", "runtime"].contains(&m);
+    if mode(ty) {
+        return Ok(());
+    }
+    let bad = || format!("type `{ty}`");
+    let rest = ty.strip_prefix("Set<").ok_or_else(bad)?;
+    let (inside, after) = rest.split_once('>').ok_or_else(bad)?;
+    let (row, m) = match inside.split_once(", ") {
+        Some((row, m)) => (row, Some(m)),
+        None => (inside, None),
+    };
+    if !["Symbol", "Instance", "Object", "Reference"].contains(&row) || m.is_some_and(|m| !mode(m))
+    {
+        return Err(bad());
+    }
+    match after.strip_prefix(' ') {
+        None if after.is_empty() => Ok(()),
+        Some(n) if is_number(n) && m.is_some() => Ok(()),
+        _ => Err(bad()),
+    }
+}
+
+/// Every line of `text` but those of its prose sections (`query:`,
+/// `warnings:`, `error:`), each with its number.
+fn token_lines(text: &str) -> Vec<(usize, &str)> {
+    let mut lines = Vec::new();
+    let mut prose = false;
+    for (at, line) in text.lines().enumerate() {
+        if ["query:", "warnings:", "error:"].contains(&line) {
+            prose = true;
+            continue;
+        }
+        if prose && (line.is_empty() || line.starts_with(' ')) {
+            continue;
+        }
+        prose = false;
+        lines.push((at + 1, line));
+    }
+    lines
+}
+
+/// THE ONE LINE SHAPE: every line of every snapshot, both blocks, parses,
+/// but the prose sections (the query, the warnings, the error).
+#[test]
+fn every_line_parses() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("explain");
+    let mut bad = Vec::new();
+    let mut files = 0;
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("explain") {
+            continue;
+        }
+        files += 1;
+        let text = std::fs::read_to_string(&path).unwrap();
+        for (at, line) in token_lines(&text) {
+            if let Err(e) = parse_line(line) {
+                bad.push(format!(
+                    "{}:{at}: {e}\n    {line}",
+                    path.file_name().unwrap().to_string_lossy()
+                ));
+            }
+        }
+    }
+    assert!(files >= 30, "only {files} snapshots");
+    assert!(
+        bad.is_empty(),
+        "{} lines do not parse:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
+}
+
+/// The parser refuses what the grammar does not hold: prose, commas
+/// between phrases, a value in parentheses, an arrow.
+#[test]
+fn the_line_parser_refuses_prose() {
+    for line in [
+        "%4 = condition %3 in %2: has or refs : Set<Instance>, visits Reference",
+        "core %1 %2, lines %3",
+        "R1 = read of %1: its own words : whole",
+        "%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1",
+        "     relates  nothing (top level)",
+        "     test %2, depth 1",
+    ] {
+        assert!(parse_line(line).is_err(), "parsed: {line}");
+    }
+    for line in [
+        "%4 = condition %3 in=%2 edge=has|refs visits=Reference,Instance : Set<Instance>",
+        "core %1 %2 lines=%3",
+        "R1 = read %1 driver=own : whole",
+        "     relates  calls line=1 carried",
+        "       project `project(\"x\")` line=1",
+        "start of %1:",
+        "limits: read=1000 probe=1000 edge=0",
+        "%9 = read %1 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 took=0.412ms : whole",
+        "core %1 %2 root=%1 why=fits rows=150 largest=5000+/500000",
+    ] {
+        assert_eq!(parse_line(line), Ok(()), "{line}");
+    }
+}
+
+/// A condition whose edge has a role word, or the word `refs` written, says
+/// the relationship words its test admits, not a dump of the test.
+#[test]
+fn a_condition_with_a_role_word_prints_its_words() {
+    for (query, edge) in [
+        (r#""main" { calls "a" }"#, "edge=calls "),
+        (r#""main" { refs "a" }"#, "edge=refs "),
+        (r#""main" { calls or holds "a" }"#, "edge=calls|holds "),
+        (r#""main" { "a" }"#, "edge=has|refs|declares|holds "),
+    ] {
+        let ir = fresh_ir(query).expect("not refused");
+        let condition = ir
+            .lines()
+            .find(|l| l.contains(" = condition "))
+            .unwrap_or_else(|| panic!("no condition:\n{ir}"));
+        assert!(condition.contains(edge), "`{query}`: {condition}");
+        assert!(!ir.contains("RefTest"), "`{query}`:\n{ir}");
+        assert!(!ir.contains('{') || !condition.contains('{'), "{condition}");
+    }
+}
+
 /// The top-level statement each statement of an explanation's IR is
 /// written in, by number, read off the IR's `in` lines.
 fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
@@ -882,13 +1338,13 @@ fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
     for line in ir.lines() {
         if let Some(rest) = line.strip_prefix('%') {
             current = rest.split(' ').next().and_then(number);
-            if line.contains(" = context line ") {
+            if line.contains(" = context `") {
                 let n = current.unwrap();
                 trees.insert(n, n);
             }
         } else if let (Some(n), Some(parent)) = (current, line.strip_prefix("     in       ")) {
             let tree = match parent {
-                "top level" => n,
+                "top" => n,
                 p => trees[&number(p).expect("a statement number")],
             };
             trees.insert(n, tree);
@@ -965,10 +1421,15 @@ fn the_execution_is_printed_in_the_order_it_ran() {
             continue;
         }
         // A probe or a read for a statement stands under its tree.
-        let for_statement = line
-            .split_once(" = probe of %")
-            .or_else(|| line.split_once(" = read for %"))
-            .map(|(_, rest)| number(rest.split([',', ':']).next().unwrap()));
+        // (A placed read, `Rk = read %v`, is the placement's, not a
+        // statement's read.)
+        let for_statement = Some(line)
+            .filter(|l| l.starts_with('%'))
+            .and_then(|l| {
+                l.split_once(" = probe %")
+                    .or_else(|| l.split_once(" = read %"))
+            })
+            .map(|(_, rest)| number(rest.split(' ').next().unwrap()));
         if let Some(statement) = for_statement {
             let (kind, tree) = *tops.last().unwrap();
             assert!(kind == 1 || kind == 2, "{line} is under no tree:\n{text}");

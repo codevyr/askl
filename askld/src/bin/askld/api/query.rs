@@ -1444,7 +1444,7 @@ mod tests {
         let (status, text) = explain_ir("\"main\" { \"a\" }");
         assert_eq!(status, StatusCode::OK);
         assert!(text.starts_with("== IR ==\n%1 = statement "), "{text}");
-        assert!(text.ends_with("core %1 %2, lines %3\n"), "{text}");
+        assert!(text.ends_with("core %1 %2 lines=%3\n"), "{text}");
 
         // It would fail while executing: it is not run.
         let (status, text) = explain_ir(r#"loc("nonexistent_file.c", 1)"#);

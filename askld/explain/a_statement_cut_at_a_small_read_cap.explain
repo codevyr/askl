@@ -3,61 +3,61 @@ query:
    1 | { "lock" }
 
 == IR ==
-%1 = statement `{ "lock" }` line 1 : Set<Instance>
-     in       top level
+%1 = statement `{ "lock" }` line=1 : Set<Instance>
+     in       top
      role     optional
-     own      nothing
-     relates  nothing (top level)
-     context  nothing carried
-%2 = statement `"lock"` line 1 : Set<Instance>
+     own      none
+     relates  none
+     context  none
+%2 = statement `"lock"` line=1 : Set<Instance>
      in       %1
-     role     required: names a start
-     own      "lock"
-     relates  has or refs (bare)
-     context  nothing carried
+     role     required why=start
+     own      `"lock"`
+     relates  has|refs|declares|holds bare
+     context  none
 core %2
 
 == execution ==
-limits: read cap 3, probe cap 3, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+limits: read=3 probe=3 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
 
 preparation:
-%3 = read: cached_read plain #bfc7f4e051b644ca no limit
+%3 = read cached_read plain #bfc7f4e051b644ca nolimit
 
 start of %1:
 probes:
-%4 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%5 = read for %2, probe %4: cached_read plain #ae555f65db1549f2 limit 4 rows 1 : whole
+%4 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%5 = read %2 step=probe:%4 cached_read plain #ae555f65db1549f2 limit=4 rows=1 : whole
 placement:
-core %2; root %2, the smallest whole statement (1)
-R1 = read of %2: its own words : whole
-R2 = read of %1 after the core: what was kept of %2 : decided when read
+core %2 root=%2 why=smallest rows=1
+R1 = read %2 driver=own : whole
+R2 = read %1 stage=after driver=kept from=%2 : runtime
 refinement:
-%6 = probe of %1, attempt 1, round 1: role %2 (1 instance) through refs, has -> capped at 3 : Set<Instance, cut>
-%7 = read for %1, probe %6: cached_read plain #8e2f51a82fa35e46 limit 4 rows 0 : whole
-%8 = read for %1, probe %6: cached_read plain #c80eee01c6e82ae7 limit 4 rows 4 : cut unordered
+%6 = probe %1 attempt=1 round=1 asked=bound by=%2(1) through=refs,has : Set<Instance, cut>
+%7 = read %1 step=probe:%6 cached_read plain #8e2f51a82fa35e46 limit=4 rows=0 : whole
+%8 = read %1 step=probe:%6 cached_read plain #c80eee01c6e82ae7 limit=4 rows=4 unordered : cut
 own reads:
-%9 = read for %2, own read: cached_read persistent #40fcba63cf0eafc8 limit 4 rows 1 : whole
-%10 = read for %2, own read: cached_read persistent #63a983b75551a052 limit 4 rows 0 : whole
+%9 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=4 rows=1 : whole
+%10 = read %2 step=own cached_read persistent #63a983b75551a052 limit=4 rows=0 : whole
 
 worklist of %1:
 notifications:
-%11 = read for %1, notified by %2: cached_read persistent #17adc25f033687c1 limit 4 rows 4 : cut unordered
-%12 = read for %1, notified by %2: cached_read persistent #7094a47168d73c64 limit 4 rows 0 : whole
-%13 = read for %1, notified by %2: cached_read persistent #b04d2662df8088ae limit 4 rows 0 : whole
-%14 = read for %1, notified by %2: cached_read persistent #ebce33470b3f8cc9 limit 4 rows 4 : cut unordered
-%15 = read for %1, notified by %2: cached_read persistent #f943556e336374ce limit 4 rows 4 : cut unordered
-%16 = read for %1, notified by %2: cached_read plain #455f43fc0dc60017 no limit
+%11 = read %1 step=notify:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
+%12 = read %1 step=notify:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
+%13 = read %1 step=notify:%2 cached_read persistent #b04d2662df8088ae limit=4 rows=0 : whole
+%14 = read %1 step=notify:%2 cached_read persistent #ebce33470b3f8cc9 limit=4 rows=4 unordered : cut
+%15 = read %1 step=notify:%2 cached_read persistent #f943556e336374ce limit=4 rows=4 unordered : cut
+%16 = read %1 step=notify:%2 cached_read plain #455f43fc0dc60017 nolimit
 
 results:
-%1 : Set<Instance, cut> 4 (4 symbols)
-%2 : Set<Instance, whole> 1 (1 symbol)
+value %1 symbols=4 : Set<Instance, cut> 4
+value %2 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%17 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%18 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+%17 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%18 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     5 instances of 5 symbols, 4 references drawn as 4 edges, 1 containment edge
+     totals instances=5 symbols=5 references=4 edges=4 containment=1
 warnings:
      Truncation line 1 `{ "lock" }`: too many results in `{ "lock" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

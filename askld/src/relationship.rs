@@ -200,6 +200,11 @@ impl Relationship {
         &self.words
     }
 
+    /// `any(relationship)` was written: it absorbs every word beside it.
+    pub fn is_any(&self) -> bool {
+        self.any
+    }
+
     /// The expression as the query wrote it, without its parentheses:
     /// `calls or holds`.  `None` for a scope that wrote no word.
     pub fn written(&self) -> Option<String> {

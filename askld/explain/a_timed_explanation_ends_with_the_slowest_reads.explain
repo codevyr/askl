@@ -3,95 +3,97 @@ query:
    1 | mod("modx") { some { "lock" } }
 
 == IR ==
-%1 = statement `mod("modx") { … }` line 1 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      mod("modx")
-     relates  nothing (top level)
-     context  nothing carried
-%2 = statement `some { … }` line 1 : Set<Instance>
+%1 = statement `mod("modx") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `mod("modx")`
+     relates  none
+     context  none
+%2 = statement `some { … }` line=1 : Set<Instance>
      in       %1
-     some     required, whatever it names
-     role     required: some
-     own      nothing
-     relates  has or refs (bare)
-     context  nothing carried
-%3 = statement `"lock"` line 1 : Set<Instance>
+     some
+     role     required why=some
+     own      none
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `"lock"` line=1 : Set<Instance>
      in       %2
-     role     required: names a start
-     own      "lock"
-     relates  has or refs (bare)
-     context  nothing carried
-%4 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
-%5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
-core %1 %2 %3, lines %4 %5
+     role     required why=start
+     own      `"lock"`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read cap 5, probe cap 5, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+limits: read=5 probe=5 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
 
 preparation:
-%6 = read: cached_read plain #bfc7f4e051b644ca no limit, 43.665 ms
+%6 = read cached_read plain #bfc7f4e051b644ca nolimit took=43.665ms
 
 start of %1:
 probes:
-%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%8 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole, 96.388 ms
-%9 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%10 = read for %3, probe %9: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole, 14.403 ms
+%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=6 rows=1 took=96.388ms : whole
+%9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 took=14.403ms : whole
 counts:
-%11 = read for %1, count of a walk: cached_read plain #67441becfeb15015 no limit, 205.052 ms
-%12 = read for %1, count of a walk: cached_read plain #ca5cc3310392dacb no limit, 82.628 ms
-%13 = read for %3, count of a walk: cached_read plain #5d8bca298ed4524d no limit, 187.629 ms
+%11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit took=205.052ms
+%12 = read %1 step=count cached_read plain #ca5cc3310392dacb nolimit took=82.628ms
+%13 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit took=187.629ms
 placement:
-core %1 %2 %3; root %1, the smallest whole statement whose walks fit their budgets (1; its largest walk counted 10 of 500000)
-R1 = read of %1: its own words : whole
-R2 = read of %3: its own words : whole
-R3 = read of %4: walk from %1 (refs extent walk, 500000 references, counted 1; has extent walk, 500000 instances, counted 10) : whole
-     test %2, depth 1
-     test %5, depth 2
-     ids of %3, fenced
+core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
+R1 = read %1 driver=own : whole
+R2 = read %3 driver=own : whole
+R3 = read %4 driver=walk from=%1 : whole
+     arm refs kind=extent budget=500000 visits=Reference count=1
+     arm has kind=extent budget=500000 visits=Instance count=10
+     test %2 depth=1
+     test %5 depth=2
+     ids %3 fenced
 
 worklist of %1:
 compiled:
-core %1 %2 %3; read from root %1
-%14 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
-     %1: its ids read whole : kept Set<Instance, whole> 1
-     %2: walked along %4, read back out from what was kept of %1 : kept Set<Instance, whole> 1
-     %3: its ids read whole, tested along %5 both ways, read back out against what was kept of %2 : kept Set<Instance, whole> 1
-%15 = read for %1, compiled read %14: cached_read plain #b95884257f7eaf9d no limit, 52.136 ms
-%16 = read for %1, rows of compiled read %14: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole, 62.427 ms
-%17 = read for %1, rows of compiled read %14: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole, 221.740 ms
-%18 = read for %1, rows of compiled read %14: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
-%19 = read for %2, rows of compiled read %14: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole, 62.427 ms
-%20 = read for %2, rows of compiled read %14: cached_read persistent #6dd7c0d42956573b limit 6 rows 0 : whole, 216.833 ms
-%21 = read for %2, rows of compiled read %14: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole, 221.740 ms
-%22 = read for %2, rows of compiled read %14: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole, 153.104 ms
-%23 = read for %2, rows of compiled read %14: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
-%24 = read for %2, rows of compiled read %14: cached_read plain #455f43fc0dc60017 no limit, 144.313 ms
-%25 = read for %3, rows of compiled read %14: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole, 216.833 ms
-%26 = read for %3, rows of compiled read %14: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole, 153.104 ms
-%27 = read for %3, rows of compiled read %14: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole, 166.677 ms
+core %1 %2 %3 root=%1
+%14 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
+     kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
+%15 = read %1 step=compiled:%14 cached_read plain #b95884257f7eaf9d nolimit took=52.136ms
+%16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 took=62.427ms : whole
+%17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 took=221.740ms : whole
+%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
+%19 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=1 took=62.427ms : whole
+%20 = read %2 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=0 took=216.833ms : whole
+%21 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 took=221.740ms : whole
+%22 = read %2 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=1 took=153.104ms : whole
+%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
+%24 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit took=144.313ms
+%25 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=1 took=216.833ms : whole
+%26 = read %3 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=0 took=153.104ms : whole
+%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
 
 results:
-%1 : Set<Instance, whole> 1 (1 symbol)
-%2 : Set<Instance, whole> 1 (1 symbol)
-%3 : Set<Instance, whole> 1 (1 symbol)
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+value %3 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%28 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit, 73.452 ms
-%29 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit, 161.470 ms
+%28 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit took=73.452ms
+%29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit took=161.470ms
 
 answer:
-     3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge
+     totals instances=3 symbols=3 references=2 edges=2 containment=1
 warnings:
      none
 
 time:
-     request 880.412 ms; 21 statements took 2869.375 ms in all (they may overlap)
+     request took=880.412ms statements=21 summed=2869.375ms
 slowest:
-     %17 221.740 ms for %1, rows of compiled read %14: cached_read persistent #7094a47168d73c64
-     %21 221.740 ms for %2, rows of compiled read %14: cached_read persistent #7094a47168d73c64
-     %20 216.833 ms for %2, rows of compiled read %14: cached_read persistent #6dd7c0d42956573b
-     %25 216.833 ms for %3, rows of compiled read %14: cached_read persistent #6dd7c0d42956573b
-     %11 205.052 ms for %1, count of a walk: cached_read plain #67441becfeb15015
+     slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
+     slow %21 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64
+     slow %20 took=216.833ms for=%2 step=rows:%14 cached_read persistent #6dd7c0d42956573b
+     slow %25 took=216.833ms for=%3 step=rows:%14 cached_read persistent #6dd7c0d42956573b
+     slow %11 took=205.052ms for=%1 step=count cached_read plain #67441becfeb15015

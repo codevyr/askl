@@ -3,80 +3,84 @@ query:
    1 | "main" { "a" { "e" } }
 
 == IR ==
-%1 = statement `"main" { … }` line 1 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      "main"
-     relates  nothing (top level)
-     context  nothing carried
-%2 = statement `"a" { … }` line 1 : Set<Instance>
+%1 = statement `"main" { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"main"`
+     relates  none
+     context  none
+%2 = statement `"a" { … }` line=1 : Set<Instance>
      in       %1
-     role     required: names a start
-     own      "a"
-     relates  has or refs (bare)
-     context  nothing carried
-%3 = statement `"e"` line 1 : Set<Instance>
+     role     required why=start
+     own      `"a"`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `"e"` line=1 : Set<Instance>
      in       %2
-     role     required: names a start
-     own      "e"
-     relates  has or refs (bare)
-     context  nothing carried
-%4 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
-%5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
-core %1 %2 %3, lines %4 %5
+     role     required why=start
+     own      `"e"`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read cap 1000, probe cap 1000, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
 
 preparation:
-%6 = read: cached_read plain #bfc7f4e051b644ca no limit
+%6 = read cached_read plain #bfc7f4e051b644ca nolimit
 
 start of %1:
 probes:
-%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%8 = read for %1, probe %7: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%9 = probe of %2, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%10 = read for %2, probe %9: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%11 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%12 = read for %3, probe %11: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%9 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%10 = read %2 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%11 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%12 = read %3 step=probe:%11 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
-core %1 %2 %3; root %1, the smallest whole statement (1)
-R1 = read of %1: its own words : whole
-R2 = read of %2: its own words : whole
-R3 = read of %4: walk from %1 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
-     ids of %2, fenced
-R4 = read of %3: its own words : whole
-R5 = read of %5: walk from %2 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
-     ids of %3, fenced
+core %1 %2 %3 root=%1 why=smallest rows=1
+R1 = read %1 driver=own : whole
+R2 = read %2 driver=own : whole
+R3 = read %4 driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     ids %2 fenced
+R4 = read %3 driver=own : whole
+R5 = read %5 driver=walk from=%2 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     ids %3 fenced
 
 worklist of %1:
 compiled:
-core %1 %2 %3; read from root %1
-%13 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
-     %1: its ids read whole : kept Set<Instance, whole> 0
-     %2: its ids read whole, tested along %4 both ways, read back out against what was kept of %1 : kept Set<Instance, whole> 0
-     %3: its ids read whole, tested along %5 both ways, read back out against what was kept of %2 : kept Set<Instance, whole> 0
-     emptied along %5: said on %2, naming %3
-%14 = read for %1, compiled read %13: cached_read plain #e2e608adc24857f4 no limit
-%15 = read for %1, rows of compiled read %13: cached_read persistent #17adc25f033687c1 limit 1001 rows 0 : whole
-%16 = read for %1, rows of compiled read %13: cached_read persistent #7094a47168d73c64 limit 1001 rows 0 : whole
-%17 = read for %1, rows of compiled read %13: cached_read persistent #f943556e336374ce limit 1001 rows 0 : whole
-%18 = read for %2, rows of compiled read %13: cached_read persistent #17adc25f033687c1 limit 1001 rows 0 : whole
-%19 = read for %2, rows of compiled read %13: cached_read persistent #6dd7c0d42956573b limit 1001 rows 0 : whole
-%20 = read for %2, rows of compiled read %13: cached_read persistent #7094a47168d73c64 limit 1001 rows 0 : whole
-%21 = read for %2, rows of compiled read %13: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
-%22 = read for %2, rows of compiled read %13: cached_read persistent #f943556e336374ce limit 1001 rows 0 : whole
-%23 = read for %3, rows of compiled read %13: cached_read persistent #6dd7c0d42956573b limit 1001 rows 0 : whole
-%24 = read for %3, rows of compiled read %13: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
-%25 = read for %3, rows of compiled read %13: cached_read persistent #f943556e336374ce limit 1001 rows 0 : whole
+core %1 %2 %3 root=%1
+%13 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 0
+     kept %2 how=ids along=%4 from=%1 : Set<Instance, whole> 0
+     kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 0
+     emptied %5 receiver=%2 neighbour=%3
+%14 = read %1 step=compiled:%13 cached_read plain #e2e608adc24857f4 nolimit
+%15 = read %1 step=rows:%13 cached_read persistent #17adc25f033687c1 limit=1001 rows=0 : whole
+%16 = read %1 step=rows:%13 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%17 = read %1 step=rows:%13 cached_read persistent #f943556e336374ce limit=1001 rows=0 : whole
+%18 = read %2 step=rows:%13 cached_read persistent #17adc25f033687c1 limit=1001 rows=0 : whole
+%19 = read %2 step=rows:%13 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
+%20 = read %2 step=rows:%13 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%21 = read %2 step=rows:%13 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%22 = read %2 step=rows:%13 cached_read persistent #f943556e336374ce limit=1001 rows=0 : whole
+%23 = read %3 step=rows:%13 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
+%24 = read %3 step=rows:%13 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%25 = read %3 step=rows:%13 cached_read persistent #f943556e336374ce limit=1001 rows=0 : whole
 
 results:
-%1 : Set<Instance, whole> 0 (0 symbols)
-%2 : Set<Instance, whole> 0 (0 symbols)
-%3 : Set<Instance, whole> 0 (0 symbols)
+value %1 symbols=0 : Set<Instance, whole> 0
+value %2 symbols=0 : Set<Instance, whole> 0
+value %3 symbols=0 : Set<Instance, whole> 0
 
 answer:
-     0 instances of 0 symbols, 0 references drawn as 0 edges, 0 containment edges
+     totals instances=0 symbols=0 references=0 edges=0 containment=0
 warnings:
      Note line 1 `"a"`: `"a"` matched symbols, but none of them also relate to `"e"`

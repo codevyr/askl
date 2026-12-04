@@ -3,21 +3,21 @@ query:
    1 | loc("nonexistent_file.c", 1)
 
 == IR ==
-%1 = statement `loc("nonexistent_file.c", 1)` line 1 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      loc("nonexistent_file.c", 1)
-     relates  nothing (top level)
-     context  nothing carried
-%2 = operand of %1: `loc("nonexistent_file.c", 1)`, materialised into a layer : Set<Instance>
+%1 = statement `loc("nonexistent_file.c", 1)` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `loc("nonexistent_file.c", 1)`
+     relates  none
+     context  none
+%2 = operand %1 source=materialised text=`loc("nonexistent_file.c", 1)` : Set<Instance>
 core %1
 
 == execution ==
-limits: read cap 1000, probe cap 1000, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
 
 preparation:
-%3 = read: cached_read plain #bfc7f4e051b644ca no limit
+%3 = read cached_read plain #bfc7f4e051b644ca nolimit
 
 error:
       --> 1:1

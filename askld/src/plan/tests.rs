@@ -794,8 +794,8 @@ fn a_listing_is_read_after_its_core_from_its_parent() {
 
 // ---- the stops ------------------------------------------------------------
 
-/// Where nothing names a start, the stop says so; its sentence is the
-/// refusal's text.
+/// Where nothing names a start, the stop says so: its line names the
+/// statement and the reason's token.
 #[test]
 fn nothing_to_start_from_is_a_stop() {
     let ir = ir(vec![
@@ -823,12 +823,7 @@ fn nothing_to_start_from_is_a_stop() {
     assert_eq!(placed.cores[0].root, None);
     assert_eq!(placed.cores[0].why, RootWhy::Nothing);
     assert_eq!(placed.stops, vec![Stop::NothingAnchors { statement: 1 }]);
-    assert_eq!(
-        placed.stops[0].sentence(&ir, &placed),
-        "`all where func` cannot be read: nothing in it or in the statements \
-         it is matched with names where to start (a name, a glob or a source \
-         that is not `all`)"
-    );
+    assert_eq!(placed.stops[0].line(&placed.budgets), "stop %1 why=nostart");
 }
 
 /// The budget stops name the statement the read is for and the budget.
@@ -842,9 +837,8 @@ fn a_budget_stop_says_which_budget() {
         .find(|s| matches!(s, Stop::TooManyTests { .. }))
         .expect("a stop");
     assert_eq!(
-        stop.sentence(&ir, &placed),
-        "`\"r\"` cannot be read within the budgets: one of its reads would \
-         hold 17 tests, more than the 16 a read may hold"
+        stop.line(&placed.budgets),
+        format!("stop %{} why=tests tests=17 budget=16", stop.statement())
     );
     let (ir, c) = deep(9);
     let placed = place_reads(
@@ -861,9 +855,8 @@ fn a_budget_stop_says_which_budget() {
         .find(|s| matches!(s, Stop::TooDeep { .. }))
         .expect("a stop");
     assert_eq!(
-        stop.sentence(&ir, &placed),
-        "`\"r\"` cannot be read within the budgets: one of its reads would \
-         nest its tests 9 deep, more than the 8 a read may nest"
+        stop.line(&placed.budgets),
+        format!("stop %{} why=depth depth=9 budget=8", stop.statement())
     );
 }
 

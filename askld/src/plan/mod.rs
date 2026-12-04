@@ -292,10 +292,12 @@ impl Count {
         }
     }
 
-    pub fn text(self) -> String {
+    /// The count as `askl explain` prints it: `N`, or `N+` for "more
+    /// than N".
+    pub fn atom(self) -> String {
         match self {
             Count::Exact(n) => n.to_string(),
-            Count::MoreThan(m) => format!("more than {m}"),
+            Count::MoreThan(m) => format!("{m}+"),
         }
     }
 }

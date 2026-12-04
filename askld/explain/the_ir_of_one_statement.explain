@@ -1,8 +1,8 @@
 == IR ==
-%1 = statement `"a"` line 1 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      "a"
-     relates  nothing (top level)
-     context  nothing carried
+%1 = statement `"a"` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"a"`
+     relates  none
+     context  none
 core %1
