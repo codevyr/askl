@@ -9,25 +9,25 @@ query:
 statements:
 %1 = statement `@x "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "a", @x
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `@y "b"` line 2 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "b", @y
      relates  nothing (top level)
      context  nothing carried
 %3 = statement `#x union #y { }` line 3 : Set<Instance, whole> 2 (2 symbols)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      #x, #y
      relates  nothing (top level)
      context  nothing carried
 %4 = statement `{ }` line 3 : Set<Instance, whole> 1 (1 symbol)
      in       %3
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context  nothing carried

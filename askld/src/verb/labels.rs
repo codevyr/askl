@@ -15,7 +15,7 @@ use std::sync::Arc;
 use crate::{cfg::ControlFlowGraph, execution_context::ExecutionContext, statement::Statement};
 
 use super::{
-    listing_notifier_blocks, ConstraintAction, Labeler, NotificationContext, Selector, Verb,
+    optional_notifier_blocks, ConstraintAction, Labeler, NotificationContext, Selector, Verb,
     VerbClass,
 };
 
@@ -189,7 +189,7 @@ impl Selector for UserVerb {
     }
 
     /// The selection below is the label's rows, not listed out of the
-    /// parent, so no listing left anything out.
+    /// parent, so no optional statement left anything out.
     async fn left_out_of_parent(
         &self,
         _ctx: &mut ExecutionContext,
@@ -226,11 +226,11 @@ impl Selector for UserVerb {
         _own: &Span,
         asked: Option<&index::db_diesel::Related>,
     ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // The listing rule holds here as well: a listing provider or parent
-        // may seed this selector, but must not narrow one that has already
-        // resolved.
+        // The rule for optional statements holds here as well: an optional provider
+        // or parent may seed this selector, but must not narrow one that has
+        // already resolved.
         let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if listing_notifier_blocks(notifier.get_state().role, has_selection) {
+        if optional_notifier_blocks(notifier.get_state().role, has_selection) {
             return Ok(ConstraintAction::Skip);
         }
 

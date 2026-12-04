@@ -10,7 +10,7 @@ answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..31 "{ context hide(\"d\") }": "the listing in `\"b\" { context hide(\"d\") }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 10..31 "{ context hide(\"d\") }": "the braces of `\"b\" { context hide(\"d\") }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
     PassedOver at 54..57 "{ }": "`{ }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
@@ -125,7 +125,7 @@ answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..31 "{ context hide(\"d\") }": "the listing in `\"b\" { context hide(\"d\") }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 10..31 "{ context hide(\"d\") }": "the braces of `\"b\" { context hide(\"d\") }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" { \"b\" { context hide(\"d\") }; func }"
@@ -212,7 +212,7 @@ query:
 answer:
 warnings:
     Note at 0..6 "\"main\"": "`\"main\"` matched symbols, but none of them also relate to `\"c\" { context hide(\"b\") }`" token=None suggestions=[] name_exists=false
-    PassedOver at 13..34 "{ context hide(\"b\") }": "the listing in `\"c\" { context hide(\"b\") }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 13..34 "{ context hide(\"b\") }": "the braces of `\"c\" { context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) hides what they would find: `test.b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"main\" { \"c\" { context hide(\"b\") }; { { } } }"

@@ -1,38 +1,40 @@
-//! CONDITIONS AND LISTINGS, STATED (decision 7; roadmap unit L4;
+//! REQUIRED AND OPTIONAL STATEMENTS, STATED (decision 7; roadmap unit L4;
 //! `DECISIONS.md` §1 "Children").
 //!
 //! The rule, in one place:
 //!
-//! > **A statement is a condition (in the core) when it names a start -- a
-//! > name, a glob, a source -- or is written with `some`, or lies between two
-//! > statements that do.  Any other statement is a listing: it shows what its
-//! > neighbour relates to and never removes it.**
+//! > **A statement is required when it names a start -- a name, a glob, a
+//! > source -- is written with `some`, or lies between two that do; the
+//! > required statements of a top-level statement are its core; every other
+//! > statement is optional: it shows what its neighbour relates to and never
+//! > removes it.**
 //!
 //! Each part of the rule is one function here, and every place of the engine
-//! that tells a condition from a listing asks it:
+//! that tells a required statement from an optional one asks it:
 //!
 //! - [`names_a_start`]: what the statement's words say.  A name or a glob,
 //!   written as a test on the statement (`"main"`, `g"vfs_*"`,
 //!   `func("main")`, `"a" and not "b"`) or after a source's `where`; or a
 //!   source (`#x`, `search(…)`, `loc(…)`, `layer { }`, `all`).  An `or` names
 //!   a start only when every part does (the user, 2026-12-01, "Listing":
-//!   `"p" { "x" or macro }` is a listing); a name under `not` names nothing
-//!   (`{ not "b" }` keeps its literal meaning, a listing); a type word, a
-//!   project, a package, a relationship word, `hide`, `unhide` and a label
-//!   definition (`@x`) name nothing.  Read by [`starts`], by the top-level
-//!   refusal ([`super::anchor`]) and by the notices, which describe how a
-//!   statement was read: a statement that names nothing is derived from its
-//!   neighbour, whatever its role.
+//!   `"p" { "x" or macro }` is optional); a name under `not` names nothing
+//!   (`{ not "b" }` keeps its literal meaning, an optional statement); a type
+//!   word, a project, a package, a relationship word, `hide`, `unhide` and a
+//!   label definition (`@x`) name nothing.  Read by [`starts`], by the
+//!   top-level refusal ([`super::anchor`]) and by the notices, which describe
+//!   how a statement was read: a statement that names nothing is derived
+//!   from its neighbour, whatever its role.
 //! - [`starts`]: names a start, or is written with `some`
 //!   ([`super::ChildKind::Some`]).  What law 8 counts as a terminal.
 //! - [`roles`]: the core is every statement that starts and every statement
 //!   on a route between two that do ([`super::core::core_roles`], which says
 //!   what "between" means once a label use closes a cycle).  The executor
-//!   reads the role of each statement ([`super::Role`]): a listing seeds a
-//!   neighbour with no rows and never narrows one that has them.
+//!   reads the role of each statement ([`super::Role`]): an optional
+//!   statement seeds a neighbour with no rows and never narrows one that has
+//!   them.
 //!
 //! OPEN (L4): `all` inside braces would be the default written out (what
-//! the parent relates to), so it would be a listing (`reference-draft-4.md`
+//! the parent relates to), so it would be optional (`reference-draft-4.md`
 //! §5: "A child that is a source is a condition, except `all`"); it is
 //! refused in braces today (`verb/generic/mod.rs`, OPEN (L1b)), so every
 //! source that can stand in braces names a start, and this module does not
@@ -64,8 +66,9 @@ pub(crate) fn starts(names_a_start: bool, kind: &ChildKind) -> bool {
     names_a_start || matches!(kind, ChildKind::Some)
 }
 
-/// Each statement's role, in the order of `records`: the core holds every
-/// statement that [`starts`] and every one between two that do.
+/// Each statement's role, in the order of `records`: every statement that
+/// [`starts`] and every one between two that do is required, and they are
+/// the core; every other statement is optional.
 pub(crate) fn roles(records: &[CoreRecord]) -> Vec<Role> {
     core_roles(records)
 }

@@ -2,15 +2,15 @@
 //! of what used to be one filter tree.
 //!
 //! A [`super::NodePredicate`] says which symbol rows a statement means and
-//! answers only the channels that look at one row (`compose_current`, the
-//! four `compose_derive_*`, `compose_objects`).  What a listing shows, the
-//! complement it passed over, and which enclosing instance counts as a
+//! answers only the channels that look at one row (`compose_current`, the four
+//! `compose_derive_*`, `compose_objects`).  What an optional statement shows,
+//! the complement it passed over, and which enclosing instance counts as a
 //! reference's container are said here, and answer only the four family
-//! channels.  The two never answered the same channel, and these settings
-//! were only ever written by the engine, always as top-level conjuncts, so
-//! they are a struct of settings and not leaves of a tree: what used to be
-//! asked of a tree's shape ("is a traversal leaf in it?") is a field read
-//! here ([`Traversal::constrains_has_children`]).
+//! channels.  The two never answered the same channel, and these settings were
+//! only ever written by the engine, always as top-level conjuncts, so they are
+//! a struct of settings and not leaves of a tree: what used to be asked of a
+//! tree's shape ("is a traversal leaf in it?") is a field read here
+//! ([`Traversal::constrains_has_children`]).
 //!
 //! A channel's conjuncts are rendered in one order: the listing
 //! (`direct_only` or `innermost_only`), its complement (`folded_only`), then
@@ -32,12 +32,12 @@ use diesel::sql_types::Bool;
 /// The traversal settings of one read: a conjunction, so a struct.  The
 /// default walks everything the edge reaches.
 ///
-/// A READ UNDER A LISTING IS PARTITIONED.  `Index::cached_load_partitioned`
-/// splits the rows a read JOINS by their layers (all of them root rows, or
-/// not), so a test on the joined rows alone is answered the same in either
-/// half and in one read over roots and chain (`sql/partition.rs` checks it
-/// per shape).  Every listing and complement test is such a test, in every
-/// mode:
+/// A READ UNDER AN OPTIONAL STATEMENT IS PARTITIONED.
+/// `Index::cached_load_partitioned` splits the rows a read JOINS by their
+/// layers (all of them root rows, or not), so a test on the joined rows alone
+/// is answered the same in either half and in one read over roots and chain
+/// (`sql/partition.rs` checks it per shape).  Every listing and complement test
+/// is such a test, in every mode:
 ///
 /// | Channel | default (`Unfolded`, `Unnest`) | `Nested` | complement |
 /// |---|---|---|---|
@@ -149,12 +149,13 @@ impl Traversal {
         self
     }
 
-    /// Keep only what a default listing leaves out: the folded symbols.
+    /// Keep only what a default optional statement leaves out: the folded
+    /// symbols.
     ///
-    /// It selects nothing a query shows.  A derive read run a second time
-    /// with this in place of the listing returns exactly the neighbours the
-    /// first one passed over, which is what lets a listing SAY that it left
-    /// something out instead of reading as "there is nothing more here".
+    /// It selects nothing a query shows.  A derive read run a second time with
+    /// this in place of the listing returns exactly the neighbours the first
+    /// one passed over, which is what lets an optional statement SAY that it
+    /// left something out instead of reading as "there is nothing more here".
     pub fn folded_only(mut self) -> Self {
         self.folded_only = true;
         self

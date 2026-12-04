@@ -7,20 +7,20 @@ query:
 statements:
 %1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      mod("modx")
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `some { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     some     a condition on its parent, whatever it names
-     role     core: some
+     some     required, whatever it names
+     role     required: some
      own      nothing
      relates  has or refs (bare)
      context  nothing carried
 %3 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %2
-     role     core: names a start
+     role     required: names a start
      own      "lock"
      relates  has or refs (bare)
      context  nothing carried

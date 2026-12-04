@@ -518,21 +518,20 @@ pub struct NotificationContext {
     /// The receiving statement is an echo (`{ }`): it shows what the
     /// notifier's rows relate to and originates nothing of its own.
     pub receiver_is_echo: bool,
-    /// The receiving statement is written with `some`: a condition on its
-    /// parent derived from the parent's rows, which says why when it finds
+    /// The receiving statement is written with `some`: required, and
+    /// derived from the parent's rows, which says why when it finds
     /// nothing (roadmap unit L4b).
     pub receiver_is_some: bool,
-    /// The receiving statement is a listing ([`crate::statement::Role`]):
-    /// the folded notice ("leaves out N folded … Add `unnest` to list
-    /// them") is said of a listing only.  OPEN (L4b): on an unnamed
-    /// statement in the core `unnest` lets folded symbols take part, but
-    /// what it then keeps is decided by the statements it lies between, so
-    /// "Add `unnest` to list them" is true there only for the folded
-    /// symbols that also relate to them; telling which needs a read the
+    /// The receiving statement is an optional statement
+    /// ([`crate::statement::Role`]): the folded notice ("leaves out N folded …
+    /// Add `unnest` to list them") is said of an optional statement only.  OPEN
+    /// (L4b): on an unnamed statement in the core `unnest` lets folded symbols
+    /// take part, but what it then keeps is decided by the statements it lies
+    /// between, so "Add `unnest` to list them" is true there only for the
+    /// folded symbols that also relate to them; telling which needs a read the
     /// notice does not pay, so it is not said (on the kernel, `file(
     /// "/linux/fs/read_write.c") { func { "rw_verify_area" } }` left out 52
-    /// folded functions, and with `unnest` the answer was the same 14
-    /// nodes).
+    /// folded functions, and with `unnest` the answer was the same 14 nodes).
     pub receiver_lists: bool,
     /// What a probe found for the receiving statement, when one resolved it
     /// (`ProbeFacts::resolved`): every instance it can have.  A
@@ -765,10 +764,10 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// names a set as tightly as `"foo"` does.  It is the same condition
     /// [`Verb::anchor_kind`] reports as [`AnchorKind::Name`], which is what
     /// makes `anchored ⇒ in the core` hold by construction (see
-    /// [`crate::statement::condition::names_a_start`]).
+    /// [`crate::statement::role::names_a_start`]).
     ///
     /// Type predicates are structural, not naming: bare `func` and
-    /// `func or data` stay `false`, so they remain listing candidates
+    /// `func or data` stay `false`, so they remain optional candidates
     /// and go on deriving their selection from their neighbours.
     fn has_name_constraint(&self) -> bool {
         false
@@ -1070,9 +1069,9 @@ pub(crate) fn none_of_them_relate(
     )
 }
 
-/// The note of a `some` condition that fails (roadmap unit L4b): "`own`
+/// The note of a `some` statement that finds nothing (roadmap unit L4b): "`own`
 /// found nothing that relates to `parent`, so `parent` is left out", at
-/// the condition's statement.  Said by the worklist
+/// the `some` statement.  Said by the worklist
 /// (`Command::accept_notification`) and by a compiled core
 /// (`statement::compiled`, unit A5b).
 pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
@@ -1377,28 +1376,29 @@ fn absence_by_kind(
 
 pub type SelectorId = usize;
 
-/// The listing rule, in one place.
+/// The rule for optional statements, in one place.
 ///
-/// A listing ([`Role::Listing`]) is a display echo, so it must never
-/// *narrow* a neighbour that has already resolved — but it may still
+/// An optional statement ([`Role::Optional`]) is a display echo, so it must
+/// never *narrow* a neighbour that has already resolved — but it may still
 /// *supply* a selection to one that has none.  That second half is not a
-/// loophole: it is how a chain propagates through listing intermediaries
+/// loophole: it is how a chain propagates through optional intermediaries
 /// (`{{"a"}}`, or `data { context data; {{"channels_a"}} }`), where every
-/// middle scope is a listing and the only data comes from the ends.
+/// middle scope is an optional statement and the only data comes from the ends.
 ///
 /// Both notification edges ask this question and must answer it the same
 /// way: the parent→child edge in [`Selector::try_constrain_notification`],
 /// and the child→parent edge in `Command::notify_from_selection`.  They
 /// disagreed until the child→parent edge got this call, which let an empty
-/// listing child empty its parent while an empty listing parent left its
+/// optional child empty its parent while an empty optional parent left its
 /// child alone.
-pub fn listing_notifier_blocks(notifier: Role, receiver_has_selection: bool) -> bool {
-    notifier == Role::Listing && receiver_has_selection
+pub fn optional_notifier_blocks(notifier: Role, receiver_has_selection: bool) -> bool {
+    notifier == Role::Optional && receiver_has_selection
 }
 
 /// Result of per-selector constraint logic in `try_constrain_notification`.
 pub enum ConstraintAction {
-    /// Selector should be skipped (e.g., a listing notifier and a selector that already has a selection).
+    /// Selector should be skipped (e.g., an optional notifier and a selector
+    /// that already has a selection).
     Skip,
     /// Selection was constrained. Contains (changed, warnings).
     Constrained(bool, Vec<Diagnostic>),
@@ -1484,10 +1484,10 @@ pub trait Selector: std::fmt::Debug + Verb {
         own: &Span,
         asked: Option<&Related>,
     ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // A listing notifier may seed an empty selector below, never narrow
-        // a resolved one — see [`listing_notifier_blocks`].
+        // An optional notifier may seed an empty selector below, never narrow
+        // a resolved one — see [`optional_notifier_blocks`].
         let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if listing_notifier_blocks(notifier.get_state().role, has_selection) {
+        if optional_notifier_blocks(notifier.get_state().role, has_selection) {
             return Ok(ConstraintAction::Skip);
         }
 
@@ -1645,7 +1645,7 @@ pub trait Selector: std::fmt::Debug + Verb {
         };
         let parent_rows = parent_sel.instance_ids();
         // A cut parent is derived from by the rows it has, and those bound
-        // its listing; what is derived from it is cut (below).
+        // its optional statement; what is derived from it is cut (below).
         let parent_ids: &[SymbolInstanceId] = match &parent_rows {
             Operand::Whole(rows) => rows.ids(),
             Operand::Cut(rows) => rows.legacy_cut_ids(),
@@ -1716,14 +1716,14 @@ pub trait Selector: std::fmt::Debug + Verb {
         Ok(Some(selection))
     }
 
-    /// What the listing [`Selector::derive_from_parent`] produced passed
-    /// over: the folded symbols that sit where its children sit and match the
-    /// statement's own predicate.  `None` when there are none, and for a
-    /// selector whose derivation is not a listing.
+    /// What the optional statement [`Selector::derive_from_parent`] produced
+    /// passed over: the folded symbols that sit where its children sit and
+    /// match the statement's own predicate.  `None` when there are none, and for
+    /// a selector whose derivation is not an optional statement.
     ///
-    /// The same read as the derive, with the listing filter replaced by its
-    /// complement -- so the two cannot disagree about what "would have been
-    /// listed" means.  Only the default mode leaves anything out for being
+    /// The same read as the derive, with the optional statement's filter replaced
+    /// by its complement -- so the two cannot disagree about what "would have
+    /// been listed" means.  Only the default mode leaves anything out for being
     /// folded: `unnest` lists everything and `nested` asks about depth.
     async fn left_out_of_parent(
         &self,
@@ -1782,7 +1782,7 @@ pub trait Selector: std::fmt::Debug + Verb {
     }
 }
 
-/// The folded symbols a default listing passed over; see
+/// The folded symbols a default optional statement passed over; see
 /// [`crate::diagnostic::Diagnostic::left_out`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LeftOut {

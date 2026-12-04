@@ -140,13 +140,13 @@ impl Index {
     /// is no larger than the statement asked about, which fits the cap by
     /// construction, so it cannot overflow.
     ///
-    /// `parents` and `children` are the instances of the two statements;
-    /// `want` says whose rows the answer names.  The relation is the one the
-    /// side reads carry: a reference belongs to the instance that encloses it
-    /// and names a symbol (every instance of that symbol is referred to);
-    /// containment is between instances.  No listing filter: the neighbour's
-    /// own side read never has one, so the union the lists form does not
-    /// either, and what a listing leaves out is absent from its rows already.
+    /// `parents` and `children` are the instances of the two statements; `want`
+    /// says whose rows the answer names.  The relation is the one the side reads
+    /// carry: a reference belongs to the instance that encloses it and names a
+    /// symbol (every instance of that symbol is referred to); containment is
+    /// between instances.  No listing filter: the neighbour's own side read
+    /// never has one, so the union the lists form does not either, and what an
+    /// optional statement leaves out is absent from its rows already.
     ///
     /// The answer is bounded in rows, not in work: a container that refers to
     /// none of the symbols has every reference inside it looked at.  So the

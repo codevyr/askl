@@ -85,7 +85,7 @@ impl Display for RelationshipVerb {
 /// written on: the line from its parent is drawn by the query, from every row
 /// of the parent to every row of the statement, and states what the words
 /// say ([`DrawnLine`]).  The statement is then a child of the fourth kind
-/// (`crate::statement::ChildKind::Drawn`): selected by itself, no condition
+/// (`crate::statement::ChildKind::Drawn`): selected by itself, requiring nothing
 /// on its parent and none from it.
 ///
 /// Like a relationship word it consumes itself into the parser context: it
@@ -268,8 +268,8 @@ impl Display for QuietWord {
 }
 
 /// `some`, a word in front of a statement in braces (decision 7,
-/// `DECISIONS.md` §1 "Children"): the statement is a condition on its parent
-/// whatever it names -- the parent is kept only if it relates to some row of
+/// `DECISIONS.md` §1 "Children"): the statement is required whatever it
+/// names -- the parent is kept only if it relates to some row of
 /// the statement by the line the statement names.  A word of the statement,
 /// like `quiet` and `forced`: no part of its predicate, consumed into the
 /// parser context ([`ParserContext::write_some`]), never carried.

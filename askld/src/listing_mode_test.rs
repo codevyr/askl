@@ -1,14 +1,14 @@
-//! `nested` and `unnest` choose what a listing shows, and never what a
-//! relationship means (roadmap unit L3; `adversarial_test.rs` case 29).
+//! `nested` and `unnest` choose what an optional statement shows, and never
+//! what a relationship means (roadmap unit L3; `adversarial_test.rs` case 29).
 //!
-//! A listing (a statement outside the core, `statement/core.rs`) shows what
-//! its neighbour relates to; `nested` shows the one level next to it,
-//! `unnest` the folded symbols too.  A statement in the core (one that names
-//! what to start from, or lies between two that do) is matched, and its
-//! lines mean what their words mean, at any depth: `nested` written on it
-//! changes nothing, and neither does any marker on a statement that names a
-//! start.  `unnest` on an unnamed statement in the core lets folded symbols
-//! take part, as on a listing (roadmap unit L4b, `DECISIONS.md` §4b).
+//! An optional statement (a statement outside the core, `statement/core.rs`)
+//! shows what its neighbour relates to; `nested` shows the one level next to
+//! it, `unnest` the folded symbols too.  A statement in the core (one that names
+//! what to start from, or lies between two that do) is matched, and its lines
+//! mean what their words mean, at any depth: `nested` written on it changes
+//! nothing, and neither does any marker on a statement that names a start.
+//! `unnest` on an unnamed statement in the core lets folded symbols take part,
+//! as on an optional statement (roadmap unit L4b, `DECISIONS.md` §4b).
 
 use crate::test_util::{run_query, TEST_INPUT_TYPE_FILTER};
 
@@ -39,10 +39,10 @@ fn nested_on_a_statement_in_the_core_changes_nothing() {
     }
 }
 
-/// `unnest` acts on any unnamed statement, a listing or one that lies
-/// between two names (`DECISIONS.md` §4b, decided by the user on 2026-12-02;
-/// roadmap unit L4b): folded symbols stay out by default, and `unnest`
-/// brings them in.  The folded `gen_g` (108) lies between `func_b` and
+/// `unnest` acts on any unnamed statement, an optional statement or one that
+/// lies between two names (`DECISIONS.md` §4b, decided by the user on
+/// 2026-12-02; roadmap unit L4b): folded symbols stay out by default, and
+/// `unnest` brings them in.  The folded `gen_g` (108) lies between `func_b` and
 /// `data_g`.
 #[test]
 fn unnest_on_an_unnamed_statement_in_the_core_brings_folded_symbols_in() {
@@ -58,11 +58,11 @@ fn unnest_on_an_unnamed_statement_in_the_core_brings_folded_symbols_in() {
     }
 }
 
-/// The folded notice is true wherever it is said.  On a listing, "Add
-/// `unnest` to list them" holds: the listing with `unnest` lists them and
-/// does not say it again.  On an unnamed statement in the core it is not
-/// said (roadmap unit L4b, OPEN): what `unnest` lets in there is kept only
-/// if it relates to the statements around it, which the notice cannot tell
+/// The folded notice is true wherever it is said.  On an optional statement,
+/// "Add `unnest` to list them" holds: the optional statement with `unnest`
+/// lists them and does not say it again.  On an unnamed statement in the core it
+/// is not said (roadmap unit L4b, OPEN): what `unnest` lets in there is kept
+/// only if it relates to the statements around it, which the notice cannot tell
 /// without a read of its own.
 #[test]
 fn what_the_folded_notice_offers_lists_them() {
@@ -130,8 +130,8 @@ fn a_marker_on_a_named_statement_changes_nothing() {
     }
 }
 
-/// And on a listing the markers keep choosing what is shown: one level
-/// with `nested`, the folded ones too with `unnest`.
+/// And on an optional statement the markers keep choosing what is shown: one
+/// level with `nested`, the folded ones too with `unnest`.
 #[test]
 fn on_a_listing_the_markers_choose_what_is_shown() {
     let nested = ids(r#"nested { "data_d" }"#);

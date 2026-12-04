@@ -228,7 +228,7 @@ pub(super) async fn emptied_by_hiding(
     // is hidden.
     let core: Vec<Rc<Statement>> = statement
         .children()
-        .filter(|child| child.get_state().role == Role::Core)
+        .filter(|child| child.get_state().role == Role::Required)
         .collect();
     if core.iter().any(|child| rows(child, ctx).is_none()) {
         return Ok(None);
@@ -353,15 +353,20 @@ pub(super) async fn emptied_by_hiding(
     let implied =
         selecting_words(statement).is_none() && statement.written_children().next().is_none();
     let parent = statement.written_parent();
-    let subject = match (&parent, implied) {
-        (Some(parent), true) => format!(
-            "the listing in `{}`",
-            Diagnostic::quote(parent.command().span().as_str())
+    // Such braces are named as braces: they show nothing, and `unhide` is
+    // written in them.
+    let (subject, it) = match (&parent, implied) {
+        (Some(parent), true) => (
+            format!(
+                "the braces of `{}` show nothing",
+                Diagnostic::quote(parent.command().span().as_str())
+            ),
+            "they",
         ),
-        _ => format!("`{}`", quoted_statement(statement)),
+        _ => (format!("`{}` is empty", quoted_statement(statement)), "it"),
     };
     let mut message = format!(
-        "{subject} is empty because {who} {} what it would find: {}",
+        "{subject} because {who} {} what {it} would find: {}",
         if hid.len() == 1 { "hides" } else { "hide" },
         named(&names, at_least),
     );
@@ -371,7 +376,7 @@ pub(super) async fn emptied_by_hiding(
     if hid.iter().all(|w| w.depth != Depth::Own) {
         if implied && parent.is_some() {
             message.push_str(&format!(
-                ". Write `unhide` in its braces, as a statement, to find {them} here"
+                ". Write `unhide` in them, as a statement, to find {them} here"
             ));
         } else {
             // The statement with `unhide`, as query text that runs in its
@@ -567,12 +572,12 @@ fn hidden_in_braces(statement: &Statement) -> Vec<(crate::statement::context::Id
         .collect()
 }
 
-/// Notice 10: a general child (a listing with braces) lists a symbol that a
-/// named sibling also selects, and the named sibling's braces hide what the
-/// general child's do not.  Siblings are independent (`DECISIONS.md` §2):
-/// the general child lists below that symbol what the named one hid, and
-/// the answer draws it.  Said at the general child, once, with the first
-/// named sibling it shares a symbol with.
+/// Notice 10: a general child (an optional statement with braces) lists a
+/// symbol that a named sibling also selects, and the named sibling's braces
+/// hide what the general child's do not.  Siblings are independent
+/// (`DECISIONS.md` §2): the general child lists below that symbol what the
+/// named one hid, and the answer draws it.  Said at the general child, once,
+/// with the first named sibling it shares a symbol with.
 ///
 /// OPEN (L2e): said only when the NAMED sibling hides more (what it hides is
 /// then shown by the general one); a general child that hides more than its
@@ -583,7 +588,7 @@ fn hidden_in_braces(statement: &Statement) -> Vec<(crate::statement::context::Id
 ///
 /// OPEN (L4): "general" is a child whose words name nothing
 /// ([`crate::statement::Statement::names_a_start`]), so a `some { … }` child
-/// is one too: `some` makes it a condition, and it still lists what the
+/// is one too: `some` makes it required, and it still lists what the
 /// named sibling hid.
 pub(super) fn listed_by_a_general_sibling(
     general: &Rc<Statement>,

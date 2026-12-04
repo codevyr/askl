@@ -1,5 +1,5 @@
-//! Notice 6: a listing left out a slot its parent calls through, and what the
-//! slot holds is what the listing asked for.
+//! Notice 6: an optional statement left out a slot its parent calls through,
+//! and what the slot holds is what the optional statement asked for.
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -24,8 +24,8 @@ use crate::hierarchy::Hierarchy;
 use crate::relationship::Word;
 use crate::statement::{Role, Statement};
 
-/// Notice 6: a listing left out a slot its parent calls through, and what the
-/// slot holds is what the listing asked for.
+/// Notice 6: an optional statement left out a slot its parent calls through,
+/// and what the slot holds is what the optional statement asked for.
 ///
 /// `calls` IS LITERAL: `ops->read(...)` is a call of the slot, a field.  So
 /// `"vfs_read" { func { func } }` loses the hop without a word: the field is
@@ -36,7 +36,7 @@ use crate::statement::{Role, Statement};
 ///
 /// It is said of a statement, once, when all of these hold:
 ///
-///  - it is a LISTING (it names nothing itself) with a filter, and its
+///  - it is a OPTIONAL (it names nothing itself) with a filter, and its
 ///    answer is not cut (a cut answer is already said to be incomplete);
 ///  - the edge from its parent admits a call (the caller checks: a bare
 ///    scope, `refs`, `calls`, an expression with one of them);
@@ -45,11 +45,11 @@ use crate::statement::{Role, Statement};
 ///    recorded behind a slot, and NOTHING IS READ: on such an index the
 ///    notice costs one look at what the projects state, once per query (and
 ///    that one is answered from the SQL cache where there is one);
-///  - the parent refers, STATING A CALL, to fields the listing's own
+///  - the parent refers, STATING A CALL, to fields the optional statement's own
 ///    predicate does not match (a slot it lists was not passed over);
-///  - those fields hold rows the predicate does match, which the edge does
-///    not find by itself (a function called by name as well is listed
-///    already) and which the statements in the listing's braces would keep
+///  - those fields hold rows the predicate does match, which the edge does not
+///    find by itself (a function called by name as well is listed already) and
+///    which the statements in the optional statement's braces would keep
 ///    ([`kept_below`]).
 ///
 /// So it is said exactly when the query it offers, with the hop written
@@ -129,7 +129,7 @@ pub(super) async fn slots_passed_over(
         return Ok(None);
     }
     let called_cut = called.is_cut();
-    // ... that the listing left out.
+    // ... that the optional statement left out.
     let slots = cfg
         .index
         .instances_matching(
@@ -150,8 +150,8 @@ pub(super) async fn slots_passed_over(
         called_cut,
     );
 
-    // What they hold that the listing asked for: the derive's own read, as
-    // `field { holds … }` would make it.
+    // What they hold that the optional statement asked for: the derive's own
+    // read, as `field { holds … }` would make it.
     let holds = Edge::references(RefTest::relation(Relation::Holds));
     let held = related(
         Asked::Child,
@@ -226,12 +226,12 @@ pub(super) async fn slots_passed_over(
         .get_selection(ctx)
         .is_some_and(|selection| selection.cut());
     let at_least = called_cut || held_cut || subset || !holding.whole || parent_cut;
-    // The listing as the query wrote it, less its own relationship word:
-    // the hop offered says how it is reached.  (One that wrote nothing at
-    // all, a bare `{ }` under a filter a `context` line holds, has the braces it stands in
-    // for a span, and is quoted as the nothing it wrote.)
+    // The optional statement as the query wrote it, less its own relationship
+    // word: the hop offered says how it is reached.  (One that wrote nothing at
+    // all, a bare `{ }` under a filter a `context` line holds, has the braces
+    // it stands in for a span, and is quoted as the nothing it wrote.)
     let wrote_nothing = child.command().own_words().is_none() && child.children().next().is_none();
-    let listing = if wrote_nothing {
+    let written = if wrote_nothing {
         String::new()
     } else {
         without_own_word(child)
@@ -241,7 +241,7 @@ pub(super) async fn slots_passed_over(
         at_least,
         parent.command().own_words().as_deref(),
         child.command().own_words().as_deref(),
-        &listing,
+        &written,
         &context_lines_in_the_braces(child, parent),
     )))
 }
@@ -267,9 +267,9 @@ fn kept_below<'a>(
             if rows.is_empty() {
                 break;
             }
-            // A listing narrows nobody (`core`): it only lists
+            // An optional statement narrows nobody (`core`): it only lists
             // what its neighbour leads to, and so does everything past it.
-            if below.get_state().role == Role::Listing {
+            if below.get_state().role == Role::Optional {
                 continue;
             }
             let edge = below.edge_expr().row_test();
@@ -345,14 +345,15 @@ fn without_own_word(statement: &Statement) -> String {
 }
 
 /// The words of the `context` lines written in `parent`'s braces, where the
-/// listing stands, as one line (`context func hide("x"); `), or nothing.
+/// optional statement stands, as one line (`context func hide("x"); `), or
+/// nothing.
 ///
 /// The query the notice offers replaces those braces, and what they hold for
-/// the listing must hold for the hop as well: `func "via" { context func }`
-/// is offered `func "via" { context func; calls field { holds } }`, not a
-/// hop that lists what the slot holds of every type.  They are the entries of
-/// the listing's record written inside its parent's words: the lines of
-/// blocks farther out stand outside them and stay where the user wrote them.
+/// the optional statement must hold for the hop as well: `func "via" { context
+/// func }` is offered `func "via" { context func; calls field { holds } }`, not
+/// a hop that lists what the slot holds of every type.  They are the entries of
+/// the optional statement's record written inside its parent's words: the lines
+/// of blocks farther out stand outside them and stay where the user wrote them.
 fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String {
     let braces = parent.command().span();
     let record = child.context();
@@ -378,24 +379,24 @@ fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String 
 /// "`func` passed over 3 slots that `"vfs_read"` calls through: `a`, `b`,
 /// `c`; follow them: `"vfs_read" { calls field { holds func } }`".
 ///
-/// What it offers is the parent's own words, the hop, and the listing as the
-/// query wrote it, braces and all: a query that runs.  A parent that wrote no
-/// words of its own, or whose words stand around a relationship word (the
-/// statement would then say its relationship twice), is left out of it.  A
-/// listing too long to quote, or written on several lines (joining its lines
-/// would join its statements), is not quoted at all: the message says where
-/// the hop goes in words, and offers no shortened query that would not parse
-/// (roadmap unit L3).
+/// What it offers is the parent's own words, the hop, and the optional
+/// statement as the query wrote it, braces and all: a query that runs.  A parent
+/// that wrote no words of its own, or whose words stand around a relationship
+/// word (the statement would then say its relationship twice), is left out of
+/// it.  An optional statement too long to quote, or written on several lines
+/// (joining its lines would join its statements), is not quoted at all: the
+/// message says where the hop goes in words, and offers no shortened query that
+/// would not parse (roadmap unit L3).
 fn slots_message(
     names: &[String],
     at_least: bool,
     parent: Option<&str>,
     child: Option<&str>,
-    listing: &str,
+    written: &str,
     lines: &str,
 ) -> String {
     const SHOWN: usize = 3;
-    // A listing is quoted whole up to this many characters.
+    // An optional statement is quoted whole up to this many characters.
     const WHOLE: usize = 60;
     let count = names.len();
     let one = count == 1 && !at_least;
@@ -426,16 +427,16 @@ fn slots_message(
         .map(quoted)
         .unwrap_or_else(|| "the statement above".to_string());
     let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let quotable = !listing.trim().contains('\n') && listing.trim().chars().count() <= WHOLE;
+    let quotable = !written.trim().contains('\n') && written.trim().chars().count() <= WHOLE;
     if !quotable {
         return format!(
             "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
-             write `calls field` in place of the listing, and the listing, with `holds`, in \
-             its braces",
+             write `calls field` in place of this statement, and this statement, with `holds`, \
+             in its braces",
             if one { "it" } else { "them" },
         );
     }
-    let inner = one_line(listing);
+    let inner = one_line(written);
     let says_a_relationship = |words: &str| {
         words
             .split_whitespace()

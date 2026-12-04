@@ -631,7 +631,7 @@ impl Verb for WhereTest {
     }
 
     /// A name after `where` is a name the statement wrote: `{ #x where "a" }`
-    /// names a start as `{ "a" }` does ([`crate::statement::condition`]).
+    /// names a start as `{ "a" }` does ([`crate::statement::role`]).
     fn has_name_constraint(&self) -> bool {
         self.test.has_name_constraint() || self.test.anchor_kind() == Some(super::AnchorKind::Name)
     }

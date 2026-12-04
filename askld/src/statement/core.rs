@@ -1,13 +1,14 @@
-//! The core of a statement, and its listings.
+//! The core of a statement, and its required and optional statements.
 //!
-//! Law 8, as decision 7 states it ([`super::condition`]): **a statement is a
-//! condition (in the core) when it names a start -- a name, a glob, a source
-//! -- or is written with `some`, or lies between two statements that do.**
-//! Every line inside the core narrows both of its ends.  A statement outside
-//! the core is a *listing*: it shows what its neighbour relates to and never
-//! removes it.  Each statement therefore has one [`Role`]: [`Role::Core`] or
-//! [`Role::Listing`].  This module says what "between" means; whether a
-//! statement starts is [`super::condition::starts`].
+//! Law 8, as decision 7 states it ([`super::role`]): **a statement is
+//! required when it names a start -- a name, a glob, a source -- is written
+//! with `some`, or lies between two that do; the required statements of a
+//! top-level statement are its core; every other statement is optional.**
+//! Every line inside the core narrows both of its ends.  An optional
+//! statement shows what its neighbour relates to and never removes it.
+//! Each statement therefore has one [`Role`]: [`Role::Required`] or
+//! [`Role::Optional`].  This module says what "between" means; whether a
+//! statement starts is [`super::role::starts`].
 //!
 //! The query graph of one top-level statement has a vertex per substatement
 //! and an undirected edge per scope nesting and per label use inside that
@@ -30,7 +31,7 @@
 //! unique; this union is unique and order-independent.)
 //!
 //! Plain reachability is not enough: in `"a" { func ; "b" }` both routes from
-//! `func` leave through `"a"`, so `func` bridges nothing and is a listing.
+//! `func` leave through `"a"`, so `func` bridges nothing and is optional.
 //!
 //! Per candidate the check is a vertex-capacitated max-flow from the
 //! candidate to the terminal set, stopped at 2.  Adding a vertex to the core
@@ -43,19 +44,19 @@ use std::collections::VecDeque;
 /// A statement's part in its component (law 8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
-    /// Matched together with every name: it narrows both ends of each of
-    /// its lines.
-    Core,
-    /// Listed around the match: it shows what its neighbour relates to and
+    /// In the core, matched together with every name: it narrows both ends
+    /// of each of its lines.
+    Required,
+    /// Read around the core: it shows what its neighbour relates to and
     /// never removes it.
-    Listing,
+    Optional,
 }
 
 /// What law 8 reads of one statement: whether it starts something, and its
 /// lines to the other statements of the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct CoreRecord {
-    /// The statement starts something ([`super::condition::starts`]): it
+    /// The statement starts something ([`super::role::starts`]): it
     /// names a start, or it is written with `some`.
     pub(crate) starts: bool,
     /// The position of its parent in the list, when the parent is one of the
@@ -98,8 +99,8 @@ pub(crate) fn core_roles(records: &[CoreRecord]) -> Vec<Role> {
     in_core(&terminal, &edges)
         .into_iter()
         .map(|in_the_core| match in_the_core {
-            true => Role::Core,
-            false => Role::Listing,
+            true => Role::Required,
+            false => Role::Optional,
         })
         .collect()
 }
@@ -254,13 +255,13 @@ mod tests {
     }
 
     #[test]
-    fn a_pendant_off_a_terminal_cut_vertex_is_a_listing() {
+    fn a_pendant_off_a_terminal_cut_vertex_is_optional() {
         // `"a" { func ; "b" }`: a=0, func=1, b=2
         assert_eq!(core(3, &[0, 2], &[(0, 1), (0, 2)]), Vec::<usize>::new());
     }
 
     #[test]
-    fn a_pendant_chain_off_a_core_bridge_is_a_listing() {
+    fn a_pendant_chain_off_a_core_bridge_is_optional() {
         // s - v - t, with v - w - x hanging off v
         let edges = [(0, 1), (1, 2), (1, 3), (3, 4)];
         assert_eq!(core(5, &[0, 2], &edges), vec![1]);
@@ -283,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn a_second_cycle_without_terminals_is_a_listing() {
+    fn a_second_cycle_without_terminals_is_optional() {
         // cycles 0-1-2-0 and 2-3-4-2 share cut vertex 2; terminals 0, 1
         let edges = [(0, 1), (1, 2), (2, 0), (2, 3), (3, 4), (4, 2)];
         assert_eq!(core(5, &[0, 1], &edges), vec![2]);
@@ -294,7 +295,7 @@ mod tests {
         // s - v - t - w - u, terminals s, t, u: v and w each bridge a pair
         let edges = [(0, 1), (1, 2), (2, 3), (3, 4)];
         assert_eq!(core(5, &[0, 2, 4], &edges), vec![1, 3]);
-        // v hanging off terminal t between two other terminals is a listing
+        // v hanging off terminal t between two other terminals is optional
         let edges = [(0, 2), (2, 4), (2, 1)];
         assert_eq!(core(5, &[0, 2, 4], &edges), Vec::<usize>::new());
     }
@@ -317,7 +318,7 @@ mod tests {
 
     #[test]
     fn core_roles_reads_the_nesting_of_the_records() {
-        // `"a" { func ; "b" }`: func hangs off "a", one route, a listing.
+        // `"a" { func ; "b" }`: func hangs off "a", one route, optional.
         let records = [
             record(true, None, &[]),
             record(false, Some(0), &[]),
@@ -325,7 +326,7 @@ mod tests {
         ];
         assert_eq!(
             core_roles(&records),
-            vec![Role::Core, Role::Listing, Role::Core]
+            vec![Role::Required, Role::Optional, Role::Required]
         );
         // `func { "a" ; "b" }`: func bridges the two names.
         let records = [
@@ -333,14 +334,14 @@ mod tests {
             record(true, Some(0), &[]),
             record(true, Some(0), &[]),
         ];
-        assert_eq!(core_roles(&records), vec![Role::Core; 3]);
+        assert_eq!(core_roles(&records), vec![Role::Required; 3]);
     }
 
     #[test]
     fn core_roles_draws_a_label_use_only_inside_one_top_level_statement() {
         // 0: `@c "x"`; 1: `func { 2: <uses #c> ; 3: "b" }`.  The use of a
         // label from an earlier statement is an input, not a line: 2 hangs
-        // off func, one route, a listing.
+        // off func, one route, optional.
         let records = [
             record(true, None, &[]),
             record(false, None, &[]),
@@ -349,7 +350,12 @@ mod tests {
         ];
         assert_eq!(
             core_roles(&records),
-            vec![Role::Core, Role::Listing, Role::Listing, Role::Core]
+            vec![
+                Role::Required,
+                Role::Optional,
+                Role::Optional,
+                Role::Required
+            ]
         );
         // The same use inside one statement closes a cycle through the
         // names: `func { "a" { @c } ; "b" { 4: <uses @c> } }`.
@@ -360,7 +366,7 @@ mod tests {
             record(true, Some(0), &[]),
             record(false, Some(3), &[2]),
         ];
-        assert_eq!(core_roles(&records), vec![Role::Core; 5]);
+        assert_eq!(core_roles(&records), vec![Role::Required; 5]);
     }
 
     // ---- oracle -----------------------------------------------------------

@@ -8,20 +8,20 @@ query:
 statements:
 %1 = statement `context project("test_project")` line 1 : no selection
      in       top level
-     role     listing
+     role     optional
      own      nothing
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `"a" { }` line 2 : Set<Instance, whole> 2 (2 symbols)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "a"
      relates  nothing (top level)
      context
        line 1  project: project("test_project")
 %3 = statement `{ }` line 2 : Set<Instance, whole> 2 (2 symbols)
      in       %2
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context

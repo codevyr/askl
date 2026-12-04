@@ -24,10 +24,10 @@ pub enum DiagnosticKind {
     /// collapsed by the overlap-dedup in `gather_warnings`: truncation is
     /// acceptable, hidden truncation is not.
     Truncation,
-    /// A default listing passed over folded symbols.  Like `Truncation` it is
-    /// never collapsed: it is the only thing saying the answer is not all
-    /// there is.  Unlike `Truncation` the answer is complete for what was
-    /// asked -- nothing was cut.
+    /// A default optional statement passed over folded symbols.  Like
+    /// `Truncation` it is never collapsed: it is the only thing saying the
+    /// answer is not all there is.  Unlike `Truncation` the answer is complete
+    /// for what was asked -- nothing was cut.
     LeftOut,
     /// A relationship word listed nothing where a bare scope would have
     /// listed something: the word passed over rows drawn with another mark,
@@ -125,11 +125,11 @@ impl Diagnostic {
         Self::truncation(span, message)
     }
 
-    /// A statement's text on one line, cut to a length that still tells it
-    /// from its neighbours.
-    /// "A listing that passes over a folded symbol says so."  `names` are the
-    /// symbols the statement at `span` would also have listed were they not
-    /// folded; `at_least` when the read that found them was itself cut.
+    /// A statement's text on one line, cut to a length that still tells it from
+    /// its neighbours. "An optional statement that passes over a folded symbol
+    /// says so." `names` are the symbols the statement at `span` would also
+    /// have listed were they not folded; `at_least` when the read that found
+    /// them was itself cut.
     pub fn left_out(span: Span, names: &[String], at_least: bool) -> Self {
         const SHOWN: usize = 3;
         let mut listed = names

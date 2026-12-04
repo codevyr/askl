@@ -132,9 +132,9 @@ async fn the_cache_branch_taken_is_reported() {
         branches(&chained)
     );
 
-    // A listing (the unfolding of a child statement) is a test on the rows
-    // its read joins, so its read is partitioned too: with no chain, its
-    // persistent half only.  (Its references read, whose outer-parent bound
+    // An optional statement (the unfolding of a child statement) is a test on
+    // the rows its read joins, so its read is partitioned too: with no chain,
+    // its persistent half only.  (Its references read, whose outer-parent bound
     // consults the chain, reads with combined visibility through the plain
     // load.)
     let listing = traced(TEST_INPUT_A, &fresh_cache(), r#""a" { }"#)
@@ -146,9 +146,10 @@ async fn the_cache_branch_taken_is_reported() {
     );
 }
 
-/// The reads a listing walks under: those whose SQL holds a traversal's
-/// test on a neighbour's `folded` (the listing, `NOT … .folded`, and its
-/// complement), on the three channels a partitioned read renders.
+/// The reads an optional statement walks under: those whose SQL holds a
+/// traversal's test on a neighbour's `folded` (the optional statement, `NOT …
+/// .folded`, and its complement), on the three channels a partitioned read
+/// renders.
 fn listing_reads(records: &[SqlRecord]) -> Vec<&SqlRecord> {
     const CHANNELS: [&str; 3] = [
         "contained_symbols.folded",
@@ -163,13 +164,13 @@ fn listing_reads(records: &[SqlRecord]) -> Vec<&SqlRecord> {
 
 #[tokio::test]
 async fn a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain() {
-    // A derive under a listing: `{ func }` read as what the module contains,
-    // and a bare `{ }` read as the containers of, and the references to,
-    // `bar`.  Two chains that differ (one ephemeral instance of the root
-    // directory in its own object, two extents), and that no statement
-    // selects, so every bind but the layers is the same under both: each
-    // listing read is loaded in two halves, and the persistent half, which
-    // holds no chain, is the same read under both.
+    // A derive under an optional statement: `{ func }` read as what the module contains,
+    // and a bare `{ }` read as the containers of, and the references to, `bar`.
+    // Two chains that differ (one ephemeral instance of the root directory in
+    // its own object, two extents), and that no statement selects, so every
+    // bind but the layers is the same under both: each optional statement's read
+    // is loaded in two halves, and the persistent half, which holds no chain,
+    // is the same read under both.
     let under = |start: u32, end: u32, query: &str| {
         format!(
             "layer {{ ephemeral_instance(symbol_id=50, object_id=2, \
@@ -186,11 +187,14 @@ async fn a_listing_read_under_a_chain_shares_its_persistent_half_with_another_ch
             .records();
 
         let reads = listing_reads(&first);
-        assert!(!reads.is_empty(), "{query}: a listing read is issued");
+        assert!(
+            !reads.is_empty(),
+            "{query}: an optional statement's read is issued"
+        );
         assert_eq!(
             branches(&reads.iter().map(|r| (*r).clone()).collect::<Vec<_>>()),
             vec![CacheBranch::Persistent, CacheBranch::Ephemeral],
-            "{query}: a listing read under a chain is loaded partitioned: {:#?}",
+            "{query}: an optional statement's read under a chain is loaded partitioned: {:#?}",
             reads.iter().map(|r| &r.sql).collect::<Vec<_>>()
         );
 

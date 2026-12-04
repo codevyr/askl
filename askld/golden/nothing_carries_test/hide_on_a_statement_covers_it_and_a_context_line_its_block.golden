@@ -186,7 +186,7 @@ answer:
     stated 142 -> 101: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 28..31 "{ }": "the listing in `{ }` is empty because `hide(\"b\")` (line 1) hides what it would find: `other.b`, `test.b`. Write `unhide` in its braces, as a statement, to find them here" token=None suggestions=[] name_exists=false
+    PassedOver at 28..31 "{ }": "the braces of `{ }` show nothing because `hide(\"b\")` (line 1) hides what they would find: `other.b`, `test.b`. Write `unhide` in them, as a statement, to find them here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"main\" { context hide(\"b\"); { } }"
@@ -269,7 +269,7 @@ answer:
     node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 25..28 "{ }": "the listing in `{ }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 25..28 "{ }": "the braces of `{ }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"c\" { context hide(\"d\"); { } }"

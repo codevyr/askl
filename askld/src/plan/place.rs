@@ -82,11 +82,12 @@
 //!   statement, or from a root that was not read whole, is fused into the
 //!   same read one level deeper, and so is the statement beyond it unless
 //!   it is whole.
-//! - LISTINGS are read after their core, each from what the core kept of
-//!   its parent, or for a listing at top level, of its child in the core
-//!   (`2-algebra.md` §5: "a listing is an outer step run after
-//!   the core, and may be cut"; the input of a listing may be cut, modes
-//!   table of §2).  A listing is never fused and never narrows.
+//! - OPTIONAL STATEMENTS are read after their core, each from what the core
+//!   kept of its parent, or for an optional statement at top level, of its
+//!   child in the core (`2-algebra.md` §5: "an optional statement is an outer
+//!   step run after the core, and may be cut"; the input of an optional
+//!   statement may be cut, modes table of §2).  An optional statement is never
+//!   fused and never narrows.
 //! - OPERANDS: a label whose value was whole and a materialised source are
 //!   read by themselves, before the statement that combines them; a label
 //!   that was cut (or whose value is not known) and `all` are fused into
@@ -222,8 +223,8 @@ pub enum Stage {
     Operand,
     /// A read of a core.
     Core,
-    /// A listing, read after its core from what the core kept.
-    Listing,
+    /// An optional statement, read after its core from what the core kept.
+    Optional,
 }
 
 /// One read: one SQL statement.
@@ -257,9 +258,9 @@ pub enum Driver {
     Operands(Vec<Value>),
     /// A walk from a whole value along a line.
     Walk { from: Value, arms: Vec<WalkArm> },
-    /// What was kept of the listing's neighbour: its parent, or, for a
-    /// listing at top level, the first of its children in the core (else
-    /// its first child).
+    /// What was kept of the optional statement's neighbour: its parent, or, for
+    /// an optional statement at top level, the first of its children in the
+    /// core (else its first child).
     Kept(Value),
 }
 
@@ -759,7 +760,7 @@ impl Placer<'_> {
         let in_core: BTreeSet<Value> = statements
             .iter()
             .copied()
-            .filter(|v| self.statement(*v).role == Role::Core)
+            .filter(|v| self.statement(*v).role == Role::Required)
             .collect();
         let lines: Vec<(Value, ConditionOp)> = self
             .ir
@@ -800,10 +801,10 @@ impl Placer<'_> {
             self.core(tree, members, core_lines);
         }
 
-        // The listings, after their cores, in order.
+        // The optional statements, after their cores, in order.
         for &v in &statements {
             let s = self.statement(v);
-            if s.role != Role::Listing {
+            if s.role != Role::Optional {
                 continue;
             }
             let children: Vec<Value> = statements
@@ -815,7 +816,7 @@ impl Placer<'_> {
                 children
                     .iter()
                     .copied()
-                    .find(|c| self.statement(*c).role == Role::Core)
+                    .find(|c| self.statement(*c).role == Role::Required)
                     .or_else(|| children.first().copied())
             });
             let driver = match neighbour {
@@ -825,7 +826,7 @@ impl Placer<'_> {
             let at = self.push(
                 Read {
                     of: v,
-                    stage: Stage::Listing,
+                    stage: Stage::Optional,
                     driver,
                     bound: Vec::new(),
                     tests: Vec::new(),

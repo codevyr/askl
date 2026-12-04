@@ -47,7 +47,7 @@ pub struct StatementPredicate {
     /// branch, `None` for a branch that adds nothing to the filters.
     no_match_probes: Vec<Option<NodePredicate>>,
     /// The statement's words name a start: a name, a glob, a source
-    /// ([`crate::statement::condition::names_a_start`]).
+    /// ([`crate::statement::role::names_a_start`]).
     names_a_start: bool,
 }
 
@@ -133,7 +133,7 @@ impl StatementPredicate {
             })
             .collect();
 
-        let names_a_start = crate::statement::condition::names_a_start(command);
+        let names_a_start = crate::statement::role::names_a_start(command);
 
         Self {
             filter_parts,
@@ -147,7 +147,7 @@ impl StatementPredicate {
     }
 
     /// Whether the statement's words name a start -- a name, a glob, a
-    /// source ([`crate::statement::condition::names_a_start`]).  Such a
+    /// source ([`crate::statement::role::names_a_start`]).  Such a
     /// statement is in its component's core whatever its neighbours are; one
     /// that names nothing is derived from a neighbour.
     pub fn names_a_start(&self) -> bool {
@@ -211,9 +211,9 @@ impl StatementPredicate {
             .or((!self.names_a_start).then_some(&self.conjunction))
     }
 
-    /// The filters a notice about the slots a listing passed over tests
-    /// against (`slots_passed_over`): the filter conjunction when there is a
-    /// filter.
+    /// The filters a notice about the slots an optional statement passed over
+    /// tests against (`slots_passed_over`): the filter conjunction when there
+    /// is a filter.
     pub fn filters_for_notice(&self) -> Option<&NodePredicate> {
         (!self.filter_parts.is_empty()).then_some(&self.conjunction)
     }

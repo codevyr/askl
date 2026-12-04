@@ -7,7 +7,7 @@ query:
 statements:
 %1 = statement `loc("nonexistent_file.c", 1)` line 1 : no selection
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      loc("nonexistent_file.c", 1)
      relates  nothing (top level)
      context  nothing carried

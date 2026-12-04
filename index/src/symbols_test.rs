@@ -986,8 +986,8 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
     let b = ask(AskSide::Parents, Edge::HAS).await?;
     assert!(b.whole);
     assert_eq!(b.ids, iids(&holding));
-    // c: the children a parent refers to -- every instance of a symbol
-    // referred to, the folded one included: what a listing leaves out is
+    // c: the children a parent refers to -- every instance of a symbol referred
+    // to, the folded one included: what an optional statement leaves out is
     // decided by the rows it is asked about, not by the ask.
     let c = ask(AskSide::Children, Edge::EVERY_REFERENCE).await?;
     assert!(c.whole);

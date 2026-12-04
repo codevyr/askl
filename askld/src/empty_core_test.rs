@@ -354,7 +354,7 @@ fn a_fan_whose_lines_pass_alone_but_not_together_names_a_child() {
 }
 
 /// A DERIVED MIDDLE (`"a" { { "c" } }`: what `"a"` calls, `"b"`, calls no
-/// `"c"`) and a `some` CONDITION as the middle of a core of three: the leaf
+/// `"c"`) and a `some` STATEMENT as the middle of a core of three: the leaf
 /// is named against the middle as the root narrows it.
 #[test]
 fn a_derived_middle_and_a_some_middle_name_the_leaf() {
@@ -457,7 +457,7 @@ fn a_core_that_is_not_empty_returns_no_fact() {
 }
 
 /// A `some` LEAF of a core of three whose middle is walked to: the
-/// failed-`some` note, on the condition, naming its parent as the root
+/// failed-`some` note, on the `some` statement, naming its parent as the root
 /// narrows it (`"a"` calls `"b"`, which calls nothing).
 #[test]
 fn a_failed_some_leaf_of_a_core_of_three_says_why() {

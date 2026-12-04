@@ -1,21 +1,20 @@
-//! Conditions and listings, stated (roadmap unit L4, decision 7,
+//! Required and optional statements, stated (roadmap unit L4, decision 7,
 //! `DECISIONS.md` §1 "Children").
 //!
-//! One test per sentence of the rule, as `crate::statement::condition`
-//! states it:
+//! One test per sentence of the rule, as `crate::statement::role` states
+//! it:
 //!
-//! 1. A statement that names a start -- a name, a glob, a source -- is a
-//!    condition on its parent: the parent is kept only if it relates to a
-//!    row of it.
-//! 2. A statement written with `some` is a condition, whatever it names;
+//! 1. A statement that names a start -- a name, a glob, a source -- is
+//!    required: its parent is kept only if it relates to a row of it.
+//! 2. A statement written with `some` is required, whatever it names;
 //!    `some` tests the line its own statement names.
-//! 3. A statement that lies between two that start is a condition.
-//! 4. Any other statement is a listing: it shows what its parent relates to
+//! 3. A statement that lies between two that start is required.
+//! 4. Any other statement is optional: it shows what its parent relates to
 //!    and never removes it.  An `or` names a start only when every part does;
 //!    `{ not "b" }` keeps its literal meaning.
 //! 5. A top-level statement that starts from nothing definite is refused,
 //!    offering `some` and `all where`; `some` at top level, with no parent to
-//!    be a condition on, is refused.
+//!    require it, is refused.
 //! 6. `select` is no word.
 
 use crate::parser::parse;
@@ -58,14 +57,14 @@ const A: &str = TEST_INPUT_A;
 
 /// Sentence 1, a name: `"g"` relates to no `"a"`, so it is not kept.
 #[test]
-fn a_child_that_names_a_start_is_a_condition() {
+fn a_child_that_names_a_start_is_required() {
     assert_eq!(answer(A, r#""main" { "a" }"#), names(&["main", "a"]));
     assert_eq!(answer(A, r#""g" { "a" }"#), names(&[]));
 }
 
 /// Sentence 1, a glob.
 #[test]
-fn a_child_that_writes_a_glob_is_a_condition() {
+fn a_child_that_writes_a_glob_is_required() {
     assert_eq!(answer(A, r#""d" { g"f*" }"#), names(&["d", "f"]));
     assert_eq!(answer(A, r#""g" { g"f*" }"#), names(&[]));
 }
@@ -74,7 +73,7 @@ fn a_child_that_writes_a_glob_is_a_condition() {
 /// does (roadmap unit L4: "a source used under a parent narrows it as a name
 /// does").
 #[test]
-fn a_child_that_uses_a_label_is_a_condition() {
+fn a_child_that_uses_a_label_is_required() {
     assert_eq!(
         answer(A, r#"quiet @k "b"; "main" { #k }"#),
         names(&["main", "b"])
@@ -87,7 +86,7 @@ fn a_child_that_uses_a_label_is_a_condition() {
 /// Sentence 1, a source: a match of `search` under a parent narrows it as a
 /// name does.  `fn_many`'s file holds `zqx` and no `foo`.
 #[test]
-fn a_child_that_searches_is_a_condition() {
+fn a_child_that_searches_is_required() {
     let found = answer(TEST_INPUT_SEARCH, r#"func("fn_many") { search("zqx") }"#);
     assert!(found.contains("fn_many"), "{found:?}");
     assert_eq!(
@@ -99,13 +98,13 @@ fn a_child_that_searches_is_a_condition() {
     );
 }
 
-/// Sentence 2: `some` makes an unnamed child a condition, and its rows are
+/// Sentence 2: `some` makes an unnamed child required, and its rows are
 /// drawn as a named child's are.
 #[test]
-fn some_makes_an_unnamed_child_a_condition() {
+fn some_makes_an_unnamed_child_required() {
     assert_eq!(answer(A, r#""d" { some func }"#), names(&["d", "e", "f"]));
     assert_eq!(answer(A, r#""g" { some func }"#), names(&[]));
-    // The listing keeps g.
+    // The optional child keeps g.
     assert_eq!(answer(A, r#""g" { func }"#), names(&["g"]));
     // `some` with nothing else: the parent relates to something.
     assert_eq!(answer(A, r#""g" { some }"#), names(&[]));
@@ -148,7 +147,7 @@ fn some_tests_the_line_its_own_statement_names() {
 /// `main` and `b`: it is kept only if it relates to `b` (`a` does), and main
 /// only if it relates to such a function.
 #[test]
-fn a_statement_between_two_that_start_is_a_condition() {
+fn a_statement_between_two_that_start_is_required() {
     assert_eq!(
         answer(A, r#""main" { func { "b" } }"#),
         names(&["main", "a", "b"])
@@ -156,9 +155,10 @@ fn a_statement_between_two_that_start_is_a_condition() {
     assert_eq!(answer(A, r#""d" { func { "b" } }"#), names(&[]));
 }
 
-/// Sentence 4: an unnamed child lists and never removes its parent.
+/// Sentence 4: an unnamed child is optional: it lists and never removes its
+/// parent.
 #[test]
-fn an_unnamed_child_is_a_listing() {
+fn an_unnamed_child_is_optional() {
     assert_eq!(answer(A, r#""g" { func }"#), names(&["g"]));
     assert_eq!(answer(A, r#""d" { func }"#), names(&["d", "e", "f"]));
     assert_eq!(answer(A, r#""g" { { } }"#), names(&["g"]));
@@ -167,7 +167,7 @@ fn an_unnamed_child_is_a_listing() {
 /// Sentence 4: an `or` names a start only when every part does (the user,
 /// 2026-12-01, "Listing").
 #[test]
-fn an_or_with_an_unnamed_part_is_a_listing() {
+fn an_or_with_an_unnamed_part_is_optional() {
     assert_eq!(answer(A, r#""g" { "a" or func }"#), names(&["g"]));
     assert_eq!(answer(A, r#""g" { "a" or "b" }"#), names(&[]));
 }
@@ -175,7 +175,7 @@ fn an_or_with_an_unnamed_part_is_a_listing() {
 /// Sentence 4: `{ not "b" }` keeps its literal meaning: what the parent
 /// relates to that is not named b, listed.
 #[test]
-fn not_of_a_name_is_a_listing() {
+fn not_of_a_name_is_optional() {
     assert_eq!(answer(A, r#""main" { not "b" }"#), names(&["main", "a"]));
     assert_eq!(answer(A, r#""g" { not "b" }"#), names(&["g"]));
 }
@@ -198,14 +198,17 @@ fn a_top_level_statement_that_starts_from_nothing_definite_is_refused() {
     assert!(refusal(r#"{ { } }"#).contains("start from"));
 }
 
-/// Sentence 5: `some` makes a statement a condition on its parent, and a
-/// top-level statement has none.
+/// Sentence 5: `some` makes a statement required, and a top-level statement
+/// has no parent to require it.
 #[test]
 fn some_at_top_level_is_refused() {
     let said = refusal(r#"some func"#);
     assert!(said.contains("`all where func`"), "{said}");
     let said = refusal(r#"some "a""#);
-    assert!(said.contains("a top-level statement has none"), "{said}");
+    assert!(
+        said.contains("`some` makes a statement required, and a top-level statement has no parent to require it"),
+        "{said}"
+    );
 }
 
 /// Sentence 6: `select` is no word, at top level or in braces.
@@ -216,7 +219,7 @@ fn select_is_no_word() {
 }
 
 /// `some` is a word of its statement: written once, in front, never beside
-/// `forced` (a drawn line is no condition), never on a `context` line, with
+/// `forced` (a drawn line requires nothing), never on a `context` line, with
 /// no arguments, never inside an expression.
 #[test]
 fn some_is_written_once_in_front_of_its_statement() {
@@ -226,7 +229,7 @@ fn some_is_written_once_in_front_of_its_statement() {
     };
     refused(
         r#""p" { some forced "x" }"#,
-        "`some` makes a statement a condition on its parent, and `forced` draws its line with no condition: keep one",
+        "`some` makes a statement required, and a line drawn by `forced` requires nothing: keep one",
     );
     refused(
         r#""p" { func some }"#,
@@ -238,7 +241,7 @@ fn some_is_written_once_in_front_of_its_statement() {
     );
     refused(
         r#""p" { context some; func }"#,
-        "`some` makes a statement a condition on its parent, and a `context` line is not a statement",
+        "`some` makes a statement required, and a `context` line is not a statement",
     );
     refused(r#""p" { some("x") }"#, "`some` takes no arguments");
     refused(
@@ -247,9 +250,9 @@ fn some_is_written_once_in_front_of_its_statement() {
     );
 }
 
-/// A `some` condition that fails says why (roadmap unit L4b), in the manner
-/// of the no-match notices: true or not said, once per statement, with no
-/// read of its own.
+/// A required `some` statement that finds nothing says why (roadmap unit L4b),
+/// in the manner of the no-match notices: true or not said, once per statement,
+/// with no read of its own.
 #[test]
 fn a_failed_some_says_why() {
     let said = |fixture: &str, q: &str| -> Vec<String> {

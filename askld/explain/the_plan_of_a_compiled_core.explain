@@ -1,19 +1,19 @@
 statements:
 %1 = statement `"main" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "main"
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `"a" { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     role     core: names a start
+     role     required: names a start
      own      "a"
      relates  has or refs (bare)
      context  nothing carried
 %3 = statement `"b"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %2
-     role     core: names a start
+     role     required: names a start
      own      "b"
      relates  has or refs (bare)
      context  nothing carried

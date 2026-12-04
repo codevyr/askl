@@ -191,18 +191,18 @@ pub fn build_statement<'a>(
                 place.as_pest_span(),
             ));
         }
-        // `some` (decision 7): the statement is a condition on its parent,
-        // the word in front of it.  On a top-level statement it is refused
+        // `some` (decision 7): the statement is required, the word in front
+        // of it.  On a top-level statement it is refused
         // below, once the statement's words are known.
         //
-        // OPEN (L4): `some` beside `forced` is refused (one says the line is
-        // a condition, the other that it is drawn with none); the decisions
-        // are silent.
+        // OPEN (L4): `some` beside `forced` is refused (one makes the
+        // statement required, the other draws a line that requires nothing);
+        // the decisions are silent.
         (Some(_), Some(place)) => {
             return Err(Error::new_from_span(
                 pest::error::ErrorVariant::CustomError {
-                    message: "`some` makes a statement a condition on its parent, and \
-                              `forced` draws its line with no condition: keep one"
+                    message: "`some` makes a statement required, and a line drawn by \
+                              `forced` requires nothing: keep one"
                         .to_string(),
                 },
                 place.as_pest_span(),
@@ -293,7 +293,7 @@ pub fn build_statement<'a>(
         };
         // OPEN (L4): the roadmap offers `some` for a top-level statement
         // that starts from nothing definite; a top-level statement has no
-        // parent to be a condition on, so `some` written on one is refused,
+        // parent to require it, so `some` written on one is refused,
         // and the `some` the refusal of `anchor` offers stands in front of
         // the statements of the braces of `all where …`.
         if let Some(place) = &some {

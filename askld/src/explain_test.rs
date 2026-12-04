@@ -192,6 +192,34 @@ fn a_forced_child_is_drawn_from_its_parent() {
     );
 }
 
+/// The role line of each statement: required, with the part of the rule
+/// that made it so, or optional.  `"main"` names a start, `some func` is
+/// written with `some`, `func` lies between `"main"` and `"b"`, and `data`
+/// is none of these.  A line drawn by `forced` requires nothing.
+#[test]
+fn each_statement_says_whether_it_is_required_and_why() {
+    let text = explain(
+        TEST_INPUT_A,
+        r#""main" { func { "b" }; some func; data }"#,
+        None,
+    );
+    for line in [
+        "     role     required: names a start\n",
+        "     role     required: between two that start\n",
+        "     some     required, whatever it names\n",
+        "     role     required: some\n",
+        "     role     optional\n",
+    ] {
+        assert!(text.contains(line), "{line:?} not in:\n{text}");
+    }
+    let text = explain(TEST_INPUT_A, r#""a" { forced(calls) "g" }"#, None);
+    assert!(
+        text.contains("     drawn    a line from its parent, drawn by `forced(calls)`, that requires nothing\n"),
+        "{text}"
+    );
+    assert!(!text.contains("no condition"), "{text}");
+}
+
 #[test]
 fn a_context_line_sets_the_project() {
     explained(
@@ -307,7 +335,7 @@ fn a_plan_with_a_cut_statement_between_two_names() {
 }
 
 /// The placed plan of a union of two labels: each operand read before the
-/// statement that combines them; a listing read after the core.
+/// statement that combines them; an optional statement's read after the core.
 #[test]
 fn a_plan_reads_each_operand_before_its_union() {
     explained(
@@ -463,8 +491,8 @@ fn an_empty_compiled_core_names_the_line_that_emptied_it() {
     );
 }
 
-/// A core with a source is answered by the worklist with the switch on,
-/// and the explanation says why; the listing after it is the worklist's.
+/// A core with a source is answered by the worklist with the switch on, and the
+/// explanation says why; the optional statement after it is the worklist's.
 #[test]
 fn a_core_with_a_label_use_falls_back_to_the_worklist() {
     explained_compiled(

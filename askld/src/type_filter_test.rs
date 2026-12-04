@@ -701,7 +701,7 @@ fn left_out(input: &str, query: &str) -> Vec<String> {
 
 #[test]
 fn a_listing_says_what_it_left_out() {
-    // "A listing that passes over a folded symbol says so."
+    // "An optional statement that passes over a folded symbol says so."
     //
     // `func_a { }` lists macro_m and data_d and not data_macro_only.  Nothing
     // said so: the answer read as "this is everything in func_a", and when
@@ -723,7 +723,7 @@ fn a_listing_says_what_it_left_out() {
         ]
     );
     // Only what the statement would otherwise have listed: `gen_g` is a
-    // function, so a listing of data did not leave it out.
+    // function, so an optional statement of data did not leave it out.
     assert_eq!(
         left_out(TEST_INPUT_TYPE_FILTER, r#"func("func_b") { data }"#),
         Vec::<String>::new()

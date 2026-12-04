@@ -205,15 +205,14 @@ fn two_cut_children_give_a_lower_bound_of_true_rows() {
 /// Case 3.  `dir("/linux/drivers") has and refs { data }`: the data the
 /// drivers tree both contains and refers to.
 ///
-/// Decided spelling: `dir("/drivers") { has and refs data }`.  /drivers
-/// contains thirteen data and refers to thirteen; the pairs that hold both
-/// are bd_1..3.  Intersecting the two cut listings gives a near-empty set,
-/// possibly called whole.  A correct engine decides the conjunction per
-/// pair inside one bounded read and applies the cap to the conjoined rows.
-/// As on the kernel, the directory itself is cut here (twelve instances,
-/// one per file, over a cap of 8), so the answer is a lower bound: the
-/// directory, only data among bd_1..3, at least one, and it says it is
-/// incomplete.
+/// Decided spelling: `dir("/drivers") { has and refs data }`. /drivers contains
+/// thirteen data and refers to thirteen; the pairs that hold both are bd_1..3.
+/// Intersecting the two cut optional statements gives a near-empty set,
+/// possibly called whole.  A correct engine decides the conjunction per pair
+/// inside one bounded read and applies the cap to the conjoined rows.  As on the
+/// kernel, the directory itself is cut here (twelve instances, one per file,
+/// over a cap of 8), so the answer is a lower bound: the directory, only data
+/// among bd_1..3, at least one, and it says it is incomplete.
 ///
 /// Needs A9 (`has and refs`, the two-table test).
 #[test]
@@ -592,16 +591,16 @@ fn a_no_subtree_is_resolved_before_its_antijoin() {
 /// Case 19.  `func("vfs_read") { no "kfree" ; data }` and `func(g"vfs_*")
 /// { no "kfree" ; data }`: the data of the functions that survive.
 ///
-/// The decided spellings are the same.  vfs_write, which refers to kfree,
-/// also refers to ten data; read before the antijoin, the listing spends
-/// the cap of 8 on them and calls the survivors' listings truncated.  The
-/// listing runs over the core's result only: exact.  vfs_read: ret and
-/// f_pos.  vfs_*: vfs_read, vfs_readv, vfs_fsync and their data ret, f_pos,
-/// iov, fsync_data.  Nothing says incomplete.
+/// The decided spellings are the same. vfs_write, which refers to kfree, also
+/// refers to ten data; read before the antijoin, the optional statement spends
+/// the cap of 8 on them and calls the survivors' optional statements truncated.
+/// The optional statement runs over the core's result only: exact. vfs_read:
+/// ret and f_pos. vfs_*: vfs_read, vfs_readv, vfs_fsync and their data ret,
+/// f_pos, iov, fsync_data.  Nothing says incomplete.
 ///
 /// Needs A10.
 #[test]
-#[ignore = "needs A10: a listing runs over the survivors of `no`, after it"]
+#[ignore = "needs A10: an optional statement runs over the survivors of `no`, after it"]
 fn a_listing_beside_no_lists_only_the_survivors() {
     let res = run_capped(r#"func("vfs_read") { no "kfree" ; data }"#);
     assert_eq!(symbols(&res), vec![VFS_READ, RET, F_POS]);
@@ -617,14 +616,15 @@ fn a_listing_beside_no_lists_only_the_survivors() {
 
 /// Case 20.  `"vfs_read" { no func { data } }`.
 ///
-/// The decided spelling is the same.  `{ data }` inside `no` is a listing,
-/// and `no` draws nothing: the term is inert.  A correct engine refuses: "a
-/// listing inside `no` is never shown; write `some data` to make it a
-/// condition".  The test asks for a refusal that offers `some data`.
+/// The decided spelling is the same.  `{ data }` inside `no` is an optional
+/// statement, and `no` draws nothing: the term is inert.  A correct engine
+/// refuses: "an optional statement inside `no` is never shown; write `some
+/// data` to make it required".  The test asks for a refusal that offers `some
+/// data`.
 ///
-/// Needs A10 (the refusal of a listing inside `no`).
+/// Needs A10 (the refusal of an optional statement inside `no`).
 #[test]
-#[ignore = "needs A10: a listing inside `no` is refused"]
+#[ignore = "needs A10: an optional statement inside `no` is refused"]
 fn a_listing_inside_no_is_refused() {
     let said = refusal(r#""vfs_read" { no func { data } }"#);
     assert!(said.contains("some data"), "{said}");
@@ -633,7 +633,7 @@ fn a_listing_inside_no_is_refused() {
 /// Case 21.  `func { some data }`: no name anywhere.
 ///
 /// The decided spelling is the same.  Taken as an anchor, `some` reads every
-/// function.  A correct engine refuses: "`some` makes `data` a condition; it
+/// function.  A correct engine refuses: "`some` makes `data` required; it
 /// does not name what to start from" (a top-level statement that starts
 /// from nothing definite is refused, offering `some` and `all where`).  The
 /// test asks for a refusal that says what to start from.
@@ -653,11 +653,11 @@ fn some_alone_is_refused_as_a_start() {
 /// `reference-draft-4.md` §4 (and the critique, §4.2) draw them as a named
 /// child is.  vfs_read relates to rw_verify_area: both give vfs_read and
 /// rw_verify_area.  rw_verify_area relates to no function: `some` gives
-/// nothing, the listing gives rw_verify_area alone.
+/// nothing, the optional statement gives rw_verify_area alone.
 ///
 /// Landed with L4 (`some`).
 #[test]
-fn some_makes_a_listing_a_condition() {
+fn some_makes_an_optional_statement_required() {
     assert_eq!(
         symbols(&run(r#""vfs_read" { some func }"#)),
         vec![VFS_READ, RW_VERIFY_AREA]
@@ -825,14 +825,14 @@ fn a_context_line_carries_a_negated_relationship_expression_whole() {
 ///
 /// Decided spellings: `file("/fs/read_write.c") { has and refs nested }` and
 /// `file("/fs/read_write.c") { refs and not has nested }`.  `nested` chooses
-/// what a listing shows (one level) and never what `has` means (L3): `has`
-/// is at any depth everywhere.  The first lists what sits one level inside
-/// the file and is referred to in it: vfs_read, rw_verify_area, vfs_readv,
-/// vfs_fsync (not ret, two levels down).  The second must not list anything
-/// the file contains at any depth (ret above all: with `has` read as one
-/// level it would come back as "not contained").  What `nested` then shows
-/// of what lies outside the file is not settled by the case; the test pins
-/// only what must not be there.
+/// what an optional statement shows (one level) and never what `has` means
+/// (L3): `has` is at any depth everywhere.  The first lists what sits one level
+/// inside the file and is referred to in it: vfs_read, rw_verify_area,
+/// vfs_readv, vfs_fsync (not ret, two levels down).  The second must not list
+/// anything the file contains at any depth (ret above all: with `has` read as
+/// one level it would come back as "not contained").  What `nested` then shows
+/// of what lies outside the file is not settled by the case; the test pins only
+/// what must not be there.
 ///
 /// Needs A9 (`has and refs`, `refs and not has`): the roadmap marks L3,
 /// which settles `nested`, but `and` / `not` between relationship words
