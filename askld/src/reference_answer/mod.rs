@@ -117,6 +117,8 @@ mod a5c;
 #[cfg(test)]
 mod agreement;
 #[cfg(test)]
+mod all_cores;
+#[cfg(test)]
 mod corpus;
 #[cfg(test)]
 mod differential;

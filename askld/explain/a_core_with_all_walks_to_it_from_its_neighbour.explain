@@ -1,0 +1,70 @@
+askl explain
+query:
+   1 | all where func { "e" }
+
+== IR ==
+%1 = statement `all where func { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `all` `func`
+     relates  none
+     context  none
+%2 = statement `"e"` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `"e"`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = operand %1 source=all text=`all` : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 lines=%4
+
+== execution ==
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
+
+preparation:
+%5 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%6 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 8
+%7 = read %1 step=probe:%6 cached_read plain #588edf15001ad62a limit=1001 rows=8 : whole
+%8 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%9 = read %2 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+placement:
+core %1 %2 root=%2 why=smallest rows=1
+R1 = read %2 driver=own : whole
+R2 = read %4 driver=walk from=%2 : runtime
+     arm refs kind=target budget=30000 visits=Reference fenced
+     arm has kind=extent budget=500000 visits=Instance
+     test %1 depth=1
+     test %3 depth=1
+
+worklist of %1:
+compiled:
+core %1 %2 root=%2
+%10 = compiled %2
+     kept %2 how=ids : Set<Instance, whole> 1
+     kept %1 how=walk along=%4 from=%2 : Set<Instance, whole> 1
+%11 = read %2 step=compiled:%10 cached_read plain #eb048cf849844898 nolimit
+%12 = read %1 step=rows:%10 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
+%13 = read %1 step=rows:%10 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%14 = read %1 step=rows:%10 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
+%15 = read %1 step=rows:%10 cached_read plain #455f43fc0dc60017 nolimit
+%16 = read %2 step=rows:%10 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
+%17 = read %2 step=rows:%10 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%18 = read %2 step=rows:%10 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+
+after the statements:
+%19 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%20 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+
+answer:
+     totals instances=2 symbols=2 references=1 edges=1 containment=0
+warnings:
+     none

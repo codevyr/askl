@@ -104,11 +104,25 @@
 //! rows, and every statement of the core is then cut ("at least N",
 //! [`CompiledStatement::cut_label`]).
 //!
+//! # `all` is walked to, never read (unit C2)
+//!
+//! In a core that has another start, a statement that reads the source
+//! `all` is walked to: it is not the root and not read by itself
+//! (`plan::place`, `Placer::reads_all`); the core's read walks to it from
+//! its neighbour, as to any statement placed fused, and its filter
+//! conjunction (its refinement predicate: `all` adds no test of its own) is
+//! the test of the rows that walk reaches.  Its rows are what the read kept
+//! of it, cut as any walked statement's are.  A core that nothing but `all`
+//! could start has no root and falls back (`Nostart`; OPEN (C4): read it
+//! from `all` within a budget, each row tested in SQL, cut).  A lone `all`
+//! statement is its own read, as without the switch.
+//!
 //! # What falls back to the worklist
 //!
 //! A core whose statements include another source (`search`, `loc`, a
-//! layer, `all`), whose words the engine cannot say as one predicate, or
-//! about which the plan stops (`Stop`), is answered by the worklist as
+//! layer), whose words the engine cannot say as one predicate, about which
+//! the plan stops (`Stop`), or that nothing names a start of (`Nostart`, a
+//! core only `all` could start included), is answered by the worklist as
 //! without the switch; the fallback is recorded with why
 //! ([`CompiledFacts::fallbacks`]).  A core of one statement needs no
 //! compiling: its own read is its answer, as without the switch (a lone
@@ -154,7 +168,7 @@
 use super::*;
 use crate::explain::vocab;
 use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement, Stop};
-use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Value, Walk};
+use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Source, Value, Walk};
 use index::db_diesel::{
     BoundedCount, CoreLine, CoreNode, CoreRead, CountedWalk, LeafTest, SideCount, WalkBudgets,
 };
@@ -660,11 +674,18 @@ fn unsupported(
         if given.contains_key(&statement_key(statement)) {
             continue;
         }
-        if let Some(&o) = op.operands.first() {
-            let text = plan.ir.operand(o).map_or("?", |o| o.text.as_str());
+        // `all` is walked to with the statement's filter as the test (unit
+        // C2): it is no reason.  A core only `all` could start has no root
+        // and fell back as `Nostart` above.
+        if let Some(o) = op
+            .operands
+            .iter()
+            .filter_map(|&o| plan.ir.operand(o))
+            .find(|o| o.source != Source::All)
+        {
             return Some(FallbackWhy::Source {
                 at: v,
-                text: text.to_string(),
+                text: o.text.clone(),
             });
         }
         if statement.command().has_layer_spec() {
