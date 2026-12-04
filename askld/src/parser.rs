@@ -265,8 +265,11 @@ fn name_rules_for_humans(err: Error<Rule>) -> Error<Rule> {
 /// have, the tree builder overflowed at 226 levels of braces in a debug
 /// build and at 711 in a release build (pest's parser alone at 561 and at
 /// 4082).  64 is twelve times the first and under a third of the smallest of
-/// the second; a query at the limit runs, parse to result, in 750 KiB of
-/// stack in a debug build.
+/// the second.  (The tree builder's frame has since been split: it takes
+/// 4.6 KB a level in a debug build, no more than pest's 3.7.)  A query at the
+/// limit runs, parse to result, in 474 KB of stack in a debug build
+/// (`all_tests::a_query_at_the_nesting_limit_runs`, which holds it under
+/// 1 MiB).
 ///
 /// The grammar enforces it (`nest_in` in askl.pest) and has to spell the
 /// number itself; `the_grammar_and_the_constant_agree` holds the two together.

@@ -18,10 +18,69 @@ use std::rc::Rc;
 
 use super::{ChildKind, Statement};
 
-pub fn build_statement<'a>(
+/// Build the statement `pair` and, through [`build_scope`], the statements of
+/// its braces.
+///
+/// THE RECURSION'S FRAME IS SMALL.  This function is on the stack once per
+/// level of braces, while the levels below are built, so it holds only what
+/// the statement read before its braces ([`Head`]): the reading of its terms
+/// ([`read_terms`]) and the rest of it ([`finish_statement`]) each have a
+/// frame of their own, of several KiB in a debug build, that is gone before
+/// the braces are built or not there yet.  A query nested
+/// `MAX_NESTING_DEPTH` deep is built in all_tests's
+/// `a_query_at_the_nesting_limit_runs`.
+pub fn build_statement(
     ctx: Rc<ParserContext>,
     pair: pest::iterators::Pair<Rule>,
 ) -> Result<Rc<Statement>, Error<Rule>> {
+    let (head, braces, rest) = read_terms(ctx, pair)?;
+    let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
+    if let Some(braces) = braces {
+        // The statements of the braces are reached from this one as each
+        // says, or as a `context` line of the braces or around them says
+        // (`ParserContext::braces_relationship`).
+        scope = build_scope(head.sub_ctx.clone(), braces)?;
+        // Discard ghost children from layer scope — ops already collected
+        if head.sub_ctx.get_eph_ops().is_some() {
+            scope = Rc::new(EmptyScope::new());
+        }
+    }
+    finish_statement(head, rest, scope)
+}
+
+/// What a statement read before its braces, for [`finish_statement`].
+struct Head<'i> {
+    statement_span: Span,
+    context_line: bool,
+    top_level: bool,
+    sub_ctx: Rc<ParserContext>,
+    last_verb_end: Option<usize>,
+    scope_has_real_children: bool,
+    scope_built: bool,
+    terms: Vec<WrittenTerm>,
+    places: Vec<pest::Span<'i>>,
+    placed: Vec<Placed>,
+    wheres: Vec<pest::Span<'i>>,
+    first_term: Option<usize>,
+    some_at: Vec<usize>,
+    says_some: bool,
+}
+
+/// Read the terms of statement `pair` up to its braces, refusing what they
+/// refuse before the braces are built; give back what was read, the braces,
+/// and what follows them.
+#[allow(clippy::type_complexity)]
+fn read_terms<'i>(
+    ctx: Rc<ParserContext>,
+    pair: pest::iterators::Pair<'i, Rule>,
+) -> Result<
+    (
+        Head<'i>,
+        Option<pest::iterators::Pair<'i, Rule>>,
+        pest::iterators::Pairs<'i, Rule>,
+    ),
+    Error<Rule>,
+> {
     crate::parser::refuse_too_many_terms(&pair)?;
     let statement_span = Span::from_pest(pair.as_span(), ctx.source());
     let context_line = is_context_line(&pair);
@@ -34,7 +93,7 @@ pub fn build_statement<'a>(
     if context_line {
         sub_ctx.mark_context_line();
     }
-    let mut scope: Rc<dyn Scope> = Rc::new(EmptyScope::new());
+    let mut braces = None;
 
     let mut last_verb_end: Option<usize> = None;
     let mut scope_has_real_children = false;
@@ -116,14 +175,7 @@ pub fn build_statement<'a>(
                     some_at.push(pair.as_span().start() + 1);
                 }
                 scope_built = true;
-                // The statements of the braces are reached from this one as
-                // each says, or as a `context` line of the braces or around
-                // them says (`ParserContext::braces_relationship`).
-                scope = build_scope(sub_ctx.clone(), pair)?;
-                // Discard ghost children from layer scope — ops already collected
-                if sub_ctx.get_eph_ops().is_some() {
-                    scope = Rc::new(EmptyScope::new());
-                }
+                braces = Some(pair);
                 break;
             }
             _ => Err(Error::new_from_span(
@@ -135,8 +187,49 @@ pub fn build_statement<'a>(
             ))?,
         }
     }
+    let head = Head {
+        statement_span,
+        context_line,
+        top_level,
+        sub_ctx,
+        last_verb_end,
+        scope_has_real_children,
+        scope_built,
+        terms,
+        places,
+        placed,
+        wheres,
+        first_term,
+        some_at,
+        says_some,
+    };
+    Ok((head, braces, iter))
+}
 
-    if let Some(pair) = iter.next() {
+/// The rest of statement `head`, once its braces are built into `scope`:
+/// `rest` is what followed the braces.
+fn finish_statement(
+    head: Head<'_>,
+    mut rest: pest::iterators::Pairs<'_, Rule>,
+    scope: Rc<dyn Scope>,
+) -> Result<Rc<Statement>, Error<Rule>> {
+    let Head {
+        statement_span,
+        context_line,
+        top_level,
+        sub_ctx,
+        last_verb_end,
+        scope_has_real_children,
+        scope_built,
+        terms,
+        places,
+        placed,
+        wheres,
+        first_term,
+        some_at,
+        says_some,
+    } = head;
+    if let Some(pair) = rest.next() {
         return Err(Error::new_from_span(
             pest::error::ErrorVariant::CustomError {
                 message: format!("Unexpected token after scope: {}", pair),

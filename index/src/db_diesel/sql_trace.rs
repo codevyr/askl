@@ -142,11 +142,17 @@ pub enum Step {
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With
 /// no collector in scope this is the future itself.
-pub async fn issued_for<F: Future>(issuer: Issuer, fut: F) -> F::Output {
+///
+/// Whether a collector is in scope is asked when the future is made, which
+/// is in the task, and the collector's scope, that awaits it.  Not an `async
+/// fn`: one would hold `fut` twice, as its argument and inside the scope, and
+/// so double every future it wraps, and the frame of each poll that makes
+/// one, in a debug build (all_tests's `a_query_at_the_nesting_limit_runs`).
+pub fn issued_for<F: Future>(issuer: Issuer, fut: F) -> impl Future<Output = F::Output> {
     if is_on() {
-        ISSUER.scope(issuer, fut).await
+        futures::future::Either::Left(ISSUER.scope(issuer, fut))
     } else {
-        fut.await
+        futures::future::Either::Right(fut)
     }
 }
 
@@ -421,9 +427,10 @@ impl SqlTrace {
     }
 
     /// Run `fut` with this collector installed.  Every statement the engine
-    /// issues while `fut` is being polled is recorded here.
-    pub async fn scope<F: Future>(&self, fut: F) -> F::Output {
-        COLLECTOR.scope(self.clone(), fut).await
+    /// issues while `fut` is being polled is recorded here.  Not an `async
+    /// fn`, for the reason [`issued_for`] is not.
+    pub fn scope<F: Future>(&self, fut: F) -> impl Future<Output = F::Output> {
+        COLLECTOR.scope(self.clone(), fut)
     }
 
     /// The statements recorded so far, in the order they were issued.

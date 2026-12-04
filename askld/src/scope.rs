@@ -26,13 +26,15 @@ pub fn build_scope(
     for line in pairs.iter().filter(|p| is_context_line(p)) {
         build_statement(ctx.clone(), line.clone())?;
     }
-    let statements: Result<Vec<Rc<Statement>>, _> = pairs
-        .into_iter()
-        .filter(|p| !is_context_line(p))
-        .map(|p| build_statement(ctx.clone(), p))
-        .collect();
-
-    let statements = statements?;
+    // A loop, not an iterator chain: this frame is on the stack once per
+    // level of braces (`build_statement`), and each adapter of a chain would
+    // be one more frame per level.
+    let mut statements = Vec::new();
+    for p in pairs {
+        if !is_context_line(&p) {
+            statements.push(build_statement(ctx.clone(), p)?);
+        }
+    }
     let statements = if statements.is_empty() {
         vec![build_empty_statement(ctx.clone(), scope_span)]
     } else {
