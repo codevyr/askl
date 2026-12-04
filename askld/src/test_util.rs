@@ -341,16 +341,34 @@ impl Knobs {
     }
 }
 
+/// What [`execute_in_funnel`] gives back: the outcome, and the context the
+/// query ran in, unless it failed before it had one.
+type Funnelled = (Result<ExecutionResult>, Option<ExecutionContext>);
+
 /// The one place every `run_query*` funnel runs a query: root resolution
 /// (unless `roots` is given), parse and execution, all under `trace`; then
 /// the query is checked against its golden answer ([`crate::golden`]).
-async fn execute_in_funnel(
+///
+/// Boxed here, where it is made, as [`crate::statement::Statement::execute`]
+/// is: each `run_query*` wrapper above would otherwise carry the whole
+/// funnel's state in the frame of each of its polls, in a debug build.
+fn execute_in_funnel<'a>(
+    index: Index,
+    roots: Option<Vec<index::db_diesel::RootLayer>>,
+    askl_query: &'a str,
+    knobs: Knobs,
+    trace: index::db_diesel::sql_trace::SqlTrace,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Funnelled> + 'a>> {
+    Box::pin(funnel(index, roots, askl_query, knobs, trace))
+}
+
+async fn funnel(
     index: Index,
     roots: Option<Vec<index::db_diesel::RootLayer>>,
     askl_query: &str,
     knobs: Knobs,
     trace: index::db_diesel::sql_trace::SqlTrace,
-) -> (Result<ExecutionResult>, Option<ExecutionContext>) {
+) -> Funnelled {
     let golden_index = index.clone();
     let funnel = knobs.describe(roots.as_deref());
     let (outcome, ctx) = trace

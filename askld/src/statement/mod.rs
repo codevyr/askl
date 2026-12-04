@@ -990,16 +990,7 @@ impl Statement {
             // rows first, the operand read placed `stage=before` (unit C1,
             // [`given`]): the plan counts them and the core binds them.
             let tree_plan = if ctx.compile_core {
-                // Boxed: kept off the stack of `run_trees`, whose future
-                // a query at the nesting limit holds on a worker's stack.
-                Box::pin(given::give_before_placement(
-                    ctx,
-                    cfg,
-                    all_statements,
-                    self,
-                    position,
-                ))
-                .await?;
+                given::give_before_placement(ctx, cfg, all_statements, self, position).await?;
                 compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
                 let plan = compiled::Plan::of(all_statements, self, ctx);
                 // Kept for `askl explain`, which prints the placement made.
@@ -1116,7 +1107,7 @@ impl Statement {
             if let Some(tree_plan) = &tree_plan {
                 compiled::compile_tree(ctx, cfg, all_statements, tree_plan).await?;
                 let in_fallbacks = tree_plan.fallen_back(all_statements);
-                Box::pin(given::give_lone(ctx, cfg, &tree, &in_fallbacks)).await?;
+                given::give_lone(ctx, cfg, &tree, &in_fallbacks).await?;
             }
             // Keep the order of `all_statements`, which seeds the worklist.
             let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
@@ -1647,7 +1638,21 @@ impl Statement {
         Ok(result)
     }
 
-    pub async fn execute(
+    /// Execute the query whose root this is.
+    ///
+    /// The future is boxed here, where it is made: its state is several KiB,
+    /// and a caller that made it would carry it, in a debug build, in the
+    /// frame of each poll of its own, up to the server's handler or the
+    /// tests' runtime (all_tests's `a_query_at_the_nesting_limit_runs`).
+    pub fn execute<'a>(
+        &'a self,
+        ctx: &'a mut ExecutionContext,
+        cfg: &'a ControlFlowGraph,
+    ) -> Pin<Box<dyn Future<Output = Result<ExecutionResult, pest::error::Error<Rule>>> + 'a>> {
+        Box::pin(self.execute_here(ctx, cfg))
+    }
+
+    async fn execute_here(
         &self,
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
