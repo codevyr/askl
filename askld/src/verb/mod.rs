@@ -1107,7 +1107,7 @@ fn evidenced(
                 .collect(),
         ),
         // PreSeed* edges carry no constraint data — pure ordering (with
-        // optional label-resolution as a side-effect at `compute_roots` time,
+        // optional label-resolution as a side-effect at `run_trees` time,
         // not here).
         DependencyRole::PreSeedSibling | DependencyRole::PreSeedLabel(_) => None,
     }

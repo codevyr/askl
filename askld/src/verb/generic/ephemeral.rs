@@ -21,7 +21,7 @@ use super::super::{AnchorKind, Selector, Verb, VerbClass};
 /// ephemeral verb that takes `symbol="@foo"` looks up the symbol IDs of
 /// the statement labelled `@foo` here at hash/materialise time.
 ///
-/// Populated by `compute_roots` immediately before pushing a layer-creating
+/// Populated by `run_trees` immediately before pushing a layer-creating
 /// statement's compute future: the prior labelled statement's selection is
 /// guaranteed-applied by then (via the User dependency edge installed at
 /// parse time).  Empty for statements with no `@label` references.
@@ -205,7 +205,7 @@ impl EphemeralOp for EphemeralSymbolVerb {
 ///     `@foo` statement selected → N rows.
 ///   - If a label resolves to zero symbols (statement matched nothing),
 ///     zero rows are emitted and a `tracing::warn!` is logged from
-///     `compute_roots` so the operator can tell the layer was a no-op.
+///     `run_trees` so the operator can tell the layer was a no-op.
 ///
 /// Authors writing queries should think in N-row terms: a literal is
 /// just the degenerate `N=1` case.

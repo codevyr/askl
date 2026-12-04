@@ -28,13 +28,11 @@
 //!    ([`TreePlan::not_refined`]); and their own reads (phase R) are not
 //!    made: what those said that a user sees, "matched no symbols", is said
 //!    from wave 0 ([`own_words_matched`], `Command::own_read_notices`).  A
-//!    statement whose label a later tree uses keeps its own read
-//!    ([`feeds_a_later_tree`]), and so does one with no wave-0 probe.
+//!    statement with no wave-0 probe keeps its own read.
 //! 2. For each core of two or more statements whose form the compiler takes
 //!    ([`unsupported`]), ONE compiled read ([`index::db_diesel::CoreRead`],
-//!    unit A4b), when the tree's worklist starts: from the root, the
-//!    statements beyond are walked to outward
-//!    (each walk keeping the pairs it found), their survivors kept inward
+//!    unit A4b), after the tree's own reads, before its worklist: from the
+//!    root, the statements beyond are walked to outward (each walk keeping the pairs it found), their survivors kept inward
 //!    (the nested tests), and each statement's rows read back out from the
 //!    rows kept of its neighbour toward the root; every statement's rows
 //!    come back tagged by the statement.  A statement the plan reads by
@@ -55,9 +53,9 @@
 //!
 //! A `some` LEAF IS TESTED, NOT WALKED (unit A4f; [`Nodes::tested`]).  A
 //! statement of a compiled core that starts by `some`, has nothing beyond
-//! it in the core, is no label's definition and is read by no later
-//! statement, is not under `no`, and whose neighbour toward the root (its
-//! parent) was read whole with its ids bound, is tested per row of that
+//! it in the core, is no label's definition, is not under `no`, and whose
+//! neighbour toward the root (its parent) was read whole with its ids
+//! bound, is tested per row of that
 //! neighbour instead of walked to: the neighbour's rows are kept by a
 //! bounded per-row test (`Budgets::per_row_prefix` rows per row and arm,
 //! then, for the rows left undecided, what the decided rows did not read
@@ -685,8 +683,8 @@ impl Nodes<'_> {
 
     /// THE RULE OF UNIT A4f: the line from `near` to `y` is tested per row
     /// of `near`, not walked, when `y` starts by `some`, has nothing beyond
-    /// it in the core, is no label's definition and is read by no later
-    /// statement, is not under `no`, and its neighbour toward the root,
+    /// it in the core, is no label's definition (the only statement a later
+    /// one reads), is not under `no`, and its neighbour toward the root,
     /// `near`, is its parent and was read whole with its ids bound.  The
     /// bounds: `Budgets::per_row_prefix` of `near`'s rows, and the extent
     /// budget for the whole test.  (The language has no `no` yet: the
@@ -704,8 +702,7 @@ impl Nodes<'_> {
         let fires = line.parent == near
             && matches!(statement.kind(), ChildKind::Some)
             && leaf
-            && statement.command().get_labels().is_empty()
-            && !feeds_a_later_tree(statement);
+            && statement.command().get_labels().is_empty();
         if !fires {
             return None;
         }
@@ -750,23 +747,6 @@ impl Nodes<'_> {
             beyond,
         }
     }
-}
-
-/// Whether a later top-level statement reads `statement`'s rows before the
-/// compiled read runs: a label it defines is used later (its rows seed a
-/// layer in phase M of that tree, or are the use's rows).  Such a statement
-/// keeps its own read (phase R), as without unit A4c, so what the later tree
-/// reads is unchanged.  OPEN (A4c): the alternative is to run the compiled
-/// read of a tree before the next tree starts, so the label is given the
-/// compiled rows; that changes what a label holds with the switch on, which
-/// is A5's to compare.
-pub(super) fn feeds_a_later_tree(statement: &Statement) -> bool {
-    statement.get_state().dependents.iter().any(|d| {
-        matches!(
-            d.dependency_role,
-            DependencyRole::PreSeedLabel(_) | DependencyRole::User
-        )
-    })
 }
 
 /// What the statement's own read (phase R) would have found of its own

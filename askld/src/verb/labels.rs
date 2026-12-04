@@ -267,7 +267,7 @@ impl Selector for UserVerb {
 
         // A label use is given its label's rows before anything else
         // notifies it: the label is an earlier statement's, at its fixpoint
-        // (`Statement::run_worklist`).  So a use with no rows here has a
+        // (`Statement::run_tree_worklist`).  So a use with no rows here has a
         // label that has none, and a parent or a child cannot give it any
         // (`derive_from_parent` refuses): it stays as it is.  (This used to
         // be refused as a "circular dependency", which it was only when the
