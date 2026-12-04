@@ -2184,6 +2184,46 @@ impl FilterLeaf for SymbolInstanceIdMixin {
     }
 }
 
+/// THE ROWS OF A MATERIALISED SOURCE'S LAYER (unit C3): the instance is in
+/// one of these ephemeral layers, the ones a `search(…)`, `loc(…)` or
+/// `layer { … }` statement made in phase M.  The engine writes it, never a
+/// statement's words: it is the test that makes a read the "read of the
+/// layer's rows" (the rows `Index::get_eph_instance_ids_for_layers` lists),
+/// addressed by the layer's ids, so a large layer is never bound as an
+/// array of instance ids.  It narrows the row a read selects and nothing
+/// else: the read's own visibility condition on every layered table stays
+/// (`EphVisibility`), and these layers are in it.
+#[derive(Debug, Clone)]
+pub struct InstanceLayerMixin {
+    layers: Vec<i64>,
+}
+
+impl InstanceLayerMixin {
+    pub fn new(layers: &[i64]) -> Self {
+        // Canonical binds (sorted, deduped): the SQL cache keys on them.
+        let mut layers = layers.to_vec();
+        layers.sort_unstable();
+        layers.dedup();
+        Self { layers }
+    }
+}
+
+impl FilterLeaf for InstanceLayerMixin {
+    fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
+        Some(Box::new(
+            index_schema::symbol_instances::dsl::layer.eq_any(self.layers.clone()),
+        ))
+    }
+
+    fn hash_into(&self, h: &mut Sha256) {
+        h.update(b"InstanceLayer");
+        h.update((self.layers.len() as u32).to_le_bytes());
+        for layer in &self.layers {
+            h.update(layer.to_le_bytes());
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct ProjectFilterMixin {
     project_name: String,

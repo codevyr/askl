@@ -92,7 +92,9 @@
 //! - OPERANDS: a label whose value was whole and a materialised source are
 //!   read by themselves, before the statement that combines them; a label
 //!   that was cut (or whose value is not known) and `all` are fused into
-//!   the statement's read (`7-ir.md` §10.4).
+//!   the statement's read (`7-ir.md` §10.4).  A materialised source is made
+//!   into its layer before anything is read; where its statement is fused
+//!   it is a test of that read, "in one of its layers", never ids (unit C3).
 //!
 //! THE RULES, each held by a test of `super::tests`:
 //!
@@ -1131,10 +1133,19 @@ impl Placer<'_> {
 
     /// A statement fused into `read` at `depth`: its whole operands bound
     /// into that read (fenced: they do not drive it), the rest fused there.
+    /// A materialised source is read before its statement (it is made into
+    /// its layer) and, when its statement is fused, is the test "in one of
+    /// its layers" of the rows that read reaches (unit C3): a test, not ids.
     fn fuse_statement(&mut self, v: Value, read: usize, depth: usize) {
         self.fuse(v, read, depth);
         for o in self.statement(v).operands.clone() {
-            if matches!(self.placement.get(&o), Some(Placement::Read(_))) {
+            let materialised = matches!(
+                self.ir.operand(o).map(|o| o.source),
+                Some(Source::Materialised)
+            );
+            if materialised {
+                self.reads[read].tests.push((o, depth));
+            } else if matches!(self.placement.get(&o), Some(Placement::Read(_))) {
                 self.reads[read].bound.push(Bound {
                     value: o,
                     fenced: true,

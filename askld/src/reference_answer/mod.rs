@@ -125,6 +125,8 @@ mod differential;
 #[cfg(test)]
 mod label_cores;
 #[cfg(test)]
+mod layer_cores;
+#[cfg(test)]
 mod some_leaf;
 #[cfg(test)]
 mod tests;

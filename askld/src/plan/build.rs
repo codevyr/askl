@@ -203,8 +203,9 @@ fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
 /// cap when it capped; for each label operand, the value its provider was
 /// left with, exact when whole, more than what it kept when cut; for each
 /// label use given its labels' rows before its tree was placed (unit C1),
-/// those rows, counted the same way; and the walks the count reads counted
-/// (unit A4d).
+/// or a materialised source given its layers' rows (unit C3), those rows,
+/// counted the same way, and a layer too large to give, more than the probe
+/// cap; and the walks the count reads counted (unit A4d).
 pub(crate) fn counts_of(
     statements: &[Rc<Statement>],
     numbers: &HashMap<usize, Value>,
@@ -267,6 +268,16 @@ pub(crate) fn counts_of(
             Count::Exact(n)
         };
         counts.own.insert(value, count);
+    }
+    // A materialised source whose layers' rows were too many to give (unit
+    // C3, `statement::given`): more than the probe cap, as a wave-0 probe
+    // that capped counts its statement.
+    for key in ctx.compiled.layered.keys() {
+        if let Some(&value) = numbers.get(key) {
+            counts
+                .own
+                .insert(value, Count::MoreThan(ctx.probe_cap as u64));
+        }
     }
     // The walks counted after wave 0 to choose a compiled core's root (unit
     // A4d; only with the switch of A4 on), by the child statement of the line
