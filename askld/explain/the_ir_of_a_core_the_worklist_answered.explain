@@ -1,30 +1,30 @@
 == IR ==
-%1 = statement `quiet @x "a"` line 1 : Set<Instance>
-     in       top level
-     quiet    computed, not drawn: its braces neither
-     role     required: names a start
-     own      "a", @x
-     relates  nothing (top level)
-     context  nothing carried
-%2 = statement `"main" { … }` line 2 : Set<Instance>
-     in       top level
-     role     required: names a start
-     own      "main"
-     relates  nothing (top level)
-     context  nothing carried
-%3 = statement `#x { }` line 2 : Set<Instance>
+%1 = statement `quiet @x "a"` line=1 : Set<Instance>
+     in       top
+     quiet
+     role     required why=start
+     own      `"a"` `@x`
+     relates  none
+     context  none
+%2 = statement `"main" { … }` line=2 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"main"`
+     relates  none
+     context  none
+%3 = statement `#x { }` line=2 : Set<Instance>
      in       %2
-     role     required: names a start
-     own      #x
-     relates  has or refs (bare)
-     context  nothing carried
-%4 = statement `{ }` line 2 : Set<Instance>
+     role     required why=start
+     own      `#x`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = statement `{ }` line=2 : Set<Instance>
      in       %3
      role     optional
-     own      nothing
-     relates  has or refs (bare)
-     context  nothing carried
-%5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
-%6 = operand of %3: `#x`, the value of %1 : Set<Symbol>
+     own      none
+     relates  has|refs|declares|holds bare
+     context  none
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%6 = operand %3 source=label text=`#x` from=%1 : Set<Symbol>
 core %1
-core %2 %3, lines %5
+core %2 %3 lines=%5

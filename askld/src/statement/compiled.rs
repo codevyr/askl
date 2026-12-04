@@ -142,6 +142,7 @@
 //!   ephemeral chains is A5's measurement.
 
 use super::*;
+use crate::explain::vocab;
 use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement, Stop};
 use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Value, Walk};
 use index::db_diesel::{
@@ -254,7 +255,62 @@ pub struct CompiledStatement {
 pub struct Fallback {
     pub tree: usize,
     pub statements: Vec<Value>,
-    pub why: String,
+    pub why: FallbackWhy,
+}
+
+/// Why the compiler left a core to the worklist: the first statement whose
+/// form it does not take, or the plan's stop.  Its token
+/// ([`FallbackWhy::token`]) is what `askl explain` prints, and the token's
+/// meaning the sentence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FallbackWhy {
+    /// Nothing in the core names where to start.
+    Nostart,
+    /// The plan stops at a statement of the core.
+    Stop(Stop),
+    /// Statement `at` reads a source (`text`: the operand as written).
+    Source { at: Value, text: String },
+    /// Statement `at` materialises a layer.
+    Materialised { at: Value },
+    /// The words of statement `at` are not one predicate the compiler can
+    /// read.
+    Predicate { at: Value },
+}
+
+impl FallbackWhy {
+    pub fn token(&self) -> vocab::FallbackWhy {
+        match self {
+            FallbackWhy::Nostart => vocab::FallbackWhy::Nostart,
+            FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
+            FallbackWhy::Source { .. } => vocab::FallbackWhy::Source,
+            FallbackWhy::Materialised { .. } => vocab::FallbackWhy::Materialised,
+            FallbackWhy::Predicate { .. } => vocab::FallbackWhy::Predicate,
+        }
+    }
+}
+
+/// The reason as `askl explain` prints it after a core's `worklist`:
+/// `why=<token>`, then the statement it is about (`at=%s`) and, for a
+/// source, its text.
+impl std::fmt::Display for FallbackWhy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use vocab::Key;
+        write!(f, "{}={}", Key::Why, self.token())?;
+        match self {
+            FallbackWhy::Nostart => Ok(()),
+            FallbackWhy::Stop(stop) => write!(f, " {}=%{}", Key::At, stop.statement()),
+            FallbackWhy::Source { at, text } => write!(
+                f,
+                " {}=%{at} {}=`{}`",
+                Key::At,
+                Key::Text,
+                text.replace('`', "``")
+            ),
+            FallbackWhy::Materialised { at } | FallbackWhy::Predicate { at } => {
+                write!(f, " {}=%{at}", Key::At)
+            }
+        }
+    }
 }
 
 /// The plan the compiled cores of a query are read from.
@@ -307,7 +363,7 @@ impl TreePlan {
             .filter(|c| c.tree == tree && c.statements.len() > 1)
         {
             let why = match core.root {
-                None => Some("nothing in the core names where to start".to_string()),
+                None => Some(FallbackWhy::Nostart),
                 Some(_) => unsupported(&plan, &core.statements, statements),
             };
             match why {
@@ -524,33 +580,34 @@ pub(super) async fn count_walks(
 
 /// Why a core cannot be compiled, if it cannot: the first statement whose
 /// form the compiler does not take, or the plan's stop.
-fn unsupported(plan: &Plan, members: &[Value], statements: &[Rc<Statement>]) -> Option<String> {
+fn unsupported(
+    plan: &Plan,
+    members: &[Value],
+    statements: &[Rc<Statement>],
+) -> Option<FallbackWhy> {
     if let Some(stop) = plan
         .placed
         .stops
         .iter()
         .find(|s| members.contains(&stop_statement(s)))
     {
-        return Some(format!(
-            "the plan stops: {}",
-            stop.sentence(&plan.ir, &plan.placed)
-        ));
+        return Some(FallbackWhy::Stop(*stop));
     }
     for &v in members {
         let op = plan.ir.statement(v)?;
         let statement = &statements[v - 1];
         if let Some(&o) = op.operands.first() {
             let text = plan.ir.operand(o).map_or("?", |o| o.text.as_str());
-            return Some(format!("`{}` reads a source (`{text}`)", op.text));
+            return Some(FallbackWhy::Source {
+                at: v,
+                text: text.to_string(),
+            });
         }
         if statement.command().has_layer_spec() {
-            return Some(format!("`{}` materialises a layer", op.text));
+            return Some(FallbackWhy::Materialised { at: v });
         }
         if statement.predicate().refinement().is_none() {
-            return Some(format!(
-                "`{}`: its words are not one predicate the compiler can read",
-                op.text
-            ));
+            return Some(FallbackWhy::Predicate { at: v });
         }
     }
     None

@@ -142,13 +142,15 @@
 //!   themselves and never a root: they are fused.
 //! - A `quiet` statement is placed as any other: it is computed.
 //! - A drawn statement is a core of its own (it has no condition).
-//! - The stop texts are not in the design; they are written here.
+//! - The stop texts are not in the design: a stop is a token
+//!   ([`Stop::why`]), its sentence the token's meaning.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use super::{
     Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StatementOp, Value, Walk,
 };
+use crate::explain::vocab::{Key, Op, StopWhy};
 use crate::statement::Role;
 /// The plan placed: the reads, where every instruction went, the cores and
 /// their roots, and the stops.
@@ -391,35 +393,42 @@ impl Stop {
         }
     }
 
-    /// The text of the refusal.  OPEN (A3): the design gives no words.
-    pub fn sentence(&self, ir: &Ir, placed: &Placed) -> String {
-        let text = |v: Value| {
-            ir.statement(v)
-                .map(|s| s.text.clone())
-                .unwrap_or_else(|| format!("%{v}"))
-        };
+    /// Why the placement stops: a token, whose meaning is the sentence
+    /// (`crate::explain::vocab`).  A stop reaches no user as a refusal: the
+    /// parser refuses a core that starts from nothing, and a budget stop
+    /// falls back to the worklist.
+    pub fn why(&self) -> StopWhy {
+        match self {
+            Stop::NothingAnchors { .. } => StopWhy::Nostart,
+            Stop::TooManyTests { .. } => StopWhy::Tests,
+            Stop::TooDeep { .. } => StopWhy::Depth,
+        }
+    }
+
+    /// The stop as `askl explain` prints it: `stop %s why=nostart`, `stop
+    /// %s why=tests tests=T budget=K`, `stop %s why=depth depth=D
+    /// budget=K`, the budget being `budgets`' (the placement's).
+    pub fn line(&self, budgets: &Budgets) -> String {
+        let head = format!(
+            "{} %{} {}={}",
+            Op::Stop,
+            self.statement(),
+            Key::Why,
+            self.why()
+        );
         match *self {
-            Stop::NothingAnchors { statement } => format!(
-                "`{}` cannot be read: nothing in it or in the statements it is \
-                 matched with names where to start (a name, a glob or a source \
-                 that is not `all`)",
-                text(statement)
+            Stop::NothingAnchors { .. } => head,
+            Stop::TooManyTests { tests, .. } => format!(
+                "{head} {}={tests} {}={}",
+                Key::Tests,
+                Key::Budget,
+                budgets.tests
             ),
-            Stop::TooManyTests {
-                statement, tests, ..
-            } => format!(
-                "`{}` cannot be read within the budgets: one of its reads would \
-                 hold {tests} tests, more than the {} a read may hold",
-                text(statement),
-                placed.budgets.tests
-            ),
-            Stop::TooDeep {
-                statement, depth, ..
-            } => format!(
-                "`{}` cannot be read within the budgets: one of its reads would \
-                 nest its tests {depth} deep, more than the {} a read may nest",
-                text(statement),
-                placed.budgets.depth
+            Stop::TooDeep { depth, .. } => format!(
+                "{head} {}={depth} {}={}",
+                Key::Depth,
+                Key::Budget,
+                budgets.depth
             ),
         }
     }

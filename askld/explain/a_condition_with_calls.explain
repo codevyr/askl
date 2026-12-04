@@ -1,0 +1,69 @@
+askl explain
+query:
+   1 | "main" { calls "a" }
+
+== IR ==
+%1 = statement `"main" { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"main"`
+     relates  none
+     context  none
+%2 = statement `calls "a"` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `"a"`
+     relates  calls line=1
+     context  none
+%3 = condition %2 in=%1 edge=calls visits=Reference : Set<Instance>
+core %1 %2 lines=%3
+
+== execution ==
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
+
+preparation:
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%5 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%6 = read %1 step=probe:%5 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%7 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%8 = read %2 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+placement:
+core %1 %2 root=%1 why=smallest rows=1
+R1 = read %1 driver=own : whole
+R2 = read %2 driver=own : whole
+R3 = read %3 driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     ids %2 fenced
+
+worklist of %1:
+compiled:
+core %1 %2 root=%1
+%9 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 0
+     kept %2 how=ids along=%3 from=%1 : Set<Instance, whole> 0
+     emptied %3 receiver=%2 neighbour=%1
+%10 = read %1 step=compiled:%9 cached_read plain #9db4b9a95c8ff03a nolimit
+%11 = read %1 step=rows:%9 cached_read persistent #d81ad39cda666a98 limit=1001 rows=0 : whole
+%12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=1001 rows=0 : whole
+%13 = read %2 step=rows:%9 cached_read persistent #8edd12b4976cc681 limit=1001 rows=0 : whole
+%14 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=1001 rows=0 : whole
+
+results:
+value %1 symbols=0 : Set<Instance, whole> 0
+value %2 symbols=0 : Set<Instance, whole> 0
+
+after the statements:
+%15 = read step=notices cached_read persistent #587e96564848be1f nolimit
+%16 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%17 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
+%18 = read step=notices cached_read plain #80f86bad349f9c69 limit=2 rows=1 : whole
+
+answer:
+     totals instances=0 symbols=0 references=0 edges=0 containment=0
+warnings:
+     Note line 1 `"a"`: `calls "a"` matched symbols, but none of them relate to `"main"`
+     PassedOver line 1 `"main"`: the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references

@@ -24,6 +24,7 @@ use super::{reference_answer, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
+use crate::statement::compiled::FallbackWhy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -47,7 +48,7 @@ pub(super) struct Answer {
     /// Cores the compiled core answered.
     pub(super) compiled: usize,
     /// Cores that fell back to the worklist, with why.
-    pub(super) fallbacks: Vec<String>,
+    pub(super) fallbacks: Vec<FallbackWhy>,
     /// Every warning and notice, as `kind: message` (unit A5 compares them).
     pub(super) notices: BTreeSet<String>,
 }
@@ -148,7 +149,7 @@ pub(super) enum Class {
     C,
     /// No core the compiler took: the answer must be the switch-off one.
     /// Why each core fell back.
-    Fallback(Vec<String>),
+    Fallback(Vec<FallbackWhy>),
     NothingToCompile,
     NotSupported,
     /// Both executors refuse the query alike.
@@ -315,13 +316,11 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
         }
     }
     // Why the cores of the fallbacks fell back, by the reason's kind.
-    let mut fallbacks: BTreeMap<String, usize> = BTreeMap::new();
+    let mut fallbacks: BTreeMap<&str, usize> = BTreeMap::new();
     for (_, class) in &results {
         if let Class::Fallback(why) = class {
             for why in why {
-                let kind = why.rsplit("` ").next().unwrap_or(why);
-                let kind = kind.split(" (`").next().unwrap_or(kind).to_string();
-                *fallbacks.entry(kind).or_default() += 1;
+                *fallbacks.entry(why.token().meaning()).or_default() += 1;
             }
         }
     }

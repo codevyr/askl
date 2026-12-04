@@ -49,7 +49,15 @@ fn class_name(class: &Class) -> (&'static str, Option<String>) {
         Class::A => ("a", None),
         Class::B => ("b", None),
         Class::C => ("c", None),
-        Class::Fallback(why) => ("fallback", Some(why.join(" | "))),
+        Class::Fallback(why) => (
+            "fallback",
+            Some(
+                why.iter()
+                    .map(|w| format!("{}: {w}", w.token().meaning()))
+                    .collect::<Vec<_>>()
+                    .join(" | "),
+            ),
+        ),
         Class::NothingToCompile => ("no-core", None),
         Class::NotSupported => ("not-supported", None),
         Class::Refused => ("refused", None),
@@ -138,7 +146,7 @@ fn the_two_executors_compared_for_a5() {
                 "old_orders_cut": olds.iter().map(|o| o.as_ref().ok().map(|o| o.cut)).collect::<Vec<_>>(),
                 "new_orders_cut": news.iter().map(|n| n.as_ref().ok().map(|n| n.cut)).collect::<Vec<_>>(),
                 "compiled": new.as_ref().map(|n| n.compiled),
-                "fallbacks": new.as_ref().map(|n| n.fallbacks.clone()),
+                "fallbacks": new.as_ref().map(|n| n.fallbacks.iter().map(|w| w.to_string()).collect::<Vec<_>>()),
                 "old_notices": old.as_ref().map(|o| o.notices.clone()),
                 "new_notices": new.as_ref().map(|n| n.notices.clone()),
                 "old_error": olds[0].as_ref().err().map(|e| e.to_string()),

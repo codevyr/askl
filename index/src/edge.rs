@@ -294,6 +294,55 @@ impl Edge {
     pub fn refs(self) -> Option<RefTest> {
         self.refs
     }
+
+    /// The relationship words the edge admits, in the order the marks are
+    /// drawn: `has` when it accepts containment, then its test's words
+    /// ([`RefTest::words`]).
+    pub fn words(self) -> Vec<&'static str> {
+        let mut words = Vec::new();
+        if self.has {
+            words.push("has");
+        }
+        if let Some(test) = self.refs {
+            words.extend(test.words());
+        }
+        words
+    }
+}
+
+impl RefTest {
+    /// The relationship words the test admits, in the order the marks are
+    /// drawn: `refs` when every ordinary reference passes, else the role
+    /// words of the roles it asks for (`calls`, `writes`, `takes`) and
+    /// `unstated` for the references that state none; then the relations
+    /// (`declares`, `holds`).  A role bit this engine does not name is left
+    /// out.
+    pub fn words(self) -> Vec<&'static str> {
+        let mut words = Vec::new();
+        if self.any {
+            words.push("refs");
+        } else {
+            for (role, word) in [
+                (Roles::CALL, "calls"),
+                (Roles::WRITE, "writes"),
+                (Roles::TAKE, "takes"),
+            ] {
+                if self.roles.contains(role) {
+                    words.push(word);
+                }
+            }
+            if self.unstated {
+                words.push("unstated");
+            }
+        }
+        for relation in self.relations.iter() {
+            words.push(match relation {
+                Relation::Declares => "declares",
+                Relation::Holds => "holds",
+            });
+        }
+        words
+    }
 }
 
 impl std::ops::BitOr for Edge {
@@ -369,6 +418,27 @@ mod tests {
 
     fn calls() -> RefTest {
         RefTest::stating(Roles::CALL).unwrap()
+    }
+
+    /// An edge says the relationship words it admits: a bare `{ }` all
+    /// four, a role word itself, and what no word asks for `unstated`.
+    #[test]
+    fn an_edge_says_the_words_it_admits() {
+        assert_eq!(Edge::ALL.words(), ["has", "refs", "declares", "holds"]);
+        assert_eq!(Edge::HAS.words(), ["has"]);
+        assert_eq!(Edge::references(RefTest::ORDINARY).words(), ["refs"]);
+        assert_eq!(Edge::references(calls()).words(), ["calls"]);
+        assert_eq!(
+            calls().or(RefTest::relation(Relation::Holds)).words(),
+            ["calls", "holds"]
+        );
+        assert_eq!(
+            RefTest::stating(Roles::WRITE | Roles::TAKE)
+                .unwrap()
+                .or(RefTest::UNSTATED)
+                .words(),
+            ["writes", "takes", "unstated"]
+        );
     }
 
     #[test]

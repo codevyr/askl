@@ -1,5 +1,6 @@
 //! `askl explain`: what the engine built from one query and what it did with
-//! it on the database, printed as numbered values, in two parts.
+//! it on the database, printed as numbered values, in two parts, in one line
+//! shape, in tokens.
 //!
 //! THE LAW: **the IR part is everything the parsed query determines; the
 //! execution part is everything that happened on the database, printed in
@@ -20,6 +21,64 @@
 //! /query?format=explain` with it (`text/plain`); the tests keep snapshots
 //! of it ([`Style::Snapshot`]).
 //!
+//! ## The line grammar
+//!
+//! **Every line is an operation, then the one thing it is about, then named
+//! attributes, then ` : ` and its type.**
+//!
+//! ```text
+//! line     := heading | value | plain | detail | entry | prose | blank
+//! heading  := label ":" (" " attr)*          -- limits:, start of %1:, …
+//! value    := name " = " body                -- name: %n, or Rk (a placed read)
+//! plain    := body                           -- at the margin: a core, a stop
+//! detail   := "     " body                   -- belongs to the line above
+//! entry    := "       " body                 -- a context entry of a record
+//! prose    := "     " text                   -- only under warnings:, error:
+//! body     := op [" " subject] (" " attr)* [" : " type]
+//! subject  := ref (" " ref)* | quoted (" " quoted)* | word
+//! attr     := word | "#" hex | key "=" atom ("," atom)*   -- a bare word is a flag
+//! atom     := ref | n | n "+" | n "/" n | ref "(" n ")" | word | Row
+//!           | word ":" ref | quoted | n "." ddd "ms" | "?"
+//! type     := "Set<" Row [", " mode] ">" [" " n] | mode
+//! mode     := whole | cut | runtime
+//! quoted   := "`" text "`"                   -- the query's own words; a backtick inside doubled
+//! word     := [a-z][a-z0-9_]* ("|" word)*    -- "|" joins relationship words only
+//! ```
+//!
+//! The type is always last, so ` : ` splits a line in two, and nothing
+//! before it holds a space but between parts (the record's fields are
+//! padded to one column).  `n+` is a count that stopped: more than n.
+//! `n/b` is a count against its budget.  `%m(k)` is a value with k
+//! instances.  `word:%n` is a step that names a value.  The only text that
+//! is not tokens is in backticks (the query's own words) or is prose: the
+//! query under `query:`, the notices under `warnings:` as the user gets
+//! them, the failure under `error:`, and the `sections=` refusal.  The
+//! tests parse every line of every snapshot with this grammar
+//! (`explain_test::every_line_parses`).
+//!
+//! ## The vocabulary
+//!
+//! Every token is one lowercase word that names one thing; a token is
+//! spelled like a word of the query language only when it stands for that
+//! word (`some`, `quiet`, `context`, `project`, `all`, …).  Each family is
+//! an enum of [`vocab`] with the token's `word()` and its `meaning()`, the
+//! sentence the token stands for; the printer writes tokens only through
+//! them.  The families: the operation of a line ([`vocab::Op`]), the
+//! record's fields ([`vocab::Field`]), the role ([`vocab::Role`]) and why
+//! a statement is required ([`vocab::RoleWhy`]), the kinds of a context
+//! entry ([`vocab::Entry`]), an operand's source ([`vocab::Source`]), why
+//! a root ([`vocab::RootWhy`]), a placed read's stage ([`vocab::Stage`]),
+//! driver ([`vocab::Driver`]) and mode ([`vocab::Mode`]), a walk's kind
+//! ([`vocab::WalkKind`]), why a stop ([`vocab::StopWhy`]), how a compiled
+//! read kept a statement ([`vocab::KeptHow`]), why a core fell back to
+//! the worklist ([`vocab::FallbackWhy`]), how a probe was asked
+//! ([`vocab::Asked`]), a SQL statement's step ([`vocab::Step`]), path
+//! ([`vocab::Path`]), cache branch ([`vocab::Branch`]) and cache outcome
+//! ([`vocab::Cache`]), the bare flags ([`vocab::Flag`]) and the keys
+//! ([`vocab::Key`]).  The relationship words (`has`, `refs`, `calls`, …)
+//! are the query's, joined by `|`; the row types (`Instance`, `Reference`)
+//! are the IR's type names.
+//!
 //! A value is written `%n = …`; values are numbered in the order they are
 //! printed, the IR's first, so the IR's numbers do not depend on the run
 //! and an execution line names an IR value (a statement, a condition, an
@@ -34,95 +93,97 @@
 //!    1 | mod("modx") { some { "lock" } }
 //!
 //! == IR ==
-//! %1 = statement `mod("modx") { … }` line 1 : Set<Instance>
-//!      in       top level
-//!      role     required: names a start
-//!      own      mod("modx")
-//!      relates  nothing (top level)
-//!      context  nothing carried
-//! %2 = statement `some { … }` line 1 : Set<Instance>
+//! %1 = statement `mod("modx") { … }` line=1 : Set<Instance>
+//!      in       top
+//!      role     required why=start
+//!      own      `mod("modx")`
+//!      relates  none
+//!      context  none
+//! %2 = statement `some { … }` line=1 : Set<Instance>
 //!      in       %1
-//!      some     required, whatever it names
-//!      role     required: some
-//!      own      nothing
-//!      relates  has or refs (bare)
-//!      context  nothing carried
-//! %3 = statement `"lock"` line 1 : Set<Instance>
+//!      some
+//!      role     required why=some
+//!      own      none
+//!      relates  has|refs|declares|holds bare
+//!      context  none
+//! %3 = statement `"lock"` line=1 : Set<Instance>
 //!      …
-//! %4 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
-//! %5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
-//! core %1 %2 %3, lines %4 %5
+//! %4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+//! %5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+//! core %1 %2 %3 lines=%4,%5
 //!
 //! == execution ==
-//! limits: read cap 5, probe cap 5, edge cap 0
-//! budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+//! limits: read=5 probe=5 edge=0
+//! budgets: target=30000 extent=500000 tests=16 depth=8
 //!
 //! preparation:
-//! %6 = read: cached_read plain #bfc7f4e051b644ca no limit
+//! %6 = read cached_read plain #bfc7f4e051b644ca nolimit
 //!
 //! start of %1:
 //! probes:
-//! %7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %8 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
-//! %9 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-//! %10 = read for %3, probe %9: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
+//! %7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+//! %8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=6 rows=1 : whole
+//! %9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+//! %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 : whole
 //! counts:
-//! %11 = read for %1, count of a walk: cached_read plain #67441becfeb15015 no limit
+//! %11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit
 //! …
 //! placement:
-//! core %1 %2 %3; root %1, the smallest whole statement whose walks fit their budgets (1; its largest walk counted 10 of 500000)
-//! R1 = read of %1: its own words : whole
-//! R2 = read of %3: its own words : whole
-//! R3 = read of %4: walk from %1 (refs extent walk, 500000 references, counted 1; has extent walk, 500000 instances, counted 10) : whole
-//!      test %2, depth 1
-//!      test %5, depth 2
-//!      ids of %3, fenced
+//! core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
+//! R1 = read %1 driver=own : whole
+//! R2 = read %3 driver=own : whole
+//! R3 = read %4 driver=walk from=%1 : whole
+//!      arm refs kind=extent budget=500000 visits=Reference count=1
+//!      arm has kind=extent budget=500000 visits=Instance count=10
+//!      test %2 depth=1
+//!      test %5 depth=2
+//!      ids %3 fenced
 //!
 //! worklist of %1:
 //! compiled:
-//! core %1 %2 %3; read from root %1
-//! %14 = compiled read of the core from %1: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept
-//!      %1: its ids read whole : kept Set<Instance, whole> 1
-//!      %2: walked along %4, read back out from what was kept of %1 : kept Set<Instance, whole> 1
-//!      %3: its ids read whole, tested along %5 both ways, read back out against what was kept of %2 : kept Set<Instance, whole> 1
-//! %15 = read for %1, compiled read %14: cached_read plain #b95884257f7eaf9d no limit
-//! %16 = read for %1, rows of compiled read %14: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
+//! core %1 %2 %3 root=%1
+//! %14 = compiled %1
+//!      kept %1 how=ids : Set<Instance, whole> 1
+//!      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
+//!      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
+//! %15 = read %1 step=compiled:%14 cached_read plain #b95884257f7eaf9d nolimit
+//! %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
 //! …
 //!
 //! results:
-//! %1 : Set<Instance, whole> 1 (1 symbol)
-//! %2 : Set<Instance, whole> 1 (1 symbol)
-//! %3 : Set<Instance, whole> 1 (1 symbol)
+//! value %1 symbols=1 : Set<Instance, whole> 1
+//! value %2 symbols=1 : Set<Instance, whole> 1
+//! value %3 symbols=1 : Set<Instance, whole> 1
 //!
 //! after the statements:
-//! %28 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-//! %29 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
+//! %28 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+//! %29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 //!
 //! answer:
-//!      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge
+//!      totals instances=3 symbols=3 references=2 edges=2 containment=1
 //! warnings:
 //!      none
 //! ```
 //!
 //! Timed (what the server answers: [`Execution::elapsed`] is given), each
-//! read ends with how long it took, and the explanation with the request's
-//! time and its slowest reads:
+//! read ends with how long it took, before its type, and the explanation
+//! with the request's time and its slowest reads:
 //!
 //! ```text
-//! %8 = read for %1, probe %7: cached_read plain miss #dca488b56bf01fed limit 6 rows 1 : whole, 0.412 ms
+//! %8 = read %1 step=probe:%7 cached_read plain miss #dca488b56bf01fed limit=6 rows=1 took=0.412ms : whole
 //! …
 //! warnings:
 //!      none
 //!
 //! time:
-//!      request 880.412 ms; 21 statements took 2869.375 ms in all (they may overlap)
+//!      request took=880.412ms statements=21 summed=2869.375ms
 //! slowest:
-//!      %17 221.740 ms for %1, rows of compiled read %14: cached_read persistent #7094a47168d73c64
+//!      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
 //!      …
 //! ```
 //!
 //! The first line, then `query:`, the query with its line numbers: every
-//! `line N` below is one of these.
+//! `line=N` below is one of these.
 //!
 //! ### The IR part
 //!
@@ -130,41 +191,52 @@
 //! line per core.  Nothing in it is a fact of a run: no mode, no count, no
 //! root, no placed read, no probe, no read, no time.
 //!
-//! - **A statement** (`%n = statement … : Set<Instance>`), every statement
-//!   of the query in pre-order (a statement, then the statements of its
-//!   braces): its own words (`{ … }` stands for its braces), the line they
-//!   start on, and its row type, with no mode (a mode says what a read
-//!   returned; nothing of the IR has been read).  Then its record: `in` the
-//!   statement whose braces hold it (or `top level`); `quiet` when the
-//!   statement is written with `quiet`, computed and not drawn, its braces
-//!   neither (decision 23); `drawn` for a statement written with `forced`;
-//!   `some` for a statement written with `some`; `role` required or
-//!   optional (a statement is required when it names a start, is written
-//!   with `some`, or lies between two that do; the required statements of a
-//!   top-level statement are its core; every other statement is optional),
-//!   and for a required one which part of the rule made it so (`names a
-//!   start`, `some`, `between two that start`; decision 7); `own` the terms
-//!   it wrote itself; `relates` its relationship to the statement it is in:
-//!   the words that asked for it with their line, and `carried` when it
-//!   reaches the braces below too, or `bare` with the edge read when no word
-//!   was written; `context` the record of its block, what the `context`
-//!   lines of the blocks around it hold for it: the settings in force by
-//!   kind (`project`, `type`, `package`, `relationship`; a setting cancelled
-//!   by `any(kind)` is the setting of its kind), then the hidden list and
-//!   what is shown again, outside in (`hidden: hide(…)`, `shown again:
-//!   unhide(…)` or `shown again: unhide`), the limits and a nesting marker,
-//!   one per line as `line N  kind: term`, or `nothing carried`.
-//! - **A `context` line** (`%n = context line `…` line N`): numbered among
-//!   the statements, where it is written, and no instruction of the IR: no
+//! - **A statement** (`%n = statement `…` line=N : Set<Instance>`), every
+//!   statement of the query in pre-order (a statement, then the statements
+//!   of its braces): its own words (`{ … }` stands for its braces), the
+//!   line they start on, and its row type, with no mode (a mode says what a
+//!   read returned; nothing of the IR has been read).  Then its record, one
+//!   field per line:
+//!   - `in %p`, the statement whose braces hold it, or `in top`;
+//!   - `quiet`, written with `quiet`: computed and not drawn, its braces
+//!     neither (decision 23);
+//!   - `drawn `forced(…)``, a line drawn from its parent that requires
+//!     nothing;
+//!   - `some`, written with `some`;
+//!   - `role required why=…` or `role optional`: a statement is required
+//!     when it names a start (`why=start`), is written with `some`
+//!     (`why=some`), or lies between two that do (`why=between`); the
+//!     required statements of a top-level statement are its core; every
+//!     other statement is optional (decision 7);
+//!   - `own`, the terms it wrote itself, each quoted, or `own none`;
+//!   - `relates`, its relationship to the statement it is in: the words
+//!     that asked for it joined by `|` (`` `any(relationship)` `` quoted)
+//!     with `line=N`, and `carried` when they reach the braces below too;
+//!     `<edge> bare` with the edge read when no word was written; `none` at
+//!     the top level;
+//!   - `context`, the record of its block, what the `context` lines of the
+//!     blocks around it hold for it, one entry per line, `<kind> `term`
+//!     line=N`: the settings in force by kind (`project`, `package`,
+//!     `type`, `all`, `relationship`; a setting cancelled by `any(kind)` is
+//!     the setting of its kind), then the hidden list and what is shown
+//!     again, outside in (`hidden`, `shown`), the `limits`, the `label`s and
+//!     a `nesting` marker; `context none` when nothing is carried.
+//! - **A `context` line** (`%n = context `…` line=N`): numbered among the
+//!   statements, where it is written, and no instruction of the IR: no
 //!   record, no role, no type.  What it holds shows in the records of the
 //!   statements it holds for.
-//! - **A condition** (`%n = condition %c in %p: <edge> : Set<Instance>,
-//!   visits …`): the line by which `%c` is reached from `%p`, both of a
-//!   core, as a read of its own, and the row types that read visits.
-//! - **An operand** (`%n = operand of %s: `#x`, the value of %d :
-//!   Set<Symbol>`): a source of a statement; a source that is not a label
-//!   is `materialised into a layer`, `all` is `every row`.
-//! - **A core** (`core %1 %2 %3, lines %4 %5`): the required statements of
+//! - **A condition** (`%n = condition %c in=%p edge=… visits=… :
+//!   Set<Instance>`): the line by which `%c` is reached from `%p`, both of a
+//!   core, as a read of its own; `edge=` the relationship words its test
+//!   admits ([`Edge::words`]: `has`, then `refs` for every ordinary
+//!   reference or the role words `calls`, `writes`, `takes`, then
+//!   `declares`, `holds`; a bare `{ }` admits all four), `visits=` the row
+//!   types that read visits.
+//! - **An operand** (`%n = operand %s source=… text=`…` [from=%d] :
+//!   Set<Symbol>`): a source of statement `%s`: `source=label` with the
+//!   statement `from=` that defines it, `undefined` (a label not defined),
+//!   `materialised` (into a layer), `all` (every row).
+//! - **A core** (`core %1 %2 %3 lines=%4,%5`): the required statements of
 //!   one top-level statement joined by their conditions, and those
 //!   conditions; a drawn statement is not joined to its parent.  Read from
 //!   the IR alone ([`crate::plan::place::cores`]); the placement chooses
@@ -177,12 +249,13 @@
 //! something stands under it; a tree the run did nothing for (a `context`
 //! line) prints none.
 //!
-//! - `limits:` the request's read cap (a read cut at it is `cut`), probe cap
-//!   (a probe resolves at most this many instances) and per-node edge cap
-//!   (`0`: none).
+//! - `limits:` the request's `read=` cap (a read cut at it is `cut`),
+//!   `probe=` cap (a probe resolves at most this many instances) and
+//!   per-node `edge=` cap (`0`: none).
 //! - `budgets:` the budgets the plan is placed under
-//!   ([`crate::plan::Budgets`]): a walk from a target in references, an
-//!   extent walk in rows, K tests and D levels in one read.
+//!   ([`crate::plan::Budgets`]): a walk from a `target=` in references, an
+//!   `extent=` walk in rows, `tests=` K tests and `depth=` D levels in one
+//!   read.
 //! - `preparation:` the reads issued before the query ran: the root layers.
 //! - `start of %t:` for each top-level statement `%t`, in the order written,
 //!   what the engine did to start its tree (`compute_roots`):
@@ -200,87 +273,104 @@
 //!   A6), its compiled read and what it kept, then that read's statements,
 //!   and each core it left to the worklist with why; `notifications:` the
 //!   reads made when a neighbour's selection changed.
-//! - `results:` each statement's value, the instances it selected in the
-//!   end, as `Set<Instance, whole>` or `Set<Instance, cut>` (a limit cut
-//!   something out of it) with the count and the symbols; a statement the
+//! - `results:` each statement's value, `value %s symbols=N :
+//!   Set<Instance, whole|cut> N`, the instances it selected in the end (cut:
+//!   a limit cut something out of it) and how many symbols; a statement the
 //!   run never reached is not listed.
 //! - `after the statements:` the reads issued once every statement ran:
-//!   `for the notices` (the warnings and notices said once every statement
-//!   ran) and `for the answer` (the edges and the containment drawn between
+//!   `step=notices` (the warnings and notices said once every statement
+//!   ran) and `step=answer` (the edges and the containment drawn between
 //!   the answer's rows).
-//! - `answer:` the engine's answer, before the request's per-statement
-//!   symbol cap and listing cap are applied (they are applied when the
-//!   response is assembled, which `format=explain` does not do), and
-//!   `warnings:` its warnings in the order they are shown, each with its
-//!   kind, line and words.  A query that failed while executing ends with
-//!   `error:` and the message instead; what ran before the failure is
-//!   printed above it.
-//! - Timed only: `time:`, the request's wall time (the preparation and the
-//!   run, as the server measured them), how many statements are printed and
-//!   what they took summed (statements of one request run concurrently, so
-//!   the sum is more than the wall time when they overlap, and `N never
-//!   finished` when some did not), and `slowest:`, the five statements that
-//!   took longest (ties by number), each as its value number, its time, who
-//!   it was for (as its line says, `for no statement` for one outside every
-//!   statement's work), its path, its cache branch and its shape: the
-//!   statement to look at first, found by one request.
+//! - `answer:` the engine's answer, `totals instances= symbols= references=
+//!   edges= containment=` (the references drawn as that many edges), before
+//!   the request's per-statement symbol cap and listing cap are applied
+//!   (they are applied when the response is assembled, which
+//!   `format=explain` does not do), and `edgecapped symbols=N` when symbols
+//!   had more out-edges than the edge cap; `warnings:` its warnings in the
+//!   order they are shown, each with its kind, line and words, as prose.  A
+//!   query that failed while executing ends with `error:` and the message
+//!   instead; what ran before the failure is printed above it.
+//! - Timed only: `time:`, `request took=` the request's wall time (the
+//!   preparation and the run, as the server measured them), `statements=`
+//!   how many statements are printed and `summed=` what they took summed
+//!   (statements of one request run concurrently, so the sum is more than
+//!   the wall time when they overlap), and `unfinished=N` when some never
+//!   finished; `slowest:`, the five statements that took longest (ties by
+//!   number), each `slow %n took=… for=%s step=…` with its path, cache
+//!   branch and shape (`for=` absent for one outside every statement's
+//!   work): the statement to look at first, found by one request.
 //!
 //! The line formats under those headings:
 //!
-//! - **A probe** (`%n = probe of %s, attempt a, round r: …`): the
+//! - **A probe** (`%n = probe %s attempt=a round=r asked=… : <type>`): the
 //!   statement probed, the attempt's number among that statement's
-//!   attempts, the round (0 is wave 0), how it was asked (`own words`;
-//!   `role %m (k instances) through refs, has`: one resolved neighbour bound
-//!   in, one probe per relation the edge accepts; `walk %d (k instances),
-//!   test %t (k instances), …`: one neighbour walked, the others tested per
-//!   row), and its outcome: `resolved : Set<Instance, whole> N`, the exact
-//!   instance set, or `capped at C : Set<Instance, cut>`.
-//! - **A read** (`%n = read for %s, step: …`): one SQL statement the engine
-//!   issued for statement `%s`, in step `materialise` (its ephemeral
-//!   layers), `probe %p`, `count of a walk`, `own read` (phase R),
-//!   `compiled read %c` (the read of a compiled core, issued for its root),
-//!   `rows of compiled read %c` (what that read kept of the statement, read
-//!   back with its families) or `notified by %m` (a notification from `%m`
-//!   changing its selection); `read for the notices`, `read for the
-//!   answer`, or `read:` for one issued outside every statement's work.
-//!   Then the path (`cached_read`, `direct_load`, `fetch_more`,
-//!   `layer_populate`: a statement of a layer's populate transaction is a
-//!   `populate` value, not a `read`), the cache branch of a cached read,
-//!   whether the result cache answered it (`hit` / `miss`; live only), the
-//!   shape (`#` and the first 16 hex digits of the SHA-256 of its text, as
-//!   the golden files and `perf/` name it), and, for a read whose rows the
-//!   engine compares with a limit, `limit L rows R` and its mode: `whole`,
-//!   or `cut unordered` / `cut ordered` when it returned as many rows as its
-//!   limit (N8's marks).  `no limit` for the others: they return what they
-//!   ask for, and some are existence checks.  Timed, `, T ms` at the end,
-//!   how long the engine waited for it ([`SqlRecord::took_us`],
-//!   milliseconds to the microsecond; a cache hit is near zero; `? ms` for
-//!   one whose future never finished).
-//! - **The placement**: one line per core placed, `core <statements>;
-//!   <root>`, its root with the reason (`the smallest whole statement (N)`,
-//!   the smallest whose walks fit their budgets with the largest walk
-//!   counted, the one whose walks take the smaller share of their budgets,
-//!   or with none whole the smallest that names a start, or the first when
-//!   nothing was counted).  Then the reads of the tree, in the order they
-//!   can run, `Rk = read of %v[ before its statement| after the core]:
-//!   <driver> : <mode>`: the driver is `its own words`, `the ids of %o` /
-//!   `the union of %o %p` (its operands), `the value of %d, read whole` (a
-//!   label's), `its layer`, `walk from %x (<arm>; …)` with each arm's
-//!   relation, kind (`target` or `extent`), budget in the rows it visits,
-//!   `fenced`, and its count when one was made, or `what was kept of %p` (an
-//!   optional statement); the mode is `whole`, `cut, a lower bound` or
-//!   `decided when read` (not counted to its budget).  Under a read: `test
-//!   %v, depth d` for each instruction fused into it, `ids of %v[, fenced]`
-//!   for each whole value bound into it that does not drive it.  Then `not
-//!   placed:` (what a core that stopped left) and `stop:` with each stop's
-//!   sentence.
-//! - **A compiled core**: `core <statements>; read from root %r`, then the
-//!   compiled read as a value (`%n = compiled read of the core from %r: …`)
-//!   and, per statement, how it was read and what was kept of it (`kept
-//!   Set<Instance, whole> N`, `, a lower bound` when cut), and for an empty
-//!   core the line its facts name (`emptied along %l: said on %s, naming
-//!   %m`).  A core the compiled core left to the worklist: `core
-//!   <statements>: answered by the worklist: <why>`.
+//!   attempts, the round (0 is wave 0), how it was asked (`asked=own`, its
+//!   own words; `asked=bound by=%m(k) through=refs,has`: one resolved
+//!   neighbour with k instances bound in, one probe per relation the edge
+//!   accepts; `asked=walk walked=%d(k) tested=%t(k),…`: one neighbour
+//!   walked, the others tested per row), and its outcome as its type:
+//!   `Set<Instance, whole> N`, resolved to the exact instance set, or
+//!   `Set<Instance, cut>`, capped at the probe cap.
+//! - **A read** (`%n = read %s step=… <path> [<branch>] [hit|miss] #<shape>
+//!   …`): one SQL statement the engine issued for statement `%s`, in
+//!   `step=materialise` (its ephemeral layers), `probe:%p`, `count` (a
+//!   count of a walk), `own` (its own read, phase R), `compiled:%c` (the
+//!   read of a compiled core, issued for its root), `rows:%c` (what that
+//!   read kept of the statement, read back with its families) or
+//!   `notify:%m` (a notification from `%m` changing its selection);
+//!   `step=notices` and `step=answer` with no statement; neither for one
+//!   issued outside every statement's work.  Then the path (`cached_read`,
+//!   `direct_load`, `fetch_more`, `layer_populate`: a statement of a
+//!   layer's populate transaction is a `populate` value, not a `read`), the
+//!   cache branch of a cached read, whether the result cache answered it
+//!   (`hit` / `miss`; live only), the shape (`#` and the first 16 hex
+//!   digits of the SHA-256 of its text, as the golden files and `perf/`
+//!   name it), and, for a read whose rows the engine compares with a limit,
+//!   `limit=L rows=R` and its mode as its type: `: whole`, or `ordered :
+//!   cut` / `unordered : cut` when it returned as many rows as its limit
+//!   (N8's marks); `rows=?` and no type when it never returned.  `nolimit`
+//!   for the others: they return what they ask for, and some are existence
+//!   checks.  Timed, `took=Tms` before the type, how long the engine waited
+//!   for it ([`SqlRecord::took_us`], milliseconds to the microsecond; a
+//!   cache hit is near zero; `took=?` for one whose future never finished).
+//! - **The placement**: one line per core placed, `core <statements>
+//!   root=%r why=… …`, its root and why: `why=smallest rows=N`, the smallest
+//!   whole statement; `why=fits rows=N largest=C/B`, the smallest whole
+//!   statement whose walks fit their budgets, with its largest walk counted
+//!   against its budget; `why=unfit`, the smallest whole statement when no
+//!   candidate's walks fit; `why=smaller rows=N largest=C/B over=%o
+//!   overlargest=C/B`, the one whose largest walk takes less than
+//!   1/[`crate::plan::place::SMALLER_BY`] of the share of its budget that
+//!   `%o`'s takes (`none`: it walks nothing); `why=nowhole rows=C`, none
+//!   whole, the smallest that names a start; `why=first`, none whole or
+//!   counted, the first that names a start; `root=none why=nostart`, nothing
+//!   names a start.  Then the reads of the tree, in the order they can run,
+//!   `Rk = read %v [stage=before|after] driver=… : <mode>`: the stage of an
+//!   operand's read (before its statement) or an optional statement's
+//!   (after the core); the driver `own` (its own words), `ids from=%o,%p`
+//!   (its operands' ids), `value from=%d` (a label's value, read whole),
+//!   `materialised` (its layer), `walk from=%x` with one `arm` detail per
+//!   arm (`arm refs|has kind=target|extent budget=B visits=<Row> [fenced]
+//!   [count=C]`), or `kept from=%p` (what was kept of the statement it is
+//!   in); the mode `whole`, `cut` (a lower bound) or `runtime` (decided when
+//!   read, not counted to its budget).  Under a read: `test %v depth=d` for
+//!   each instruction fused into it, `ids %v [fenced]` for each whole value
+//!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
+//!   core that stopped left) and each stop, `stop %s why=nostart`, `stop %s
+//!   why=tests tests=T budget=K`, `stop %s why=depth depth=D budget=K`
+//!   ([`crate::plan::place::Stop::line`]).
+//! - **A compiled core**: `core <statements> root=%r`, then the compiled
+//!   read as a value (`%n = compiled %r`) and, per statement, `kept %s
+//!   how=… : Set<Instance, whole|cut> N`, how it was read (`how=own`, its
+//!   own rows; `how=ids`, its ids read whole, and with `along=%l from=%f`
+//!   tested along that line both ways against what was kept of `%f`;
+//!   `how=walk along=%l from=%f`, walked; `how=perrow along=%l from=%f
+//!   per=P total=T`, tested per row) and what was kept of it (cut: a lower
+//!   bound), and for an empty core the line its facts name (`emptied %l
+//!   receiver=%s neighbour=%m`).  A core the compiled core left to the
+//!   worklist: `core <statements> worklist why=…`
+//!   ([`crate::statement::compiled::FallbackWhy`]): `nostart`, `stop at=%s`,
+//!   `source at=%s text=`…``, `materialised at=%s`, `predicate at=%s`.
 //!
 //! ## In part
 //!
@@ -312,6 +402,8 @@
 //! the timed format, which gives a fixed wall time and fixed per-statement
 //! times in place of the measured ones.
 
+pub mod vocab;
+
 use std::collections::{BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::rc::Rc;
@@ -327,6 +419,11 @@ use crate::span::Span;
 use crate::statement::context::InForce;
 use crate::statement::{ExecutionResult, Role, Statement};
 use crate::verb::{Dimension, Hiding};
+use vocab::{
+    Asked as AskedWord, Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key,
+    Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
+    Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
+};
 
 /// What is printed of what may differ between two runs of one query.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -476,7 +573,7 @@ impl IrPart {
     /// in pre-order, then the conditions and the operands), then one line
     /// per core.
     pub fn render(&self) -> String {
-        use crate::plan::{Op, Source};
+        use crate::plan::{Op as IrOp, Source};
 
         let number = self.numbers();
         let name = |key: usize| match number.get(&key) {
@@ -489,10 +586,11 @@ impl IrPart {
                 let words = s.command().query_statement_span();
                 let _ = writeln!(
                     out,
-                    "%{} = context line `{}` line {}",
+                    "%{} = {} {} {}",
                     i + 1,
-                    crate::plan::build::statement_text(s),
-                    line(words)
+                    Op::Context,
+                    quoted(&crate::plan::build::statement_text(s)),
+                    kv(Key::Line, line(words))
                 );
             } else {
                 statement(&mut out, &self.root, i + 1, s, &name);
@@ -501,32 +599,52 @@ impl IrPart {
         for instruction in self.ir.instructions() {
             let row = instruction.op.row_type().word();
             match &instruction.op {
-                Op::Condition(c) => {
+                IrOp::Condition(c) => {
                     let visits: Vec<&str> = c.visits().into_iter().map(|r| r.word()).collect();
                     let _ = writeln!(
                         out,
-                        "%{} = condition %{} in %{}: {} : Set<{row}>, visits {}",
+                        "%{} = {} %{} {} {} {} : Set<{row}>",
                         instruction.value,
+                        Op::Condition,
                         c.child,
-                        c.parent,
-                        edge_words(c.edge),
-                        visits.join(", ")
+                        kv(Key::In, format!("%{}", c.parent)),
+                        kv(Key::Edge, edge_words(c.edge)),
+                        kv(Key::Visits, visits.join(","))
                     );
                 }
-                Op::Operand(o) => {
+                IrOp::Operand(o) => {
                     let source = match o.source {
-                        Source::Label { provider: Some(p) } => format!("the value of %{p}"),
-                        Source::Label { provider: None } => "a label not defined".to_string(),
-                        Source::Materialised => "materialised into a layer".to_string(),
-                        Source::All => "every row".to_string(),
+                        Source::Label { provider: Some(p) } => format!(
+                            "{} {} {}",
+                            kv(Key::Source, SourceWord::Label),
+                            kv(Key::Text, quoted(&o.text)),
+                            kv(Key::From, format!("%{p}"))
+                        ),
+                        Source::Label { provider: None } => format!(
+                            "{} {}",
+                            kv(Key::Source, SourceWord::Undefined),
+                            kv(Key::Text, quoted(&o.text))
+                        ),
+                        Source::Materialised => format!(
+                            "{} {}",
+                            kv(Key::Source, SourceWord::Materialised),
+                            kv(Key::Text, quoted(&o.text))
+                        ),
+                        Source::All => format!(
+                            "{} {}",
+                            kv(Key::Source, SourceWord::All),
+                            kv(Key::Text, quoted(&o.text))
+                        ),
                     };
                     let _ = writeln!(
                         out,
-                        "%{} = operand of %{}: `{}`, {source} : Set<{row}>",
-                        instruction.value, o.statement, o.text
+                        "%{} = {} %{} {source} : Set<{row}>",
+                        instruction.value,
+                        Op::Operand,
+                        o.statement
                     );
                 }
-                Op::Statement(_) => {}
+                IrOp::Statement(_) => {}
             }
         }
         for tree in 0..self.tops().len() {
@@ -535,9 +653,9 @@ impl IrPart {
                 let lines = if lines.is_empty() {
                     String::new()
                 } else {
-                    format!(", lines {}", numbered(&lines))
+                    format!(" {}", kv(Key::Lines, listed(&lines)))
                 };
-                let _ = writeln!(out, "core {}{lines}", numbered(&members));
+                let _ = writeln!(out, "{} {}{lines}", Op::Core, numbered(&members));
             }
         }
         out
@@ -574,13 +692,13 @@ fn line(span: &Span) -> usize {
     span.line()
 }
 
-/// The name a predicate kind is printed with.
-fn kind_word(kind: Dimension) -> &'static str {
+/// The entry a predicate kind is printed with.
+fn kind_entry(kind: Dimension) -> Entry {
     match kind {
-        Dimension::Project => "project",
-        Dimension::All => "all",
-        Dimension::Type => "type",
-        Dimension::Package => "package",
+        Dimension::Project => Entry::Project,
+        Dimension::All => Entry::All,
+        Dimension::Type => Entry::Type,
+        Dimension::Package => Entry::Package,
     }
 }
 
@@ -592,27 +710,23 @@ const KINDS: [Dimension; 4] = [
     Dimension::All,
 ];
 
-/// The edge a bare scope reads, in the query's words.
+/// An edge: the relationship words it admits, joined by `|`
+/// ([`Edge::words`]).
 fn edge_words(edge: Edge) -> String {
-    let mut words = Vec::new();
-    if edge.has() {
-        words.push("has".to_string());
-    }
-    if let Some(test) = edge.refs() {
-        words.push(if test.is_every() {
-            "refs".to_string()
-        } else {
-            format!("refs {test:?}")
-        });
-    }
-    crate::relationship::join(words.iter().map(String::as_str))
+    edge.words().join("|")
 }
 
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
+/// An attribute, `key=value`.
+fn kv(key: Key, value: impl std::fmt::Display) -> String {
+    format!("{key}={value}")
 }
 
-/// Values by number, `%a %b`.
+/// The query's own words, in backticks; a backtick inside is doubled.
+fn quoted(text: &str) -> String {
+    format!("`{}`", text.replace('`', "``"))
+}
+
+/// Values by number as subjects, `%a %b`.
 fn numbered(values: &[usize]) -> String {
     values
         .iter()
@@ -621,9 +735,18 @@ fn numbered(values: &[usize]) -> String {
         .join(" ")
 }
 
+/// Values by number as an attribute's value, `%a,%b`.
+fn listed(values: &[usize]) -> String {
+    values
+        .iter()
+        .map(|v| format!("%{v}"))
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 /// A set value: its row type, its mode and its size.
 fn set_value(row: &str, cut: bool, len: usize) -> String {
-    let mode = if cut { "cut" } else { "whole" };
+    let mode = if cut { Mode::Cut } else { Mode::Whole };
     format!("Set<{row}, {mode}> {len}")
 }
 
@@ -668,98 +791,108 @@ fn statement(
     let words = command.query_statement_span();
     let _ = writeln!(
         out,
-        "%{n} = statement `{}` line {} : Set<Instance>",
-        crate::plan::build::statement_text(statement),
-        line(words)
+        "%{n} = {} {} {} : Set<Instance>",
+        Op::Statement,
+        quoted(&crate::plan::build::statement_text(statement)),
+        kv(Key::Line, line(words))
     );
 
     let parent = statement
         .written_parent()
         .map(|p| statement_key(&p))
         .filter(|key| *key != statement_key(root));
-    let field = |out: &mut String, label: &str, text: &str| {
-        let _ = writeln!(out, "{}", format!("{INDENT}{label:<8} {text}").trim_end());
+    let field = |out: &mut String, label: Field, text: &str| {
+        let _ = writeln!(
+            out,
+            "{}",
+            format!("{INDENT}{:<8} {text}", label.word()).trim_end()
+        );
     };
     field(
         out,
-        "in",
-        &parent.map_or_else(|| "top level".to_string(), name),
+        Field::In,
+        &parent.map_or_else(|| Flag::Top.word().to_string(), name),
     );
     if statement.is_quiet() {
-        field(out, "quiet", "computed, not drawn: its braces neither");
+        field(out, Field::Quiet, "");
     }
     if let crate::statement::ChildKind::Drawn(line) = statement.kind() {
-        field(
-            out,
-            "drawn",
-            &format!(
-                "a line from its parent, drawn by `{}`, that requires nothing",
-                line.written()
-            ),
-        );
+        field(out, Field::Drawn, &quoted(&line.written()));
     }
     if let crate::statement::ChildKind::Some = statement.kind() {
-        field(out, "some", "required, whatever it names");
+        field(out, Field::Some, "");
     }
     // The role, and which part of the rule gave it
     // (`crate::statement::role`).
-    field(
-        out,
-        "role",
-        match statement.get_state().role {
-            Role::Required if statement.names_a_start() => "required: names a start",
-            Role::Required if statement.starts() => "required: some",
-            Role::Required => "required: between two that start",
-            Role::Optional => "optional",
-        },
-    );
-    let own: Vec<&str> = command
+    let role = match statement.get_state().role {
+        Role::Required => {
+            let why = if statement.names_a_start() {
+                RoleWhy::Start
+            } else if statement.starts() {
+                RoleWhy::Some
+            } else {
+                RoleWhy::Between
+            };
+            format!("{} {}", RoleWord::Required, kv(Key::Why, why))
+        }
+        Role::Optional => RoleWord::Optional.word().to_string(),
+    };
+    field(out, Field::Role, &role);
+    let own: Vec<String> = command
         .own_terms()
-        .map(|term| term.span().as_str().trim())
+        .map(|term| quoted(term.span().as_str().trim()))
         .collect();
     field(
         out,
-        "own",
+        Field::Own,
         &if own.is_empty() {
-            "nothing".to_string()
+            Flag::None.word().to_string()
         } else {
-            own.join(", ")
+            own.join(" ")
         },
     );
 
     let context = statement.context();
     let relationship = context.relationship();
     let relates = match relationship.in_force() {
-        InForce::Written(setting) => format!(
-            "{}, line {}{}",
-            setting.value().written().unwrap_or_default(),
-            line(setting.place()),
-            if relationship.carries() {
-                ", carried"
+        InForce::Written(setting) => {
+            let value = setting.value();
+            let words = if value.is_any() || value.words().is_empty() {
+                quoted(&value.written().unwrap_or_default())
             } else {
-                ""
+                value
+                    .words()
+                    .iter()
+                    .map(|w| w.text())
+                    .collect::<Vec<_>>()
+                    .join("|")
+            };
+            let mut text = format!("{words} {}", kv(Key::Line, line(setting.place())));
+            if relationship.carries() {
+                let _ = write!(text, " {}", Flag::Carried);
             }
-        ),
-        InForce::Bare(_) if parent.is_none() => "nothing (top level)".to_string(),
-        InForce::Bare(bare) => format!("{} (bare)", edge_words(bare.expr().row_test())),
+            text
+        }
+        InForce::Bare(_) if parent.is_none() => Flag::None.word().to_string(),
+        InForce::Bare(bare) => format!("{} {}", edge_words(bare.expr().row_test()), Flag::Bare),
     };
-    field(out, "relates", &relates);
+    field(out, Field::Relates, &relates);
 
     let mut entries: Vec<String> = Vec::new();
-    let mut entry = |kind: &str, place: &Span| {
+    let mut entry = |kind: Entry, place: &Span| {
         entries.push(format!(
-            "line {}  {kind}: {}",
-            line(place),
-            place.as_str().trim()
+            "{kind} {} {}",
+            quoted(place.as_str().trim()),
+            kv(Key::Line, line(place))
         ));
     };
     for kind in KINDS {
         for setting in context.settings(kind) {
-            entry(kind_word(kind), setting.place());
+            entry(kind_entry(kind), setting.place());
         }
     }
     if let Some(setting) = context.line_relationship() {
-        entry("relationship", setting.place());
+        entry(Entry::Relationship, setting.place());
     }
     // The hidden list and what is shown again, in the order they apply
     // (farther out first, then as written): what a statement selects
@@ -767,24 +900,24 @@ fn statement(
     // hidden`).
     for setting in context.hiding() {
         match setting.value().hiding() {
-            Some(Hiding::Hide { .. }) => entry("hidden", setting.place()),
-            Some(Hiding::Unhide { .. }) => entry("shown again", setting.place()),
+            Some(Hiding::Hide { .. }) => entry(Entry::Hidden, setting.place()),
+            Some(Hiding::Unhide { .. }) => entry(Entry::Shown, setting.place()),
             None => {}
         }
     }
     for setting in context.limits() {
-        entry("limits", setting.place());
+        entry(Entry::Limits, setting.place());
     }
     for setting in context.labels() {
-        entry("label", setting.place());
+        entry(Entry::Label, setting.place());
     }
     if let Some(setting) = context.nesting() {
-        entry("nesting", setting.place());
+        entry(Entry::Nesting, setting.place());
     }
     if entries.is_empty() {
-        field(out, "context", "nothing carried");
+        field(out, Field::Context, Flag::None.word());
     } else {
-        field(out, "context", "");
+        field(out, Field::Context, "");
         for entry in entries {
             let _ = writeln!(out, "{INDENT}  {entry}");
         }
@@ -865,26 +998,24 @@ impl<'r> Printer<'r> {
         }
     }
 
-    fn step_words(&self, step: Step) -> String {
+    /// The step a statement was issued in, as the value of `step=`: its
+    /// token, and `:%n` when the step names a value (a probe, a compiled
+    /// read, the statement that notified).
+    fn step_atom(&self, step: Step) -> String {
+        let named = |word: StepWord, n: Option<&usize>| match n {
+            Some(n) => format!("{word}:%{n}"),
+            None => word.word().to_string(),
+        };
         match step {
-            Step::Materialise => "materialise".to_string(),
-            Step::Probe(p) => match self.probe_number.get(&p) {
-                Some(n) => format!("probe %{n}"),
-                None => "probe %?".to_string(),
-            },
-            Step::Read => "own read".to_string(),
-            Step::Count(_) => "count of a walk".to_string(),
-            Step::Compiled(k) => match self.compiled_number.get(&k) {
-                Some(n) => format!("compiled read %{n}"),
-                None => "compiled read %?".to_string(),
-            },
-            Step::CompiledRows(k) => match self.compiled_number.get(&k) {
-                Some(n) => format!("rows of compiled read %{n}"),
-                None => "rows of compiled read %?".to_string(),
-            },
-            Step::Notify(from) => format!("notified by {}", self.name(from)),
-            Step::Notices => "the notices".to_string(),
-            Step::Answer => "the answer".to_string(),
+            Step::Materialise => StepWord::Materialise.word().to_string(),
+            Step::Probe(p) => named(StepWord::Probe, self.probe_number.get(&p)),
+            Step::Read => StepWord::Own.word().to_string(),
+            Step::Count(_) => StepWord::Count.word().to_string(),
+            Step::Compiled(k) => named(StepWord::Compiled, self.compiled_number.get(&k)),
+            Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
+            Step::Notify(from) => named(StepWord::Notify, self.number.get(&from)),
+            Step::Notices => StepWord::Notices.word().to_string(),
+            Step::Answer => StepWord::Answer.word().to_string(),
         }
     }
 
@@ -902,12 +1033,9 @@ impl<'r> Printer<'r> {
                         statement.and_then(|s| self.number.get(&s))
                     })
                     .copied();
-                let head = match (statement, issuer) {
-                    (Some(n), Some(issuer)) => {
-                        format!("for %{n}, {}", self.step_words(issuer.step))
-                    }
-                    (None, Some(issuer)) => format!("for {}", self.step_words(issuer.step)),
-                    (_, None) => String::new(),
+                let head = Head {
+                    statement,
+                    step: issuer.map(|i| self.step_atom(i.step)),
                 };
                 let rank = match issuer.map(|i| i.step) {
                     Some(Step::Compiled(_)) => 0,
@@ -948,16 +1076,19 @@ impl Execution<'_> {
         out.push_str("== execution ==\n");
         let _ = writeln!(
             out,
-            "limits: read cap {}, probe cap {}, edge cap {}",
-            ctx.eph.read_cap(),
-            ctx.probe_cap,
-            ctx.eph.edge_cap()
+            "limits: {} {} {}",
+            kv(Key::Read, ctx.eph.read_cap()),
+            kv(Key::Probe, ctx.probe_cap),
+            kv(Key::Edge, ctx.eph.edge_cap())
         );
         let budgets = &ctx.budgets;
         let _ = writeln!(
             out,
-            "budgets: target walk {} references, extent walk {} rows, {} tests, {} deep",
-            budgets.target_walk, budgets.extent_walk, budgets.tests, budgets.depth
+            "budgets: {} {} {} {}",
+            kv(Key::Target, budgets.target_walk),
+            kv(Key::Extent, budgets.extent_walk),
+            kv(Key::Tests, budgets.tests),
+            kv(Key::Depth, budgets.depth)
         );
 
         let mut p = Printer {
@@ -1083,14 +1214,7 @@ impl Execution<'_> {
                 }
                 block.push_str(heading);
                 for (position, probe) in probes {
-                    probe_line(
-                        &mut block,
-                        &mut p,
-                        position,
-                        probe,
-                        activations,
-                        ctx.probe_cap,
-                    );
+                    probe_line(&mut block, &mut p, position, probe, activations);
                     let of_probe: Vec<&SqlRecord> = reads
                         .iter()
                         .copied()
@@ -1145,8 +1269,10 @@ impl Execution<'_> {
                 for fallback in fallbacks {
                     let _ = writeln!(
                         block,
-                        "core {}: answered by the worklist: {}",
+                        "{} {} {} {}",
+                        Op::Core,
                         numbered(&fallback.statements),
+                        Flag::Worklist,
                         fallback.why
                     );
                 }
@@ -1191,10 +1317,11 @@ impl Execution<'_> {
             };
             let _ = writeln!(
                 results,
-                "%{} : {} ({})",
+                "{} %{} {} : {}",
+                Op::Value,
                 i + 1,
-                set_value("Instance", cut, len),
-                plural(symbols.len(), "symbol", "symbols")
+                kv(Key::Symbols, symbols.len()),
+                set_value("Instance", cut, len)
             );
         }
         if !results.is_empty() {
@@ -1225,21 +1352,15 @@ fn probe_line(
     position: usize,
     probe: &crate::execution_context::ProbeActivation,
     activations: &[crate::execution_context::ProbeActivation],
-    probe_cap: usize,
 ) {
     let attempt = activations[..=position]
         .iter()
         .filter(|a| a.statement == probe.statement)
         .count();
-    let neighbour = |n: &BoundNeighbour| {
-        format!(
-            "{} ({})",
-            p.name(n.statement),
-            plural(n.rows, "instance", "instances")
-        )
-    };
+    // A neighbour as a value: its name and how many instances it had.
+    let neighbour = |n: &BoundNeighbour| format!("{}({})", p.name(n.statement), n.rows);
     let asked = match &probe.asked {
-        Asked::Alone => "own words".to_string(),
+        Asked::Alone => kv(Key::Asked, AskedWord::Own),
         Asked::Role {
             neighbour: n,
             kinds,
@@ -1251,23 +1372,37 @@ fn probe_line(
                     RoleKind::Containment => "has",
                 })
                 .collect();
-            format!("role {} through {}", neighbour(n), kinds.join(", "))
+            format!(
+                "{} {} {}",
+                kv(Key::Asked, AskedWord::Bound),
+                kv(Key::By, neighbour(n)),
+                kv(Key::Through, kinds.join(","))
+            )
         }
         Asked::Walk { driver, tested } => {
             let tested: Vec<String> = tested.iter().map(neighbour).collect();
-            format!("walk {}, test {}", neighbour(driver), tested.join(", "))
+            format!(
+                "{} {} {}",
+                kv(Key::Asked, AskedWord::Walk),
+                kv(Key::Walked, neighbour(driver)),
+                kv(Key::Tested, tested.join(","))
+            )
         }
     };
+    // Resolved, the exact instance set; capped (at the probe cap,
+    // `limits: probe=`), a cut set.
     let outcome = match probe.resolved {
-        Some(n) => format!("resolved : {}", set_value("Instance", false, n)),
-        None => format!("capped at {probe_cap} : Set<Instance, cut>"),
+        Some(n) => set_value("Instance", false, n),
+        None => format!("Set<Instance, {}>", Mode::Cut),
     };
     let _ = writeln!(
         out,
-        "%{} = probe of {}, attempt {attempt}, round {}: {asked} -> {outcome}",
+        "%{} = {} {} {} {} {asked} : {outcome}",
         p.next,
+        Op::Probe,
         p.name(probe.statement),
-        probe.round
+        kv(Key::Attempt, attempt),
+        kv(Key::Round, probe.round)
     );
     p.probe_number.insert(position, p.next);
     p.next += 1;
@@ -1282,56 +1417,63 @@ fn compiled_core(
 ) {
     let _ = writeln!(
         out,
-        "core {}; read from root %{}",
+        "{} {} {}",
+        Op::Core,
         numbered(&core.statements),
-        core.root
+        kv(Key::Root, format!("%{}", core.root))
     );
     p.compiled_number.insert(core.read, p.next);
-    let _ = writeln!(
-        out,
-        "%{} = compiled read of the core from %{}: walked outward keeping pairs, survivors \
-         kept inward, each statement read back out from what its neighbour kept",
-        p.next, core.root
-    );
+    let _ = writeln!(out, "%{} = {} %{}", p.next, Op::Compiled, core.root);
     for one in &core.kept {
-        let from = match (one.from, one.along, one.given) {
+        let from_along = |from: usize, along: usize| {
+            format!(
+                "{} {}",
+                kv(Key::Along, format!("%{along}")),
+                kv(Key::From, format!("%{from}"))
+            )
+        };
+        let how = match (one.from, one.along, one.given) {
             (Some(from), Some(along), false) if one.tested.is_some() => {
                 let bounds = one.tested.expect("guarded");
                 format!(
-                    "tested per row of %{from} along %{along}, not walked: at most {} rows \
-                     per row and arm, then, for the rows left undecided, what the \
-                     decided rows did not read of {} per arm; read out from what was kept of %{from} to the read cap",
-                    bounds.per_row, bounds.total
+                    "{} {} {} {}",
+                    kv(Key::How, KeptHow::Perrow),
+                    from_along(from, along),
+                    kv(Key::Per, bounds.per_row),
+                    kv(Key::Total, bounds.total)
                 )
             }
             (Some(from), Some(along), false) => {
-                format!("walked along %{along}, read back out from what was kept of %{from}")
+                format!(
+                    "{} {}",
+                    kv(Key::How, KeptHow::Walk),
+                    from_along(from, along)
+                )
             }
-            (Some(from), Some(along), true) => format!(
-                "its ids read whole, tested along %{along} both ways, read back out \
-                 against what was kept of %{from}"
-            ),
-            (_, _, false) => "its own rows".to_string(),
-            (_, _, true) => "its ids read whole".to_string(),
+            (Some(from), Some(along), true) => {
+                format!("{} {}", kv(Key::How, KeptHow::Ids), from_along(from, along))
+            }
+            (_, _, false) => kv(Key::How, KeptHow::Own),
+            (_, _, true) => kv(Key::How, KeptHow::Ids),
         };
+        // What it kept is a lower bound exactly when its set is cut.
         let _ = writeln!(
             out,
-            "{INDENT}%{}: {from} : kept {}{}",
+            "{INDENT}{} %{} {how} : {}",
+            Op::Kept,
             one.statement,
-            set_value("Instance", one.lower_bound, one.rows),
-            if one.lower_bound {
-                ", a lower bound"
-            } else {
-                ""
-            }
+            set_value("Instance", one.lower_bound, one.rows)
         );
     }
     // The line an empty core's facts name (unit A5c).
     if let Some(e) = core.emptied {
         let _ = writeln!(
             out,
-            "{INDENT}emptied along %{}: said on %{}, naming %{}",
-            e.along, e.receiver, e.neighbour
+            "{INDENT}{} %{} {} {}",
+            Op::Emptied,
+            e.along,
+            kv(Key::Receiver, format!("%{}", e.receiver)),
+            kv(Key::Neighbour, format!("%{}", e.neighbour))
         );
     }
     p.next += 1;
@@ -1344,26 +1486,30 @@ fn compiled_core(
 fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usize) {
     use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
 
+    let largest_atom = |largest: Option<(crate::plan::Count, u64)>| {
+        largest.map_or(Flag::None.word().to_string(), |(count, budget)| {
+            format!("{}/{budget}", count.atom())
+        })
+    };
     for core in placed.cores.iter().filter(|c| c.tree == tree) {
-        let root = match (core.root, core.why) {
+        let root = |r: usize, why: RootWord| {
+            format!("{} {}", kv(Key::Root, format!("%{r}")), kv(Key::Why, why))
+        };
+        let reason = match (core.root, core.why) {
             (Some(r), RootWhy::SmallestWhole(n)) => {
-                format!("root %{r}, the smallest whole statement ({n})")
+                format!("{} {}", root(r, RootWord::Smallest), kv(Key::Rows, n))
             }
             (Some(r), RootWhy::Counted { own, fits, largest }) => {
-                let largest = largest.map_or(String::new(), |(count, budget)| {
-                    format!("; its largest walk counted {} of {budget}", count.text())
-                });
-                if fits {
-                    format!(
-                        "root %{r}, the smallest whole statement whose walks fit their \
-                         budgets ({own}{largest})"
-                    )
+                let why = if fits {
+                    RootWord::Fits
                 } else {
-                    format!(
-                        "root %{r}, the smallest whole statement ({own}); no candidate's \
-                         walks fit their budgets{largest}"
-                    )
+                    RootWord::Unfit
+                };
+                let mut text = format!("{} {}", root(r, why), kv(Key::Rows, own));
+                if largest.is_some() {
+                    let _ = write!(text, " {}", kv(Key::Largest, largest_atom(largest)));
                 }
+                text
             }
             (
                 Some(r),
@@ -1373,93 +1519,124 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
                     over,
                     over_largest,
                 },
-            ) => {
-                let walk = |largest: Option<(crate::plan::Count, u64)>| {
-                    largest.map_or("nothing".to_string(), |(count, budget)| {
-                        format!("{} of {budget}", count.text())
-                    })
-                };
-                format!(
-                    "root %{r}, whose walks fit their budgets and whose largest takes less \
-                     than 1/{} of the share of its budget that %{over}'s takes ({own}; its \
-                     largest walk counted {}, %{over}'s {})",
-                    crate::plan::place::SMALLER_BY,
-                    walk(largest),
-                    walk(over_largest)
-                )
-            }
-            (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
-                "root %{r}, none whole: the smallest that names a start ({})",
-                count.text()
+            ) => format!(
+                "{} {} {} {} {}",
+                root(r, RootWord::Smaller),
+                kv(Key::Rows, own),
+                kv(Key::Largest, largest_atom(largest)),
+                kv(Key::Over, format!("%{over}")),
+                kv(Key::Overlargest, largest_atom(over_largest))
             ),
-            (Some(r), RootWhy::NoneWhole(None)) => {
-                format!("root %{r}, none whole or counted: the first that names a start")
-            }
-            _ => "no root: nothing names a start".to_string(),
+            (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
+                "{} {}",
+                root(r, RootWord::Nowhole),
+                kv(Key::Rows, count.atom())
+            ),
+            (Some(r), RootWhy::NoneWhole(None)) => root(r, RootWord::First),
+            _ => format!(
+                "{} {}",
+                kv(Key::Root, Flag::None),
+                kv(Key::Why, RootWord::Nostart)
+            ),
         };
-        let _ = writeln!(out, "core {}; {root}", numbered(&core.statements));
+        let _ = writeln!(out, "{} {} {reason}", Op::Core, numbered(&core.statements));
     }
     for (at, read) in placed.reads.iter().enumerate() {
         if ir.tree_of(read.of) != Some(tree) {
             continue;
         }
+        let mut arms = Vec::new();
         let driver = match &read.driver {
-            Driver::Own => "its own words".to_string(),
-            Driver::Given(p) => format!("the value of %{p}, read whole"),
-            Driver::Materialised => "its layer".to_string(),
-            Driver::Operands(o) if o.len() == 1 => format!("the ids of %{}", o[0]),
-            Driver::Operands(o) => format!("the union of {}", numbered(o)),
-            Driver::Walk { from, arms } => {
-                let arms: Vec<String> = arms
-                    .iter()
-                    .map(|a| {
-                        format!(
-                            "{} {} walk, {} {}s{}{}",
-                            match a.walk.arm {
-                                crate::plan::Arm::References => "refs",
-                                crate::plan::Arm::Containment => "has",
-                            },
+            Driver::Own => kv(Key::Driver, DriverWord::Own),
+            Driver::Given(p) => format!(
+                "{} {}",
+                kv(Key::Driver, DriverWord::Value),
+                kv(Key::From, format!("%{p}"))
+            ),
+            Driver::Materialised => kv(Key::Driver, DriverWord::Materialised),
+            Driver::Operands(o) => format!(
+                "{} {}",
+                kv(Key::Driver, DriverWord::Ids),
+                kv(Key::From, listed(o))
+            ),
+            Driver::Walk { from, arms: walked } => {
+                for a in walked {
+                    let mut arm = format!(
+                        "{INDENT}{} {} {} {} {}",
+                        Op::Arm,
+                        match a.walk.arm {
+                            crate::plan::Arm::References => "refs",
+                            crate::plan::Arm::Containment => "has",
+                        },
+                        kv(
+                            Key::Kind,
                             match a.kind {
-                                WalkKind::Target => "target",
-                                WalkKind::Extent => "extent",
-                            },
-                            a.budget,
-                            a.rows.word().to_lowercase(),
-                            if a.fenced { ", fenced" } else { "" },
-                            a.count
-                                .map_or(String::new(), |c| format!(", counted {}", c.text()))
-                        )
-                    })
-                    .collect();
-                format!("walk from %{from} ({})", arms.join("; "))
+                                WalkKind::Target => WalkWord::Target,
+                                WalkKind::Extent => WalkWord::Extent,
+                            }
+                        ),
+                        kv(Key::Budget, a.budget),
+                        kv(Key::Visits, a.rows.word())
+                    );
+                    if a.fenced {
+                        let _ = write!(arm, " {}", Flag::Fenced);
+                    }
+                    if let Some(c) = a.count {
+                        let _ = write!(arm, " {}", kv(Key::Count, c.atom()));
+                    }
+                    arms.push(arm);
+                }
+                format!(
+                    "{} {}",
+                    kv(Key::Driver, DriverWord::Walk),
+                    kv(Key::From, format!("%{from}"))
+                )
             }
-            Driver::Kept(p) => format!("what was kept of %{p}"),
+            Driver::Kept(p) => format!(
+                "{} {}",
+                kv(Key::Driver, DriverWord::Kept),
+                kv(Key::From, format!("%{p}"))
+            ),
         };
         let stage = match read.stage {
-            Stage::Operand => " before its statement",
-            Stage::Core => "",
-            Stage::Optional => " after the core",
+            Stage::Operand => format!(" {}", kv(Key::Stage, StageWord::Before)),
+            Stage::Core => String::new(),
+            Stage::Optional => format!(" {}", kv(Key::Stage, StageWord::After)),
         };
         let mode = match read.mode {
-            ReadMode::Whole => "whole",
-            ReadMode::Cut => "cut, a lower bound",
-            ReadMode::AtRunTime => "decided when read",
+            ReadMode::Whole => Mode::Whole,
+            ReadMode::Cut => Mode::Cut,
+            ReadMode::AtRunTime => Mode::Runtime,
         };
         let _ = writeln!(
             out,
-            "R{} = read of %{}{stage}: {driver} : {mode}",
+            "R{} = {} %{}{stage} {driver} : {mode}",
             at + 1,
+            Op::Read,
             read.of
         );
+        for arm in arms {
+            let _ = writeln!(out, "{arm}");
+        }
         for (value, depth) in &read.tests {
-            let _ = writeln!(out, "{INDENT}test %{value}, depth {depth}");
+            let _ = writeln!(
+                out,
+                "{INDENT}{} %{value} {}",
+                Op::Test,
+                kv(Key::Depth, depth)
+            );
         }
         for bound in &read.bound {
             let _ = writeln!(
                 out,
-                "{INDENT}ids of %{}{}",
+                "{INDENT}{} %{}{}",
+                Op::Ids,
                 bound.value,
-                if bound.fenced { ", fenced" } else { "" }
+                if bound.fenced {
+                    format!(" {}", Flag::Fenced)
+                } else {
+                    String::new()
+                }
             );
         }
     }
@@ -1472,7 +1649,7 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         .filter(|v| !placed.placement.contains_key(v))
         .collect();
     if !unplaced.is_empty() {
-        let _ = writeln!(out, "not placed: {}", numbered(&unplaced));
+        let _ = writeln!(out, "{} {}", Op::Unplaced, numbered(&unplaced));
     }
     debug_assert!(placed
         .placement
@@ -1483,7 +1660,7 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         .iter()
         .filter(|s| ir.tree_of(s.statement()) == Some(tree))
     {
-        let _ = writeln!(out, "stop: {}", stop.sentence(ir, placed));
+        let _ = writeln!(out, "{}", stop.line(&placed.budgets));
     }
 }
 
@@ -1504,8 +1681,32 @@ fn error(out: &mut String, message: &str) {
 /// A statement as printed: its line, who it was for, and its record.
 struct Shown<'r> {
     line: String,
-    head: String,
+    head: Head,
     record: &'r SqlRecord,
+}
+
+/// Who a SQL statement was issued for: the statement (`%s`, the line's
+/// subject) and the step (`step=`); neither for one issued outside every
+/// statement's work.
+#[derive(Debug, Clone, Default)]
+struct Head {
+    statement: Option<usize>,
+    step: Option<String>,
+}
+
+impl Head {
+    /// The subject and the step, as a read line prints them after its
+    /// operation: ` %s step=…`, or what of it there is.
+    fn text(&self) -> String {
+        let mut text = String::new();
+        if let Some(n) = self.statement {
+            let _ = write!(text, " %{n}");
+        }
+        if let Some(step) = &self.step {
+            let _ = write!(text, " {}", kv(Key::Step, step));
+        }
+        text
+    }
 }
 
 /// How many of the slowest statements the timed explanation lists.
@@ -1514,7 +1715,7 @@ const SLOWEST: usize = 5;
 /// A time in microseconds, as the explanation prints it: milliseconds to
 /// the microsecond.
 fn millis(us: u64) -> String {
-    format!("{}.{:03} ms", us / 1000, us % 1000)
+    format!("{}.{:03}ms", us / 1000, us % 1000)
 }
 
 /// The timed explanation's tail: the request's wall time, what the
@@ -1530,12 +1731,13 @@ fn timing(out: &mut String, elapsed: std::time::Duration, printed: Vec<(usize, S
     out.push_str("\ntime:\n");
     let _ = writeln!(
         out,
-        "{INDENT}request {}; {} took {} in all (they may overlap){}",
-        millis(wall),
-        plural(printed.len(), "statement", "statements"),
-        millis(summed),
+        "{INDENT}{} {} {} {}{}",
+        Op::Request,
+        kv(Key::Took, millis(wall)),
+        kv(Key::Statements, printed.len()),
+        kv(Key::Summed, millis(summed)),
         if unfinished > 0 {
-            format!(", {unfinished} never finished")
+            format!(" {}", kv(Key::Unfinished, unfinished))
         } else {
             String::new()
         }
@@ -1550,66 +1752,72 @@ fn timing(out: &mut String, elapsed: std::time::Duration, printed: Vec<(usize, S
     }
     out.push_str("slowest:\n");
     for (n, shown) in slowest.into_iter().take(SLOWEST) {
-        let head = if shown.head.is_empty() {
-            "for no statement".to_string()
-        } else {
-            shown.head.clone()
-        };
-        let _ = writeln!(
-            out,
-            "{INDENT}%{n} {} {head}: {}{} #{}",
-            millis(shown.record.took_us.unwrap_or(0)),
-            shown.record.path.word(),
-            shown
-                .record
-                .cache
-                .map_or(String::new(), |c| format!(" {}", c.branch.word())),
-            shown.record.shape()
+        let mut line = format!(
+            "{INDENT}{} %{n} {}",
+            Op::Slow,
+            kv(Key::Took, millis(shown.record.took_us.unwrap_or(0)))
         );
+        if let Some(s) = shown.head.statement {
+            let _ = write!(line, " {}", kv(Key::For, format!("%{s}")));
+        }
+        if let Some(step) = &shown.head.step {
+            let _ = write!(line, " {}", kv(Key::Step, step));
+        }
+        let _ = write!(line, " {}", Path::of(shown.record.path));
+        if let Some(cache) = shown.record.cache {
+            let _ = write!(line, " {}", Branch::of(cache.branch));
+        }
+        let _ = writeln!(out, "{line} #{}", shown.record.shape());
     }
 }
 
-/// One SQL statement as a value, after its `%n = `; with `timed`, how long
-/// it took at the end.
-fn read_line(record: &SqlRecord, head: &str, style: Style, timed: bool) -> String {
+/// One SQL statement as a value, after its `%n = `: `read` (or `populate`),
+/// who it was for, its path, branch, cache outcome (live only) and shape,
+/// its limit and rows, with `timed` how long it took, and its mode.
+fn read_line(record: &SqlRecord, head: &Head, style: Style, timed: bool) -> String {
     let mut line = String::from(match record.path {
-        SqlPath::LayerPopulate => "populate",
-        _ => "read",
+        SqlPath::LayerPopulate => Op::Populate.word(),
+        _ => Op::Read.word(),
     });
-    if !head.is_empty() {
-        let _ = write!(line, " {head}");
-    }
-    let _ = write!(line, ": {}", record.path.word());
+    line.push_str(&head.text());
+    let _ = write!(line, " {}", Path::of(record.path));
     if let Some(cache) = record.cache {
-        let _ = write!(line, " {}", cache.branch.word());
+        let _ = write!(line, " {}", Branch::of(cache.branch));
         if style == Style::Live {
-            let _ = write!(line, " {}", cache.outcome.word());
+            let _ = write!(line, " {}", Cache::of(cache.outcome));
         }
     }
     let _ = write!(line, " #{}", record.shape());
+    let mut mode = None;
     match record.limit {
-        None => line.push_str(" no limit"),
+        None => {
+            let _ = write!(line, " {}", Flag::Nolimit);
+        }
         Some(limit) => {
-            let _ = write!(line, " limit {}", limit.limit.get());
+            let _ = write!(line, " {}", kv(Key::Limit, limit.limit.get()));
             match limit.rows {
-                None => line.push_str(" rows ?"),
+                None => {
+                    let _ = write!(line, " {}", kv(Key::Rows, "?"));
+                }
                 Some(rows) => {
-                    let mode = match record.cut() {
-                        Some(cut) => format!("cut {}", cut.word()),
-                        None => "whole".to_string(),
-                    };
-                    let _ = write!(line, " rows {rows} : {mode}");
+                    let _ = write!(line, " {}", kv(Key::Rows, rows));
+                    mode = Some(match record.cut() {
+                        Some(cut) => {
+                            let _ = write!(line, " {}", Flag::of_cut(cut));
+                            Mode::Cut
+                        }
+                        None => Mode::Whole,
+                    });
                 }
             }
         }
     }
     if timed {
-        match record.took_us {
-            Some(us) => {
-                let _ = write!(line, ", {}", millis(us));
-            }
-            None => line.push_str(", ? ms"),
-        }
+        let took = record.took_us.map_or("?".to_string(), millis);
+        let _ = write!(line, " {}", kv(Key::Took, took));
+    }
+    if let Some(mode) = mode {
+        let _ = write!(line, " : {mode}");
     }
     line
 }
@@ -1626,24 +1834,23 @@ fn answer(out: &mut String, res: &ExecutionResult) {
     out.push_str("\nanswer:\n");
     let _ = writeln!(
         out,
-        "{INDENT}{} of {}, {} drawn as {}, {}",
-        plural(res.nodes.0.len(), "instance", "instances"),
-        plural(symbols.len(), "symbol", "symbols"),
-        plural(res.edges.0.len(), "reference", "references"),
-        plural(pairs.len(), "edge", "edges"),
-        plural(
-            res.has_edges.0.len(),
-            "containment edge",
-            "containment edges"
-        ),
+        "{INDENT}{} {} {} {} {} {}",
+        Op::Totals,
+        kv(Key::Instances, res.nodes.0.len()),
+        kv(Key::Symbols, symbols.len()),
+        kv(Key::References, res.edges.0.len()),
+        kv(Key::Edges, pairs.len()),
+        kv(Key::Containment, res.has_edges.0.len()),
     );
     if !res.edges_truncated.is_empty() {
         let _ = writeln!(
             out,
-            "{INDENT}{} more out-edges than the edge cap",
-            plural(res.edges_truncated.len(), "symbol has", "symbols have")
+            "{INDENT}{} {}",
+            Op::Edgecapped,
+            kv(Key::Symbols, res.edges_truncated.len())
         );
     }
+    // The warnings are prose: the notices as the user gets them.
     out.push_str("warnings:\n");
     if res.warnings.is_empty() {
         let _ = writeln!(out, "{INDENT}none");
@@ -1688,6 +1895,14 @@ mod tests {
         }
     }
 
+    /// Who a read was for: statement `n` in `step`.
+    fn head(n: Option<usize>, step: Option<&str>) -> Head {
+        Head {
+            statement: n,
+            step: step.map(str::to_string),
+        }
+    }
+
     /// Timed, a read says how long it took, in milliseconds to the
     /// microsecond; one whose future never finished says `?`.
     #[test]
@@ -1698,18 +1913,16 @@ mod tests {
             ..record(None, Some((6, Some(2))))
         };
         assert_eq!(
-            read_line(&took, "for %2, own read", Style::Snapshot, true),
-            format!(
-                "read for %2, own read: direct_load #{shape} limit 6 rows 2 : whole, 291.402 ms"
-            )
+            read_line(&took, &head(Some(2), Some("own")), Style::Snapshot, true),
+            format!("read %2 step=own direct_load #{shape} limit=6 rows=2 took=291.402ms : whole")
         );
         assert_eq!(
-            read_line(&record(None, None), "", Style::Live, true),
-            format!("read: direct_load #{shape} no limit, ? ms")
+            read_line(&record(None, None), &Head::default(), Style::Live, true),
+            format!("read direct_load #{shape} nolimit took=?")
         );
         assert_eq!(
-            read_line(&took, "", Style::Live, false),
-            format!("read: direct_load #{shape} limit 6 rows 2 : whole")
+            read_line(&took, &Head::default(), Style::Live, false),
+            format!("read direct_load #{shape} limit=6 rows=2 : whole")
         );
     }
 
@@ -1724,27 +1937,42 @@ mod tests {
         let shape = record(None, None).shape();
         assert_eq!(shape.len(), index::db_diesel::sql_trace::SHAPE_HASH_LEN);
         assert_eq!(
-            read_line(&record(cached, Some((6, Some(6)))), "for %2, own read", Style::Live, false),
+            read_line(
+                &record(cached, Some((6, Some(6)))),
+                &head(Some(2), Some("own")),
+                Style::Live,
+                false
+            ),
             format!(
-                "read for %2, own read: cached_read persistent hit #{shape} limit 6 rows 6 : cut unordered"
+                "read %2 step=own cached_read persistent hit #{shape} limit=6 rows=6 unordered : cut"
             )
         );
         assert_eq!(
             read_line(
                 &record(cached, Some((6, Some(2)))),
-                "",
+                &Head::default(),
                 Style::Snapshot,
                 false
             ),
-            format!("read: cached_read persistent #{shape} limit 6 rows 2 : whole")
+            format!("read cached_read persistent #{shape} limit=6 rows=2 : whole")
         );
         assert_eq!(
-            read_line(&record(None, Some((6, None))), "", Style::Live, false),
-            format!("read: direct_load #{shape} limit 6 rows ?")
+            read_line(
+                &record(None, Some((6, None))),
+                &Head::default(),
+                Style::Live,
+                false
+            ),
+            format!("read direct_load #{shape} limit=6 rows=?")
         );
         assert_eq!(
-            read_line(&record(None, None), "for the answer", Style::Live, false),
-            format!("read for the answer: direct_load #{shape} no limit")
+            read_line(
+                &record(None, None),
+                &head(None, Some("answer")),
+                Style::Live,
+                false
+            ),
+            format!("read step=answer direct_load #{shape} nolimit")
         );
     }
 }
