@@ -39,6 +39,7 @@ mod drawn;
 pub(crate) mod given;
 pub(crate) mod hidden;
 mod notices;
+pub(crate) mod optional;
 mod parse;
 pub(crate) mod predicate;
 pub(crate) mod probe;
@@ -818,7 +819,9 @@ impl Statement {
     /// EACH TOP-LEVEL STATEMENT IS ANSWERED WHOLE BEFORE THE NEXT STARTS
     /// (unit C5), trees in source order: phases M, P and R, then its core
     /// and its optional statements (the compiled core, then
-    /// [`Self::run_tree_worklist`]), all inside one iteration.  ONE
+    /// [`Self::run_tree_worklist`], then, with the switch of A4 on, the
+    /// optional statements from their neighbours' final rows, [`optional`]),
+    /// all inside one iteration.  ONE
     /// materialisation per tree: nesting no longer sequences; `;` is the
     /// only time axis.
     ///
@@ -1135,6 +1138,21 @@ impl Statement {
                 .cloned()
                 .collect();
             self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
+            // AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS
+            // (unit O1b): last, once every core of the tree is final (the
+            // compiled ones, and those the worklist answered), outward, as
+            // placed; the worklist notified none of them.
+            if let Some(tree_plan) = &tree_plan {
+                optional::read_optional_statements(
+                    ctx,
+                    cfg,
+                    all_statements,
+                    &tree_plan.plan.ir,
+                    &tree_plan.plan.placed,
+                    position,
+                )
+                .await?;
+            }
         }
         Ok(())
     }
@@ -1328,6 +1346,12 @@ impl Statement {
                 // A statement of a compiled core is final (unit A4's switch;
                 // never with it off): nothing narrows or derives it.
                 if ctx.compiled.is_final(statement_key(&dependent.statement)) {
+                    continue;
+                }
+                // An optional statement is read once its tree's cores are
+                // final, from its neighbour's final rows (unit O1b, with the
+                // switch on): the worklist notifies it of nothing.
+                if ctx.compile_core && dependent.statement.get_state().role == Role::Optional {
                     continue;
                 }
                 let issuer = Issuer {

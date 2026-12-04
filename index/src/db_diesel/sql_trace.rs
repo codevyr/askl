@@ -138,6 +138,11 @@ pub enum Step {
     /// by the use's own words (unit C1): the operand read placed
     /// `stage=before`.  Issued only with the switch on.
     Given,
+    /// An optional statement's read from the final rows of its neighbour
+    /// toward its core, named by its identity as [`Issuer::statement`] is
+    /// (unit O1b): the read placed `stage=after`.  Issued only with the
+    /// switch on.
+    After(usize),
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With

@@ -794,6 +794,83 @@ fn a_listing_is_read_after_its_core_from_its_parent() {
     ));
 }
 
+/// An optional statement written with a type of its own (`func`), which
+/// names no start.
+fn typed_optional(parent: Option<Value>) -> Op {
+    match st(parent, Role::Optional, false) {
+        Op::Statement(s) => Op::Statement(StatementOp {
+            own_test: true,
+            text: "func { … }".to_string(),
+            ..s
+        }),
+        _ => unreachable!(),
+    }
+}
+
+/// The position of the read an instruction went to.
+fn read_at(placed: &Placed, value: Value) -> usize {
+    match placed.placement[&value] {
+        Placement::Read(at) => at,
+        ref other => panic!("%{value} is not read by itself: {other:?}"),
+    }
+}
+
+/// AN OPTIONAL STATEMENT'S NEIGHBOUR IS THE NEXT STATEMENT TOWARD ITS CORE
+/// (unit O1a).  Above the core it is its child on the path to the core, not
+/// its parent: in `{ { "a" } }` the inner braces are read from `"a"`, the
+/// outer from the inner; and the reads go outward, the inner first, though it
+/// is written second.
+#[test]
+fn an_optional_statement_is_read_from_the_next_statement_toward_its_core() {
+    for (query, outer, inner) in [
+        (
+            "{ { \"a\" } }",
+            st(None, Role::Optional, false),
+            st(Some(1), Role::Optional, false),
+        ),
+        (
+            "func { func { \"a\" } }",
+            typed_optional(None),
+            typed_optional(Some(1)),
+        ),
+    ] {
+        let chain = ir(vec![(1, outer), (2, inner), (3, named(Some(2), "\"a\""))]);
+        let placed = place(&chain, &counts(&[(3, exact(2))]));
+        assert_eq!(
+            (read_of(&placed, 2).stage, &read_of(&placed, 2).driver),
+            (Stage::Optional, &Driver::Kept(3)),
+            "{query}: the inner one is read from \"a\""
+        );
+        assert_eq!(
+            read_of(&placed, 1).driver,
+            Driver::Kept(2),
+            "{query}: the outer one is read from the inner one"
+        );
+        assert!(
+            read_at(&placed, 3) < read_at(&placed, 2) && read_at(&placed, 2) < read_at(&placed, 1),
+            "{query}: read outward from the core\n{placed:#?}"
+        );
+    }
+
+    // `{ { }; { "a" } }`: the braces holding `"a"` first (next to the core),
+    // then the outer braces from them, then the empty braces from the outer
+    // ones, whatever the order written.
+    let fan = ir(vec![
+        (1, st(None, Role::Optional, false)),
+        (2, st(Some(1), Role::Optional, false)),
+        (3, st(Some(1), Role::Optional, false)),
+        (4, named(Some(3), "\"a\"")),
+    ]);
+    let placed = place(&fan, &counts(&[(4, exact(1))]));
+    assert_eq!(read_of(&placed, 3).driver, Driver::Kept(4));
+    assert_eq!(read_of(&placed, 1).driver, Driver::Kept(3));
+    assert_eq!(read_of(&placed, 2).driver, Driver::Kept(1));
+    assert!(
+        read_at(&placed, 3) < read_at(&placed, 1) && read_at(&placed, 1) < read_at(&placed, 2),
+        "outward by distance from the core\n{placed:#?}"
+    );
+}
+
 // ---- the stops ------------------------------------------------------------
 
 /// `all where func { some func }`: the statement that reads `all`, with
