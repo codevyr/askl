@@ -13221,13 +13221,19 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
 // agree.
 
 fn roles_of(query: &str) -> std::collections::HashMap<String, Role> {
-    crate::parser::parse(query)
-        .unwrap()
-        .roles_for_test()
-        .into_iter()
+    let root = crate::parser::parse(query).unwrap();
+    let (statements, _, _) = crate::plan::build::of_query(&root).unwrap();
+    statements
+        .iter()
         // A statement's span runs through its scope; key on the command
         // text before the first `{`.
-        .map(|(text, role)| (text.split('{').next().unwrap().trim().to_string(), role))
+        .map(|s| {
+            let text = s.command().span().as_str().trim().to_string();
+            (
+                text.split('{').next().unwrap().trim().to_string(),
+                s.get_state().role,
+            )
+        })
         .collect()
 }
 
