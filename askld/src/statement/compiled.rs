@@ -93,14 +93,26 @@
 //! 30,000 of them; read from the directory (unit A4d) it walks the
 //! directory's extents, within their budget, and is whole.
 //!
+//! # A label use is given its label's rows (unit C1)
+//!
+//! A statement whose sources are label uses only is given its labels' rows,
+//! filtered by its own words, right after wave 0 and before the tree is
+//! placed ([`super::given`]): the plan counts them (whole: exact; a cut
+//! label: more than what it gave) and the core's read binds them as the
+//! statement's ids, as it binds a statement the placement reads by itself.
+//! A cut label's rows are bound the same way, as a test of the statement's
+//! rows, and every statement of the core is then cut ("at least N",
+//! [`CompiledStatement::cut_label`]).
+//!
 //! # What falls back to the worklist
 //!
-//! A core whose statements include a source (a label use, `search`, `loc`,
-//! a layer, `all`), whose words the engine cannot say as one predicate, or
+//! A core whose statements include another source (`search`, `loc`, a
+//! layer, `all`), whose words the engine cannot say as one predicate, or
 //! about which the plan stops (`Stop`), is answered by the worklist as
 //! without the switch; the fallback is recorded with why
 //! ([`CompiledFacts::fallbacks`]).  A core of one statement needs no
-//! compiling: its own read is its answer, as without the switch.
+//! compiling: its own read is its answer, as without the switch (a lone
+//! label use is given its rows by [`super::given::give_lone`]).
 //!
 //! # Readings the design does not settle
 //!
@@ -181,6 +193,20 @@ pub struct CompiledFacts {
     /// tree the execution failed before placing has none, and with the
     /// switch off no tree has one.
     pub placements: Vec<(usize, Placed)>,
+    /// The label uses of the cores the compiler takes, by identity: the
+    /// rows each was given before its tree was placed (unit C1,
+    /// [`super::given::give_before_placement`]).
+    ///
+    /// Boxed, as is [`Self::lone`]: the context is carried by value through
+    /// every future of a request, and a query at the nesting limit runs on a
+    /// worker's stack (`all_tests::a_query_at_the_nesting_limit_runs`).
+    #[allow(clippy::box_collection)]
+    pub(crate) given: Box<HashMap<usize, super::given::Given>>,
+    /// The lone label uses given their rows before their tree's worklist
+    /// ([`super::given::give_lone`]), by identity: the worklist notifies
+    /// them of nothing from their labels.
+    #[allow(clippy::box_collection)]
+    pub(crate) lone: Box<HashSet<usize>>,
 }
 
 /// What a compiled core's read kept of one statement.
@@ -195,6 +221,17 @@ impl CompiledFacts {
     /// Whether `statement` (by identity) was answered by a compiled core.
     pub fn is_final(&self, statement: usize) -> bool {
         self.finals.contains(&statement)
+    }
+
+    /// Whether `statement` (by identity) is a lone label use given its
+    /// labels' rows without a notification (unit C1).
+    pub fn is_lone(&self, statement: usize) -> bool {
+        self.lone.contains(&statement)
+    }
+
+    /// Whether `statement` was given its rows before its tree was placed.
+    pub fn given_before_placement(&self, statement: usize) -> bool {
+        self.given.contains_key(&statement)
     }
 
     /// What a compiled core kept of `statement` (by identity), once its read
@@ -235,6 +272,9 @@ pub struct CompiledStatement {
     pub along: Option<Value>,
     /// The statement's own rows were given (whole, by id), not walked to.
     pub given: bool,
+    /// A label use given the rows of a CUT label (unit C1): they were bound
+    /// as a test of its rows, and every statement of the core is cut.
+    pub cut_label: bool,
     /// The line from `from` was tested per row of `from` under these
     /// bounds, and the statement's rows streamed from what was kept of
     /// `from` to the read cap (unit A4f); `None`: walked, or a test both
@@ -350,8 +390,14 @@ pub(super) struct TreePlan {
 }
 
 impl TreePlan {
-    /// Decide for top-level statement `tree` (by position).
-    pub(super) fn decide(plan: Plan, statements: &[Rc<Statement>], tree: usize) -> Self {
+    /// Decide for top-level statement `tree` (by position).  `given`: the
+    /// label uses given their rows before the tree was placed (unit C1).
+    pub(super) fn decide(
+        plan: Plan,
+        statements: &[Rc<Statement>],
+        tree: usize,
+        given: &HashMap<usize, super::given::Given>,
+    ) -> Self {
         let mut cores = Vec::new();
         let mut fallbacks = Vec::new();
         for core in plan
@@ -362,7 +408,7 @@ impl TreePlan {
         {
             let why = match core.root {
                 None => Some(FallbackWhy::Nostart),
-                Some(_) => unsupported(&plan, &core.statements, statements),
+                Some(_) => unsupported(&plan, &core.statements, statements, given),
             };
             match why {
                 Some(why) => fallbacks.push(Fallback {
@@ -379,6 +425,16 @@ impl TreePlan {
             cores,
             fallbacks,
         }
+    }
+
+    /// The statements (by identity) of the cores the compiler leaves to the
+    /// worklist.
+    pub(super) fn fallen_back(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
+        self.fallbacks
+            .iter()
+            .flat_map(|f| f.statements.iter())
+            .map(|&v| statement_key(&statements[v - 1]))
+            .collect()
     }
 
     /// The statements (by identity) of the cores the compiler takes.
@@ -470,12 +526,16 @@ pub(super) async fn count_walks(
     tree: usize,
 ) -> Result<(), pest::error::Error<Rule>> {
     let plan = Plan::of(statements, root, ctx);
-    let taken: Vec<Vec<Value>> =
-        TreePlan::decide(Plan::of(statements, root, ctx), statements, tree)
-            .cores
-            .iter()
-            .map(|c| c.statements.clone())
-            .collect();
+    let taken: Vec<Vec<Value>> = TreePlan::decide(
+        Plan::of(statements, root, ctx),
+        statements,
+        tree,
+        &ctx.compiled.given,
+    )
+    .cores
+    .iter()
+    .map(|c| c.statements.clone())
+    .collect();
     let doubts: Vec<_> = crate::plan::place::doubts(&plan.ir, &plan.counts, &ctx.budgets)
         .into_iter()
         .filter(|d| d.tree == tree && taken.contains(&d.statements))
@@ -518,7 +578,7 @@ pub(super) async fn count_walks(
                     continue;
                 }
                 let seed = statement_key(&statements[w.from - 1]);
-                let Some(ids) = ctx.probes.resolved(seed) else {
+                let Some(ids) = resolved_ids(ctx, seed) else {
                     continue;
                 };
                 let refs = || condition(w.line).edge.refs().expect("a reference walk");
@@ -530,11 +590,7 @@ pub(super) async fn count_walks(
                 };
                 asked.push((
                     *w,
-                    SideCount::of_ids(
-                        ids.ids().to_vec(),
-                        walk,
-                        budget.expect("every walk has a bound"),
-                    ),
+                    SideCount::of_ids(ids, walk, budget.expect("every walk has a bound")),
                     seed,
                 ));
             }
@@ -576,12 +632,25 @@ pub(super) async fn count_walks(
     Ok(())
 }
 
+/// The ids a statement was read whole to by itself: what its probe resolved
+/// it to, or, for a label use, the rows its labels gave it when none of
+/// them was cut (unit C1).
+fn resolved_ids(ctx: &ExecutionContext, statement: usize) -> Option<Vec<SymbolInstanceId>> {
+    match ctx.compiled.given.get(&statement) {
+        Some(given) => (!given.cut).then(|| given.ids.clone()),
+        None => ctx.probes.resolved(statement).map(|ids| ids.ids().to_vec()),
+    }
+}
+
 /// Why a core cannot be compiled, if it cannot: the first statement whose
-/// form the compiler does not take, or the plan's stop.
+/// form the compiler does not take, or the plan's stop.  A label use given
+/// its labels' rows before the tree was placed (`given`, unit C1) is read
+/// by those rows: its source is no reason.
 fn unsupported(
     plan: &Plan,
     members: &[Value],
     statements: &[Rc<Statement>],
+    given: &HashMap<usize, super::given::Given>,
 ) -> Option<FallbackWhy> {
     if let Some(stop) = plan
         .placed
@@ -594,6 +663,9 @@ fn unsupported(
     for &v in members {
         let op = plan.ir.statement(v)?;
         let statement = &statements[v - 1];
+        if given.contains_key(&statement_key(statement)) {
+            continue;
+        }
         if let Some(&o) = op.operands.first() {
             let text = plan.ir.operand(o).map_or("?", |o| o.text.as_str());
             return Some(FallbackWhy::Source {
@@ -670,15 +742,30 @@ struct Nodes<'a> {
 
 impl Nodes<'_> {
     /// The ids `v` was read whole by itself to, when the plan reads it by
-    /// itself and its probe resolved it.
+    /// itself and its probe resolved it; for a label use, the rows its
+    /// labels gave it when none was cut (unit C1: a whole value, read by
+    /// itself, `stage=before`).
     fn given(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
+        let key = statement_key(&self.statements[v - 1]);
+        if let Some(given) = self.ctx.compiled.given.get(&key) {
+            return (!given.cut).then(|| given.ids.clone());
+        }
         if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_))) {
             return None;
         }
+        self.ctx.probes.resolved(key).map(|ids| ids.ids().to_vec())
+    }
+
+    /// The rows a CUT label gave `v` (unit C1): bound into the read as a
+    /// test of `v`'s rows, a lower bound of them; what the core keeps is cut.
+    fn cut_label(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
+        let key = statement_key(&self.statements[v - 1]);
         self.ctx
-            .probes
-            .resolved(statement_key(&self.statements[v - 1]))
-            .map(|ids| ids.ids().to_vec())
+            .compiled
+            .given
+            .get(&key)
+            .filter(|given| given.cut)
+            .map(|given| given.ids.clone())
     }
 
     /// THE RULE OF UNIT A4f: the line from `near` to `y` is tested per row
@@ -734,16 +821,27 @@ impl Nodes<'_> {
                 tested: self.tested(v, y, line),
             });
         }
+        // A label use is read by the rows it was given (its own words are
+        // in them); the predicate is its filter, which those rows pass.
+        let label = self
+            .ctx
+            .compiled
+            .given
+            .contains_key(&statement_key(statement));
         CoreNode {
             tag: v,
-            predicate: statement
-                .predicate()
-                .refinement()
-                .expect("checked by `unsupported`")
-                .clone(),
+            predicate: if label {
+                statement.predicate().conjunction().clone()
+            } else {
+                statement
+                    .predicate()
+                    .refinement()
+                    .expect("checked by `unsupported`")
+                    .clone()
+            },
             unfolded_only: !statement.names_a_start()
                 && statement.listing_mode() != TraversalMode::Unnest,
-            given: self.given(v),
+            given: self.given(v).or_else(|| self.cut_label(v)),
             beyond,
         }
     }
@@ -786,6 +884,14 @@ enum OwnWords {
 /// without a wave-0 probe, from what its own read (made in that case, phase
 /// R) installed; read before the compiled rows take its place.
 fn own_words(ctx: &ExecutionContext, statement: &Rc<Statement>) -> OwnWords {
+    // A label use's words matched what its labels gave it (unit C1).
+    if let Some(given) = ctx.compiled.given.get(&statement_key(statement)) {
+        return if given.ids.is_empty() {
+            OwnWords::Nothing
+        } else {
+            OwnWords::Matched
+        };
+    }
     match own_words_matched(ctx, statement) {
         Some(true) => OwnWords::Matched,
         Some(false) => OwnWords::Nothing,
@@ -939,7 +1045,9 @@ fn emptiness_note(
     // (wave 0).  A probe of a later round (a core whose role words keep the
     // refinement rounds) gave rows narrowed by a neighbour, a subset.
     let by_own_words = |node: &CoreNode| {
+        let key = statement_key(statement(node.tag));
         node.given.is_none()
+            || ctx.compiled.given.get(&key).is_some_and(|g| !g.cut)
             || ctx
                 .probes
                 .through(statement_key(statement(node.tag)))
@@ -1090,6 +1198,13 @@ pub(super) async fn compile_tree(
             .copied()
             .filter(|&v| nodes.given(v).is_some())
             .collect();
+        // A cut label bound into the read (unit C1): its missing rows may
+        // hold matches the read did not see, so every statement it keeps
+        // is a lower bound.
+        let core_cut_by_label = core
+            .statements
+            .iter()
+            .any(|&v| nodes.cut_label(v).is_some());
         let number = ctx.compiled.reads;
         ctx.compiled.reads += 1;
         let root_statement = &statements[root - 1];
@@ -1109,20 +1224,27 @@ pub(super) async fn compile_tree(
             let k = by_tag
                 .remove(&v)
                 .expect("the read keeps every statement of the core");
+            let lower_bound = k.cut || core_cut_by_label;
+            let cut_label = ctx
+                .compiled
+                .given
+                .get(&statement_key(&statements[v - 1]))
+                .is_some_and(|g| g.cut);
             kept.push(CompiledStatement {
                 statement: v,
                 from: near.map(|(n, _, _)| n),
                 along: near.map(|(_, c, _)| c),
                 given: given.contains(&v),
+                cut_label,
                 tested: tested.get(&v).copied(),
                 rows: k.ids.ids().len(),
-                lower_bound: k.cut,
+                lower_bound,
             });
             ctx.compiled.kept.insert(
                 statement_key(&statements[v - 1]),
                 Kept {
                     ids: k.ids.into_ids(),
-                    lower_bound: k.cut,
+                    lower_bound,
                 },
             );
         }

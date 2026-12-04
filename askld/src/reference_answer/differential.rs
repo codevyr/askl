@@ -28,7 +28,7 @@ use crate::statement::compiled::FallbackWhy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-type Rows = BTreeMap<(usize, usize), BTreeSet<i64>>;
+pub(super) type Rows = BTreeMap<(usize, usize), BTreeSet<i64>>;
 
 /// A query outside the rule that is not the compiled core's fault: the
 /// query, its read cap, and why.

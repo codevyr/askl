@@ -36,6 +36,7 @@ pub(crate) mod compiled;
 pub(crate) mod context;
 mod core;
 mod drawn;
+pub(crate) mod given;
 pub(crate) mod hidden;
 mod notices;
 mod parse;
@@ -985,14 +986,32 @@ impl Statement {
             // takes, decided from wave 0, which is all the plan reads.
             // Its root chosen with the count reads where the direction of a
             // core is in doubt (unit A4d, [`compiled::count_walks`]).
+            // A label use in a core the compiler takes is given its labels'
+            // rows first, the operand read placed `stage=before` (unit C1,
+            // [`given`]): the plan counts them and the core binds them.
             let tree_plan = if ctx.compile_core {
+                // Boxed: kept off the stack of `run_trees`, whose future
+                // a query at the nesting limit holds on a worker's stack.
+                Box::pin(given::give_before_placement(
+                    ctx,
+                    cfg,
+                    all_statements,
+                    self,
+                    position,
+                ))
+                .await?;
                 compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
                 let plan = compiled::Plan::of(all_statements, self, ctx);
                 // Kept for `askl explain`, which prints the placement made.
                 ctx.compiled
                     .placements
                     .push((position, plan.placed.clone()));
-                Some(compiled::TreePlan::decide(plan, all_statements, position))
+                Some(compiled::TreePlan::decide(
+                    plan,
+                    all_statements,
+                    position,
+                    &ctx.compiled.given,
+                ))
             } else {
                 None
             };
@@ -1092,8 +1111,12 @@ impl Statement {
             // rows.  With the switch of unit A4 on, the cores the compiler
             // takes are read first ([`compiled::compile_tree`]); the worklist
             // then sends their statements nothing. ----
+            // A lone label use is then given its rows (unit C1), where a
+            // notification from its label used to give them.
             if let Some(tree_plan) = &tree_plan {
                 compiled::compile_tree(ctx, cfg, all_statements, tree_plan).await?;
+                let in_fallbacks = tree_plan.fallen_back(all_statements);
+                Box::pin(given::give_lone(ctx, cfg, &tree, &in_fallbacks)).await?;
             }
             // Keep the order of `all_statements`, which seeds the worklist.
             let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
@@ -1215,8 +1238,15 @@ impl Statement {
         let mut worklist = Worklist::new();
 
         // Every label use of this tree takes its label's rows first: each
-        // label's statement is in an earlier tree, at its fixpoint.
+        // label's statement is in an earlier tree, at its fixpoint.  One
+        // given its rows already (the switch of A4 on, unit C1) is not
+        // notified: a compiled core's statement is final, and a lone use has
+        // its rows.
         for stmt in statements {
+            let key = statement_key(stmt);
+            if ctx.compiled.is_final(key) || ctx.compiled.is_lone(key) {
+                continue;
+            }
             let providers: Vec<Rc<Statement>> = stmt
                 .get_state()
                 .dependencies

@@ -200,8 +200,10 @@ fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
 /// its wave-0 probe on its own words (round 0, bound by no neighbour: the
 /// instruction "by itself"), exact when it resolved, more than the probe
 /// cap when it capped; for each label operand, the value its provider was
-/// left with, exact when whole, more than what it kept when cut.  Walks are
-/// not counted: nothing in the execution makes the count reads yet.
+/// left with, exact when whole, more than what it kept when cut; for each
+/// label use given its labels' rows before its tree was placed (unit C1),
+/// those rows, counted the same way; and the walks the count reads counted
+/// (unit A4d).
 pub(crate) fn counts_of(
     statements: &[Rc<Statement>],
     numbers: &HashMap<usize, Value>,
@@ -248,6 +250,22 @@ pub(crate) fn counts_of(
             Operand::Cut(ids) => Count::MoreThan(ids.len() as u64),
         };
         counts.own.insert(instruction.value, count);
+    }
+    // A label use given its labels' rows before its tree was placed (unit
+    // C1, `statement::given`): those rows are its own, read by themselves,
+    // exact when no label was cut, more than what it was given when one
+    // was.
+    for (key, given) in ctx.compiled.given.iter() {
+        let Some(&value) = numbers.get(key) else {
+            continue;
+        };
+        let n = given.ids.len() as u64;
+        let count = if given.cut {
+            Count::MoreThan(n)
+        } else {
+            Count::Exact(n)
+        };
+        counts.own.insert(value, count);
     }
     // The walks counted after wave 0 to choose a compiled core's root (unit
     // A4d; only with the switch of A4 on), by the child statement of the line
