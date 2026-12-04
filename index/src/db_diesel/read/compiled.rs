@@ -291,8 +291,12 @@ pub struct LeafTest {
 pub struct WalkBudgets {
     /// References read by a walk from a target.
     pub target_walk: u64,
-    /// Rows read by an extent walk, and by a root's own rows.
+    /// Rows read by an extent walk.
     pub extent_walk: u64,
+    /// Rows read of the root's own rows when it is not given: the extent
+    /// budget, or, for a root that reads the source `all`, the smaller
+    /// budget of a core nothing else starts (the engine's choice, unit C4).
+    pub root_rows: u64,
 }
 
 /// The compiled read of a core: from its root, every statement of it.
@@ -665,7 +669,8 @@ impl Steps<'_> {
     }
 
     /// A statement's candidates when nothing is walked to it: its ids when
-    /// given, else its own rows, bounded by the extent budget.
+    /// given, else (the root) its own rows, bounded by
+    /// [`WalkBudgets::root_rows`].
     fn own_candidates(&mut self, node: &CoreNode) -> RelationName {
         let name = self.name("candidates");
         let relation = match &node.given {
@@ -677,7 +682,7 @@ impl Steps<'_> {
                 Relation::new(name, Self::select_rows(q))
             }
             None => Relation::new(name, Self::select_rows(self.rows_of(node)))
-                .bounded(bound(self.budgets.extent_walk)),
+                .bounded(bound(self.budgets.root_rows)),
         };
         self.push(relation)
     }
@@ -1460,6 +1465,7 @@ mod tests {
     const BUDGETS: WalkBudgets = WalkBudgets {
         target_walk: 30_000,
         extent_walk: 500_000,
+        root_rows: 500_000,
     };
 
     fn ids(raw: &[i64]) -> Vec<SymbolInstanceId> {

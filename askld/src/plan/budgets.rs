@@ -24,10 +24,12 @@ pub struct Budgets {
     /// a statement's own rows) reads at most this many rows, counted in the
     /// row type it visits (about 500,000).
     pub extent_walk: u64,
-    /// K: one read holds at most this many tests.  A sanity ceiling, not a
-    /// bound on cost (`7-ir.md` §5: no plan went bad up to eight tests).
+    /// A core nothing names a start of spends at most this many rows on its
+    /// driver and on each walk from it (unit C4, [`ALL_ROWS`]).
+    pub all_rows: u64,
+    /// K: one read holds at most this many tests ([`TESTS`]).
     pub tests: usize,
-    /// D: the tests of one read nest at most this deep.
+    /// D: the tests of one read nest at most this deep ([`DEPTH`]).
     pub depth: usize,
 }
 
@@ -35,14 +37,42 @@ pub struct Budgets {
 pub const TARGET_WALK: u64 = 30_000;
 /// The extent budget, in rows (`2-algebra.md` §5).
 pub const EXTENT_WALK: u64 = 500_000;
-/// K = 16 (`7-ir.md` §4 rule 3).
-pub const TESTS: usize = 16;
-/// D.  OPEN (A3): the design gives no number ("depth D is not measured
-/// yet", `7-ir.md` §4 rule 3).  Eight is taken: twice the deepest core of
-/// the adversarial cases (case 17, a chain of four under a directory), and
-/// the number of tests up to which `7-ir.md` §5 measured that no plan went
-/// bad.  To be measured with A4's compiled cores.
-pub const DEPTH: usize = 8;
+/// A CORE NOTHING STARTS SPENDS AT MOST THIS MANY ROWS ON ITS DRIVER AND ON
+/// EACH WALK FROM IT (unit C4), in place of the extent and target budgets:
+/// such a core (`all { some func }`) is bound to be cut on a large index and
+/// needs only the read cap of each statement.  Past it the read is cut, "at
+/// least N" of every statement.  First measured with the root alone bounded
+/// (the walks at the extent budget):
+/// Measured on the kernel (dev, warm, third of three `EXPLAIN (ANALYZE,
+/// BUFFERS)`, JIT taken out): at the extent budget (500,000 rows) `all {
+/// some func }` took 8.1 s and `all where func { some func }` 2.9 s; with
+/// the root read to 5,000 / 10,000 / 30,000 / 100,000 rows, 334 / 375 / 585
+/// / 1,252 ms and 393 / 502 / 1,138 / 1,626 ms.  The owner, 2026-12-04:
+/// "500000 is far too much I think even 5000 or 10000 is enough"; 10,000
+/// keeps both reads at about 0.5 s or below.  About 320 ms of each is a floor
+/// that does not depend on it (the far statement's candidates, read from
+/// the whole index under its words and semi-joined to the walk); the rest
+/// grows by about 10 to 30 µs per root row.  A read that stops as soon as
+/// enough rows pass is a later unit.
+pub const ALL_ROWS: u64 = 10_000;
+/// K = 48 tests in one read (unit C4, the owner's decision of 2026-12-04
+/// after `13-one-read-limits.md`).  Measured on the kernel (dev, warm,
+/// third run): one statement with T children costs about 75 ms of planning
+/// and 35 ms of execution at T = 48, 133 ms and 70 ms at 64; planning is
+/// quadratic in fan-out (the empty-core facts repeat the other children's
+/// tests per child) and crosses 100 ms at about 56 children.  It was 16, the
+/// sanity ceiling of `7-ir.md` §4 rule 3.
+pub const TESTS: usize = 48;
+/// D = 16 levels of tests in one read (unit C4, the owner's decision of
+/// 2026-12-04: "I think 16 for staging should be enough").  Measured
+/// (`13-one-read-limits.md`): a chain of named statements costs about 0.7 ms
+/// of planning per statement and little to execute at any depth measured
+/// (64 levels: 47 ms planning, 20 ms execution); a chain of `some` levels
+/// walks everything reachable from the level before, 90 ms at 16 deep, 0.7 s
+/// at 24 and 2.8 s at 32, which K and D cannot see (a budget on the sum of
+/// the walks is a later unit).  A core past K or D falls back to the worklist
+/// until staging exists.  It was 8.
+pub const DEPTH: usize = 16;
 
 impl Budgets {
     /// THE FIRST ROUND OF A PER-ROW TEST (unit A4f, "a `some` leaf is
@@ -63,6 +93,7 @@ impl Default for Budgets {
         Self {
             target_walk: TARGET_WALK,
             extent_walk: EXTENT_WALK,
+            all_rows: ALL_ROWS,
             tests: TESTS,
             depth: DEPTH,
         }

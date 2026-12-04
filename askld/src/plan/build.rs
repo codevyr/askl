@@ -158,6 +158,7 @@ pub(crate) fn of_statements_under(
                 role,
                 kind,
                 tests_name,
+                own_test: command.writes_a_test(),
                 quiet: s.is_quiet(),
                 operands,
                 text: statement_text(s),

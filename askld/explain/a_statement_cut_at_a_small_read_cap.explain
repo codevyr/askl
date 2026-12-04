@@ -19,7 +19,7 @@ core %2
 
 == execution ==
 limits: read=3 probe=3 edge=0
-budgets: target=30000 extent=500000 tests=16 depth=8
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=16
 
 preparation:
 %3 = read cached_read plain #bfc7f4e051b644ca nolimit

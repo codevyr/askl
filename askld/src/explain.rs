@@ -115,7 +115,7 @@
 //!
 //! == execution ==
 //! limits: read=5 probe=5 edge=0
-//! budgets: target=30000 extent=500000 tests=16 depth=8
+//! budgets: target=30000 extent=500000 all=10000 tests=48 depth=16
 //!
 //! preparation:
 //! %6 = read cached_read plain #bfc7f4e051b644ca nolimit
@@ -349,8 +349,10 @@
 //!   1/[`crate::plan::place::SMALLER_BY`] of the share of its budget that
 //!   `%o`'s takes (`none`: it walks nothing); `why=nowhole rows=C`, none
 //!   whole, the smallest that names a start; `why=first`, none whole or
-//!   counted, the first that names a start; `root=none why=nostart`, nothing
-//!   names a start.  Then the reads of the tree, in the order they can run,
+//!   counted, the first that names a start; `why=budgeted [rows=C/B]`,
+//!   nothing names a start, so the statement with a test of its own (else
+//!   the one that reads `all`) drives the core, its rows and each walk from
+//!   them read to the budget `all=` B of the `budgets:` line (unit C4).  Then the reads of the tree, in the order they can run,
 //!   `Rk = read %v [stage=before|after] driver=… : <mode>`: the stage of an
 //!   operand's read (before its statement) or an optional statement's
 //!   (after the core); the driver `own` (its own words), `ids from=%o,%p`
@@ -362,8 +364,8 @@
 //!   read, not counted to its budget).  Under a read: `test %v depth=d` for
 //!   each instruction fused into it, `ids %v [fenced]` for each whole value
 //!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
-//!   core that stopped left) and each stop, `stop %s why=nostart`, `stop %s
-//!   why=tests tests=T budget=K`, `stop %s why=depth depth=D budget=K`
+//!   core that stopped left) and each stop, `stop %s why=tests tests=T
+//!   budget=K`, `stop %s why=depth depth=D budget=K`
 //!   ([`crate::plan::place::Stop::line`]).
 //! - **A compiled core**: `core <statements> root=%r`, then the compiled
 //!   read as a value (`%n = compiled %r`) and, per statement, `kept %s
@@ -375,7 +377,7 @@
 //!   bound), and for an empty core the line its facts name (`emptied %l
 //!   receiver=%s neighbour=%m`).  A core the compiled core left to the
 //!   worklist: `core <statements> worklist why=…`
-//!   ([`crate::statement::compiled::FallbackWhy`]): `nostart`, `stop at=%s`,
+//!   ([`crate::statement::compiled::FallbackWhy`]): `stop at=%s`,
 //!   `source at=%s text=`…``, `materialised at=%s`, `predicate at=%s`.
 //!
 //! ## In part
@@ -420,7 +422,7 @@
 //! `role` the word after `role`, `entry` the first word of a context entry,
 //! `key` a key (`why=`) and each word written after it (`why=fits`, under
 //! its key), `word` a bare word (a flag, a read's path, cache branch and
-//! cache outcome; also a flag written after a key, `root=none`), `mode` the
+//! cache outcome; also a flag written after a key, `largest=none`), `mode` the
 //! mode in a type.  The entries are sorted by group, in that order, then by
 //! token.  The group and the token hold no space, so a line splits into
 //! group, token and meaning at its first two runs of spaces; a token is
@@ -1216,9 +1218,10 @@ impl Execution<'_> {
         let budgets = &ctx.budgets;
         let _ = writeln!(
             out,
-            "budgets: {} {} {} {}",
+            "budgets: {} {} {} {} {}",
             kv(Key::Target, budgets.target_walk),
             kv(Key::Extent, budgets.extent_walk),
+            kv(Key::All, budgets.all_rows),
             kv(Key::Tests, budgets.tests),
             kv(Key::Depth, budgets.depth)
         );
@@ -1652,11 +1655,12 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         let root = |r: usize, why: RootWord| {
             format!("{} {}", kv(Key::Root, format!("%{r}")), kv(Key::Why, why))
         };
-        let reason = match (core.root, core.why) {
-            (Some(r), RootWhy::SmallestWhole(n)) => {
+        let r = core.root;
+        let reason = match core.why {
+            RootWhy::SmallestWhole(n) => {
                 format!("{} {}", root(r, RootWord::Smallest), kv(Key::Rows, n))
             }
-            (Some(r), RootWhy::Counted { own, fits, largest }) => {
+            RootWhy::Counted { own, fits, largest } => {
                 let why = if fits {
                     RootWord::Fits
                 } else {
@@ -1668,15 +1672,12 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
                 }
                 text
             }
-            (
-                Some(r),
-                RootWhy::SmallerWalks {
-                    own,
-                    largest,
-                    over,
-                    over_largest,
-                },
-            ) => format!(
+            RootWhy::SmallerWalks {
+                own,
+                largest,
+                over,
+                over_largest,
+            } => format!(
                 "{} {} {} {} {}",
                 root(r, RootWord::Smaller),
                 kv(Key::Rows, own),
@@ -1684,17 +1685,21 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
                 kv(Key::Over, format!("%{over}")),
                 kv(Key::Overlargest, largest_atom(over_largest))
             ),
-            (Some(r), RootWhy::NoneWhole(Some(count))) => format!(
+            RootWhy::NoneWhole(Some(count)) => format!(
                 "{} {}",
                 root(r, RootWord::Nowhole),
                 kv(Key::Rows, count.atom())
             ),
-            (Some(r), RootWhy::NoneWhole(None)) => root(r, RootWord::First),
-            _ => format!(
+            RootWhy::NoneWhole(None) => root(r, RootWord::First),
+            RootWhy::Budgeted(Some(count)) => format!(
                 "{} {}",
-                kv(Key::Root, Flag::None),
-                kv(Key::Why, RootWord::Nostart)
+                root(r, RootWord::Budgeted),
+                kv(
+                    Key::Rows,
+                    format!("{}/{}", count.atom(), placed.budgets.all_rows)
+                )
             ),
+            RootWhy::Budgeted(None) => root(r, RootWord::Budgeted),
         };
         let _ = writeln!(out, "{} {} {reason}", Op::Core, numbered(&core.statements));
     }

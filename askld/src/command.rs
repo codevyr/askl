@@ -224,6 +224,19 @@ impl Command {
         &self.predicate[..self.inherited]
     }
 
+    /// Whether the statement wrote a test of its own: a predicate term that
+    /// is not a source and not the unit the parser gives a statement that
+    /// wrote no selector (a type, a name, a filter after `where`).  Terms
+    /// that hold for its block (a `context` line) are not its own.
+    pub(crate) fn writes_a_test(&self) -> bool {
+        let whole = self.span();
+        self.predicate[self.inherited..].iter().any(|term| {
+            let span = term.span();
+            let unit = term.is_unit() && (span.start(), span.end()) == (whole.start(), whole.end());
+            !(term.is_source() || unit)
+        })
+    }
+
     /// The terms this statement wrote itself, aspect by aspect (predicate,
     /// traversal markers, labels, limits), each in source order: every term
     /// that does not hold for its block, and not the unit the parser gives a
