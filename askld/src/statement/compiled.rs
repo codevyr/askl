@@ -196,17 +196,11 @@ pub struct CompiledFacts {
     /// The label uses of the cores the compiler takes, by identity: the
     /// rows each was given before its tree was placed (unit C1,
     /// [`super::given::give_before_placement`]).
-    ///
-    /// Boxed, as is [`Self::lone`]: the context is carried by value through
-    /// every future of a request, and a query at the nesting limit runs on a
-    /// worker's stack (`all_tests::a_query_at_the_nesting_limit_runs`).
-    #[allow(clippy::box_collection)]
-    pub(crate) given: Box<HashMap<usize, super::given::Given>>,
+    pub(crate) given: HashMap<usize, super::given::Given>,
     /// The lone label uses given their rows before their tree's worklist
     /// ([`super::given::give_lone`]), by identity: the worklist notifies
     /// them of nothing from their labels.
-    #[allow(clippy::box_collection)]
-    pub(crate) lone: Box<HashSet<usize>>,
+    pub(crate) lone: HashSet<usize>,
 }
 
 /// What a compiled core's read kept of one statement.

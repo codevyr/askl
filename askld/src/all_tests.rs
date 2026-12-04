@@ -14411,53 +14411,76 @@ fn an_empty_search_empties_its_parent_like_any_other_empty_child() {
     }
 }
 
-/// A QUERY AT THE NESTING LIMIT RUNS.  `MAX_NESTING_DEPTH` bounds every pass
-/// over the statement tree, not the parser alone: the tree below is the
-/// deepest one the planner, the executor and `Drop` are ever handed.  It runs
-/// here on a test thread's stack, which is the size of an actix worker's
-/// (2 MiB), in a debug build, whose frames are the largest.
+/// A QUERY AT THE NESTING LIMIT RUNS WITH ROOM TO SPARE.  `MAX_NESTING_DEPTH`
+/// bounds every pass over the statement tree, not the parser alone: the
+/// trees below are the deepest ones the planner, the executor and `Drop` are
+/// ever handed.  They run in a debug build, whose frames are the largest, on
+/// a stack of HALF an actix worker's (1 MiB of 2 MiB), so that what makes a
+/// query need more stack fails here with a worker's other half still to
+/// spare, not at the worker's cliff.
+///
+/// MEASURED (2026-12, a debug build, peak use below the thread's entry with
+/// the stack painted): the deepest of these needs 474 KB (463 KiB) under
+/// this harness, and the test overflows a stack of 464 KiB and runs on one
+/// of 472 KiB.  The peak is not in the nesting.  The parse grows 4.6
+/// KB a level of braces, the tree builder's (pest's own parse, over before
+/// the tree is built, 3.7 KB), to 313 KB at the limit, and is over before
+/// the execution starts.  The execution needs 325 KB for `"a"` and 381 KB
+/// for a tree of braces of any depth, in the frames of the polls of its
+/// futures; the harness above it 85 KB.  So the guard fails when the need
+/// more than doubles.  Before the fixes of this test's unit the need was
+/// 2.0 MB, 4 KB short of 2 MiB: the tree builder's frame was 15 KB a level,
+/// and every future wrapped in `issued_for` or `SqlTrace::scope` was held
+/// twice, at every level of the nesting of futures.
 #[test]
 fn a_query_at_the_nesting_limit_runs() {
-    let depth = crate::parser::MAX_NESTING_DEPTH;
-    let a = SymbolInstanceId::new(91);
-    for query in [
-        // Scopes, bare and with a filter in each.
-        format!("\"a\"{}{}", "{".repeat(depth), "}".repeat(depth)),
-        format!("\"a\"{}{}", "{ func ".repeat(depth), "}".repeat(depth)),
-        // Groups, around one name and around a growing `or`.
-        format!("{}\"a\"{}", "(".repeat(depth), ")".repeat(depth)),
-        format!("{}\"a\"{}", "\"a\" or (".repeat(depth), ")".repeat(depth)),
-    ] {
-        let res = run_query(TEST_INPUT_A, &query);
-        assert!(
-            res.nodes.as_vec().contains(&a),
-            "`a` must be found by {:.24}...: {:?}",
-            query,
-            res.nodes.as_vec()
-        );
-    }
+    on_a_stack(1024 * 1024, || {
+        let depth = crate::parser::MAX_NESTING_DEPTH;
+        let a = SymbolInstanceId::new(91);
+        for query in [
+            // Scopes, bare and with a filter in each.
+            format!("\"a\"{}{}", "{".repeat(depth), "}".repeat(depth)),
+            format!("\"a\"{}{}", "{ func ".repeat(depth), "}".repeat(depth)),
+            // Groups, around one name and around a growing `or`.
+            format!("{}\"a\"{}", "(".repeat(depth), ")".repeat(depth)),
+            format!("{}\"a\"{}", "\"a\" or (".repeat(depth), ")".repeat(depth)),
+        ] {
+            let res = run_query(TEST_INPUT_A, &query);
+            assert!(
+                res.nodes.as_vec().contains(&a),
+                "`a` must be found by {:.24}...: {:?}",
+                query,
+                res.nodes.as_vec()
+            );
+        }
 
-    // Both kinds, half the limit each.  Nothing lies thirty-two calls below
-    // `a` in this fixture, so the answer is empty; that it is an answer is
-    // the point.
-    let half = depth / 2;
-    let both = format!(
-        "\"a\" {}{}\"b\"{}{}",
-        "{".repeat(half),
-        "(".repeat(depth - half),
-        ")".repeat(depth - half),
-        "}".repeat(half)
-    );
-    assert!(run_query_err(TEST_INPUT_A, &both).is_ok());
+        // Both kinds, half the limit each.  Nothing lies thirty-two calls
+        // below `a` in this fixture, so the answer is empty; that it is an
+        // answer is the point.
+        let half = depth / 2;
+        let both = format!(
+            "\"a\" {}{}\"b\"{}{}",
+            "{".repeat(half),
+            "(".repeat(depth - half),
+            ")".repeat(depth - half),
+            "}".repeat(half)
+        );
+        assert!(run_query_err(TEST_INPUT_A, &both).is_ok());
+    });
 }
 
 /// Run `work` on a thread with the stack of an actix worker (2 MiB), which is
-/// where a query runs in the server, and give back what it returns.  The
-/// thread carries the test's name, which is how a query names its golden
-/// file (`crate::golden`).
+/// where a query runs in the server, and give back what it returns.
 fn on_a_worker_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
+    on_a_stack(2 * 1024 * 1024, work)
+}
+
+/// Run `work` on a thread with a stack of `bytes`, and give back what it
+/// returns.  The thread carries the test's name, which is how a query names
+/// its golden file (`crate::golden`).
+fn on_a_stack<T: Send + 'static>(bytes: usize, work: impl FnOnce() -> T + Send + 'static) -> T {
     let test = std::thread::current().name().map(str::to_string);
-    let builder = std::thread::Builder::new().stack_size(2 * 1024 * 1024);
+    let builder = std::thread::Builder::new().stack_size(bytes);
     let builder = match test {
         Some(test) => builder.name(test),
         None => builder,
