@@ -569,6 +569,30 @@ fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
     );
 }
 
+/// `all` IS WALKED TO, NEVER READ (unit C2): a core with `all` and a start
+/// elsewhere is compiled from that start.  `all`'s statement is not the
+/// root and not read by itself: the read walks to it from its neighbour,
+/// with its filter conjunction as the test, and its rows are what that walk
+/// kept.  With the switch off the worklist answers it as before.
+#[test]
+fn a_core_with_all_walks_to_it_from_its_neighbour() {
+    let query = r#"all where func { "e" }"#;
+    let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+    assert!(!text.contains("why=source"), "{text}");
+    assert!(text.contains("root=%2"), "{text}");
+    assert!(!text.contains("R2 = read %1 "), "{text}");
+    assert!(text.contains("= compiled %"), "{text}");
+    assert!(text.contains("kept %1 how=walk along=%4 from=%2"), "{text}");
+    let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
+    assert!(!off.contains("= compiled %"), "{off}");
+    explained_compiled(
+        "a_core_with_all_walks_to_it_from_its_neighbour",
+        TEST_INPUT_A,
+        query,
+        None,
+    );
+}
+
 /// A lone label use, with words of its own or with none, is given its rows
 /// without a notification; with the switch off the worklist notifies it.
 #[test]
