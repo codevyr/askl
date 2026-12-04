@@ -112,17 +112,31 @@
 //! its neighbour, as to any statement placed fused, and its filter
 //! conjunction (its refinement predicate: `all` adds no test of its own) is
 //! the test of the rows that walk reaches.  Its rows are what the read kept
-//! of it, cut as any walked statement's are.  A core that nothing but `all`
-//! could start has no root and falls back (`Nostart`; OPEN (C4): read it
-//! from `all` within a budget, each row tested in SQL, cut).  A lone `all`
-//! statement is its own read, as without the switch.
+//! of it, cut as any walked statement's are.  A lone `all` statement is its
+//! own read, as without the switch.
 //!
+//! # A core nothing starts is read within its budget (unit C4)
+//!
+//! A core no statement of which names a start (`all { some func }`, `all
+//! where func { some func }`) is driven by the statement the plan chose
+//! (`plan::place`, `RootWhy::Budgeted`): one with a test of its own, else
+//! the one that reads `all`.  The driver is never given by ids, whatever its
+//! probe resolved ([`Nodes::given`]): its candidates are its own rows, and
+//! the core's one read spends at most `Budgets::all_rows` rows on them and
+//! on each walk from them (`WalkBudgets`, every budget of the read set to
+//! it), in place of the extent and target budgets (the owner: "500000 is
+//! far too much I think even 5000 or 10000 is enough").  Past it the read is
+//! cut: every statement of the core is a lower bound ("at least N"),
+//! unordered, and every row kept is a row of the full reduction (the
+//! argument of `index::db_diesel::read::compiled` holds for whichever root
+//! the read starts from and whatever its walks' bounds).
+
 //! # What falls back to the worklist
 //!
 //! A core whose statements include another source (`search`, `loc`, a
-//! layer), whose words the engine cannot say as one predicate, about which
-//! the plan stops (`Stop`), or that nothing names a start of (`Nostart`, a
-//! core only `all` could start included), is answered by the worklist as
+//! layer), whose words the engine cannot say as one predicate, or about
+//! which the plan stops (`Stop`: past K tests or D levels in one read), is
+//! answered by the worklist as
 //! without the switch; the fallback is recorded with why
 //! ([`CompiledFacts::fallbacks`]).  A core of one statement needs no
 //! compiling: its own read is its answer, as without the switch (a lone
@@ -310,8 +324,6 @@ pub struct Fallback {
 /// meaning the sentence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FallbackWhy {
-    /// Nothing in the core names where to start.
-    Nostart,
     /// The plan stops at a statement of the core.
     Stop(Stop),
     /// Statement `at` reads a source (`text`: the operand as written).
@@ -326,7 +338,6 @@ pub enum FallbackWhy {
 impl FallbackWhy {
     pub fn token(&self) -> vocab::FallbackWhy {
         match self {
-            FallbackWhy::Nostart => vocab::FallbackWhy::Nostart,
             FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
             FallbackWhy::Source { .. } => vocab::FallbackWhy::Source,
             FallbackWhy::Materialised { .. } => vocab::FallbackWhy::Materialised,
@@ -343,7 +354,6 @@ impl std::fmt::Display for FallbackWhy {
         use vocab::Key;
         write!(f, "{}={}", Key::Why, self.token())?;
         match self {
-            FallbackWhy::Nostart => Ok(()),
             FallbackWhy::Stop(stop) => write!(f, " {}=%{}", Key::At, stop.statement()),
             FallbackWhy::Source { at, text } => write!(
                 f,
@@ -414,11 +424,7 @@ impl TreePlan {
             .iter()
             .filter(|c| c.tree == tree && c.statements.len() > 1)
         {
-            let why = match core.root {
-                None => Some(FallbackWhy::Nostart),
-                Some(_) => unsupported(&plan, &core.statements, statements, given),
-            };
-            match why {
+            match unsupported(&plan, &core.statements, statements, given) {
                 Some(why) => fallbacks.push(Fallback {
                     tree,
                     statements: core.statements.clone(),
@@ -664,7 +670,7 @@ fn unsupported(
         .placed
         .stops
         .iter()
-        .find(|s| members.contains(&stop_statement(s)))
+        .find(|s| members.contains(&s.statement()))
     {
         return Some(FallbackWhy::Stop(*stop));
     }
@@ -675,8 +681,8 @@ fn unsupported(
             continue;
         }
         // `all` is walked to with the statement's filter as the test (unit
-        // C2): it is no reason.  A core only `all` could start has no root
-        // and fell back as `Nostart` above.
+        // C2), or read as the root of a core nothing else starts (unit C4):
+        // it is no reason.
         if let Some(o) = op
             .operands
             .iter()
@@ -696,14 +702,6 @@ fn unsupported(
         }
     }
     None
-}
-
-fn stop_statement(stop: &Stop) -> Value {
-    match *stop {
-        Stop::NothingAnchors { statement }
-        | Stop::TooManyTests { statement, .. }
-        | Stop::TooDeep { statement, .. } => statement,
-    }
 }
 
 /// The lines of a core, each `(value, condition)`.
@@ -750,6 +748,8 @@ pub(crate) fn outward(
 /// The statements of a core as nodes of its compiled read, from the root.
 struct Nodes<'a> {
     plan: &'a Plan,
+    /// The driver of a core nothing starts (unit C4), if this is one.
+    budgeted: Option<Value>,
     statements: &'a [Rc<Statement>],
     lines: &'a [(Value, ConditionOp)],
     ctx: &'a ExecutionContext,
@@ -766,6 +766,11 @@ impl Nodes<'_> {
             return (!given.cut).then(|| given.ids.clone());
         }
         if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_))) {
+            return None;
+        }
+        // The driver of a core nothing starts (unit C4) is read by its own
+        // rows to that core's budget, whatever its probe resolved.
+        if self.budgeted == Some(v) {
             return None;
         }
         self.ctx.probes.resolved(key).map(|ids| ids.ids().to_vec())
@@ -1179,16 +1184,32 @@ pub(super) async fn compile_tree(
         .fallbacks
         .extend(tree_plan.fallbacks.iter().cloned());
     for core in &tree_plan.cores {
-        let root = core.root.expect("a core without a root falls back");
+        let root = core.root;
         let lines = lines_of(plan, &core.conditions);
-        let budgets = WalkBudgets {
-            target_walk: ctx.budgets.target_walk,
-            extent_walk: ctx.budgets.extent_walk,
+        // A CORE NOTHING STARTS SPENDS AT MOST `all_rows` ROWS ON ITS ROOT
+        // AND ON EACH WALK FROM IT (unit C4), in place of the extent and
+        // target budgets: it is bound to be cut on a large index and needs
+        // only the read cap of each statement.
+        let budgeted = matches!(core.why, crate::plan::place::RootWhy::Budgeted(_));
+        let budgets = if budgeted {
+            let rows = ctx.budgets.all_rows;
+            WalkBudgets {
+                target_walk: rows,
+                extent_walk: rows,
+                root_rows: rows,
+            }
+        } else {
+            WalkBudgets {
+                target_walk: ctx.budgets.target_walk,
+                extent_walk: ctx.budgets.extent_walk,
+                root_rows: ctx.budgets.extent_walk,
+            }
         };
 
         // The core's read, from its root.
         let nodes = Nodes {
             plan,
+            budgeted: budgeted.then_some(root),
             statements,
             lines: &lines,
             ctx,

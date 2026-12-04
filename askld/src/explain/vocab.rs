@@ -7,8 +7,7 @@
 //! [`word`](Op::word) of one of these enums; [`meaning`](Op::meaning) is the
 //! sentence the token stands for (what the explanation printed before it
 //! was written in tokens), for a legend to print.  The same word in two
-//! families means the same thing (`own` is always "its own words", `nostart`
-//! always "nothing names where to start").
+//! families means the same thing (`own` is always "its own words").
 //!
 //! The trace words of a SQL statement (its path, cache branch and cache
 //! outcome) are the trace log's and `perf/`'s too; [`Path`] keeps their
@@ -318,7 +317,7 @@ tokens! {
         Smaller => "smaller", "its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes";
         Nowhole => "nowhole", "none was read whole: the smallest that names a start";
         First => "first", "none was read whole or counted: the first that names a start";
-        Nostart => "nostart", "nothing names where to start: a name, a glob, or a source that is not all";
+        Budgeted => "budgeted", "nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)";
     }
 }
 
@@ -363,7 +362,6 @@ tokens! {
 tokens! {
     /// Why the placement cannot read a statement (`why=` on a stop).
     StopWhy (At::After(Key::Why)) {
-        Nostart => "nostart", "nothing names where to start: a name, a glob, or a source that is not all";
         Tests => "tests", "one of its reads would hold more tests than the budget a read may hold";
         Depth => "depth", "one of its reads would nest its tests deeper than the budget a read may nest";
     }
@@ -384,7 +382,6 @@ tokens! {
     /// Why the compiled core left a core to the worklist (`why=` on a core
     /// line with `worklist`).
     FallbackWhy (At::After(Key::Why)) {
-        Nostart => "nostart", "nothing names where to start: a name, a glob, or a source that is not all";
         Stop => "stop", "the placement stops at the statement at=";
         Source => "source", "the statement at= reads a source";
         Materialised => "materialised", "the statement at= materialises a layer";
@@ -494,6 +491,7 @@ tokens! {
         Probe => "probe", "the probe cap: a probe resolves at most this many instances";
         Target => "target", "the budget of a walk from a target, in references";
         Extent => "extent", "the budget of an extent walk, in rows";
+        All => "all", "the budget of a core nothing names a start of: the most rows its driver and each walk from it read";
         Attempt => "attempt", "the attempt's number among the statement's attempts";
         Round => "round", "the probe round: 0 is the first wave, later rounds refine";
         Asked => "asked", "how the probe was asked";
@@ -557,8 +555,8 @@ impl Flag {
 }
 
 /// Every token of every family, as the legend names it: one entry per
-/// group and text (a word printed after one key by two families, `why=nostart`,
-/// means one thing: `a_word_after_one_key_means_one_thing`).
+/// group and text (a word printed after one key by two families means one
+/// thing: `a_word_after_one_key_means_one_thing`).
 pub fn every_token() -> BTreeSet<Token> {
     fn of<T: Copy>(all: &[T], token: fn(T) -> Token) -> Vec<Token> {
         all.iter().map(|t| token(*t)).collect()

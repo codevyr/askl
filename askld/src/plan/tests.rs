@@ -16,6 +16,7 @@ fn st(parent: Option<Value>, role: Role, tests_name: bool) -> Op {
         role,
         kind: Kind::Plain,
         tests_name,
+        own_test: tests_name,
         quiet: false,
         operands: Vec::new(),
         text: String::new(),
@@ -245,7 +246,7 @@ fn the_root_is_the_smallest_whole_statement() {
     ]);
     let placed = place(&ir, &counts(&[(1, exact(5)), (2, exact(2))]));
     assert_eq!(placed.cores.len(), 1);
-    assert_eq!(placed.cores[0].root, Some(2));
+    assert_eq!(placed.cores[0].root, 2);
     assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(2));
     assert_eq!(placed.cores[0].statements, vec![1, 2]);
     assert_eq!(placed.cores[0].conditions, vec![3]);
@@ -268,11 +269,11 @@ fn a_tie_for_the_root_goes_to_the_statement_written_first() {
             c.own.insert(v, if v == 1 { exact(9) } else { exact(4) });
         }
         let placed = place(&ir, &c);
-        assert_eq!(placed.cores[0].root, Some(2), "{order:?}");
+        assert_eq!(placed.cores[0].root, 2, "{order:?}");
     }
     // Every statement as large: the first.
     let placed = place(&ir, &counts(&[(1, exact(4)), (2, exact(4)), (3, exact(4))]));
-    assert_eq!(placed.cores[0].root, Some(1));
+    assert_eq!(placed.cores[0].root, 1);
 }
 
 /// With no whole statement the smallest side that names a start is the
@@ -297,11 +298,11 @@ fn with_nothing_whole_the_smallest_side_that_names_a_start_is_the_root() {
         (7, line(2, 4, Edge::ALL)),
     ]);
     let placed = place(&ir, &counts(&[(1, Count::MoreThan(40_000)), (3, capped())]));
-    assert_eq!(placed.cores[0].root, Some(3));
+    assert_eq!(placed.cores[0].root, 3);
     assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(Some(capped())));
     // Nothing counted: the first that names a start.
     let placed = place(&ir, &Counts::default());
-    assert_eq!(placed.cores[0].root, Some(1));
+    assert_eq!(placed.cores[0].root, 1);
     assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(None));
 }
 
@@ -320,7 +321,7 @@ fn never_split_across_a_cut_value() {
         (5, line(2, 3, Edge::ALL)),
     ]);
     let placed = place(&ir, &counts(&[(1, exact(3)), (2, capped()), (3, exact(2))]));
-    assert_eq!(placed.cores[0].root, Some(3));
+    assert_eq!(placed.cores[0].root, 3);
     // The line from the root is a read of its own, walking from the root.
     let walk = read_of(&placed, 5);
     assert!(
@@ -619,10 +620,11 @@ fn tests_of_widest(placed: &Placed) -> usize {
         .unwrap_or(0)
 }
 
-/// K = 16 TESTS: a read of K−1 and of K tests is placed, one of K+1 stops.
+/// K = 48 TESTS: a read of K−1 and of K tests is placed, one of K+1 stops.
 #[test]
 fn one_read_holds_at_most_k_tests() {
-    for (g, w, tests) in [(7, 0, 15), (7, 1, 16), (8, 0, 17)] {
+    assert_eq!(Budgets::default().tests, 48);
+    for (g, w, tests) in [(23, 0, 47), (23, 1, 48), (24, 0, 49)] {
         let (ir, c) = wide(g, w);
         let placed = place(&ir, &c);
         assert_eq!(tests_of_widest(&placed), tests, "{placed:#?}");
@@ -630,11 +632,11 @@ fn one_read_holds_at_most_k_tests() {
             .stops
             .iter()
             .any(|s| matches!(s, Stop::TooManyTests { tests: n, .. } if *n == tests));
-        assert_eq!(stopped, tests > 16, "{tests}: {:?}", placed.stops);
+        assert_eq!(stopped, tests > 48, "{tests}: {:?}", placed.stops);
     }
     // The same plan under K set to its size −1, its size, its size +1.
-    let (ir, c) = wide(7, 1);
-    for (k, stops) in [(15, true), (16, false), (17, false)] {
+    let (ir, c) = wide(23, 1);
+    for (k, stops) in [(47, true), (48, false), (49, false)] {
         let placed = place_reads(
             &ir,
             &c,
@@ -669,8 +671,8 @@ fn one_read_nests_at_most_d_deep() {
         tests: 100,
         ..Budgets::default()
     };
-    assert_eq!(budgets.depth, 8);
-    for (n, stops) in [(7, false), (8, false), (9, true)] {
+    assert_eq!(budgets.depth, 16);
+    for (n, stops) in [(15, false), (16, false), (17, true)] {
         let (ir, c) = deep(n);
         let placed = place_reads(&ir, &c, &budgets);
         let depth = placed
@@ -794,15 +796,21 @@ fn a_listing_is_read_after_its_core_from_its_parent() {
 
 // ---- the stops ------------------------------------------------------------
 
-/// Where nothing names a start, the stop says so: its line names the
-/// statement and the reason's token.
-#[test]
-fn nothing_to_start_from_is_a_stop() {
-    let ir = ir(vec![
+/// `all where func { some func }`: the statement that reads `all`, with
+/// `some func` beyond it, each with a test of its own.
+fn all_with_some() -> Ir {
+    all_with_some_tests(true, true)
+}
+
+/// [`all_with_some`], with or without a test of its own on each side
+/// (`all { some }`: neither; `all { some func }`: the child's only).
+fn all_with_some_tests(all_tests: bool, some_tests: bool) -> Ir {
+    ir(vec![
         (
             1,
             Op::Statement(StatementOp {
-                operands: vec![2],
+                operands: vec![4],
+                own_test: all_tests,
                 text: "all where func".to_string(),
                 ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
@@ -812,24 +820,132 @@ fn nothing_to_start_from_is_a_stop() {
         ),
         (
             2,
+            Op::Statement(StatementOp {
+                kind: Kind::Some,
+                own_test: some_tests,
+                text: "some func".to_string(),
+                ..match st(Some(1), Role::Required, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (3, line(1, 2, Edge::ALL)),
+        (
+            4,
             Op::Operand(OperandOp {
                 statement: 1,
                 source: Source::All,
                 text: "all".to_string(),
             }),
         ),
-    ]);
-    let placed = place(&ir, &Counts::default());
-    assert_eq!(placed.cores[0].root, None);
-    assert_eq!(placed.cores[0].why, RootWhy::Nothing);
-    assert_eq!(placed.stops, vec![Stop::NothingAnchors { statement: 1 }]);
-    assert_eq!(placed.stops[0].line(&placed.budgets), "stop %1 why=nostart");
+    ])
+}
+
+/// A CORE NOTHING STARTS IS READ FROM `all` WITHIN ITS BUDGET (unit C4):
+/// with no statement that names a start, the statement that reads `all` is
+/// the root (`why=all`); its own rows drive the core's one read, to the
+/// extent budget (cut past it), and the rest of the core is fused into that
+/// read as tests, whatever `all`'s count: `all` is never read whole by
+/// itself, so nothing is staged from it.  A lone `all` is its own read.
+#[test]
+fn a_core_nothing_else_starts_is_read_from_all() {
+    let ir = all_with_some();
+    for (count, mode) in [
+        (None, ReadMode::AtRunTime),
+        (Some(capped()), ReadMode::AtRunTime),
+        (Some(exact(5)), ReadMode::Whole),
+        (Some(exact(500_001)), ReadMode::Cut),
+    ] {
+        let c = counts(&count.map(|n| vec![(1, n)]).unwrap_or_default());
+        let placed = place(&ir, &c);
+        assert!(placed.stops.is_empty(), "{placed:#?}");
+        assert_eq!(placed.cores[0].root, 1);
+        assert_eq!(placed.cores[0].why, RootWhy::Budgeted(count));
+        let root = read_of(&placed, 1);
+        assert_eq!((&root.driver, root.mode), (&Driver::Own, mode));
+        let at = match placed.placement[&1] {
+            Placement::Read(at) => at,
+            _ => unreachable!(),
+        };
+        assert_eq!(fused_in(&placed, 2), (at, 1), "{placed:#?}");
+        assert_eq!(fused_in(&placed, 3), (at, 1), "{placed:#?}");
+        assert_eq!(fused_in(&placed, 4), (at, 1), "{placed:#?}");
+        assert_eq!(placed.reads.len(), 1, "{placed:#?}");
+    }
+}
+
+/// THE DRIVER OF A CORE NOTHING STARTS (unit C4): a statement with a test
+/// of its own, by its count and then the order written; the statement that
+/// reads `all` only when no statement wrote a test.
+#[test]
+fn a_core_nothing_starts_is_driven_by_a_statement_with_words() {
+    // `all { some func }`: `some func` drives, uncounted.
+    let placed = place(&all_with_some_tests(false, true), &counts(&[(1, capped())]));
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (2, RootWhy::Budgeted(None))
+    );
+    assert_eq!(read_of(&placed, 2).driver, Driver::Own);
+    let at = match placed.placement[&2] {
+        Placement::Read(at) => at,
+        _ => unreachable!(),
+    };
+    assert_eq!(fused_in(&placed, 1), (at, 1), "{placed:#?}");
+    // `all { some }`: nothing wrote a test, `all` drives.
+    let placed = place(
+        &all_with_some_tests(false, false),
+        &counts(&[(1, capped())]),
+    );
+    assert_eq!(placed.cores[0].root, 1);
+    // Both wrote one: the smaller count drives, the uncounted last.
+    let placed = place(&all_with_some(), &counts(&[(1, capped()), (2, exact(7))]));
+    assert_eq!(placed.cores[0].root, 2);
+    let placed = place(&all_with_some(), &counts(&[(1, capped())]));
+    assert_eq!(placed.cores[0].root, 1);
+}
+
+/// THE BUDGET OF A CORE NOTHING ELSE STARTS (unit C4): the root that reads
+/// `all` is whole to [`Budgets::all_rows`] and cut past it, at N−1, N and
+/// N+1, under the default and under a budget given; the extent budget does
+/// not decide it.
+#[test]
+fn a_root_that_reads_all_is_whole_to_its_budget_and_cut_past_it() {
+    let ir = all_with_some();
+    let mode = |count: u64, budgets: &Budgets| {
+        read_of(&place_reads(&ir, &counts(&[(1, exact(count))]), budgets), 1).mode
+    };
+    let default = Budgets::default();
+    assert_eq!(default.all_rows, 10_000);
+    for (n, want) in [
+        (9_999, ReadMode::Whole),
+        (10_000, ReadMode::Whole),
+        (10_001, ReadMode::Cut),
+    ] {
+        assert_eq!(mode(n, &default), want, "{n}");
+    }
+    let small = Budgets {
+        all_rows: 4,
+        ..Budgets::default()
+    };
+    for (n, want) in [
+        (3, ReadMode::Whole),
+        (4, ReadMode::Whole),
+        (5, ReadMode::Cut),
+    ] {
+        assert_eq!(mode(n, &small), want, "{n}");
+    }
+    let small_extent = Budgets {
+        extent_walk: 4,
+        ..Budgets::default()
+    };
+    assert_eq!(mode(5, &small_extent), ReadMode::Whole);
 }
 
 /// The budget stops name the statement the read is for and the budget.
 #[test]
 fn a_budget_stop_says_which_budget() {
-    let (ir, c) = wide(8, 0);
+    let (ir, c) = wide(24, 0);
     let placed = place(&ir, &c);
     let stop = placed
         .stops
@@ -838,9 +954,9 @@ fn a_budget_stop_says_which_budget() {
         .expect("a stop");
     assert_eq!(
         stop.line(&placed.budgets),
-        format!("stop %{} why=tests tests=17 budget=16", stop.statement())
+        format!("stop %{} why=tests tests=49 budget=48", stop.statement())
     );
-    let (ir, c) = deep(9);
+    let (ir, c) = deep(17);
     let placed = place_reads(
         &ir,
         &c,
@@ -856,7 +972,7 @@ fn a_budget_stop_says_which_budget() {
         .expect("a stop");
     assert_eq!(
         stop.line(&placed.budgets),
-        format!("stop %{} why=depth depth=9 budget=8", stop.statement())
+        format!("stop %{} why=depth depth=17 budget=16", stop.statement())
     );
 }
 
@@ -985,7 +1101,7 @@ fn a_walk_past_its_budget_gives_the_root_to_one_whose_walks_fit() {
             ((4, FROM_P_HAS), exact(13_931)),
         ]),
     );
-    assert_eq!(placed.cores[0].root, Some(1));
+    assert_eq!(placed.cores[0].root, 1);
     assert_eq!(
         placed.cores[0].why,
         RootWhy::Counted {
@@ -1019,7 +1135,7 @@ fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
             ((4, FROM_P_HAS), exact(163)),
         ]),
     );
-    assert_eq!(run.cores[0].root, Some(1));
+    assert_eq!(run.cores[0].root, 1);
     assert_eq!(
         run.cores[0].why,
         RootWhy::SmallerWalks {
@@ -1043,7 +1159,7 @@ fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
             ((4, FROM_P_HAS), exact(0)),
         ]),
     );
-    assert_eq!(nothing.cores[0].root, Some(1));
+    assert_eq!(nothing.cores[0].root, 1);
     // The share decides, not the rows: the kernel's
     // `file("/linux/kernel/sched/core.c") { has func { "schedule" } }`
     // (A4e): from `"schedule"` 556 of 30,000 references (19 ms of
@@ -1058,7 +1174,7 @@ fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
             ((4, FROM_P_HAS), exact(920)),
         ]),
     );
-    assert_eq!(more_rows.cores[0].root, Some(1));
+    assert_eq!(more_rows.cores[0].root, 1);
 }
 
 /// A NEAR TIE STAYS with the first candidate that fits: the later one must
@@ -1081,10 +1197,10 @@ fn a_near_tie_stays_with_the_first_candidate_that_fits() {
             .root
     };
     // `c`: 3,000 of 30,000 (a tenth); `p` of 500,000.
-    assert_eq!(root(3_000, 50_000), Some(3), "the same share");
-    assert_eq!(root(3_000, 20_000), Some(3), "two and a half times smaller");
-    assert_eq!(root(3_000, 12_500), Some(3), "exactly four times smaller");
-    assert_eq!(root(3_000, 12_499), Some(1), "more than four times smaller");
+    assert_eq!(root(3_000, 50_000), 3, "the same share");
+    assert_eq!(root(3_000, 20_000), 3, "two and a half times smaller");
+    assert_eq!(root(3_000, 12_500), 3, "exactly four times smaller");
+    assert_eq!(root(3_000, 12_499), 1, "more than four times smaller");
 }
 
 /// A CANDIDATE PAST ITS BUDGET, OR COUNTED ONLY TO WHAT IT HAD TO BEAT,
@@ -1110,7 +1226,7 @@ fn a_candidate_that_is_not_known_to_fit_never_takes_the_root() {
     ] {
         let walks: Vec<_> = first.iter().chain(later.iter()).copied().collect();
         let placed = place(&ir, &with_walks(&walks));
-        assert_eq!(placed.cores[0].root, Some(3), "{later:?}");
+        assert_eq!(placed.cores[0].root, 3, "{later:?}");
         assert!(
             matches!(placed.cores[0].why, RootWhy::Counted { fits: true, .. }),
             "{:?}",
@@ -1125,7 +1241,7 @@ fn a_candidate_that_is_not_known_to_fit_never_takes_the_root() {
             ((4, FROM_P_HAS), exact(0)),
         ]),
     );
-    assert_eq!(uncounted.cores[0].root, Some(3));
+    assert_eq!(uncounted.cores[0].root, 3);
 }
 
 /// Where only the first candidate was counted (the engine counts no later
@@ -1141,7 +1257,7 @@ fn where_the_first_candidate_alone_was_counted_or_none_fits_it_stays_the_root() 
             ((5, FROM_C_HAS), exact(197)),
         ]),
     );
-    assert_eq!(first_only.cores[0].root, Some(3));
+    assert_eq!(first_only.cores[0].root, 3);
     assert_eq!(
         first_only.cores[0].why,
         RootWhy::Counted {
@@ -1160,7 +1276,7 @@ fn where_the_first_candidate_alone_was_counted_or_none_fits_it_stays_the_root() 
             ((4, FROM_P_HAS), exact(46_506)),
         ]),
     );
-    assert_eq!(both.cores[0].root, Some(3));
+    assert_eq!(both.cores[0].root, 3);
     assert_eq!(
         both.cores[0].why,
         RootWhy::Counted {
@@ -1177,10 +1293,10 @@ fn where_the_first_candidate_alone_was_counted_or_none_fits_it_stays_the_root() 
             ((4, FROM_P_REFS), exact(10)),
         ]),
     );
-    assert_eq!(unknown.cores[0].root, Some(3));
+    assert_eq!(unknown.cores[0].root, 3);
     // Nothing counted: A3's root.
     let none = place(&ir, &with_walks(&[]));
-    assert_eq!(none.cores[0].root, Some(3));
+    assert_eq!(none.cores[0].root, 3);
     assert_eq!(none.cores[0].why, RootWhy::SmallestWhole(4));
 }
 
@@ -1221,9 +1337,9 @@ fn a_later_candidate_is_counted_only_as_far_as_it_must_beat() {
         .cores[0]
             .root
     };
-    assert_eq!(root(exact(76_049)), Some(1));
-    assert_eq!(root(exact(76_050)), Some(3));
-    assert_eq!(root(Count::MoreThan(76_049)), Some(3));
+    assert_eq!(root(exact(76_049)), 1);
+    assert_eq!(root(exact(76_050)), 3);
+    assert_eq!(root(Count::MoreThan(76_049)), 3);
 }
 
 /// Of candidates whose walks fit, the smaller own count, then the statement
@@ -1240,13 +1356,13 @@ fn of_candidates_that_fit_the_smaller_then_the_first_written() {
     ];
     for order in [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]] {
         let walks: Vec<_> = order.iter().map(|&i| tied[i]).collect();
-        assert_eq!(place(&ir, &with_walks(&walks)).cores[0].root, Some(3));
+        assert_eq!(place(&ir, &with_walks(&walks)).cores[0].root, 3);
         // As large by their own counts too: the first written.
         let mut c = counts(&[(1, exact(4)), (3, exact(4))]);
         c.walks.extend(walks.iter().copied());
-        assert_eq!(place(&ir, &c).cores[0].root, Some(1), "{order:?}");
+        assert_eq!(place(&ir, &c).cores[0].root, 1, "{order:?}");
     }
     let placed = place(&ir, &with_walks(&[]));
-    assert_eq!(placed.cores[0].root, Some(3));
+    assert_eq!(placed.cores[0].root, 3);
     assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(4));
 }

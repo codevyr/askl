@@ -1,0 +1,68 @@
+askl explain
+query:
+   1 | all where func { some func }
+
+== IR ==
+%1 = statement `all where func { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `all` `func`
+     relates  none
+     context  none
+%2 = statement `some func` line=1 : Set<Instance>
+     in       %1
+     some
+     role     required why=some
+     own      `func`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = operand %1 source=all text=`all` : Set<Instance>
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 lines=%4
+
+== execution ==
+limits: read=1000 probe=1000 edge=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=16
+
+preparation:
+%5 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%6 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 8
+%7 = read %1 step=probe:%6 cached_read plain #588edf15001ad62a limit=1001 rows=8 : whole
+placement:
+core %1 %2 root=%1 why=budgeted rows=8/10000
+R1 = read %1 driver=own : whole
+     test %3 depth=1
+     test %4 depth=1
+     test %2 depth=1
+
+worklist of %1:
+compiled:
+core %1 %2 root=%1
+%8 = compiled %1
+     kept %1 how=own : Set<Instance, whole> 4
+     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 5
+%9 = read %1 step=compiled:%8 cached_read plain #2b3e7e3efeacc449 nolimit
+%10 = read %1 step=rows:%8 cached_read persistent #17adc25f033687c1 limit=1001 rows=7 : whole
+%11 = read %1 step=rows:%8 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
+%12 = read %1 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=4 : whole
+%13 = read %1 step=rows:%8 cached_read plain #455f43fc0dc60017 nolimit
+%14 = read %2 step=rows:%8 cached_read persistent #6dd7c0d42956573b limit=1001 rows=7 : whole
+%15 = read %2 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=5 : whole
+%16 = read %2 step=rows:%8 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+
+results:
+value %1 symbols=4 : Set<Instance, whole> 4
+value %2 symbols=5 : Set<Instance, whole> 5
+
+after the statements:
+%17 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
+%18 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%19 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+
+answer:
+     totals instances=7 symbols=7 references=7 edges=6 containment=0
+warnings:
+     none

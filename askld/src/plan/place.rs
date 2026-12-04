@@ -18,7 +18,8 @@
 //!   count (an exact count before "more than"; a lower "more than" before a
 //!   higher; an uncounted one last).  TIES GO TO THE STATEMENT WRITTEN
 //!   FIRST (the lower number): the choice reads no hash order.  With
-//!   nothing that names a start, the core stops ([`Stop::NothingAnchors`]).
+//!   nothing that names a start, the root is a budgeted driver
+//!   ([`RootWhy::Budgeted`], unit C4, below).
 //!   OPEN (A3): with no whole statement and more than two statements, "the
 //!   smaller extent drives" (`7-ir.md` §10.3) is read as the smallest count
 //!   of a statement's own rows; the alternative, the smallest walk of its
@@ -131,7 +132,8 @@
 //! OPEN (A3), each the conservative reading:
 //! - K counts every instruction fused into a read and every id array bound
 //!   into it that does not drive it (a fused line and the statement beyond
-//!   it are two tests); `7-ir.md` says only "K = 16 tests".
+//!   it are two tests); `7-ir.md` says only "K = 16 tests" (K is 48 since
+//!   unit C4, [`super::budgets::TESTS`]).
 //! - D is the depth of the deepest fused instruction (a test of the read's
 //!   own rows is depth 1); its default is in [`super::budgets::DEPTH`].
 //! - A walk from a child along containment (what holds the child) is
@@ -143,10 +145,20 @@
 //! - `all` IS WALKED TO, NEVER READ (unit C2): IN A CORE THAT HAS ANOTHER
 //!   START, a statement that reads the source `all` is walked to: it is not
 //!   whole by itself and not the root, whatever its count; it is fused, its
-//!   filter conjunction the test of the walk that reaches it.  A core that
-//!   nothing else starts has no root here ([`Stop::NothingAnchors`]); OPEN
-//!   (C4): such a core may later be read from `all` as a budgeted driver,
-//!   each row tested in SQL, cut.
+//!   filter conjunction the test of the walk that reaches it.
+//! - A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4;
+//!   `DECISIONS.md` §4d, "a core with no start is run within its budget,
+//!   not refused"; the owner: "500000 is far too much I think even 5000 or
+//!   10000 is enough"): when no statement of a core names a start, its
+//!   driver ([`RootWhy::Budgeted`]) is the statement with a test of its own
+//!   (the smallest by its count, then the first written), else the one
+//!   that reads `all`.  The driver's own rows, and every walk from them,
+//!   are read to [`Budgets::all_rows`] in place of the extent and target
+//!   budgets: such a core is bound to be cut on a large index and needs only
+//!   the read cap of each statement.  The driver is never staged: the rest
+//!   of the core is fused into its read as tests.  Every core has a root:
+//!   the parser refuses a tree that starts from nothing
+//!   (`statement::anchor`), so the stop `nostart` is gone with C4.
 //! - A `quiet` statement is placed as any other: it is computed.
 //! - A drawn statement is a core of its own (it has no condition).
 //! - The stop texts are not in the design: a stop is a token
@@ -178,7 +190,7 @@ pub struct CorePlan {
     pub statements: Vec<Value>,
     /// Its lines, in order.
     pub conditions: Vec<Value>,
-    pub root: Option<Value>,
+    pub root: Value,
     pub why: RootWhy,
 }
 
@@ -212,8 +224,11 @@ pub enum RootWhy {
     /// No statement was read whole: the smallest side that names a start,
     /// with its count when one was made.
     NoneWhole(Option<Count>),
-    /// Nothing in the core names where to start.
-    Nothing,
+    /// Nothing in the core names where to start (unit C4): the statement
+    /// with a test of its own (else the one that reads `all`) drives the
+    /// core, its own rows read to [`Budgets::all_rows`] and every walk from
+    /// them bounded by it too; its count when one was made.
+    Budgeted(Option<Count>),
 }
 
 /// Where one instruction went.
@@ -319,9 +334,6 @@ pub enum ReadMode {
 /// Each names the statement the refusal is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stop {
-    /// Nothing in a core names where to start (`7-ir.md` §10.4: "the
-    /// refusal remains only where nothing anchors the fused read").
-    NothingAnchors { statement: Value },
     /// One read would hold more tests than K.
     TooManyTests {
         statement: Value,
@@ -394,27 +406,23 @@ impl Stop {
     /// The statement the stop is about.
     pub fn statement(&self) -> Value {
         match *self {
-            Stop::NothingAnchors { statement }
-            | Stop::TooManyTests { statement, .. }
-            | Stop::TooDeep { statement, .. } => statement,
+            Stop::TooManyTests { statement, .. } | Stop::TooDeep { statement, .. } => statement,
         }
     }
 
     /// Why the placement stops: a token, whose meaning is the sentence
-    /// (`crate::explain::vocab`).  A stop reaches no user as a refusal: the
-    /// parser refuses a core that starts from nothing, and a budget stop
-    /// falls back to the worklist.
+    /// (`crate::explain::vocab`).  A stop reaches no user as a refusal: a
+    /// budget stop falls back to the worklist.
     pub fn why(&self) -> StopWhy {
         match self {
-            Stop::NothingAnchors { .. } => StopWhy::Nostart,
             Stop::TooManyTests { .. } => StopWhy::Tests,
             Stop::TooDeep { .. } => StopWhy::Depth,
         }
     }
 
-    /// The stop as `askl explain` prints it: `stop %s why=nostart`, `stop
-    /// %s why=tests tests=T budget=K`, `stop %s why=depth depth=D
-    /// budget=K`, the budget being `budgets`' (the placement's).
+    /// The stop as `askl explain` prints it: `stop %s why=tests tests=T
+    /// budget=K`, `stop %s why=depth depth=D budget=K`, the budget being
+    /// `budgets`' (the placement's).
     pub fn line(&self, budgets: &Budgets) -> String {
         let head = format!(
             "{} %{} {}={}",
@@ -424,7 +432,6 @@ impl Stop {
             self.why()
         );
         match *self {
-            Stop::NothingAnchors { .. } => head,
             Stop::TooManyTests { tests, .. } => format!(
                 "{head} {}={tests} {}={}",
                 Key::Tests,
@@ -724,7 +731,6 @@ impl Placed {
             }
             for stop in &placed.stops {
                 let stop = match *stop {
-                    Stop::NothingAnchors { statement } if ours(statement) => Some(*stop),
                     Stop::TooManyTests {
                         statement,
                         read: at,
@@ -775,8 +781,8 @@ impl Placer<'_> {
     /// reaches, its filter conjunction the walk's test.  Its count is that
     /// of the whole index under its filter, which says nothing of how many
     /// of those rows relate to anything.  A core of one is its own read,
-    /// `all` or not; a core nothing else starts is left without a root here
-    /// (OPEN (C4): a budgeted read from `all`, its rows tested in SQL).
+    /// `all` or not; a core nothing else starts is read from it (unit C4),
+    /// as a driver that is never staged.
     fn reads_all(&self, v: Value) -> bool {
         // `v` may be an operand (a label read whole by itself): no statement.
         self.ir.statement(v).is_some_and(|s| {
@@ -898,7 +904,7 @@ impl Placer<'_> {
     }
 
     /// The root of a core, and why.
-    fn root(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> (Option<Value>, RootWhy) {
+    fn root(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> (Value, RootWhy) {
         if let Some(chosen) = self.root_by_walks(members, lines) {
             return chosen;
         }
@@ -913,7 +919,7 @@ impl Placer<'_> {
             })
             .min();
         if let Some((n, v)) = smallest_whole {
-            return (Some(v), RootWhy::SmallestWhole(n));
+            return (v, RootWhy::SmallestWhole(n));
         }
         let smallest_side = members
             .iter()
@@ -924,10 +930,38 @@ impl Placer<'_> {
                 let count = self.count(v);
                 (count.is_none(), count.map(Count::rank), v)
             });
-        match smallest_side {
-            Some(v) => (Some(v), RootWhy::NoneWhole(self.count(v))),
-            None => (None, RootWhy::Nothing),
+        if let Some(v) = smallest_side {
+            return (v, RootWhy::NoneWhole(self.count(v)));
         }
+        // A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): its
+        // driver is a statement with a test of its own (a type, a filter
+        // after `where`), the smallest by its count, ties to the one written
+        // first; `all` is walked to, never read (unit C2), unless no
+        // statement of the core wrote a test (`all { some }`).  The driver
+        // reads its own rows to the budget of such a core
+        // ([`Budgets::all_rows`]).  A core with no such statement and no
+        // `all` is refused by the parser (a tree that starts from nothing,
+        // `statement::anchor`; the required statements of a tree are
+        // joined, so each core of an accepted tree holds a statement that
+        // names a start); were one placed, its first statement drives it.
+        let by_count = |&v: &Value| {
+            let count = self.count(v);
+            (count.is_none(), count.map(Count::rank), v)
+        };
+        let v = members
+            .iter()
+            .copied()
+            .filter(|&v| self.statement(v).own_test)
+            .min_by_key(by_count)
+            .or_else(|| {
+                members
+                    .iter()
+                    .copied()
+                    .filter(|&v| self.reads_all(v))
+                    .min_by_key(by_count)
+            })
+            .unwrap_or(members[0]);
+        (v, RootWhy::Budgeted(self.count(v)))
     }
 
     /// The statements a core can be read from by their ids, in the order the
@@ -1000,7 +1034,7 @@ impl Placer<'_> {
         &self,
         members: &[Value],
         lines: &[(Value, ConditionOp)],
-    ) -> Option<(Option<Value>, RootWhy)> {
+    ) -> Option<(Value, RootWhy)> {
         let candidates = self.candidates(members);
         let walks: Vec<(Value, Vec<CoreWalk>)> = candidates
             .iter()
@@ -1055,7 +1089,7 @@ impl Placer<'_> {
                 )
             }
         };
-        Some((Some(why.0), why.1))
+        Some(why)
     }
 
     /// A statement's own read: from its sources when it has any that name
@@ -1154,18 +1188,26 @@ impl Placer<'_> {
             root,
             why,
         });
-        let Some(root) = root else {
-            self.stops.push(Stop::NothingAnchors {
-                statement: members[0],
-            });
-            return;
-        };
 
         let r = self.read_statement(root, Stage::Core, root);
+        // The driver of a core nothing starts is read to that core's
+        // budget (unit C4).
+        let budgeted = members.len() > 1 && matches!(why, RootWhy::Budgeted(_));
+        if budgeted {
+            self.reads[r].mode = match self.count(root).and_then(|c| c.fits(self.budgets.all_rows))
+            {
+                Some(true) => ReadMode::Whole,
+                Some(false) => ReadMode::Cut,
+                None => ReadMode::AtRunTime,
+            };
+        }
         let mut host: HashMap<Value, Host> = HashMap::new();
+        // The driver of a core nothing starts (unit C4) is never staged,
+        // whole or not: the rest of its core is fused into its read as
+        // tests, under the same budget.
         host.insert(
             root,
-            if self.reads[r].mode == ReadMode::Whole {
+            if self.reads[r].mode == ReadMode::Whole && !budgeted {
                 Host::Staged
             } else {
                 Host::In { read: r, depth: 0 }

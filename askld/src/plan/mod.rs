@@ -108,6 +108,10 @@ pub struct StatementOp {
     /// test of its own or after `where`.  What its own read can be driven by
     /// when no operand drives it.
     pub tests_name: bool,
+    /// It wrote a test of its own (a type, a name, a filter after `where`;
+    /// not a source, not a `context` line): its own rows are a set of their
+    /// own, which a core nothing names a start of can be driven by (unit C4).
+    pub own_test: bool,
     /// Written with `quiet`: computed, not drawn.  The plan does not read it.
     pub quiet: bool,
     /// Its set operands, in the order written.
