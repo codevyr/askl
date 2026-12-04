@@ -47,14 +47,14 @@ own reads:
 %13 = read %2 step=own cached_read plain #455f43fc0dc60017 nolimit
 
 worklist of %2:
-notifications:
-%14 = read %3 step=notify:%2 cached_read persistent #0144aabe1e390ccb limit=1001 rows=2 : whole
-%15 = read %3 step=notify:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%16 = read %3 step=notify:%2 cached_read persistent #b1dec63292e71f06 limit=1001 rows=0 : whole
-%17 = read %3 step=notify:%2 cached_read persistent #b7880b472de0ddc2 limit=1001 rows=0 : whole
-%18 = read %3 step=notify:%2 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
-%19 = read %3 step=notify:%2 cached_read plain #39db9b462d9002f1 limit=1001 rows=2 : whole
-%20 = read %3 step=notify:%2 cached_read plain #b9c61852b32f701f limit=1001 rows=0 : whole
+optional statements:
+%14 = read %3 step=after:%2 cached_read persistent #0144aabe1e390ccb limit=1001 rows=2 : whole
+%15 = read %3 step=after:%2 cached_read persistent #1d6016fab9c65bcd limit=1001 rows=0 : whole
+%16 = read %3 step=after:%2 cached_read persistent #6b757c90ebc1b5f9 limit=1001 rows=0 : whole
+%17 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%18 = read %3 step=after:%2 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%19 = read %3 step=after:%2 cached_read plain #20d4fbe44c978d79 limit=1001 rows=0 : whole
+%20 = read %3 step=after:%2 cached_read plain #953fa09600ff4d68 limit=1001 rows=2 : whole
 
 results:
 value %2 symbols=2 : Set<Instance, whole> 2

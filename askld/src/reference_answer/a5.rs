@@ -59,6 +59,20 @@ fn class_name(class: &Class) -> (&'static str, Option<String>) {
             ),
         ),
         Class::NothingToCompile => ("no-core", None),
+        Class::Optional { cut, fallbacks } => (
+            if *cut {
+                "optional-cut-within"
+            } else {
+                "optional-whole-oracle"
+            },
+            Some(
+                fallbacks
+                    .iter()
+                    .map(|w| format!("{}: {w}", w.token().meaning()))
+                    .collect::<Vec<_>>()
+                    .join(" | "),
+            ),
+        ),
         Class::NotSupported => ("not-supported", None),
         Class::Refused => ("refused", None),
         Class::Finding(d) => ("outside", Some(d.clone())),

@@ -671,6 +671,36 @@ fn a_lone_label_use_is_given_its_rows_without_a_notification() {
     );
 }
 
+/// AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS (unit O1b):
+/// after its tree's cores, outward, each read issued `step=after:%n` for the
+/// neighbour it is read from, under `optional statements:`; no optional
+/// statement is notified.  With the switch off the worklist notifies it.
+#[test]
+fn an_optional_statement_is_read_after_its_core_without_a_notification() {
+    for (query, reads) in [
+        // An echo of a core of one, and one below it.
+        (r#""a" { { } }"#, ["%2 step=after:%1", "%3 step=after:%2"]),
+        // Above the core: the inner braces from `"a"`, the outer from them.
+        (r#"{ { "a" } }"#, ["%2 step=after:%3", "%1 step=after:%2"]),
+    ] {
+        let on = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+        assert!(!on.contains("step=notify"), "{on}");
+        assert!(on.contains("optional statements:\n"), "{on}");
+        for read in reads {
+            assert!(on.contains(&format!("= read {read} ")), "{read}\n{on}");
+        }
+        let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
+        assert!(off.contains("step=notify"), "{off}");
+        assert!(!off.contains("step=after"), "{off}");
+    }
+    explained_compiled(
+        "an_optional_statement_is_read_after_its_core_without_a_notification",
+        TEST_INPUT_A,
+        r#"{ { "a" } }"#,
+        None,
+    );
+}
+
 /// A CUT LABEL (`"lock"` has ten callers, the read cap is three) is bound
 /// into the core's read by the rows it has, and every statement of the core
 /// is then a lower bound, "at least N".

@@ -52,14 +52,14 @@ own reads:
 %14 = read %1 step=own cached_read plain #455f43fc0dc60017 nolimit
 
 worklist of %1:
-notifications:
-%15 = read %2 step=notify:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%16 = read %2 step=notify:%1 cached_read persistent #ad3d96afb188a157 limit=1001 rows=0 : whole
-%17 = read %2 step=notify:%1 cached_read persistent #ec9c47d27c1e4aee limit=1001 rows=0 : whole
-%18 = read %2 step=notify:%1 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
-%19 = read %2 step=notify:%1 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%20 = read %2 step=notify:%1 cached_read plain #d5fd4830752386ae limit=1001 rows=1 : whole
-%21 = read %2 step=notify:%1 cached_read plain #e501ca60e1c6e788 limit=1001 rows=0 : whole
+optional statements:
+%15 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%16 = read %2 step=after:%1 cached_read persistent #9241c2706d7bf773 limit=1001 rows=0 : whole
+%17 = read %2 step=after:%1 cached_read persistent #c48cfce6f4842c1c limit=1001 rows=0 : whole
+%18 = read %2 step=after:%1 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%19 = read %2 step=after:%1 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%20 = read %2 step=after:%1 cached_read plain #231708285212c6db limit=1001 rows=1 : whole
+%21 = read %2 step=after:%1 cached_read plain #96df4fc8e7220af6 limit=1001 rows=0 : whole
 
 start of %3:
 placement:

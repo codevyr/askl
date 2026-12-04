@@ -55,7 +55,7 @@ legend:
      key   depth=               how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest
      key   driver=              what drives the read
      key   driver=ids           the ids of its operands, joined when more than one
-     key   driver=kept          what was kept of the statement it is in
+     key   driver=kept          the final rows of its neighbour from=, the next statement toward its core
      key   driver=materialised  the rows its source materialised into its layer
      key   driver=own           its own words, through the index
      key   driver=value         the value of a label's statement, read whole
@@ -101,6 +101,7 @@ legend:
      key   stage=before         read before its statement: an operand
      key   statements=          how many SQL statements
      key   step=                the step it was issued in
+     key   step=after           an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final
      key   step=answer          the edges and the containment drawn between the answer's rows
      key   step=compiled        the compiled read it names (compiled:%n), issued for its root
      key   step=count           a count of a walk, made to choose a compiled core's root
