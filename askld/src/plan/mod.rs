@@ -85,11 +85,11 @@ impl RowType {
 /// How a statement stands to its parent, as the plan reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// A condition or a listing, as its role says.
+    /// Required or optional, as its role says.
     Plain,
-    /// Written with `some`: a condition whatever it names.
+    /// Written with `some`: required whatever it names.
     Some,
-    /// Written with `forced`: its line is drawn, no condition.
+    /// Written with `forced`: its line is drawn and requires nothing.
     Drawn,
 }
 

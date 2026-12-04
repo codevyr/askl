@@ -46,10 +46,10 @@
 //! 4. **The reduction**: semi-joins along every edge of the core, both ways,
 //!    until nothing changes.  On a tree (an acyclic join) that fixpoint is
 //!    the full reduction.
-//! 5. **Listings** are run after the core, from their neighbour's reduced
-//!    rows outward (`2-algebra.md` §5, "a listing is an outer step run after
-//!    the core"): a listing's rows are the candidates its neighbour's rows
-//!    relate to, uncapped.
+//! 5. **Optional statements** are run after the core, from their neighbour's
+//!    reduced rows outward (`2-algebra.md` §5, "an optional statement is an
+//!    outer step run after the core"): an optional statement's rows are the
+//!    candidates its neighbour's rows relate to, uncapped.
 //!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
@@ -94,8 +94,9 @@
 //! Each is marked `OPEN (A2)` where it is taken; the evaluator takes the
 //! reading the present engine has.
 //!
-//! - OPEN (A2): a listing below a listing (`"a" { func { } }`) lists what
-//!   the listing above it ended with relates to: a chain of outer steps.
+//! - OPEN (A2): an optional statement below an optional statement (`"a" { func
+//!   { } }`) lists what the optional statement above it ended with relates to:
+//!   a chain of outer steps.
 //! - OPEN (A2): a `quiet` statement takes part in its own top-level
 //!   statement as any other does; it only is not drawn.
 //! - OPEN (A2): a label use stands for the INSTANCES its label's statement
@@ -149,10 +150,10 @@ impl std::fmt::Display for NotSupported {
 /// A statement's part in the answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Part {
-    /// In the core: its rows are the full reduction's.
-    Core,
-    /// Outside the core: what its neighbour's rows relate to.
-    Listing,
+    /// Required, in the core: its rows are the full reduction's.
+    Required,
+    /// Optional, outside the core: what its neighbour's rows relate to.
+    Optional,
 }
 
 /// What one statement ends with.
@@ -282,16 +283,16 @@ pub(crate) fn note_truth(
         let core: Vec<usize> = tree
             .iter()
             .copied()
-            .filter(|s| part[s] == Part::Core)
+            .filter(|s| part[s] == Part::Required)
             .collect();
         let candidates: HashMap<usize, Rows> = core
             .iter()
-            .map(|&s| Ok((s, e.candidates(s, Part::Core, &HashMap::new())?)))
+            .map(|&s| Ok((s, e.candidates(s, Part::Required, &HashMap::new())?)))
             .collect::<Result<_, NotSupported>>()?;
         let edges: Vec<(usize, usize)> = core
             .iter()
             .filter_map(|&c| e.parent[c].map(|p| (p, c)))
-            .filter(|(p, _)| part.get(p) == Some(&Part::Core))
+            .filter(|(p, _)| part.get(p) == Some(&Part::Required))
             .collect();
         for &(p, c) in &edges {
             for (s, nb) in [(p, c), (c, p)] {
@@ -403,7 +404,7 @@ impl<'a> Evaluation<'a> {
     fn run(&self) -> Result<ReferenceAnswer, NotSupported> {
         let n = self.statements.len();
         let mut rows: Vec<Option<Rows>> = vec![None; n];
-        let mut parts: Vec<Part> = vec![Part::Listing; n];
+        let mut parts: Vec<Part> = vec![Part::Optional; n];
         // A label's value: the rows its statements ended with, once their
         // top-level statement is done.
         let mut labelled: HashMap<String, Rows> = HashMap::new();
@@ -424,7 +425,7 @@ impl<'a> Evaluation<'a> {
             let core: Vec<usize> = tree
                 .iter()
                 .copied()
-                .filter(|&s| parts[s] == Part::Core)
+                .filter(|&s| parts[s] == Part::Required)
                 .collect();
             if core.is_empty() {
                 return Err(NotSupported(format!(
@@ -437,7 +438,7 @@ impl<'a> Evaluation<'a> {
             let core_edges: Vec<(usize, usize)> = core
                 .iter()
                 .filter_map(|&c| self.parent[c].map(|p| (p, c)))
-                .filter(|(p, _)| parts[*p] == Part::Core)
+                .filter(|(p, _)| parts[*p] == Part::Required)
                 .collect();
             loop {
                 let mut changed = false;
@@ -456,9 +457,9 @@ impl<'a> Evaluation<'a> {
                 rows[s] = Some(r);
             }
 
-            // The listings, from the core outward.  OPEN (A2): a listing
-            // below a listing lists what the one above it ended with
-            // relates to.
+            // The optional statements, from the core outward.  OPEN (A2): an
+            // optional statement below an optional statement lists what the one
+            // above it ended with relates to.
             let mut frontier: Vec<usize> = core;
             while let Some(done) = frontier.pop() {
                 let neighbours = self.children[done]
@@ -467,19 +468,19 @@ impl<'a> Evaluation<'a> {
                     .chain(self.parent[done])
                     .filter(|&x| rows[x].is_none())
                     .collect::<Vec<_>>();
-                for listing in neighbours {
+                for optional in neighbours {
                     let from = rows[done].as_ref().unwrap();
-                    let nested = self.lists_one_level(listing);
-                    let listed = if self.parent[listing] == Some(done) {
-                        // A child listing: what the parent's rows relate to.
-                        self.semi_join(from, &candidates[&listing], listing, nested)
+                    let nested = self.lists_one_level(optional);
+                    let listed = if self.parent[optional] == Some(done) {
+                        // An optional child: what the parent's rows relate to.
+                        self.semi_join(from, &candidates[&optional], optional, nested)
                             .1
                     } else {
-                        // A parent listing: what relates to the child's rows.
-                        self.semi_join(&candidates[&listing], from, done, nested).0
+                        // An optional parent: what relates to the child's rows.
+                        self.semi_join(&candidates[&optional], from, done, nested).0
                     };
-                    rows[listing] = Some(listed);
-                    frontier.push(listing);
+                    rows[optional] = Some(listed);
+                    frontier.push(optional);
                 }
             }
 
@@ -558,16 +559,16 @@ impl<'a> Evaluation<'a> {
             .iter()
             .map(|&s| {
                 if starts(s) {
-                    return Part::Core;
+                    return Part::Required;
                 }
                 let mut sides = self.children[s].iter().filter(|c| below[c] > 0).count();
                 if total > below[&s] {
                     sides += 1; // the side through the parent
                 }
                 if sides >= 2 {
-                    Part::Core
+                    Part::Required
                 } else {
-                    Part::Listing
+                    Part::Optional
                 }
             })
             .collect())
@@ -584,10 +585,10 @@ impl<'a> Evaluation<'a> {
         let shape = &self.shapes[s];
         let leaves_folded_out = !statement.names_a_start()
             && match (part, statement.traversal_mode()) {
-                (Part::Listing, TraversalMode::Unfolded) => true,
-                (Part::Listing, _) => false,
-                (Part::Core, TraversalMode::Unnest) => false,
-                (Part::Core, _) => true,
+                (Part::Optional, TraversalMode::Unfolded) => true,
+                (Part::Optional, _) => false,
+                (Part::Required, TraversalMode::Unnest) => false,
+                (Part::Required, _) => true,
             };
         let mut label_rows: Vec<&Rows> = Vec::new();
         for branch in &shape.branches {
@@ -619,11 +620,11 @@ impl<'a> Evaluation<'a> {
             .collect())
     }
 
-    /// Whether a listing says `nested`: its line is then one structural
-    /// level (`containment.md` §4).
-    fn lists_one_level(&self, listing: usize) -> bool {
-        !self.statements[listing].names_a_start()
-            && self.statements[listing].traversal_mode() == TraversalMode::Nested
+    /// Whether an optional statement says `nested`: its line is then one
+    /// structural level (`containment.md` §4).
+    fn lists_one_level(&self, optional: usize) -> bool {
+        !self.statements[optional].names_a_start()
+            && self.statements[optional].traversal_mode() == TraversalMode::Nested
     }
 
     /// The rows of `parents` related to some row of `children`, and the

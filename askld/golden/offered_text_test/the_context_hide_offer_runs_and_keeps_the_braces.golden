@@ -8,7 +8,7 @@ answer:
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..35 "\"a\" hide(\"b\") { context hide(\"b\") }" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..35 "\"a\" hide(\"b\") { context hide(\"b\") }": "`hide(\"b\")` on `\"a\"` hides nothing `\"a\"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `\"a\"` and write `context hide(\"b\")` on a line of them" token=None suggestions=[] name_exists=false
-    PassedOver at 14..35 "{ context hide(\"b\") }": "the listing in `\"a\" hide(\"b\") { context hide(\"b\") }` is empty because `hide(\"b\")` (line 1) hides what it would find: `b`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 14..35 "{ context hide(\"b\") }": "the braces of `\"a\" hide(\"b\") { context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) hides what they would find: `b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"a\" hide(\"b\") { context hide(\"b\") }"
@@ -63,7 +63,7 @@ query:
 answer:
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..44 "\"a\" { context hide(\"b\"); context hide(\"b\") }" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 4..44 "{ context hide(\"b\"); context hide(\"b\") }": "the listing in `\"a\" { context hide(\"b\"); context hide(\"b\") }` is empty because `hide(\"b\")` (line 1) and `hide(\"b\")` (line 1) hide what it would find: `b`. Write `unhide` in its braces, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    PassedOver at 4..44 "{ context hide(\"b\"); context hide(\"b\") }": "the braces of `\"a\" { context hide(\"b\"); context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) and `hide(\"b\")` (line 1) hide what they would find: `b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"a\" { context hide(\"b\"); context hide(\"b\") }"

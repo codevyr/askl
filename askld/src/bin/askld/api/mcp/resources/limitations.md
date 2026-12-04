@@ -22,7 +22,7 @@
 - **A word on an edge is what the text does, not what runs.** `calls` is a
   literal fact.  It does not follow a slot to what the slot holds:
   `vfs_read` calls `file_operations.read`, and the functions are one hop
-  further (`⇢`): `"vfs_read" { field { func } }`.  A listing that leaves
+  further (`⇢`): `"vfs_read" { field { func } }`.  An optional statement that leaves
   such a slot out (`"vfs_read" { func }`) says so in `warnings` and gives the
   query that follows it (`"vfs_read" { calls field { holds func } }`) only on
   an index that states roles and what slots hold; today it says nothing, so

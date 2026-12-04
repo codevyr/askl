@@ -10,20 +10,20 @@ query:
 statements:
 %1 = statement `"main" hide("b") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "main", hide("b")
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `{ }` line 3 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context
        line 2  hidden: hide("b")
 %3 = statement `{ }` line 3 : Set<Instance, whole> 0 (0 symbols)
      in       %2
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context
@@ -82,4 +82,4 @@ answer:
      2 instances of 2 symbols, 1 reference drawn as 1 edge, 0 containment edges
 warnings:
      PassedOver line 1 `"main" hide("b")`: `hide("b")` on `"main"` hides nothing `"main"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `"main"` and write `context hide("b")` on a line of them
-     PassedOver line 3 `{ }`: the listing in `{ }` is empty because `hide("b")` (line 2) hides what it would find: `b`. Write `unhide` in its braces, as a statement, to find it here
+     PassedOver line 3 `{ }`: the braces of `{ }` show nothing because `hide("b")` (line 2) hides what they would find: `b`. Write `unhide` in them, as a statement, to find it here

@@ -23,7 +23,7 @@ fn st(parent: Option<Value>, role: Role, tests_name: bool) -> Op {
 }
 
 fn named(parent: Option<Value>, text: &str) -> Op {
-    match st(parent, Role::Core, true) {
+    match st(parent, Role::Required, true) {
         Op::Statement(s) => Op::Statement(StatementOp {
             text: text.to_string(),
             ..s
@@ -96,8 +96,8 @@ fn ir_of(query: &str) -> Ir {
 
 /// The IR is built from the parse alone: no database, no execution.  The
 /// dependency graph gives the label use its provider, the roles give the
-/// listing its role, and each statement's record says the role it was
-/// given.
+/// optional statement its role, and each statement's record says the role it
+/// was given.
 #[test]
 fn the_ir_is_built_from_the_parsed_query_alone() {
     let root = crate::parser::parse("@x \"a\";\n\"main\" { \"b\" { func }; #x }")
@@ -118,11 +118,11 @@ fn the_ir_is_built_from_the_parsed_query_alone() {
     assert_eq!(
         words,
         vec![
-            "%1 statement @x \"a\" Core",
-            "%2 statement \"main\" { … } Core",
-            "%3 statement \"b\" { … } Core",
-            "%4 statement func Listing",
-            "%5 statement #x Core",
+            "%1 statement @x \"a\" Required",
+            "%2 statement \"main\" { … } Required",
+            "%3 statement \"b\" { … } Required",
+            "%4 statement func Optional",
+            "%5 statement #x Required",
             "%6 condition %3 on %2",
             "%7 condition %5 on %2",
             "%8 operand #x of %5 Label { provider: Some(1) }",
@@ -143,11 +143,11 @@ fn the_ir_is_built_from_the_parsed_query_alone() {
     assert_eq!(
         roles,
         vec![
-            (1, Role::Core),
-            (2, Role::Core),
-            (3, Role::Core),
-            (4, Role::Listing),
-            (5, Role::Core),
+            (1, Role::Required),
+            (2, Role::Required),
+            (3, Role::Required),
+            (4, Role::Optional),
+            (5, Role::Required),
         ]
     );
 }
@@ -170,8 +170,8 @@ fn a_top_level_statement_that_names_nothing_has_no_ir() {
 }
 
 /// One instruction per statement, per condition (a line of a core) and per
-/// set operand; a listing's line is no condition; the statements keep the
-/// numbers `askl explain` gives them, the rest come after.
+/// set operand; an optional statement's line is no condition; the statements
+/// keep the numbers `askl explain` gives them, the rest come after.
 #[test]
 fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
     let query = "@x \"a\";\n@y \"c\";\n\"main\" { \"b\" { func }; #x union #y }";
@@ -194,12 +194,12 @@ fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
     assert_eq!(
         words,
         vec![
-            "%1 statement @x \"a\" tree 0 parent None Core",
-            "%2 statement @y \"c\" tree 1 parent None Core",
-            "%3 statement \"main\" { … } tree 2 parent None Core",
-            "%4 statement \"b\" { … } tree 2 parent Some(3) Core",
-            "%5 statement func tree 2 parent Some(4) Listing",
-            "%6 statement #x union #y tree 2 parent Some(3) Core",
+            "%1 statement @x \"a\" tree 0 parent None Required",
+            "%2 statement @y \"c\" tree 1 parent None Required",
+            "%3 statement \"main\" { … } tree 2 parent None Required",
+            "%4 statement \"b\" { … } tree 2 parent Some(3) Required",
+            "%5 statement func tree 2 parent Some(4) Optional",
+            "%6 statement #x union #y tree 2 parent Some(3) Required",
             "%7 condition %4 on %3",
             "%8 condition %6 on %3",
             "%9 operand #x of %6 Label { provider: Some(1) }",
@@ -282,7 +282,7 @@ fn a_tie_for_the_root_goes_to_the_statement_written_first() {
 fn with_nothing_whole_the_smallest_side_that_names_a_start_is_the_root() {
     let some = Op::Statement(StatementOp {
         kind: Kind::Some,
-        ..match st(Some(1), Role::Core, false) {
+        ..match st(Some(1), Role::Required, false) {
             Op::Statement(s) => s,
             _ => unreachable!(),
         }
@@ -368,7 +368,7 @@ fn a_read_before_every_set_operand() {
     let statement = |operands: Vec<Value>| {
         Op::Statement(StatementOp {
             operands,
-            ..match st(None, Role::Core, false) {
+            ..match st(None, Role::Required, false) {
                 Op::Statement(s) => s,
                 _ => unreachable!(),
             }
@@ -542,7 +542,7 @@ fn a_fence_on_every_bound_id_array_that_is_not_the_sole_anchor() {
             Op::Statement(StatementOp {
                 tree: 1,
                 operands: vec![3],
-                ..match st(None, Role::Core, false) {
+                ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
                     _ => unreachable!(),
                 }
@@ -582,7 +582,7 @@ fn wide(g: usize, w: usize) -> (Ir, Counts) {
         Op::Statement(StatementOp {
             operands: operands.clone(),
             text: "m".to_string(),
-            ..match st(Some(1), Role::Core, true) {
+            ..match st(Some(1), Role::Required, true) {
                 Op::Statement(s) => s,
                 _ => unreachable!(),
             }
@@ -752,22 +752,23 @@ fn the_budgets_are_the_ones_given() {
     }
 }
 
-// ---- listings -------------------------------------------------------------
+// ---- optional statements
+// -------------------------------------------------------------
 
-/// A listing is read after its core, from what the core kept of its
+/// An optional statement is read after its core, from what the core kept of its
 /// parent; it is never fused and never a condition.
 #[test]
 fn a_listing_is_read_after_its_core_from_its_parent() {
     let chain = ir(vec![
         (1, named(None, "\"a\"")),
-        (2, st(Some(1), Role::Listing, false)),
-        (3, st(Some(2), Role::Listing, false)),
+        (2, st(Some(1), Role::Optional, false)),
+        (3, st(Some(2), Role::Optional, false)),
     ]);
     let placed = place(&chain, &counts(&[(1, exact(2))]));
     let first = read_of(&placed, 2);
     assert_eq!(
         (first.stage, &first.driver),
-        (Stage::Listing, &Driver::Kept(1))
+        (Stage::Optional, &Driver::Kept(1))
     );
     let second = read_of(&placed, 3);
     assert_eq!(second.driver, Driver::Kept(2));
@@ -777,9 +778,10 @@ fn a_listing_is_read_after_its_core_from_its_parent() {
     };
     assert!(at(1) < at(2) && at(2) < at(3));
 
-    // `{ "b" }`: a listing at top level is read from its child in the core.
+    // `{ "b" }`: an optional statement at top level is read from its child in
+    // the core.
     let top = ir(vec![
-        (1, st(None, Role::Listing, false)),
+        (1, st(None, Role::Optional, false)),
         (2, named(Some(1), "\"b\"")),
     ]);
     let placed = place(&top, &counts(&[(2, exact(1))]));
@@ -802,7 +804,7 @@ fn nothing_to_start_from_is_a_stop() {
             Op::Statement(StatementOp {
                 operands: vec![2],
                 text: "all where func".to_string(),
-                ..match st(None, Role::Core, false) {
+                ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
                     _ => unreachable!(),
                 }
@@ -879,7 +881,7 @@ fn the_placement_is_a_function_of_its_inputs() {
 fn around_some() -> Ir {
     let some = Op::Statement(StatementOp {
         kind: Kind::Some,
-        ..match st(Some(1), Role::Core, false) {
+        ..match st(Some(1), Role::Required, false) {
             Op::Statement(s) => s,
             _ => unreachable!(),
         }

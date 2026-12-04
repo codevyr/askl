@@ -177,7 +177,7 @@ fn of_several_hidings_the_ones_that_hid_it_are_named() {
     );
 }
 
-/// A listing that hiding emptied says so too.
+/// An optional statement that hiding emptied says so too.
 #[test]
 fn a_listing_hiding_emptied_says_so() {
     let q = r#""c" { context hide("b"); { } }"#;
@@ -315,9 +315,9 @@ fn a_general_child_that_lists_what_a_named_sibling_hides_below_says_so() {
         q,
         &[
             // What `"b" { }` lists, with `test.d` hidden: true, and said.
-            "the listing in `\"b\" { context hide(\"d\") }` is empty because `hide(\"d\")` \
-             (line 1) hides what it would find: `test.d`. Write `unhide` in its braces, as a \
-             statement, to find it here",
+            "the braces of `\"b\" { context hide(\"d\") }` show nothing because \
+             `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in \
+             them, as a statement, to find it here",
             "`test.b` is also listed by `{ { } }` (line 1), which does not hide `\"d\"` as \
              `\"b\"` does in its braces: write `not \"b\"` there",
         ],

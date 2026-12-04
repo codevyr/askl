@@ -43,14 +43,14 @@
 //! statements:
 //! %1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
 //!      in       top level
-//!      role     core: names a start
+//!      role     required: names a start
 //!      own      mod("modx")
 //!      relates  nothing (top level)
 //!      context  nothing carried
 //! %2 = statement `some { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
 //!      in       %1
-//!      some     a condition on its parent, whatever it names
-//!      role     core: some
+//!      some     required, whatever it names
+//!      role     required: some
 //!      own      nothing
 //!      relates  has or refs (bare)
 //!      context  nothing carried
@@ -129,9 +129,12 @@
 //!   braces hold it (or `top level`); `quiet` when the statement is
 //!   written with `quiet`, computed and not drawn, its braces neither
 //!   (decision 23); `drawn` for a statement written with `forced`; `some`
-//!   for a statement written with `some`; `role` core or listing, and for
-//!   the core which part of the rule put it there (`names a start`,
-//!   `some`, `between two that start`; decision 7); `own`
+//!   for a statement written with `some`; `role` required or optional
+//!   (a statement is required when it names a start, is written with
+//!   `some`, or lies between two that do; the required statements of a
+//!   top-level statement are its core; every other statement is optional),
+//!   and for a required one which part of the rule made it so (`names a
+//!   start`, `some`, `between two that start`; decision 7); `own`
 //!   the terms it wrote itself; `relates` its relationship to the statement
 //!   it is in: the words that asked for it with their line, and `carried`
 //!   when it reaches the braces below too, or `bare` with the edge read
@@ -158,12 +161,12 @@
 //!   of %o %p` (its operands), `the value of %d, read whole` (a label's),
 //!   `its layer`, `walk from %x (<arm>; …)` with each arm's relation, kind
 //!   (`target` or `extent`), budget in the rows it visits, `fenced`, and
-//!   its count when one was made, or `what was kept of %p` (a listing); the
-//!   mode is `whole`, `cut, a lower bound` or `decided when read` (not
-//!   counted to its budget).  Under a read: `test %v, depth d` for each
-//!   instruction fused into it, `ids of %v[, fenced]` for each whole value
-//!   bound into it that does not drive it.  Then `not placed:` (what a core
-//!   that stopped left) and `stop:` with each stop's sentence.
+//!   its count when one was made, or `what was kept of %p` (an optional
+//!   statement); the mode is `whole`, `cut, a lower bound` or `decided
+//!   when read` (not counted to its budget).  Under a read: `test %v, depth
+//!   d` for each instruction fused into it, `ids of %v[, fenced]` for each
+//!   whole value bound into it that does not drive it.  Then `not placed:`
+//!   (what a core that stopped left) and `stop:` with each stop's sentence.
 //! - **A probe** (`%n = probe of %s, attempt a, round r: …`): the
 //!   statement probed, the attempt's number among that statement's
 //!   attempts, the round (0 is wave 0), how it was asked (`own words`;
@@ -660,24 +663,24 @@ impl Explanation<'_> {
                 out,
                 "drawn",
                 &format!(
-                    "a line from its parent, drawn by `{}`, no condition",
+                    "a line from its parent, drawn by `{}`, that requires nothing",
                     line.written()
                 ),
             );
         }
         if let crate::statement::ChildKind::Some = statement.kind() {
-            field(out, "some", "a condition on its parent, whatever it names");
+            field(out, "some", "required, whatever it names");
         }
         // The role, and which part of the rule gave it
-        // (`crate::statement::condition`).
+        // (`crate::statement::role`).
         field(
             out,
             "role",
             match statement.get_state().role {
-                Role::Core if statement.names_a_start() => "core: names a start",
-                Role::Core if statement.starts() => "core: some",
-                Role::Core => "core: between two that start",
-                Role::Listing => "listing",
+                Role::Required if statement.names_a_start() => "required: names a start",
+                Role::Required if statement.starts() => "required: some",
+                Role::Required => "required: between two that start",
+                Role::Optional => "optional",
             },
         );
         let own: Vec<&str> = command
@@ -1019,7 +1022,7 @@ fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed, tr
         let stage = match read.stage {
             Stage::Operand => " before its statement",
             Stage::Core => "",
-            Stage::Listing => " after the core",
+            Stage::Optional => " after the core",
         };
         let mode = match read.mode {
             ReadMode::Whole => "whole",

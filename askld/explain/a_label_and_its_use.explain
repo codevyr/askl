@@ -7,19 +7,19 @@ query:
 statements:
 %1 = statement `@foo "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "a", @foo
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `#foo {}` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      #foo
      relates  nothing (top level)
      context  nothing carried
 %3 = statement `{}` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %2
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context  nothing carried

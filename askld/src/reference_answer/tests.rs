@@ -57,10 +57,10 @@ fn the_middle_of_a_chain_between_two_names_is_reduced_from_both_ends() {
             (r#""kfree""#, &[130]),
         ],
     );
-    assert!(a.statements.iter().all(|s| s.part == Part::Core));
+    assert!(a.statements.iter().all(|s| s.part == Part::Required));
 }
 
-/// A sibling condition removes a parent row the other sibling keeps:
+/// A required sibling removes a parent row the other sibling keeps:
 /// vfs_read refers to rw_verify_area and not to kfree.
 #[test]
 fn a_sibling_condition_removes_a_parent_row_the_other_keeps() {
@@ -78,20 +78,20 @@ fn a_sibling_condition_removes_a_parent_row_the_other_keeps() {
     assert_eq!(a.of(r#"func(g"vfs_*")"#).instances, set(&[10, 40]));
 }
 
-/// `some func` is a condition: vfs_read's definition relates to a function
+/// `some func` is required: vfs_read's definition relates to a function
 /// (rw_verify_area), its declaration in fs.h relates to nothing.  For
 /// rw_verify_area, which relates to no function, nothing is left.
 #[test]
 fn a_some_child_is_a_condition_and_is_drawn() {
     let a = adversarial(r#""vfs_read" { some func }"#);
     expect(&a, &[(r#""vfs_read""#, &[10]), ("some func", &[30])]);
-    assert_eq!(a.of("some func").part, Part::Core);
+    assert_eq!(a.of("some func").part, Part::Required);
     let a = adversarial(r#""rw_verify_area" { some func }"#);
     expect(&a, &[(r#""rw_verify_area""#, &[]), ("some func", &[])]);
-    // Without `some`, a listing: rw_verify_area keeps its row.
+    // Without `some`, optional: rw_verify_area keeps its row.
     let a = adversarial(r#""rw_verify_area" { func }"#);
     expect(&a, &[(r#""rw_verify_area""#, &[30]), ("func", &[])]);
-    assert_eq!(a.of("func").part, Part::Listing);
+    assert_eq!(a.of("func").part, Part::Optional);
 }
 
 /// ksys_read refers to the symbol vfs_read, so both its instances relate
@@ -109,14 +109,14 @@ fn a_row_that_survives_upward_but_not_downward_is_removed() {
             (r#""rw_verify_area""#, &[30]),
         ],
     );
-    // As a listing, both instances are there.
+    // As an optional statement, both instances are there.
     let a = adversarial(r#""ksys_read" { func }"#);
     assert_eq!(a.of("func").instances, set(&[10, 11]));
 }
 
-/// A hidden set filters a statement's rows before it selects: the listing
-/// parent loses vfs_write; hiding a name empties it and, through the core,
-/// its parent.
+/// A hidden set filters a statement's rows before it selects: the optional
+/// statement parent loses vfs_write; hiding a name empties it and, through the
+/// core, its parent.
 #[test]
 fn a_hidden_set_is_applied_before_selection() {
     let a = adversarial(r#"func { "rw_verify_area" }"#);
@@ -127,11 +127,11 @@ fn a_hidden_set_is_applied_before_selection() {
     expect(&a, &[(r#""vfs_read""#, &[]), (r#""rw_verify_area""#, &[])]);
 }
 
-/// `calls or has`, on the project that states roles: containment alone
-/// relates x27 to deeper27, a call alone inner27 to outer27; neither relates
-/// x to t4 by `writes or has` (t4 is called and named without a role).  As a
-/// listing, `calls or writes` lists t1 (call), t3 (write), t4 (call), and
-/// not t2 (no role stated) nor t6 (DECLARED, a relation row).
+/// `calls or has`, on the project that states roles: containment alone relates
+/// x27 to deeper27, a call alone inner27 to outer27; neither relates x to t4 by
+/// `writes or has` (t4 is called and named without a role).  As an optional
+/// statement, `calls or writes` lists t1 (call), t3 (write), t4 (call), and not
+/// t2 (no role stated) nor t6 (DECLARED, a relation row).
 #[test]
 fn a_relationship_word_with_or_admits_either_line() {
     let a = adversarial(r#""x27" { calls or has "deeper27" }"#);
@@ -192,10 +192,11 @@ fn a_declaration_and_definitions_of_one_symbol_are_rows_of_their_own() {
     expect(&a, &[(r#""NULL""#, &[150]), (r#""__null_zero""#, &[160])]);
 }
 
-/// A listing never removes its neighbour, and lists what the neighbour's
-/// rows relate to by every line: vfs_read's definition contains ret and
-/// refers to ret, rw_verify_area and f_pos.  A listing below a listing
-/// lists from the rows the one above it ended with (OPEN (A2)).
+/// An optional statement never removes its neighbour, and lists what the
+/// neighbour's rows relate to by every line: vfs_read's definition contains ret
+/// and refers to ret, rw_verify_area and f_pos.  An optional statement below an
+/// optional statement lists from the rows the one above it ended with (OPEN
+/// (A2)).
 #[test]
 fn listings_list_from_their_neighbours_rows() {
     let a = adversarial(r#""vfs_read" { }"#);
@@ -212,7 +213,7 @@ fn listings_list_from_their_neighbours_rows() {
             ("{ }", &[20, 30, 80]),
         ],
     );
-    // A listing parent: the functions that refer to mutex_lock.
+    // An optional parent: the functions that refer to mutex_lock.
     let a = adversarial(r#"func { "mutex_lock" }"#);
     let referrers: BTreeSet<i64> = (301..=316)
         .filter(|i| !(311..=313).contains(i))

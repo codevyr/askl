@@ -36,10 +36,10 @@ impl Index {
     /// whole side, under the limit.
     ///
     /// `edge` is the edge being derived along: containment if it accepts it,
-    /// and the references that pass its test.  `traversal` is how the read
-    /// walks from the parents (what a listing shows, or what it left out),
-    /// with the outer-parent bound of its references read;
-    /// `filter` is the derived statement's own predicate, on the children.
+    /// and the references that pass its test.  `traversal` is how the read walks
+    /// from the parents (what an optional statement shows, or what it left
+    /// out), with the outer-parent bound of its references read; `filter` is
+    /// the derived statement's own predicate, on the children.
     ///
     /// The ids come back sorted, each once, and cut when a read hit its
     /// limit.

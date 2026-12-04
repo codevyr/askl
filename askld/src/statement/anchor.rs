@@ -1,6 +1,6 @@
 //! THE TOP-LEVEL REFUSAL (decision 7; roadmap unit L4): **a top-level
 //! statement, with its children, must start from something definite
-//! somewhere** -- a name, a glob or a source ([`super::condition`]).  One that
+//! somewhere** -- a name, a glob or a source ([`super::role`]).  One that
 //! starts from nothing definite cannot produce anything (no statement in it
 //! drives a read: each would be derived from a neighbour), so it is refused
 //! before anything runs, and the refusal offers the two forms that start from
@@ -8,7 +8,7 @@
 //! braces (each kept only if its braces find something), and `all where`
 //! alone (each, with what its braces find).
 //!
-//! `some` makes a statement a condition; it starts nothing, so `func { some
+//! `some` makes a statement required; it starts nothing, so `func { some
 //! data }` is refused too.  A drawn statement (`forced`) is selected by
 //! itself, as a top-level statement is, and is held to the same rule.  A
 //! label use is a source: it starts from its label's rows, so a statement
@@ -88,14 +88,14 @@ impl Written {
 
     /// The forms offered for a statement that starts from nothing definite.
     pub(super) fn offers(&self, source: &str) -> Vec<String> {
-        let conditions = self.from_all(source, true);
-        let listings = self.from_all(source, false);
-        if conditions == listings {
-            vec![conditions]
+        let required = self.from_all(source, true);
+        let optional = self.from_all(source, false);
+        if required == optional {
+            vec![required]
         } else if self.says_some {
-            vec![conditions]
+            vec![required]
         } else {
-            vec![conditions, listings]
+            vec![required, optional]
         }
     }
 
@@ -138,9 +138,9 @@ pub(super) fn starts_from_nothing(
              its braces that must find something"
                 .to_string()
         }
-        [conditions, listings] => format!(
-            "write `{conditions}` (each kept only if its braces find something) or \
-             `{listings}` (each, with what its braces find)"
+        [required, optional] => format!(
+            "write `{required}` (each kept only if its braces find something) or \
+             `{optional}` (each, with what its braces find)"
         ),
         [one] if one.contains('{') => format!("write `{one}`"),
         [one] => format!("write `{one}` (budget-bounded)"),
@@ -172,8 +172,8 @@ pub(super) fn drawn_starts_from_nothing(statement: &Statement) -> Error<Rule> {
     )
 }
 
-/// The refusal of `some` on a top-level statement: it makes a statement a
-/// condition on its parent, and a top-level statement has none.  The offer
+/// The refusal of `some` on a top-level statement: it makes a statement
+/// required, and a top-level statement has no parent to require it.  The offer
 /// is the statement without the word, started from every match when it
 /// names nothing.
 pub(super) fn some_with_no_parent(
@@ -193,8 +193,8 @@ pub(super) fn some_with_no_parent(
     };
     refusal(
         format!(
-            "`some` makes a statement a condition on its parent, and a top-level statement has \
-             none: {offer}"
+            "`some` makes a statement required, and a top-level statement has no parent to \
+             require it: {offer}"
         ),
         place,
     )

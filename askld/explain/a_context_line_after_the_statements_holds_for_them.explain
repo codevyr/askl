@@ -8,7 +8,7 @@ query:
 statements:
 %1 = statement `"a" { }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "a"
      relates  nothing (top level)
      context
@@ -16,7 +16,7 @@ statements:
        line 2  hidden: hide(package("test"))
 %2 = statement `{ }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context
@@ -24,7 +24,7 @@ statements:
        line 2  hidden: hide(package("test"))
 %3 = statement `context project("test_project") hide(package("test"))` line 2 : no selection
      in       top level
-     role     listing
+     role     optional
      own      nothing
      relates  nothing (top level)
      context  nothing carried

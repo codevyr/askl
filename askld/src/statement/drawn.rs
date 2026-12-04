@@ -1,10 +1,10 @@
 //! The fourth kind of child: a statement whose line to its parent is drawn
 //! by the query, not read from the index.
 //!
-//! **A child is a condition on its parent, a listing around it, or drawn.**
+//! **A child is required, optional, or drawn.**
 //! The first two are the parent-child relation of the engine: law 8
-//! ([`super::core`]) sorts them into [`super::Role::Core`] and
-//! [`super::Role::Listing`] (an *echo*, `{ }`, is a listing that can only
+//! ([`super::core`]) sorts them into [`super::Role::Required`] and
+//! [`super::Role::Optional`] (an *echo*, `{ }`, is an optional statement that can only
 //! show what its neighbour found), and the notifications of the worklist
 //! narrow or seed one end from the other.  A statement written with
 //! `forced` (decisions 15 and 16) is none of these:
@@ -12,7 +12,7 @@
 //! - **It is selected by itself**, as a top-level statement would be: its
 //!   own words, its own children, its label uses.  Its parent's rows bound
 //!   nothing of its read.
-//! - **It is no condition.**  It narrows neither end: its parent keeps
+//! - **It requires nothing.**  It narrows neither end: its parent keeps
 //!   every row it has whatever the forced statement matches, and the forced
 //!   statement keeps its rows whatever its parent matches.  It bridges
 //!   nothing in law 8: it is a component of its own.
@@ -41,11 +41,10 @@ use std::rc::Rc;
 /// is one of these; a top-level statement is `Plain`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ChildKind {
-    /// A condition or a listing, as law 8 decides ([`super::Role`]).
+    /// Required or optional, as law 8 decides ([`super::Role`]).
     Plain,
-    /// Written with `some` (decision 7): a condition on its parent whatever
-    /// it names; the parent is kept only if it relates to some row of it by
-    /// the line the statement names ([`super::condition::starts`]).
+    /// Written with `some` (decision 7): required whatever it names; the parent is kept only if it relates to some row of it by
+    /// the line the statement names ([`super::role::starts`]).
     Some,
     /// Written with `forced`: the line from the parent is drawn, and states
     /// this.

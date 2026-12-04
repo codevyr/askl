@@ -9,25 +9,25 @@ statements:
 %1 = statement `quiet @x "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
      quiet    computed, not drawn: its braces neither
-     role     core: names a start
+     role     required: names a start
      own      "a", @x
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `"main" { … }` line 2 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "main"
      relates  nothing (top level)
      context  nothing carried
 %3 = statement `#x { }` line 2 : Set<Instance, whole> 1 (1 symbol)
      in       %2
-     role     core: names a start
+     role     required: names a start
      own      #x
      relates  has or refs (bare)
      context  nothing carried
 %4 = statement `{ }` line 2 : Set<Instance, whole> 1 (1 symbol)
      in       %3
-     role     listing
+     role     optional
      own      nothing
      relates  has or refs (bare)
      context  nothing carried

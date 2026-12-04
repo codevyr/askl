@@ -8,7 +8,7 @@ use crate::statement::context::BlockContext;
 use crate::statement::predicate::StatementPredicate;
 use crate::statement::{Role, Statement};
 use crate::verb::{
-    find_symbol_by_instance_id, listing_notifier_blocks, ConstraintAction, Filter,
+    find_symbol_by_instance_id, optional_notifier_blocks, ConstraintAction, Filter,
     LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, NotificationContext,
     RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
 };
@@ -427,7 +427,7 @@ impl Command {
     /// the statement denotes a set narrow enough in principle to drive
     /// execution on its own.  Non-anchored statements only ever derive from
     /// their neighbours.  Every anchored statement names a start, so it is in
-    /// its component's core ([`crate::statement::condition`]).
+    /// its component's core ([`crate::statement::role`]).
     pub fn is_anchored(&self) -> bool {
         self.all_verbs().any(|v| v.anchor_kind().is_some())
     }
@@ -663,8 +663,8 @@ impl Command {
     ///
     /// `notifier_role` is the notifying child's role, which gates the
     /// constrain half exactly as it does on the parent→child edge — see
-    /// [`listing_notifier_blocks`].  The derivation half below is
-    /// deliberately left open to listing children: supplying a selection is
+    /// [`optional_notifier_blocks`].  The derivation half below is
+    /// deliberately left open to optional children: supplying a selection is
     /// not narrowing one.
     pub async fn notify_from_selection(
         &self,
@@ -690,14 +690,14 @@ impl Command {
         let mut left_out_said = false;
         let mut derivation_ids = None;
         for selector in self.selectors() {
-            // A listing child may seed a selector that has nothing (the
+            // An optional child may seed a selector that has nothing (the
             // derivation below), but must not narrow one that has already
             // resolved — the same rule the parent→child edge applies in
             // `Selector::try_constrain_notification`.
             let has_selection = selector_state_with(&mut ctx.registry, selector, |state| {
                 state.selection.is_some()
             });
-            if listing_notifier_blocks(notifier_role, has_selection) {
+            if optional_notifier_blocks(notifier_role, has_selection) {
                 continue;
             }
 
@@ -828,18 +828,22 @@ impl Command {
                 )));
             }
 
-            // "A listing that passes over a folded symbol says so": the same
-            // read with the listing filter's complement, once per statement,
-            // and only when the listing itself was not cut (see
-            // `accept_notification`).
+            // "An optional statement that passes over a folded symbol says so":
+            // the same read with the complement of the optional statement's filter,
+            // once per statement, and only when the optional statement itself
+            // was not cut (see `accept_notification`).
             //
-            // Said of a listing only (`lists`, see `Selector::left_out_of_parent`).
+            // Said of an optional statement only (`lists`, see
+            // `Selector::left_out_of_parent`).
             if lists && mode == TraversalMode::Unfolded && !left_out_said && !selection.cut() {
                 left_out_said = true;
                 let to_pest = |e: anyhow::Error| {
                     pest::error::Error::new_from_span(
                         pest::error::ErrorVariant::CustomError {
-                            message: format!("Failed to read what a listing left out: {}", e),
+                            message: format!(
+                                "Failed to read what an optional statement left out: {}",
+                                e
+                            ),
                         },
                         selector.span(),
                     )
@@ -918,11 +922,11 @@ impl Command {
             }
 
             // Rows the lists would drop without proving anything: ask.  Only
-            // where the notification will narrow at all (a listing notifier
+            // where the notification will narrow at all (an optional notifier
             // narrows nothing that has rows), and never for an echo following
             // a cut parent down, which is a subset whatever the answer.
             let unproven = selector_state_with(&mut ctx.registry, selector, |state| {
-                if crate::verb::listing_notifier_blocks(
+                if crate::verb::optional_notifier_blocks(
                     notifier.get_state().role,
                     state.selection.is_some(),
                 ) {
@@ -1029,15 +1033,17 @@ impl Command {
                     self.span().input(),
                 )));
             }
-            // "A listing that passes over a folded symbol says so."  Asked
-            // only where a listing was derived, so a statement that named its
-            // children -- and so listed them folded or not -- says nothing.
+            // "An optional statement that passes over a folded symbol says so."
+            // Asked only where an optional statement was derived, so a
+            // statement that named its children -- and so listed them folded or
+            // not -- says nothing.
             //
-            // And only of a listing that was not cut.  A complete listing read
-            // its parents' whole fan-out, so reading it once more for the
-            // complement costs the same again; a cut one stopped early, and
-            // its complement would have to read on through everything the
-            // limit spared it.  That answer already says it is incomplete.
+            // And only of an optional statement that was not cut.  An optional
+            // statement read whole read its parents' whole fan-out, so reading it
+            // once more for the complement costs the same again; a cut one
+            // stopped early, and its complement would have to read on through
+            // everything the limit spared it.  That answer already says it is
+            // incomplete.
             if selection.as_ref().is_some_and(|sel| !sel.cut())
                 && notif_ctx.role == DependencyRole::Child
                 && notif_ctx.receiver_lists
@@ -1049,7 +1055,10 @@ impl Command {
                     .map_err(|e| {
                         pest::error::Error::new_from_span(
                             pest::error::ErrorVariant::CustomError {
-                                message: format!("Failed to read what a listing left out: {}", e),
+                                message: format!(
+                                    "Failed to read what an optional statement left out: {}",
+                                    e
+                                ),
                             },
                             selector.span(),
                         )
@@ -1063,12 +1072,12 @@ impl Command {
                     ));
                 }
             }
-            // A `some` condition that fails says why, in the manner of the
+            // A `some` statement that finds nothing says why, in the manner of the
             // no-match notices (roadmap unit L4b): its rows are derived from
             // every row its parent has, and none relates to it.  True or not
             // said: the parent had rows and neither side is cut, so no row
             // of the parent relates to anything the statement asks for, and
-            // the condition leaves every one of them out.  Nothing is read:
+            // the `some` statement leaves every one of them out.  Nothing is read:
             // it is said of the derive that just ran, and a later derive from
             // a narrower parent says the same of the same span, which the
             // answer's notes say once.

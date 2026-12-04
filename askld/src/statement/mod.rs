@@ -12,7 +12,7 @@ use crate::parser::Rule;
 use crate::relationship::Relationship;
 use crate::scope::{Scope, StatementIter};
 use crate::verb::{
-    listing_notifier_blocks, name_filter, typed_selector_text, typed_selectors_for,
+    name_filter, optional_notifier_blocks, typed_selector_text, typed_selectors_for,
     word_a_bare_name_cannot_replace, LabelResolutions, NotificationContext,
 };
 use anyhow::Result;
@@ -33,7 +33,6 @@ use std::rc::{Rc, Weak};
 
 mod anchor;
 pub(crate) mod compiled;
-pub(crate) mod condition;
 pub(crate) mod context;
 mod core;
 mod drawn;
@@ -42,6 +41,7 @@ mod notices;
 mod parse;
 pub(crate) mod predicate;
 pub(crate) mod probe;
+pub(crate) mod role;
 mod scope_helpers;
 
 pub use self::context::BlockContext;
@@ -509,7 +509,7 @@ pub struct Statement {
     /// `nested` narrows it to one structural level, `unnest` widens it to
     /// folded symbols too.  The same knob drives upward HAS derivation.
     pub mode: TraversalMode,
-    /// How it stands to its parent: a condition or a listing, or drawn
+    /// How it stands to its parent: required, optional, or drawn
     /// ([`ChildKind`]).
     kind: ChildKind,
     /// Written with `quiet` (decision 23): a top-level statement computed,
@@ -619,14 +619,14 @@ impl Statement {
     }
 
     /// Whether this statement starts something: its words name a start, or
-    /// it is written with `some` ([`condition::starts`]).  A statement that
+    /// it is written with `some` ([`role::starts`]).  A statement that
     /// starts is in its component's core.
     pub fn starts(&self) -> bool {
-        condition::starts(self.predicate.names_a_start(), &self.kind)
+        role::starts(self.predicate.names_a_start(), &self.kind)
     }
 
     /// Whether this statement's words name a start -- a name, a glob, a
-    /// source ([`condition::names_a_start`]).  One that names nothing is
+    /// source ([`role::names_a_start`]).  One that names nothing is
     /// derived from a neighbour, whatever its role.
     pub fn names_a_start(&self) -> bool {
         self.predicate.names_a_start()
@@ -665,12 +665,12 @@ impl Statement {
     }
 
     /// The marker as the engine reads it.  A MARKER DECIDES WHETHER FOLDED
-    /// SYMBOLS TAKE PART IN AN UNNAMED STATEMENT (and, on a listing, with
-    /// `nested`, that it lists one level), AND NEVER WHAT A RELATIONSHIP
-    /// MEANS (roadmap units L3 and L4b, `DECISIONS.md` §4b).
+    /// SYMBOLS TAKE PART IN AN UNNAMED STATEMENT (and, on an optional
+    /// statement, with `nested`, that it lists one level), AND NEVER WHAT A
+    /// RELATIONSHIP MEANS (roadmap units L3 and L4b, `DECISIONS.md` §4b).
     ///
-    /// - On a listing it is the written one: `nested` lists the one level
-    ///   next to the neighbour, `unnest` the folded symbols too.
+    /// - On an optional statement it is the written one: `nested` lists the one
+    ///   level next to the neighbour, `unnest` the folded symbols too.
     /// - On an unnamed statement in the core (one that lies between two
     ///   names, `file("x.c") { unnest func { "y" } }`) `unnest` is read as
     ///   written: folded symbols stay out by default and `unnest` brings them
@@ -681,9 +681,11 @@ impl Statement {
     ///   it finds is what its words find.
     pub fn listing_mode(&self) -> TraversalMode {
         match (self.get_state().role, self.mode) {
-            (Role::Listing, mode) => mode,
-            (Role::Core, TraversalMode::Unnest) if !self.names_a_start() => TraversalMode::Unnest,
-            (Role::Core, _) => TraversalMode::Unfolded,
+            (Role::Optional, mode) => mode,
+            (Role::Required, TraversalMode::Unnest) if !self.names_a_start() => {
+                TraversalMode::Unnest
+            }
+            (Role::Required, _) => TraversalMode::Unfolded,
         }
     }
 
@@ -1161,13 +1163,13 @@ impl Statement {
         Ok(())
     }
 
-    /// Give every statement its role (decision 7, [`condition`]): the core
-    /// of each top-level statement, and the listings around it.  The records
-    /// are read off the statement tree ([`core_records`]); the roles are a
-    /// pure function of them ([`condition::roles`]).
+    /// Give every statement its role (decision 7, [`role`]): the core of
+    /// each top-level statement, and the optional statements around it.  The
+    /// records are read off the statement tree ([`core_records`]); the roles
+    /// are a pure function of them ([`role::roles`]).
     pub(crate) fn mark_roles(&self, statements: &[Rc<Statement>]) {
         let _span = tracing::debug_span!("mark_roles").entered();
-        let roles = condition::roles(&core_records(statements));
+        let roles = role::roles(&core_records(statements));
         for (s, role) in statements.iter().zip(roles) {
             s.get_state_mut().role = role;
         }
@@ -1379,8 +1381,8 @@ impl Statement {
         for warning in all_warnings {
             // Truncation must always surface: it is never dropped by the
             // overlap-collapse and never displaces/gets displaced.  Truncation
-            // is acceptable, hidden truncation is not.  The same goes for a
-            // listing that left folded symbols out.
+            // is acceptable, hidden truncation is not.  The same goes for an
+            // optional statement that left folded symbols out.
             if warning.kind.always_surfaces() {
                 filtered.push(warning);
                 continue;
@@ -1774,13 +1776,14 @@ impl Statement {
         // assert catches a change that lets one slip through.
         //
         // Two ways an edge is safe.  The receiver is an echo — it has no
-        // selection of its own to lose, it derives from us.  Or the listing
-        // rule already blocks this notification, which is how a truncated
-        // flag travels BACK from an echo we just fed: the echo is a listing
-        // by construction, so it may seed a receiver that has nothing but may
-        // never narrow one that has resolved.  That second arm asks
-        // [`listing_notifier_blocks`] rather than restating it — a fence that
-        // disagreed with the rule it guards would be worse than none.
+        // selection of its own to lose, it derives from us.  Or the rule for
+        // optional statements already blocks this notification, which is how a
+        // truncated flag travels BACK from an echo we just fed: the echo is an
+        // optional statement by construction, so it may seed a receiver that
+        // has nothing but may never narrow one that has resolved.  That second
+        // arm asks [`optional_notifier_blocks`] rather than restating it — a
+        // fence that disagreed with the rule it guards would be worse than
+        // none.
         //
         // It cannot live in `constrain_selection`, where the rows are actually
         // retained against: that sees a bare `Selection` and has no way to
@@ -1788,7 +1791,7 @@ impl Statement {
         debug_assert!(
             !self.selection_is_budget_bounded(ctx)
                 || is_echo(&dependent.statement)
-                || listing_notifier_blocks(
+                || optional_notifier_blocks(
                     self.get_state().role,
                     dependent.statement.has_selection(ctx)
                 ),
@@ -1798,23 +1801,22 @@ impl Statement {
         );
 
         if dependent.dependency_role == DependencyRole::Parent {
-            // A child takes part iff it has selectors and is not a
-            // display-only listing unit — the membership test is unchanged;
-            // only what we do with the members is.  Collect the
-            // participants' selections up front so the immutable `ctx` read
-            // is over before the mutable `notify_from_selection` calls begin.
-            // These are `Rc` HANDLES, not owned copies -- they alias the
-            // children's live registry entries.  What keeps the snapshot
-            // honest is `Rc::make_mut` in `constrain_by_*`: a constrain that
-            // fires while these are held copies first, so no participant
-            // observes a mid-loop narrowing.  Mutating a selection through
-            // any path that is not copy-on-write would break the conjunction
-            // fixpoint here.  Each carries its own role, because a listing
-            // participant may seed the parent but may not narrow it
-            // (`listing_notifier_blocks`).
-            // And each its own relationship: a child's word says how THAT
-            // child is reached, so siblings with different words are each
-            // tested on their own line (`"a" { calls "b"; has "c" }`).
+            // A child takes part iff it has selectors and is not a display-only
+            // optional unit — the membership test is unchanged; only what we do
+            // with the members is.  Collect the participants' selections up
+            // front so the immutable `ctx` read is over before the mutable
+            // `notify_from_selection` calls begin.  These are `Rc` HANDLES, not
+            // owned copies -- they alias the children's live registry entries.
+            // What keeps the snapshot honest is `Rc::make_mut` in
+            // `constrain_by_*`: a constrain that fires while these are held
+            // copies first, so no participant observes a mid-loop narrowing.
+            // Mutating a selection through any path that is not copy-on-write
+            // would break the conjunction fixpoint here.  Each carries its own
+            // role, because an optional participant may seed the
+            // parent but may not narrow it (`optional_notifier_blocks`).  And
+            // each its own relationship: a child's word says how THAT child is
+            // reached, so siblings with different words are each tested on
+            // their own line (`"a" { calls "b"; has "c" }`).
             let selections: Vec<(crate::span::Span, Role, Edge, Rc<Selection>)> = dependent
                 .statement
                 .children()
@@ -1893,7 +1895,7 @@ impl Statement {
                         DependencyRole::Parent,
                         *rel_type,
                         mode,
-                        dependent.statement.get_state().role == Role::Listing,
+                        dependent.statement.get_state().role == Role::Optional,
                         parent_scope.clone(),
                         children_scope.clone(),
                         demands,
@@ -1931,7 +1933,7 @@ impl Statement {
             mode: dependent.statement.listing_mode(),
             receiver_is_echo: is_echo(&dependent.statement),
             receiver_is_some: matches!(dependent.statement.kind(), ChildKind::Some),
-            receiver_lists: dependent.statement.get_state().role == Role::Listing,
+            receiver_lists: dependent.statement.get_state().role == Role::Optional,
             within: ctx
                 .probes
                 .resolved(statement_key(&dependent.statement))
@@ -2155,8 +2157,8 @@ pub(crate) fn canonical_ids(ids: impl Iterator<Item = i64>) -> Vec<i64> {
     ids
 }
 
-/// The parent-child relation of the engine: conditions and listings.  A
-/// drawn statement is in neither direction of it ([`drawn`]): it has no
+/// The parent-child relation of the engine: required and optional statements.
+/// A drawn statement is in neither direction of it ([`drawn`]): it has no
 /// parent here, and its parent does not count it among its children.
 impl Hierarchy for Statement {
     fn parent(&self) -> Option<Weak<Statement>> {

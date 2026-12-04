@@ -1806,7 +1806,7 @@ impl FilterLeaf for LeafNameMixin {
 
     // The derive channels (roadmap unit L2c): the same test on the neighbour
     // row a derive read fetches, so a name a statement leaves out is left
-    // out inside the listing's read, before its LIMIT.
+    // out inside the optional statement's read, before its LIMIT.
     fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
         Some(Box::new(
             index_schema::symbols::dsl::leaf_name.eq(self.leaf_name.clone()),
@@ -2870,7 +2870,7 @@ mod tests {
 
     /// Every leaf a statement's words can write has an expression in every
     /// derive channel, so a statement's exclusions and its hidden set are
-    /// applied inside the listing's read, before its LIMIT.
+    /// applied inside the optional statement's read, before its LIMIT.
     #[test]
     fn every_node_leaf_a_statement_writes_has_every_derive_channel() {
         let leaves: Vec<CompositeFilter> = vec![

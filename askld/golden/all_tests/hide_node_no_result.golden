@@ -7,7 +7,7 @@ query:
 answer:
     node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 5..14 "hide(\"b\")": "the listing in `\"a\" {hide(\"b\")}` is empty because `hide(\"b\")` (line 1) hides what it would find: `b`" token=None suggestions=[] name_exists=false
+    PassedOver at 5..14 "hide(\"b\")": "the braces of `\"a\" {hide(\"b\")}` show nothing because `hide(\"b\")` (line 1) hides what they would find: `b`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"a\" {hide(\"b\")}"

@@ -120,8 +120,8 @@ fn the_hiding_notices_are_the_same() {
         r#""c" unhide("b") { "b" }"#,
         // 9: a `hide` that cannot matter on its statement.
         r#""c" hide(package("other")) { "b" }"#,
-        // 7 at a listing, and 10: a general child lists what a named
-        // sibling hides below.
+        // 7 at an optional statement, and 10: a general child lists what a
+        // named sibling hides below.
         r#""c" { "b" { context hide("d") }; { { } } }"#,
     ] {
         let said = same(TEST_INPUT_MODULES, q, None);
@@ -129,8 +129,8 @@ fn the_hiding_notices_are_the_same() {
     }
 }
 
-/// A listing below a compiled core is derived from what the core kept, by
-/// the worklist, and says what it left out (the folded notice).
+/// An optional statement below a compiled core is derived from what the core
+/// kept, by the worklist, and says what it left out (the folded notice).
 #[test]
 fn a_listing_below_a_compiled_core_says_what_it_left_out() {
     let said = same(
@@ -215,7 +215,7 @@ fn a_neighbour_that_empties_a_two_statement_core_is_named() {
 }
 
 /// A failed `some` of a compiled core of two statements says why, as the
-/// worklist does (unit L4b): the condition's rows are the parent's
+/// worklist does (unit L4b): the `some` statement's rows are the parent's
 /// relatives, none was kept, and the parent matched symbols.
 #[test]
 fn a_failed_some_of_a_compiled_core_says_why() {

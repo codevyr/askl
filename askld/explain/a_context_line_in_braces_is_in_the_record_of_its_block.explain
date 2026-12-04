@@ -11,13 +11,13 @@ query:
 statements:
 %1 = statement `context project("test_project") hide("c")` line 1 : no selection
      in       top level
-     role     listing
+     role     optional
      own      nothing
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `"a" { … }` line 2 : Set<Instance, whole> 2 (2 symbols)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      "a"
      relates  nothing (top level)
      context
@@ -25,7 +25,7 @@ statements:
        line 1  hidden: hide("c")
 %3 = statement `{ context project("other_project") }` line 4 : Set<Instance, whole> 1 (1 symbol)
      in       %2
-     role     listing
+     role     optional
      own      nothing
      relates  refs, line 3, carried
      context
@@ -36,7 +36,7 @@ statements:
        line 3  hidden: hide("d")
 %4 = statement `{ context project("other_project") }` line 4 : Set<Instance, whole> 0 (0 symbols)
      in       %3
-     role     listing
+     role     optional
      own      nothing
      relates  refs, line 3, carried
      context

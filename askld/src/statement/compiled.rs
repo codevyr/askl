@@ -42,15 +42,16 @@
 //!    walked to: its ids are bound and its line is a test, both ways.
 //! 3. Each statement's kept rows are read back by id with their families
 //!    ([`crate::verb::find_symbol_by_instance_id`], the read the worklist
-//!    derives with), concurrently, each scope binding a compiled neighbour
-//!    by what the read kept of it ([`CompiledFacts::kept_of`]), and
-//!    installed as its selection: the form the rest of the engine consumes
-//!    (the families draw the answer's edges beyond the edge cap, and feed
-//!    the listings).  The statement is FINAL: the worklist sends it no
+//!    derives with), concurrently, each scope binding a compiled neighbour by
+//!    what the read kept of it ([`CompiledFacts::kept_of`]), and installed as
+//!    its selection: the form the rest of the engine consumes (the families
+//!    draw the answer's edges beyond the edge cap, and feed the optional
+//!    statements).  The statement is FINAL: the worklist sends it no
 //!    notification.
 //! 4. The worklist then runs as it does without the switch, and derives the
-//!    listings, outward, from what the compiled core kept.  Drawn statements,
-//!    edges, notices and the response are produced by the code that exists.
+//!    optional statements, outward, from what the compiled core kept.  Drawn
+//!    statements, edges, notices and the response are produced by the code that
+//!    exists.
 //!
 //! A `some` LEAF IS TESTED, NOT WALKED (unit A4f; [`Nodes::tested`]).  A
 //! statement of a compiled core that starts by `some`, has nothing beyond
@@ -781,7 +782,7 @@ pub struct Emptied {
 /// along the line to one of those.  "Also" (`N` is `S`'s child, which
 /// narrows it together with its siblings) only weakens the claim, so a note
 /// true without it is true with it.  "`some S` found nothing that relates to
-/// `P`, so `P` is left out" (`S` a `some` condition with no words of its
+/// `P`, so `P` is left out" (`S` a `some` statement with no words of its
 /// own, `P` its parent): nothing of `S`'s kind relates to `P` as the rest
 /// beyond `P` narrows it, and the core is empty, so `P` keeps no row.  The
 /// alternative reading (OPEN (A5c)): "them" is `S`'s rows as the rest of the
@@ -824,7 +825,7 @@ pub struct Emptied {
 ///   walked and reached no candidate (`v`'s rows relate to no row of
 ///   `cand(p)` ⊇ `R_p`).  Said when `v`'s words matched ("`v` matched
 ///   symbols, but none of them [also] relate to `p`") or `v` is a `some`
-///   condition of `p` with no words of its own (the failed-`some` note).
+///   child of `p` with no words of its own (the failed-`some` note).
 /// - (N) on `p`, naming `v`, when `p` is the root or given (its candidates
 ///   are its words' rows), this line's test alone leaves it no candidate (no
 ///   row of `p` relates to `H_v`), and `H_v` has rows (`v`'s survivors are

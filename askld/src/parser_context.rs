@@ -559,13 +559,12 @@ impl ParserContext {
     }
 
     /// `some` written on this statement, at `place`.  A statement says it
-    /// once; a `context` line is no statement and has no parent to be a
-    /// condition on.
+    /// once; a `context` line is no statement and has no parent to require
+    /// it.
     pub fn write_some(&self, place: Span) -> anyhow::Result<()> {
         if self.redirects_to_block() {
             anyhow::bail!(
-                "`some` makes a statement a condition on its parent, and a `context` line is not \
-                 a statement"
+                "`some` makes a statement required, and a `context` line is not a statement"
             );
         }
         let mut some = self.some.borrow_mut();

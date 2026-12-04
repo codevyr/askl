@@ -34,8 +34,6 @@ mod compiled_notices_test;
 #[cfg(test)]
 mod compound_test;
 #[cfg(test)]
-mod condition_test;
-#[cfg(test)]
 mod context_line_test;
 #[cfg(test)]
 mod dependency_test;
@@ -71,6 +69,8 @@ mod parser_test;
 mod reference_answer;
 #[cfg(test)]
 mod removed_words_test;
+#[cfg(test)]
+mod required_test;
 #[cfg(test)]
 mod sources_test;
 #[cfg(test)]

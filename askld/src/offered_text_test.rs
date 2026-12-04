@@ -269,7 +269,7 @@ fn written_offers(said: &str) -> Vec<String> {
 /// A top-level statement that starts from nothing definite is refused,
 /// offering the statement started from every match, with `some` in front
 /// of the statements of its braces and without: each offer runs, and what
-/// `some` keeps is among what the listing keeps (unit L4).
+/// `some` keeps is among what the optional statement keeps (unit L4).
 #[test]
 fn the_start_from_all_offers_run() {
     for (q, expected) in [

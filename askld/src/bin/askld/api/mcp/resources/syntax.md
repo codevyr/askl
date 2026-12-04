@@ -107,19 +107,19 @@ separate statements; a `{` must be on the same line as its verb to attach.
   only; `context nested` in braces holds it for every statement of them.
   **A mode decides whether folded symbols take part in a statement that
   names nothing, never what a relationship means**: `unnest` brings them in
-  on any unnamed statement, a listing or one between two names
-  (`file("x.c") { unnest func { "y" } }`); `nested` lists one level on a
-  listing and changes nothing on a statement between two names (`has` stays
+  on any unnamed statement, optional or between two names
+  (`file("x.c") { unnest func { "y" } }`); `nested` lists one level on an
+  optional statement and changes nothing on a statement between two names (`has` stays
   containment at any depth); on a statement that names something neither
   changes anything.
 - Naming a symbol always finds it, folded or not: `X { "__compiletime_assert_7" }`.
-- A listing that passed over folded symbols says so in `warnings`: "`{ }`
+- An optional statement that passed over folded symbols says so in `warnings`: "`{ }`
   leaves out 1 folded (macro-generated) symbol: `__se_sys_read`. Add `unnest`
-  …"; with `unnest` on that listing they are listed. (Not said of a statement
+  …"; with `unnest` on that statement they are listed. (Not said of a statement
   between two names, where what `unnest` lets in must still relate to them.)
   Heed it in a call chain: a generated function nobody names breaks the chain
   there (`"__x64_sys_read" { }` lists no callee), and `unnest` on that
-  statement shows the hop.  A listing a limit cut says "incomplete" instead.
+  statement shows the hop.  An optional statement a limit cut says "incomplete" instead.
 - **Macros (C).** Using a macro is an edge from whoever typed the use:
   `f -> BUILD_BUG_ON`. What is typed in a macro's arguments belongs to that
   same function, not to a declaration the macro generated
@@ -142,27 +142,27 @@ separate statements; a `{` must be on the same line as its verb to attach.
   (`declares` asks for exactly these edges; see Relationship words for what
   today's indices record.)
 - "too many results in `<statement>`: this part of the graph is incomplete"
-  means a limit cut that statement's answer.  Folded symbols a listing leaves
+  means a limit cut that statement's answer.  Folded symbols an optional statement leaves
   out never cause it.  Counts then read "N of at least M" (M is how far the
   reading got, not a total) and JSON carries `"incomplete": true`;
   `"truncated"` alone means everything was found and `limits(symbols=)`
   shows more of it.
 
-## Conditions and listings — which children filter, `some`
-- **A child is a condition on its parent when it starts from something
+## Required and optional statements — which children filter, `some`
+- **A child is required when it starts from something
   definite**: a name, a glob, or a source (`#x`, `search(…)`, `loc(…)`).
-  The parent is kept only if it relates to a row of it. Several conditions
-  must all hold.
-- **Any other child is a listing**: only a type, a project, a package, a
+  The parent is kept only if it relates to a row of it. Several required
+  children must all hold.
+- **Any other child is optional**: only a type, a project, a package, a
   relationship word, a `not` of a name, or nothing. It shows what the
   parent relates to and never removes it: `"main" { data }` is main, with
   the data it relates to if any. `{ not "printf" }` lists what the parent
   relates to that is not named printf. An `or` starts from something only
-  when every part does: `"p" { "x" or macro }` is a listing.
-- **A statement between two that start is a condition too**: in
+  when every part does: `"p" { "x" or macro }` is optional.
+- **A statement between two that start is required too**: in
   `dir("/linux/mm") { has func { calls "kfree" } }` the functions are kept
   only if they call kfree, and the directory only if it has such a function.
-- **`some`** in front of a child makes it a condition whatever it names:
+- **`some`** in front of a child makes it required whatever it names:
   `"main" { some writes data }` is main only if it writes some data (and
   that data is drawn). `some` tests the line its own statement names. It is
   read from the parent's rows: `"vfs_read" { some func }` does not read
@@ -255,7 +255,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
     symbol that `"my_read"` matches (`⇢`): `my_read`. `{ holds … }` or
     `{ … }` lists it" → use the word it names, or a bare scope.
   - "`func` passed over 1 slot that `"via"` calls through: `slot`; follow it:
-    `"via" { calls field { holds func } }`" → run that query: the listing
+    `"via" { calls field { holds func } }`" → run that query: the statement
     left out a slot and the functions behind it.
 
   The last four need an index that states roles or has those rows; they are
@@ -268,7 +268,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   of the statement it is written on and may stand anywhere among its terms;
   what follows is an ordinary statement (`forced project("p") func "b"`,
   `forced "b" or "c"`, `forced #label`), with braces of its own if wanted.
-- **A drawn line is no condition.** The forced statement is selected by
+- **A drawn line requires nothing.** The forced statement is selected by
   itself: `a` keeps its rows whatever `b` matches, and `b` is shown even
   where `a` matched nothing. It narrows nothing and bridges nothing; a
   parent with only a forced child still needs its own name.
@@ -413,7 +413,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
 
 ## Rules
 - Every top-level statement must start from something definite (a name, a
-  glob, a source) at some nesting level; see Conditions and listings.
+  glob, a source) at some nesting level; see Required and optional statements.
 - A scope only yields results if the relationship actually exists in the code.
 
 ## Reading an edge

@@ -924,7 +924,7 @@ error:
     1 | some func
       | ^---^
       |
-      = `some` makes a statement a condition on its parent, and a top-level statement has none: to start from every match, write `all where func`; to test a parent, write the statement in its braces
+      = `some` makes a statement required, and a top-level statement has no parent to require it: to start from every match, write `all where func`; to test a parent, write the statement in its braces
 layers:
 probes:
 sql:

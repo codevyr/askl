@@ -18,9 +18,9 @@
 //!
 //! OPEN (A3), each the conservative reading, with the alternatives in the
 //! unit's report:
-//! - a listing's line is no condition: a listing is read after its core
-//!   from what the core kept (`2-algebra.md` §5), so its line is part of
-//!   its own read;
+//! - an optional statement's line is no condition: an optional statement
+//!   is read after its core from what the core kept (`2-algebra.md` §5),
+//!   so its line is part of its own read;
 //! - a drawn statement (`forced`) has no condition (decision 15/16: "no
 //!   condition"); it is read by its own words, a core of its own when it is
 //!   in the core;
@@ -38,7 +38,7 @@ use crate::command::LabeledStatements;
 use crate::execution_context::{statement_key, Asked, ExecutionContext};
 use crate::execution_state::DependencyRole;
 use crate::parser::Rule;
-use crate::statement::condition::word_names_a_start;
+use crate::statement::role::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
 use crate::verb::Verb;
 use index::db_diesel::Operand;
@@ -123,7 +123,7 @@ pub(crate) fn of_statements_under(
         // The condition: a line of a core.
         if let Some(p) = parent {
             let parent_role = statements[p - 1].get_state().role;
-            if role == Role::Core && parent_role == Role::Core && kind != Kind::Drawn {
+            if role == Role::Required && parent_role == Role::Required && kind != Kind::Drawn {
                 later.push(Instruction {
                     value: next,
                     op: Op::Condition(ConditionOp {

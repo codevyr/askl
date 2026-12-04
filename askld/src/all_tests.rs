@@ -194,10 +194,10 @@ fn double_parent_query() {
 }
 
 // This test is ignored for now because current behavior considers children of
-// "a" to be listings, meaning that the non-existing grandchild does not
-// constrain an existing child. In future, we may want to add a syntax to
-// indicate that the grandchild is in the core, so only children with grandchildren are
-// selected.
+// "a" to be optional statements, meaning that the non-existing grandchild does
+// not constrain an existing child.  In future, we may want to add a syntax to
+// indicate that the grandchild is in the core, so only children with
+// grandchildren are selected.
 #[test]
 #[ignore]
 fn missing_child_query() {
@@ -403,7 +403,7 @@ fn the_removed_spellings_of_forced_are_unknown_syntax() {
 }
 
 #[test]
-fn a_drawn_line_is_no_condition() {
+fn a_drawn_line_requires_nothing() {
     // A parent keeps its rows whatever its forced child matches...
     let res = run_query(TEST_INPUT_A, r#""b" { forced "zzz" }"#);
     assert_eq!(sorted_ids(&res), vec![92]);
@@ -413,8 +413,9 @@ fn a_drawn_line_is_no_condition() {
     let res = run_query(TEST_INPUT_A, r#""zzz" { forced "a" }"#);
     assert_eq!(sorted_ids(&res), vec![91]);
     assert!(format_edges(res.edges).is_empty());
-    // Beside a condition it is not one: the parent is narrowed by the
-    // condition alone, and a drawn line does not keep a parent that fails it.
+    // Beside a required child it requires nothing: the parent is narrowed by
+    // the required child alone, and a drawn line does not keep a parent that
+    // fails it.
     let res = run_query(TEST_INPUT_A, r#""main" { "a"; forced "g" }"#);
     assert_eq!(sorted_ids(&res), vec![91, 97, 942]);
     assert_eq!(format_edges(res.edges), vec!["942-91", "942-97"]);
@@ -424,13 +425,13 @@ fn a_drawn_line_is_no_condition() {
 
 #[test]
 fn a_forced_child_is_not_in_its_parents_component() {
-    // A drawn line is no condition, so it bridges nothing: `func` sits
-    // between two names only when both are conditions.
+    // A drawn line requires nothing, so it bridges nothing: `func` sits
+    // between two names only when both are required.
     let roles = roles_of(r#"func { "a"; "b" }"#);
-    assert_eq!(roles["func"], Role::Core);
+    assert_eq!(roles["func"], Role::Required);
     let roles = roles_of(r#"func { "a"; forced "b" }"#);
-    assert_eq!(roles["func"], Role::Listing);
-    assert_eq!(roles[r#"forced "b""#], Role::Core);
+    assert_eq!(roles["func"], Role::Optional);
+    assert_eq!(roles[r#"forced "b""#], Role::Required);
 }
 
 #[test]
@@ -901,10 +902,10 @@ fn project_double_parent_query() {
     assert_eq!(edges, vec!["91-92", "942-91", "942-92"]);
 
     // Dropping `all` must not change the answer: the outer command is
-    // unit+filter, but a name filter is a constraint, so the statement is
-    // still in the core and the same three-level composition applies.  (While
-    // it was a listing, the echo also kept test.c (93) — a caller of test.b that
-    // nothing in the namespace calls.)
+    // unit+filter, but a name filter is a constraint, so the statement is still
+    // in the core and the same three-level composition applies.  (While it was
+    // an optional statement, the echo also kept test.c (93) — a caller of
+    // test.b that nothing in the namespace calls.)
     const UNSELECTED_QUERY: &str = r#"g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, UNSELECTED_QUERY);
     assert_eq!(
@@ -1580,12 +1581,12 @@ fn an_incomplete_warning_quotes_its_statement() {
 #[test]
 fn what_a_statement_lists_is_cut_by_instances_not_by_references() {
     // `user` refers to `twin` four times and to `solo` once, and `twin` has
-    // three instances: `"user" { }` lists four instances.  Both reads behind
-    // it -- what the listing derives, and what `user` itself refers to --
-    // joined each reference to every instance of its target and limited the
-    // rows, thirteen here.  Under a cap of five the listing stopped inside
-    // `twin`, dropped `solo` and said it was incomplete, and `user` was called
-    // incomplete for its own five references.
+    // three instances: `"user" { }` lists four instances.  Both reads behind it
+    // -- what the optional statement derives, and what `user` itself refers to
+    // -- joined each reference to every instance of its target and limited the
+    // rows, thirteen here.  Under a cap of five the optional statement stopped
+    // inside `twin`, dropped `solo` and said it was incomplete, and `user` was
+    // called incomplete for its own five references.
     let res = run_query_with_read_cap(
         crate::test_util::TEST_INPUT_MANY_REFS_ONE_TARGET,
         r#""user" { }"#,
@@ -1618,9 +1619,9 @@ fn a_read_that_was_cut_does_not_cut_the_statement() {
     // A LIMIT THAT CUT A READ DISQUALIFIES THAT READ AND NOTHING ELSE.
     //
     // `user` refers five times, to four instances.  At a cap of four the
-    // listing fits; the list of `user`'s five references does not, and
-    // neither does the list of what refers to the four.  Both statements were
-    // read in full and both used to be reported "too many results", for a
+    // optional statement fits; the list of `user`'s five references does not,
+    // and neither does the list of what refers to the four.  Both statements
+    // were read in full and both used to be reported "too many results", for a
     // side read nobody needed whole.
     let res = run_query_with_read_cap(
         crate::test_util::TEST_INPUT_MANY_REFS_ONE_TARGET,
@@ -1765,12 +1766,12 @@ fn an_ask_is_about_the_rows_a_statement_holds() {
     assert_eq!(ids, truth);
     assert!(said.is_empty(), "got {:?}", said);
 
-    // A LISTING leaves a folded symbol out, and no ask can put it back: an
-    // ask only ever keeps rows the statement already has.  The listing here
-    // is derived from both functions; `"dial"` narrows them to `flood`, and
-    // the listing shows what `flood` refers to, without `hid` and without
-    // `only_q`.  (This half held before the ask too; it pins that asking did
-    // not change what a listing is.)
+    // AN OPTIONAL STATEMENT leaves a folded symbol out, and no ask can put it
+    // back: an ask only ever keeps rows the statement already has.  The optional
+    // statement here is derived from both functions; `"dial"` narrows them to
+    // `flood`, and the optional statement shows what `flood` refers to, without
+    // `hid` and without `only_q`.  (This half held before the ask too; it pins
+    // that asking did not change what an optional statement is.)
     let query = r#""flood" or "quiet" { { } ; "dial" }"#;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110, 120], "premise: flood, knob and dial");
@@ -1944,13 +1945,13 @@ fn an_echo_follows_its_cut_parent_down() {
 fn what_is_derived_from_a_cut_statement_is_cut() {
     // `func` lists ten functions of modx and is cut at a cap of three.  The
     // echo below it lists what THOSE rows refer to: it fits its own limit and
-    // used to say nothing, though it is the listing of a sample.
+    // used to say nothing, though it is the optional statement of a sample.
     let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, r#"mod("modx") { func { } }"#, 3);
     let (said, _) = incomplete_and_ids(&res);
     assert!(
         said.iter()
             .any(|w| w.starts_with("too many results in `{ }`")),
-        "the listing of a cut statement is cut, got {:?}",
+        "what a cut statement lists is cut, got {:?}",
         said
     );
 }
@@ -3001,13 +3002,13 @@ fn generic_filter_compound_name_on_every_statement() {
     // Without the filter, "b" matches both test.b (92) and other.b (202).
     // With the filter, only test.* symbols survive.
     //
-    // A name filter is a constraint, so the outer statement is NOT a listing (see
-    // `Command::is_non_constraining`) and the query composes as the
-    // three-level chain it reads as: test.* calls test.* calls test.b.
-    // Callers of test.b are test.a, test.c and test.main, but only test.a has
-    // a caller of its own inside the namespace (test.main) — so test.c drops
-    // out at the middle level, exactly as it does when the same query is
-    // written with an explicit `all` (see `project_double_parent_query`).
+    // A name filter is a constraint, so the outer statement is NOT an optional
+    // statement (see `Command::is_non_constraining`) and the query composes as
+    // the three-level chain it reads as: test.* calls test.* calls test.b.
+    // Callers of test.b are test.a, test.c and test.main, but only test.a has a
+    // caller of its own inside the namespace (test.main) — so test.c drops out
+    // at the middle level, exactly as it does when the same query is written
+    // with an explicit `all` (see `project_double_parent_query`).
     const QUERY: &str = r#"g"test.*" { g"test.*" { "test.b" } }"#;
     let res = run_query(TEST_INPUT_MODULES, QUERY);
 
@@ -3084,7 +3085,7 @@ fn generic_filter_exact_name() {
 #[test]
 fn generic_filter_type_filter_alone_is_weak() {
     // `func` alone — no selector, UnitVerb added.  The anchor-completeness
-    // check rejects it outright (the listing path is unreachable for
+    // check rejects it outright (the optional statement path is unreachable for
     // constraint-only root statements).
     let res = run_query_err(TEST_INPUT_CONTAINMENT, r#"func"#);
     assert!(res.is_err(), "constraint-only root statement must error");
@@ -3092,7 +3093,7 @@ fn generic_filter_type_filter_alone_is_weak() {
 
 #[test]
 fn a_some_child_constrains_its_parent() {
-    // `some` makes the child a condition: the child lists directories, foo
+    // `some` makes the child required: the child lists directories, foo
     // relates to none, so foo is constrained away.
     const QUERY: &str = r#""foo" { some dir }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
@@ -3273,34 +3274,34 @@ fn a_group_that_says_a_type_replaces_the_one_its_block_holds() {
 
 #[test]
 fn weak_child_does_not_eliminate_parent() {
-    // A bare type word constrains nothing about its neighbours: it is a
-    // listing.  The fixture has no data symbols, so the child resolves empty.
-    // A listing child is a display echo: its emptiness must not take the parent with
-    // it.
+    // A bare type word constrains nothing about its neighbours: it is an
+    // optional statement.  The fixture has no data symbols, so the child
+    // resolves empty.  An optional child is a display echo: its emptiness must
+    // not take the parent with it.
     const QUERY: &str = r#""foo" { data }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
     assert!(
         nodes.contains(&SymbolInstanceId::new(20)),
-        "foo must survive an empty LISTING child; got {:?}",
+        "foo must survive an empty OPTIONAL child; got {:?}",
         nodes
     );
 }
 
 #[test]
 fn weak_parent_does_not_eliminate_child() {
-    // The mirror of `weak_child_does_not_eliminate_parent`, and the reason
-    // it is a bug rather than a preference: written on the other side of the
-    // braces, the same listing asserting the same absent evidence has
-    // always left its neighbour alone.  Both spellings must agree.
+    // The mirror of `weak_child_does_not_eliminate_parent`, and the reason it
+    // is a bug rather than a preference: written on the other side of the
+    // braces, the same optional statement asserting the same absent evidence
+    // has always left its neighbour alone.  Both spellings must agree.
     const QUERY: &str = r#"data { "foo" }"#;
     let res = run_query(TEST_INPUT_CONTAINMENT, QUERY);
 
     let nodes = res.nodes.as_vec();
     assert!(
         nodes.contains(&SymbolInstanceId::new(20)),
-        "foo must survive an empty LISTING parent; got {:?}",
+        "foo must survive an empty OPTIONAL parent; got {:?}",
         nodes
     );
 }
@@ -3856,10 +3857,11 @@ fn data_context_without_name_prunes_to_target_path() {
 
 #[test]
 fn data_context_weak_parent_derives_full_chain() {
-    // Regression: listing UnitVerb children were skipped even when the parent was also a listing,
-    // preventing the full chain from being derived.
-    // data { context data; {{"channels_a"}} } — 3-level deep, all intermediate statements are listings.
-    // Expected chain: id_table → info_a → config_a → channels_a
+    // Regression: optional UnitVerb children were skipped even when the parent
+    // was also an optional statement, preventing the full chain from being
+    // derived. data { context data; {{"channels_a"}} } — 3-level deep, all
+    // intermediate statements are optional statements.  Expected chain: id_table
+    // → info_a → config_a → channels_a
     const QUERY: &str = r#"data { context data; {{"channels_a"}} }"#;
     let res = run_query(VERB_TEST, QUERY);
 
@@ -6249,10 +6251,10 @@ fn budget_truncation_surfaces_warning() {
 
 #[test]
 fn an_echo_child_does_not_cost_the_budget() {
-    // The budget law: *truncated rows may only travel where they cannot
-    // narrow an independent selection.*  A bare `{}` is an echo — it derives
-    // from the parent and, being a listing, never narrows it — so the parent keeps
-    // its bound and still warns.
+    // The budget law: *truncated rows may only travel where they cannot narrow
+    // an independent selection.* A bare `{}` is an echo — it derives from the
+    // parent and, being an optional statement, never narrows it — so the parent
+    // keeps its bound and still warns.
     //
     // Before this rule ANY dependent cleared the budget, which is what made a
     // wide leaf with an empty scope time out where the same leaf alone
@@ -6609,8 +6611,9 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
         ]
     );
 
-    // A listing passes over folded symbols, and so does what is said of it:
-    // the slot also holds `hidden` (folded), which `{ }` would not list ...
+    // An optional statement passes over folded symbols, and so does what is
+    // said of it: the slot also holds `hidden` (folded), which `{ }` would not
+    // list ...
     assert_eq!(
         passed_over(r#"field("bare_slot") { refs unnest }"#),
         vec![
@@ -6648,7 +6651,7 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
         cut.warnings
             .iter()
             .any(|w| w.message.contains("too many results in `refs`")),
-        "the listing is cut: {:?}",
+        "the optional statement is cut: {:?}",
         cut.warnings
     );
     assert!(cut
@@ -7109,7 +7112,7 @@ fn a_drawn_line_is_drawn_whatever_relationship_holds_for_its_block() {
     // offering `forced(W)`, and a `context` relationship of the block does
     // not reach the forced statement, so the line is drawn whatever the
     // block says.  (Until L4b every word was applied to the line, and only
-    // `refs` and bare braces drew it.)  A drawn line is no condition, so
+    // `refs` and bare braces drew it.)  A drawn line requires nothing, so
     // both ends stay.
     let ids = role_ids;
     let drawn = |line_word: &str| {
@@ -7627,8 +7630,8 @@ fn what_a_role_word_says_survives_a_cache_hit() {
     });
 }
 
-/// What a listing said of the slots its parent calls through, on the
-/// role-words fixture.
+/// What an optional statement said of the slots its parent calls through, on
+/// the role-words fixture.
 fn slots_said(q: &str) -> Vec<String> {
     role_said(q)
         .into_iter()
@@ -7639,8 +7642,8 @@ fn slots_said(q: &str) -> Vec<String> {
 #[test]
 fn a_listing_says_which_slots_its_parent_calls_through() {
     // `calls` IS LITERAL: a call through `ops->slot(...)` is a call of the
-    // slot, a field.  A LISTING THAT LEAVES OUT A SLOT ITS PARENT CALLS
-    // THROUGH, AND WOULD LIST WHAT THE SLOT HOLDS, SAYS SO.
+    // slot, a field.  AN OPTIONAL STATEMENT THAT LEAVES OUT A SLOT ITS PARENT
+    // CALLS THROUGH, AND WOULD LIST WHAT THE SLOT HOLDS, SAYS SO.
     let ids = role_ids;
 
     // `via` calls `slot` and `direct`; `slot` holds `my_read`, `direct` and
@@ -7650,7 +7653,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     let one = "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: \
               `\"via\" { calls field { holds func } }`";
     assert_eq!(slots_said(r#""via" { func }"#), vec![one.to_string()]);
-    // It is about the listing, and is said at it.
+    // It is about the optional statement, and is said at it.
     let at: Vec<String> = run_query(crate::test_util::TEST_INPUT_ROLE_WORDS, r#""via" { func }"#)
         .warnings
         .iter()
@@ -7712,8 +7715,8 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
     // The offered query runs, and lists what the slot holds: `b_read`.
     // (And `helper` once more, through `slot_d`.)
     assert_eq!(ids(offered), vec![210, 230, 250, 300, 310, 370]);
-    // A listing below narrows nothing (it is not in the core), so nothing behind the
-    // slots is lost to it: four again.
+    // An optional statement below narrows nothing (it is not in the core), so
+    // nothing behind the slots is lost to it: four again.
     assert_eq!(
         slots_said(r#""multi" { func { func } }"#),
         vec![
@@ -7723,15 +7726,15 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
                 .to_string()
         ]
     );
-    // A listing too long to quote is not quoted: where the hop goes is said
-    // in words, and no shortened query that would not parse is offered.
+    // An optional statement too long to quote is not quoted: where the hop goes
+    // is said in words, and no shortened query that would not parse is offered.
     let long = r#""multi" { func { "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" or "leaf" } }"#;
     assert_eq!(
         slots_said(long),
         vec![
             "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: \
-            write `calls field` in place of the listing, and the listing, with `holds`, in its \
-            braces"
+            write `calls field` in place of this statement, and this statement, with `holds`, in \
+            its braces"
                 .to_string()
         ]
     );
@@ -7747,7 +7750,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
                 .to_string()
         ]
     );
-    // A parent that is a listing itself.
+    // A parent that is an optional statement itself.
     assert_eq!(
         slots_said(r#"func { func { "leaf" } }"#),
         vec![
@@ -7765,9 +7768,9 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
         slots_said(r#""user_of_m" { { func } }"#),
         Vec::<String>::new()
     );
-    // A parent of several words, and a listing reached by a word of its
-    // own: the hop offered says how the field is reached, and the word of
-    // the listing is not said twice.
+    // A parent of several words, and an optional statement reached by a word of
+    // its own: the hop offered says how the field is reached, and the word of
+    // the optional statement is not said twice.
     assert_eq!(
         slots_said(r#"func "via" or "multi" { calls func { "leaf" } }"#),
         vec![
@@ -7814,7 +7817,7 @@ fn a_listing_says_nothing_of_slots_it_did_not_pass_over() {
         // ... or is what the answer has already: of what `slot` holds, the
         // name matches `direct`, which `via` calls by name.
         r#""via" { "direct" }"#,
-        // A statement that names what it wants is not a listing.
+        // A statement that names what it wants is not an optional statement.
         r#""via" { func("my_read") }"#,
         r#""via" { "my_read" }"#,
         r#""via" { func "my_read" }"#,
@@ -8276,8 +8279,8 @@ fn hidden_children_are_not_an_incomplete_answer() {
     // `shown`, and that is the whole answer: the twelve are left out for what
     // they are, not because a limit cut them.
     //
-    // GEN's own children read did not apply the listing's filter, so the
-    // twelve filled its limit (8 here) and the statement said "this part of
+    // GEN's own children read did not apply the optional statement's filter, so
+    // the twelve filled its limit (8 here) and the statement said "this part of
     // the graph is incomplete" over a complete answer.  On the kernel that is
     // every macro whose invocations generate hidden declarations.
     let (said, ids) = incomplete_and_ids(&run_query_with_budget(
@@ -8441,8 +8444,8 @@ fn a_container_narrows_a_name_written_in_many_places() {
 
 #[test]
 fn what_was_left_out_is_counted_by_name() {
-    // "A listing that passes over a folded symbol says so."  Twelve are left
-    // out here; three are named and the rest counted.
+    // "An optional statement that passes over a folded symbol says so." Twelve
+    // are left out here; three are named and the rest counted.
     let said = |res: &crate::statement::ExecutionResult| -> Vec<String> {
         res.warnings
             .iter()
@@ -8479,9 +8482,9 @@ fn what_was_left_out_is_counted_by_name() {
     );
     // Nothing folded under `wide`.
     assert!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#)).is_empty());
-    // A listing that was itself cut is not read a second time: it stopped
-    // early, and its complement could not.  It says "incomplete" instead.
-    // `GEN` and `wide` together list thirteen and leave out twelve.
+    // An optional statement that was itself cut is not read a second time: it
+    // stopped early, and its complement could not.  It says "incomplete"
+    // instead.  `GEN` and `wide` together list thirteen and leave out twelve.
     let both = r#""GEN" or "wide" { }"#;
     assert_eq!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, both)).len(), 1);
     let cut = run_query_with_read_cap(TEST_INPUT_HIDDEN_CHILDREN, both, 3);
@@ -8511,14 +8514,18 @@ fn a_family_nobody_reads_is_not_an_incomplete_answer() {
     assert_eq!(ids, all, "wide and all twelve children");
     assert!(said.is_empty(), "nothing was cut, got {:?}", said);
 
-    // When the read that produces the listing is the one that is cut, it is
-    // said, and said once.
+    // When the read that produces the optional statement is the one that is
+    // cut, it is said, and said once.
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#""wide" { }"#,
         3,
     ));
-    assert!(ids.len() < all.len(), "the listing is cut, got {:?}", ids);
+    assert!(
+        ids.len() < all.len(),
+        "the optional statement is cut, got {:?}",
+        ids
+    );
     assert!(!said.is_empty(), "and that must be said");
 }
 
@@ -11275,7 +11282,7 @@ fn sql_cache_persistent_branch_shared_across_chains() {
     // not share across chains — see cached_load_partitioned's documented
     // limitations — and a read under the outer-parent bound is not
     // partitioned at all (`Traversal::outer_parent`).
-    // A listing read does share (`sql_trace_test`,
+    // An optional statement's read does share (`sql_trace_test`,
     // `a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain`).
     use crate::test_util::run_query_traced_on;
     const BARE: &str = r#""fn_basic""#;
@@ -11366,8 +11373,8 @@ fn sql_cache_eph_rows_visible_cold_and_warm() {
 
 #[test]
 fn sql_cache_containment_correct_under_prefixes() {
-    // Containment queries under a listing are partitioned, their persistent
-    // half shared across chains: results must stay correct across
+    // Containment queries under an optional statement are partitioned, their
+    // persistent half shared across chains: results must stay correct across
     // differing prefixes and cache temperatures.
     use crate::test_util::run_query_traced_on;
     const Q_A: &str = concat!(
@@ -12510,12 +12517,12 @@ fn finalize_project_clears_ram_cache() {
 
 #[test]
 fn a_listing_under_a_chain_reads_the_chain_rows() {
-    // A listing read is partitioned: its persistent half is keyed without
-    // the chain, so the layered run below finds the bare run's half in the
-    // cache, and only its ephemeral half reads the chain.  Runs both
+    // An optional statement's read is partitioned: its persistent half is keyed
+    // without the chain, so the layered run below finds the bare run's half in
+    // the cache, and only its ephemeral half reads the chain.  Runs both
     // variants on ONE Index: if the ephemeral half were left out, or served
-    // from the bare run's entry, the layered run would return exactly the
-    // bare result -- this test fails in exactly that case.
+    // from the bare run's entry, the layered run would return exactly the bare
+    // result -- this test fails in exactly that case.
     use crate::test_util::run_query_traced_on;
     const BARE: &str = r#"mod("testmodule") { has func }"#;
     const LAYERED: &str = concat!(
@@ -12543,12 +12550,13 @@ fn a_listing_under_a_chain_reads_the_chain_rows() {
         let (layered, _) = run_query_traced_on(index.clone(), LAYERED).await.unwrap();
         let layered_nodes = layered.nodes.as_vec();
 
-        // The subject is that the listing read under a chain consults eph rows
-        // rather than serving only a chain-free cache entry.  It used to be shown by the
-        // mid DEMOTING foo from the module's direct children.  That is no
-        // longer possible: containment is a position in the object's precomputed
-        // DFS order, so an ephemeral row cannot re-parent a persistent one, and
-        // under the default nothing is left out unless its symbol is folded.
+        // The subject is that the optional statement's read under a chain
+        // consults eph rows rather than serving only a chain-free cache entry.
+        // It used to be shown by the mid DEMOTING foo from the module's direct
+        // children.  That is no longer possible: containment is a position in
+        // the object's precomputed DFS order, so an ephemeral row cannot
+        // re-parent a persistent one, and under the default nothing is left out
+        // unless its symbol is folded.
         //
         // Shown instead by what the eph row ADDS.  If the layered query were
         // served from the chain-free entry alone it would return exactly the
@@ -12561,7 +12569,7 @@ fn a_listing_under_a_chain_reads_the_chain_rows() {
         assert_eq!(
             layered_nodes.len(),
             bare_nodes.len() + 1,
-            "exactly the eph mid is added — proof the listing read \
+            "exactly the eph mid is added — proof the optional statement's read \
              consulted eph rows and not only a chain-free cache entry, \
              bare {:?} vs layered {:?}",
             bare_nodes,
@@ -12811,7 +12819,7 @@ fn probe_resolves_and_matches_predicate_emission() {
     // neighbour resolved, with that neighbour bound in.
     assert!(
         acts.iter().any(|a| a.round == 1 && a.resolved.is_some()),
-        "the listing is probed with \"a\" bound in: {acts:?}"
+        "the optional statement is probed with \"a\" bound in: {acts:?}"
     );
 
     let (fallback, acts0) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
@@ -12947,10 +12955,10 @@ fn refinement_cascades_through_unanchored_middle() {
 
 #[test]
 fn a_named_type_word_constrains_its_scope_probed_or_not() {
-    // A statement anchored by a name constrains its scope, and the probe
-    // that resolves it agrees with the worklist.  (Written before L3 also as
-    // `filter("exact_name", "d")`, a name filter whose command had no
-    // selector of its own and came out anchored AND a listing; that word is
+    // A statement anchored by a name constrains its scope, and the probe that
+    // resolves it agrees with the worklist.  (Written before L3 also as
+    // `filter("exact_name", "d")`, a name filter whose command had no selector
+    // of its own and came out anchored AND an optional statement; that word is
     // gone, decision 6.)
     //
     // `d` does not call `b`, so the answer is "nothing".
@@ -12975,8 +12983,8 @@ fn a_named_type_word_constrains_its_scope_probed_or_not() {
 #[test]
 fn type_filter_alone_stays_non_constraining() {
     // The companion of `name_filter_constrains_its_scope_like_a_name_selector`:
-    // a type predicate is structural, so a type-filter-only command stays a
-    // listing candidate and does NOT prune its scope.  There are no macros
+    // a type predicate is structural, so a type-filter-only command stays an
+    // optional candidate and does NOT prune its scope.  There are no macros
     // in the fixture — the outer probes to the empty set — and `e` survives
     // regardless, exactly as bare `func` leaves a caller chain alone.
     const QUERY: &str = r#"macro { "e" }"#;
@@ -12989,7 +12997,7 @@ fn type_filter_alone_stays_non_constraining() {
     assert_eq!(
         res.nodes.as_vec(),
         vec![SymbolInstanceId::new(95)],
-        "a listing type filter must not constrain its child away",
+        "an optional type filter must not constrain its child away",
     );
 }
 
@@ -13187,12 +13195,12 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
     // calls both, which is what makes the two spellings diverge sharply:
     //
     //   func { "b" ; "e" }   the parent is the empty conjunction.  `func`
-    //                        bridges its two constraining children, so it is
-    //                        in the core (one core per statement), and an
-    //                        empty parent in the core empties both
-    //                        children: nothing.  (It used to be a listing — a
-    //                        top-level bare type — and the two children
-    //                        survived as two independent graphs.)
+    //                        bridges its two constraining children, so it is in
+    //                        the core (one core per statement), and an empty
+    //                        parent in the core empties both children: nothing.
+    //                        (It used to be an optional statement — a top-level
+    //                        bare type — and the two children survived as two
+    //                        independent graphs.)
     //   func { "b" or "e" }  one child, one name expression — a
     //                        disjunction, so every caller of either survives
     //                        (written `func { "b" "e" }` before one statement
@@ -13251,7 +13259,7 @@ fn a_bridge_with_an_unmatched_sibling_is_empty() {
     let roles = roles_of(r#"func { "nonexistent" ; "b" }"#);
     assert_eq!(
         roles["func"],
-        Role::Core,
+        Role::Required,
         "func bridges two constraining children"
     );
     for cap in [0, 5, 1000] {
@@ -13376,8 +13384,8 @@ fn a_wrapper_with_one_direction_stays_weak() {
         } else {
             ""
         };
-        assert_eq!(roles[outer], Role::Listing, "{query}: outer wrapper");
-        assert_eq!(roles["func"], Role::Core, "{query}: func");
+        assert_eq!(roles[outer], Role::Optional, "{query}: outer wrapper");
+        assert_eq!(roles["func"], Role::Required, "{query}: func");
         for cap in [0, 5, 1000] {
             let nodes = sorted_nodes_at(query, cap);
             for id in [91, 92, 942] {
@@ -13392,8 +13400,8 @@ fn a_wrapper_with_one_direction_stays_weak() {
 fn a_child_hanging_off_a_constraining_parent_stays_weak() {
     // Both routes from `func` leave through "main": it bridges nothing.
     let roles = roles_of(r#""main" { func ; "b" }"#);
-    assert_eq!(roles["func"], Role::Listing);
-    assert_eq!(roles[r#""main""#], Role::Core);
+    assert_eq!(roles["func"], Role::Optional);
+    assert_eq!(roles[r#""main""#], Role::Required);
     for cap in [0, 5, 1000] {
         let nodes = sorted_nodes_at(r#""main" { func ; "b" }"#, cap);
         assert!(
@@ -13405,12 +13413,12 @@ fn a_child_hanging_off_a_constraining_parent_stays_weak() {
 
 #[test]
 fn a_label_from_an_earlier_statement_is_an_input_not_an_edge() {
-    // In the second statement `#c` is a constraining child of `func`, so
-    // `func` bridges it and "a".  Nobody calls both a and e, so the second
-    // statement is empty; the first still shows e.  (A listing `func` used to
+    // In the second statement `#c` is a constraining child of `func`, so `func`
+    // bridges it and "a".  Nobody calls both a and e, so the second statement is
+    // empty; the first still shows e.  (An optional statement `func` used to
     // leave a and #c standing as two independent graphs.)
     let query = r#"@c "e"; func { "a" ; #c }"#;
-    assert_eq!(roles_of(query)["func"], Role::Core);
+    assert_eq!(roles_of(query)["func"], Role::Required);
     for cap in [0, 5, 1000] {
         assert_eq!(sorted_nodes_at(query, cap), vec![95], "cap {cap}");
     }

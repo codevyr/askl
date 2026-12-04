@@ -1,4 +1,4 @@
-//! Exclusions are read inside the listing (roadmap unit L2c).
+//! Exclusions are read inside the optional statement (roadmap unit L2c).
 //!
 //! The read that lists what a statement relates to (the derive behind
 //! `"main" { }`, `"main" { not "a" }`) is a pre-read: it runs under its
@@ -11,12 +11,12 @@
 //!   channel: `not (func and "a")` must never be read as `not func`, which
 //!   leaves out rows the user kept, before the limit, where no re-read can
 //!   bring them back.
-//! - **Exclusions inside the read.**  Every node leaf a statement can write
-//!   (bare name, glob, full-name glob, package, project as well as exact
-//!   name, compound name and type) has an expression in the derive
-//!   channels, so a statement's own negative tests and its hidden set leave
-//!   rows out inside the listing's read, before its LIMIT: a capped listing
-//!   spends its cap on rows that survive.
+//! - **Exclusions inside the read.** Every node leaf a statement can write
+//!   (bare name, glob, full-name glob, package, project as well as exact name,
+//!   compound name and type) has an expression in the derive channels, so a
+//!   statement's own negative tests and its hidden set leave rows out inside
+//!   the optional statement's read, before its LIMIT: a capped optional
+//!   statement spends its cap on rows that survive.
 
 use crate::diagnostic::DiagnosticKind;
 use crate::statement::ExecutionResult;
@@ -111,9 +111,9 @@ fn a_not_over_a_package_glob_or_project_excludes_no_more_than_written() {
     );
 }
 
-/// Under a read cap of 2 the listing of `app.main` reads at most three
-/// rows, and `app.main` refers to nine functions: the read is cut, and the
-/// answer says it is incomplete.
+/// Under a read cap of 2 the optional statement of `app.main` reads at most
+/// three rows, and `app.main` refers to nine functions: the read is cut, and
+/// the answer says it is incomplete.
 #[test]
 fn a_listing_of_nine_under_a_cap_of_two_is_cut() {
     let res = run_query_with_read_cap(TEST_INPUT_EXCLUSIONS, r#""app.main" { }"#, 2);
@@ -122,13 +122,12 @@ fn a_listing_of_nine_under_a_cap_of_two_is_cut() {
 }
 
 /// With a package, a name, a glob or a full-name glob left out, by the
-/// statement's own `not` or by its hidden set, the listing's read spends
-/// its three rows on children that survive: more than the cap of two are
+/// statement's own `not` or by its hidden set, the optional statement's read
+/// spends its three rows on children that survive: more than the cap of two are
 /// left, so the probe is capped and that read decides what is shown.  Read
-/// without the exclusion, the read spent its rows on the `fmt` functions,
-/// which come first, and the answer showed fewer children than the cap
-/// although more survive.  Still cut, and said to be: more than the cap
-/// survive.
+/// without the exclusion, the read spent its rows on the `fmt` functions, which
+/// come first, and the answer showed fewer children than the cap although more
+/// survive.  Still cut, and said to be: more than the cap survive.
 #[test]
 fn a_capped_listing_spends_its_cap_on_rows_that_survive() {
     let mut wrong = Vec::new();
@@ -166,8 +165,8 @@ fn a_capped_listing_spends_its_cap_on_rows_that_survive() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// The exclusion is a part of the listing's reference read itself (the
-/// read whose `referenced` step is bounded), not only of the by-id re-read
+/// The exclusion is a part of the optional statement's reference read itself
+/// (the read whose `referenced` step is bounded), not only of the by-id re-read
 /// after it: the package, the project and the hidden set alike.
 #[tokio::test]
 async fn the_exclusion_is_in_the_listings_reference_read() {

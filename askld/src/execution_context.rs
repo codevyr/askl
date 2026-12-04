@@ -271,14 +271,14 @@ pub struct ExecutionContext {
     /// in the execution reads them yet (unit A4 will).
     pub budgets: crate::plan::Budgets,
     /// THE SWITCH OF UNIT A4, ON by default since unit A6: with it on, every
-    /// core of two or more statements whose form the compiler takes is
-    /// answered by `compile_core` (nested tests from the plan's root,
-    /// [`crate::statement::compiled`]) instead of the worklist's
-    /// notifications; the worklist still derives the listings from what the
+    /// core of two or more statements whose form the compiler takes is answered
+    /// by `compile_core` (nested tests from the plan's root,
+    /// [`crate::statement::compiled`]) instead of the worklist's notifications;
+    /// the worklist still derives the optional statements from what the
     /// compiled core kept.  With it off nothing of that code runs and the
-    /// worklist answers every core.  Set by the server from
-    /// `--compile-core on|off` / `ASKL_COMPILE_CORE=on|off`; the off value
-    /// goes away with the worklist (unit A7).
+    /// worklist answers every core.  Set by the server from `--compile-core
+    /// on|off` / `ASKL_COMPILE_CORE=on|off`; the off value goes away with the
+    /// worklist (unit A7).
     pub compile_core: bool,
     /// What the compiled cores read and kept, and the cores that fell back
     /// to the worklist, with why: for `askl explain` and the tests.  Empty

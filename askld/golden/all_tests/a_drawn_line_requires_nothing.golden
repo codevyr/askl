@@ -1,5 +1,5 @@
-# golden answers of all_tests::a_drawn_line_is_no_condition; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_drawn_line_is_no_condition ) </dev/null
+# golden answers of all_tests::a_drawn_line_requires_nothing; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_drawn_line_requires_nothing ) </dev/null
 === query 1
 funnel: roots=all
 query:

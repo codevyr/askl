@@ -7,13 +7,13 @@ query:
 statements:
 %1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       top level
-     role     core: names a start
+     role     required: names a start
      own      mod("modx")
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `g"in_*"` line 1 : Set<Instance, cut> 3 (3 symbols)
      in       %1
-     role     core: names a start
+     role     required: names a start
      own      g"in_*"
      relates  has or refs (bare)
      context  nothing carried

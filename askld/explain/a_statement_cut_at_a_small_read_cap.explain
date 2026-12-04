@@ -7,13 +7,13 @@ query:
 statements:
 %1 = statement `{ "lock" }` line 1 : Set<Instance, cut> 4 (4 symbols)
      in       top level
-     role     listing
+     role     optional
      own      nothing
      relates  nothing (top level)
      context  nothing carried
 %2 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
      in       %1
-     role     core: names a start
+     role     required: names a start
      own      "lock"
      relates  has or refs (bare)
      context  nothing carried

@@ -46,13 +46,13 @@
 //!     that has no rows of that relation -- "the `linux` index has no
 //!     `declares` rows".
 //!
-//! A LISTING passes over one thing that is said whatever the word on its
-//! edge, a bare scope included:
+//! AN OPTIONAL STATEMENT passes over one thing that is said whatever the word
+//! on its edge, a bare scope included:
 //!
 //!  6. A slot its parent calls through, when what the slot holds is what the
-//!     listing asked for: "`func` passed over 3 slots that `"vfs_read"`
-//!     calls through …" ([`slots_passed_over`]).  Read only where the index
-//!     states roles and has `holds` rows.
+//!     optional statement asked for: "`func` passed over 3 slots that
+//!     `"vfs_read"` calls through …" ([`slots_passed_over`]).  Read only where
+//!     the index states roles and has `holds` rows.
 //!
 //! UNDER AN EXPRESSION (`calls or holds`) each of these is said of the words
 //! it is true of, and the expression is quoted as the query wrote it
@@ -225,7 +225,7 @@ pub(super) async fn notices(
     // carry the word that ran into it.
     let mut messages: HashSet<String> = HashSet::new();
     // What the projects state, once it has been asked for (notice 6 asks at
-    // every listing under an edge that admits a call).
+    // every optional statement under an edge that admits a call).
     let mut states: Option<Vec<ProjectStates>> = None;
     for child in statements {
         let Some(parent) = child.parent().and_then(|p| p.upgrade()) else {
@@ -240,7 +240,7 @@ pub(super) async fn notices(
         };
         // A call through a slot is an ordinary reference that states a call:
         // every edge that admits one may have had a slot at its end.  This
-        // one is about the listing, and is said at it.
+        // one is about the optional statement, and is said at it.
         if test.admits(Roles::CALL.bits(), 0) {
             match slots_passed_over(child, &parent, &mut states, ctx, cfg).await {
                 Ok(Some(message)) => {
@@ -252,7 +252,7 @@ pub(super) async fn notices(
                     }
                 }
                 Ok(None) => {}
-                Err(e) => tracing::debug!("the slots a listing passed over: {}", e),
+                Err(e) => tracing::debug!("the slots an optional statement passed over: {}", e),
             }
         }
         let empty = answered_nothing(child, ctx) || answered_nothing(&parent, ctx);
@@ -368,9 +368,9 @@ fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
 
 /// The derive's own read (`Selector::derive_from_parent`,
 /// `Command::notify_from_selection`), under `edge` instead of the edge the
-/// query wrote: the rows of the asked statement that `from` relates to.  A
-/// listing passes over folded symbols there, so it does here, and what it
-/// would not have listed is not counted.  `parts` are the terms of the
+/// query wrote: the rows of the asked statement that `from` relates to.  An
+/// optional statement passes over folded symbols there, so it does here, and
+/// what it would not have listed is not counted.  `parts` are the terms of the
 /// asked statement's predicate the read conjoins.
 async fn related(
     asked: Asked,
