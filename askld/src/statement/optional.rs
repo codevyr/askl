@@ -1,0 +1,463 @@
+//! AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS (unit O1b),
+//! behind the switch [`ExecutionContext::compile_core`].
+//!
+//! An optional statement lists what its one neighbour's rows relate to and
+//! never removes a row from its neighbour (law 8, [`super::core`]).  Its
+//! neighbour is the next statement toward its core
+//! ([`crate::plan::place::toward_cores`], unit O1a): its parent below the
+//! core (an echo, `"a" { { } }`), its child on the path to the core above
+//! it (`{ { "a" } }`).  So once its tree's cores are final, each optional
+//! statement is ONE read from its neighbour's final rows, with its own words
+//! as the test in SQL, and nothing is read back toward the core.
+//!
+//! # When
+//!
+//! Last in its tree ([`Statement::run_trees`]): after the compiled cores are
+//! read ([`super::compiled::compile_tree`]), the lone label uses given
+//! ([`super::given::give_lone`]) and the worklist run over the cores that
+//! fell back to it.  Those are the cores the worklist still answers (a plan
+//! stop, the `union` of two source kinds, `_` beside a name); it notifies no
+//! optional statement, so the optional statements of a fallback core are read
+//! here too, from its final rows, as those of every other core are.
+//!
+//! The placed reads (`stage=after driver=kept from=%n`) are executed in the
+//! order placed, LEVEL BY LEVEL OUTWARD FROM THE CORE: the statements next
+//! to a core first, then those next to them.  No two statements of one level
+//! are neighbours, and a read binds only its own neighbours' rows (its
+//! scopes), so the reads of one level run concurrently and are applied in
+//! the order placed.
+//!
+//! # The read ([`FromNeighbour`], [`read`])
+//!
+//! The derive reads that exist (`index::db_diesel::read::derive`): from a
+//! parent, the children of its rows (`find_child_instance_ids`); from a
+//! child, the parents of its rows (`find_parent_instance_ids`); then the rows
+//! by id with their families (`find_symbol_by_instance_id`), as a
+//! notification derived them.  WITHOUT THE PROBE IDS (`within`): a probe of
+//! the statement bound by its neighbour reads a superset of what the
+//! neighbour's final rows relate to, so it removes nothing, and without it
+//! the read is a function of the neighbour's final ids, the statement's
+//! words, the line, its mode and the visible layers, the same with a probe
+//! or without one (cached per statement).
+//!
+//! - The neighbour whole and the read within its limits: the statement is
+//!   whole.  The read at its limit or its reference budget, or the neighbour
+//!   cut: the statement is cut, each row a true row (it relates to a true
+//!   row of the neighbour), unordered.  It says so with the notice a
+//!   notification said ("too many results …").
+//! - An optional statement read whole that passed over folded symbols says
+//!   so (the same read with the complement of its filter, as before).
+//!
+//! The read is stated for any statement and one neighbour ([`FromNeighbour`]:
+//! where the neighbour stands, the line, the neighbour's rows and whether
+//! they are whole); the test is the statement's own (`fused`, else its
+//! filter conjunction: an optional statement has no emitting selector).
+//!
+//! With the switch off the worklist derives every optional statement by its
+//! notifications, as before.
+
+use super::*;
+use crate::execution_context::selector_state_with;
+use crate::plan::place::{Driver, Stage};
+use crate::plan::{Ir, Placed, Value};
+use crate::span::Span;
+use crate::verb::{find_symbol_by_instance_id, LeftOut};
+use index::db_diesel::Index;
+use index::db_diesel::Traversal;
+
+/// Where the neighbour a statement is read from stands to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Neighbour {
+    /// Its parent: the statement's rows are what the parent's rows hold or
+    /// refer to.
+    Parent,
+    /// One of its children: the statement's rows are what holds the child's
+    /// rows or refers to them.
+    Child,
+}
+
+/// One statement read from one neighbour's final rows: everything the read
+/// takes, gathered from the execution before it runs, so that reads of one
+/// level run concurrently.
+pub(crate) struct FromNeighbour {
+    pub(crate) at: Neighbour,
+    /// The line between them, as the engine reads it (its row test).
+    pub(crate) edge: Edge,
+    /// The neighbour's final rows: whole, or cut (then a lower bound, and
+    /// what is read from them is cut).
+    pub(crate) rows: Operand<SymbolInstanceId>,
+    /// The neighbour's rows stopped at the result budget; carried to the
+    /// statement read from a parent, as a notification carried it.
+    budget_bounded: bool,
+    /// How far the statement reaches into containment
+    /// ([`Statement::listing_mode`]).
+    mode: TraversalMode,
+    /// Whether the statement lists (an optional statement): what it passed
+    /// over folded is said.
+    lists: bool,
+    parent_scope: ScopeContext,
+    children_scope: ScopeContext,
+    demands: FamilyDemands,
+    bound: ReadBound,
+}
+
+impl FromNeighbour {
+    /// The read of `statement` from `neighbour`, its parent or one of its
+    /// children, as the execution stands; `None` when the neighbour has no
+    /// rows to read from (a statement with no selectors, or none computed).
+    ///
+    /// The scopes are the statement's own: from a parent, its parent and
+    /// children scopes as they are built now; from a child, its parent scope
+    /// and the child's rows (the side it is read from, part of it: `whole_side`
+    /// false, as the notification from a child bound it).
+    pub(crate) fn of(
+        statement: &Statement,
+        neighbour: &Statement,
+        ctx: &ExecutionContext,
+    ) -> Option<Self> {
+        if !neighbour.command().has_selectors() {
+            return None;
+        }
+        let selection = neighbour.get_selection(ctx)?;
+        let rows = selection.instance_ids();
+        let at = match statement.parent().and_then(|p| p.upgrade()) {
+            Some(p) if std::ptr::eq(Rc::as_ptr(&p), neighbour) => Neighbour::Parent,
+            _ => Neighbour::Child,
+        };
+        let parent_scope = build_parent_scope(statement, ctx);
+        let (edge, children_scope) = match at {
+            Neighbour::Parent => (
+                statement.edge_expr().row_test(),
+                build_children_scope(statement, ctx),
+            ),
+            Neighbour::Child => (
+                neighbour.edge_expr().row_test(),
+                ScopeContext::Scope {
+                    ids: index::db_diesel::canonical_ids(match &rows {
+                        Operand::Whole(rows) => rows.ids().to_vec(),
+                        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+                    }),
+                    filter: None,
+                    whole_side: false,
+                },
+            ),
+        };
+        let bound = ReadBound::of(
+            &ctx.eph,
+            !either_side_scoped(&parent_scope, &children_scope),
+        );
+        Some(FromNeighbour {
+            at,
+            edge,
+            rows,
+            budget_bounded: selection.budget_bounded,
+            mode: statement.listing_mode(),
+            lists: statement.get_state().role == Role::Optional,
+            parent_scope,
+            children_scope,
+            demands: build_family_demands(statement),
+            bound,
+        })
+    }
+
+    /// The neighbour's ids, as a derive reads from them.
+    fn ids(&self) -> &[SymbolInstanceId] {
+        match &self.rows {
+            Operand::Whole(rows) => rows.ids(),
+            Operand::Cut(rows) => rows.legacy_cut_ids(),
+        }
+    }
+}
+
+/// What a read from a neighbour gave a statement: its rows, with their
+/// families, and what it says.
+pub(crate) struct ReadFrom {
+    pub(crate) selection: Selection,
+    pub(crate) warnings: Vec<Diagnostic>,
+}
+
+/// Read `statement` from its neighbour's final rows ([`FromNeighbour`]): the
+/// ids its words admit among what those rows relate to, then those rows by
+/// id with their families.  Cut when the neighbour is cut or the read hit
+/// its limit; an optional statement read whole says what it passed over
+/// folded.
+pub(crate) async fn read(
+    statement: &Statement,
+    from: &FromNeighbour,
+    index: &Index,
+    eph: &EphContext,
+) -> Result<ReadFrom, pest::error::Error<Rule>> {
+    let predicate = statement.predicate();
+    let test = predicate.fused().unwrap_or(predicate.conjunction());
+    let derived = match from.at {
+        Neighbour::Parent => {
+            let traversal = match from.mode {
+                TraversalMode::Unnest => Traversal::default().into(),
+                mode => Traversal::default()
+                    .direct_only(mode)
+                    .outer_parent(from.ids()),
+            };
+            index
+                .find_child_instance_ids(&from.rows, from.edge, &traversal, test, None, eph)
+                .await
+        }
+        Neighbour::Child => {
+            let traversal = match from.mode {
+                TraversalMode::Unnest => Traversal::default(),
+                mode => Traversal::default().innermost_only(mode),
+            };
+            index
+                .find_parent_instance_ids(&from.rows, from.edge, &traversal, test, None, eph)
+                .await
+        }
+    }
+    .map_err(|e| failed(statement, "read from its neighbour", e))?;
+    let capped = derived.is_cut();
+    let ids: Vec<SymbolInstanceId> = match derived {
+        Operand::Whole(rows) => rows.into_ids(),
+        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
+    };
+    let mut selection = find_symbol_by_instance_id(
+        index,
+        predicate,
+        &ids,
+        from.parent_scope.clone(),
+        from.children_scope.clone(),
+        from.demands,
+        from.bound,
+        eph,
+    )
+    .await
+    .map_err(|e| failed(statement, "read its rows by id", e))?;
+    if from.at == Neighbour::Parent {
+        selection.budget_bounded |= from.budget_bounded;
+    }
+    // What is read from a cut neighbour is cut: it relates to the rows the
+    // neighbour holds, not to all it means.
+    if capped || from.rows.is_cut() {
+        selection.mark_cut();
+    }
+
+    let mut warnings = Vec::new();
+    let span = statement
+        .command()
+        .selectors()
+        .next()
+        .map(|s| Span::from_pest(s.span(), statement.command().span().input()));
+    if selection.cut() {
+        if let Some(span) = &span {
+            warnings.push(Diagnostic::incomplete(span.clone()));
+        }
+    } else if from.lists && from.mode == TraversalMode::Unfolded {
+        // "An optional statement that passes over a folded symbol says so":
+        // the same read with the complement of its filter.  Not of a cut
+        // one: its complement would read on through all the limit spared it.
+        let folded = Traversal::default().folded_only();
+        let found = match from.at {
+            Neighbour::Parent => {
+                index
+                    .find_child_instance_ids(
+                        &from.rows,
+                        from.edge,
+                        &folded.outer_parent(from.ids()),
+                        test,
+                        None,
+                        eph,
+                    )
+                    .await
+            }
+            Neighbour::Child => {
+                index
+                    .find_parent_instance_ids(&from.rows, from.edge, &folded, test, None, eph)
+                    .await
+            }
+        }
+        .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
+        let left_out = LeftOut::named(index, found, eph)
+            .await
+            .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
+        if let (Some(left_out), Some(span)) = (left_out, &span) {
+            warnings.push(Diagnostic::left_out(
+                span.clone(),
+                &left_out.names,
+                left_out.at_least,
+            ));
+        }
+    }
+    Ok(ReadFrom {
+        selection,
+        warnings,
+    })
+}
+
+fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
+    pest::error::Error::new_from_span(
+        pest::error::ErrorVariant::CustomError {
+            message: format!("Failed to {what}: {e}"),
+        },
+        statement.command().query_statement_span().as_pest_span(),
+    )
+}
+
+/// Install what a read gave `statement`: its selection, on each of its
+/// selectors, and what it says.
+fn apply(ctx: &mut ExecutionContext, statement: &Statement, read: ReadFrom) {
+    for selector in statement.command().selectors() {
+        let selection = read.selection.clone();
+        selector_state_with(&mut ctx.registry, selector, |state| {
+            state.set_selection_reporting_change(Some(selection))
+        });
+    }
+    statement.get_state_mut().warnings.extend(read.warnings);
+}
+
+/// The placed reads of tree `tree`'s optional statements, in the order
+/// placed (outward), each with its neighbour and its level: 1 next to a
+/// core, one more for each optional statement between.
+fn placed_reads(ir: &Ir, placed: &Placed, tree: usize) -> Vec<(Value, Value, usize)> {
+    let mut level: HashMap<Value, usize> = HashMap::new();
+    let mut reads = Vec::new();
+    for read in placed
+        .reads
+        .iter()
+        .filter(|r| r.stage == Stage::Optional && ir.tree_of(r.of) == Some(tree))
+    {
+        let Driver::Kept(neighbour) = read.driver else {
+            continue;
+        };
+        let at = level.get(&neighbour).copied().unwrap_or(0) + 1;
+        level.insert(read.of, at);
+        reads.push((read.of, neighbour, at));
+    }
+    reads
+}
+
+/// Read the optional statements of tree `tree` (by position) from their
+/// neighbours' final rows, level by level outward, as placed (`placed`, the
+/// tree's plan over `ir`, numbered over `statements`, the query's statements
+/// in pre-order).  Run once the tree's cores are final.
+pub(super) async fn read_optional_statements(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    ir: &Ir,
+    placed: &Placed,
+    tree: usize,
+) -> Result<(), pest::error::Error<Rule>> {
+    let reads = placed_reads(ir, placed, tree);
+    let mut at = 0;
+    while at < reads.len() {
+        let level = reads[at].2;
+        let end = reads[at..]
+            .iter()
+            .position(|r| r.2 != level)
+            .map_or(reads.len(), |n| at + n);
+        let mut prepared: Vec<(Rc<Statement>, Issuer, FromNeighbour)> = Vec::new();
+        for &(v, n, _) in &reads[at..end] {
+            let statement = &statements[v - 1];
+            let neighbour = &statements[n - 1];
+            debug_assert!(
+                statement.command().is_unit(),
+                "an optional statement has unit selectors only: `{}`",
+                statement.command().span().as_str()
+            );
+            if let Some(from) = FromNeighbour::of(statement, neighbour, ctx) {
+                let issuer = Issuer {
+                    statement: Some(statement_key(statement)),
+                    step: Step::After(statement_key(neighbour)),
+                };
+                prepared.push((statement.clone(), issuer, from));
+            }
+        }
+        let eph = ctx.eph.clone();
+        let futs = prepared.iter().map(|(statement, issuer, from)| {
+            Box::pin(issued_for(*issuer, read(statement, from, &cfg.index, &eph)))
+        });
+        let results = futures::future::join_all(futs).await;
+        // Check every result before applying any: no partial state on error.
+        let results = results.into_iter().collect::<Result<Vec<_>, _>>()?;
+        for ((statement, _, _), result) in prepared.iter().zip(results) {
+            apply(ctx, statement, result);
+        }
+        at = end;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cfg::ControlFlowGraph;
+    use crate::execution_context::{statement_key, ExecutionContext};
+    use crate::hierarchy::Hierarchy;
+    use crate::test_util::{get_shared_index, TEST_INPUT_A};
+    use index::db_diesel::sql_trace::{SqlTrace, Step};
+
+    /// Runs `query` (one top-level statement with one child) on fixture A
+    /// under `probe_cap`, and returns whether a probe resolved its optional
+    /// statement (the top-level one when `top`, else the child), and how
+    /// each SQL statement issued to read it from its neighbour was rendered
+    /// (what the result cache keys it by), sorted.
+    fn optional_read(query: &str, top: bool, probe_cap: usize) -> (bool, Vec<String>) {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let local = tokio::task::LocalSet::new();
+        local.block_on(&rt, async {
+            let index = get_shared_index(TEST_INPUT_A).await;
+            let trace = SqlTrace::new();
+            let (resolved, optional) = trace
+                .scope(async {
+                    let roots = index.load_root_layers().await.unwrap();
+                    let cfg = ControlFlowGraph::from_symbols(index);
+                    let root = crate::parser::parse(query).unwrap();
+                    let mut ctx = ExecutionContext::new(roots);
+                    ctx.probe_cap = probe_cap;
+                    root.execute(&mut ctx, &cfg).await.unwrap();
+                    let first = root.children().next().unwrap();
+                    let optional = if top {
+                        first
+                    } else {
+                        first.children().next().unwrap()
+                    };
+                    let key = statement_key(&optional);
+                    (ctx.probes.resolved(key).is_some(), key)
+                })
+                .await;
+            let mut rendered: Vec<String> = trace
+                .records()
+                .iter()
+                .filter(|r| {
+                    r.issuer.is_some_and(|i| {
+                        i.statement == Some(optional)
+                            && matches!(i.step, Step::After(_) | Step::Notify(_))
+                    })
+                })
+                .map(|r| r.rendered.clone())
+                .collect();
+            rendered.sort();
+            (resolved, rendered)
+        })
+    }
+
+    /// AN OPTIONAL STATEMENT'S READ IS THE SAME WITH A PROBE AND WITHOUT ONE
+    /// (unit O1b): read from its neighbour's final rows, it binds no probe
+    /// ids, so its cache key is a function of the neighbour's rows, its
+    /// words, the line, its mode and the layers.  At a probe cap of 1 the
+    /// optional statement's probe is cut (`main` calls two functions, two
+    /// call `b`), so it resolves nothing; at the default it resolves.
+    #[test]
+    fn an_optional_statement_is_read_the_same_with_a_probe_and_without() {
+        for (query, top) in [(r#""main" { }"#, false), (r#"{ "b" }"#, true)] {
+            let (resolved, with_probe) = optional_read(query, top, 1000);
+            let (unresolved, without_probe) = optional_read(query, top, 1);
+            assert!(
+                resolved && !unresolved,
+                "premise of `{query}`: a probe resolves the optional statement at the \
+                 default cap only"
+            );
+            assert!(
+                !with_probe.is_empty(),
+                "`{query}` reads its optional statement"
+            );
+            assert_eq!(with_probe, without_probe, "`{query}`");
+        }
+    }
+}

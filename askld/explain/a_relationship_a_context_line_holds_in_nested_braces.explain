@@ -64,11 +64,11 @@ core %1 %2 root=%1
 %18 = read %2 step=rows:%12 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=1 : whole
 %19 = read %2 step=rows:%12 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 %20 = read %2 step=rows:%12 cached_read plain #a93355046012854e nolimit
-notifications:
-%21 = read %3 step=notify:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=2 : whole
-%22 = read %3 step=notify:%2 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%23 = read %3 step=notify:%2 cached_read plain #19dccfef092bae98 limit=1001 rows=0 : whole
-%24 = read %3 step=notify:%2 cached_read plain #c11d6b837bb4ff73 limit=1001 rows=1 : whole
+optional statements:
+%21 = read %3 step=after:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=2 : whole
+%22 = read %3 step=after:%2 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%23 = read %3 step=after:%2 cached_read plain #489ff987be6df11e limit=1001 rows=1 : whole
+%24 = read %3 step=after:%2 cached_read plain #4d000a7bdd076bf0 limit=1001 rows=0 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

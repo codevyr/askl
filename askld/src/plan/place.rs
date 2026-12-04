@@ -83,12 +83,13 @@
 //!   statement, or from a root that was not read whole, is fused into the
 //!   same read one level deeper, and so is the statement beyond it unless
 //!   it is whole.
-//! - OPTIONAL STATEMENTS are read after their core, each from what the core
-//!   kept of its parent, or for an optional statement at top level, of its
-//!   child in the core (`2-algebra.md` §5: "an optional statement is an outer
+//! - OPTIONAL STATEMENTS are read after their core, outward, each from the
+//!   final rows of the next statement toward its core ([`toward_cores`],
+//!   unit O1a): its parent below the core, its child on the path to the
+//!   core above it (`2-algebra.md` §5: "an optional statement is an outer
 //!   step run after the core, and may be cut"; the input of an optional
-//!   statement may be cut, modes table of §2).  An optional statement is never
-//!   fused and never narrows.
+//!   statement may be cut, modes table of §2).  An optional statement is
+//!   never fused and never narrows.
 //! - OPERANDS: a label whose value was whole and a materialised source are
 //!   read by themselves, before the statement that combines them; a label
 //!   that was cut (or whose value is not known) and `all` are fused into
@@ -284,9 +285,8 @@ pub enum Driver {
     Operands(Vec<Value>),
     /// A walk from a whole value along a line.
     Walk { from: Value, arms: Vec<WalkArm> },
-    /// What was kept of the optional statement's neighbour: its parent, or, for
-    /// an optional statement at top level, the first of its children in the
-    /// core (else its first child).
+    /// The final rows of the optional statement's neighbour, the next
+    /// statement toward its core ([`toward_cores`]).
     Kept(Value),
 }
 
@@ -402,6 +402,65 @@ pub fn cores(ir: &Ir, tree: usize) -> Vec<(Vec<Value>, Vec<(Value, ConditionOp)>
             (members, core_lines)
         })
         .collect()
+}
+
+/// AN OPTIONAL STATEMENT'S NEIGHBOUR IS THE NEXT STATEMENT TOWARD ITS CORE
+/// (unit O1a).  The optional statements of `statements` (one tree's, in
+/// order), each with that neighbour, nearest to a core first, then in order.
+///
+/// A statement's lines are to its parent and to its children, the lines of
+/// the engine's parent-child relation: a drawn statement has none to its
+/// parent (it is a core of its own).  The optional statements of a tree hang
+/// off its cores as trees (law 8: an optional statement uses no label), so
+/// each is reached from a core by one path, and its neighbour is the
+/// statement before it on that path: its parent below the core (an echo,
+/// `"a" { { } }`), its child toward the core above it (`{ { "a" } }`: the
+/// inner braces from `"a"`, the outer from the inner).  `None` for an
+/// optional statement no core reaches.
+pub(crate) fn toward_cores(ir: &Ir, statements: &[Value]) -> Vec<(Value, Option<Value>)> {
+    let op = |v: Value| ir.statement(v).expect("a statement");
+    let in_tree: BTreeSet<Value> = statements.iter().copied().collect();
+    // The parent-child lines of the tree, both ways.
+    let mut next: BTreeMap<Value, Vec<Value>> = BTreeMap::new();
+    for &v in statements {
+        let s = op(v);
+        if s.kind == super::Kind::Drawn {
+            continue;
+        }
+        if let Some(p) = s.parent.filter(|p| in_tree.contains(p)) {
+            next.entry(v).or_default().push(p);
+            next.entry(p).or_default().push(v);
+        }
+    }
+    // Outward from every core at once, breadth first.
+    let mut reached: BTreeMap<Value, (usize, Option<Value>)> = BTreeMap::new();
+    let mut queue: VecDeque<Value> = VecDeque::new();
+    for &v in statements {
+        if op(v).role == Role::Required {
+            reached.insert(v, (0, None));
+            queue.push_back(v);
+        }
+    }
+    while let Some(v) = queue.pop_front() {
+        let distance = reached[&v].0;
+        for &w in next.get(&v).into_iter().flatten() {
+            if let std::collections::btree_map::Entry::Vacant(at) = reached.entry(w) {
+                at.insert((distance + 1, Some(v)));
+                queue.push_back(w);
+            }
+        }
+    }
+    let mut optional: Vec<(usize, Value, Option<Value>)> = statements
+        .iter()
+        .copied()
+        .filter(|&v| op(v).role == Role::Optional)
+        .map(|v| match reached.get(&v) {
+            Some(&(distance, neighbour)) => (distance, v, neighbour),
+            None => (usize::MAX, v, None),
+        })
+        .collect();
+    optional.sort();
+    optional.into_iter().map(|(_, v, n)| (v, n)).collect()
 }
 
 impl Stop {
@@ -868,24 +927,9 @@ impl Placer<'_> {
             self.core(tree, members, core_lines);
         }
 
-        // The optional statements, after their cores, in order.
-        for &v in &statements {
-            let s = self.statement(v);
-            if s.role != Role::Optional {
-                continue;
-            }
-            let children: Vec<Value> = statements
-                .iter()
-                .copied()
-                .filter(|c| self.statement(*c).parent == Some(v))
-                .collect();
-            let neighbour = s.parent.or_else(|| {
-                children
-                    .iter()
-                    .copied()
-                    .find(|c| self.statement(*c).role == Role::Required)
-                    .or_else(|| children.first().copied())
-            });
+        // The optional statements, after their cores, outward: each from the
+        // next statement toward its core (unit O1a), nearer ones first.
+        for (v, neighbour) in toward_cores(self.ir, &statements) {
             let driver = match neighbour {
                 Some(n) => Driver::Kept(n),
                 None => Driver::Own,

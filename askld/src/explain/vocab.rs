@@ -338,7 +338,7 @@ tokens! {
         Materialised => "materialised", "the rows its source materialised into its layer";
         Ids => "ids", "the ids of its operands, joined when more than one";
         Walk => "walk", "a walk from a statement read whole, one arm per relation";
-        Kept => "kept", "what was kept of the statement it is in";
+        Kept => "kept", "the final rows of its neighbour from=, the next statement toward its core";
     }
 }
 
@@ -408,6 +408,7 @@ tokens! {
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
         Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";
+        After => "after", "an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final";
         Notices => "notices", "the warnings and notices said once every statement ran";
         Answer => "answer", "the edges and the containment drawn between the answer's rows";
     }

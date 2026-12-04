@@ -46,8 +46,10 @@
 //!    draw the answer's edges beyond the edge cap, and feed the optional
 //!    statements).  The statement is FINAL: the worklist sends it no
 //!    notification.
-//! 4. The worklist then runs as it does without the switch, and derives the
-//!    optional statements, outward, from what the compiled core kept.  Drawn
+//! 4. The worklist then runs as it does without the switch over the cores
+//!    left to it, and notifies no optional statement; the optional
+//!    statements are read last, outward, each from the final rows of its
+//!    neighbour toward its core ([`super::optional`], unit O1b).  Drawn
 //!    statements, edges, notices and the response are produced by the code that
 //!    exists.
 //!

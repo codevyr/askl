@@ -277,7 +277,12 @@
 //!   and each core it left to the worklist with why; `given:` the rows of
 //!   its lone label uses (a label use in no core of two statements), read
 //!   by id from their labels (unit C1); `notifications:` the
-//!   reads made when a neighbour's selection changed.
+//!   reads made when a neighbour's selection changed (with the compiled
+//!   core on, only in a core it left to the worklist); `optional
+//!   statements:` last, the reads of the tree's optional statements, each
+//!   from the final rows of its neighbour toward its core, outward from the
+//!   cores (unit O1b; with the compiled core off the worklist notifies
+//!   them).
 //! - `results:` each statement's value, `value %s symbols=N :
 //!   Set<Instance, whole|cut> N`, the instances it selected in the end (cut:
 //!   a limit cut something out of it) and how many symbols; a statement the
@@ -322,8 +327,10 @@
 //!   count of a walk), `given` (a label use's rows, read from its labels'
 //!   rows by id), `own` (its own read, phase R), `compiled:%c` (the
 //!   read of a compiled core, issued for its root), `rows:%c` (what that
-//!   read kept of the statement, read back with its families) or
-//!   `notify:%m` (a notification from `%m` changing its selection);
+//!   read kept of the statement, read back with its families),
+//!   `notify:%m` (a notification from `%m` changing its selection) or
+//!   `after:%m` (an optional statement read from the final rows of `%m`, its
+//!   neighbour toward its core);
 //!   `step=notices` and `step=answer` with no statement; neither for one
 //!   issued outside every statement's work.  Then the path (`cached_read`,
 //!   `direct_load`, `fetch_more`, `layer_populate`: a statement of a
@@ -359,8 +366,9 @@
 //!   (its operands' ids), `value from=%d` (a label's value, read whole),
 //!   `materialised` (its layer), `walk from=%x` with one `arm` detail per
 //!   arm (`arm refs|has kind=target|extent budget=B visits=<Row> [fenced]
-//!   [count=C]`), or `kept from=%p` (what was kept of the statement it is
-//!   in); the mode `whole`, `cut` (a lower bound) or `runtime` (decided when
+//!   [count=C]`), or `kept from=%n` (the final rows of its neighbour `%n`,
+//!   the next statement toward its core: its parent below the core, its
+//!   child above it); the mode `whole`, `cut` (a lower bound) or `runtime` (decided when
 //!   read, not counted to its budget).  Under a read: `test %v depth=d` for
 //!   each instruction fused into it, `ids %v [fenced]` for each whole value
 //!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
@@ -450,7 +458,8 @@
 //! layers found (they run only for the first query that needs the layer),
 //! and the reads under one heading are sorted (a compiled read before the
 //! rows read back of it, the notices before the answer, then by statement,
-//! then by line; statements of joined futures are issued in the order their
+//! the optional statements in the order their reads were placed, then by
+//! line; statements of joined futures are issued in the order their
 //! connections come); each probe still comes before its reads.  The live
 //! style keeps the order the reads were issued in.  Nothing ephemeral is
 //! printed in either style: no ids, no binds.  Times are printed only when
@@ -1082,7 +1091,7 @@ enum Slot {
     /// `probes:` (wave 0), `given:`, `counts:`, `refinement:`, `own reads:`.
     Start(usize, StartPart),
     /// In a tree's worklist (`run_tree_worklist`): `compiled:`, `given:`,
-    /// `notifications:`.
+    /// `notifications:`, then `optional statements:` (unit O1b).
     Worklist(usize, WorklistPart),
     /// After every statement: the notices, the answer, and anything that
     /// was issued for no statement once the query started.
@@ -1104,6 +1113,7 @@ enum WorklistPart {
     Compiled,
     Given,
     Notifications,
+    Optional,
 }
 
 /// What the execution part prints as it goes: the next value number, the
@@ -1120,6 +1130,10 @@ struct Printer<'r> {
     /// Each compiled read's value, by its position among the request's
     /// compiled reads.
     compiled_number: HashMap<usize, usize>,
+    /// The position of each optional statement's placed read (by its value):
+    /// the order its reads print in, in the snapshot style, the order they
+    /// ran in (outward from the cores, unit O1b).
+    optional_order: HashMap<usize, usize>,
     printed: Vec<(usize, Shown<'r>)>,
 }
 
@@ -1148,6 +1162,7 @@ impl<'r> Printer<'r> {
             Step::Compiled(k) => named(StepWord::Compiled, self.compiled_number.get(&k)),
             Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
             Step::Notify(from) => named(StepWord::Notify, self.number.get(&from)),
+            Step::After(from) => named(StepWord::After, self.number.get(&from)),
             Step::Notices => StepWord::Notices.word().to_string(),
             Step::Answer => StepWord::Answer.word().to_string(),
         }
@@ -1178,7 +1193,12 @@ impl<'r> Printer<'r> {
                     None => 2,
                     Some(_) => 1,
                 };
-                let key = (rank, statement.unwrap_or(usize::MAX));
+                let key = match (issuer.map(|i| i.step), statement) {
+                    (Some(Step::After(_)), Some(s)) => {
+                        (rank, self.optional_order.get(&s).copied().unwrap_or(s))
+                    }
+                    _ => (rank, statement.unwrap_or(usize::MAX)),
+                };
                 (
                     key,
                     Shown {
@@ -1233,6 +1253,7 @@ impl Execution<'_> {
             number: ir.numbers(),
             probe_number: HashMap::new(),
             compiled_number: HashMap::new(),
+            optional_order: HashMap::new(),
             printed: Vec::new(),
         };
         let number = ir.numbers();
@@ -1286,6 +1307,7 @@ impl Execution<'_> {
                         (Some(t), Step::Notify(_)) => {
                             Slot::Worklist(t, WorklistPart::Notifications)
                         }
+                        (Some(t), Step::After(_)) => Slot::Worklist(t, WorklistPart::Optional),
                     },
                     Some(Issuer {
                         statement: None, ..
@@ -1312,6 +1334,13 @@ impl Execution<'_> {
         // (its reads numbered `Rk` across the trees).
         let placements = &ctx.compiled.placements;
         let placed = crate::plan::Placed::joined(&ir.ir, placements, ctx.budgets);
+        p.optional_order = placed
+            .reads
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.stage == crate::plan::place::Stage::Optional)
+            .map(|(at, r)| (r.of, at))
+            .collect();
         let tops = ir.tops();
 
         // Each tree, in the order written: its start, then its worklist,
@@ -1444,6 +1473,13 @@ impl Execution<'_> {
             if !notified.is_empty() {
                 block.push_str("notifications:\n");
                 p.reads(&mut block, notified);
+            }
+            // The optional statements, read last, outward from the cores,
+            // each from its neighbour's final rows (unit O1b).
+            let optional = in_slot(Slot::Worklist(tree, WorklistPart::Optional));
+            if !optional.is_empty() {
+                block.push_str("optional statements:\n");
+                p.reads(&mut block, optional);
             }
             if !block.is_empty() {
                 let _ = write!(out, "\nworklist of %{top}:\n{block}");

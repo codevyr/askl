@@ -12,7 +12,12 @@
 //! - (d) the old answer was whole and the new one is cut: REJECTED.
 //!
 //! A query with no core the compiler took (a fallback, or no core of two
-//! statements) must answer exactly as with the switch off.  Rows are
+//! statements) must answer as with the switch off, except its optional
+//! statements: with the switch on they are read from their neighbours'
+//! final rows (unit O1b), where the worklist interleaved them with a
+//! fallback core's notifications, so they keep to the oracle's rule (equal
+//! to the oracle's rows where the answer is whole, within them where it is
+//! cut; never cut where the worklist's answer was whole).  Rows are
 //! instances by the span each answer node names; "cut" is a `Truncation`
 //! warning, as in `agreement.rs`.  Notices and warnings are not compared
 //! (unit A5 does).  A query outside the rule fails the test unless it is
@@ -20,7 +25,7 @@
 
 use super::agreement::engine_rows;
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
-use super::{reference_answer, ReferenceAnswer};
+use super::{reference_answer, Part, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
@@ -151,6 +156,15 @@ pub(super) enum Class {
     /// Why each core fell back.
     Fallback(Vec<FallbackWhy>),
     NothingToCompile,
+    /// No core the compiler took, and an optional statement's rows differ
+    /// from the worklist's (unit O1b): every other statement's are the
+    /// worklist's, and the optional statements' keep to the oracle's rule
+    /// (`cut`: within the oracle's rows; else equal to them).  Why each core
+    /// fell back, if any did.
+    Optional {
+        cut: bool,
+        fallbacks: Vec<FallbackWhy>,
+    },
     NotSupported,
     /// Both executors refuse the query alike.
     Refused,
@@ -164,23 +178,22 @@ fn classify(oracle: &ReferenceAnswer, old: &Answer, reversed: &Answer, new: &Ans
 
 /// [`classify`] against the worklist under any number of tie orders, the
 /// first of them the as-written one: the orders agree when all of them do.
-pub(super) fn classify_orders(oracle: &ReferenceAnswer, olds: &[&Answer], new: &Answer) -> Class {
-    let oracle = oracle_rows(oracle);
+pub(super) fn classify_orders(
+    reference: &ReferenceAnswer,
+    olds: &[&Answer],
+    new: &Answer,
+) -> Class {
+    let oracle = oracle_rows(reference);
     let old = olds[0];
     if new.compiled == 0 {
-        return if new.rows == old.rows && new.cut == old.cut {
-            if new.fallbacks.is_empty() {
+        if new.rows == old.rows && new.cut == old.cut {
+            return if new.fallbacks.is_empty() {
                 Class::NothingToCompile
             } else {
                 Class::Fallback(new.fallbacks.clone())
-            }
-        } else {
-            Class::Finding(format!(
-                "    nothing compiled ({:?}) and the answer changed:\n{}",
-                new.fallbacks,
-                within(&new.rows, &old.rows, true).unwrap_or_default()
-            ))
-        };
+            };
+        }
+        return optional_from_final_rows(reference, &oracle, old, new);
     }
     let orders_agree = olds.iter().all(|o| o.rows == old.rows && o.cut == old.cut);
     let cut = |a: &Answer| if a.cut { "cut" } else { "whole" };
@@ -224,6 +237,55 @@ pub(super) fn classify_orders(oracle: &ReferenceAnswer, olds: &[&Answer], new: &
         Some(d) => report(
             "(a) the old answer is whole and the new one differs from it",
             d,
+        ),
+    }
+}
+
+/// A query with no core the compiler took whose answer differs from the
+/// worklist's: only its optional statements may differ, by the oracle's
+/// rule ([`Class::Optional`]).
+fn optional_from_final_rows(
+    reference: &ReferenceAnswer,
+    oracle: &Rows,
+    old: &Answer,
+    new: &Answer,
+) -> Class {
+    let optional: BTreeSet<(usize, usize)> = reference
+        .statements
+        .iter()
+        .filter(|s| s.drawn && s.part == Part::Optional)
+        .map(|s| s.span)
+        .collect();
+    let part = |rows: &Rows, optional_part: bool| -> Rows {
+        rows.iter()
+            .filter(|(span, _)| optional.contains(span) == optional_part)
+            .map(|(span, r)| (*span, r.clone()))
+            .collect()
+    };
+    let finding = |what: &str, d: Option<String>| {
+        Class::Finding(format!(
+            "    nothing compiled ({:?}) and {what}:\n{}",
+            new.fallbacks,
+            d.unwrap_or_default()
+        ))
+    };
+    if let Some(d) = within(&part(&new.rows, false), &part(&old.rows, false), true) {
+        return finding("a statement that is not optional changed", Some(d));
+    }
+    if new.cut && !old.cut {
+        return finding(
+            "REJECTED: the old answer was whole and the new one is cut",
+            within(&new.rows, &old.rows, true),
+        );
+    }
+    match within(&part(&new.rows, true), &part(oracle, true), !new.cut) {
+        None => Class::Optional {
+            cut: new.cut,
+            fallbacks: new.fallbacks.clone(),
+        },
+        Some(d) => finding(
+            "an optional statement is not within the oracle's rows, or a whole one is not all of them",
+            Some(d),
         ),
     }
 }
@@ -289,6 +351,12 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
             Class::C => "(c) worklist cut, within the oracle",
             Class::Fallback(_) => "fallback to the worklist",
             Class::NothingToCompile => "no core of two statements",
+            Class::Optional { cut: false, .. } => {
+                "nothing compiled, optional statements whole and the oracle's"
+            }
+            Class::Optional { cut: true, .. } => {
+                "nothing compiled, optional statements cut and within the oracle"
+            }
             Class::NotSupported => "not supported by the oracle",
             Class::Refused => "refused by both",
             Class::Finding(_) => "OUTSIDE THE RULE",
@@ -296,6 +364,9 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
         *counts.entry(name).or_default() += 1;
         if matches!(class, Class::B | Class::C) {
             let _ = writeln!(report, "{} {}", &name[..3], case_line(case));
+        }
+        if matches!(class, Class::Optional { .. }) {
+            let _ = writeln!(report, "({name}) {}", case_line(case));
         }
         if let Class::Finding(details) = class {
             let pin = KNOWN
