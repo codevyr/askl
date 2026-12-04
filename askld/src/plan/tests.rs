@@ -86,13 +86,96 @@ fn fused_in(placed: &Placed, value: Value) -> (usize, usize) {
 
 // ---- the IR ---------------------------------------------------------------
 
+/// The IR of `query`, parsed and built by [`build::of_query`], with no
+/// database.
+fn ir_of(query: &str) -> Ir {
+    let root = crate::parser::parse(query).expect("the query parses");
+    let (_, ir, _) = build::of_query(&root).expect("the query is not refused");
+    ir
+}
+
+/// The IR is built from the parse alone: no database, no execution.  The
+/// dependency graph gives the label use its provider, the roles give the
+/// listing its role, and each statement's record says the role it was
+/// given.
+#[test]
+fn the_ir_is_built_from_the_parsed_query_alone() {
+    let root = crate::parser::parse("@x \"a\";\n\"main\" { \"b\" { func }; #x }")
+        .expect("the query parses");
+    let (statements, ir, numbers) = build::of_query(&root).expect("the query is not refused");
+    let words: Vec<String> = ir
+        .instructions()
+        .iter()
+        .map(|i| match &i.op {
+            Op::Statement(s) => format!("%{} statement {} {:?}", i.value, s.text, s.role),
+            Op::Condition(c) => format!("%{} condition %{} on %{}", i.value, c.child, c.parent),
+            Op::Operand(o) => format!(
+                "%{} operand {} of %{} {:?}",
+                i.value, o.text, o.statement, o.source
+            ),
+        })
+        .collect();
+    assert_eq!(
+        words,
+        vec![
+            "%1 statement @x \"a\" Core",
+            "%2 statement \"main\" { … } Core",
+            "%3 statement \"b\" { … } Core",
+            "%4 statement func Listing",
+            "%5 statement #x Core",
+            "%6 condition %3 on %2",
+            "%7 condition %5 on %2",
+            "%8 operand #x of %5 Label { provider: Some(1) }",
+        ],
+        "{ir:#?}"
+    );
+    // The statements, in pre-order, are numbered as the IR numbers them and
+    // carry the roles it was built from.
+    let roles: Vec<(Value, Role)> = statements
+        .iter()
+        .map(|s| {
+            (
+                numbers[&crate::execution_context::statement_key(s)],
+                s.get_state().role,
+            )
+        })
+        .collect();
+    assert_eq!(
+        roles,
+        vec![
+            (1, Role::Core),
+            (2, Role::Core),
+            (3, Role::Core),
+            (4, Role::Listing),
+            (5, Role::Core),
+        ]
+    );
+}
+
+/// A top-level statement that names nothing is refused before any IR is
+/// built, with the message the engine refuses it with.
+#[test]
+fn a_top_level_statement_that_names_nothing_has_no_ir() {
+    let root = crate::parser::parse("\"a\";\nfunc").expect("the query parses");
+    let Err(refused) = build::of_query(&root) else {
+        panic!("`func` names nothing and is refused");
+    };
+    assert_eq!(
+        refused.to_string(),
+        " --> 2:1\n  |\n2 | func\n  | ^--^\n  |\n  = `func` starts from nothing \
+         definite, so it selects nothing: no statement in it names a start (a name such as \
+         `\"main\"`, a glob such as `g\"vfs_*\"`, or a source such as `search(\"…\")` or \
+         `#label`).  To start from every match, write `all where func` (budget-bounded)"
+    );
+}
+
 /// One instruction per statement, per condition (a line of a core) and per
 /// set operand; a listing's line is no condition; the statements keep the
 /// numbers `askl explain` gives them, the rest come after.
 #[test]
 fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
     let query = "@x \"a\";\n@y \"c\";\n\"main\" { \"b\" { func }; #x union #y }";
-    let ir = build::of_query_for_test(query);
+    let ir = ir_of(query);
     let words: Vec<String> = ir
         .instructions()
         .iter()
@@ -141,7 +224,7 @@ fn the_ir_has_one_instruction_per_statement_condition_and_operand() {
 /// and the statements keep their numbers.
 #[test]
 fn a_context_line_is_no_instruction() {
-    let ir = build::of_query_for_test("context project(\"p\"); \"a\" { \"b\" }");
+    let ir = ir_of("context project(\"p\"); \"a\" { \"b\" }");
     let values: Vec<Value> = ir.instructions().iter().map(|i| i.value).collect();
     assert_eq!(values, vec![2, 3, 4], "{ir:#?}");
     assert!(ir.statement(1).is_none());

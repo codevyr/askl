@@ -581,7 +581,7 @@ impl Statement {
     }
 
     /// The refusal made when the statement was parsed, if one was.
-    pub(super) fn refused(&self) -> Option<pest::error::Error<Rule>> {
+    pub(crate) fn refused(&self) -> Option<pest::error::Error<Rule>> {
         self.refused.borrow().clone()
     }
 
@@ -1086,7 +1086,7 @@ impl Statement {
         Ok(tree_plans)
     }
 
-    fn build_dependency_graph(
+    pub(crate) fn build_dependency_graph(
         &self,
         labeled_statements_map: &LabeledStatements,
     ) -> Result<(), pest::error::Error<Rule>> {
@@ -1161,7 +1161,7 @@ impl Statement {
     /// of each top-level statement, and the listings around it.  The records
     /// are read off the statement tree ([`core_records`]); the roles are a
     /// pure function of them ([`condition::roles`]).
-    fn mark_roles(&self, statements: &[Rc<Statement>]) {
+    pub(crate) fn mark_roles(&self, statements: &[Rc<Statement>]) {
         let _span = tracing::debug_span!("mark_roles").entered();
         let roles = condition::roles(&core_records(statements));
         for (s, role) in statements.iter().zip(roles) {
@@ -1322,60 +1322,17 @@ impl Statement {
         Ok(())
     }
 
-    /// Test hook: build the dependency graph and mark the roles, without a
-    /// database, and report each statement's command text with its role.
-    #[cfg(test)]
-    pub(crate) fn roles_for_test(&self) -> Vec<(String, Role)> {
-        let mut labeled_statements = LabeledStatements::new();
-        let mut statements = vec![];
-        crate::scope::visit(self.scope(), &mut |statement| {
-            statements.push(statement.clone());
-            labeled_statements.remember(statement);
-            Ok::<bool, pest::error::Error<Rule>>(true)
-        })
-        .unwrap();
-        self.build_dependency_graph(&labeled_statements).unwrap();
-        self.mark_roles(&statements);
-        statements
-            .iter()
-            .map(|s| {
-                (
-                    s.command().span().as_str().trim().to_string(),
-                    s.get_state().role,
-                )
-            })
-            .collect()
-    }
-
     async fn compute_nodes(
         &self,
         ctx: &mut ExecutionContext,
         cfg: &ControlFlowGraph,
     ) -> Result<Vec<Rc<Statement>>, pest::error::Error<Rule>> {
-        let mut labeled_statements = LabeledStatements::new();
-        let mut statements = vec![];
-        crate::scope::visit(self.scope(), &mut |statement| {
-            statements.push(statement.clone());
-            labeled_statements.remember(statement);
-            Ok(true)
-        })?;
-
-        // Build the dependency graph first — `compute_roots` reads
-        // `DependencyRole::PreSeedLabel` edges to resolve `@label`
-        // references (each dependency lives in an earlier, fully-run
-        // tree — the parse-time ordering rule), and the budget gate in
-        // `stage_read` consults all edges.  See
-        // `Self::build_dependency_graph`.
-        self.build_dependency_graph(&labeled_statements)?;
-
-        // A top-level statement that starts from nothing definite, or a drawn
-        // one, is refused before anything runs (`anchor`): the first of them,
-        // in the order written.
-        if let Some(refused) = statements.iter().find_map(|s| s.refused()) {
-            return Err(refused);
-        }
-
-        self.mark_roles(&statements);
+        // The dependency graph, the top-level refusal and the roles, built
+        // once, by the one function that builds the IR from the parse
+        // (`plan::build::of_query`).  The IR it returns is not kept: the
+        // compiled cores (`compiled::Plan::of`) and the explanation build it
+        // again from the same statement records.
+        let (statements, _, _) = crate::plan::build::of_query(self)?;
 
         // Compute initial selections.  `compute_roots` resolves `@label`
         // references via the `PreSeedLabel` edges installed above — each

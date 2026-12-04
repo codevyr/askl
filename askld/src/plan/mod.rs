@@ -12,7 +12,10 @@
 //!    is a numbered value (`%n`) with a row type ([`RowType`]: Symbol,
 //!    Instance, Object, Reference) and, before anything is read, the mode
 //!    `unread`.  Each is, as built, a read of its own.  Built from the
-//!    statement records by [`build::of_statements`]; the statements are
+//!    parse alone, with no database, by [`build::of_query`], which also
+//!    builds the dependency graph, applies the top-level refusal and marks
+//!    the roles, and which the execution starts from; from the statement
+//!    records by [`build::of_statements`]; the statements are
 //!    numbered as `askl explain` numbers them, so the statement values the
 //!    explanation prints ARE the statement instructions of this IR, and the
 //!    conditions and operands are numbered after them.

@@ -1,6 +1,11 @@
 //! The IR of a query, built from its statement records, and the counts the
 //! execution's probes found for it.
 //!
+//! [`of_query`] builds it from the parse alone, with no database: it builds
+//! the dependency graph, refuses a top-level statement that names nothing,
+//! marks the roles, and numbers the statements.  The execution starts from
+//! it, so the records the IR is built from are written once, by it.
+//!
 //! The statements are numbered in the order given, which is the order
 //! `askl explain` prints them (pre-order of the query, `scope::visit`), so a
 //! statement's instruction has the number of its statement value.  Then, for
@@ -29,8 +34,10 @@ use std::rc::Rc;
 use super::{
     ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StatementOp, Value,
 };
+use crate::command::LabeledStatements;
 use crate::execution_context::{statement_key, Asked, ExecutionContext};
 use crate::execution_state::DependencyRole;
+use crate::parser::Rule;
 use crate::statement::condition::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
 use crate::verb::Verb;
@@ -265,17 +272,45 @@ pub(crate) fn counts_of(
     counts
 }
 
-/// The IR of `query`, parsed, its dependencies built and its roles marked,
-/// with no database.
-#[cfg(test)]
-pub(crate) fn of_query_for_test(query: &str) -> Ir {
-    let root = crate::parser::parse(query).expect("the query parses");
-    let _ = root.roles_for_test();
-    let mut statements = Vec::new();
-    crate::scope::visit::<_, ()>(root.scope(), &mut |s| {
-        statements.push(s);
+/// The IR of the query whose root is `root`, built from the parse alone,
+/// with no database: the statements in pre-order (the root left out), the
+/// IR, and the number of each statement by identity ([`statement_key`]).
+///
+/// The one owner of the dependency graph, the top-level refusal and the
+/// roles: the execution starts from it (`Statement::compute_nodes`), and
+/// the graph pushes onto the statements' records, so it is built once per
+/// parsed query.  `Err` is the refusal of the first top-level statement, in
+/// the order written, that starts from nothing definite or is drawn; the
+/// roles are not marked then.
+pub(crate) fn of_query(
+    root: &Statement,
+) -> Result<(Vec<Rc<Statement>>, Ir, HashMap<usize, Value>), pest::error::Error<Rule>> {
+    let mut labeled_statements = LabeledStatements::new();
+    let mut statements = vec![];
+    crate::scope::visit(root.scope(), &mut |statement| {
+        statements.push(statement.clone());
+        labeled_statements.remember(statement);
         Ok(true)
-    })
-    .unwrap();
-    of_statements(&statements, &root).0
+    })?;
+
+    // Build the dependency graph first: `compute_roots` reads
+    // `DependencyRole::PreSeedLabel` edges to resolve `@label` references
+    // (each dependency lives in an earlier, fully-run tree, the parse-time
+    // ordering rule), the budget gate in `stage_read` consults all edges,
+    // and the IR reads a label use's provider from them ([`provider`]).
+    // See `Statement::build_dependency_graph`.
+    root.build_dependency_graph(&labeled_statements)?;
+
+    // A top-level statement that starts from nothing definite, or a drawn
+    // one, is refused before anything runs (`anchor`): the first of them,
+    // in the order written.
+    if let Some(refused) = statements.iter().find_map(|s| s.refused()) {
+        return Err(refused);
+    }
+
+    root.mark_roles(&statements);
+
+    let root_key = root as *const Statement as usize;
+    let (ir, numbers) = of_statements_under(&statements, root_key);
+    Ok((statements, ir, numbers))
 }
