@@ -413,7 +413,8 @@ fn a_core_of_four_names_its_innermost_line() {
     );
 }
 
-/// A CUT READ of a core that looks empty says "at least 0" and no note:
+/// A CUT READ of a core that looks empty says "none found … there may be
+/// some" and no note:
 /// what its walk did not read may relate.  Whole, the same core says its
 /// note.
 #[test]
@@ -435,7 +436,7 @@ fn a_cut_empty_core_of_three_says_no_note() {
     let warnings: Vec<String> = res.warnings.iter().map(|w| w.to_string()).collect();
     assert!(warnings.iter().all(|w| !is_note(w)), "{warnings:?}");
     assert!(
-        warnings.iter().any(|w| w.starts_with("at least 0 in ")),
+        warnings.iter().any(|w| w.starts_with("none found in ")),
         "{warnings:?}"
     );
 }

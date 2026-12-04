@@ -191,8 +191,10 @@
 //!   longer refined, unless its core keeps the refinement rounds for the
 //!   role notice; then a later round's, narrowed by resolved neighbours, a
 //!   superset of its reduced rows).
-//! - OPEN (A4): the text of the "at least N" notice ([`at_least`]); the
-//!   design gives "at least N" and nothing more.
+//! - The text of the "at least N" notice ([`at_least`]): the design gives
+//!   "at least N" and nothing more.  A cut statement that kept no row says
+//!   "none found in … within the read's limit; there may be some" (the
+//!   owner's wording, 2026-12-04): "at least 0" counted what was not found.
 //! - OPEN (A4): reads under the combined visibility, as the probes are;
 //!   whether the persistent half of a compiled read can be shared across
 //!   ephemeral chains is A5's measurement.
@@ -1204,12 +1206,22 @@ fn emptiness_note(
 pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
     let span = statement.command().query_statement_span().clone();
     let text = span.as_str().trim().to_string();
+    // A cut statement that kept nothing: "at least 0" would count what was
+    // not found, so it says that nothing was found and that there may be
+    // some (the owner's wording, 2026-12-04).
+    let found = if rows == 0 {
+        format!("none found in `{text}` within the read's limit; there may be some")
+    } else {
+        format!(
+            "at least {rows} in `{text}`: the read that found them stopped at its limit, so \
+             each is a true match and there may be more"
+        )
+    };
     Diagnostic::truncation(
         span,
         format!(
-            "at least {rows} in `{text}`: the read that found them stopped at its limit, so \
-             each is a true match and there may be more. Narrow it with a name or glob, a \
-             type filter, `hide(...)`, `project(...)`, or fewer hops"
+            "{found}. Narrow it with a name or glob, a type filter, `hide(...)`, \
+             `project(...)`, or fewer hops"
         ),
     )
 }
