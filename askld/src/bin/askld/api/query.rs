@@ -1,7 +1,7 @@
 use actix_web::http::StatusCode;
 use actix_web::{get, post, web, HttpResponse, Responder};
 use askld::execution_context::ExecutionContext;
-use askld::explain::{refused_in, Execution, Explanation, IrPart, Sections, Style};
+use askld::explain::{refused_in, Execution, Explanation, IrPart, Legend, Sections, Style};
 use askld::line_index::LineIndex;
 use askld::offset_range::range_bounds_to_offsets;
 use askld::parser::parse;
@@ -203,6 +203,10 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
         Ok(sections) => sections,
         Err(response) => return response,
     };
+    let legend = match legend(opts) {
+        Ok(legend) => legend,
+        Err(response) => return response,
+    };
 
     // `skeleton` answers with symbol relationships only — instances and call
     // sites are fetched per node/edge. `full` keeps the inlined shape for
@@ -223,7 +227,10 @@ async fn answer(data: &AsklData, opts: &QueryOpts, req_body: &str) -> HttpRespon
     // the wire.
     let listing = if want_skeleton { Some(0) } else { opts.listing };
     if format == Format::Explain {
-        return explain(data, req_body, opts.limit, &projects, listing, sections).await;
+        return explain(
+            data, req_body, opts.limit, &projects, listing, sections, legend,
+        )
+        .await;
     }
     let mut result_graph =
         match build_result_graph(data, req_body, opts.limit, &projects, listing).await {
@@ -713,7 +720,8 @@ async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) ->
 /// answered with the error alone.  The response is not assembled: the
 /// explanation reports the engine's answer before the response caps.  It
 /// is always timed: the wall time of the preparation and the run, and each
-/// statement's own.
+/// statement's own.  With `legend`, it ends with the legend of the tokens it
+/// printed (none when it printed none: an error alone).
 async fn explain(
     data: &AsklData,
     query_text: &str,
@@ -721,9 +729,10 @@ async fn explain(
     projects: &[String],
     listing: Option<usize>,
     sections: Sections,
+    legend: Legend,
 ) -> HttpResponse {
     if sections == Sections::Ir {
-        let (status, text) = explain_ir(query_text);
+        let (status, text) = explain_ir(query_text, legend);
         return explanation_response(status, text);
     }
     let started = std::time::Instant::now();
@@ -753,7 +762,10 @@ async fn explain(
                     elapsed: Some(elapsed),
                 },
             };
-            (status, explanation.render_in(Style::Live, sections))
+            (
+                status,
+                explanation.render_with(Style::Live, sections, legend),
+            )
         }
     };
     explanation_response(status, text)
@@ -765,12 +777,13 @@ async fn explain(
 /// before its IR (a top-level statement that names nothing), is answered
 /// with its error alone and the status the other formats answer it with;
 /// a project that is not indexed is not checked (that needs the database).
-fn explain_ir(query_text: &str) -> (StatusCode, String) {
+/// With `legend`, the IR block ends with the legend of its tokens.
+fn explain_ir(query_text: &str, legend: Legend) -> (StatusCode, String) {
     let built = parse(query_text)
         .map_err(QueryError::Parse)
         .and_then(|root| {
             IrPart::of_query(query_text, &root)
-                .map(|ir| ir.render())
+                .map(|ir| ir.render_with(legend))
                 .map_err(QueryError::Exec)
         });
     match built {
@@ -783,6 +796,13 @@ fn explain_ir(query_text: &str) -> (StatusCode, String) {
 /// `all`); any other value is a 400.
 fn sections(opts: &QueryOpts) -> Result<Sections, HttpResponse> {
     Sections::from_name(opts.sections.as_deref())
+        .map_err(|message| HttpResponse::BadRequest().body(message))
+}
+
+/// Whether `format=explain` ends with its legend (`legend=true|false`,
+/// default `false`); any other value is a 400.
+fn legend(opts: &QueryOpts) -> Result<Legend, HttpResponse> {
+    Legend::from_name(opts.legend.as_deref())
         .map_err(|message| HttpResponse::BadRequest().body(message))
 }
 
@@ -887,6 +907,9 @@ pub struct QueryOpts {
     /// `ir` (the IR part alone, computed from the query without running
     /// it) or `all` (the default), explain only.
     sections: Option<String>,
+    /// `true` (end with the legend: each token printed, with its meaning)
+    /// or `false` (the default), explain only.
+    legend: Option<String>,
 }
 
 /// Split a `projects=a,b` query parameter into names, dropping empty entries so
@@ -1434,6 +1457,67 @@ mod tests {
         }
     }
 
+    /// `legend=` is `true` or `false` (absent: `false`); any other value is
+    /// a 400 naming both.
+    #[actix_web::test]
+    async fn legend_is_true_or_false_and_anything_else_is_a_400() {
+        let opts = |q: &str| web::Query::<QueryOpts>::from_query(q).unwrap().into_inner();
+        assert_eq!(legend(&opts("format=explain")).ok(), Some(Legend::Off));
+        assert_eq!(
+            legend(&opts("format=explain&legend=false")).ok(),
+            Some(Legend::Off)
+        );
+        assert_eq!(
+            legend(&opts("format=explain&legend=true")).ok(),
+            Some(Legend::On)
+        );
+        for other in ["yes", "1"] {
+            let Err(response) = legend(&opts(&format!("format=explain&legend={other}"))) else {
+                panic!("`{other}` must be refused");
+            };
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body = actix_web::body::to_bytes(response.into_body())
+                .await
+                .unwrap();
+            assert_eq!(
+                std::str::from_utf8(&body).unwrap(),
+                format!("unknown legend '{other}'; expected 'true' or 'false'")
+            );
+        }
+    }
+
+    /// `legend=true` adds the `legend:` section after the explanation;
+    /// `legend=false` and no `legend=` do not.  A query refused before its
+    /// IR printed no token, and has no legend.
+    #[test]
+    fn the_legend_is_added_on_request() {
+        let opts = |q: &str| web::Query::<QueryOpts>::from_query(q).unwrap().into_inner();
+        let text_of_query = "\"main\" { \"a\" }";
+        let (_, plain) = explain_ir(text_of_query, Legend::Off);
+        assert!(!plain.contains("legend:"), "{plain}");
+        for q in [
+            "format=explain&sections=ir",
+            "format=explain&sections=ir&legend=false",
+        ] {
+            let (status, text) = explain_ir(text_of_query, legend(&opts(q)).ok().unwrap());
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(text, plain, "{q}");
+        }
+        let on = legend(&opts("format=explain&sections=ir&legend=true"))
+            .ok()
+            .unwrap();
+        let (status, text) = explain_ir(text_of_query, on);
+        assert_eq!(status, StatusCode::OK);
+        let (before, legend) = text.split_once("\nlegend:\n").expect("a legend");
+        assert_eq!(before, plain, "{text}");
+        assert!(legend.contains("     op    statement "), "{legend}");
+        assert!(legend.contains("     key   edge= "), "{legend}");
+
+        let (_, refused) = explain_ir("\"a\";\nfunc", Legend::On);
+        assert!(refused.starts_with("error:\n"), "{refused}");
+        assert!(!refused.contains("legend:"), "{refused}");
+    }
+
     /// `sections=ir` is answered from the parse alone ([`explain_ir`] is
     /// given no database): the IR block of a query that parses and is not
     /// refused, whatever its run would do; the error alone, with the status
@@ -1441,18 +1525,18 @@ mod tests {
     /// refused.
     #[test]
     fn the_ir_is_answered_from_the_parse_alone() {
-        let (status, text) = explain_ir("\"main\" { \"a\" }");
+        let (status, text) = explain_ir("\"main\" { \"a\" }", Legend::Off);
         assert_eq!(status, StatusCode::OK);
         assert!(text.starts_with("== IR ==\n%1 = statement "), "{text}");
         assert!(text.ends_with("core %1 %2 lines=%3\n"), "{text}");
 
         // It would fail while executing: it is not run.
-        let (status, text) = explain_ir(r#"loc("nonexistent_file.c", 1)"#);
+        let (status, text) = explain_ir(r#"loc("nonexistent_file.c", 1)"#, Legend::Off);
         assert_eq!(status, StatusCode::OK);
         assert!(text.starts_with("== IR ==\n"), "{text}");
         assert!(!text.contains("error:"), "{text}");
 
-        let (status, text) = explain_ir("\"a\" {");
+        let (status, text) = explain_ir("\"a\" {", Legend::Off);
         assert_eq!(
             status,
             QueryError::Parse(parse("\"a\" {").unwrap_err()).status()
@@ -1461,7 +1545,7 @@ mod tests {
         assert!(text.contains(SYNTAX_HINT), "{text}");
 
         let refused = "\"a\";\nfunc";
-        let (status, text) = explain_ir(refused);
+        let (status, text) = explain_ir(refused, Legend::Off);
         assert_eq!(
             status,
             QueryError::Exec(parse("\"a\" {").unwrap_err()).status()

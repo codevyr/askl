@@ -52,8 +52,9 @@
 //! instances.  `word:%n` is a step that names a value.  The only text that
 //! is not tokens is in backticks (the query's own words) or is prose: the
 //! query under `query:`, the notices under `warnings:` as the user gets
-//! them, the failure under `error:`, and the `sections=` refusal.  The
-//! tests parse every line of every snapshot with this grammar
+//! them, the failure under `error:`, the `sections=` refusal, and the
+//! meanings in the legend (below).  The tests parse every line of every
+//! snapshot with this grammar, and the legend's lines with its own
 //! (`explain_test::every_line_parses`).
 //!
 //! ## The vocabulary
@@ -384,6 +385,55 @@
 //! nothing), is its `error:` alone.  [`Sections::All`] (the default) prints
 //! everything; a query with no IR is the first line and its `error:`.
 //!
+//! ## The legend
+//!
+//! [`Legend::On`] (`legend=true`, with either sections) ends the
+//! explanation with a `legend:` section: one line per token this
+//! explanation printed, with its meaning, and nothing else.
+//!
+//! ```text
+//! legend:
+//!      op    core                 a core: the required statements of one top-level statement, …
+//!      field role                 its role, required or optional, and for a required statement …
+//!      role  required             it must have rows for its parent to keep a row: …
+//!      key   why=                 why it is so: one of the words written after why=
+//!      key   why=fits             the smallest whole statement whose walks fit their budgets
+//!      word  cached_read          a read through the result cache
+//!      mode  whole                it holds every row it asks for
+//! ```
+//!
+//! ```text
+//! legend   := "legend:" (NL entry)*          -- after everything else, a blank line before it
+//! entry    := "     " group " "+ token " "+ meaning
+//! group    := op | field | role | entry | key | word | mode
+//! token    := word | key "=" [word]
+//! meaning  := text                           -- prose, to the end of the line
+//! ```
+//!
+//! The group says where the token stands on a line ([`vocab::Group`]): `op`
+//! the operation, `field` the first word of a statement's record line,
+//! `role` the word after `role`, `entry` the first word of a context entry,
+//! `key` a key (`why=`) and each word written after it (`why=fits`, under
+//! its key), `word` a bare word (a flag, a read's path, cache branch and
+//! cache outcome; also a flag written after a key, `root=none`), `mode` the
+//! mode in a type.  The entries are sorted by group, in that order, then by
+//! token.  The group and the token hold no space, so a line splits into
+//! group, token and meaning at its first two runs of spaces; a token is
+//! looked up by its group and its text (`key why=fits`, `op core`).  A line
+//! that is `legend:` at the margin is the legend's heading and nothing
+//! else: every other section's prose is indented or numbered.  The line
+//! grammar above leaves the legend to its own (`explain_test::legend_line`).
+//!
+//! The printer writes every token through its family's `word()`
+//! ([`vocab`]), which records it while [`vocab::collect`] runs: the legend
+//! is what one rendering handed out, so it names every token printed and no
+//! other (`explain_test::the_legend_names_every_printed_token_and_no_other`).
+//! An explanation that printed no token (a query that does not parse, or is
+//! refused before its IR) has no legend; a query that failed while
+//! executing has its legend after its error (and its time).  The full
+//! legend, every token of every family, is [`full_legend`], kept as the
+//! golden file `askld/explain/legend.txt`.
+//!
 //! ## Snapshots
 //!
 //! [`Style::Snapshot`] prints what is the same from run to run on a shared
@@ -457,6 +507,66 @@ impl Sections {
             )),
         }
     }
+}
+
+/// Whether the explanation ends with its legend (`legend=` on
+/// `/query?format=explain`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Legend {
+    /// No legend (the default).
+    Off,
+    /// The `legend:` section after everything else.
+    On,
+}
+
+impl Legend {
+    /// The value of `legend=`: absent is [`Legend::Off`].
+    pub fn from_name(name: Option<&str>) -> Result<Legend, String> {
+        match name {
+            None | Some("false") => Ok(Legend::Off),
+            Some("true") => Ok(Legend::On),
+            Some(other) => Err(format!(
+                "unknown legend '{other}'; expected 'true' or 'false'"
+            )),
+        }
+    }
+}
+
+/// `text`, printed by `print`, and with [`Legend::On`] its legend after it:
+/// the tokens `print` wrote ([`vocab::collect`]), none when it wrote none.
+fn with_legend(legend: Legend, print: impl FnOnce() -> String) -> String {
+    if legend == Legend::Off {
+        return print();
+    }
+    let (mut out, printed) = vocab::collect(print);
+    if !printed.is_empty() {
+        out.push('\n');
+        out.push_str(&legend_section(&printed));
+    }
+    out
+}
+
+/// The `legend:` section of `tokens`: one line per token, by group, then
+/// by its text.
+fn legend_section(tokens: &BTreeSet<vocab::Token>) -> String {
+    let mut out = String::from("legend:\n");
+    for token in tokens {
+        let _ = writeln!(
+            out,
+            "{INDENT}{:<5} {:<20} {}",
+            token.group.name(),
+            token.text,
+            token.meaning
+        );
+    }
+    out
+}
+
+/// The full legend: every token of every family, with its meaning, in the
+/// format of the `legend:` section (the golden file
+/// `askld/explain/legend.txt`, which the docs' vocabulary copies).
+pub fn full_legend() -> String {
+    legend_section(&vocab::every_token())
 }
 
 /// The IR part of an explanation: everything the parsed query determines.
@@ -660,6 +770,12 @@ impl IrPart {
         }
         out
     }
+
+    /// [`IrPart::render`], and with [`Legend::On`] the legend of its
+    /// tokens after it.
+    pub fn render_with(&self, legend: Legend) -> String {
+        with_legend(legend, || self.render())
+    }
 }
 
 /// The execution part of an explanation: everything that happened on the
@@ -775,6 +891,14 @@ impl Explanation<'_> {
         out.push('\n');
         self.execution.render(&mut out, ir, style);
         out
+    }
+
+    /// [`Explanation::render_in`], and with [`Legend::On`] the legend of
+    /// the tokens it printed after everything else (after the error of a
+    /// query that failed; none for a query refused before its IR, which
+    /// printed none).
+    pub fn render_with(&self, style: Style, sections: Sections, legend: Legend) -> String {
+        with_legend(legend, || self.render_in(style, sections))
     }
 }
 
@@ -1487,9 +1611,11 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
     use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
 
     let largest_atom = |largest: Option<(crate::plan::Count, u64)>| {
-        largest.map_or(Flag::None.word().to_string(), |(count, budget)| {
-            format!("{}/{budget}", count.atom())
-        })
+        // Lazily: a token handed out is a token printed.
+        largest.map_or_else(
+            || Flag::None.word().to_string(),
+            |(count, budget)| format!("{}/{budget}", count.atom()),
+        )
     };
     for core in placed.cores.iter().filter(|c| c.tree == tree) {
         let root = |r: usize, why: RootWord| {
