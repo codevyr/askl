@@ -142,16 +142,123 @@ fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     );
 }
 
-/// A core whose only possible root is `all` (nothing else starts) is not
-/// compiled here: it has no root (`why=nostart`) and keeps falling back to
-/// the worklist, which answers it as before.  Unit C4 reads it.
+/// The query run with the switch on under `budgets`, and the oracle's rows.
+fn on_within(case: &Case, budgets: crate::plan::Budgets) -> (Answer, super::differential::Rows) {
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let local = tokio::task::LocalSet::new();
+    local.block_on(&rt, async {
+        let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
+        let index = crate::test_util::get_shared_index(case.fixture).await;
+        let on = run_with(index, case, TieOrder::AsWritten, true, Some(budgets))
+            .await
+            .unwrap();
+        (on, oracle)
+    })
+}
+
+/// A CORE NOTHING STARTS IS READ FROM `all` WITHIN ITS BUDGET (unit C4).
+/// A core that only `all` could start is compiled, read from `all` to the
+/// extent budget with the rest of the core as tests; where everything fits
+/// the answer is whole and is the oracle's.
 #[test]
-fn a_core_only_all_could_start_still_falls_back() {
-    for query in [r#"all { some func }"#, r#"all where "a" { some func }"#] {
-        let case = case(TEST_INPUT_A, query, None, None);
-        let (on, off, _oracle) = runs(&case);
-        assert_eq!(on.compiled, 0, "`{query}`: {on:?}");
-        assert_eq!(on.fallbacks.len(), 1, "`{query}`: {on:?}");
-        assert_eq!(on.rows, off.rows, "`{query}`: on {on:?} off {off:?}");
+fn a_core_only_all_could_start_is_read_from_all() {
+    for (fixture, query) in [
+        (TEST_INPUT_A, r#"all { some func }"#),
+        (TEST_INPUT_A, r#"all where "a" { some func }"#),
+        (TEST_INPUT_A, r#"all { some }"#),
+        (TEST_INPUT_A, r#"all where func { some func }"#),
+        (TEST_INPUT_A, r#"all where file { some func }"#),
+        (TEST_INPUT_A, r#"all where func { some func { some } }"#),
+        (TEST_INPUT_ESCALATION, r#"all where func { some func }"#),
+        (TEST_INPUT_B, r#"all where func { some macro }"#),
+    ] {
+        let case = case(fixture, query, None, None);
+        let (on, off, oracle) = runs(&case);
+        assert!(on.fallbacks.is_empty(), "`{query}`: fell back: {on:?}");
+        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
+        assert!(!on.cut, "`{query}`: {on:?}");
+        assert!(on.rows.values().any(|r| !r.is_empty()), "`{query}`: {on:?}");
+        assert_eq!(
+            within(&on.rows, &oracle, true),
+            None,
+            "`{query}`: on {on:?} oracle {oracle:?}"
+        );
+        assert_eq!(off.compiled, 0, "`{query}`: {off:?}");
+    }
+}
+
+/// THE READ OF `all` CUT AT ITS BUDGET IS A LOWER BOUND.  Under a budget
+/// of 4 rows of `all` (`Budgets::all_rows`), the read of `all where func`
+/// stops after 4 of the 21
+/// functions: every statement of the core says "at least N", and every row
+/// shown is the oracle's.  The oracle's rows of `all where func` are the
+/// functions that relate to some function, so a row of `all` shown that did
+/// not relate (an unconfirmed row) would fail the subset check.
+#[test]
+fn a_core_read_from_all_cut_at_its_budget_is_a_lower_bound() {
+    for query in [r#"all where func { some func }"#, r#"all { some func }"#] {
+        let case = case(TEST_INPUT_ESCALATION, query, None, None);
+        let (on, oracle) = on_within(
+            &case,
+            crate::plan::Budgets {
+                all_rows: 4,
+                ..crate::plan::Budgets::default()
+            },
+        );
+        assert!(on.fallbacks.is_empty(), "`{query}`: fell back: {on:?}");
+        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
+        assert!(on.cut, "`{query}`: the read of `all` is cut: {on:?}");
+        let at_least = on.notices.iter().filter(|n| n.contains("at least")).count();
+        assert_eq!(at_least, 2, "`{query}`: each statement: {on:?}");
+        assert!(on.rows.values().any(|r| !r.is_empty()), "`{query}`: {on:?}");
+        assert_eq!(
+            within(&on.rows, &oracle, false),
+            None,
+            "`{query}`: on {on:?} oracle {oracle:?}"
+        );
+    }
+}
+
+/// The budget at N−1, N and N+1: `all where func` holds 29 instances of
+/// functions here, so its read is cut under a budget of 28 rows and whole
+/// under 29 and 30, where the answer is the oracle's.
+#[test]
+fn a_core_read_from_all_is_whole_to_its_budget() {
+    let query = r#"all where func { some func }"#;
+    let case = case(TEST_INPUT_ESCALATION, query, None, None);
+    for (rows, cut) in [(28, true), (29, false), (30, false)] {
+        let (on, oracle) = on_within(
+            &case,
+            crate::plan::Budgets {
+                all_rows: rows,
+                ..crate::plan::Budgets::default()
+            },
+        );
+        assert_eq!(on.compiled, 1, "{rows}: {on:?}");
+        assert_eq!(on.cut, cut, "{rows}: {on:?}");
+        assert_eq!(within(&on.rows, &oracle, !cut), None, "{rows}: {on:?}");
+    }
+}
+
+/// THE WALKS OF A CORE NOTHING STARTS ARE BOUND BY THE SAME BUDGET (unit
+/// C4), at N−1, N and N+1.  `all { some func }` is driven by `some func`
+/// (8 rows of functions here, within every budget below); the walk from them
+/// to `all` reads 16 rows, so the read is cut under a budget of 15 and whole
+/// under 16 and 17, where the answer is the oracle's; cut, every row is.
+#[test]
+fn the_walks_of_a_core_read_within_its_budget_are_bound_by_it() {
+    let query = r#"all { some func }"#;
+    let case = case(TEST_INPUT_A, query, None, None);
+    for (rows, cut) in [(15, true), (16, false), (17, false)] {
+        let (on, oracle) = on_within(
+            &case,
+            crate::plan::Budgets {
+                all_rows: rows,
+                ..crate::plan::Budgets::default()
+            },
+        );
+        assert_eq!(on.compiled, 1, "{rows}: {on:?}");
+        assert_eq!(on.cut, cut, "{rows}: {on:?}");
+        assert_eq!(within(&on.rows, &oracle, !cut), None, "{rows}: {on:?}");
     }
 }

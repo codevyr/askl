@@ -593,6 +593,47 @@ fn a_core_with_all_walks_to_it_from_its_neighbour() {
     );
 }
 
+/// A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): a core no
+/// statement of which names a start is compiled, driven by a statement with
+/// a test of its own (else the one that reads `all`), `why=budgeted`, its
+/// own rows the read's driver, every other statement of the core fused into
+/// that read as a test.  Nothing falls back to the worklist; with the switch
+/// off the worklist answers it as before.
+#[test]
+fn a_core_nothing_starts_is_read_from_all() {
+    for (query, root, other) in [
+        (r#"all { some func }"#, 2, 1),
+        (r#"all { some }"#, 1, 2),
+        (r#"all where func { some func }"#, 1, 2),
+    ] {
+        let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+        assert!(!text.contains("why=nostart"), "{text}");
+        assert!(!text.contains(" worklist "), "{text}");
+        assert!(
+            text.contains(&format!("root=%{root} why=budgeted")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("R1 = read %{root} driver=own")),
+            "{text}"
+        );
+        assert!(
+            text.contains(&format!("     test %{other} depth=1")),
+            "{text}"
+        );
+        assert!(text.contains(&format!("= compiled %{root}")), "{text}");
+        assert!(text.contains(&format!("kept %{root} how=own")), "{text}");
+        let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
+        assert!(!off.contains("= compiled %"), "{off}");
+    }
+    explained_compiled(
+        "a_core_nothing_starts_is_read_from_all",
+        TEST_INPUT_A,
+        r#"all where func { some func }"#,
+        None,
+    );
+}
+
 /// A lone label use, with words of its own or with none, is given its rows
 /// without a notification; with the switch off the worklist notifies it.
 #[test]

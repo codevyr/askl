@@ -28,7 +28,7 @@ core %1 %2 %3 lines=%4,%5
 
 == execution ==
 limits: read=5 probe=5 edge=0
-budgets: target=30000 extent=500000 tests=16 depth=8
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=16
 
 preparation:
 %6 = read cached_read plain #bfc7f4e051b644ca nolimit
@@ -109,6 +109,7 @@ legend:
      field role                 its role, required or optional, and for a required statement why it is required (why=)
      field some                 written with some: required, whatever it names
      role  required             it must have rows for its parent to keep a row: it names a start, is written with some, or lies between two that do
+     key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
      key   asked=               how the probe was asked
      key   asked=own            its own words, bound by no neighbour

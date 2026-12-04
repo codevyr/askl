@@ -40,6 +40,7 @@ legend:
      entry relationship         the relationship a context line holds for the block
      entry shown                a term shown again by unhide
      entry type                 the type setting in force
+     key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
      key   asked=               how the probe was asked
      key   asked=bound          one resolved neighbour by= bound in, one probe per relation through=
@@ -124,11 +125,11 @@ legend:
      key   walked=              the neighbour walked, with its instances
      key   why=                 why it is so: one of the words written after why=
      key   why=between          it lies between two statements that are required because they name a start or are written with some
+     key   why=budgeted         nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)
      key   why=depth            one of its reads would nest its tests deeper than the budget a read may nest
      key   why=first            none was read whole or counted: the first that names a start
      key   why=fits             the smallest whole statement whose walks fit their budgets
      key   why=materialised     the statement at= materialises a layer
-     key   why=nostart          nothing names where to start: a name, a glob, or a source that is not all
      key   why=nowhole          none was read whole: the smallest that names a start
      key   why=predicate        the words of the statement at= are not one predicate the compiler can read
      key   why=smaller          its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes
