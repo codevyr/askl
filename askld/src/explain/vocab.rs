@@ -18,15 +18,161 @@
 //! (`Instance`, `Reference`: type names, capitalised), numbers, value names
 //! (`%n`, `Rk`), shapes (`#…`), and the prose sections (`query:`,
 //! `warnings:`, `error:`).
+//!
+//! THE LEGEND: each family stands in one place of a line ([`At`]), so each
+//! token is one entry of the legend ([`Token`]): its group (where a reader
+//! finds it: the operation, a record's field, the role, a context entry, a
+//! key and the words after it, a bare word, the mode) and its text there
+//! (`core`, `why=`, `why=fits`).  [`collect`] records every token
+//! [`word`](Op::word) hands out while a closure runs, which is how the
+//! printer knows the tokens it printed: it writes no token but through
+//! `word()` (or `Display`, which calls it).
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 
 use index::db_diesel::sql_trace::{CacheBranch, CacheOutcome, Cut, SqlPath};
 
+/// Where a family's tokens stand on a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum At {
+    /// The operation a line starts with.
+    Op,
+    /// The first word of a line of a statement's record.
+    Field,
+    /// After the field `role`.
+    Role,
+    /// The first word of a context entry.
+    Entry,
+    /// A key, before its `=`.
+    Key,
+    /// A word after the key's `=`.
+    After(Key),
+    /// A bare word: a flag, or a word of its own.
+    Word,
+    /// The mode, in the type after ` : `.
+    Mode,
+}
+
+/// The legend's groups, in the legend's order: where a reader finds a token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Group {
+    Op,
+    Field,
+    Role,
+    Entry,
+    Key,
+    Word,
+    Mode,
+}
+
+impl Group {
+    /// Every group, in the legend's order.
+    pub const ALL: &'static [Group] = &[
+        Group::Op,
+        Group::Field,
+        Group::Role,
+        Group::Entry,
+        Group::Key,
+        Group::Word,
+        Group::Mode,
+    ];
+
+    /// The group's name, as the legend prints it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Group::Op => "op",
+            Group::Field => "field",
+            Group::Role => "role",
+            Group::Entry => "entry",
+            Group::Key => "key",
+            Group::Word => "word",
+            Group::Mode => "mode",
+        }
+    }
+
+    /// Where the group's tokens stand.
+    pub fn meaning(self) -> &'static str {
+        match self {
+            Group::Op => "the operation: the first word of a line, after `%n = ` or `Rk = ` when the line names a value",
+            Group::Field => "a field of a statement's record: the first word of an indented line under a statement",
+            Group::Role => "a statement's role: the word after the field `role`",
+            Group::Entry => "the kind of a context entry: the first word of a line indented under the field `context`",
+            Group::Key => "a key, written `key=`, and each word written after it, `key=word`",
+            Group::Word => "a bare word: a flag, a read's path, its cache branch or whether the cache answered it",
+            Group::Mode => "the mode of what a read returned: the type after ` : `, or inside `Set<…>`",
+        }
+    }
+}
+
+/// One entry of the legend: a token, in its group, as the explanation
+/// prints it there, and its meaning.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Token {
+    pub group: Group,
+    /// `core`, `why=`, `why=fits`.
+    pub text: String,
+    pub meaning: &'static str,
+}
+
+impl Token {
+    fn new(at: At, word: &'static str, meaning: &'static str) -> Token {
+        let (group, text) = match at {
+            At::Op => (Group::Op, word.to_string()),
+            At::Field => (Group::Field, word.to_string()),
+            At::Role => (Group::Role, word.to_string()),
+            At::Entry => (Group::Entry, word.to_string()),
+            At::Key => (Group::Key, format!("{word}=")),
+            At::After(key) => (Group::Key, format!("{}={word}", key.spelled())),
+            At::Word => (Group::Word, word.to_string()),
+            At::Mode => (Group::Mode, word.to_string()),
+        };
+        Token {
+            group,
+            text,
+            meaning,
+        }
+    }
+}
+
+thread_local! {
+    /// The tokens handed out while [`collect`] runs on this thread.
+    static PRINTED: RefCell<Option<BTreeSet<Token>>> = const { RefCell::new(None) };
+}
+
+fn record(at: At, word: &'static str, meaning: &'static str) {
+    PRINTED.with(|printed| {
+        if let Some(printed) = printed.borrow_mut().as_mut() {
+            printed.insert(Token::new(at, word, meaning));
+        }
+    });
+}
+
+/// Run `print`, and return what it returned with every token handed out
+/// while it ran (on this thread).  The printer is synchronous, so these are
+/// the tokens it wrote.
+pub fn collect<T>(print: impl FnOnce() -> T) -> (T, BTreeSet<Token>) {
+    /// Puts back what was being collected before, however `print` ends.
+    struct Restore(Option<BTreeSet<Token>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let before = self.0.take();
+            PRINTED.with(|printed| *printed.borrow_mut() = before);
+        }
+    }
+    let restore = Restore(PRINTED.with(|printed| printed.replace(Some(BTreeSet::new()))));
+    let out = print();
+    let printed = PRINTED.with(|printed| printed.borrow_mut().take().unwrap_or_default());
+    drop(restore);
+    (out, printed)
+}
+
 /// One family of tokens: an enum whose every value has a word and a
-/// meaning.
+/// meaning, standing at `$at` on a line.
 macro_rules! tokens {
     (
         $(#[$doc:meta])*
-        $name:ident {
+        $name:ident ($at:expr) {
             $( $(#[$vdoc:meta])* $variant:ident => $word:literal, $meaning:literal; )*
         }
     ) => {
@@ -40,11 +186,27 @@ macro_rules! tokens {
             /// Every token of the family, in the order declared.
             pub const ALL: &'static [$name] = &[$($name::$variant),*];
 
-            /// The token as the explanation prints it.
+            /// Where the family's tokens stand on a line.
+            pub const AT: At = $at;
+
+            /// The token as the explanation prints it; recorded as printed
+            /// while [`collect`] runs.
             pub fn word(self) -> &'static str {
+                let word = self.spelled();
+                record(Self::AT, word, self.meaning());
+                word
+            }
+
+            /// The token's word, not recorded.
+            fn spelled(self) -> &'static str {
                 match self {
                     $($name::$variant => $word,)*
                 }
+            }
+
+            /// The token's entry in the legend.
+            pub fn token(self) -> Token {
+                Token::new(Self::AT, self.spelled(), self.meaning())
             }
 
             /// The sentence the token stands for.
@@ -65,39 +227,39 @@ macro_rules! tokens {
 
 tokens! {
     /// The operation a line starts with: what the line is.
-    Op {
+    Op (At::Op) {
         Statement => "statement", "a statement of the query, numbered in pre-order: its own words, the line they start on, its row type";
         Context => "context", "a `context` line: numbered among the statements, no instruction of the IR; what it holds shows in the records of the statements it holds for";
-        Condition => "condition", "the line by which a statement is reached from its parent, both of a core, as a read of its own";
+        Condition => "condition", "the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own";
         Operand => "operand", "a source of a statement: a label's value, a materialised layer, or every row";
-        Core => "core", "the required statements of one top-level statement joined by their conditions";
-        Read => "read", "a read: Rk, a read the placement made; %n, one SQL statement the engine issued";
+        Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
+        Read => "read", "a read: named Rk, a read the placement planned; named %n, one SQL statement the engine issued";
         Populate => "populate", "one SQL statement of a layer's populate transaction";
-        Probe => "probe", "a cardinality probe of a statement";
-        Compiled => "compiled", "the compiled read of a core from its root: walked outward keeping pairs, survivors kept inward, each statement read back out from what its neighbour kept";
+        Probe => "probe", "a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects";
+        Compiled => "compiled", "the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept";
         Kept => "kept", "what the compiled read kept of a statement, and how the statement was read";
-        Emptied => "emptied", "the line an empty core's facts name";
-        Arm => "arm", "one arm of a walk: the relation it walks, its kind, its budget in the rows it visits";
-        Test => "test", "an instruction fused into the read above, as a test, its depth levels down";
-        Ids => "ids", "a whole value bound into the read above by its ids, which does not drive it";
-        Unplaced => "unplaced", "the instructions a core that stopped left unplaced";
-        Stop => "stop", "a statement the placement cannot read";
+        Emptied => "emptied", "the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names";
+        Arm => "arm", "one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches";
+        Test => "test", "an instruction fused into the read above as a test, nested depth= levels down";
+        Ids => "ids", "a statement read whole whose ids are bound into the read above without driving it";
+        Unplaced => "unplaced", "the instructions the placement left unplaced because their core stopped";
+        Stop => "stop", "a statement the placement cannot read, and why";
         Value => "value", "a statement's value: the instances it selected in the end";
-        Totals => "totals", "the answer's size, before the request's symbol cap and listing cap";
-        Edgecapped => "edgecapped", "the symbols with more out-edges than the edge cap";
+        Totals => "totals", "the size of the engine's answer, before the request's symbol cap and listing cap are applied";
+        Edgecapped => "edgecapped", "how many symbols have more out-edges than the edge cap";
         Request => "request", "the request's wall time, and what its statements took summed (they may overlap)";
-        Slow => "slow", "one of the statements that took longest";
+        Slow => "slow", "one of the SQL statements that took longest";
     }
 }
 
 tokens! {
     /// A field of a statement's record.
-    Field {
-        In => "in", "the statement whose braces hold it";
-        Quiet => "quiet", "written with quiet: computed, not drawn, its braces neither";
-        Drawn => "drawn", "a line from its parent, drawn by forced, that requires nothing";
+    Field (At::Field) {
+        In => "in", "the statement whose braces hold it; top when none does";
+        Quiet => "quiet", "written with quiet: computed but not drawn, and neither are the statements in its braces";
+        Drawn => "drawn", "written with forced: a relation to its parent that is drawn and requires nothing";
         Some => "some", "written with some: required, whatever it names";
-        Role => "role", "required or optional, and for a required one which part of the rule made it so";
+        Role => "role", "its role, required or optional, and for a required statement why it is required (why=)";
         Own => "own", "the terms it wrote itself";
         Relates => "relates", "its relationship to the statement it is in";
         Context => "context", "the record of its block: what the context lines of the blocks around it hold for it";
@@ -106,50 +268,50 @@ tokens! {
 
 tokens! {
     /// A statement's role.
-    Role {
+    Role (At::Role) {
         Required => "required", "it must have rows for its parent to keep a row: it names a start, is written with some, or lies between two that do";
-        Optional => "optional", "listed with what its parent kept; it removes nothing";
+        Optional => "optional", "shown with what its parent kept; it removes nothing from it";
     }
 }
 
 tokens! {
     /// Which part of the rule made a statement required (`why=`).
-    RoleWhy {
+    RoleWhy (At::After(Key::Why)) {
         Start => "start", "it names where to start: a name, a glob, or a source that is not all";
-        Some => "some", "written with some: a condition on its parent, whatever it names";
-        Between => "between", "it lies between two statements that start";
+        Some => "some", "written with some: required, whatever it names";
+        Between => "between", "it lies between two statements that are required because they name a start or are written with some";
     }
 }
 
 tokens! {
     /// The kind of an entry of a statement's context record.
-    Entry {
+    Entry (At::Entry) {
         Project => "project", "the project setting in force";
         Package => "package", "the package setting in force";
         Type => "type", "the type setting in force";
         All => "all", "the all setting in force";
         Relationship => "relationship", "the relationship a context line holds for the block";
         Hidden => "hidden", "a term of the hidden list";
-        Shown => "shown", "what is shown again (unhide)";
+        Shown => "shown", "a term shown again by unhide";
         Limits => "limits", "the limits in force";
         Label => "label", "a label in force";
-        Nesting => "nesting", "the nesting marker in force";
+        Nesting => "nesting", "the nesting setting in force: unnest or nested, from a context line";
     }
 }
 
 tokens! {
     /// Where an operand's rows come from (`source=`).
-    Source {
+    Source (At::After(Key::Source)) {
         Label => "label", "the value of the statement that defines the label";
-        Undefined => "undefined", "a label not defined";
-        Materialised => "materialised", "materialised into a layer";
+        Undefined => "undefined", "a label that no statement defines";
+        Materialised => "materialised", "the rows a source materialised into an ephemeral layer";
         All => "all", "every row";
     }
 }
 
 tokens! {
     /// Why a core's root is the statement it is (`why=` on a placed core).
-    RootWhy {
+    RootWhy (At::After(Key::Why)) {
         Smallest => "smallest", "the smallest statement read whole";
         Fits => "fits", "the smallest whole statement whose walks fit their budgets";
         Unfit => "unfit", "the smallest whole statement; no candidate's walks fit their budgets";
@@ -163,7 +325,7 @@ tokens! {
 tokens! {
     /// When a placed read runs, beside its statement (`stage=`); absent for
     /// a read of the core.
-    Stage {
+    Stage (At::After(Key::Stage)) {
         Before => "before", "read before its statement: an operand";
         After => "after", "read after the core: an optional statement";
     }
@@ -171,10 +333,10 @@ tokens! {
 
 tokens! {
     /// What drives a placed read (`driver=`).
-    Driver {
-        Own => "own", "its own words";
+    Driver (At::After(Key::Driver)) {
+        Own => "own", "its own words, through the index";
         Value => "value", "the value of a label's statement, read whole";
-        Materialised => "materialised", "its layer";
+        Materialised => "materialised", "the rows its source materialised into its layer";
         Ids => "ids", "the ids of its operands, joined when more than one";
         Walk => "walk", "a walk from a statement read whole, one arm per relation";
         Kept => "kept", "what was kept of the statement it is in";
@@ -183,7 +345,7 @@ tokens! {
 
 tokens! {
     /// The kind of a walk (`kind=` on an arm).
-    WalkKind {
+    WalkKind (At::After(Key::Kind)) {
         Target => "target", "a walk from a target: its budget is in references";
         Extent => "extent", "a walk of an extent: its budget is in the rows it visits";
     }
@@ -191,8 +353,8 @@ tokens! {
 
 tokens! {
     /// What a read returns (the type after ` : `).
-    Mode {
-        Whole => "whole", "every row it asks for";
+    Mode (At::Mode) {
+        Whole => "whole", "it holds every row it asks for";
         Cut => "cut", "a limit cut something out of it: a lower bound";
         Runtime => "runtime", "decided when read: not counted to its budget";
     }
@@ -200,7 +362,7 @@ tokens! {
 
 tokens! {
     /// Why the placement cannot read a statement (`why=` on a stop).
-    StopWhy {
+    StopWhy (At::After(Key::Why)) {
         Nostart => "nostart", "nothing names where to start: a name, a glob, or a source that is not all";
         Tests => "tests", "one of its reads would hold more tests than the budget a read may hold";
         Depth => "depth", "one of its reads would nest its tests deeper than the budget a read may nest";
@@ -209,18 +371,18 @@ tokens! {
 
 tokens! {
     /// How a compiled read read a statement (`how=` on a kept line).
-    KeptHow {
+    KeptHow (At::After(Key::How)) {
         Own => "own", "its own rows";
-        Ids => "ids", "its ids read whole; with along=, tested along that line both ways and read back out against what was kept of from=";
-        Walk => "walk", "walked along a line, read back out from what was kept of from=";
-        Perrow => "perrow", "tested per row of from= along a line, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap";
+        Ids => "ids", "its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=";
+        Walk => "walk", "walked along the condition along=, read back out from what was kept of from=";
+        Perrow => "perrow", "tested per row of from= along the condition along=, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap";
     }
 }
 
 tokens! {
     /// Why the compiled core left a core to the worklist (`why=` on a core
     /// line with `worklist`).
-    FallbackWhy {
+    FallbackWhy (At::After(Key::Why)) {
         Nostart => "nostart", "nothing names where to start: a name, a glob, or a source that is not all";
         Stop => "stop", "the placement stops at the statement at=";
         Source => "source", "the statement at= reads a source";
@@ -231,7 +393,7 @@ tokens! {
 
 tokens! {
     /// How a probe was asked (`asked=`).
-    Asked {
+    Asked (At::After(Key::Asked)) {
         Own => "own", "its own words, bound by no neighbour";
         Bound => "bound", "one resolved neighbour by= bound in, one probe per relation through=";
         Walk => "walk", "one neighbour walked=, the others tested= per row";
@@ -240,14 +402,14 @@ tokens! {
 
 tokens! {
     /// The step a SQL statement was issued in (`step=`).
-    Step {
+    Step (At::After(Key::Step)) {
         Materialise => "materialise", "making the statement's ephemeral layers";
-        Probe => "probe", "the probe named";
+        Probe => "probe", "issued for the probe it names (probe:%n)";
         Own => "own", "the statement's own read";
         Count => "count", "a count of a walk, made to choose a compiled core's root";
-        Compiled => "compiled", "the compiled read named, issued for its root";
-        Rows => "rows", "what the compiled read named kept of the statement, read back with its families";
-        Notify => "notify", "a notification from the statement named, which changed its selection";
+        Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
+        Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
+        Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";
         Notices => "notices", "the warnings and notices said once every statement ran";
         Answer => "answer", "the edges and the containment drawn between the answer's rows";
     }
@@ -255,13 +417,13 @@ tokens! {
 
 tokens! {
     /// A bare word that is a flag or a value of its own.
-    Flag {
+    Flag (At::Word) {
         Top => "top", "at the top level: in no statement's braces";
-        None => "none", "nothing here";
+        None => "none", "nothing: no statement, no term, no relationship, no walk counted";
         Bare => "bare", "no relationship word was written: the edge read is the bare one";
         Carried => "carried", "the words reach the braces below too";
-        Fenced => "fenced", "fenced";
-        Worklist => "worklist", "answered by the worklist";
+        Fenced => "fenced", "read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget";
+        Worklist => "worklist", "answered by the worklist, statement by statement, not by a compiled read";
         Nolimit => "nolimit", "no limit: it returns what it asks for";
         Ordered => "ordered", "it returned as many rows as its limit, in order";
         Unordered => "unordered", "it returned as many rows as its limit, in no order";
@@ -270,7 +432,7 @@ tokens! {
 
 tokens! {
     /// The path a SQL statement took (the trace log's word).
-    Path {
+    Path (At::Word) {
         CachedRead => "cached_read", "a read through the result cache";
         DirectLoad => "direct_load", "a read that bypasses the result cache";
         LayerPopulate => "layer_populate", "a statement of a layer's populate transaction";
@@ -280,7 +442,7 @@ tokens! {
 
 tokens! {
     /// The result cache's branch a cached read took (the trace log's word).
-    Branch {
+    Branch (At::Word) {
         Plain => "plain", "the plain branch: no layer";
         Persistent => "persistent", "the persistent half of a layered read";
         Ephemeral => "ephemeral", "the ephemeral half of a layered read";
@@ -289,7 +451,7 @@ tokens! {
 
 tokens! {
     /// Whether the result cache answered a read (live only).
-    Cache {
+    Cache (At::Word) {
         Hit => "hit", "the result cache answered it";
         Miss => "miss", "the database answered it";
     }
@@ -297,50 +459,50 @@ tokens! {
 
 tokens! {
     /// The key of an attribute, `key=value`.
-    Key {
-        Line => "line", "the line of the query it is written on";
+    Key (At::Key) {
+        Line => "line", "the line of the query it is written on, as numbered under query:";
         In => "in", "the statement it is reached from";
-        Edge => "edge", "the relationship words its test admits";
+        Edge => "edge", "on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)";
         Visits => "visits", "the row types its read visits";
         Source => "source", "where its rows come from";
         Text => "text", "the source as written";
         From => "from", "the value it is read from";
-        Lines => "lines", "the conditions of the core";
+        Lines => "lines", "the conditions that join the statements of the core";
         Root => "root", "the statement the core is read from";
-        Why => "why", "why";
-        Rows => "rows", "how many rows";
+        Why => "why", "why it is so: one of the words written after why=";
+        Rows => "rows", "how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)";
         Largest => "largest", "its counted walk that takes the largest share of its budget: count/budget";
         Over => "over", "the statement written before it that it was chosen over";
         Overlargest => "overlargest", "the largest walk of the statement over=: count/budget";
         Stage => "stage", "when it runs beside its statement";
         Driver => "driver", "what drives the read";
         Kind => "kind", "the kind of the walk";
-        Budget => "budget", "the budget it is held to";
-        Count => "count", "what a count read counted";
-        Depth => "depth", "how many levels down";
-        Tests => "tests", "how many tests";
+        Budget => "budget", "the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels";
+        Count => "count", "how many rows a count read counted for the arm (n+: more than n)";
+        Depth => "depth", "how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest";
+        Tests => "tests", "how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold";
         How => "how", "how it was read";
-        Along => "along", "the line it was read along";
-        Per => "per", "the rows a row may read per arm";
-        Total => "total", "the rows all rows may read per arm";
+        Along => "along", "the condition it was read along";
+        Per => "per", "how many rows one row may read per arm";
+        Total => "total", "how many rows all rows together may read per arm";
         Receiver => "receiver", "the statement the fact is said on";
         Neighbour => "neighbour", "the statement the fact names";
         At => "at", "the statement it is about";
-        Read => "read", "the read cap: a read cut at it is cut";
+        Read => "read", "the read cap: the most rows a read returns; a read that reaches it is cut";
         Probe => "probe", "the probe cap: a probe resolves at most this many instances";
         Target => "target", "the budget of a walk from a target, in references";
         Extent => "extent", "the budget of an extent walk, in rows";
         Attempt => "attempt", "the attempt's number among the statement's attempts";
-        Round => "round", "the probe round: 0 is wave 0";
+        Round => "round", "the probe round: 0 is the first wave, later rounds refine";
         Asked => "asked", "how the probe was asked";
         By => "by", "the neighbour bound in, with its instances";
         Through => "through", "the relations probed through";
         Walked => "walked", "the neighbour walked, with its instances";
         Tested => "tested", "the neighbours tested per row, with their instances";
         Step => "step", "the step it was issued in";
-        Limit => "limit", "the limit its rows are compared with";
+        Limit => "limit", "the limit its rows are compared with: as many rows as the limit means it was cut";
         Took => "took", "how long it took";
-        Instances => "instances", "how many instances";
+        Instances => "instances", "how many instances the answer holds";
         Symbols => "symbols", "how many symbols";
         References => "references", "how many references";
         Edges => "edges", "how many edges the references are drawn as";
@@ -390,6 +552,41 @@ impl Flag {
             Cut::Unordered => Flag::Unordered,
         }
     }
+}
+
+/// Every token of every family, as the legend names it: one entry per
+/// group and text (a word printed after one key by two families, `why=nostart`,
+/// means one thing: `a_word_after_one_key_means_one_thing`).
+pub fn every_token() -> BTreeSet<Token> {
+    fn of<T: Copy>(all: &[T], token: fn(T) -> Token) -> Vec<Token> {
+        all.iter().map(|t| token(*t)).collect()
+    }
+    [
+        of(Op::ALL, Op::token),
+        of(Field::ALL, Field::token),
+        of(Role::ALL, Role::token),
+        of(RoleWhy::ALL, RoleWhy::token),
+        of(Entry::ALL, Entry::token),
+        of(Source::ALL, Source::token),
+        of(RootWhy::ALL, RootWhy::token),
+        of(Stage::ALL, Stage::token),
+        of(Driver::ALL, Driver::token),
+        of(WalkKind::ALL, WalkKind::token),
+        of(Mode::ALL, Mode::token),
+        of(StopWhy::ALL, StopWhy::token),
+        of(KeptHow::ALL, KeptHow::token),
+        of(FallbackWhy::ALL, FallbackWhy::token),
+        of(Asked::ALL, Asked::token),
+        of(Step::ALL, Step::token),
+        of(Flag::ALL, Flag::token),
+        of(Path::ALL, Path::token),
+        of(Branch::ALL, Branch::token),
+        of(Cache::ALL, Cache::token),
+        of(Key::ALL, Key::token),
+    ]
+    .concat()
+    .into_iter()
+    .collect()
 }
 
 /// Every family, by name: each token's word and meaning, in the order

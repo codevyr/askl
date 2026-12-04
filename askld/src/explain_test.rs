@@ -9,7 +9,9 @@
 
 use crate::cfg::ControlFlowGraph;
 use crate::execution_context::ExecutionContext;
-use crate::explain::{refused, refused_in, Execution, Explanation, IrPart, Sections, Style};
+use crate::explain::{
+    full_legend, refused, refused_in, Execution, Explanation, IrPart, Legend, Sections, Style,
+};
 use crate::parser::parse;
 use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_MODULES};
 use index::db_diesel::sql_trace::{collect_here, SqlRecord, Step};
@@ -52,13 +54,15 @@ fn explain_switched(
         timing,
         compile_core,
         budgets,
-        &[Sections::All],
+        &[(Sections::All, Legend::Off)],
     );
     texts.remove(0)
 }
 
 /// [`explain_switched`], one run rendered once per `sections` given, in
-/// their order.
+/// their order, each with its legend or without.  Every rendering is held to
+/// the legend's law ([`the_legend_holds`]): with its legend, it is the same
+/// text and then the legend of exactly the tokens it printed.
 fn explain_in(
     fixture: &str,
     query: &str,
@@ -66,7 +70,7 @@ fn explain_in(
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
     compile_core: bool,
     budgets: Option<crate::plan::Budgets>,
-    sections: &[Sections],
+    sections: &[(Sections, Legend)],
 ) -> Vec<String> {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
@@ -121,9 +125,22 @@ fn explain_in(
             fresh,
             "the IR part of `{query}` is not the IR of its parse"
         );
+        for s in [Sections::All, Sections::Ir] {
+            let plain = explanation.render_in(Style::Snapshot, s);
+            assert_eq!(
+                plain,
+                explanation.render_with(Style::Snapshot, s, Legend::Off)
+            );
+            let with = explanation.render_with(Style::Snapshot, s, Legend::On);
+            assert!(
+                with.starts_with(&plain),
+                "the legend changes the explanation of `{query}`:\n{with}"
+            );
+            the_legend_holds(&with);
+        }
         sections
             .iter()
-            .map(|s| explanation.render_in(Style::Snapshot, *s))
+            .map(|(s, legend)| explanation.render_with(Style::Snapshot, *s, *legend))
             .collect()
     })
 }
@@ -153,7 +170,12 @@ fn snapshot_path(name: &str) -> PathBuf {
 
 /// Compare `text` with the snapshot `name`, or record it.
 fn snapshot(name: &str, text: &str) {
-    let path = snapshot_path(name);
+    golden(&snapshot_path(name), text, name);
+}
+
+/// Compare `text` with the file at `path`, or record it
+/// (`ASKL_EXPLAIN=record`); `test` is the test that writes it.
+fn golden(path: &std::path::Path, text: &str, test: &str) {
     if std::env::var("ASKL_EXPLAIN").as_deref() == Ok("record") {
         assert!(
             std::env::var_os("CI").is_none(),
@@ -167,7 +189,7 @@ fn snapshot(name: &str, text: &str) {
     assert!(
         want == text,
         "explain: {} differs from what the query explains now:\n{text}\n\
-         re-record with:\n  ASKL_EXPLAIN=record cargo test -p askld --lib explain_test::{name}\n",
+         re-record with:\n  ASKL_EXPLAIN=record cargo test -p askld --lib explain_test::{test}\n",
         path.display()
     );
 }
@@ -581,9 +603,12 @@ fn a_timed_explanation_ends_with_the_slowest_reads() {
 /// [`the_ir_part_is_the_ir_of_the_parse`].
 fn ir_of(name: &str, query: &str) {
     let root = parse(query).expect("the query parses");
-    let text = IrPart::of_query(query, &root)
-        .expect("the query is not refused")
-        .render();
+    let ir = IrPart::of_query(query, &root).expect("the query is not refused");
+    let text = ir.render();
+    assert_eq!(text, ir.render_with(Legend::Off));
+    let with = ir.render_with(Legend::On);
+    assert!(with.starts_with(&text), "{with}");
+    the_legend_holds(&with);
     assert!(text.starts_with("== IR ==\n"), "{text}");
     for heading in [
         "askl explain",
@@ -673,9 +698,21 @@ fn a_query_that_fails_while_executing() {
         None,
         true,
         None,
-        &[Sections::All, Sections::Ir],
+        &[
+            (Sections::All, Legend::Off),
+            (Sections::Ir, Legend::Off),
+            (Sections::All, Legend::On),
+        ],
     );
     let (all, ir) = (&texts[0], &texts[1]);
+    // Its legend comes after the error, and names the tokens printed
+    // before it.
+    let legend = &texts[2];
+    let at_legend = legend.find("\nlegend:\n").expect("the legend is printed");
+    assert!(
+        legend.find("\nerror:\n").is_some_and(|at| at < at_legend),
+        "{legend}"
+    );
     let at_ir = all.find("\n== IR ==\n").expect("the IR is printed");
     let at_execution = all
         .find("\n== execution ==\n")
@@ -749,12 +786,20 @@ fn a_query_refused_before_its_ir_is_its_error_alone() {
         None,
         true,
         None,
-        &[Sections::All, Sections::Ir],
+        &[
+            (Sections::All, Legend::Off),
+            (Sections::Ir, Legend::Off),
+            (Sections::All, Legend::On),
+            (Sections::Ir, Legend::On),
+        ],
     );
     let (all, ir) = (&texts[0], &texts[1]);
     assert!(all.starts_with("askl explain\n\nerror:\n     "), "{all}");
     assert!(all.contains("starts from nothing definite"), "{all}");
     assert_eq!(&format!("askl explain\n\n{ir}"), all);
+    // It printed no token: asked for, its legend is nothing.
+    assert_eq!(&texts[2], all);
+    assert_eq!(&texts[3], ir);
 }
 
 /// The parameter's values: `ir`, `all`, and absent is `all`; any other,
@@ -1229,11 +1274,15 @@ fn type_ok(ty: &str) -> Result<(), String> {
 }
 
 /// Every line of `text` but those of its prose sections (`query:`,
-/// `warnings:`, `error:`), each with its number.
+/// `warnings:`, `error:`), each with its number, up to its legend (whose
+/// lines are [`legend_lines`]).
 fn token_lines(text: &str) -> Vec<(usize, &str)> {
     let mut lines = Vec::new();
     let mut prose = false;
     for (at, line) in text.lines().enumerate() {
+        if line == "legend:" {
+            break;
+        }
         if ["query:", "warnings:", "error:"].contains(&line) {
             prose = true;
             continue;
@@ -1263,6 +1312,14 @@ fn every_line_parses() {
         let text = std::fs::read_to_string(&path).unwrap();
         for (at, line) in token_lines(&text) {
             if let Err(e) = parse_line(line) {
+                bad.push(format!(
+                    "{}:{at}: {e}\n    {line}",
+                    path.file_name().unwrap().to_string_lossy()
+                ));
+            }
+        }
+        for (at, line) in legend_lines(&text) {
+            if let Err(e) = legend_line(line) {
                 bad.push(format!(
                     "{}:{at}: {e}\n    {line}",
                     path.file_name().unwrap().to_string_lossy()
@@ -1453,4 +1510,325 @@ fn the_execution_is_printed_in_the_order_it_ran() {
     );
     assert_eq!(tops.first(), Some(&(0, 0)), "{text}");
     assert_eq!(tops.last(), Some(&(5, 0)), "{text}");
+}
+
+/// THE LEGEND'S LINE, as a parser: its group, its token and its meaning.
+///
+/// ```text
+/// legend   := "legend:" (NL entry)*          -- the last section
+/// entry    := 5 spaces group " "+ token " "+ meaning
+/// group    := op | field | role | entry | key | word | mode
+/// token    := word                           -- op, field, role, entry, word, mode
+///           | key "=" [word]                 -- key: the key alone, or a word after it
+/// meaning  := text                           -- prose
+/// ```
+fn legend_line(line: &str) -> Result<(String, String, String), String> {
+    const GROUPS: [&str; 7] = ["op", "field", "role", "entry", "key", "word", "mode"];
+    let rest = line
+        .strip_prefix("     ")
+        .filter(|r| !r.starts_with(' '))
+        .ok_or("a legend line is indented five spaces")?;
+    let (group, rest) = rest.split_once(' ').ok_or("no token")?;
+    if !GROUPS.contains(&group) {
+        return Err(format!("group `{group}`"));
+    }
+    let (token, meaning) = rest.trim_start().split_once(' ').ok_or("no meaning")?;
+    let meaning = meaning.trim_start();
+    if meaning.is_empty() {
+        return Err(format!("`{token}` means nothing"));
+    }
+    let one = |w: &str| is_word(w) && !w.contains('|');
+    let fits = match (group, token.split_once('=')) {
+        ("key", Some((key, word))) => one(key) && (word.is_empty() || one(word)),
+        (_, None) => one(token),
+        _ => false,
+    };
+    if !fits {
+        return Err(format!("token `{token}` of group `{group}`"));
+    }
+    Ok((group.to_string(), token.to_string(), meaning.to_string()))
+}
+
+/// The lines of `text`'s legend, each with its number: every line after the
+/// `legend:` heading.
+fn legend_lines(text: &str) -> Vec<(usize, &str)> {
+    text.lines()
+        .enumerate()
+        .skip_while(|(_, l)| *l != "legend:")
+        .skip(1)
+        .map(|(at, l)| (at + 1, l))
+        .collect()
+}
+
+/// The tokens `text` printed, each with the legend group it stands in, read
+/// off its token lines by position ([`token_lines`]; the line grammar of
+/// [`parse_line`]): the operation (a record's field under a statement, a
+/// context entry's kind at seven spaces), the role after `role`, a bare word
+/// (a flag, a path, a cache branch or outcome), a key (`k=`) and the word
+/// after it (`k=w`; a flag after a key, `root=none`, is the flag), the mode
+/// in the type.  The query's words are not tokens: what is quoted, the
+/// relationship words, the row types, numbers and value names.
+fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
+    use crate::explain::vocab::Flag;
+    let relationship = |w: &str| {
+        w.split('|')
+            .all(|w| crate::relationship::Word::ALL.iter().any(|r| r.text() == w))
+    };
+    let flag = |w: &str| Flag::ALL.iter().any(|f| f.word() == w);
+    let mut tokens = std::collections::BTreeSet::new();
+    let mut add = |group: &str, token: String| {
+        tokens.insert((group.to_string(), token));
+    };
+    let attr_tokens = |part: &str, add: &mut dyn FnMut(&str, String)| {
+        if let Some((key, value)) = part.split_once('=') {
+            add("key", format!("{key}="));
+            if is_quoted(value) {
+                return;
+            }
+            for atom in value.split(',') {
+                let word = atom.split_once(':').map_or(atom, |(w, _)| w);
+                if !is_word(word) || relationship(word) {
+                    continue;
+                }
+                if flag(word) {
+                    add("word", word.to_string());
+                } else {
+                    add("key", format!("{key}={word}"));
+                }
+            }
+        } else if is_word(part) && !relationship(part) {
+            add("word", part.to_string());
+        }
+    };
+    let mut in_record = false;
+    for (_, line) in token_lines(text) {
+        if line.is_empty() || ["askl explain", "== IR ==", "== execution =="].contains(&line) {
+            continue;
+        }
+        let indent = line.len() - line.trim_start_matches(' ').len();
+        let rest = &line[indent..];
+        let (body, op_group) = match indent {
+            0 => {
+                in_record = false;
+                let named = rest.split_once(" = ").filter(|(name, _)| {
+                    name.strip_prefix('%')
+                        .or_else(|| name.strip_prefix('R'))
+                        .is_some_and(is_number)
+                });
+                if let Some((_, body)) = named {
+                    in_record = body.starts_with("statement ");
+                    (body, "op")
+                } else if let Some((_, attrs)) = heading(rest) {
+                    for part in split_parts(attrs).unwrap() {
+                        attr_tokens(&part, &mut add);
+                    }
+                    continue;
+                } else {
+                    (rest, "op")
+                }
+            }
+            5 if in_record => (rest, "field"),
+            5 => (rest, "op"),
+            _ => (rest, "entry"),
+        };
+        let (head, ty) = split_type(body);
+        if let Some(ty) = ty {
+            let mode = ty
+                .strip_prefix("Set<")
+                .and_then(|t| t.split_once('>'))
+                .and_then(|(inside, _)| inside.split_once(", "))
+                .map_or(ty, |(_, mode)| mode);
+            if is_word(mode) {
+                add("mode", mode.to_string());
+            }
+        }
+        let parts = split_parts(head).unwrap();
+        let mut parts = parts.iter().peekable();
+        let op = parts.next().expect("an operation");
+        add(op_group, op.clone());
+        let mut subject = false;
+        while let Some(part) = parts.peek() {
+            if is_ref(part) || is_quoted(part) {
+                parts.next();
+                subject = true;
+            } else {
+                break;
+            }
+        }
+        if !subject {
+            if let Some(part) = parts.peek() {
+                if is_word(part) {
+                    let word = parts.next().unwrap();
+                    if op_group == "field" && op == "role" {
+                        add("role", word.clone());
+                    } else if !relationship(word) {
+                        add("word", word.clone());
+                    }
+                }
+            }
+        }
+        for part in parts {
+            attr_tokens(part, &mut add);
+        }
+    }
+    tokens
+}
+
+/// THE LEGEND'S LAW, for one explanation printed with its legend: its
+/// legend names every token its token lines print and no other, once each,
+/// in the legend's order (by group, then by token), each line as the full
+/// legend has it; an explanation that printed no token has no legend.
+fn the_legend_holds(text: &str) {
+    let (explanation, legend) = match text.rfind("\nlegend:\n") {
+        Some(at) => (&text[..at + 1], Some(&text[at + "\nlegend:\n".len()..])),
+        None => (text, None),
+    };
+    let printed = printed_tokens(explanation);
+    let Some(legend) = legend else {
+        assert!(
+            printed.is_empty(),
+            "tokens printed and no legend: {printed:?}\n{text}"
+        );
+        return;
+    };
+    let full = full_legend();
+    let full: std::collections::BTreeSet<&str> = full.lines().skip(1).collect();
+    let order = ["op", "field", "role", "entry", "key", "word", "mode"];
+    let mut named = std::collections::BTreeSet::new();
+    let mut ranks = Vec::new();
+    for line in legend.lines() {
+        let (group, token, _) = legend_line(line).unwrap_or_else(|e| panic!("{e}: {line}"));
+        assert!(full.contains(line), "not a line of the full legend: {line}");
+        ranks.push((order.iter().position(|g| *g == group), token.clone()));
+        assert!(named.insert((group, token)), "named twice: {line}");
+    }
+    let mut sorted = ranks.clone();
+    sorted.sort();
+    assert_eq!(ranks, sorted, "the legend is out of order:\n{legend}");
+    let missing: Vec<_> = printed.difference(&named).collect();
+    let extra: Vec<_> = named.difference(&printed).collect();
+    assert!(
+        missing.is_empty() && extra.is_empty(),
+        "printed and not in the legend: {missing:?}\nin the legend and not printed: {extra:?}\n{text}"
+    );
+}
+
+/// THE LEGEND'S LAW for every snapshot query: the query of every snapshot
+/// that prints one, explained on every test fixture (the law holds whatever
+/// the run found, a failure included), with its legend under both
+/// sections.  The runs of the snapshot tests themselves, with their caps
+/// and budgets, are held to it as they run ([`explain_in`], [`ir_of`]).
+#[test]
+fn the_legend_names_every_printed_token_and_no_other() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("explain");
+    let mut queries = Vec::new();
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("explain") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        if let Some(query) = snapshot_query(&text) {
+            queries.push(query);
+        }
+    }
+    queries.sort();
+    queries.dedup();
+    assert!(queries.len() >= 20, "only {} queries", queries.len());
+    for query in &queries {
+        for fixture in [
+            TEST_INPUT_A,
+            TEST_INPUT_ESCALATION,
+            TEST_INPUT_MODULES,
+            crate::test_util::VERB_TEST,
+        ] {
+            for text in explain_in(
+                fixture,
+                query,
+                None,
+                None,
+                true,
+                None,
+                &[(Sections::All, Legend::On), (Sections::Ir, Legend::On)],
+            ) {
+                the_legend_holds(&text);
+            }
+        }
+    }
+}
+
+/// THE FULL LEGEND: every token of every family with its meaning, in the
+/// legend's format, kept as `askld/explain/legend.txt` (the docs' vocabulary
+/// is copied from it); re-recorded with `ASKL_EXPLAIN=record` as the
+/// snapshots are.
+#[test]
+fn the_full_legend_is_the_golden_file() {
+    let text = full_legend();
+    assert!(text.starts_with("legend:\n"), "{text}");
+    let mut named = std::collections::BTreeSet::new();
+    for line in text.lines().skip(1) {
+        let (group, token, _) = legend_line(line).unwrap_or_else(|e| panic!("{e}: {line}"));
+        assert!(named.insert((group, token)), "named twice: {line}");
+    }
+    for (family, tokens) in crate::explain::vocab::families() {
+        for (word, meaning) in tokens {
+            assert!(
+                text.lines().any(|l| {
+                    let token = l.split_whitespace().nth(1).unwrap_or("");
+                    (token == word
+                        || token.strip_suffix('=') == Some(word)
+                        || token.split_once('=').map(|(_, w)| w) == Some(word))
+                        && l.ends_with(meaning)
+                }),
+                "{family}: `{word}` is not in the full legend"
+            );
+        }
+    }
+    golden(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("explain")
+            .join("legend.txt"),
+        &text,
+        "the_full_legend_is_the_golden_file",
+    );
+}
+
+/// An explanation with its legend (`legend=true`): the explanation, then
+/// the tokens it printed, each with its meaning.
+#[test]
+fn an_explanation_ends_with_its_legend() {
+    let query = r#"mod("modx") { some { "lock" } }"#;
+    let run = || {
+        explain_in(
+            TEST_INPUT_ESCALATION,
+            query,
+            Some(5),
+            None,
+            true,
+            None,
+            &[(Sections::All, Legend::On)],
+        )
+        .remove(0)
+    };
+    let first = run();
+    assert_eq!(first, run(), "two runs of `{query}` explain differently");
+    assert!(first.contains("\n\nlegend:\n     op    "), "{first}");
+    snapshot("an_explanation_ends_with_its_legend", &first);
+}
+
+/// `legend=` is `true` or `false` (absent: `false`); any other value is
+/// refused with both named.
+#[test]
+fn legend_is_true_or_false() {
+    assert_eq!(Legend::from_name(None), Ok(Legend::Off));
+    assert_eq!(Legend::from_name(Some("false")), Ok(Legend::Off));
+    assert_eq!(Legend::from_name(Some("true")), Ok(Legend::On));
+    for other in ["yes", "1", "TRUE", ""] {
+        assert_eq!(
+            Legend::from_name(Some(other)),
+            Err(format!(
+                "unknown legend '{other}'; expected 'true' or 'false'"
+            ))
+        );
+    }
 }

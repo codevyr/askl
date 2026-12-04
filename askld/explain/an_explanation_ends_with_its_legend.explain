@@ -1,0 +1,166 @@
+askl explain
+query:
+   1 | mod("modx") { some { "lock" } }
+
+== IR ==
+%1 = statement `mod("modx") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `mod("modx")`
+     relates  none
+     context  none
+%2 = statement `some { … }` line=1 : Set<Instance>
+     in       %1
+     some
+     role     required why=some
+     own      none
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `"lock"` line=1 : Set<Instance>
+     in       %2
+     role     required why=start
+     own      `"lock"`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 %3 lines=%4,%5
+
+== execution ==
+limits: read=5 probe=5 edge=0
+budgets: target=30000 extent=500000 tests=16 depth=8
+
+preparation:
+%6 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=6 rows=1 : whole
+%9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 : whole
+counts:
+%11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit
+%12 = read %1 step=count cached_read plain #ca5cc3310392dacb nolimit
+%13 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit
+placement:
+core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
+R1 = read %1 driver=own : whole
+R2 = read %3 driver=own : whole
+R3 = read %4 driver=walk from=%1 : whole
+     arm refs kind=extent budget=500000 visits=Reference count=1
+     arm has kind=extent budget=500000 visits=Instance count=10
+     test %2 depth=1
+     test %5 depth=2
+     ids %3 fenced
+
+worklist of %1:
+compiled:
+core %1 %2 %3 root=%1
+%14 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
+     kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
+%15 = read %1 step=compiled:%14 cached_read plain #b95884257f7eaf9d nolimit
+%16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
+%17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 : whole
+%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%19 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=1 : whole
+%20 = read %2 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=0 : whole
+%21 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 : whole
+%22 = read %2 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=1 : whole
+%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%24 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit
+%25 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=1 : whole
+%26 = read %3 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=0 : whole
+%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+value %3 symbols=1 : Set<Instance, whole> 1
+
+after the statements:
+%28 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+
+answer:
+     totals instances=3 symbols=3 references=2 edges=2 containment=1
+warnings:
+     none
+
+legend:
+     op    arm                  one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches
+     op    compiled             the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept
+     op    condition            the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own
+     op    core                 a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)
+     op    ids                  a statement read whole whose ids are bound into the read above without driving it
+     op    kept                 what the compiled read kept of a statement, and how the statement was read
+     op    probe                a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects
+     op    read                 a read: named Rk, a read the placement planned; named %n, one SQL statement the engine issued
+     op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
+     op    test                 an instruction fused into the read above as a test, nested depth= levels down
+     op    totals               the size of the engine's answer, before the request's symbol cap and listing cap are applied
+     op    value                a statement's value: the instances it selected in the end
+     field context              the record of its block: what the context lines of the blocks around it hold for it
+     field in                   the statement whose braces hold it; top when none does
+     field own                  the terms it wrote itself
+     field relates              its relationship to the statement it is in
+     field role                 its role, required or optional, and for a required statement why it is required (why=)
+     field some                 written with some: required, whatever it names
+     role  required             it must have rows for its parent to keep a row: it names a start, is written with some, or lies between two that do
+     key   along=               the condition it was read along
+     key   asked=               how the probe was asked
+     key   asked=own            its own words, bound by no neighbour
+     key   attempt=             the attempt's number among the statement's attempts
+     key   budget=              the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels
+     key   containment=         how many containment edges
+     key   count=               how many rows a count read counted for the arm (n+: more than n)
+     key   depth=               how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest
+     key   driver=              what drives the read
+     key   driver=own           its own words, through the index
+     key   driver=walk          a walk from a statement read whole, one arm per relation
+     key   edge=                on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)
+     key   edges=               how many edges the references are drawn as
+     key   extent=              the budget of an extent walk, in rows
+     key   from=                the value it is read from
+     key   how=                 how it was read
+     key   how=ids              its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=
+     key   how=walk             walked along the condition along=, read back out from what was kept of from=
+     key   in=                  the statement it is reached from
+     key   instances=           how many instances the answer holds
+     key   kind=                the kind of the walk
+     key   kind=extent          a walk of an extent: its budget is in the rows it visits
+     key   largest=             its counted walk that takes the largest share of its budget: count/budget
+     key   limit=               the limit its rows are compared with: as many rows as the limit means it was cut
+     key   line=                the line of the query it is written on, as numbered under query:
+     key   lines=               the conditions that join the statements of the core
+     key   probe=               the probe cap: a probe resolves at most this many instances
+     key   read=                the read cap: the most rows a read returns; a read that reaches it is cut
+     key   references=          how many references
+     key   root=                the statement the core is read from
+     key   round=               the probe round: 0 is the first wave, later rounds refine
+     key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
+     key   step=                the step it was issued in
+     key   step=answer          the edges and the containment drawn between the answer's rows
+     key   step=compiled        the compiled read it names (compiled:%n), issued for its root
+     key   step=count           a count of a walk, made to choose a compiled core's root
+     key   step=probe           issued for the probe it names (probe:%n)
+     key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families
+     key   symbols=             how many symbols
+     key   target=              the budget of a walk from a target, in references
+     key   tests=               how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold
+     key   visits=              the row types its read visits
+     key   why=                 why it is so: one of the words written after why=
+     key   why=fits             the smallest whole statement whose walks fit their budgets
+     key   why=some             written with some: required, whatever it names
+     key   why=start            it names where to start: a name, a glob, or a source that is not all
+     word  bare                 no relationship word was written: the edge read is the bare one
+     word  cached_read          a read through the result cache
+     word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget
+     word  nolimit              no limit: it returns what it asks for
+     word  none                 nothing: no statement, no term, no relationship, no walk counted
+     word  persistent           the persistent half of a layered read
+     word  plain                the plain branch: no layer
+     word  top                  at the top level: in no statement's braces
+     mode  whole                it holds every row it asks for
