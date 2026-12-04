@@ -172,6 +172,15 @@ pub struct CompiledFacts {
     pub(crate) walk_counts: BTreeMap<(usize, Walk), Count>,
     /// How many count reads the request issued (`Step::Count`).
     counts_made: usize,
+    /// The placement the engine made of each top-level statement, by its
+    /// position, in the order the trees were placed: what
+    /// [`crate::plan::place_reads`] gave right after the tree's wave 0 and
+    /// count reads ([`TreePlan::decide`]).  The query is placed whole each
+    /// time; the tree's own part of it is what the engine decided for that
+    /// tree.  `askl explain` prints these and computes none of its own: a
+    /// tree the execution failed before placing has none, and with the
+    /// switch off no tree has one.
+    pub placements: Vec<(usize, Placed)>,
 }
 
 /// What a compiled core's read kept of one statement.
@@ -255,9 +264,10 @@ pub(super) struct Plan {
 }
 
 impl Plan {
-    /// The query's plan, placed from the probes the execution made, as
-    /// `askl explain` places it.  `statements` in pre-order, the root left
-    /// out.
+    /// The query's plan, placed from the probes the execution made; the
+    /// one each tree is decided from is kept for `askl explain`
+    /// ([`CompiledFacts::placements`]).  `statements` in pre-order, the root
+    /// left out.
     pub(super) fn of(
         statements: &[Rc<Statement>],
         root: &Statement,

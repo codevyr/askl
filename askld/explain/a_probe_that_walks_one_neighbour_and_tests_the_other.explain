@@ -30,13 +30,6 @@ plan:
 %5 = condition %3 in %2: has or refs : Set<Instance, unread>, visits Reference, Instance
 
 where SQL ends:
-core %1 %2 %3, lines %4 %5; root %1, the smallest whole statement (1)
-R1 = read of %1: its own words : whole
-R2 = read of %3: its own words : whole
-R3 = read of %4: walk from %1 (refs extent walk, 500000 references; has extent walk, 500000 instances) : decided when read
-     test %2, depth 1
-     test %5, depth 2
-     ids of %3, fenced
 
 probes:
 %6 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1

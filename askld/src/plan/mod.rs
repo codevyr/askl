@@ -250,6 +250,17 @@ impl Ir {
             _ => None,
         }
     }
+
+    /// The top-level statement an instruction is written in, by position:
+    /// a condition's is its child's, an operand's its statement's.
+    pub fn tree_of(&self, value: Value) -> Option<usize> {
+        let statement = match self.get(value)? {
+            Op::Statement(s) => return Some(s.tree),
+            Op::Condition(c) => c.child,
+            Op::Operand(o) => o.statement,
+        };
+        self.statement(statement).map(|s| s.tree)
+    }
 }
 
 /// A bounded count: exact, or more than a number.

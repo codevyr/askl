@@ -624,6 +624,49 @@ fn the_plan_of_a_query_that_fails_while_executing() {
     assert!(plan[error..].contains("no file matching"), "{plan}");
 }
 
+/// A query that fails before the engine places it (phase M: `loc` finds no
+/// file) prints no placement: `where SQL ends:` holds no core and no read.
+#[test]
+fn a_query_that_fails_before_its_placement_prints_none() {
+    let text = explain(
+        crate::test_util::VERB_TEST,
+        r#"loc("nonexistent_file.c", 1)"#,
+        None,
+    );
+    assert!(text.contains("no file matching"), "{text}");
+    assert!(!text.lines().any(|l| l.starts_with("R1 =")), "{text}");
+    if let Some(at) = text.find("\nwhere SQL ends:\n") {
+        let under = &text[at + "\nwhere SQL ends:\n".len()..];
+        assert!(
+            under.starts_with('\n'),
+            "nothing is printed under `where SQL ends:`:\n{text}"
+        );
+    }
+}
+
+/// The compiled facts hold the placement the engine made of each tree it
+/// placed, one per tree, in order; with the compiled core off the engine
+/// places nothing, and they hold none.
+#[test]
+fn the_compiled_facts_hold_one_placement_per_tree_placed() {
+    let query = "@x \"a\";\n@y \"b\";\n#x union #y { }";
+    let (_, on) = crate::test_util::run_query_with_executor(TEST_INPUT_A, query, true, None);
+    let trees: Vec<usize> = on.compiled.placements.iter().map(|(t, _)| *t).collect();
+    assert_eq!(trees, vec![0, 1, 2]);
+    for (tree, placed) in &on.compiled.placements {
+        assert!(
+            placed.cores.iter().any(|c| c.tree == *tree),
+            "tree {tree} has a core in its placement: {placed:?}"
+        );
+    }
+    let (_, off) = crate::test_util::run_query_with_executor(TEST_INPUT_A, query, false, None);
+    assert!(
+        off.compiled.placements.is_empty(),
+        "{:?}",
+        off.compiled.placements
+    );
+}
+
 /// (d) A query that could not be run (it does not parse): the part is the
 /// error alone, without the header; the whole is what it always was.
 #[test]

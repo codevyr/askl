@@ -985,6 +985,10 @@ impl Statement {
             let tree_plan = if ctx.compile_core {
                 compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
                 let plan = compiled::Plan::of(all_statements, self, ctx);
+                // Kept for `askl explain`, which prints the placement made.
+                ctx.compiled
+                    .placements
+                    .push((position, plan.placed.clone()));
                 Some(compiled::TreePlan::decide(plan, all_statements, position))
             } else {
                 None

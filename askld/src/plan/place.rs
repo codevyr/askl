@@ -597,6 +597,81 @@ pub fn place_reads(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Placed {
     }
 }
 
+impl Placed {
+    /// The placements made of several trees, joined into one (`askl
+    /// explain`, which prints the placements the engine made:
+    /// `CompiledFacts::placements`).  Each part is the whole query placed
+    /// for one tree; of it, the tree's own cores, reads, placements and
+    /// stops are kept, the reads numbered on from the parts before it.  A
+    /// tree with no part is placed nowhere here.
+    pub fn joined(ir: &Ir, parts: &[(usize, Placed)], budgets: Budgets) -> Placed {
+        let mut joined = Placed {
+            budgets,
+            cores: Vec::new(),
+            reads: Vec::new(),
+            placement: BTreeMap::new(),
+            stops: Vec::new(),
+        };
+        for (tree, placed) in parts {
+            let ours = |v: Value| ir.tree_of(v) == Some(*tree);
+            let mut renumbered: HashMap<usize, usize> = HashMap::new();
+            for (at, read) in placed.reads.iter().enumerate() {
+                if ours(read.of) {
+                    renumbered.insert(at, joined.reads.len());
+                    joined.reads.push(read.clone());
+                }
+            }
+            // A tree's instruction is placed in a read of its tree
+            // (`Placer::tree`); one that were not is left unplaced here
+            // rather than failing the explanation.
+            let read = |at: usize| renumbered.get(&at).copied();
+            joined
+                .cores
+                .extend(placed.cores.iter().filter(|c| c.tree == *tree).cloned());
+            for (&value, &placement) in &placed.placement {
+                if !ours(value) {
+                    continue;
+                }
+                let placement = match placement {
+                    Placement::Read(at) => read(at).map(Placement::Read),
+                    Placement::Fused { read: at, depth } => {
+                        read(at).map(|read| Placement::Fused { read, depth })
+                    }
+                };
+                if let Some(placement) = placement {
+                    joined.placement.insert(value, placement);
+                }
+            }
+            for stop in &placed.stops {
+                let stop = match *stop {
+                    Stop::NothingAnchors { statement } if ours(statement) => Some(*stop),
+                    Stop::TooManyTests {
+                        statement,
+                        read: at,
+                        tests,
+                    } if ours(statement) => read(at).map(|read| Stop::TooManyTests {
+                        statement,
+                        read,
+                        tests,
+                    }),
+                    Stop::TooDeep {
+                        statement,
+                        read: at,
+                        depth,
+                    } if ours(statement) => read(at).map(|read| Stop::TooDeep {
+                        statement,
+                        read,
+                        depth,
+                    }),
+                    _ => None,
+                };
+                joined.stops.extend(stop);
+            }
+        }
+        joined
+    }
+}
+
 impl Placer<'_> {
     fn statement(&self, v: Value) -> &StatementOp {
         self.ir.statement(v).expect("a statement")
