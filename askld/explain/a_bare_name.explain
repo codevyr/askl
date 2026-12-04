@@ -1,32 +1,39 @@
 askl explain
-limits: read cap 1000, probe cap 1000, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | "a"
 
-statements:
-%1 = statement `"a"` line 1 : Set<Instance, whole> 1 (1 symbol)
+== IR ==
+%1 = statement `"a"` line 1 : Set<Instance>
      in       top level
      role     required: names a start
      own      "a"
      relates  nothing (top level)
      context  nothing carried
+core %1
 
-where SQL ends:
+== execution ==
+limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
+
+preparation:
+%2 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+start of %1:
+probes:
+%3 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%4 = read for %1, probe %3: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
+placement:
 core %1; root %1, the smallest whole statement (1)
 R1 = read of %1: its own words : whole
+own reads:
+%5 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
 
-probes:
-%2 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+results:
+%1 : Set<Instance, whole> 1 (1 symbol)
 
-reads:
-%3 = read for %1, probe %2: cached_read plain #ae555f65db1549f2 limit 1001 rows 1 : whole
-%4 = read for %1, own read: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
-
-not for one statement:
-%5 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%6 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%7 = read: cached_read plain #bfc7f4e051b644ca no limit
+after the statements:
+%6 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%7 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
 
 answer:
      1 instance of 1 symbol, 0 references drawn as 0 edges, 0 containment edges

@@ -57,16 +57,8 @@ pub(crate) fn statement_text(statement: &Statement) -> String {
 }
 
 /// The IR of `statements` (in pre-order, the query's own root left out),
-/// and the number of each statement by identity ([`statement_key`]).
-pub(crate) fn of_statements(
-    statements: &[Rc<Statement>],
-    root: &Rc<Statement>,
-) -> (Ir, HashMap<usize, Value>) {
-    of_statements_under(statements, statement_key(root))
-}
-
-/// [`of_statements`], the query's root given by its identity
-/// ([`statement_key`]).
+/// the query's root given by its identity ([`statement_key`]), and the
+/// number of each statement by identity.
 pub(crate) fn of_statements_under(
     statements: &[Rc<Statement>],
     root_key: usize,

@@ -1,7 +1,7 @@
 use actix_web::http::StatusCode;
 use actix_web::{get, post, web, HttpResponse, Responder};
 use askld::execution_context::ExecutionContext;
-use askld::explain::{refused_in, Explanation, Sections, Style};
+use askld::explain::{refused_in, Execution, Explanation, IrPart, Sections, Style};
 use askld::line_index::LineIndex;
 use askld::offset_range::range_bounds_to_offsets;
 use askld::parser::parse;
@@ -700,18 +700,20 @@ async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) ->
     result_graph
 }
 
-/// `format=explain`: run the query as the other formats do (the same
-/// preparation, caps and time limit) under the SQL trace of this request,
-/// and answer with its explanation as text ([`askld::explain`], where the
-/// format is documented).  The trace is the request's own, or the trace
-/// log's when that is on; the other formats never install one for it.  A
-/// query that fails while executing is explained up to the failure, with
-/// the status the other formats answer it with; one that cannot be
-/// prepared (a parse error, an unknown project) is answered with the error
-/// alone.  `sections` picks what is printed (the plan sections, or
-/// everything).  The response is not assembled: the explanation reports the
-/// engine's answer before the response caps.  It is always timed: the wall
-/// time of the preparation and the run, and each statement's own.
+/// `format=explain`: with `sections=ir`, the IR part from the parse alone
+/// ([`explain_ir`]: nothing is run).  Otherwise run the query as the other
+/// formats do (the same preparation, caps and time limit) under the SQL
+/// trace of this request, and answer with its explanation as text
+/// ([`askld::explain`], where the format is documented): the IR part, then
+/// the execution part.  The trace is the request's own, or the trace log's
+/// when that is on; the other formats never install one for it.  A query
+/// that fails while executing is explained up to the failure, with the
+/// status the other formats answer it with; one that cannot be prepared (a
+/// parse error, an unknown project) or is refused before its IR is
+/// answered with the error alone.  The response is not assembled: the
+/// explanation reports the engine's answer before the response caps.  It
+/// is always timed: the wall time of the preparation and the run, and each
+/// statement's own.
 async fn explain(
     data: &AsklData,
     query_text: &str,
@@ -720,6 +722,10 @@ async fn explain(
     listing: Option<usize>,
     sections: Sections,
 ) -> HttpResponse {
+    if sections == Sections::Ir {
+        let (status, text) = explain_ir(query_text);
+        return explanation_response(status, text);
+    }
     let started = std::time::Instant::now();
     let (ran, records) = collect_here(async {
         let mut prepared = prepare(data, query_text, limit, projects, listing).await?;
@@ -736,15 +742,16 @@ async fn explain(
                 Err(err) => (err.status(), err.to_text()),
             };
             let explanation = Explanation {
-                query: query_text,
-                root: &prepared.root,
-                ctx: &prepared.ctx,
-                outcome: match &res {
-                    Ok(res) => Ok(res),
-                    Err(_) => Err(message.as_str()),
+                ir: IrPart::of_executed(query_text, &prepared.root, &prepared.ctx),
+                execution: Execution {
+                    ctx: &prepared.ctx,
+                    outcome: match &res {
+                        Ok(res) => Ok(res),
+                        Err(_) => Err(message.as_str()),
+                    },
+                    records: &records,
+                    elapsed: Some(elapsed),
                 },
-                records: &records,
-                elapsed: Some(elapsed),
             };
             (status, explanation.render_in(Style::Live, sections))
         }
@@ -752,7 +759,27 @@ async fn explain(
     explanation_response(status, text)
 }
 
-/// The sections `format=explain` prints (`sections=plan|all`, default
+/// `format=explain&sections=ir`: the IR part, from the parse alone.  No
+/// database is given and none is read: no root layers, no run, no trace
+/// ([`IrPart::of_query`]).  A query that does not parse, or is refused
+/// before its IR (a top-level statement that names nothing), is answered
+/// with its error alone and the status the other formats answer it with;
+/// a project that is not indexed is not checked (that needs the database).
+fn explain_ir(query_text: &str) -> (StatusCode, String) {
+    let built = parse(query_text)
+        .map_err(QueryError::Parse)
+        .and_then(|root| {
+            IrPart::of_query(query_text, &root)
+                .map(|ir| ir.render())
+                .map_err(QueryError::Exec)
+        });
+    match built {
+        Ok(text) => (StatusCode::OK, text),
+        Err(err) => (err.status(), refused_in(&err.to_text(), Sections::Ir)),
+    }
+}
+
+/// The sections `format=explain` prints (`sections=ir|all`, default
 /// `all`); any other value is a 400.
 fn sections(opts: &QueryOpts) -> Result<Sections, HttpResponse> {
     Sections::from_name(opts.sections.as_deref())
@@ -857,8 +884,8 @@ pub struct QueryOpts {
     /// Truncated listings are surfaced via `edges_truncated` /
     /// `instances_truncated` for fetch-more, never warned about.
     listing: Option<usize>,
-    /// `plan` (the plan sections and, for a query that failed, its error)
-    /// or `all` (the default), explain only.
+    /// `ir` (the IR part alone, computed from the query without running
+    /// it) or `all` (the default), explain only.
     sections: Option<String>,
 }
 
@@ -1378,10 +1405,10 @@ mod tests {
         );
     }
 
-    /// `sections=` is `plan` or `all` (absent: `all`); any other value is a
-    /// 400 naming both.
+    /// `sections=` is `ir` or `all` (absent: `all`); any other value, `plan`
+    /// among them, is a 400 naming both.
     #[actix_web::test]
-    async fn sections_is_plan_or_all_and_anything_else_is_a_400() {
+    async fn sections_is_ir_or_all_and_anything_else_is_a_400() {
         let opts = |q: &str| web::Query::<QueryOpts>::from_query(q).unwrap().into_inner();
         assert_eq!(sections(&opts("format=explain")).ok(), Some(Sections::All));
         assert_eq!(
@@ -1389,20 +1416,58 @@ mod tests {
             Some(Sections::All)
         );
         assert_eq!(
-            sections(&opts("format=explain&sections=plan")).ok(),
-            Some(Sections::Plan)
+            sections(&opts("format=explain&sections=ir")).ok(),
+            Some(Sections::Ir)
         );
-        let Err(response) = sections(&opts("format=explain&sections=probes")) else {
-            panic!("an unknown value must be refused");
-        };
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-        let body = actix_web::body::to_bytes(response.into_body())
-            .await
-            .unwrap();
+        for other in ["plan", "probes"] {
+            let Err(response) = sections(&opts(&format!("format=explain&sections={other}"))) else {
+                panic!("`{other}` must be refused");
+            };
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body = actix_web::body::to_bytes(response.into_body())
+                .await
+                .unwrap();
+            assert_eq!(
+                std::str::from_utf8(&body).unwrap(),
+                format!("unknown sections '{other}'; expected 'ir' or 'all'")
+            );
+        }
+    }
+
+    /// `sections=ir` is answered from the parse alone ([`explain_ir`] is
+    /// given no database): the IR block of a query that parses and is not
+    /// refused, whatever its run would do; the error alone, with the status
+    /// the other formats answer it with, for one that does not parse or is
+    /// refused.
+    #[test]
+    fn the_ir_is_answered_from_the_parse_alone() {
+        let (status, text) = explain_ir("\"main\" { \"a\" }");
+        assert_eq!(status, StatusCode::OK);
+        assert!(text.starts_with("== IR ==\n%1 = statement "), "{text}");
+        assert!(text.ends_with("core %1 %2, lines %3\n"), "{text}");
+
+        // It would fail while executing: it is not run.
+        let (status, text) = explain_ir(r#"loc("nonexistent_file.c", 1)"#);
+        assert_eq!(status, StatusCode::OK);
+        assert!(text.starts_with("== IR ==\n"), "{text}");
+        assert!(!text.contains("error:"), "{text}");
+
+        let (status, text) = explain_ir("\"a\" {");
         assert_eq!(
-            std::str::from_utf8(&body).unwrap(),
-            "unknown sections 'probes'; expected 'plan' or 'all'"
+            status,
+            QueryError::Parse(parse("\"a\" {").unwrap_err()).status()
         );
+        assert!(text.starts_with("error:\n     "), "{text}");
+        assert!(text.contains(SYNTAX_HINT), "{text}");
+
+        let refused = "\"a\";\nfunc";
+        let (status, text) = explain_ir(refused);
+        assert_eq!(
+            status,
+            QueryError::Exec(parse("\"a\" {").unwrap_err()).status()
+        );
+        assert!(text.starts_with("error:\n     "), "{text}");
+        assert!(text.contains("starts from nothing definite"), "{text}");
     }
 
     /// An explanation answers an error with the status the other formats

@@ -10,15 +10,16 @@
 //!    statement and the statement it is in ([`ConditionOp`]) -- and per set
 //!    operand -- a source of a statement ([`OperandOp`]).  Each instruction
 //!    is a numbered value (`%n`) with a row type ([`RowType`]: Symbol,
-//!    Instance, Object, Reference) and, before anything is read, the mode
-//!    `unread`.  Each is, as built, a read of its own.  Built from the
+//!    Instance, Object, Reference) and no mode: a mode (`whole`, `cut`)
+//!    says what a read returned, and nothing of the IR has been read.  Each
+//!    is, as built, a read of its own.  Built from the
 //!    parse alone, with no database, by [`build::of_query`], which also
 //!    builds the dependency graph, applies the top-level refusal and marks
 //!    the roles, and which the execution starts from; from the statement
-//!    records by [`build::of_statements`]; the statements are
+//!    records by [`build::of_statements_under`]; the statements are
 //!    numbered as `askl explain` numbers them, so the statement values the
-//!    explanation prints ARE the statement instructions of this IR, and the
-//!    conditions and operands are numbered after them.
+//!    explanation prints in its IR part ARE the statement instructions of
+//!    this IR, and the conditions and operands are numbered after them.
 //! 2. **Where SQL ends** ([`place::place_reads`]): a PURE function of the
 //!    IR, the bounded counts the probes and the count reads found
 //!    ([`Counts`]) and the budgets ([`Budgets`]), returning the placed plan

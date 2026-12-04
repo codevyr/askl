@@ -1,23 +1,22 @@
 askl explain
-limits: read cap 1000, probe cap 1000, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | loc("nonexistent_file.c", 1)
 
-statements:
-%1 = statement `loc("nonexistent_file.c", 1)` line 1 : no selection
+== IR ==
+%1 = statement `loc("nonexistent_file.c", 1)` line 1 : Set<Instance>
      in       top level
      role     required: names a start
      own      loc("nonexistent_file.c", 1)
      relates  nothing (top level)
      context  nothing carried
+%2 = operand of %1: `loc("nonexistent_file.c", 1)`, materialised into a layer : Set<Instance>
+core %1
 
-plan:
-%2 = operand of %1: `loc("nonexistent_file.c", 1)`, materialised into a layer : Set<Instance, unread>
+== execution ==
+limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 
-where SQL ends:
-
-not for one statement:
+preparation:
 %3 = read: cached_read plain #bfc7f4e051b644ca no limit
 
 error:

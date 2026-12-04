@@ -1335,10 +1335,12 @@ impl Statement {
     ) -> Result<Vec<Rc<Statement>>, pest::error::Error<Rule>> {
         // The dependency graph, the top-level refusal and the roles, built
         // once, by the one function that builds the IR from the parse
-        // (`plan::build::of_query`).  The IR it returns is not kept: the
-        // compiled cores (`compiled::Plan::of`) and the explanation build it
-        // again from the same statement records.
-        let (statements, _, _) = crate::plan::build::of_query(self)?;
+        // (`plan::build::of_query`).  The IR it returns is kept for the
+        // explanation, which prints it as the IR part; the compiled cores
+        // (`compiled::Plan::of`) build it again from the same statement
+        // records.
+        let (statements, ir, _) = crate::plan::build::of_query(self)?;
+        ctx.ir = Some(ir);
 
         // Compute initial selections.  `compute_roots` resolves `@label`
         // references via the `PreSeedLabel` edges installed above — each

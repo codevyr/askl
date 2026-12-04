@@ -1,0 +1,22 @@
+== IR ==
+%1 = statement `"main" { … }` line 1 : Set<Instance>
+     in       top level
+     role     required: names a start
+     own      "main"
+     relates  nothing (top level)
+     context  nothing carried
+%2 = statement `"a" { … }` line 1 : Set<Instance>
+     in       %1
+     role     required: names a start
+     own      "a"
+     relates  has or refs (bare)
+     context  nothing carried
+%3 = statement `"b"` line 1 : Set<Instance>
+     in       %2
+     role     required: names a start
+     own      "b"
+     relates  has or refs (bare)
+     context  nothing carried
+%4 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
+%5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
+core %1 %2 %3, lines %4 %5
