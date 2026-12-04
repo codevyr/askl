@@ -15,12 +15,18 @@
 //! statement instructions of the plan's IR ([`crate::plan`], unit A3); the
 //! IR's other instructions, the conditions (the lines of a core) and the
 //! operands (the sources of a statement), follow them, and then WHERE SQL
-//! ENDS: the plan placed by [`crate::plan::place_reads`] from the probes
-//! the execution made.  The placed plan is not what the execution did: a
-//! core the compiled core took (the default since unit A6) is printed under
+//! ENDS: the placement the engine made of each tree with
+//! [`crate::plan::place_reads`], right after the tree's wave 0 and count
+//! reads, as it kept it
+//! ([`crate::statement::compiled::CompiledFacts::placements`]); the
+//! explanation does not place again.  A tree the engine did not place
+//! prints none: the execution failed before it, or the compiled core is
+//! switched off (`ASKL_COMPILE_CORE=off` until unit A7), which places
+//! nothing.  The placed plan is not all the execution did: a core the
+//! compiled core took (the default since unit A6) is printed under
 //! `compiled:`, a core it left to the worklist (or every core, with the
-//! switch off: `ASKL_COMPILE_CORE=off` until unit A7) is answered by the
-//! worklist, and the probes and reads that follow are what was done.  A value is written `%n = …`; values are
+//! switch off) is answered by the worklist, and the probes and reads that
+//! follow are what was done.  A value is written `%n = …`; values are
 //! numbered in the order they are printed, statements first, so a probe or a
 //! read can name the statement it was for, and a probe the neighbours it was
 //! bound by, by number.
@@ -390,10 +396,13 @@ impl Explanation<'_> {
 
         // The plan: the IR's conditions and operands (its statements are
         // the values above), then where SQL ends.
-        let (ir, numbers) = crate::plan::build::of_statements(&statements, self.root);
-        let counts = crate::plan::build::counts_of(&statements, &numbers, &ir, self.ctx);
-        let placed = crate::plan::place_reads(&ir, &counts, &self.ctx.budgets);
-        plan(&mut out, &ir, &placed);
+        // Where SQL ends is the placement the engine made of each tree it
+        // placed, as it made it; a tree it did not place prints none.
+        let (ir, _) = crate::plan::build::of_statements(&statements, self.root);
+        let placements = &self.ctx.compiled.placements;
+        let placed = crate::plan::Placed::joined(&ir, placements, self.ctx.budgets);
+        let trees: Vec<usize> = placements.iter().map(|(tree, _)| *tree).collect();
+        plan(&mut out, &ir, &placed, &trees);
         next = ir
             .instructions()
             .last()
@@ -860,7 +869,9 @@ fn compiled(
     numbers
 }
 
-fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
+/// The IR's conditions and operands, then where SQL ends: `placed`, the
+/// placement the engine made of the trees `trees` (by position).
+fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed, trees: &[usize]) {
     use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
     use crate::plan::{Op, Source};
 
@@ -1033,11 +1044,12 @@ fn plan(out: &mut String, ir: &crate::plan::Ir, placed: &crate::plan::Placed) {
             );
         }
     }
-    // What was placed nowhere (a core that stopped).
+    // What was placed nowhere (a core that stopped), of the trees placed.
     let unplaced: Vec<usize> = ir
         .instructions()
         .iter()
         .map(|i| i.value)
+        .filter(|v| ir.tree_of(*v).is_some_and(|t| trees.contains(&t)))
         .filter(|v| !placed.placement.contains_key(v))
         .collect();
     if !unplaced.is_empty() {
