@@ -283,7 +283,7 @@ fn a_core_emptied_by_a_cut_walk_says_at_least_and_no_note() {
     assert!(said.iter().all(|w| !w.contains("none of them")), "{said:?}");
     assert_eq!(
         said.iter()
-            .filter(|w| w.starts_with("at least 0 in "))
+            .filter(|w| w.starts_with("none found in "))
             .count(),
         2,
         "{said:?}"

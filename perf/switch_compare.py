@@ -49,7 +49,7 @@ def notices(answer) -> set:
 def family(message: str) -> str:
     if message.startswith("too many results"):
         return "too many results"
-    if message.startswith("at least "):
+    if message.startswith("at least ") or message.startswith("none found in "):
         return "at least N"
     if "found nothing that relates to" in message:
         return "failed-some note"
