@@ -1,0 +1,9 @@
+== IR ==
+%1 = statement `loc("nonexistent_file.c", 1)` line 1 : Set<Instance>
+     in       top level
+     role     required: names a start
+     own      loc("nonexistent_file.c", 1)
+     relates  nothing (top level)
+     context  nothing carried
+%2 = operand of %1: `loc("nonexistent_file.c", 1)`, materialised into a layer : Set<Instance>
+core %1

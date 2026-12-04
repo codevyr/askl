@@ -284,6 +284,11 @@ pub struct ExecutionContext {
     /// to the worklist, with why: for `askl explain` and the tests.  Empty
     /// with the switch off.
     pub compiled: crate::statement::compiled::CompiledFacts,
+    /// The IR the execution started from, as [`crate::plan::build::of_query`]
+    /// built it from the parse: for `askl explain`, which prints it as the
+    /// IR part.  `None` until the execution starts, and for a query refused
+    /// before its IR.
+    pub ir: Option<crate::plan::Ir>,
 }
 
 /// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
@@ -308,6 +313,7 @@ impl ExecutionContext {
             budgets: crate::plan::Budgets::default(),
             compile_core: true,
             compiled: Default::default(),
+            ir: None,
         }
     }
 }

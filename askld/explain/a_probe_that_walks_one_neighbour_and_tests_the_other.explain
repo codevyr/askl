@@ -1,67 +1,77 @@
 askl explain
-limits: read cap 5, probe cap 5, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | mod("modx") { some { "lock" } }
 
-statements:
-%1 = statement `mod("modx") { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+== IR ==
+%1 = statement `mod("modx") { … }` line 1 : Set<Instance>
      in       top level
      role     required: names a start
      own      mod("modx")
      relates  nothing (top level)
      context  nothing carried
-%2 = statement `some { … }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%2 = statement `some { … }` line 1 : Set<Instance>
      in       %1
      some     required, whatever it names
      role     required: some
      own      nothing
      relates  has or refs (bare)
      context  nothing carried
-%3 = statement `"lock"` line 1 : Set<Instance, whole> 1 (1 symbol)
+%3 = statement `"lock"` line 1 : Set<Instance>
      in       %2
      role     required: names a start
      own      "lock"
      relates  has or refs (bare)
      context  nothing carried
+%4 = condition %2 in %1: has or refs : Set<Instance>, visits Reference, Instance
+%5 = condition %3 in %2: has or refs : Set<Instance>, visits Reference, Instance
+core %1 %2 %3, lines %4 %5
 
-plan:
-%4 = condition %2 in %1: has or refs : Set<Instance, unread>, visits Reference, Instance
-%5 = condition %3 in %2: has or refs : Set<Instance, unread>, visits Reference, Instance
+== execution ==
+limits: read cap 5, probe cap 5, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 
-where SQL ends:
+preparation:
+%6 = read: cached_read plain #bfc7f4e051b644ca no limit
 
+start of %1:
 probes:
-%6 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%7 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
-%8 = probe of %2, attempt 1, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
-%9 = probe of %2, attempt 2, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%8 = read for %1, probe %7: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
+%9 = probe of %3, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1
+%10 = read for %3, probe %9: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
+refinement:
+%11 = probe of %2, attempt 1, round 1: role %1 (1 instance) through refs, has -> capped at 5 : Set<Instance, cut>
+%12 = read for %2, probe %11: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole
+%13 = read for %2, probe %11: cached_read plain #cf8ac366ecef0d61 limit 6 rows 6 : cut unordered
+%14 = probe of %2, attempt 2, round 2: walk %1 (1 instance), test %3 (1 instance) -> resolved : Set<Instance, whole> 1
+%15 = read for %2, probe %14: cached_read plain #8cb6c06bda28b688 limit 6 rows 1 : whole
+own reads:
+%16 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
+%17 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 6 rows 1 : whole
+%18 = read for %1, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole
+%19 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole
+%20 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole
+%21 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole
 
-reads:
-%10 = read for %1, probe %6: cached_read plain #dca488b56bf01fed limit 6 rows 1 : whole
-%11 = read for %1, own read: cached_read persistent #17adc25f033687c1 limit 6 rows 0 : whole
-%12 = read for %1, own read: cached_read persistent #594117710bd70a82 limit 6 rows 1 : whole
-%13 = read for %1, own read: cached_read persistent #7094a47168d73c64 limit 6 rows 1 : whole
-%14 = read for %2, probe %8: cached_read plain #bd7c0d0565be52bc limit 6 rows 1 : whole
-%15 = read for %2, probe %8: cached_read plain #cf8ac366ecef0d61 limit 6 rows 6 : cut unordered
-%16 = read for %2, probe %9: cached_read plain #8cb6c06bda28b688 limit 6 rows 1 : whole
-%17 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
-%18 = read for %2, notified by %1: cached_read persistent #6dd7c0d42956573b limit 6 rows 0 : whole
-%19 = read for %2, notified by %1: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole
-%20 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 6 rows 1 : whole
-%21 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole
-%22 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole
-%23 = read for %2, notified by %1: cached_read plain #455f43fc0dc60017 no limit
-%24 = read for %2, notified by %1: cached_read plain #a41a34789cf9aa5e limit 6 rows 0 : whole
-%25 = read for %3, probe %7: cached_read plain #ae555f65db1549f2 limit 6 rows 1 : whole
-%26 = read for %3, own read: cached_read persistent #40fcba63cf0eafc8 limit 6 rows 1 : whole
-%27 = read for %3, own read: cached_read persistent #6dd7c0d42956573b limit 6 rows 1 : whole
-%28 = read for %3, own read: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 0 : whole
+worklist of %1:
+notifications:
+%22 = read for %2, notified by %1: cached_read persistent #17adc25f033687c1 limit 6 rows 1 : whole
+%23 = read for %2, notified by %1: cached_read persistent #6dd7c0d42956573b limit 6 rows 0 : whole
+%24 = read for %2, notified by %1: cached_read persistent #7094a47168d73c64 limit 6 rows 0 : whole
+%25 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 6 rows 1 : whole
+%26 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 6 rows 1 : whole
+%27 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 6 rows 1 : whole
+%28 = read for %2, notified by %1: cached_read plain #455f43fc0dc60017 no limit
+%29 = read for %2, notified by %1: cached_read plain #a41a34789cf9aa5e limit 6 rows 0 : whole
 
-not for one statement:
-%29 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%30 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%31 = read: cached_read plain #bfc7f4e051b644ca no limit
+results:
+%1 : Set<Instance, whole> 1 (1 symbol)
+%2 : Set<Instance, whole> 1 (1 symbol)
+%3 : Set<Instance, whole> 1 (1 symbol)
+
+after the statements:
+%30 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%31 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
 
 answer:
      3 instances of 3 symbols, 2 references drawn as 2 edges, 1 containment edge

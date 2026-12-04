@@ -9,7 +9,7 @@
 
 use crate::cfg::ControlFlowGraph;
 use crate::execution_context::ExecutionContext;
-use crate::explain::{refused, refused_in, Explanation, Sections, Style};
+use crate::explain::{refused, refused_in, Execution, Explanation, IrPart, Sections, Style};
 use crate::parser::parse;
 use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_MODULES};
 use index::db_diesel::sql_trace::{collect_here, SqlRecord, Step};
@@ -99,23 +99,50 @@ fn explain_in(
             }
         }
         let explanation = Explanation {
-            query,
-            root: &root,
-            ctx: &ctx,
-            outcome: outcome.as_ref().map_err(String::as_str),
-            records: &records,
-            elapsed: timing.map(|(wall, _)| wall),
+            ir: IrPart::of_executed(query, &root, &ctx),
+            execution: Execution {
+                ctx: &ctx,
+                outcome: outcome.as_ref().map_err(String::as_str),
+                records: &records,
+                elapsed: timing.map(|(wall, _)| wall),
+            },
         };
         // `render` is every section.
         assert_eq!(
             explanation.render(Style::Snapshot),
             explanation.render_in(Style::Snapshot, Sections::All)
         );
+        // THE LAW: the IR part of the executed query is the IR of a fresh
+        // parse of it, built with no database; a query refused before its
+        // IR has none either way.
+        let fresh = fresh_ir(query);
+        assert_eq!(
+            explanation.ir.as_ref().map(IrPart::render),
+            fresh,
+            "the IR part of `{query}` is not the IR of its parse"
+        );
         sections
             .iter()
             .map(|s| explanation.render_in(Style::Snapshot, *s))
             .collect()
     })
+}
+
+/// The IR block of `query` from a fresh parse, with no database
+/// ([`IrPart::of_query`]); `None` for a query refused before its IR.
+fn fresh_ir(query: &str) -> Option<String> {
+    let root = parse(query).expect("the query parses");
+    IrPart::of_query(query, &root).ok().map(|ir| ir.render())
+}
+
+/// The IR block of an explanation: from `== IR ==` to the line before the
+/// blank line that opens the execution (or to the end).
+fn ir_block(text: &str) -> Option<&str> {
+    let start = text.find("== IR ==\n")?;
+    let end = text
+        .find("\n\n== execution ==\n")
+        .map_or(text.len(), |end| end + 1);
+    Some(&text[start..end])
 }
 
 fn snapshot_path(name: &str) -> PathBuf {
@@ -535,125 +562,126 @@ fn a_timed_explanation_ends_with_the_slowest_reads() {
     );
     // Untimed, the same explanation without the times.
     let untimed = explain(TEST_INPUT_ESCALATION, query, Some(5));
-    assert!(first.starts_with(untimed.split("\nreads:\n").next().unwrap()));
+    assert!(first.starts_with(untimed.split("\npreparation:\n").next().unwrap()));
     snapshot("a_timed_explanation_ends_with_the_slowest_reads", &first);
 }
 
-/// THE PLAN SECTIONS (unit U1, `sections=plan`): one run rendered whole and
-/// in part.  The whole explanation is the snapshot `whole` (unchanged by the
-/// part); the part is the snapshot `name`.  Every paragraph of the part is a
-/// paragraph of the whole, printed the same, and the part holds the plan
-/// sections only: no header, limits, budgets, query, probes, reads, answer,
-/// warnings or time.
-fn planned(name: &str, whole: &str, fixture: &str, query: &str, compile_core: bool) {
-    let texts = explain_in(
-        fixture,
-        query,
-        None,
-        None,
-        compile_core,
-        None,
-        &[Sections::All, Sections::Plan],
-    );
-    let (all, plan) = (&texts[0], &texts[1]);
-    snapshot(whole, all);
-    snapshot(name, plan);
-    for paragraph in plan.split("\n\n") {
-        let paragraph = paragraph.trim_end_matches('\n');
-        assert!(
-            all.contains(&format!("\n{paragraph}\n")),
-            "the part prints `{paragraph}` other than the whole does:\n{all}"
-        );
-    }
+/// THE IR PART (`sections=ir`), from the parse alone: no database, no run.
+/// The snapshot `name` is the IR block of `query`.  That the executed
+/// explanation's IR part is the same text is the law, held for every query
+/// explained here by [`explain_in`] and for every snapshot by
+/// [`the_ir_part_is_the_ir_of_the_parse`].
+fn ir_of(name: &str, query: &str) {
+    let root = parse(query).expect("the query parses");
+    let text = IrPart::of_query(query, &root)
+        .expect("the query is not refused")
+        .render();
+    assert!(text.starts_with("== IR ==\n"), "{text}");
     for heading in [
         "askl explain",
+        "query:",
+        "== execution ==",
         "limits:",
         "budgets:",
-        "query:",
-        "probes:",
-        "reads:",
-        "not for one statement:",
+        "preparation:",
+        "results:",
         "answer:",
         "warnings:",
+        "error:",
         "time:",
     ] {
         assert!(
-            !plan
+            !text
                 .lines()
                 .any(|l| l == heading || l.starts_with(&format!("{heading} "))),
-            "the plan sections hold no `{heading}`:\n{plan}"
+            "the IR part holds no `{heading}`:\n{text}"
         );
     }
-    assert!(plan.starts_with("statements:\n"), "{plan}");
+    snapshot(name, &text);
 }
 
-/// (a) A compiled core: its statements, its conditions, where SQL ends and
-/// what the compiled read kept.
+/// (a) A compiled core: its statements, its conditions and its core.
 #[test]
-fn the_plan_of_a_compiled_core() {
-    planned(
-        "the_plan_of_a_compiled_core",
-        "a_compiled_core_whose_statements_are_all_whole",
-        TEST_INPUT_A,
-        r#""main" { "a" { "b" } }"#,
-        true,
-    );
+fn the_ir_of_a_compiled_core() {
+    ir_of("the_ir_of_a_compiled_core", r#""main" { "a" { "b" } }"#);
 }
 
-/// (b) One statement: no conditions, so no `plan:`, and nothing compiled.
+/// (b) One statement: no conditions, a core of one.
 #[test]
-fn the_plan_of_one_statement() {
-    planned(
-        "the_plan_of_one_statement",
-        "a_bare_name",
-        TEST_INPUT_A,
-        r#""a""#,
-        true,
-    );
+fn the_ir_of_one_statement() {
+    ir_of("the_ir_of_one_statement", r#""a""#);
 }
 
-/// A core the worklist answered: `compiled:` says so.
+/// A core the worklist answers: its IR says nothing of who answered it.
 #[test]
-fn the_plan_of_a_core_the_worklist_answered() {
-    planned(
-        "the_plan_of_a_core_the_worklist_answered",
-        "a_core_with_a_label_use_falls_back_to_the_worklist",
-        TEST_INPUT_A,
+fn the_ir_of_a_core_the_worklist_answered() {
+    ir_of(
+        "the_ir_of_a_core_the_worklist_answered",
         "quiet @x \"a\";\n\"main\" { #x { } }",
-        true,
     );
 }
 
-/// (c) A query that fails while executing: the plan as far as it got, then
-/// the error, in both the part and the whole.
+/// (c) A query that fails while executing: the IR is not run, so it is
+/// printed whole and there is no error to print.
 #[test]
-fn the_plan_of_a_query_that_fails_while_executing() {
+fn the_ir_of_a_query_that_fails_while_executing() {
+    ir_of(
+        "the_ir_of_a_query_that_fails_while_executing",
+        r#"loc("nonexistent_file.c", 1)"#,
+    );
+}
+
+/// A `context` line is an instruction of the IR in name only: it keeps its
+/// number and is printed as a context line, with no role and no value.
+#[test]
+fn a_context_line_is_printed_as_a_context_line() {
+    let query = "context project(\"test_project\");\n\"a\" { }";
+    let text = fresh_ir(query).expect("the query is not refused");
+    assert!(
+        text.starts_with(
+            "== IR ==\n%1 = context line `context project(\"test_project\")` line 1\n\
+             %2 = statement `\"a\" { }` line 2 : Set<Instance>\n"
+        ),
+        "{text}"
+    );
+}
+
+/// A query that fails while executing: under `all` its IR whole, then the
+/// execution as far as it got, then the error, and no results (no
+/// statement has a value); under `ir`, its IR alone.
+#[test]
+fn a_query_that_fails_while_executing() {
     let query = r#"loc("nonexistent_file.c", 1)"#;
-    planned(
-        "the_plan_of_a_query_that_fails_while_executing",
+    explained(
         "a_query_that_fails_while_executing",
         crate::test_util::VERB_TEST,
         query,
-        true,
+        None,
     );
-    let plan = explain_in(
+    let texts = explain_in(
         crate::test_util::VERB_TEST,
         query,
         None,
         None,
         true,
         None,
-        &[Sections::Plan],
-    )
-    .remove(0);
-    let error = plan
-        .find("\nerror:\n")
-        .expect("the part ends with the error");
-    assert!(plan[error..].contains("no file matching"), "{plan}");
+        &[Sections::All, Sections::Ir],
+    );
+    let (all, ir) = (&texts[0], &texts[1]);
+    let at_ir = all.find("\n== IR ==\n").expect("the IR is printed");
+    let at_execution = all
+        .find("\n== execution ==\n")
+        .expect("the execution is printed");
+    let at_error = all.find("\nerror:\n").expect("the error is printed");
+    assert!(at_ir < at_execution && at_execution < at_error, "{all}");
+    assert!(all[at_error..].contains("no file matching"), "{all}");
+    assert!(!all.contains("\nresults:\n"), "{all}");
+    assert_eq!(Some(ir.as_str()), ir_block(all), "{all}");
+    assert_eq!(Some(ir.clone()), fresh_ir(query));
 }
 
 /// A query that fails before the engine places it (phase M: `loc` finds no
-/// file) prints no placement: `where SQL ends:` holds no core and no read.
+/// file) prints no placement: no `placement:` and no read of it.
 #[test]
 fn a_query_that_fails_before_its_placement_prints_none() {
     let text = explain(
@@ -663,13 +691,7 @@ fn a_query_that_fails_before_its_placement_prints_none() {
     );
     assert!(text.contains("no file matching"), "{text}");
     assert!(!text.lines().any(|l| l.starts_with("R1 =")), "{text}");
-    if let Some(at) = text.find("\nwhere SQL ends:\n") {
-        let under = &text[at + "\nwhere SQL ends:\n".len()..];
-        assert!(
-            under.starts_with('\n'),
-            "nothing is printed under `where SQL ends:`:\n{text}"
-        );
-    }
+    assert!(!text.lines().any(|l| l == "placement:"), "{text}");
 }
 
 /// The compiled facts hold the placement the engine made of each tree it
@@ -695,26 +717,279 @@ fn the_compiled_facts_hold_one_placement_per_tree_placed() {
     );
 }
 
-/// (d) A query that could not be run (it does not parse): the part is the
-/// error alone, without the header; the whole is what it always was.
+/// (d) A query that could not be run (it does not parse): the IR part is
+/// the error alone, without the header; the whole is the header and the
+/// error.
 #[test]
-fn the_plan_of_a_query_that_is_refused() {
+fn the_ir_of_a_query_that_is_refused() {
     let message = crate::parser::parse("\"a\" {").unwrap_err().to_string();
-    let plan = refused_in(&message, Sections::Plan);
-    assert!(plan.starts_with("error:\n     "), "{plan}");
-    assert_eq!(format!("askl explain\n\n{plan}"), refused(&message));
+    let ir = refused_in(&message, Sections::Ir);
+    assert!(ir.starts_with("error:\n     "), "{ir}");
+    assert_eq!(format!("askl explain\n\n{ir}"), refused(&message));
     assert_eq!(refused_in(&message, Sections::All), refused(&message));
 }
 
-/// The parameter's values: `plan`, `all`, and absent is `all`; any other
-/// is refused with both named.
+/// A query refused before its IR (a top-level statement that names
+/// nothing) has no IR: under `all` the header and the error, under `ir`
+/// the error alone, as a query that does not parse.
 #[test]
-fn sections_is_plan_or_all() {
+fn a_query_refused_before_its_ir_is_its_error_alone() {
+    let texts = explain_in(
+        TEST_INPUT_A,
+        "\"a\";\nfunc",
+        None,
+        None,
+        true,
+        None,
+        &[Sections::All, Sections::Ir],
+    );
+    let (all, ir) = (&texts[0], &texts[1]);
+    assert!(all.starts_with("askl explain\n\nerror:\n     "), "{all}");
+    assert!(all.contains("starts from nothing definite"), "{all}");
+    assert_eq!(&format!("askl explain\n\n{ir}"), all);
+}
+
+/// The parameter's values: `ir`, `all`, and absent is `all`; any other,
+/// `plan` among them, is refused with both named.
+#[test]
+fn sections_is_ir_or_all() {
     assert_eq!(Sections::from_name(None), Ok(Sections::All));
     assert_eq!(Sections::from_name(Some("all")), Ok(Sections::All));
-    assert_eq!(Sections::from_name(Some("plan")), Ok(Sections::Plan));
-    assert_eq!(
-        Sections::from_name(Some("probes")),
-        Err("unknown sections 'probes'; expected 'plan' or 'all'".to_string())
+    assert_eq!(Sections::from_name(Some("ir")), Ok(Sections::Ir));
+    for other in ["plan", "probes", "execution"] {
+        assert_eq!(
+            Sections::from_name(Some(other)),
+            Err(format!(
+                "unknown sections '{other}'; expected 'ir' or 'all'"
+            ))
+        );
+    }
+}
+
+/// The query of a snapshot, from its `query:` lines; `None` for one that
+/// prints no query (the IR parts).
+fn snapshot_query(text: &str) -> Option<String> {
+    let after = text.split_once("\nquery:\n")?.1;
+    let lines: Vec<&str> = after
+        .lines()
+        .take_while(|l| !l.is_empty())
+        .map(|l| l.get(7..).unwrap_or(""))
+        .collect();
+    Some(lines.join("\n"))
+}
+
+/// THE LAW, for every snapshot: the IR part of the executed explanation is,
+/// byte for byte, the IR of a fresh parse of its query, built with no
+/// database.  (Every query explained here is held to it as it runs, in
+/// [`explain_in`]; this holds the recorded files to it too.)
+#[test]
+fn the_ir_part_is_the_ir_of_the_parse() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("explain");
+    let mut held = 0;
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("explain") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let Some(query) = snapshot_query(&text) else {
+            continue;
+        };
+        assert_eq!(
+            ir_block(&text).map(str::to_string),
+            fresh_ir(&query),
+            "{}: the IR part is not the IR of `{query}`",
+            path.display()
+        );
+        held += 1;
+    }
+    assert!(held >= 26, "only {held} snapshots print a query");
+}
+
+/// The IR part says nothing the run found: no mode, no count, no root, no
+/// placed read, no probe, no read, no time.
+#[test]
+fn the_ir_part_knows_nothing_of_the_run() {
+    let texts = [
+        explain(TEST_INPUT_ESCALATION, r#"mod("modx") { g"in_*" }"#, Some(2)),
+        explain(TEST_INPUT_A, "quiet @x \"a\";\n\"main\" { #x { } }", None),
+        explain(
+            TEST_INPUT_MODULES,
+            "context project(\"test_project\");\n\"a\" { }",
+            None,
+        ),
+        explain(
+            crate::test_util::VERB_TEST,
+            r#"loc("nonexistent_file.c", 1)"#,
+            None,
+        ),
+    ];
+    let run_words = [
+        "whole",
+        "cut",
+        "unread",
+        "root",
+        "probe",
+        "read",
+        "reads",
+        "ms",
+        "hit",
+        "miss",
+        "rows",
+        "counted",
+        "cap",
+        "placement",
+        "compiled",
+    ];
+    for text in &texts {
+        let ir = ir_block(text).expect("the IR is printed");
+        for word in ir.split(|c: char| !c.is_alphanumeric()) {
+            assert!(
+                !run_words.contains(&word),
+                "the IR part says `{word}`:\n{ir}"
+            );
+        }
+        for line in ir.lines() {
+            let placed_read = line.strip_prefix('R').is_some_and(|rest| {
+                rest.starts_with(|c: char| c.is_ascii_digit())
+                    && rest
+                        .trim_start_matches(|c: char| c.is_ascii_digit())
+                        .starts_with(" =")
+            });
+            assert!(!placed_read, "the IR part places a read: {line}\n{ir}");
+        }
+        // Every IR value is a set of rows, with no mode and no size.
+        for line in ir.lines().filter(|l| l.starts_with('%')) {
+            if line.contains(" = context line ") {
+                assert!(!line.contains(" : "), "{line}");
+                continue;
+            }
+            let ty = line.split(" : ").nth(1).expect("a value has a type");
+            assert!(
+                ty.starts_with("Set<Instance>") || ty.starts_with("Set<Symbol>"),
+                "{line}"
+            );
+        }
+    }
+}
+
+/// The top-level statement each statement of an explanation's IR is
+/// written in, by number, read off the IR's `in` lines.
+fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
+    let number = |s: &str| s.trim_start_matches('%').parse::<usize>().ok();
+    let mut trees = std::collections::HashMap::new();
+    let mut current: Option<usize> = None;
+    for line in ir.lines() {
+        if let Some(rest) = line.strip_prefix('%') {
+            current = rest.split(' ').next().and_then(number);
+            if line.contains(" = context line ") {
+                let n = current.unwrap();
+                trees.insert(n, n);
+            }
+        } else if let (Some(n), Some(parent)) = (current, line.strip_prefix("     in       ")) {
+            let tree = match parent {
+                "top level" => n,
+                p => trees[&number(p).expect("a statement number")],
+            };
+            trees.insert(n, tree);
+        }
+    }
+    trees
+}
+
+/// The execution is printed in the order the engine ran it: the reads
+/// before the query (the root layers), then each tree's start in the order
+/// written (its materialisation, wave 0, the count reads, the placement,
+/// the refinement, the own reads), then each tree's worklist in the same
+/// order (the compiled reads, the notifications), then the final values,
+/// the reads after every statement, and the answer.  Each probe and each
+/// read stands under the tree of the statement it is for.
+#[test]
+fn the_execution_is_printed_in_the_order_it_ran() {
+    let text = explain(TEST_INPUT_A, "@x \"a\";\n@y \"b\";\n#x union #y { }", None);
+    let trees = trees_of(ir_block(&text).expect("the IR is printed"));
+    let execution = text
+        .split_once("\n== execution ==\n")
+        .expect("the execution is printed")
+        .1;
+    let sub_rank = |heading: &str| match heading {
+        "materialise:" => Some((0, 0)),
+        "probes:" => Some((0, 1)),
+        "counts:" => Some((0, 2)),
+        "placement:" => Some((0, 3)),
+        "refinement:" => Some((0, 4)),
+        "own reads:" => Some((0, 5)),
+        "compiled:" => Some((1, 0)),
+        "notifications:" => Some((1, 1)),
+        _ => None,
+    };
+    let number = |s: &str| s.trim_start_matches('%').parse::<usize>().unwrap();
+    // (rank of the top heading, tree), and under it the last sub-heading.
+    let mut tops: Vec<(usize, usize)> = Vec::new();
+    let mut sub: Option<(usize, usize)> = None;
+    for line in execution.lines() {
+        let top = match line {
+            "preparation:" => Some((0, 0)),
+            "results:" => Some((3, 0)),
+            "after the statements:" => Some((4, 0)),
+            "answer:" => Some((5, 0)),
+            "time:" => Some((6, 0)),
+            _ => {
+                if let Some(t) = line
+                    .strip_prefix("start of ")
+                    .and_then(|r| r.strip_suffix(':'))
+                {
+                    Some((1, number(t)))
+                } else {
+                    line.strip_prefix("worklist of ")
+                        .and_then(|r| r.strip_suffix(':'))
+                        .map(|t| (2, number(t)))
+                }
+            }
+        };
+        if let Some(top) = top {
+            tops.push(top);
+            sub = None;
+            continue;
+        }
+        if let Some(rank) = sub_rank(line) {
+            let (kind, tree) = *tops.last().expect("a sub-heading under a heading");
+            assert_eq!(
+                rank.0 + 1,
+                kind,
+                "`{line}` under the wrong heading:\n{text}"
+            );
+            assert!(tree > 0, "{text}");
+            assert!(sub < Some(rank), "`{line}` out of order:\n{text}");
+            sub = Some(rank);
+            continue;
+        }
+        // A probe or a read for a statement stands under its tree.
+        let for_statement = line
+            .split_once(" = probe of %")
+            .or_else(|| line.split_once(" = read for %"))
+            .map(|(_, rest)| number(rest.split([',', ':']).next().unwrap()));
+        if let Some(statement) = for_statement {
+            let (kind, tree) = *tops.last().unwrap();
+            assert!(kind == 1 || kind == 2, "{line} is under no tree:\n{text}");
+            assert_eq!(
+                trees[&statement], tree,
+                "{line} under the wrong tree:\n{text}"
+            );
+        }
+    }
+    let starts: Vec<usize> = tops.iter().filter(|t| t.0 == 1).map(|t| t.1).collect();
+    assert_eq!(starts, vec![1, 2, 3], "{text}");
+    assert!(
+        tops.iter().any(|t| t.0 == 2),
+        "a tree has a worklist:\n{text}"
     );
+    let mut sorted = tops.clone();
+    sorted.sort();
+    assert_eq!(
+        tops, sorted,
+        "the headings out of the engine's order:\n{text}"
+    );
+    assert_eq!(tops.first(), Some(&(0, 0)), "{text}");
+    assert_eq!(tops.last(), Some(&(5, 0)), "{text}");
 }

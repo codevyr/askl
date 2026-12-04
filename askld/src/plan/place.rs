@@ -327,7 +327,70 @@ pub enum Stop {
     },
 }
 
+/// The cores of tree `tree` (by position) of `ir`: its required
+/// statements joined by their lines, each core its statements and its lines
+/// in order, the cores in the order of their first statement.  A drawn
+/// statement has no line to its parent, so it is not joined to it.  Read
+/// from the IR alone: no count decides it.  The placement reads them
+/// ([`place_reads`]) and `askl explain` prints them in the IR part.
+pub fn cores(ir: &Ir, tree: usize) -> Vec<(Vec<Value>, Vec<(Value, ConditionOp)>)> {
+    let in_core: BTreeSet<Value> = ir
+        .statements()
+        .filter(|(_, s)| s.tree == tree && s.role == Role::Required)
+        .map(|(v, _)| v)
+        .collect();
+    let lines: Vec<(Value, ConditionOp)> = ir
+        .conditions()
+        .filter(|(_, c)| in_core.contains(&c.child) && in_core.contains(&c.parent))
+        .map(|(v, c)| (v, *c))
+        .collect();
+    let mut component: BTreeMap<Value, Value> = in_core.iter().map(|v| (*v, *v)).collect();
+    fn find(component: &mut BTreeMap<Value, Value>, v: Value) -> Value {
+        let p = component[&v];
+        if p == v {
+            return v;
+        }
+        let r = find(component, p);
+        component.insert(v, r);
+        r
+    }
+    for (_, c) in &lines {
+        let (a, b) = (
+            find(&mut component, c.parent),
+            find(&mut component, c.child),
+        );
+        let (lo, hi) = (a.min(b), a.max(b));
+        component.insert(hi, lo);
+    }
+    let mut cores: BTreeMap<Value, Vec<Value>> = BTreeMap::new();
+    for &v in &in_core {
+        let r = find(&mut component, v);
+        cores.entry(r).or_default().push(v);
+    }
+    cores
+        .into_values()
+        .map(|members| {
+            let set: BTreeSet<Value> = members.iter().copied().collect();
+            let core_lines: Vec<(Value, ConditionOp)> = lines
+                .iter()
+                .filter(|(_, c)| set.contains(&c.child))
+                .copied()
+                .collect();
+            (members, core_lines)
+        })
+        .collect()
+}
+
 impl Stop {
+    /// The statement the stop is about.
+    pub fn statement(&self) -> Value {
+        match *self {
+            Stop::NothingAnchors { statement }
+            | Stop::TooManyTests { statement, .. }
+            | Stop::TooDeep { statement, .. } => statement,
+        }
+    }
+
     /// The text of the refusal.  OPEN (A3): the design gives no words.
     pub fn sentence(&self, ir: &Ir, placed: &Placed) -> String {
         let text = |v: Value| {
@@ -755,49 +818,9 @@ impl Placer<'_> {
             }
         }
 
-        // The cores: the statements in the core joined by their lines; a
-        // drawn statement is not joined to its parent.
-        let in_core: BTreeSet<Value> = statements
-            .iter()
-            .copied()
-            .filter(|v| self.statement(*v).role == Role::Required)
-            .collect();
-        let lines: Vec<(Value, ConditionOp)> = self
-            .ir
-            .conditions()
-            .filter(|(_, c)| in_core.contains(&c.child) && in_core.contains(&c.parent))
-            .map(|(v, c)| (v, *c))
-            .collect();
-        let mut component: BTreeMap<Value, Value> = in_core.iter().map(|v| (*v, *v)).collect();
-        fn find(component: &mut BTreeMap<Value, Value>, v: Value) -> Value {
-            let p = component[&v];
-            if p == v {
-                return v;
-            }
-            let r = find(component, p);
-            component.insert(v, r);
-            r
-        }
-        for (_, c) in &lines {
-            let (a, b) = (
-                find(&mut component, c.parent),
-                find(&mut component, c.child),
-            );
-            let (lo, hi) = (a.min(b), a.max(b));
-            component.insert(hi, lo);
-        }
-        let mut cores: BTreeMap<Value, Vec<Value>> = BTreeMap::new();
-        for &v in &in_core {
-            let r = find(&mut component, v);
-            cores.entry(r).or_default().push(v);
-        }
-        for (_, members) in cores {
-            let set: BTreeSet<Value> = members.iter().copied().collect();
-            let core_lines: Vec<(Value, ConditionOp)> = lines
-                .iter()
-                .filter(|(_, c)| set.contains(&c.child))
-                .copied()
-                .collect();
+        // The cores: the statements in the core joined by their lines
+        // ([`cores`]).
+        for (members, core_lines) in cores(self.ir, tree) {
             self.core(tree, members, core_lines);
         }
 

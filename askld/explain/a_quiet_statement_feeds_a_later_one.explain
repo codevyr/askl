@@ -1,66 +1,84 @@
 askl explain
-limits: read cap 1000, probe cap 1000, edge cap 0
-budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 query:
    1 | quiet @foo "a" or "b" { }; #foo where "a"
 
-statements:
-%1 = statement `quiet @foo "a" or "b" { }` line 1 : Set<Instance, whole> 2 (2 symbols)
+== IR ==
+%1 = statement `quiet @foo "a" or "b" { }` line 1 : Set<Instance>
      in       top level
      quiet    computed, not drawn: its braces neither
      role     required: names a start
      own      "a" or "b", @foo
      relates  nothing (top level)
      context  nothing carried
-%2 = statement `{ }` line 1 : Set<Instance, whole> 1 (1 symbol)
+%2 = statement `{ }` line 1 : Set<Instance>
      in       %1
      role     optional
      own      nothing
      relates  has or refs (bare)
      context  nothing carried
-%3 = statement `#foo where "a"` line 1 : Set<Instance, whole> 1 (1 symbol)
+%3 = statement `#foo where "a"` line 1 : Set<Instance>
      in       top level
      role     required: names a start
      own      "a", #foo
      relates  nothing (top level)
      context  nothing carried
+%4 = operand of %3: `#foo`, the value of %1 : Set<Symbol>
+core %1
+core %3
 
-plan:
-%4 = operand of %3: `#foo`, the value of %1 : Set<Symbol, unread>
+== execution ==
+limits: read cap 1000, probe cap 1000, edge cap 0
+budgets: target walk 30000 references, extent walk 500000 rows, 16 tests, 8 deep
 
-where SQL ends:
+preparation:
+%5 = read: cached_read plain #bfc7f4e051b644ca no limit
+
+start of %1:
+probes:
+%6 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 2
+%7 = read for %1, probe %6: cached_read plain #093a5b34abc771f8 limit 1001 rows 2 : whole
+placement:
 core %1; root %1, the smallest whole statement (2)
-core %3; root %3, none whole or counted: the first that names a start
 R1 = read of %1: its own words : whole
 R2 = read of %2 after the core: what was kept of %1 : decided when read
+refinement:
+%8 = probe of %2, attempt 1, round 1: role %1 (2 instances) through refs, has -> resolved : Set<Instance, whole> 1
+%9 = read for %2, probe %8: cached_read plain #77d63f5e99494598 limit 1001 rows 0 : whole
+%10 = read for %2, probe %8: cached_read plain #82005a2007acc474 limit 1001 rows 1 : whole
+own reads:
+%11 = read for %1, own read: cached_read persistent #413a879dc8a32739 limit 1001 rows 0 : whole
+%12 = read for %1, own read: cached_read persistent #7b4c6075656afbd6 limit 1001 rows 2 : whole
+%13 = read for %1, own read: cached_read persistent #8cddb4618fcf58f9 limit 1001 rows 2 : whole
+%14 = read for %1, own read: cached_read plain #455f43fc0dc60017 no limit
+
+start of %3:
+placement:
+core %3; root %3, none whole or counted: the first that names a start
 R3 = read of %4 before its statement: the value of %1, read whole : whole
 R4 = read of %3: the ids of %4 : decided when read
 
-probes:
-%5 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 2
-%6 = probe of %2, attempt 1, round 1: role %1 (2 instances) through refs, has -> resolved : Set<Instance, whole> 1
+worklist of %1:
+notifications:
+%15 = read for %2, notified by %1: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
+%16 = read for %2, notified by %1: cached_read persistent #ad3d96afb188a157 limit 1001 rows 0 : whole
+%17 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 1001 rows 0 : whole
+%18 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
+%19 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
+%20 = read for %2, notified by %1: cached_read plain #d5fd4830752386ae limit 1001 rows 1 : whole
+%21 = read for %2, notified by %1: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole
 
-reads:
-%7 = read for %1, probe %5: cached_read plain #093a5b34abc771f8 limit 1001 rows 2 : whole
-%8 = read for %1, own read: cached_read persistent #413a879dc8a32739 limit 1001 rows 0 : whole
-%9 = read for %1, own read: cached_read persistent #7b4c6075656afbd6 limit 1001 rows 2 : whole
-%10 = read for %1, own read: cached_read persistent #8cddb4618fcf58f9 limit 1001 rows 2 : whole
-%11 = read for %1, own read: cached_read plain #455f43fc0dc60017 no limit
-%12 = read for %2, probe %6: cached_read plain #77d63f5e99494598 limit 1001 rows 0 : whole
-%13 = read for %2, probe %6: cached_read plain #82005a2007acc474 limit 1001 rows 1 : whole
-%14 = read for %2, notified by %1: cached_read persistent #6dd7c0d42956573b limit 1001 rows 2 : whole
-%15 = read for %2, notified by %1: cached_read persistent #ad3d96afb188a157 limit 1001 rows 0 : whole
-%16 = read for %2, notified by %1: cached_read persistent #ec9c47d27c1e4aee limit 1001 rows 0 : whole
-%17 = read for %2, notified by %1: cached_read persistent #f1b0ab3afcdbd5c2 limit 1001 rows 0 : whole
-%18 = read for %2, notified by %1: cached_read persistent #f943556e336374ce limit 1001 rows 1 : whole
-%19 = read for %2, notified by %1: cached_read plain #d5fd4830752386ae limit 1001 rows 1 : whole
-%20 = read for %2, notified by %1: cached_read plain #e501ca60e1c6e788 limit 1001 rows 0 : whole
-%21 = read for %3, notified by %1: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
+worklist of %3:
+notifications:
+%22 = read for %3, notified by %1: cached_read persistent #40fcba63cf0eafc8 limit 1001 rows 1 : whole
 
-not for one statement:
-%22 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
-%23 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
-%24 = read: cached_read plain #bfc7f4e051b644ca no limit
+results:
+%1 : Set<Instance, whole> 2 (2 symbols)
+%2 : Set<Instance, whole> 1 (1 symbol)
+%3 : Set<Instance, whole> 1 (1 symbol)
+
+after the statements:
+%23 = read for the answer: cached_read persistent #1dd4e09a966a2651 no limit
+%24 = read for the answer: cached_read persistent #4ef2decde04c65a1 no limit
 
 answer:
      1 instance of 1 symbol, 0 references drawn as 0 edges, 0 containment edges
