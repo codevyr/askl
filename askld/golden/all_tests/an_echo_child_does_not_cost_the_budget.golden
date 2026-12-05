@@ -15,7 +15,7 @@ answer:
     node I:fd9b8b83e5 of S[L:258b25782039 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:258b25782039 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "search(\"foo\") { }" sym_lim=None list_lim=None]
 warnings:
     Truncation at 0..13 "search(\"foo\")": "too many results in `search(\"foo\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
-    Truncation at 14..17 "{ }": "too many results in `{ }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..17 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=false L:258b25782039
     Root root=1000002 truncated=false L:b4b4bb7a80f9

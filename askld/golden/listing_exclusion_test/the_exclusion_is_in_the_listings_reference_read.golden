@@ -16,7 +16,7 @@ answer:
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 43..48 "func ": "too many results in `func`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 43..48 "func ": "at least 3 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"app.main\" { context hide(package(\"fmt\")); func }"
@@ -57,7 +57,7 @@ answer:
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 13..32 "not package(\"fmt\") ": "too many results in `not package(\"fmt\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 13..32 "not package(\"fmt\") ": "at least 3 in `not package(\"fmt\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"app.main\" { not package(\"fmt\") }"
@@ -98,7 +98,7 @@ answer:
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 13..34 "not project(\"other\") ": "too many results in `not project(\"other\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 13..34 "not project(\"other\") ": "at least 3 in `not project(\"other\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"app.main\" { not project(\"other\") }"
@@ -139,7 +139,7 @@ answer:
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 13..27 "not \"Sprintf\" ": "too many results in `not \"Sprintf\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 13..27 "not \"Sprintf\" ": "at least 3 in `not \"Sprintf\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(1) "\"app.main\" { not \"Sprintf\" }"

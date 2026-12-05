@@ -43,8 +43,10 @@
 //! - The neighbour whole and the read within its limits: the statement is
 //!   whole.  The read at its limit or its reference budget, or the neighbour
 //!   cut: the statement is cut, each row a true row (it relates to a true
-//!   row of the neighbour), unordered.  It says so with the notice a
-//!   notification said ("too many results …").
+//!   row of the neighbour), unordered.  It says so with the lower bound a
+//!   cut core's statement says ([`super::compiled::at_least`]: "at least N
+//!   in …", "none found in … there may be some" when it kept nothing), also
+//!   when only its neighbour was cut (unit O1d).
 //! - An optional statement read whole that passed over folded symbols says
 //!   so (the same read with the complement of its filter, as before).
 //!
@@ -75,6 +77,7 @@ use crate::execution_context::selector_state_with;
 use crate::plan::place::{Driver, Stage};
 use crate::plan::{Ir, Placed, Value};
 use crate::span::Span;
+use crate::statement::compiled::at_least;
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Index;
 use index::db_diesel::Traversal;
@@ -259,9 +262,10 @@ pub(crate) async fn read(
         .next()
         .map(|s| Span::from_pest(s.span(), statement.command().span().input()));
     if selection.cut() {
-        if let Some(span) = &span {
-            warnings.push(Diagnostic::incomplete(span.clone()));
-        }
+        // A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): every row it
+        // shows is a true row, cut by its own read or by its neighbour's, so
+        // it says the lower bound a cut core's statement says.
+        warnings.push(at_least(statement, selection.nodes.len()));
     } else if from.lists && from.mode == TraversalMode::Unfolded {
         // "An optional statement that passes over a folded symbol says so":
         // the same read with the complement of its filter.  Not of a cut
@@ -401,10 +405,19 @@ pub(super) async fn read_optional_statements(
 #[cfg(test)]
 mod tests {
     use crate::cfg::ControlFlowGraph;
+    use crate::diagnostic::{Diagnostic, DiagnosticKind};
     use crate::execution_context::{statement_key, ExecutionContext};
     use crate::hierarchy::Hierarchy;
-    use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_REFERENCE_ROLES};
+    use crate::span::Span;
+    use crate::statement::compiled::at_least;
+    use crate::statement::Statement;
+    use crate::test_util::{
+        get_shared_index, run_query_with_executor, TEST_INPUT_A, TEST_INPUT_ESCALATION,
+        TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_REFERENCE_ROLES,
+    };
     use index::db_diesel::sql_trace::{SqlTrace, Step};
+    use std::collections::HashMap;
+    use std::rc::Rc;
 
     /// Runs `query` (one top-level statement with one child) on `fixture`
     /// under `probe_cap`, and returns whether a probe resolved its optional
@@ -555,6 +568,156 @@ mod tests {
             let (worklist, _) = answer_and_statements(query, false);
             assert!(!compiled.is_empty(), "`{query}` answers something");
             assert_eq!(compiled, worklist, "`{query}`");
+        }
+    }
+
+    /// One warning as a test reads it: its span's start, its kind, its words.
+    type Said = (usize, DiagnosticKind, String);
+
+    /// What `query` says on `fixture` at read cap `cap` under the executor
+    /// chosen: each warning's span start, kind and message, and how many
+    /// rows of the answer each statement shows (by the start of its span).
+    fn notices(
+        fixture: &str,
+        query: &str,
+        cap: usize,
+        compile_core: bool,
+    ) -> (Vec<Said>, HashMap<usize, usize>) {
+        let (res, _) = run_query_with_executor(fixture, query, compile_core, Some(cap));
+        let mut rows: HashMap<usize, usize> = HashMap::new();
+        for node in res.nodes.0.iter() {
+            for s in &node.query_statements {
+                *rows.entry(s.start).or_default() += 1;
+            }
+        }
+        let said = res
+            .warnings
+            .iter()
+            .map(|w| (w.span.start(), w.kind.clone(), w.message.clone()))
+            .collect();
+        (said, rows)
+    }
+
+    /// The `n`th statement of `query` in pre-order (0: the first top-level
+    /// one).
+    fn statement_at(query: &str, n: usize) -> Rc<Statement> {
+        let root = crate::parser::parse(query).unwrap();
+        let mut all = Vec::new();
+        crate::scope::visit(root.scope(), &mut |s| -> Result<bool, ()> {
+            all.push(s);
+            Ok(true)
+        })
+        .unwrap();
+        all.swap_remove(n)
+    }
+
+    /// A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): what the `n`th
+    /// statement of `query` says on `fixture` at read cap `cap`, with the
+    /// switch on, is one notice, the lower bound [`at_least`] writes for the
+    /// rows it shows, said as a truncation (what marks the answer
+    /// incomplete), and no statement of the query says "too many results"
+    /// unless it is listed in `lone` (a core of one cut by its own read,
+    /// which keeps that notice).  Returns the rows it shows.
+    fn says_at_least(fixture: &str, query: &str, cap: usize, n: usize, lone: &[usize]) -> usize {
+        let statement = statement_at(query, n);
+        let start = statement.command().query_statement_span().start();
+        let (said, rows) = notices(fixture, query, cap, true);
+        let shown = rows.get(&start).copied().unwrap_or(0);
+        let own: Vec<&Said> = said.iter().filter(|w| w.0 == start).collect();
+        let expected = at_least(&statement, shown);
+        assert_eq!(
+            own,
+            vec![&(start, DiagnosticKind::Truncation, expected.message)],
+            "`{query}` at a read cap of {cap}: {said:?}"
+        );
+        let lone: Vec<usize> = lone
+            .iter()
+            .map(|&l| {
+                statement_at(query, l)
+                    .command()
+                    .query_statement_span()
+                    .start()
+            })
+            .collect();
+        assert!(
+            said.iter()
+                .all(|w| !w.2.contains("too many results") || lone.contains(&w.0)),
+            "`{query}` at a read cap of {cap}: {said:?}"
+        );
+        shown
+    }
+
+    /// An optional statement whose own read is cut says "at least N", N the
+    /// rows it shows: `"wide"` is read whole and holds more than the read
+    /// cap lets `{ }` list.
+    #[test]
+    fn an_optional_statement_cut_by_its_own_read_says_at_least() {
+        let shown = says_at_least(TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#, 3, 1, &[]);
+        assert!(shown > 0, "premise: `{{ }}` shows rows");
+    }
+
+    /// One that keeps nothing in a cut read says "none found … there may be
+    /// some": `g"in_*"` is cut at a read cap of 2, and what the two
+    /// functions it kept refer to is no data symbol.
+    #[test]
+    fn a_cut_optional_statement_that_kept_nothing_says_none_found() {
+        let shown = says_at_least(TEST_INPUT_ESCALATION, r#"g"in_*" { data }"#, 2, 1, &[0]);
+        assert_eq!(shown, 0, "premise: `data` shows nothing");
+    }
+
+    /// One whose own read is whole but whose neighbour is cut is a lower
+    /// bound too: `g"in_*"` is cut at a read cap of 2, and `{ }` lists the one
+    /// symbol the functions it kept refer to, well within its own read's
+    /// limit.  And a chain: an optional statement read from a cut optional
+    /// statement says it as well.
+    #[test]
+    fn an_optional_statement_of_a_cut_neighbour_says_at_least() {
+        let shown = says_at_least(TEST_INPUT_ESCALATION, r#"g"in_*" { }"#, 2, 1, &[0]);
+        assert_eq!(shown, 1, "premise: `{{ }}` lists `lock` alone");
+        let query = r#"mod("modx") { func { } }"#;
+        says_at_least(TEST_INPUT_ESCALATION, query, 3, 1, &[]);
+        says_at_least(TEST_INPUT_ESCALATION, query, 3, 2, &[]);
+    }
+
+    /// A whole optional statement of a whole neighbour says nothing.
+    #[test]
+    fn a_whole_optional_statement_says_nothing() {
+        for (fixture, query) in [
+            (TEST_INPUT_ESCALATION, r#"g"in_*" { }"#),
+            (TEST_INPUT_ESCALATION, r#"mod("modx") { func { } }"#),
+            (TEST_INPUT_A, r#""main" { { { } } }"#),
+        ] {
+            let (said, _) = notices(fixture, query, 1000, true);
+            assert!(
+                said.iter().all(|w| w.1 != DiagnosticKind::Truncation),
+                "`{query}`: {said:?}"
+            );
+        }
+    }
+
+    /// With the switch off the worklist says what it said: "too many
+    /// results" on the cut optional statement, never "at least".
+    #[test]
+    fn the_worklist_still_says_too_many_results() {
+        for (fixture, query, cap, n) in [
+            (TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#, 3, 1),
+            (TEST_INPUT_ESCALATION, r#"g"in_*" { data }"#, 2, 1),
+            (TEST_INPUT_ESCALATION, r#"g"in_*" { }"#, 2, 1),
+        ] {
+            let statement = statement_at(query, n);
+            let selector = statement.command().selectors().next().unwrap();
+            let start = statement.command().query_statement_span().start();
+            let incomplete = Diagnostic::incomplete(Span::from_pest(
+                selector.span(),
+                statement.command().span().input(),
+            ));
+            let (said, _) = notices(fixture, query, cap, false);
+            let own: Vec<&String> = said.iter().filter(|w| w.0 == start).map(|w| &w.2).collect();
+            assert!(!own.is_empty(), "`{query}`: {said:?}");
+            assert!(
+                own.iter().all(|m| **m == incomplete.message),
+                "`{query}`: {said:?}"
+            );
         }
     }
 }
