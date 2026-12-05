@@ -75,9 +75,9 @@
 //! AND (in these layers OR one of these label rows).  A union with `all` is
 //! `all`, and nothing is read for it here (unit C2 walks to it).
 //!
-//! A source in a core the compiler leaves to the worklist (a stopped plan)
-//! takes its rows as before: a label use by notification, a materialised
-//! source by its own read.
+//! A source in a core too big for one read is given its rows the same way:
+//! that core is read in stages (unit G1a, [`super::staged`]), and its stages
+//! bind them as its one read does.
 
 use super::*;
 use crate::execution_context::selector_state_with;
@@ -192,8 +192,8 @@ pub(crate) fn takes(ir: &Ir, v: crate::plan::Value, statement: &Statement) -> bo
 /// statements every one of which it takes ([`taken`]).  Each with how it is
 /// taken: [`Taken::Labels`], [`Taken::Materialised`] or [`Taken::Union`].  Read from the IR,
 /// which counts nothing; whether the plan then stops at the core is decided
-/// after it is placed, and a stopped core falls back to the worklist, which
-/// answers it as before.
+/// after it is placed, and a stopped core is read in stages (unit G1a),
+/// which bind these rows as its one read does.
 fn in_cores_taken(
     statements: &[Rc<Statement>],
     root: &Statement,
@@ -506,8 +506,8 @@ async fn give_union(
 
 /// THE LONE LABEL USES OF A TREE (`statements`, its members), given their
 /// rows after its compiled cores and before its worklist: every statement
-/// that uses labels only and is neither in a compiled core nor in a core
-/// left to the worklist.  Each of its label uses derives from its label's
+/// that uses labels only and is in no compiled core (every core of two or
+/// more statements is compiled, in one read or in stages, unit G1a).  Each of its label uses derives from its label's
 /// statement as a notification would have it derive (the same read, with
 /// the same scopes, family demands and bound, made at the same point), and
 /// says a cut as the notification says it.
@@ -515,12 +515,10 @@ pub(super) async fn give_lone(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statements: &[Rc<Statement>],
-    in_fallbacks: &HashSet<usize>,
 ) -> Result<(), pest::error::Error<Rule>> {
     for statement in statements {
         let key = statement_key(statement);
-        if !uses_labels_only(statement) || ctx.compiled.is_final(key) || in_fallbacks.contains(&key)
-        {
+        if !uses_labels_only(statement) || ctx.compiled.is_final(key) {
             continue;
         }
         let parent_scope = build_parent_scope(statement, ctx);

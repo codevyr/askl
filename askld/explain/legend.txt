@@ -11,7 +11,7 @@ legend:
      op    operand              a source of a statement: a label's value, a materialised layer, or every row
      op    populate             one SQL statement of a layer's populate transaction
      op    probe                a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects
-     op    read                 a read: named Rk, a read the placement planned; named %n, one SQL statement the engine issued
+     op    read                 a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued
      op    request              the request's wall time, and what its statements took summed (they may overlap)
      op    slow                 one of the SQL statements that took longest
      op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
@@ -46,7 +46,6 @@ legend:
      key   asked=bound          one resolved neighbour by= bound in, one probe per relation through=
      key   asked=own            its own words, bound by no neighbour
      key   asked=walk           one neighbour walked=, the others tested= per row
-     key   at=                  the statement it is about
      key   attempt=             the attempt's number among the statement's attempts
      key   budget=              the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels
      key   by=                  the neighbour bound in, with its instances
@@ -67,9 +66,11 @@ legend:
      key   from=                the value it is read from
      key   how=                 how it was read
      key   how=cutlabel         the rows a cut label gave it, bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=: every statement of the core is then cut
+     key   how=cutstaged        the rows a cut stage kept of it, handed on cut: bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=; every statement of the core is then cut
      key   how=ids              its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=
      key   how=own              its own rows
      key   how=perrow           tested per row of from= along the condition along=, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap
+     key   how=staged           its ids, given by a whole stage of its core (a core too big for one read): with along=, tested along that condition both ways and read back out against what was kept of from=
      key   how=walk             walked along the condition along=, read back out from what was kept of from=
      key   in=                  the statement it is reached from
      key   instances=           how many instances the answer holds
@@ -99,6 +100,7 @@ legend:
      key   stage=               when it runs beside its statement
      key   stage=after          read after the core: an optional statement
      key   stage=before         read before its statement: an operand
+     key   stage=staged         a stage of a core too big for one read: the statement read by itself, walked to from=, bound by the ids of the other statements it is next to that are whole (or, with none, of those handed on)
      key   statements=          how many SQL statements
      key   step=                the step it was issued in
      key   step=after           an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final
@@ -112,6 +114,7 @@ legend:
      key   step=own             the statement's own read
      key   step=probe           issued for the probe it names (probe:%n)
      key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families
+     key   step=stage           the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read
      key   summed=              what they took summed
      key   symbols=             how many symbols
      key   target=              the budget of a walk from a target, in references
@@ -127,6 +130,7 @@ legend:
      key   why=                 why it is so: one of the words written after why=
      key   why=between          it lies between two statements that are required because they name a start or are written with some
      key   why=budgeted         nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)
+     key   why=cutstaged        none was read whole: the smallest a cut stage of the core handed on (rows=: the rows it kept, n+)
      key   why=depth            one of its reads would nest its tests deeper than the budget a read may nest
      key   why=first            none was read whole or counted: the first that names a start
      key   why=fits             the smallest whole statement whose walks fit their budgets
@@ -135,7 +139,6 @@ legend:
      key   why=smallest         the smallest statement read whole
      key   why=some             written with some: required, whatever it names
      key   why=start            it names where to start: a name, a glob, or a source that is not all
-     key   why=stop             the placement stops at the statement at=
      key   why=tests            one of its reads would hold more tests than the budget a read may hold
      key   why=unfit            the smallest whole statement; no candidate's walks fit their budgets
      word  bare                 no relationship word was written: the edge read is the bare one
@@ -155,7 +158,6 @@ legend:
      word  plain                the plain branch: no layer
      word  top                  at the top level: in no statement's braces
      word  unordered            it returned as many rows as its limit, in no order
-     word  worklist             answered by the worklist, statement by statement, not by a compiled read
      mode  cut                  a limit cut something out of it: a lower bound
      mode  runtime              decided when read: not counted to its budget
      mode  whole                it holds every row it asks for

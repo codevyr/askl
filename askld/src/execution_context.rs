@@ -280,8 +280,8 @@ pub struct ExecutionContext {
     /// on|off` / `ASKL_COMPILE_CORE=on|off`; the off value goes away with the
     /// worklist (unit A7).
     pub compile_core: bool,
-    /// What the compiled cores read and kept, and the cores that fell back
-    /// to the worklist, with why: for `askl explain` and the tests.  Empty
+    /// What the compiled cores read and kept, and what the stages of a core
+    /// too big for one read found: for `askl explain` and the tests.  Empty
     /// with the switch off, but for the layers each statement made, which
     /// the reference evaluator reads under either executor (unit L1).
     pub compiled: crate::statement::compiled::CompiledFacts,

@@ -53,6 +53,7 @@ fn counts(own: &[(Value, Count)]) -> Counts {
     Counts {
         own: own.iter().copied().collect(),
         walks: Default::default(),
+        stages: Default::default(),
     }
 }
 
@@ -1442,4 +1443,125 @@ fn of_candidates_that_fit_the_smaller_then_the_first_written() {
     let placed = place(&ir, &with_walks(&[]));
     assert_eq!(placed.cores[0].root, 3);
     assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(4));
+}
+
+// ---- a core too big for one read is read in stages (unit G1a) ---------
+
+/// `"a" { %2 { "b" } }`, %2 naming nothing: the chain of three, its two
+/// ends read whole.
+fn chain_of_three() -> Ir {
+    ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, named(Some(2), "\"b\"")),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(2, 3, Edge::ALL)),
+    ])
+}
+
+fn tightest() -> Budgets {
+    Budgets {
+        tests: 1,
+        depth: 1,
+        ..Budgets::default()
+    }
+}
+
+fn round_of(placed: &Placed) -> Option<&place::Round> {
+    placed.staged.first().map(|s| &s.round)
+}
+
+/// A core whose one read stops places its next round: the statement next
+/// to a whole one is read by itself, walked to from the smaller of its whole
+/// neighbours (ties to the first written), bound by the other.  Under the
+/// default budgets the same core is not staged.
+#[test]
+fn a_stopped_core_places_a_round_of_stage_reads() {
+    let ir = chain_of_three();
+    let c = counts(&[(1, exact(1)), (3, exact(1))]);
+    assert!(place(&ir, &c).staged.is_empty());
+    let placed = place_reads(&ir, &c, &tightest());
+    assert!(!placed.stops.is_empty(), "{placed:#?}");
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert_eq!(reads.len(), 1, "{reads:#?}");
+    let read = &reads[0];
+    assert_eq!((read.of, read.stage), (2, Stage::Staged));
+    assert!(
+        matches!(read.driver, Driver::Walk { from: 1, .. }),
+        "{read:#?}"
+    );
+    assert_eq!(
+        read.bound,
+        vec![Bound {
+            value: 3,
+            fenced: true
+        }]
+    );
+}
+
+/// A stage that was whole makes its statement whole: every statement is
+/// then whole and the core is placed once, within the budgets.
+#[test]
+fn once_every_statement_is_whole_the_core_is_read_once() {
+    let ir = chain_of_three();
+    let mut c = counts(&[(1, exact(1)), (2, exact(2)), (3, exact(1))]);
+    c.stages.insert(2, StageCount::Whole);
+    let placed = place_reads(&ir, &c, &tightest());
+    assert!(placed.staged.is_empty(), "{placed:#?}");
+    assert!(placed.stops.is_empty(), "{placed:#?}");
+}
+
+/// A cut stage is not read again on the same inputs: with nothing more to
+/// read, it is handed on cut, and a handed-on statement is bound as ids, so
+/// the core is then read once.
+#[test]
+fn a_cut_stage_is_handed_on_and_bound() {
+    let ir = chain_of_three();
+    let mut c = counts(&[(1, exact(1)), (2, Count::MoreThan(3)), (3, exact(1))]);
+    c.stages.insert(
+        2,
+        StageCount::Cut {
+            from: [1, 3].into_iter().collect(),
+        },
+    );
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(round_of(&placed), Some(&place::Round::Hand(vec![2])));
+    c.stages.insert(2, StageCount::Handed);
+    let placed = place_reads(&ir, &c, &tightest());
+    assert!(placed.staged.is_empty(), "{placed:#?}");
+    assert!(placed.stops.is_empty(), "{placed:#?}");
+}
+
+/// A cut stage read from one whole neighbour is read again once the other
+/// is whole too.
+#[test]
+fn a_cut_stage_is_read_again_when_a_further_neighbour_is_whole() {
+    let ir = chain_of_three();
+    let mut c = counts(&[(1, exact(1)), (2, Count::MoreThan(3)), (3, exact(1))]);
+    c.stages.insert(
+        2,
+        StageCount::Cut {
+            from: [1].into_iter().collect(),
+        },
+    );
+    let placed = place_reads(&ir, &c, &tightest());
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert_eq!(reads[0].of, 2);
+}
+
+/// Nothing of the core read whole: its root is read by itself first.
+#[test]
+fn a_core_with_nothing_whole_starts_from_its_root_alone() {
+    let ir = chain_of_three();
+    let c = counts(&[(1, capped()), (3, capped())]);
+    let placed = place_reads(&ir, &c, &tightest());
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert_eq!(reads.len(), 1);
+    assert_eq!((reads[0].of, &reads[0].driver), (1, &Driver::Own));
 }

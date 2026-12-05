@@ -29,8 +29,8 @@
 //!    made: what those said that a user sees, "matched no symbols", is said
 //!    from wave 0 ([`own_words_matched`], `Command::own_read_notices`).  A
 //!    statement with no wave-0 probe keeps its own read.
-//! 2. For each core of two or more statements whose form the compiler takes
-//!    ([`unsupported`]), ONE compiled read ([`index::db_diesel::CoreRead`],
+//! 2. For each core of two or more statements (every one: a core too big
+//!    for one read is read in stages first, [`super::staged`]), ONE compiled read ([`index::db_diesel::CoreRead`],
 //!    unit A4b), after the tree's own reads, before its worklist: from the
 //!    root, the statements beyond are walked to outward (each walk keeping the pairs it found), their survivors kept inward
 //!    (the nested tests), and each statement's rows read back out from the
@@ -46,8 +46,8 @@
 //!    draw the answer's edges beyond the edge cap, and feed the optional
 //!    statements).  The statement is FINAL: the worklist sends it no
 //!    notification.
-//! 4. The worklist then runs as it does without the switch over the cores
-//!    left to it, and notifies no optional statement; the optional
+//! 4. The worklist then runs as it does without the switch; no core is left
+//!    to it, and it notifies no optional statement; the optional
 //!    statements are read last, outward, each from the final rows of its
 //!    neighbour toward its core ([`super::optional`], unit O1b).  Drawn
 //!    statements, edges, notices and the response are produced by the code that
@@ -160,13 +160,16 @@
 //! one that reads `all` (unit C2), its filter conjunction the test, or
 //! drives a core nothing else starts (unit C4).
 //!
-//! # What falls back to the worklist
+//! # A core too big for one read is read in stages (unit G1a)
 //!
 //! A core about which the plan stops (`Stop`: past K tests or D levels in
-//! one read) is answered by the worklist as without the switch; the
-//! fallback is recorded with why ([`CompiledFacts::fallbacks`]).
-//! A core of one statement needs no compiling: its own read is its answer,
-//! as without the switch (a lone label use is given its rows by
+//! one read) is read in stages from its whole statements first
+//! ([`super::staged`]): each statement next to a whole one by itself, bound
+//! by its whole neighbours, handed on as ids when whole and as a test when
+//! cut; then the core is read once here, as placed when every statement is
+//! whole or handed on.  No core is left to the worklist.  A core of one
+//! statement needs no compiling: its own read is its answer, as without the
+//! switch (a lone label use is given its rows by
 //! [`super::given::give_lone`]).
 //!
 //! # Readings the design does not settle
@@ -209,20 +212,27 @@
 //!   ephemeral chains is A5's measurement.
 
 use super::*;
-use crate::explain::vocab;
-use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement, Stop};
+use crate::plan::place::{bound_to_beat, largest_walk, root_of_counted, CoreWalk, Placement};
 use crate::plan::{Arm, ConditionOp, Count, Counts, End, Ir, Placed, Source, Value, Walk};
 use index::db_diesel::{
     BoundedCount, CoreLine, CoreNode, CoreRead, CountedWalk, LeafTest, SideCount, WalkBudgets,
 };
 use std::collections::BTreeMap;
 
-/// What the compiled cores of a request read and kept, and the cores that
-/// fell back to the worklist.
+/// What the compiled cores of a request read and kept.
 #[derive(Debug, Clone, Default)]
 pub struct CompiledFacts {
     pub cores: Vec<CompiledCore>,
-    pub fallbacks: Vec<Fallback>,
+    /// The cores read in stages, in the order read (unit G1a,
+    /// [`super::staged`]): what `askl explain` prints of their rounds.
+    pub stagings: Vec<super::staged::Staging>,
+    /// What the stages of a core too big for one read found of its
+    /// statements, by identity (unit G1a): whole, read and cut, or handed
+    /// on cut.  The plan counts them ([`crate::plan::build::counts_of`]) and
+    /// the reads bind them ([`Nodes::given`], [`Nodes::cut_label`]).
+    pub(crate) staged: HashMap<usize, super::staged::StagedRows>,
+    /// How many stage reads the request issued (`Step::Stage`).
+    pub(crate) stage_reads: usize,
     /// The statements of the compiled cores, by identity: final, the
     /// worklist notifies them of nothing.
     finals: HashSet<usize>,
@@ -337,6 +347,13 @@ pub struct CompiledCore {
 /// What the core's read kept of one statement, and how it reached it.
 #[derive(Debug, Clone)]
 pub struct CompiledStatement {
+    /// Its ids were given by a whole stage of a core read in stages (unit
+    /// G1a), bound as a statement read whole is.
+    pub staged: bool,
+    /// The rows a cut stage kept of it, handed on cut (unit G1a): bound as a
+    /// test of its rows, as a cut label's are, and every statement of the
+    /// core is cut.
+    pub cut_staged: bool,
     pub statement: Value,
     /// The neighbour toward the root it was read back out from; `None` for
     /// the root.
@@ -361,48 +378,11 @@ pub struct CompiledStatement {
     pub lower_bound: bool,
 }
 
-/// A core the worklist answered, and why.
-#[derive(Debug, Clone)]
-pub struct Fallback {
-    pub tree: usize,
-    pub statements: Vec<Value>,
-    pub why: FallbackWhy,
-}
-
-/// Why the compiler left a core to the worklist: the plan's stop.  Its token
-/// ([`FallbackWhy::token`]) is what `askl explain` prints, and the token's
-/// meaning the sentence.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FallbackWhy {
-    /// The plan stops at a statement of the core.
-    Stop(Stop),
-}
-
-impl FallbackWhy {
-    pub fn token(&self) -> vocab::FallbackWhy {
-        match self {
-            FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
-        }
-    }
-}
-
-/// The reason as `askl explain` prints it after a core's `worklist`:
-/// `why=<token>`, then the statement it is about (`at=%s`).
-impl std::fmt::Display for FallbackWhy {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        use vocab::Key;
-        write!(f, "{}={}", Key::Why, self.token())?;
-        match self {
-            FallbackWhy::Stop(stop) => write!(f, " {}=%{}", Key::At, stop.statement()),
-        }
-    }
-}
-
 /// The plan the compiled cores of a query are read from.
 pub(super) struct Plan {
     pub(super) ir: Ir,
     pub(super) placed: Placed,
-    counts: Counts,
+    pub(super) counts: Counts,
 }
 
 impl Plan {
@@ -424,7 +404,8 @@ impl Plan {
 }
 
 /// What the compiler does with the cores of one top-level statement: the
-/// cores it takes, and those it leaves to the worklist with why.  Decided
+/// cores of two or more statements it reads, every one of them: in one read,
+/// or in stages when one read would stop (unit G1a).  Decided
 /// once per tree, right after wave 0 of the tree's probes (unit A4c): the
 /// plan reads wave 0 alone ([`crate::plan::build::counts_of`]), so the
 /// decision is the same one later, and what the compiled read replaces
@@ -433,7 +414,6 @@ pub(super) struct TreePlan {
     pub(super) plan: Plan,
     tree: usize,
     cores: Vec<crate::plan::place::CorePlan>,
-    fallbacks: Vec<Fallback>,
 }
 
 impl TreePlan {
@@ -446,39 +426,34 @@ impl TreePlan {
         given: &HashMap<usize, super::given::Given>,
         layered: &HashMap<usize, super::given::Layered>,
     ) -> Self {
-        let mut cores = Vec::new();
-        let mut fallbacks = Vec::new();
-        for core in plan
+        let cores: Vec<crate::plan::place::CorePlan> = plan
             .placed
             .cores
             .iter()
             .filter(|c| c.tree == tree && c.statements.len() > 1)
-        {
-            match unsupported(&plan, &core.statements, statements, given, layered) {
-                Some(why) => fallbacks.push(Fallback {
-                    tree,
-                    statements: core.statements.clone(),
-                    why,
-                }),
-                None => cores.push(core.clone()),
-            }
-        }
-        TreePlan {
-            plan,
-            tree,
-            cores,
-            fallbacks,
-        }
+            .cloned()
+            .collect();
+        debug_assert!(
+            cores.iter().all(|c| every_source_is_taken(
+                &plan,
+                &c.statements,
+                statements,
+                given,
+                layered
+            )),
+            "a source of a core was not given its rows"
+        );
+        TreePlan { plan, tree, cores }
     }
 
-    /// The statements (by identity) of the cores the compiler leaves to the
-    /// worklist.
-    pub(super) fn fallen_back(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
-        self.fallbacks
+    /// Whether the core of `statements` is read in stages: its one read
+    /// stops (unit G1a).
+    fn staged(&self, core: &crate::plan::place::CorePlan) -> bool {
+        self.plan
+            .placed
+            .staged
             .iter()
-            .flat_map(|f| f.statements.iter())
-            .map(|&v| statement_key(&statements[v - 1]))
-            .collect()
+            .any(|s| s.statements == core.statements)
     }
 
     /// The statements (by identity) of the cores the compiler takes.
@@ -621,6 +596,13 @@ pub(super) async fn count_walks(
     )
     .cores
     .iter()
+    .filter(|c| {
+        !plan
+            .placed
+            .staged
+            .iter()
+            .any(|s| s.statements == c.statements)
+    })
     .map(|c| c.statements.clone())
     .collect();
     let doubts: Vec<_> = crate::plan::place::doubts(&plan.ir, &plan.counts, &ctx.budgets)
@@ -729,43 +711,31 @@ fn resolved_ids(ctx: &ExecutionContext, statement: usize) -> Option<Vec<SymbolIn
     }
 }
 
-/// Why a core cannot be compiled, if it cannot: the plan's stop.  A label
-/// use given its labels' rows before the tree was placed (`given`, unit C1)
-/// is read by those rows: its source is no reason.
-fn unsupported(
+/// EVERY SOURCE OF A CORE IS TAKEN.  A statement with no source is one
+/// predicate
+/// (`reference_answer::layer_cores::a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`),
+/// and every source is taken: a label use, a materialised source and a union
+/// of the two are given their rows before the tree is placed (units C1, C3,
+/// X2; `given`, `layered`), and a statement that reads `all`, alone or under
+/// `union`, is walked to with its words as the test (unit C2), or read as
+/// the root of a core nothing else starts (unit C4)
+/// (`reference_answer::layer_cores::every_statement_with_sources_is_taken`).
+/// And a core one read cannot take is read in stages (unit G1a): nothing
+/// leaves a core to the worklist.
+fn every_source_is_taken(
     plan: &Plan,
     members: &[Value],
     statements: &[Rc<Statement>],
     given: &HashMap<usize, super::given::Given>,
     layered: &HashMap<usize, super::given::Layered>,
-) -> Option<FallbackWhy> {
-    if let Some(stop) = plan
-        .placed
-        .stops
-        .iter()
-        .find(|s| members.contains(&s.statement()))
-    {
-        return Some(FallbackWhy::Stop(*stop));
-    }
-    // A statement with no source is one predicate
-    // (`reference_answer::layer_cores::a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`),
-    // and every source is taken: a label use, a materialised source and a union
-    // of the two are given their rows before the tree is placed (units C1,
-    // C3, X2; `given`, `layered`), and a statement that reads `all`, alone
-    // or under `union`, is walked to with its words as the test (unit C2),
-    // or read as the root of a core nothing else starts (unit C4)
-    // (`reference_answer::layer_cores::every_statement_with_sources_is_taken`).
-    debug_assert!(
-        members.iter().all(|&v| {
-            let key = statement_key(&statements[v - 1]);
-            plan.ir.statement(v).is_none_or(|op| op.operands.is_empty())
-                || reads_all(plan, v)
-                || given.contains_key(&key)
-                || layered.contains_key(&key)
-        }),
-        "a source of a core was not given its rows"
-    );
-    None
+) -> bool {
+    members.iter().all(|&v| {
+        let key = statement_key(&statements[v - 1]);
+        plan.ir.statement(v).is_none_or(|op| op.operands.is_empty())
+            || reads_all(plan, v)
+            || given.contains_key(&key)
+            || layered.contains_key(&key)
+    })
 }
 
 /// Whether statement `v` reads the source `all`, alone or under `union`
@@ -780,7 +750,7 @@ fn reads_all(plan: &Plan, v: Value) -> bool {
 }
 
 /// The lines of a core, each `(value, condition)`.
-fn lines_of(plan: &Plan, conditions: &[Value]) -> Vec<(Value, ConditionOp)> {
+pub(super) fn lines_of(plan: &Plan, conditions: &[Value]) -> Vec<(Value, ConditionOp)> {
     conditions
         .iter()
         .filter_map(|&c| match plan.ir.get(c) {
@@ -820,14 +790,15 @@ pub(crate) fn outward(
     order
 }
 
-/// The statements of a core as nodes of its compiled read, from the root.
-struct Nodes<'a> {
-    plan: &'a Plan,
+/// The statements of a core as nodes of its compiled read, from the root;
+/// or of a stage's read, the lines of that stage alone (unit G1a).
+pub(super) struct Nodes<'a> {
+    pub(super) plan: &'a Plan,
     /// The driver of a core nothing starts (unit C4), if this is one.
-    budgeted: Option<Value>,
-    statements: &'a [Rc<Statement>],
-    lines: &'a [(Value, ConditionOp)],
-    ctx: &'a ExecutionContext,
+    pub(super) budgeted: Option<Value>,
+    pub(super) statements: &'a [Rc<Statement>],
+    pub(super) lines: &'a [(Value, ConditionOp)],
+    pub(super) ctx: &'a ExecutionContext,
 }
 
 impl Nodes<'_> {
@@ -835,10 +806,16 @@ impl Nodes<'_> {
     /// itself and its probe resolved it; for a label use, the rows its
     /// labels gave it when none was cut (unit C1: a whole value, read by
     /// itself, `stage=before`).
-    fn given(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
+    pub(super) fn given(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
         let key = statement_key(&self.statements[v - 1]);
         if let Some(given) = self.ctx.compiled.given.get(&key) {
             return (!given.cut).then(|| given.ids.clone());
+        }
+        // A whole stage of a core read in stages (unit G1a) gave its ids.
+        if let Some(staged) = self.ctx.compiled.staged.get(&key) {
+            if staged.how == super::staged::StagedHow::Whole {
+                return Some(staged.ids.clone());
+            }
         }
         if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_))) {
             return None;
@@ -853,14 +830,40 @@ impl Nodes<'_> {
 
     /// The rows a CUT label gave `v` (unit C1): bound into the read as a
     /// test of `v`'s rows, a lower bound of them; what the core keeps is cut.
-    fn cut_label(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
+    pub(super) fn cut_label(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
         let key = statement_key(&self.statements[v - 1]);
-        self.ctx
+        let label = self
+            .ctx
             .compiled
             .given
             .get(&key)
             .filter(|given| given.cut)
-            .map(|given| given.ids.clone())
+            .map(|given| given.ids.clone());
+        // A stage handed on cut (unit G1a): its kept rows, bound the same
+        // way.
+        label.or_else(|| {
+            self.ctx
+                .compiled
+                .staged
+                .get(&key)
+                .filter(|staged| staged.how == super::staged::StagedHow::Handed)
+                .map(|staged| staged.ids.clone())
+        })
+    }
+
+    /// Whether what a read of these nodes keeps is cut by what it is bound
+    /// by, whatever its walks: a cut label, a cut stage handed on, or a
+    /// layer read with a cut label (units C1, X2, G1a), at one of `members`.
+    pub(super) fn cut_by_input(&self, members: &[Value]) -> bool {
+        members.iter().any(|&v| {
+            self.cut_label(v).is_some()
+                || self
+                    .ctx
+                    .compiled
+                    .layered
+                    .get(&statement_key(&self.statements[v - 1]))
+                    .is_some_and(|l| l.cut)
+        })
     }
 
     /// THE RULE OF UNIT A4f: the line from `near` to `y` is tested per row
@@ -881,10 +884,14 @@ impl Nodes<'_> {
             .filter(|(_, l)| l.parent == y || l.child == y)
             .count()
             == 1;
+        // A statement whose rows are bound (a stage gave them, unit G1a) is
+        // a test both ways, never streamed.
         let fires = line.parent == near
             && matches!(statement.kind(), ChildKind::Some)
             && leaf
-            && statement.command().get_labels().is_empty();
+            && statement.command().get_labels().is_empty()
+            && self.given(y).is_none()
+            && self.cut_label(y).is_none();
         if !fires {
             return None;
         }
@@ -895,7 +902,7 @@ impl Nodes<'_> {
         })
     }
 
-    fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
+    pub(super) fn node(&self, v: Value, from: Option<Value>) -> CoreNode {
         let statement = &self.statements[v - 1];
         let mut beyond = Vec::new();
         for (_, line) in self.lines {
@@ -1099,7 +1106,7 @@ pub struct Emptied {
 /// middle of the root's side, a fan away from the root, a walked statement
 /// with rows beyond it that its walk did reach (the module doc of
 /// `empty_core_test.rs` and the unit's report list the shapes).
-fn emptiness_note(
+pub(super) fn emptiness_note(
     ctx: &ExecutionContext,
     statements: &[Rc<Statement>],
     lines: &[(Value, ConditionOp)],
@@ -1260,7 +1267,11 @@ pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
     )
 }
 
-fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
+pub(super) fn failed(
+    statement: &Statement,
+    what: &str,
+    e: anyhow::Error,
+) -> pest::error::Error<Rule> {
     pest::error::Error::new_from_span(
         pest::error::ErrorVariant::CustomError {
             message: format!("Failed to {what}: {e}"),
@@ -1269,22 +1280,50 @@ fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::E
     )
 }
 
-/// Compile the cores of one top-level statement that the compiler takes
-/// ([`TreePlan`]): read each, install its rows as the statements'
-/// selections, and mark the statements final.  The cores it does not take
-/// are recorded as fallbacks.
+/// Compile the cores of one top-level statement ([`TreePlan`]): read each,
+/// install its rows as the statements' selections, and mark the statements
+/// final.  A core whose one read stops is read in stages first
+/// ([`super::staged`], unit G1a), then once, as placed when every statement
+/// of it is whole or handed on.  `root` is the query's root statement.
 pub(super) async fn compile_tree(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statements: &[Rc<Statement>],
+    root: &Statement,
     tree_plan: &TreePlan,
 ) -> Result<(), pest::error::Error<Rule>> {
-    let plan = &tree_plan.plan;
     let tree = tree_plan.tree;
-    ctx.compiled
-        .fallbacks
-        .extend(tree_plan.fallbacks.iter().cloned());
     for core in &tree_plan.cores {
+        if tree_plan.staged(core) {
+            let (plan, core, ended) =
+                super::staged::stage_core(ctx, cfg, statements, root, core).await?;
+            compile_core(ctx, cfg, statements, &plan, &core, tree, ended).await?;
+        } else {
+            compile_core(ctx, cfg, statements, &tree_plan.plan, core, tree, None).await?;
+        }
+    }
+    Ok(())
+}
+
+/// The note an empty core says, when it is known before its read: a core
+/// read in stages that a whole, empty stage ended (unit G1a) says the note
+/// of that stage's read, if any.
+pub(super) type EndedNote = Option<(Emptied, Vec<Diagnostic>)>;
+
+/// Read one core of tree `tree` from `plan` (unit A4): its one read, the
+/// read-backs of its statements' rows, their installation.  `ended`: the
+/// note of a core a stage ended (unit G1a), said in place of the one its
+/// read's facts would give.
+async fn compile_core(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    plan: &Plan,
+    core: &crate::plan::place::CorePlan,
+    tree: usize,
+    ended: Option<EndedNote>,
+) -> Result<(), pest::error::Error<Rule>> {
+    {
         let root = core.root;
         let lines = lines_of(plan, &core.conditions);
         // A CORE NOTHING STARTS SPENDS AT MOST `all_rows` ROWS ON ITS ROOT
@@ -1335,17 +1374,20 @@ pub(super) async fn compile_tree(
             .copied()
             .filter(|&v| nodes.given(v).is_some())
             .collect();
-        // A cut label bound into the read (unit C1): its missing rows may
-        // hold matches the read did not see, so every statement it keeps
-        // is a lower bound.
-        let core_cut_by_label = core.statements.iter().any(|&v| {
-            nodes.cut_label(v).is_some()
-                || ctx
-                    .compiled
-                    .layered
+        // A cut label bound into the read (unit C1), or a cut stage handed
+        // on (unit G1a): its missing rows may hold matches the read did not
+        // see, so every statement it keeps is a lower bound.
+        let core_cut_by_label = nodes.cut_by_input(&core.statements);
+        let staged_how: HashMap<Value, super::staged::StagedHow> = core
+            .statements
+            .iter()
+            .filter_map(|&v| {
+                ctx.compiled
+                    .staged
                     .get(&statement_key(&statements[v - 1]))
-                    .is_some_and(|l| l.cut)
-        });
+                    .map(|s| (v, s.how.clone()))
+            })
+            .collect();
         let number = ctx.compiled.reads;
         ctx.compiled.reads += 1;
         let root_statement = &statements[root - 1];
@@ -1371,7 +1413,10 @@ pub(super) async fn compile_tree(
                 .given
                 .get(&statement_key(&statements[v - 1]))
                 .is_some_and(|g| g.cut);
+            let how = staged_how.get(&v).cloned();
             kept.push(CompiledStatement {
+                staged: how == Some(super::staged::StagedHow::Whole),
+                cut_staged: how == Some(super::staged::StagedHow::Handed),
                 statement: v,
                 from: near.map(|(n, _, _)| n),
                 along: near.map(|(_, c, _)| c),
@@ -1392,7 +1437,10 @@ pub(super) async fn compile_tree(
 
         // The note of an empty core, decided before the compiled rows take
         // the place of what the statements' own reads found.
-        let note = emptiness_note(ctx, statements, &lines, &read, core_facts.as_ref(), &kept);
+        let note = match ended {
+            Some(note) => note,
+            None => emptiness_note(ctx, statements, &lines, &read, core_facts.as_ref(), &kept),
+        };
 
         // Each statement's rows, read back by id with their families, are
         // its selection.  The scopes bind each compiled neighbour by what the

@@ -44,11 +44,10 @@ fn runs(case: &Case) -> (Answer, Answer, super::differential::Rows) {
 }
 
 fn no_label_falls_back(case: &Case, on: &Answer) {
-    assert!(
-        on.fallbacks.is_empty(),
-        "`{}`: a core with a label use fell back: {:?}",
-        case.query,
-        on.fallbacks
+    assert_eq!(
+        on.compiled, on.cores,
+        "`{}`: a core with a label use was not compiled: {on:?}",
+        case.query
     );
 }
 

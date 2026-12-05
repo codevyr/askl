@@ -48,7 +48,7 @@ mod count_test;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use budgets::Budgets;
 pub use place::{place_reads, Placed};
@@ -349,4 +349,26 @@ pub struct Counts {
     pub own: BTreeMap<Value, Count>,
     /// A walk along a condition's line, by the count read.
     pub walks: BTreeMap<(Value, Walk), Count>,
+    /// What the stages of a core too big for one read found of its
+    /// statements so far (unit G1a, [`place::Placed::staged`]): the
+    /// placement places the next round from them.  Empty for every core
+    /// that fits one read.
+    pub stages: BTreeMap<Value, StageCount>,
+}
+
+/// What a stage found of one statement of a core read in stages (unit
+/// G1a).  Its rows' count is in [`Counts::own`]: exact when whole, more
+/// than what was kept when cut.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StageCount {
+    /// Read by itself, bound by its whole neighbours, and whole: its rows
+    /// are known exactly and bound into later reads as ids.
+    Whole,
+    /// Read by itself, bound by the whole neighbours `from`, and cut: not
+    /// trusted as a set, read again only once a neighbour beyond `from`
+    /// is whole.
+    Cut { from: BTreeSet<Value> },
+    /// Handed on cut: what it kept is bound into later reads as a test of
+    /// its rows, a lower bound, and every statement of its core is cut.
+    Handed,
 }

@@ -42,7 +42,7 @@ fn said(query: &str, cap: Option<usize>) -> Said {
         ctx.compiled.cores.len(),
         1,
         "`{query}` cap {cap:?}: one compiled core ({:?})",
-        ctx.compiled.fallbacks
+        ctx.compiled.placements
     );
     let core = &ctx.compiled.cores[0];
     let statements = statements_of(query);
