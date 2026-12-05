@@ -364,10 +364,16 @@ pub enum StageCount {
     /// Read by itself, bound by its whole neighbours, and whole: its rows
     /// are known exactly and bound into later reads as ids.
     Whole,
-    /// Read by itself, bound by the whole neighbours `from`, and cut: not
-    /// trusted as a set, read again only once a neighbour beyond `from`
-    /// is whole.
-    Cut { from: BTreeSet<Value> },
+    /// Read by itself (or in a ring, unit G1b), bound by the whole
+    /// neighbours `from`, and cut: not trusted as a set, read again only
+    /// once a neighbour beyond `from` is whole.  `ring`: the statements
+    /// (other than the whole ones bounding them) of the largest ring read
+    /// around it and found cut ([`place::Ring`]); a ring is not read again
+    /// on them, only a larger one.
+    Cut {
+        from: BTreeSet<Value>,
+        ring: Option<BTreeSet<Value>>,
+    },
     /// Handed on cut: what it kept is bound into later reads as a test of
     /// its rows, a lower bound, and every statement of its core is cut.
     Handed,

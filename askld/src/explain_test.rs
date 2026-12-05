@@ -468,6 +468,28 @@ fn a_core_beyond_the_limits_is_read_in_stages() {
     );
     explained_compiled_within(
         "a_cut_stage_is_handed_on_cut",
+        crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
+        r#""caller" { some func { some func } }"#,
+        Some(2),
+        Some(tight),
+    );
+}
+
+/// A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b): at read cap one,
+/// `some func` next to `"main"` is cut by itself (`main` calls two
+/// functions); the ring around it, read from `"main"` with the statement
+/// beyond it as one read (`stage=ring`, round 2), keeps one row of each,
+/// whole, and the core is read once from what it found.  (Still cut at its
+/// largest, the ring hands on what it kept: `a_cut_stage_is_handed_on_cut`.)
+#[test]
+fn a_cut_stage_is_read_with_its_neighbours() {
+    let tight = crate::plan::Budgets {
+        tests: 1,
+        depth: 1,
+        ..crate::plan::Budgets::default()
+    };
+    explained_compiled_within(
+        "a_cut_stage_is_read_with_its_neighbours",
         TEST_INPUT_A,
         r#""main" { some func { some func } }"#,
         Some(1),

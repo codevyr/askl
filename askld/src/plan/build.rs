@@ -280,9 +280,13 @@ pub(crate) fn counts_of(
         let n = staged.ids.len() as u64;
         let (count, stage) = match &staged.how {
             crate::statement::staged::StagedHow::Whole => (Count::Exact(n), StageCount::Whole),
-            crate::statement::staged::StagedHow::Cut { from } => {
-                (Count::MoreThan(n), StageCount::Cut { from: from.clone() })
-            }
+            crate::statement::staged::StagedHow::Cut { from, ring } => (
+                Count::MoreThan(n),
+                StageCount::Cut {
+                    from: from.clone(),
+                    ring: ring.clone(),
+                },
+            ),
             crate::statement::staged::StagedHow::Handed => (Count::MoreThan(n), StageCount::Handed),
         };
         counts.own.insert(value, count);

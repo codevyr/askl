@@ -174,15 +174,22 @@ fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
     }
 }
 
-/// (d) A STAGE CUT BY A SMALL READ CAP (`main` calls two functions, the
-/// cap is one): `some func` next to `"main"` is read and cut, handed on cut
-/// with the row it kept, and the statement beyond it is read from that row.
-/// Every statement of the core says "at least N" (or "none found"), and
-/// every row shown is the oracle's.
+/// (d) A STAGE CUT BY A SMALL READ CAP, AND STILL CUT READ WITH ITS
+/// NEIGHBOURS (`rec` calls itself and is defined three times; `caller`
+/// calls `rec`; the cap is two): `some func` next to `"caller"` is read and
+/// cut (three rows); read with the statement beyond it (unit G1b) it keeps
+/// the one `rec` that calls anything, but what that one calls is three rows
+/// again, cut, and no larger ring exists.  Both are handed on cut with
+/// what the ring kept.  Every statement of the core says "at least N" (or
+/// "none found"), and every row shown is the oracle's.
 #[test]
 fn a_cut_stage_makes_every_statement_a_lower_bound() {
-    let query = r#""main" { some func { some func } }"#;
-    let case = case(TEST_INPUT_A, query, Some(1));
+    let query = r#""caller" { some func { some func } }"#;
+    let case = case(
+        crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
+        query,
+        Some(2),
+    );
     let (staged, _one_read, _off, oracle) = runs(&case, Some(tight()));
     was_staged(&case, &staged);
     assert!(staged.cut, "`{query}`: {staged:?}");
@@ -191,8 +198,8 @@ fn a_cut_stage_makes_every_statement_a_lower_bound() {
         None,
         "`{query}`: staged {staged:?} oracle {oracle:?}"
     );
-    // One notice per statement; the two `some func` say the same text.
-    for text in [r#"`"main"`"#, "`some func`"] {
+    // One notice per statement; the two `some func` say their own counts.
+    for text in [r#"`"caller"`"#, "`some func`"] {
         assert!(
             staged.notices.iter().any(|n| (n.contains("at least ")
                 || n.contains("none found in "))
@@ -327,4 +334,210 @@ fn no_core_is_left_to_the_worklist_even_when_every_core_is_staged() {
     });
     assert!(staged > 0, "no core was staged");
     assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+// ---- a cut stage is read with its neighbours (unit G1b) ----------------
+
+/// How many rings and stage reads the stagings of a run with the switch on
+/// read, under one test and one level a read at `read_cap`, with its answer.
+fn rings_of(
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+) -> (usize, usize, crate::execution_context::ExecutionContext) {
+    use crate::statement::staged::StageRound;
+    let (_res, ctx, _trace) = crate::test_util::run_query_with_tests_and_depth_traced(
+        fixture,
+        query,
+        true,
+        Some((1, 1)),
+        read_cap,
+    );
+    let rounds = ctx.compiled.stagings.iter().flat_map(|s| s.rounds.iter());
+    let rings = rounds
+        .clone()
+        .filter(|r| matches!(r, StageRound::Ring(_)))
+        .count();
+    let reads = rounds
+        .map(|r| match r {
+            StageRound::Read(reads) => reads.len(),
+            StageRound::Ring(_) => 1,
+            StageRound::Hand(_) => 0,
+        })
+        .sum();
+    (rings, reads, ctx)
+}
+
+/// (a) A CUT STAGE IS READ WITH ITS NEIGHBOURS: `main` calls two functions,
+/// the read cap is one, so `some func` next to `"main"`, read by itself, is
+/// cut; read with the statement beyond it (only `a` calls anything, `b`),
+/// one row each: the ring is whole, every statement of it is whole, and the
+/// answer is the oracle's, whole, as one read of the core answers it.
+#[test]
+fn a_cut_stage_is_read_with_the_statement_beyond_it() {
+    let query = r#""main" { some func { some func } }"#;
+    let case = case(TEST_INPUT_A, query, Some(1));
+    let (staged, one_read, off, oracle) = runs(&case, Some(tight()));
+    was_staged(&case, &staged);
+    assert!(!one_read.cut, "`{query}`: {one_read:?}");
+    assert!(!staged.cut, "`{query}`: {staged:?}");
+    assert_eq!(
+        within(&staged.rows, &oracle, true),
+        None,
+        "`{query}`: staged {staged:?} oracle {oracle:?}"
+    );
+    assert_eq!(staged.rows, one_read.rows, "{staged:?} {one_read:?}");
+    assert_eq!(staged.notices, one_read.notices, "{staged:?} {one_read:?}");
+    assert_eq!(off.staged, 0, "{off:?}");
+    let (rings, _, _) = rings_of(TEST_INPUT_A, query, Some(1));
+    assert_eq!(rings, 1, "one ring made it whole");
+}
+
+/// (b) THE CORPUS QUERIES THAT G1a LEFT "AT LEAST N" STAGED although one
+/// read answers them whole: under one test and one level a read, at read
+/// caps 2 and 8 (what unit A5 runs every query at: no probe cap of its
+/// own), each is answered whole and equal to the oracle and to the one
+/// read.
+#[test]
+fn the_corpus_queries_cut_by_their_stages_are_whole_with_rings() {
+    use crate::test_util::{TEST_INPUT_ADVERSARIAL_CASES, TEST_INPUT_MODULES};
+    for (fixture, query, read_cap) in [
+        (
+            TEST_INPUT_MODULES,
+            r#"g"test.*" { g"test.*" { "test.b" } }"#,
+            2,
+        ),
+        (
+            TEST_INPUT_MODULES,
+            r#"all where g"test.*" { g"test.*" { "test.b" } }"#,
+            2,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"dir("/mm") { has func { func { func { "kfree" } } } }"#,
+            2,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"dir("/mm") { has func { func { func { "kfree" } } } }"#,
+            8,
+        ),
+    ] {
+        let case = case(fixture, query, Some(read_cap));
+        let (staged, one_read, _off, oracle) = runs(&case, Some(tight()));
+        was_staged(&case, &staged);
+        assert!(!one_read.cut, "`{query}` cap {read_cap}: {one_read:?}");
+        assert!(!staged.cut, "`{query}` cap {read_cap}: {staged:?}");
+        assert_eq!(
+            within(&staged.rows, &oracle, true),
+            None,
+            "`{query}` cap {read_cap}: staged {staged:?} oracle {oracle:?}"
+        );
+        assert_eq!(staged.rows, one_read.rows, "`{query}` cap {read_cap}");
+    }
+}
+
+/// (c) A RING PAST THE LIMITS OF ONE READ IS NOT READ: `some func` next to
+/// `"main"` is cut at read cap one, and the ring around it would hold its
+/// 30 unread children, 61 tests in one read, past K = 48.  It is handed on
+/// cut, as unit G1a hands it, and every statement of the core says "at
+/// least N" (or "none found"); every row shown is the oracle's.
+#[test]
+fn a_ring_past_the_limits_of_one_read_is_not_read() {
+    let query: &'static str = Box::leak(
+        format!(
+            "\"main\" {{ some func {{ {} }} }}",
+            vec!["some func"; 30].join("; ")
+        )
+        .into_boxed_str(),
+    );
+    let case = case(TEST_INPUT_A, query, Some(1));
+    let (staged, _one_read, _off, oracle) = runs(&case, None);
+    was_staged(&case, &staged);
+    assert!(staged.cut, "{staged:?}");
+    assert_eq!(
+        within(&staged.rows, &oracle, false),
+        None,
+        "staged {staged:?} oracle {oracle:?}"
+    );
+    let lower_bounds = staged
+        .notices
+        .iter()
+        .filter(|n| n.contains("at least ") || n.contains("none found in "))
+        .count();
+    assert!(lower_bounds >= 2, "{staged:?}");
+    for text in [r#"`"main"`"#, "`some func`"] {
+        assert!(
+            staged.notices.iter().any(|n| (n.contains("at least ")
+                || n.contains("none found in "))
+                && n.contains(text)),
+            "{text} is a lower bound: {staged:?}"
+        );
+    }
+    let (_res, ctx, _trace) = crate::test_util::run_query_with_tests_and_depth_traced(
+        TEST_INPUT_A,
+        query,
+        true,
+        None,
+        Some(1),
+    );
+    assert_eq!(ctx.compiled.stagings.len(), 1);
+    assert!(
+        !ctx.compiled.stagings[0]
+            .rounds
+            .iter()
+            .any(|r| matches!(r, crate::statement::staged::StageRound::Ring(_))),
+        "no ring is read: {:?}",
+        ctx.compiled.stagings
+    );
+}
+
+/// (d) A CORE THAT STAGES ANSWER WHOLE READS NO RING: the reads it issues
+/// are the stage reads unit G1a issued (counted before this unit), none
+/// more.
+#[test]
+fn a_core_its_stages_answer_whole_reads_no_ring() {
+    for (fixture, query, stage_reads) in [
+        (TEST_INPUT_A, r#""main" { func { "b" } }"#, 1),
+        (TEST_INPUT_A, r#""main" { func { some func } }"#, 2),
+        (TEST_INPUT_A, r#"func { "b"; "a" }"#, 1),
+        (
+            TEST_INPUT_ESCALATION,
+            r#"mod("modx") { func { "lock" } }"#,
+            1,
+        ),
+    ] {
+        let (rings, reads, ctx) = rings_of(fixture, query, None);
+        assert_eq!(ctx.compiled.stagings.len(), 1, "`{query}`");
+        assert_eq!(rings, 0, "`{query}`");
+        assert_eq!(reads, stage_reads, "`{query}`");
+        assert_eq!(ctx.compiled.stage_reads, stage_reads, "`{query}`");
+    }
+}
+
+/// (e) WITH THE SWITCH OFF NOTHING CHANGES for the queries rings make whole:
+/// the worklist reads no stage and no ring.  (Its cut answer to the first is
+/// not within the oracle: `b` among what `main` calls, a row of no full
+/// match; that is the worklist's, unchanged.)
+#[test]
+fn with_the_switch_off_the_queries_rings_make_whole_are_as_before() {
+    use crate::test_util::{TEST_INPUT_ADVERSARIAL_CASES, TEST_INPUT_MODULES};
+    for (fixture, query, read_cap) in [
+        (TEST_INPUT_A, r#""main" { some func { some func } }"#, 1),
+        (
+            TEST_INPUT_MODULES,
+            r#"g"test.*" { g"test.*" { "test.b" } }"#,
+            2,
+        ),
+        (
+            TEST_INPUT_ADVERSARIAL_CASES,
+            r#"dir("/mm") { has func { func { func { "kfree" } } } }"#,
+            8,
+        ),
+    ] {
+        let case = case(fixture, query, Some(read_cap));
+        let (_staged, _one_read, off, _oracle) = runs(&case, Some(tight()));
+        assert_eq!(off.compiled, 0, "`{query}`: {off:?}");
+        assert_eq!(off.staged, 0, "`{query}`: {off:?}");
+    }
 }

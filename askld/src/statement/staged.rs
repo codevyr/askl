@@ -26,7 +26,17 @@
 //!   empty, whole, and the note is the one that stage's read gives.
 //! - CUT: not trusted as a set; read again only once a further neighbour is
 //!   whole ([`StagedHow::Cut`] records the neighbours it was read from).
-//!   When no round is left to read, a cut statement is HANDED ON CUT
+//! - A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b; the owner: "starting
+//!   with z, caching it and if it is cut, fuse into {z} and so on"): when no
+//!   statement is left next to a whole one, the cut statement with the
+//!   fewest rows kept is read in a RING ([`crate::plan::place::Ring`]): with
+//!   the pending statements within distance k of it and the whole ones
+//!   bounding them, as one compiled read, k = 1, 2, … while the ring's
+//!   placement stays within the limits of one read.  Whole: every statement
+//!   of it is whole and the rounds go on.  Cut: each keeps what the ring
+//!   kept, and only a larger ring is read next.  A ring read counts against
+//!   the stage budget once for each of its pending statements.
+//!   When no ring is left to read, a cut statement is HANDED ON CUT
 //!   ([`StagedHow::Handed`]): what it kept is bound into the core's read as
 //!   a test of its rows, unit C1's cut label, and every statement of the
 //!   core is then a lower bound ("at least N" / "none found …",
@@ -45,8 +55,16 @@
 //! it (a whole stage's rows hold every final row; a cut one's bound as a
 //! test can only remove rows, and then the answer says so).
 //!
-//! DEPARTURES FROM `14-to-d1-plan.md` §3.1 (no rings yet, unit G1b), each
-//! the conservative reading:
+//! DEPARTURES FROM `14-to-d1-plan.md` §3.1, each the conservative reading:
+//! - A ring is held to the limits of one read ([`crate::plan::budgets::TESTS`],
+//!   [`crate::plan::budgets::DEPTH`]), not to the request's K and D: those
+//!   decide only that a core is read in stages (a test lowers them to
+//!   stage every core).
+//! - No ring is read once it cannot make the answer whole: after a
+//!   statement of the core was handed on, or while a cut statement has
+//!   only whole neighbours (its stage was bound by all of them).  A ring
+//!   still cut at its largest hands on every cut statement, its own with
+//!   what it kept, as unit G1a hands them on.
 //! - A statement no whole statement is next to, once nothing more can be
 //!   read from whole ones and every cut one is handed on, is read from the
 //!   neighbours handed on (its stage is cut: its input is a lower bound),
@@ -63,9 +81,9 @@ use super::compiled::{
     Plan,
 };
 use super::*;
-use crate::plan::place::{CorePlan, Driver, Read as PlacedRead, RootWhy, Round, Stop};
+use crate::plan::place::{CorePlan, Driver, Read as PlacedRead, Ring, RootWhy, Round, Stop};
 use crate::plan::{ConditionOp, Value};
-use index::db_diesel::{CoreRead, CoreRows, WalkBudgets};
+use index::db_diesel::{CoreNode, CoreRead, CoreRows, WalkBudgets};
 use std::collections::BTreeSet;
 
 /// At most this many stage reads per statement of a core read in stages
@@ -95,8 +113,13 @@ pub enum StagedHow {
     /// Whole: its rows are known exactly and bound into later reads as ids.
     Whole,
     /// Read bound by the whole neighbours `from` and cut: read again once a
-    /// neighbour beyond them is whole, else handed on.
-    Cut { from: BTreeSet<Value> },
+    /// neighbour beyond them is whole, else read with its neighbours or
+    /// handed on.  `ring`: the pending statements of the largest ring read
+    /// around it, found cut (unit G1b, [`crate::plan::place::Ring`]).
+    Cut {
+        from: BTreeSet<Value>,
+        ring: Option<BTreeSet<Value>>,
+    },
     /// Handed on cut: bound into later reads as a test of its rows.
     Handed,
 }
@@ -120,6 +143,18 @@ pub enum StageRound {
     /// The statements handed on cut, each with how many rows it kept: no
     /// round was left to read, or the stage budget was spent.
     Hand(Vec<(Value, usize)>),
+    /// A ring read (unit G1b): the read as placed, and what it kept of each
+    /// of its pending statements, in the order read.
+    Ring(RingRead),
+}
+
+/// One ring read and what it kept of its pending statements (unit G1b).
+#[derive(Debug, Clone)]
+pub struct RingRead {
+    /// Its position among the request's stage reads (`Step::Stage`).
+    pub number: usize,
+    pub read: PlacedRead,
+    pub kept: Vec<CompiledStatement>,
 }
 
 /// One stage read and what it kept of its statement.
@@ -215,7 +250,7 @@ pub(super) async fn stage_core(
                 }
                 staging.rounds.push(StageRound::Hand(record));
             }
-            Round::Read(reads) if made + reads.len() > budget => {
+            round if made + round.reads() > budget => {
                 // THE BUDGET IS SPENT: every statement not yet whole or
                 // handed on is handed on cut, with what it kept.
                 covered = None;
@@ -236,29 +271,45 @@ pub(super) async fn stage_core(
                 covered = covering;
                 staging.rounds.push(StageRound::Read(record));
                 if let Some(note) = end {
-                    // A WHOLE STAGE WITH NO ROWS ENDS THE CORE: no match of
-                    // the core can pass it, so every statement is empty.
                     ended = Some(note);
-                    let plan = Plan::of(statements, root, ctx);
-                    for &v in &core.statements {
-                        if !crate::plan::place::bound_by_ids(
-                            &plan.ir,
-                            &plan.counts,
-                            &ctx.budgets,
-                            v,
-                        ) {
-                            ctx.compiled.staged.insert(
-                                key(v),
-                                StagedRows {
-                                    ids: Vec::new(),
-                                    how: StagedHow::Whole,
-                                    bound_by: None,
-                                },
-                            );
-                        }
-                    }
+                    end_the_core(ctx, statements, root, core);
                 }
             }
+            Round::Ring(ring) => {
+                made += ring.statements.len();
+                let (record, end, covering) =
+                    read_ring(ctx, cfg, statements, &plan, core, *ring).await?;
+                covered = covering;
+                staging.rounds.push(StageRound::Ring(record));
+                if let Some(note) = end {
+                    ended = Some(note);
+                    end_the_core(ctx, statements, root, core);
+                }
+            }
+        }
+    }
+}
+
+/// A WHOLE STAGE (or ring) WITH NO ROWS ENDS THE CORE: no match of the core
+/// can pass it, so every statement not yet whole or handed on is empty and
+/// whole.
+fn end_the_core(
+    ctx: &mut ExecutionContext,
+    statements: &[Rc<Statement>],
+    root: &Statement,
+    core: &CorePlan,
+) {
+    let plan = Plan::of(statements, root, ctx);
+    for &v in &core.statements {
+        if !crate::plan::place::bound_by_ids(&plan.ir, &plan.counts, &ctx.budgets, v) {
+            ctx.compiled.staged.insert(
+                statement_key(&statements[v - 1]),
+                StagedRows {
+                    ids: Vec::new(),
+                    how: StagedHow::Whole,
+                    bound_by: None,
+                },
+            );
         }
     }
 }
@@ -445,6 +496,7 @@ async fn read_round(
         let how = if cut {
             StagedHow::Cut {
                 from: p.from.clone(),
+                ring: None,
             }
         } else {
             StagedHow::Whole
@@ -473,6 +525,186 @@ async fn read_round(
         });
     }
     Ok((record, end, covering))
+}
+
+/// READ A RING (unit G1b): one compiled read of the ring's part of the core,
+/// from the root its placement chose, its whole statements' ids bound.
+/// Whole (no walk past its budget, every statement's rows within the read
+/// cap, nothing cut bound into it): every pending statement of it becomes
+/// whole with what the read kept of it; a whole statement with no row ends
+/// the core, as a whole, empty stage does.  Cut: each keeps what the read
+/// kept of it, cut, and the statement it was read around records the ring,
+/// so that only a larger one is read next.  Each records what it was
+/// narrowed by: every other statement of the ring.  Also, when the ring is
+/// the whole core and whole with a match, its rows (the core is not read
+/// again, as for a stage that [`covers_the_core`]).
+async fn read_ring(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    plan: &Plan,
+    core: &CorePlan,
+    ring: Ring,
+) -> Result<(RingRead, Option<EndedNote>, Option<CoreRows>), pest::error::Error<Rule>> {
+    fn tested_in(node: &CoreNode, v: Value) -> Option<index::db_diesel::LeafTest> {
+        node.beyond.iter().find_map(|l| {
+            if l.node.tag == v {
+                l.tested
+            } else {
+                tested_in(&l.node, v)
+            }
+        })
+    }
+    let all_lines = lines_of(plan, &core.conditions);
+    let lines: Vec<(Value, ConditionOp)> = all_lines
+        .iter()
+        .filter(|(c, _)| ring.lines.contains(c))
+        .copied()
+        .collect();
+    let members: Vec<Value> = ring.statements.iter().chain(&ring.bound).copied().collect();
+    let number = ctx.compiled.stage_reads;
+    ctx.compiled.stage_reads += 1;
+    // A core nothing starts (unit C4) read from its driver spends its budget
+    // on it.
+    let budgeted = matches!(ring.why, RootWhy::Budgeted(_));
+    let budgets = if budgeted {
+        let rows = ctx.budgets.all_rows;
+        WalkBudgets {
+            target_walk: rows,
+            extent_walk: rows,
+            root_rows: rows,
+        }
+    } else {
+        WalkBudgets {
+            target_walk: ctx.budgets.target_walk,
+            extent_walk: ctx.budgets.extent_walk,
+            root_rows: ctx.budgets.extent_walk,
+        }
+    };
+    let nodes = Nodes {
+        plan,
+        budgeted: budgeted.then_some(ring.root),
+        statements,
+        lines: &lines,
+        ctx,
+    };
+    let read = CoreRead {
+        root: nodes.node(ring.root, None),
+        budgets,
+    };
+    let cut_by_input = nodes.cut_by_input(&members);
+    // The whole neighbours of each pending statement, in the whole core.
+    let whole_neighbours: Vec<BTreeSet<Value>> = ring
+        .statements
+        .iter()
+        .map(|&v| {
+            all_lines
+                .iter()
+                .filter_map(|(_, l)| {
+                    if l.parent == v {
+                        Some(l.child)
+                    } else if l.child == v {
+                        Some(l.parent)
+                    } else {
+                        None
+                    }
+                })
+                .filter(|&w| nodes.given(w).is_some())
+                .collect()
+        })
+        .collect();
+
+    let issuer = Issuer {
+        statement: Some(statement_key(&statements[ring.around - 1])),
+        step: Step::Stage(number),
+    };
+    let eph = ctx.eph.clone();
+    let rows = issued_for(issuer, cfg.index.read_core(&read, &eph))
+        .await
+        .map_err(|e| failed(&statements[ring.around - 1], "read a ring of a core", e))?;
+    record_below(ctx, statements, &read, &rows, cut_by_input);
+
+    let whole =
+        !cut_by_input && rows.kept.iter().all(|k| !k.cut) && rows.kept.len() == members.len();
+    let mut kept: Vec<CompiledStatement> = Vec::new();
+    let mut found: Vec<(Value, Vec<SymbolInstanceId>)> = Vec::new();
+    for (v, near) in outward(ring.root, &lines) {
+        let Some(k) = rows.kept.iter().find(|k| k.tag == v) else {
+            continue;
+        };
+        let pending = ring.statements.contains(&v);
+        kept.push(CompiledStatement {
+            staged: false,
+            cut_staged: false,
+            statement: v,
+            from: near.map(|(n, _, _)| n),
+            along: near.map(|(_, c, _)| c),
+            given: !pending,
+            cut_label: false,
+            tested: tested_in(&read.root, v),
+            rows: k.ids.ids().len(),
+            lower_bound: k.cut || cut_by_input,
+        });
+        if pending {
+            found.push((v, k.ids.ids().to_vec()));
+        }
+    }
+    let end = if whole && found.iter().any(|(_, ids)| ids.is_empty()) {
+        Some(emptiness_note(
+            ctx,
+            statements,
+            &lines,
+            &read,
+            rows.facts.as_ref(),
+            &kept,
+        ))
+    } else {
+        None
+    };
+    let covering = (whole
+        && end.is_none()
+        && members.len() == core.statements.len()
+        && lines.len() == all_lines.len())
+    .then(|| rows.clone());
+    let tried: BTreeSet<Value> = ring.statements.iter().copied().collect();
+    for (at, &v) in ring.statements.iter().enumerate() {
+        let ids = found
+            .iter()
+            .find(|(w, _)| *w == v)
+            .map(|(_, ids)| ids.clone())
+            .unwrap_or_default();
+        let how = if whole {
+            StagedHow::Whole
+        } else {
+            StagedHow::Cut {
+                from: whole_neighbours[at].clone(),
+                ring: (v == ring.around).then(|| tried.clone()),
+            }
+        };
+        let bound_by = members
+            .iter()
+            .filter(|&&w| w != v)
+            .map(|&w| statement_key(&statements[w - 1]))
+            .collect();
+        ctx.compiled.staged.insert(
+            statement_key(&statements[v - 1]),
+            StagedRows {
+                ids,
+                how,
+                bound_by: Some(bound_by),
+            },
+        );
+    }
+    let kept = kept.into_iter().filter(|k| !k.given).collect();
+    Ok((
+        RingRead {
+            number,
+            read: ring.read,
+            kept,
+        },
+        end,
+        covering,
+    ))
 }
 
 /// Whether a stage read is the read of its whole core: it binds every other
