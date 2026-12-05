@@ -11,13 +11,18 @@
 //! has one, classifies every switch-on run by the rule of A5 against all the
 //! switch-off runs together ([`classify_orders`]: the orders agree when all
 //! of them do).  Where the oracle has none, the two executors are compared
-//! with each other only.  `ASKL_A5_BUDGETS=<target>,<extent>` runs every
+//! with each other only.  A query that makes layers is held to the oracle
+//! over the layers its runs made (unit L1, [`oracle_of_runs`]); every run,
+//! switch on first then off, each in the order of [`ORDERS`], is also held
+//! to the oracle directly (`oracle_check`: `null` where a whole answer
+//! equals it or a cut one is within it).  `ASKL_A5_BUDGETS=<target>,<extent>` runs every
 //! query under those walk budgets instead of the defaults (the small-budget
 //! run of the report).
 
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
-use super::differential::{case_line, classify_orders, run_with, within, Answer, Class};
-use super::reference_answer;
+use super::differential::{
+    case_line, classify_orders, oracle_of_runs, oracle_rows, run_with, within, Answer, Class,
+};
 use crate::execution_context::TieOrder;
 use crate::plan::Budgets;
 use serde_json::json;
@@ -112,7 +117,26 @@ fn the_two_executors_compared_for_a5() {
                 olds.push(run_with(index.clone(), case, order, false, budgets).await);
                 news.push(run_with(index.clone(), case, order, true, budgets).await);
             }
-            let oracle = reference_answer(case.fixture, case.query);
+            // The oracle reads the layers the runs made, when the query
+            // makes any (unit L1).
+            let runs: Vec<&anyhow::Result<Answer>> = news.iter().chain(olds.iter()).collect();
+            let oracle = oracle_of_runs(case, &runs);
+            // Every run held to the oracle directly, as the rule of
+            // `agreement.rs` reads it: a whole answer equal to the oracle's,
+            // a cut one within it.  Reported, not classified.
+            let oracle_check: Vec<Option<String>> = match &oracle {
+                Ok(o) => {
+                    let want = oracle_rows(o);
+                    news.iter()
+                        .chain(olds.iter())
+                        .map(|r| match r {
+                            Ok(r) => within(&r.rows, &want, !r.cut),
+                            Err(e) => Some(format!("refused: {e}")),
+                        })
+                        .collect()
+                }
+                Err(_) => Vec::new(),
+            };
             let old_orders_agree = olds.iter().all(|o| same(o, &olds[0]));
             let new_orders_agree = news.iter().all(|n| same(n, &news[0]));
             let mut classes = serde_json::Map::new();
@@ -150,6 +174,8 @@ fn the_two_executors_compared_for_a5() {
                 "read_cap": case.read_cap,
                 "probe_cap": case.probe_cap,
                 "oracle": oracle.as_ref().err().map(|e| e.to_string()),
+                "layered": news[0].as_ref().is_ok_and(|n| !n.layers.is_empty()),
+                "oracle_check": oracle_check,
                 "classes": classes,
                 "old_orders_agree": old_orders_agree,
                 "new_orders_agree": new_orders_agree,

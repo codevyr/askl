@@ -4,13 +4,13 @@
 //! phase M, read under its own words before the tree is placed, and a core
 //! holding it is compiled.
 //!
-//! The oracle reads no layer ([`super::reference_answer`] says
-//! `NotSupported`), so each query here is held to the worklist alone: run
-//! with the switch on and off, the two answers are the same rows, cut or
-//! whole alike, and with the switch on no core falls back to the worklist.
+//! Each query here is run with the switch on and off: the two answers are
+//! the same rows, cut or whole alike, and with the switch on no core falls
+//! back to the worklist.  Each is also held to the oracle over the layers
+//! the runs made (unit L1, [`held_to_the_oracle`]).
 
 use super::corpus::Case;
-use super::differential::{run_with, within, Answer};
+use super::differential::{oracle_of_runs, oracle_rows, run_with, within, Answer};
 use crate::execution_context::TieOrder;
 use crate::test_util::{TEST_INPUT_CONTAINMENT, TEST_INPUT_SEARCH, VERB_TEST};
 
@@ -40,10 +40,36 @@ fn runs(case: &Case) -> (Answer, Answer) {
     })
 }
 
+/// THE ORACLE OVER THE LAYERS THE RUNS MADE (unit L1): the compiled answer
+/// is the oracle's where it is whole and within it where it is cut; the
+/// worklist's is the oracle's where it is whole.  (Under a cut the worklist
+/// can keep a row on no full match: `agreement.rs`'s pin of
+/// `search("foo") { "fn_basic" }` at read cap 2.)
+fn held_to_the_oracle(case: &Case, on: &Answer, off: &Answer) {
+    let oracle = oracle_of_runs(case, &[&Ok(on.clone()), &Ok(off.clone())])
+        .unwrap_or_else(|e| panic!("`{}`: the oracle: {e}", case.query));
+    let want = oracle_rows(&oracle);
+    assert_eq!(
+        within(&on.rows, &want, !on.cut),
+        None,
+        "`{}`: compiled {on:?}",
+        case.query
+    );
+    if !off.cut {
+        assert_eq!(
+            within(&off.rows, &want, true),
+            None,
+            "`{}`: worklist {off:?}",
+            case.query
+        );
+    }
+}
+
 /// The compiled answer is the worklist's: the same rows, cut alike; `cores`
-/// cores were compiled and none fell back.
+/// cores were compiled and none fell back.  Both are held to the oracle.
 fn same_as_the_worklist(case: &Case, cores: usize) -> (Answer, Answer) {
     let (on, off) = runs(case);
+    held_to_the_oracle(case, &on, &off);
     assert!(
         on.fallbacks.is_empty(),
         "`{}`: a core fell back: {:?}",
@@ -96,6 +122,7 @@ fn a_core_with_a_large_search_layer_answers_as_the_worklist() {
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let (on, off) = runs(&case);
+        held_to_the_oracle(&case, &on, &off);
         assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         // Where both are whole they are the same; where the worklist is
@@ -313,6 +340,7 @@ fn a_union_with_a_large_layer_reads_the_layer_or_the_labels_rows() {
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let (on, off) = runs(&case);
+        held_to_the_oracle(&case, &on, &off);
         assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
@@ -340,7 +368,8 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
         r#"quiet @x func(g"fn_*"); func("fn_many") { search("zqx") union #x }"#,
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
-        let (on, _) = runs(&case);
+        let (on, off) = runs(&case);
+        held_to_the_oracle(&case, &on, &off);
         assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(on.cut, "`{query}`: {on:?}");

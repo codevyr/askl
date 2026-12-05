@@ -21,7 +21,7 @@
 //! no longer disagrees.
 
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
-use super::{reference_answer, ReferenceAnswer};
+use super::{made_layers, reference_answer, reference_answer_layered, MadeLayers, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
@@ -81,6 +81,20 @@ const KNOWN: &[Known] = &[
         tie_order: Some(TieOrder::Reversed),
         why: "N4 group A8: under the reversed order a cut parent leaves a child row no parent relates to (engine wrong)",
     },
+    // Unit C3's one difference of the executors, decided by the oracle over
+    // the search's layer (unit L1): at a read cap of 2 the search is cut,
+    // and the worklist keeps `"fn_basic"` (instance 110), which takes part
+    // in no full match (no match of `foo` is related to it); the oracle's
+    // answer is empty, and so is the compiled read's (whole), and the
+    // worklist's uncapped.  Under a cut every row must be a true row: the
+    // worklist is wrong (`layered.rs`,
+    // `the_worklist_under_a_cut_search_draws_only_true_rows`, ignored).
+    Known {
+        query: r#"search("foo") { "fn_basic" }"#,
+        read_cap: Some(2),
+        tie_order: None,
+        why: "unit C3's difference: under a cut search the worklist keeps a child row on no full match (engine wrong)",
+    },
 ];
 
 /// How one query came out.
@@ -115,7 +129,7 @@ async fn engine_answer(
     index: index::db_diesel::Index,
     query: &str,
     case: &Case,
-) -> anyhow::Result<ExecutionResult> {
+) -> anyhow::Result<(ExecutionResult, MadeLayers)> {
     let roots = index.load_root_layers().await?;
     let cfg = ControlFlowGraph::from_symbols(index);
     let ast = crate::parser::parse(query)?;
@@ -129,7 +143,8 @@ async fn engine_answer(
     }
     ctx.tie_break = TieBreak::new(tie_order());
     ctx.compile_core = crate::test_util::suite_compile_core();
-    Ok(ast.execute(&mut ctx, &cfg).await?)
+    let res = ast.execute(&mut ctx, &cfg).await?;
+    Ok((res, made_layers(&ast, &ctx)))
 }
 
 /// The instances the engine draws for each statement, by span.
@@ -209,21 +224,31 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
         let mut indexes: HashMap<&str, index::db_diesel::Index> = HashMap::new();
         let mut out = Vec::new();
         for case in &cases {
-            let oracle = match reference_answer(case.fixture, case.query) {
-                Ok(a) => a,
-                Err(e) => {
-                    out.push((*case, Outcome::NotSupported(e.0)));
-                    continue;
-                }
-            };
+            // A query the plain oracle does not answer is run when it makes
+            // layers: the oracle then reads the layers the run made (unit
+            // L1).
+            let plain = reference_answer(case.fixture, case.query);
+            let makes_layers = crate::parser::parse(case.query)
+                .is_ok_and(|ast| super::differential::makes_a_layer(&ast));
+            if let (Err(e), false) = (&plain, makes_layers) {
+                out.push((*case, Outcome::NotSupported(e.0.clone())));
+                continue;
+            }
             if !indexes.contains_key(case.fixture) {
                 let index = crate::test_util::get_shared_index(case.fixture).await;
                 indexes.insert(case.fixture, index);
             }
             let index = indexes[case.fixture].clone();
-            let outcome = match engine_answer(index, case.query, case).await {
-                Ok(res) => compare(&oracle, &res),
-                Err(e) => Outcome::EngineRefuses(e.to_string()),
+            let outcome = match (engine_answer(index, case.query, case).await, plain) {
+                (Ok((res, _)), Ok(oracle)) => compare(&oracle, &res),
+                (Ok((res, made)), Err(_)) if !made.is_empty() => {
+                    match reference_answer_layered(case.fixture, case.query, &made) {
+                        Ok(oracle) => compare(&oracle, &res),
+                        Err(e) => Outcome::NotSupported(e.0),
+                    }
+                }
+                (_, Err(e)) => Outcome::NotSupported(e.0),
+                (Err(e), Ok(_)) => Outcome::EngineRefuses(e.to_string()),
             };
             out.push((*case, outcome));
         }
