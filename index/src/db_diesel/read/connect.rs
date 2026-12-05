@@ -263,6 +263,7 @@ impl Index {
         "test_input_one_name_two_programs.sql";
     pub const TEST_INPUT_ADVERSARIAL_CASES: &'static str = "test_input_adversarial_cases.sql";
     pub const TEST_INPUT_EXCLUSIONS: &'static str = "test_input_exclusions.sql";
+    pub const TEST_INPUT_SLOT_CHAIN: &'static str = "test_input_slot_chain.sql";
 
     fn load_sql(connection: &mut PgConnection, input_path: &str) {
         let sql = Self::TEST_FIXTURES

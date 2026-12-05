@@ -255,5 +255,9 @@ impl Index {
             "test_input_exclusions.sql",
             include_str!("../../../sql/test_input_exclusions.sql"),
         ),
+        (
+            "test_input_slot_chain.sql",
+            include_str!("../../../sql/test_input_slot_chain.sql"),
+        ),
     ];
 }

@@ -1295,11 +1295,21 @@ pub(super) async fn compile_tree(
     let tree = tree_plan.tree;
     for core in &tree_plan.cores {
         if tree_plan.staged(core) {
-            let (plan, core, ended) =
+            let (plan, core, ended, covered) =
                 super::staged::stage_core(ctx, cfg, statements, root, core).await?;
-            compile_core(ctx, cfg, statements, &plan, &core, tree, ended).await?;
+            compile_core(ctx, cfg, statements, &plan, &core, tree, ended, covered).await?;
         } else {
-            compile_core(ctx, cfg, statements, &tree_plan.plan, core, tree, None).await?;
+            compile_core(
+                ctx,
+                cfg,
+                statements,
+                &tree_plan.plan,
+                core,
+                tree,
+                None,
+                None,
+            )
+            .await?;
         }
     }
     Ok(())
@@ -1313,7 +1323,10 @@ pub(super) type EndedNote = Option<(Emptied, Vec<Diagnostic>)>;
 /// Read one core of tree `tree` from `plan` (unit A4): its one read, the
 /// read-backs of its statements' rows, their installation.  `ended`: the
 /// note of a core a stage ended (unit G1a), said in place of the one its
-/// read's facts would give.
+/// read's facts would give.  `covered`: the rows of the core's last stage
+/// read, when that read was already the read of the whole core
+/// (`staged::stage_core`); they are its rows, and it is not read again.
+#[allow(clippy::too_many_arguments)]
 async fn compile_core(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -1322,6 +1335,7 @@ async fn compile_core(
     core: &crate::plan::place::CorePlan,
     tree: usize,
     ended: Option<EndedNote>,
+    covered: Option<index::db_diesel::CoreRows>,
 ) -> Result<(), pest::error::Error<Rule>> {
     {
         let root = core.root;
@@ -1395,9 +1409,12 @@ async fn compile_core(
             statement: Some(statement_key(root_statement)),
             step: Step::Compiled(number),
         };
-        let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
-            .await
-            .map_err(|e| failed(root_statement, "read a compiled core", e))?;
+        let rows = match covered {
+            Some(rows) => rows,
+            None => issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
+                .await
+                .map_err(|e| failed(root_statement, "read a compiled core", e))?,
+        };
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =

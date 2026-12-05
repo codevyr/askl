@@ -109,6 +109,7 @@ use index::edge::Edge;
 use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
+use super::staged::StagedHow;
 use super::Statement;
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
@@ -445,20 +446,31 @@ fn role_words(asked: &Relationship) -> RoleWords {
 /// What the statement ended as will not do, and neither will rows a probe
 /// read through that edge: both already lack the rows whose only references
 /// the word passed over, and those are the rows being asked about.
+///
+/// A WHOLE STAGE of a core read in stages (unit G1a) is the same kind of
+/// fact: its rows are the statement's predicate bound by the neighbours its
+/// stage read was bound by, and through any other edge every row the
+/// statement can have.  A statement of such a core has no refinement probe,
+/// so without them every question about it would be read again, level by
+/// level, from what the asking statement led to.
 fn rows_not_read_through(
     statement: &Rc<Statement>,
     across: &Rc<Statement>,
     ctx: &ExecutionContext,
 ) -> Option<Set<SymbolInstanceId, Whole>> {
     let key = statement_key(statement);
-    let bound_by = ctx.probes.through(key)?;
-    if bound_by.contains(&statement_key(across)) {
-        return None;
+    let across = statement_key(across);
+    if let Some(bound_by) = ctx.probes.through(key) {
+        if !bound_by.contains(&across) {
+            if let Some(ids) = ctx.probes.resolved(key).filter(|ids| !ids.is_empty()) {
+                return Some(ids.clone());
+            }
+        }
     }
-    ctx.probes
-        .resolved(key)
-        .filter(|ids| !ids.is_empty())
-        .cloned()
+    let staged = ctx.compiled.staged.get(&key)?;
+    let bound_by = staged.bound_by.as_ref()?;
+    (staged.how == StagedHow::Whole && !bound_by.contains(&across) && !staged.ids.is_empty())
+        .then(|| Set::as_given(staged.ids.clone()))
 }
 
 /// What only a source of `relation` can be, for "records what a … …".

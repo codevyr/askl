@@ -46,6 +46,7 @@ pub const TEST_INPUT_MANY_REFS_ONE_TARGET: &'static str =
 pub const TEST_INPUT_ADVERSARIAL_CASES: &'static str =
     index::db_diesel::Index::TEST_INPUT_ADVERSARIAL_CASES;
 pub const TEST_INPUT_EXCLUSIONS: &'static str = index::db_diesel::Index::TEST_INPUT_EXCLUSIONS;
+pub const TEST_INPUT_SLOT_CHAIN: &str = index::db_diesel::Index::TEST_INPUT_SLOT_CHAIN;
 pub const TEST_INPUT_RECURSIVE_MULTI_INSTANCE: &'static str =
     index::db_diesel::Index::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
 
@@ -129,6 +130,7 @@ const ALL_FIXTURES: &[&str] = &[
     TEST_INPUT_ADVERSARIAL_CASES,
     TEST_INPUT_EXCLUSIONS,
     TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
+    TEST_INPUT_SLOT_CHAIN,
 ];
 
 static FIXTURES: LazyLock<HashMap<&'static str, OnceLock<SharedFixture>>> = LazyLock::new(|| {
@@ -261,6 +263,11 @@ struct Knobs {
     /// (`ExecutionContext::budgets`); a run with them chooses its executor
     /// and is not checked against its golden answer.
     walk_budgets: Option<(u64, u64)>,
+    /// K and D, the tests and the levels one read holds (`Budgets::tests`,
+    /// `Budgets::depth`), in place of the defaults: small ones read a core
+    /// in stages on a tiny fixture.  A run with them chooses its executor
+    /// and is not checked against its golden answer.
+    tests_and_depth: Option<(usize, usize)>,
 }
 
 /// The tie order the suite runs under: `ASKL_TIE_ORDER` (`as-written`,
@@ -322,6 +329,10 @@ impl Knobs {
         if let Some((target, extent)) = self.walk_budgets {
             ctx.budgets.target_walk = target;
             ctx.budgets.extent_walk = extent;
+        }
+        if let Some((tests, depth)) = self.tests_and_depth {
+            ctx.budgets.tests = tests;
+            ctx.budgets.depth = depth;
         }
     }
 
@@ -579,6 +590,38 @@ pub fn run_query_with_walk_budgets(
         ..Knobs::default()
     };
     run_on_fixture(askl_input, askl_query, knobs)
+}
+
+/// [`run_query_with_executor`] with K and D (the tests and the levels one
+/// read holds) in place of the plan's defaults when given, under a trace it
+/// gives back:
+/// at one test and one level a core of two or more statements is read in
+/// stages (unit G1a).
+pub fn run_query_with_tests_and_depth_traced(
+    askl_input: &str,
+    askl_query: &str,
+    compile_core: bool,
+    tests_and_depth: Option<(usize, usize)>,
+    read_cap: Option<usize>,
+) -> (
+    ExecutionResult,
+    ExecutionContext,
+    index::db_diesel::sql_trace::SqlTrace,
+) {
+    let knobs = Knobs {
+        read_cap,
+        compile_core: Some(compile_core),
+        tests_and_depth,
+        ..Knobs::default()
+    };
+    let rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&rt, async {
+        let index = get_shared_index(askl_input).await;
+        let trace = index::db_diesel::sql_trace::SqlTrace::new();
+        let (res, ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
+        (res.unwrap(), ctx.unwrap(), trace)
+    })
 }
 
 /// Run with an explicit read (safety) cap, so a small cap can force the capped
