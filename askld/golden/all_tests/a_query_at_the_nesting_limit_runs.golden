@@ -14,77 +14,11 @@ warnings:
 layers:
 probes:
     round=0 resolved=Some(1) "\"a\"{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=1 resolved=Some(1) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=2 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=3 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=4 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=5 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=6 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=7 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=8 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=9 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=10 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=11 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=12 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=13 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=14 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=15 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=16 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=17 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=18 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=19 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=20 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=21 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=22 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=23 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=24 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=25 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=26 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=27 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=28 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=29 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=30 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=31 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=32 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=33 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=34 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=35 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=36 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=37 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=38 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=39 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=40 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=41 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}"
-    round=42 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}"
-    round=43 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}"
-    round=44 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}"
-    round=45 resolved=Some(0) "{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}"
-    round=46 resolved=Some(0) "{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}"
-    round=47 resolved=Some(0) "{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}"
-    round=48 resolved=Some(0) "{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}"
-    round=49 resolved=Some(0) "{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}"
-    round=50 resolved=Some(0) "{{{{{{{{{{{{{{}}}}}}}}}}}}}}"
-    round=51 resolved=Some(0) "{{{{{{{{{{{{{}}}}}}}}}}}}}"
-    round=52 resolved=Some(0) "{{{{{{{{{{{{}}}}}}}}}}}}"
-    round=53 resolved=Some(0) "{{{{{{{{{{{}}}}}}}}}}}"
-    round=54 resolved=Some(0) "{{{{{{{{{{}}}}}}}}}}"
-    round=55 resolved=Some(0) "{{{{{{{{{}}}}}}}}}"
-    round=56 resolved=Some(0) "{{{{{{{{}}}}}}}}"
-    round=57 resolved=Some(0) "{{{{{{{}}}}}}}"
-    round=58 resolved=Some(0) "{{{{{{}}}}}}"
-    round=59 resolved=Some(0) "{{{{{}}}}}"
-    round=60 resolved=Some(0) "{{{{}}}}"
-    round=61 resolved=Some(0) "{{{}}}"
-    round=62 resolved=Some(0) "{{}}"
-    round=63 resolved=Some(0) "{}"
-    round=64 resolved=Some(0) "{}"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8[] ARRAY[91]; int8 1001
-    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -93,23 +27,17 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
     62x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
-    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
     1x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    2x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    1x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    124x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+    62x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #c48cfce6f4842c1c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #c48cfce6f4842c1c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     62x cached/Persistent #c48cfce6f4842c1c "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    62x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8 1001
@@ -125,20 +53,6 @@ sql:
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #231708285212c6db "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
-        binds: int8[] ARRAY[2]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int4 1
-    1x cached/Plain #77d63f5e99494598 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #77d63f5e99494598 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    62x cached/Plain #77d63f5e99494598 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #82005a2007acc474 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #82005a2007acc474 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    62x cached/Plain #82005a2007acc474 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #96df4fc8e7220af6 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #96df4fc8e7220af6 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
@@ -165,70 +79,6 @@ warnings:
 layers:
 probes:
     round=0 resolved=Some(1) "\"a\"{ func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=1 resolved=Some(1) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=2 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=3 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=4 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=5 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=6 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=7 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=8 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=9 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=10 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=11 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=12 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=13 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=14 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=15 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=16 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=17 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=18 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=19 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=20 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=21 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=22 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=23 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=24 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=25 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=26 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=27 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=28 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=29 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=30 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=31 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=32 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=33 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=34 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=35 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=36 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=37 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=38 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=39 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=40 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}"
-    round=41 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}"
-    round=42 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}"
-    round=43 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}"
-    round=44 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}"
-    round=45 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}"
-    round=46 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}"
-    round=47 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}"
-    round=48 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}"
-    round=49 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}"
-    round=50 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}"
-    round=51 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}"
-    round=52 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}"
-    round=53 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}"
-    round=54 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}"
-    round=55 resolved=Some(0) "func { func { func { func { func { func { func { func { func { func }}}}}}}}}"
-    round=56 resolved=Some(0) "func { func { func { func { func { func { func { func { func }}}}}}}}"
-    round=57 resolved=Some(0) "func { func { func { func { func { func { func { func }}}}}}}"
-    round=58 resolved=Some(0) "func { func { func { func { func { func { func }}}}}}"
-    round=59 resolved=Some(0) "func { func { func { func { func { func }}}}}"
-    round=60 resolved=Some(0) "func { func { func { func { func }}}}"
-    round=61 resolved=Some(0) "func { func { func { func }}}"
-    round=62 resolved=Some(0) "func { func { func }}"
-    round=63 resolved=Some(0) "func { func }"
-    round=64 resolved=Some(0) "func "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92]
@@ -240,8 +90,6 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8[] ARRAY[91]; int8 1001
-    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #50267c1b68249adb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -256,16 +104,6 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
     62x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
-    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001
-    1x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    62x cached/Persistent #9241c2706d7bf773 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    62x cached/Persistent #eaeeaf6796b3a5c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[92]; int8 1001
     63x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -278,14 +116,6 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
-        binds: int8[] ARRAY[2]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int4 1
-    1x cached/Plain #47021970cce5737c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    1x cached/Plain #47021970cce5737c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    62x cached/Plain #47021970cce5737c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
     62x cached/Plain #9bb894c12bae94cf "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #9d4a524672fcf4d7 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
@@ -298,12 +128,6 @@ sql:
         binds: int4 0
     62x cached/Plain #c151ac631abdfa9a "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #daa3975cf666a552 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    1x cached/Plain #daa3975cf666a552 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    62x cached/Plain #daa3975cf666a552 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Plain #de79999c41ffc094 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #de79999c41ffc094 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
