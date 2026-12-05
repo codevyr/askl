@@ -360,22 +360,15 @@ fn finish_statement(
             Some(place) => place.end(),
             None => statement_span.start(),
         };
-        // Left out of every offer, each with the space after it: `some`, and
-        // `_`, which says nothing beside a source.
+        // Left out of every offer, with the space after it: `some`.
         let with_gap = |from: usize, to: usize| {
             let rest = &source[to..];
             (from, to - from + rest.len() - rest.trim_start().len())
         };
-        let mut drops: Vec<(usize, usize)> = some
+        let drops: Vec<(usize, usize)> = some
             .iter()
             .map(|place| with_gap(place.start(), place.end()))
             .collect();
-        drops.extend(
-            places
-                .iter()
-                .filter(|place| place.as_str().trim() == "_")
-                .map(|place| with_gap(place.start(), place.end())),
-        );
         let written = super::anchor::Written {
             span: (statement_span.start(), statement_span.end()),
             first_test,

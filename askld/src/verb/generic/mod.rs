@@ -111,10 +111,7 @@ pub(crate) fn build_generic_verb(
     // Reject non-ephemeral verbs inside layer blocks.
     if ctx.get_eph_ops().is_some() {
         match ident_name.as_str() {
-            EphemeralSymbolVerb::NAME
-            | EphemeralInstanceVerb::NAME
-            | EphemeralRefVerb::NAME
-            | "_" => {}
+            EphemeralSymbolVerb::NAME | EphemeralInstanceVerb::NAME | EphemeralRefVerb::NAME => {}
             other => {
                 return Err(Error::new_from_span(
                     CustomError {
@@ -194,7 +191,6 @@ pub(crate) fn build_generic_verb(
                 eph_ops.lock().unwrap().push(op);
                 Ok(UnitVerb::new(verb_span))
             }),
-        "_" => Ok(UnitVerb::new(verb_span)),
         // An operator in verb position means the line began with it: the
         // grammar continues an expression across a newline only after a
         // TRAILING operator, so say that instead of "unknown verb".  The

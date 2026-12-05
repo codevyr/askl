@@ -279,7 +279,7 @@ fn the_start_from_all_offers_run() {
         ),
         (r#"func"#, vec!["all where func"]),
         (r#"{ func }"#, vec!["all { some func }", "all { func }"]),
-        (r#"_ { }"#, vec!["all { some }", "all { }"]),
+        (r#"{ }"#, vec!["all { some }", "all { }"]),
         (
             r#"func { context func; { } }"#,
             vec![

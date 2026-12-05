@@ -390,14 +390,14 @@ sql:
 === query 9
 funnel: roots=all
 query:
-    _ { }
+    { }
 error:
      --> 1:1
       |
-    1 | _ { }
-      | ^---^
+    1 | { }
+      | ^-^
       |
-      = `_ { }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all { some }` (each kept only if its braces find something) or `all { }` (each, with what its braces find)
+      = `{ }` starts from nothing definite, so it selects nothing: no statement in it names a start (a name such as `"main"`, a glob such as `g"vfs_*"`, or a source such as `search("…")` or `#label`).  To start from every match, write `all { some }` (each kept only if its braces find something) or `all { }` (each, with what its braces find)
 layers:
 probes:
 sql:

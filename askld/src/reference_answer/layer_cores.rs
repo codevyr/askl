@@ -159,22 +159,19 @@ fn a_lone_source_statement_keeps_its_answer() {
     }
 }
 
-/// WHY NO CORE FALLS BACK FOR A LAYER, AND WHAT STILL FALLS BACK FOR ITS
-/// WORDS (unit C3, which deleted the reason `materialised`): over every
-/// query of the corpus that the engine accepts, and the shapes written out
-/// below,
+/// WHY NO CORE FALLS BACK FOR A LAYER OR FOR ITS WORDS (units C3 and X1):
+/// over every query of the corpus that the engine accepts, and the shapes
+/// written out below,
 ///
 /// 1. a statement that makes a layer has a materialised source: it is
-///    given its layer's rows, or its core falls back for its source (a
-///    source joined under `union` with a label use or `all`);
-/// 2. a statement with no source is one predicate (the compiled read reads
-///    it by `StatementPredicate::refinement`) unless it writes the unit `_`
-///    beside a name (`"a" _`): the unit is no source and says no predicate,
-///    so the statement's words are no one predicate, and a core with it
-///    falls back for its words (`why=predicate`).  No query of the corpus
-///    writes it.
+///    given its layer's rows (units C3, X2);
+/// 2. a statement with no source is one predicate, which the compiled read
+///    reads it by (`StatementPredicate::refinement`).  The one statement
+///    that was not, the unit `_` written beside a name, cannot be written
+///    since `_` is no word (unit X1): the unit is only the parser's, given
+///    to a statement that writes no selector, and never stands beside one.
 #[test]
-fn a_layer_is_made_by_a_source_and_only_the_unit_beside_a_name_is_no_predicate() {
+fn a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate() {
     use super::corpus::{ADVERSARIAL, CORPUS};
     use crate::plan::{Op, Source};
     let corpus: Vec<&str> = CORPUS
@@ -183,20 +180,28 @@ fn a_layer_is_made_by_a_source_and_only_the_unit_beside_a_name_is_no_predicate()
         .map(|c| c.query)
         .collect();
     let written = [
-        r#""a" _"#,
-        r#"_ "a""#,
-        r#"func("a") _"#,
-        r#"_"#,
-        r#""a" { _ }"#,
-        r#""a" { _ "b" }"#,
-        r#"search("abc") _"#,
+        r#""a""#,
+        r#"func("a")"#,
+        r#"{ "a" }"#,
+        r#""a" { }"#,
+        r#""a" { { } }"#,
+        r#""a" { { } ; "b" }"#,
+        r#""a" { "b" }"#,
+        r#""a" { func }"#,
+        r#""a" { limits(symbols=1) }"#,
+        r#""a" { hide("b") }"#,
+        r#""a" { unnest }"#,
+        r#""a" { some { } }"#,
+        r#""a" { forced { } }"#,
+        r#"func or "a" { }"#,
+        r#"search("abc")"#,
         r#"func search("abc")"#,
         r#"search("abc") union search("abd")"#,
         r#"loc("main.c", 1) { }"#,
         r#"layer { ephemeral_instance(symbol_id=1, object_id=1, start=0, end=1, instance_type=1) } { }"#,
     ];
     let mut accepted = 0;
-    let mut no_predicate: Vec<String> = Vec::new();
+    let mut wordless = 0;
     for query in corpus.iter().chain(written.iter()) {
         let Ok(root) = crate::parser::parse(query) else {
             continue;
@@ -224,46 +229,24 @@ fn a_layer_is_made_by_a_source_and_only_the_unit_beside_a_name_is_no_predicate()
                     at + 1
                 );
             }
-            if sources.is_empty() && statement.predicate().refinement().is_none() {
-                let selectors: Vec<_> = statement.command().selectors().collect();
+            let selectors: Vec<_> = statement.command().selectors().collect();
+            assert!(
+                selectors.iter().all(|s| !s.is_unit()) || selectors.len() == 1,
+                "`{query}`: statement %{} has the unit beside another selector",
+                at + 1
+            );
+            wordless += usize::from(statement.command().is_unit());
+            if sources.is_empty() {
                 assert!(
-                    selectors.iter().any(|s| s.is_unit()) && selectors.iter().any(|s| !s.is_unit()),
-                    "`{query}`: statement %{} has no source, writes no unit beside a name, \
-                     and is not one predicate",
+                    statement.predicate().refinement().is_some(),
+                    "`{query}`: statement %{} has no source and is not one predicate",
                     at + 1
                 );
-                no_predicate.push(query.to_string());
             }
         }
     }
     assert!(accepted > 1000, "{accepted} queries accepted");
-    for query in &no_predicate {
-        assert!(
-            written.contains(&query.as_str()),
-            "the corpus writes `{query}`"
-        );
-    }
-    assert!(
-        !no_predicate.is_empty(),
-        "the unit beside a name is one predicate now"
-    );
-}
-
-/// What still falls back for its words: a core with a statement that writes
-/// the unit `_` beside a name.  Its answer is the worklist's.
-#[test]
-fn the_unit_beside_a_name_falls_back_for_its_words() {
-    let case = case(crate::test_util::TEST_INPUT_A, r#""main" _ { "a" }"#, None);
-    let (on, off) = runs(&case);
-    assert!(
-        matches!(
-            on.fallbacks.as_slice(),
-            [crate::statement::compiled::FallbackWhy::Predicate { .. }]
-        ),
-        "{on:?}"
-    );
-    assert_eq!(on.compiled, 0, "{on:?}");
-    assert_eq!((on.rows, on.cut), (off.rows, off.cut));
+    assert!(wordless > 0, "statements without words were checked");
 }
 
 /// A UNION OF SOURCES GIVES THE UNION OF THEIR ROWS (unit X2): a statement
@@ -478,11 +461,10 @@ fn a_lone_union_of_two_kinds_keeps_its_answer() {
     }
 }
 
-/// NO CORE FALLS BACK FOR ITS SOURCES (unit X2): over every query of the
-/// corpus that the engine accepts and the unions written out below, every
-/// statement of a core of two or more is taken by the compiler
-/// ([`crate::statement::given::takes`]) unless it writes the unit `_`
-/// beside a name, whose core falls back for its words.
+/// NO CORE FALLS BACK FOR ITS SOURCES (unit X2) OR ITS WORDS (unit X1):
+/// over every query of the corpus that the engine accepts and the unions
+/// written out below, every statement of a core of two or more is taken by
+/// the compiler ([`crate::statement::given::takes`]).
 #[test]
 fn every_statement_with_sources_is_taken() {
     use super::corpus::{ADVERSARIAL, CORPUS};
@@ -535,11 +517,8 @@ fn every_statement_with_sources_is_taken() {
                         .map(|o| std::mem::discriminant(&o.source))
                         .collect();
                     unions += usize::from(kinds.len() > 1);
-                    let selectors: Vec<_> = statement.command().selectors().collect();
-                    let unit_beside_a_name = selectors.iter().any(|s| s.is_unit())
-                        && selectors.iter().any(|s| !s.is_unit());
                     assert!(
-                        crate::statement::given::takes(&ir, v, statement) || unit_beside_a_name,
+                        crate::statement::given::takes(&ir, v, statement),
                         "`{query}`: statement %{v} is not taken"
                     );
                 }

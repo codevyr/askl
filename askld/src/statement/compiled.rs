@@ -163,10 +163,8 @@
 //! # What falls back to the worklist
 //!
 //! A core about which the plan stops (`Stop`: past K tests or D levels in
-//! one read), or with a statement that writes the unit `_` beside a name
-//! (`"a" _`, whose words are no one predicate: `FallbackWhy::Predicate`), is
-//! answered by the worklist as without the switch; the fallback is recorded
-//! with why ([`CompiledFacts::fallbacks`]).
+//! one read) is answered by the worklist as without the switch; the
+//! fallback is recorded with why ([`CompiledFacts::fallbacks`]).
 //! A core of one statement needs no compiling: its own read is its answer,
 //! as without the switch (a lone label use is given its rows by
 //! [`super::given::give_lone`]).
@@ -369,26 +367,19 @@ pub struct Fallback {
     pub why: FallbackWhy,
 }
 
-/// Why the compiler left a core to the worklist: the first statement whose
-/// form it does not take, or the plan's stop.  Its token
+/// Why the compiler left a core to the worklist: the plan's stop.  Its token
 /// ([`FallbackWhy::token`]) is what `askl explain` prints, and the token's
 /// meaning the sentence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FallbackWhy {
     /// The plan stops at a statement of the core.
     Stop(Stop),
-    /// The words of statement `at` are not one predicate the compiler can
-    /// read: it writes the unit `_` beside a name (`"a" _`), the one
-    /// statement with no source that says no predicate
-    /// (`reference_answer::layer_cores`, the test of what falls back).
-    Predicate { at: Value },
 }
 
 impl FallbackWhy {
     pub fn token(&self) -> vocab::FallbackWhy {
         match self {
             FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
-            FallbackWhy::Predicate { .. } => vocab::FallbackWhy::Predicate,
         }
     }
 }
@@ -401,9 +392,6 @@ impl std::fmt::Display for FallbackWhy {
         write!(f, "{}={}", Key::Why, self.token())?;
         match self {
             FallbackWhy::Stop(stop) => write!(f, " {}=%{}", Key::At, stop.statement()),
-            FallbackWhy::Predicate { at } => {
-                write!(f, " {}=%{at}", Key::At)
-            }
         }
     }
 }
@@ -739,10 +727,9 @@ fn resolved_ids(ctx: &ExecutionContext, statement: usize) -> Option<Vec<SymbolIn
     }
 }
 
-/// Why a core cannot be compiled, if it cannot: the first statement whose
-/// form the compiler does not take, or the plan's stop.  A label use given
-/// its labels' rows before the tree was placed (`given`, unit C1) is read
-/// by those rows: its source is no reason.
+/// Why a core cannot be compiled, if it cannot: the plan's stop.  A label
+/// use given its labels' rows before the tree was placed (`given`, unit C1)
+/// is read by those rows: its source is no reason.
 fn unsupported(
     plan: &Plan,
     members: &[Value],
@@ -758,15 +745,9 @@ fn unsupported(
     {
         return Some(FallbackWhy::Stop(*stop));
     }
-    if let Some(&at) = members.iter().find(|&&v| {
-        plan.ir
-            .statement(v)
-            .is_some_and(|op| op.operands.is_empty())
-            && statements[v - 1].predicate().refinement().is_none()
-    }) {
-        return Some(FallbackWhy::Predicate { at });
-    }
-    // Every source is taken: a label use, a materialised source and a union
+    // A statement with no source is one predicate
+    // (`reference_answer::layer_cores::a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`),
+    // and every source is taken: a label use, a materialised source and a union
     // of the two are given their rows before the tree is placed (units C1,
     // C3, X2; `given`, `layered`), and a statement that reads `all`, alone
     // or under `union`, is walked to with its words as the test (unit C2),
@@ -949,7 +930,7 @@ impl Nodes<'_> {
             statement
                 .predicate()
                 .refinement()
-                .expect("a statement with no source is one predicate (`no_core_falls_back_for_its_words`)")
+                .expect("a statement with no source is one predicate (`a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`)")
                 .clone()
         };
         CoreNode {

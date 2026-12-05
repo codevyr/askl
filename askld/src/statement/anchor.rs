@@ -14,7 +14,7 @@
 //! label use is a source: it starts from its label's rows, so a statement
 //! that uses one is never refused here.  A `context` line is no statement.
 //!
-//! OPEN (L4): structure alone is refused too -- `{ }`, `{{}}`, `_`, a
+//! OPEN (L4): structure alone is refused too -- `{ }`, `{{}}`, a
 //! statement of only `limits(…)` or `hide(…)` -- because it starts from
 //! nothing definite (until L4 such a statement answered nothing, silently,
 //! as "harmless degenerate structure").  The design text states the rule
@@ -50,8 +50,7 @@ pub(super) struct Written {
     /// The braces already say `some` in front of a statement.
     pub(super) says_some: bool,
     /// Words of the statement to leave out of every offer, each with the
-    /// space after it: `some` written on a top-level statement, and `_`,
-    /// which says nothing beside a source.
+    /// space after it: `some` written on a top-level statement.
     pub(super) drops: Vec<(usize, usize)>,
 }
 

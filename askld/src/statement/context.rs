@@ -30,8 +30,8 @@
 //! | limits | `limits(…)` on a `context` line | per field, the nearest |
 //! | nesting | `unnest` or `nested` on a `context` line | until a nearer `context` line sets it |
 //!
-//! A name, a source, a label, a unit (`_`) and `not E` are never on a
-//! `context` line, so never in a record.
+//! A name, a source, a label and `not E` are never on a `context` line, so
+//! never in a record.
 //!
 //! The hidden set a statement selects under is compiled from the record's
 //! hidden list and what is shown again, with the depth of each entry, and
@@ -58,7 +58,7 @@ impl Identity {
     /// The identity of a term.  Every term has one, by what it is: a filter
     /// by its predicate, a limit by its numbers, a label by its name, a
     /// traversal marker by its mode, and a term that says none of those (the
-    /// unit `_`) by its name.
+    /// unit the parser gives a statement without words) by its name.
     pub fn of_term(term: &dyn Verb) -> Identity {
         let mut h = Sha256::new();
         if let Some(hiding) = term.hiding() {
@@ -773,13 +773,12 @@ mod tests {
     }
 
     /// What a statement writes for itself reaches none of its braces: a
-    /// `not E`, a `hide(E)`, a unit, a nesting word.
+    /// `not E`, a `hide(E)`, a nesting word.
     #[test]
     fn a_statements_own_words_stay_on_it() {
         for (q, below) in [
             (r#""a" { not "len" { "c" } }"#, r#""c""#),
             (r#""a" hide("len") { "b" }"#, r#""b""#),
-            (r#"_ { "b" }"#, r#""b""#),
             (r#""a" unnest { "b" { "c" } }"#, r#""c""#),
             (r#""a" nested { "b" }"#, r#""b""#),
         ] {
