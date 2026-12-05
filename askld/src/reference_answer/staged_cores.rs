@@ -117,8 +117,9 @@ fn the_corpus_stop_is_read_in_stages_and_answers_as_the_oracle() {
 
 /// (b) A CHAIN 20 STATEMENTS DEEP, one or a few rows per level (`rec`
 /// calls itself; `caller` calls `rec`): 18 unnamed levels between two
-/// names, past D = 16.  Every stage is whole, so the answer is whole and
-/// exact: the oracle's and the worklist's.
+/// names, past D = 8 (unit D8; it was past D = 16 when written).  Every
+/// stage is whole, so the answer is whole and exact: the oracle's and the
+/// worklist's.
 #[test]
 fn a_chain_twenty_deep_is_answered_whole_and_exact() {
     let query: &'static str = Box::leak(
@@ -132,6 +133,96 @@ fn a_chain_twenty_deep_is_answered_whole_and_exact() {
     let fixture = crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
     let staged = whole_and_exact(&case(fixture, query, None), None);
     assert!(!staged.rows.is_empty(), "{staged:?}");
+}
+
+/// `"caller" { func { … { "rec" } } }` with `levels` unnamed levels.
+fn caller_chain(levels: usize) -> &'static str {
+    Box::leak(
+        format!(
+            "\"caller\" {{{} \"rec\" {}",
+            " func {".repeat(levels),
+            "}".repeat(levels + 1)
+        )
+        .into_boxed_str(),
+    )
+}
+
+/// ONE READ NESTS AT MOST EIGHT LEVELS OF TESTS (unit D8): a run of 9
+/// unnamed levels between two names is read in stages under the default
+/// budgets, and its answer is whole and equals the oracle's, the
+/// worklist's and the one read's (placed as before, with D = 16).  The
+/// line to the far name is a test too: a run of 7 unnamed levels nests 8
+/// and is one read, a run of 8 nests 9 and is staged.
+#[test]
+fn a_run_of_nine_unnamed_levels_is_read_in_stages_as_one_read_answers() {
+    let fixture = crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
+    let sixteen = Budgets {
+        depth: 16,
+        ..Budgets::default()
+    };
+    for (levels, staged_by_default) in [(7, false), (8, true), (9, true)] {
+        let query = caller_chain(levels);
+        let case = case(fixture, query, None);
+        let (default, one_read, off, oracle) = runs(&case, None);
+        assert_eq!(
+            default.staged >= 1,
+            staged_by_default,
+            "{levels} levels: {default:?}"
+        );
+        assert_eq!(default.compiled, default.cores, "{default:?}");
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let local = tokio::task::LocalSet::new();
+        let at_sixteen = local.block_on(&rt, async {
+            let index = crate::test_util::get_shared_index(fixture).await;
+            run_with(index, &case, TieOrder::AsWritten, true, Some(sixteen))
+                .await
+                .unwrap()
+        });
+        assert_eq!(at_sixteen.staged, 0, "one read at D = 16: {at_sixteen:?}");
+        for (what, a) in [
+            ("default", &default),
+            ("default again", &one_read),
+            ("D = 16", &at_sixteen),
+            ("worklist", &off),
+        ] {
+            assert!(!a.cut, "{levels} levels, {what}: {a:?}");
+            assert_eq!(
+                within(&a.rows, &oracle, true),
+                None,
+                "{levels} levels, {what}: {a:?} oracle {oracle:?}"
+            );
+        }
+        assert!(!default.rows.is_empty(), "{default:?}");
+        assert_eq!(default.rows, at_sixteen.rows, "{levels} levels");
+        assert_eq!(default.notices, at_sixteen.notices, "{levels} levels");
+    }
+}
+
+/// D COUNTS TESTS, NOT STATEMENTS (unit D8): a chain of 12 named
+/// statements (`rec` calls itself), each read whole by itself, is not
+/// staged under the default budgets; its answer is whole and the oracle's.
+#[test]
+fn a_chain_of_twelve_named_statements_is_not_staged() {
+    let query: &'static str = Box::leak(
+        format!("{}{}", "\"rec\" { ".repeat(11) + "\"rec\" ", "}".repeat(11)).into_boxed_str(),
+    );
+    let case = case(
+        crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
+        query,
+        None,
+    );
+    let (default, _one_read, off, oracle) = runs(&case, None);
+    assert_eq!(default.staged, 0, "`{query}`: {default:?}");
+    assert_eq!(default.compiled, default.cores, "`{query}`: {default:?}");
+    assert!(default.cores >= 1, "`{query}`: {default:?}");
+    assert!(!default.cut, "`{query}`: {default:?}");
+    assert!(!default.rows.is_empty(), "`{query}`: {default:?}");
+    assert_eq!(
+        within(&default.rows, &oracle, true),
+        None,
+        "`{query}`: {default:?} oracle {oracle:?}"
+    );
+    assert_eq!(default.rows, off.rows, "`{query}`");
 }
 
 /// (c) A STATEMENT WITH MORE THAN 48 CHILDREN THAT TEST IT: `func` read

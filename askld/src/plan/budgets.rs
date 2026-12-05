@@ -63,16 +63,22 @@ pub const ALL_ROWS: u64 = 10_000;
 /// tests per child) and crosses 100 ms at about 56 children.  It was 16, the
 /// sanity ceiling of `7-ir.md` §4 rule 3.
 pub const TESTS: usize = 48;
-/// D = 16 levels of tests in one read (unit C4, the owner's decision of
-/// 2026-12-04: "I think 16 for staging should be enough").  Measured
-/// (`13-one-read-limits.md`): a chain of named statements costs about 0.7 ms
-/// of planning per statement and little to execute at any depth measured
-/// (64 levels: 47 ms planning, 20 ms execution); a chain of `some` levels
-/// walks everything reachable from the level before, 90 ms at 16 deep, 0.7 s
-/// at 24 and 2.8 s at 32, which K and D cannot see (a budget on the sum of
-/// the walks is a later unit).  A core past K or D is read in stages (unit
-/// G1a, `plan::place::StagedCore`).  It was 8.
-pub const DEPTH: usize = 16;
+/// D = 8 levels of tests in one read (unit D8, the owner's decision of
+/// 2026-12-05 after `14-m1-report.md`: "Lower it to 8").  A chain of named
+/// statements costs about 0.7 ms of planning a statement at any depth (each
+/// is read whole by itself and is no test), but a run of unnamed (`some`)
+/// levels makes one read walk everything reachable, level after level.
+/// Measured on the kernel (dev, warm, third run): `"vfs_read" { some func
+/// ×10 { "rcu_report_unblock_qs_rnp" } }` (12 statements, 10 unnamed
+/// levels, within D = 16) took 3.0 s as one read and came back cut with no
+/// rows, where its stages answer it whole, 17 rows, in about 0.2 s of
+/// reads; a run of 6 unnamed levels is 11.5 ms as one read and 203 ms
+/// staged.  The line to a named end is a test too: a run of 7 unnamed
+/// levels between two names nests 8, one of 8 nests 9 and is staged.  A
+/// core past K or D is read in stages (unit G1a, `plan::place::StagedCore`),
+/// and a ring is held to this limit.  It was 8 until unit C4 raised it to 16
+/// ("I think 16 for staging should be enough", `13-one-read-limits.md`).
+pub const DEPTH: usize = 8;
 
 impl Budgets {
     /// THE FIRST ROUND OF A PER-ROW TEST (unit A4f, "a `some` leaf is
