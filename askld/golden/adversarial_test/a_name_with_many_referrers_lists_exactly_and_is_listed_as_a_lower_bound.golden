@@ -77,7 +77,7 @@ answer:
     stated 408 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 409 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "func { \"NULL\" }": "too many results in `func { \"NULL\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..5 "func ": "at least 9 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     round=0 resolved=Some(2) "\"NULL\" "

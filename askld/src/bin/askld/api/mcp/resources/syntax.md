@@ -145,8 +145,12 @@ separate statements; a `{` must be on the same line as its verb to attach.
   (`declares` asks for exactly these edges; see Relationship words for what
   today's indices record.)
 - "too many results in `<statement>`: this part of the graph is incomplete"
-  means a limit cut that statement's answer.  Folded symbols an optional statement leaves
-  out never cause it.  Counts then read "N of at least M" (M is how far the
+  (a statement read by itself), "at least N in `<statement>`: …" (a
+  statement of a nested query, or an optional statement whose read or whose
+  neighbour was cut: each row shown is a true match) and "none found in
+  `<statement>` within the read's limit; there may be some" (the same, with
+  no row kept) mean a limit cut that statement's answer.  Folded symbols an
+  optional statement leaves out never cause them.  Counts then read "N of at least M" (M is how far the
   reading got, not a total) and JSON carries `"incomplete": true`;
   `"truncated"` alone means everything was found and `limits(symbols=)`
   shows more of it.

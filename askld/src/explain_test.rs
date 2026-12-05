@@ -521,6 +521,32 @@ fn a_compiled_core_cut_at_a_small_read_cap() {
     );
 }
 
+/// AN OPTIONAL STATEMENT OF A CUT NEIGHBOUR IS A LOWER BOUND (unit O1d):
+/// `{ }` lists the one symbol what `g"in_*"` kept refers to, its own reads
+/// whole, but `g"in_*"` is cut at a read cap of 2, so its value is marked
+/// cut as the value of a cut core's statement is, and the answer says "at
+/// least 1".  Read from the whole `g"in_*"` it is whole and says nothing.
+#[test]
+fn an_optional_statement_of_a_cut_neighbour_is_marked_cut() {
+    let query = r#"g"in_*" { }"#;
+    let cut = explain(TEST_INPUT_ESCALATION, query, Some(2));
+    assert!(
+        cut.contains("value %1 symbols=3 : Set<Instance, cut> 3\n"),
+        "{cut}"
+    );
+    assert!(
+        cut.contains("value %2 symbols=1 : Set<Instance, cut> 1\n"),
+        "{cut}"
+    );
+    assert!(cut.contains("`{ }`: at least 1 in `{ }`: "), "{cut}");
+    let whole = explain(TEST_INPUT_ESCALATION, query, None);
+    assert!(
+        whole.contains("value %2 symbols=1 : Set<Instance, whole> 1\n"),
+        "{whole}"
+    );
+    assert!(whole.contains("warnings:\n     none\n"), "{whole}");
+}
+
 /// A `some` leaf of a compiled core, whose neighbour toward the root was
 /// read whole, is tested per row of it, not walked (unit A4f): the
 /// explanation says so and with what budget; the leaf, read out to the
