@@ -473,6 +473,39 @@ fn rows_not_read_through(
         .then(|| Set::as_given(staged.ids.clone()))
 }
 
+/// WHAT A COMPILED READ FOUND BELOW `statement` (unit N2): its rows that
+/// relate to its one statement below, where the walk down the statements
+/// below ([`slots_passed_over`]'s `kept_below`) would take exactly the rows
+/// that read started from.
+///
+/// A core read from a root inside the braces of `statement` (or a stage read
+/// from its child) walked to it from its child: its candidates there are
+/// what the walk would keep of every row of it, and no statement outside its
+/// braces had a part in them ([`super::compiled::Below`]).  They stand for
+/// the walk only where the walk would end the same way: `statement` has no
+/// other statement in the core below it, and what the walk takes for that
+/// child (rows not read through the line to `statement`, or what was found
+/// below it in turn) is exactly the rows the read started from.  Elsewhere
+/// (and with the switch off, where no read is compiled) `None`, and the
+/// walk is made as before.  Whole only: a cut read is walked as before.
+fn rows_read_from_below(
+    statement: &Rc<Statement>,
+    ctx: &ExecutionContext,
+) -> Option<Set<SymbolInstanceId, Whole>> {
+    let below = ctx.compiled.below.get(&statement_key(statement))?;
+    let mut core = statement
+        .children()
+        .filter(|child| child.get_state().role != crate::statement::Role::Optional);
+    let child = core.next()?;
+    if core.next().is_some() || statement_key(&child) != below.from {
+        return None;
+    }
+    let theirs = rows_not_read_through(&child, statement, ctx)
+        .or_else(|| rows_read_from_below(&child, ctx))?;
+    let from = below.from_rows.as_ref()?;
+    (index::db_diesel::canonical_ids(theirs.iter()) == *from).then(|| below.ids.clone())
+}
+
 /// What only a source of `relation` can be, for "records what a … …".
 fn recorded_by(relation: Relation) -> &'static str {
     match relation {

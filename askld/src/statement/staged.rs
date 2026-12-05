@@ -59,7 +59,8 @@
 //!   children that test it is read bound by all 49).
 
 use super::compiled::{
-    emptiness_note, failed, lines_of, outward, CompiledStatement, EndedNote, Nodes, Plan,
+    emptiness_note, failed, lines_of, outward, record_below, CompiledStatement, EndedNote, Nodes,
+    Plan,
 };
 use super::*;
 use crate::plan::place::{CorePlan, Driver, Read as PlacedRead, RootWhy, Round, Stop};
@@ -395,6 +396,7 @@ async fn read_round(
     for (p, result) in prepared.into_iter().zip(results) {
         let statement = &statements[p.statement - 1];
         let rows = result.map_err(|e| failed(statement, "read a stage of a core", e))?;
+        record_below(ctx, statements, &p.read, &rows, p.cut_by_input);
         if one_read
             && covers_the_core(&p, core, &all_lines)
             && !p.cut_by_input
