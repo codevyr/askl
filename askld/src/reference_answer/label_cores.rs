@@ -14,7 +14,6 @@ use super::corpus::Case;
 use super::differential::{oracle_rows, run_with, within, Answer};
 use super::reference_answer;
 use crate::execution_context::TieOrder;
-use crate::statement::compiled::FallbackWhy;
 use crate::test_util::{TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_ESCALATION, TEST_INPUT_ROLE_WORDS};
 
 fn case(fixture: &'static str, query: &'static str, read_cap: Option<usize>) -> Case {
@@ -46,9 +45,7 @@ fn runs(case: &Case) -> (Answer, Answer, super::differential::Rows) {
 
 fn no_label_falls_back(case: &Case, on: &Answer) {
     assert!(
-        !on.fallbacks
-            .iter()
-            .any(|f| matches!(f, FallbackWhy::Source { .. })),
+        on.fallbacks.is_empty(),
         "`{}`: a core with a label use fell back: {:?}",
         case.query,
         on.fallbacks

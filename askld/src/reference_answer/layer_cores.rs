@@ -266,23 +266,286 @@ fn the_unit_beside_a_name_falls_back_for_its_words() {
     assert_eq!((on.rows, on.cut), (off.rows, off.cut));
 }
 
-/// What still falls back for a source: a statement that joins sources of
-/// two kinds under one `union` (here a materialised source and a label
-/// use).  Its answer is the worklist's.
+/// A UNION OF SOURCES GIVES THE UNION OF THEIR ROWS (unit X2): a statement
+/// that joins a label use and a materialised source under one `union` is
+/// given both operands' rows, each read by its own kind's read, and its core
+/// is compiled.  Where both answers are whole they are the worklist's: the
+/// same rows and the same notices.
 #[test]
-fn sources_of_two_kinds_under_one_union_fall_back() {
-    let case = case(
-        TEST_INPUT_SEARCH,
-        r#"quiet @x "fn_basic"; func("fn_many") { search("zqx") union #x }"#,
-        None,
-    );
-    let (on, off) = runs(&case);
-    assert!(
-        matches!(
-            on.fallbacks.as_slice(),
-            [crate::statement::compiled::FallbackWhy::Source { .. }]
+fn a_union_of_a_label_and_a_layer_is_compiled_and_answers_as_the_worklist() {
+    for (fixture, query) in [
+        // Both operands give rows the parent holds.
+        (
+            TEST_INPUT_SEARCH,
+            r#"quiet @x "h14"; file("/p1/chain.go") { search("zk4") union #x }"#,
         ),
-        "{on:?}"
+        // The layer gives nothing.
+        (
+            TEST_INPUT_SEARCH,
+            r#"quiet @x "h14"; file("/p1/chain.go") { #x union search("nosuchtext") }"#,
+        ),
+        // The label's rows relate to nothing.
+        (
+            TEST_INPUT_SEARCH,
+            r#"quiet @x "fn_basic"; func("fn_many") { search("zqx") union #x }"#,
+        ),
+        // The union as the parent, emptied by its child.
+        (
+            TEST_INPUT_SEARCH,
+            r#"quiet @x "fn_basic"; search("foo") union #x { "fn_basic" }"#,
+        ),
+        // Its own words after `where` filter both operands.
+        (
+            TEST_INPUT_SEARCH,
+            r#"quiet @x "h14"; file("/p1/chain.go") { (search("zk4") union #x) where func }"#,
+        ),
+        (
+            VERB_TEST,
+            r#"quiet @x "foo"; "wrap_loc_target" { loc("main.c", 1) union #x }"#,
+        ),
+        (
+            VERB_TEST,
+            r#"quiet @x "foo"; "foo" { #x union layer { ephemeral_instance(symbol_id=1, object_id=1, start=50000, end=50100, instance_type=1) } }"#,
+        ),
+    ] {
+        let case = case(fixture, query, None);
+        let (on, off) = same_as_the_worklist(&case, 1);
+        assert!(!on.cut, "`{query}`: {on:?}");
+        assert_eq!(on.notices, off.notices, "`{query}`");
+    }
+}
+
+/// A union whose layer is larger than what a probe reads (the read cap, 2)
+/// binds no ids: the statement's predicate in the core's read is its words
+/// and "in these layers or one of these label rows".  Every row shown is a
+/// row of the whole answer (the run without a cap); where both are whole
+/// they are the worklist's.
+#[test]
+fn a_union_with_a_large_layer_reads_the_layer_or_the_labels_rows() {
+    for query in [
+        // The layer's rows relate, the label's do not.
+        r#"quiet @x "fn_basic"; func("fn_many") { search("zqx") union #x }"#,
+        // The label's rows relate, the layer's do not.
+        r#"quiet @x "fn_host"; search("zqx") union #x { "gen_out" }"#,
+    ] {
+        let case = case(TEST_INPUT_SEARCH, query, Some(2));
+        let (on, off) = runs(&case);
+        assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
+        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
+        let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
+        assert_eq!(
+            within(&on.rows, &whole.rows, !on.cut),
+            None,
+            "`{query}`: on {on:?} uncapped {whole:?}"
+        );
+        if !on.cut && !off.cut {
+            assert_eq!(on.rows, off.rows, "`{query}`: on {on:?} off {off:?}");
+        }
+        assert!(!on.rows.values().all(|r| r.is_empty()), "`{query}`: {on:?}");
+    }
+}
+
+/// A union with a CUT label (seven `fn_*`, read cap 2) is cut, as a cut
+/// label use is (unit C1): every statement of the core says "at least N",
+/// and every row shown is a row of the whole answer.  With a small layer
+/// the union's known rows are bound as a test; with a large one the label's
+/// known rows are the id half of the predicate.
+#[test]
+fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
+    for query in [
+        r#"quiet @x func(g"fn_*"); file("/p1/chain.go") { search("zk4") union #x }"#,
+        r#"quiet @x func(g"fn_*"); func("fn_many") { search("zqx") union #x }"#,
+    ] {
+        let case = case(TEST_INPUT_SEARCH, query, Some(2));
+        let (on, _) = runs(&case);
+        assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
+        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
+        assert!(on.cut, "`{query}`: {on:?}");
+        assert!(
+            on.notices
+                .iter()
+                .any(|n| n.contains("at least") || n.contains("none found")),
+            "`{query}`: {on:?}"
+        );
+        let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
+        assert_eq!(
+            within(&on.rows, &whole.rows, false),
+            None,
+            "`{query}`: on {on:?} uncapped {whole:?}"
+        );
+    }
+}
+
+/// A UNION WITH `all` IS `all` (unit X2): the statement reads `all`, walked
+/// to from its neighbour with its words as the test (unit C2), and its core
+/// is compiled.  Its answer is the worklist's.
+#[test]
+fn a_union_with_all_is_all() {
+    for query in [
+        r#"quiet @x "h14"; all union #x { "h14" }"#,
+        r#"all union search("zk4") { "h14" }"#,
+        r#"quiet @x "fn_basic"; (all union #x) where func { "fn_basic" }"#,
+        r#"quiet @x "h14"; all union #x union search("zk4") { "h14" }"#,
+    ] {
+        let case = case(TEST_INPUT_SEARCH, query, None);
+        let (on, off) = same_as_the_worklist(&case, 1);
+        // The worklist says "`all union #x` matched symbols, but none of
+        // them also relate to `"h14"`" beside the rows that relate (its
+        // notification of the label use finds none of the label's rows
+        // related); the compiled read says nothing it does not.
+        assert!(
+            on.notices.is_subset(&off.notices),
+            "`{query}`: on {on:?} off {off:?}"
+        );
+    }
+}
+
+/// The rows of the top-level statement written at `start`.
+fn rows_at(answer: &Answer, start: usize) -> std::collections::BTreeSet<i64> {
+    answer
+        .rows
+        .iter()
+        .filter(|((s, _), _)| *s == start)
+        .flat_map(|(_, rows)| rows.iter().copied())
+        .collect()
+}
+
+/// WHY A UNION WITH `all` IS `all` (unit X2): a statement that reads `all`
+/// sees the ephemeral rows its other operands hold, so `all` already holds
+/// their rows:
+///
+/// - an ephemeral row a label of an earlier statement gives (a `layer { }`
+///   instance) is a row of a later statement's `all`, and the answer of
+///   `all union #x { … }` is that of `#x { … }` and `all { … }` together;
+/// - a `search` written in the union: `all union search(…) { … }` is
+///   `search(…) { … }` and `all { … }` together.
+///
+/// (Neither ephemeral row holds or refers to anything, so no writable query
+/// shows one as the parent `all` is: a `layer { }` row is held by its
+/// containers only, and `all` stands at top level.)
+#[test]
+fn all_sees_the_ephemeral_rows_its_union_operands_hold() {
+    let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
+    let on = |fixture: &'static str, query: &'static str| runs(&case(fixture, query, None)).0;
+    let layer = r#"layer { ephemeral_instance(symbol_id=1, object_id=1, start=905, end=919, instance_type=1) }"#;
+    let label = format!("quiet @x {layer}; ");
+    let start = label.len();
+    let all = on(VERB_TEST, leak(format!("{label}all")));
+    assert!(rows_at(&all, start).iter().any(|&r| r < 0), "{all:?}");
+    for child in [r#""foo.bar""#, r#""/main.c""#, r#"has "foo""#] {
+        let union = on(
+            VERB_TEST,
+            leak(format!("{label}all union #x {{ {child} }}")),
+        );
+        let operand = on(VERB_TEST, leak(format!("{label}#x {{ {child} }}")));
+        let all = on(VERB_TEST, leak(format!("{label}all {{ {child} }}")));
+        assert!(
+            union.fallbacks.is_empty() && union.compiled == 1,
+            "{union:?}"
+        );
+        let both: std::collections::BTreeSet<i64> = rows_at(&operand, start)
+            .union(&rows_at(&all, start))
+            .copied()
+            .collect();
+        assert_eq!(rows_at(&union, start), both, "{child}: union {union:?}");
+    }
+    let union = on(TEST_INPUT_SEARCH, r#"all union search("zk4") { "h14" }"#);
+    let operand = on(TEST_INPUT_SEARCH, r#"search("zk4") { "h14" }"#);
+    let all = on(TEST_INPUT_SEARCH, r#"all { "h14" }"#);
+    assert!(
+        union.fallbacks.is_empty() && union.compiled == 1,
+        "{union:?}"
     );
-    assert_eq!((on.rows, on.cut), (off.rows, off.cut));
+    let both: std::collections::BTreeSet<i64> = rows_at(&operand, 0)
+        .union(&rows_at(&all, 0))
+        .copied()
+        .collect();
+    assert_eq!(rows_at(&union, 0), both, "union {union:?}");
+}
+
+/// A lone statement that is such a union is no core: its own read and its
+/// label give its rows, as without the switch.
+#[test]
+fn a_lone_union_of_two_kinds_keeps_its_answer() {
+    for query in [
+        r#"quiet @x "h14"; search("zk4") union #x"#,
+        r#"quiet @x "h14"; (search("zk4") union #x) where func"#,
+        r#"quiet @x "h14"; all union #x"#,
+    ] {
+        let case = case(TEST_INPUT_SEARCH, query, None);
+        let (on, off) = same_as_the_worklist(&case, 0);
+        assert_eq!(on.notices, off.notices, "`{query}`");
+    }
+}
+
+/// NO CORE FALLS BACK FOR ITS SOURCES (unit X2): over every query of the
+/// corpus that the engine accepts and the unions written out below, every
+/// statement of a core of two or more is taken by the compiler
+/// ([`crate::statement::given::takes`]) unless it writes the unit `_`
+/// beside a name, whose core falls back for its words.
+#[test]
+fn every_statement_with_sources_is_taken() {
+    use super::corpus::{ADVERSARIAL, CORPUS};
+    let written = [
+        r#"quiet @x "a"; func("b") { search("zqx") union #x }"#,
+        r#"quiet @x "a"; func("b") { #x union loc("main.c", 1) }"#,
+        r#"quiet @x "a"; "b" { #x union layer { ephemeral_instance(symbol_id=1, object_id=1, start=0, end=1, instance_type=1) } }"#,
+        r#"quiet @x "a"; (search("zqx") union #x) where func { "b" }"#,
+        r#"quiet @x "a"; all union #x { "b" }"#,
+        r#"all union search("zqx") { "b" }"#,
+        r#"quiet @x "a"; all union #x union search("qqq") { "b" }"#,
+        r#"quiet @x "a"; @y "c"; "b" { #x union #y union search("qqq") }"#,
+    ];
+    for query in written {
+        let root = crate::parser::parse(query).unwrap_or_else(|e| panic!("`{query}`: {e}"));
+        if let Err(e) = crate::plan::build::of_query(&root) {
+            panic!("`{query}`: {e:?}");
+        }
+    }
+    let mut accepted = 0;
+    let mut unions = 0;
+    for query in CORPUS
+        .iter()
+        .chain(ADVERSARIAL.iter())
+        .map(|c| c.query)
+        .chain(written.iter().copied())
+    {
+        let Ok(root) = crate::parser::parse(query) else {
+            continue;
+        };
+        let Ok((statements, ir, _)) = crate::plan::build::of_query(&root) else {
+            continue;
+        };
+        accepted += 1;
+        let trees: std::collections::BTreeSet<usize> =
+            ir.statements().map(|(_, s)| s.tree).collect();
+        for tree in trees {
+            for (members, _) in crate::plan::place::cores(&ir, tree) {
+                if members.len() < 2 {
+                    continue;
+                }
+                for &v in &members {
+                    let statement = &statements[v - 1];
+                    let kinds: std::collections::HashSet<_> = ir
+                        .statement(v)
+                        .unwrap()
+                        .operands
+                        .iter()
+                        .filter_map(|&o| ir.operand(o))
+                        .map(|o| std::mem::discriminant(&o.source))
+                        .collect();
+                    unions += usize::from(kinds.len() > 1);
+                    let selectors: Vec<_> = statement.command().selectors().collect();
+                    let unit_beside_a_name = selectors.iter().any(|s| s.is_unit())
+                        && selectors.iter().any(|s| !s.is_unit());
+                    assert!(
+                        crate::statement::given::takes(&ir, v, statement) || unit_beside_a_name,
+                        "`{query}`: statement %{v} is not taken"
+                    );
+                }
+            }
+        }
+    }
+    assert!(accepted > 1000, "{accepted} queries accepted");
+    assert!(unions >= written.len() - 1, "{unions} unions of two kinds");
 }

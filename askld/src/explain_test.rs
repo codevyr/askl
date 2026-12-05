@@ -583,7 +583,6 @@ fn an_empty_compiled_core_names_the_line_that_emptied_it() {
 fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
     let query = "quiet @x \"a\";\n\"main\" { #x where func { } }";
     let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-    assert!(!text.contains("why=source"), "{text}");
     assert!(text.contains("= read %3 step=given"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
     assert!(!text.contains("read %3 step=notify"), "{text}");
@@ -604,7 +603,6 @@ fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
 fn a_core_with_all_walks_to_it_from_its_neighbour() {
     let query = r#"all where func { "e" }"#;
     let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-    assert!(!text.contains("why=source"), "{text}");
     assert!(text.contains("root=%2"), "{text}");
     assert!(!text.contains("R2 = read %1 "), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
@@ -734,7 +732,6 @@ fn an_optional_statement_is_read_after_its_core_without_a_notification() {
 fn a_core_with_a_cut_label_is_compiled_and_cut() {
     let query = r#"@res { "lock" }; mod("modx") { #res where func }"#;
     let text = explain_switched(TEST_INPUT_ESCALATION, query, Some(3), None, true, None);
-    assert!(!text.contains("why=source"), "{text}");
     assert!(text.contains("= read %4 step=given"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
     assert!(text.contains("kept %4 how=cutlabel"), "{text}");
