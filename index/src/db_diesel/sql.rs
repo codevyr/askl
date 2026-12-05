@@ -35,7 +35,7 @@ pub(crate) mod references_in;
 pub(crate) mod references_to;
 
 #[cfg(test)]
-mod agreement;
+pub(crate) mod agreement;
 #[cfg(test)]
 mod enclosing_by_index;
 #[cfg(test)]

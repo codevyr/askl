@@ -60,7 +60,7 @@ S1 = read %2 stage=staged driver=walk from=%1 : runtime
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
      ids %3 fenced
-%11 = read %2 step=stage:S1 cached_read plain #237b09352e027009 nolimit
+%11 = read %2 step=stage:S1 cached_read plain #9e5d327fe293e5f8 nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1
 %12 = compiled %1
