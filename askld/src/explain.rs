@@ -71,8 +71,7 @@
 //! a root ([`vocab::RootWhy`]), a placed read's stage ([`vocab::Stage`]),
 //! driver ([`vocab::Driver`]) and mode ([`vocab::Mode`]), a walk's kind
 //! ([`vocab::WalkKind`]), why a stop ([`vocab::StopWhy`]), how a compiled
-//! read kept a statement ([`vocab::KeptHow`]), why a core fell back to
-//! the worklist ([`vocab::FallbackWhy`]), how a probe was asked
+//! read kept a statement ([`vocab::KeptHow`]), how a probe was asked
 //! ([`vocab::Asked`]), a SQL statement's step ([`vocab::Step`]), path
 //! ([`vocab::Path`]), cache branch ([`vocab::Branch`]) and cache outcome
 //! ([`vocab::Cache`]), the bare flags ([`vocab::Flag`]) and the keys
@@ -273,12 +272,12 @@
 //! - `worklist of %t:` right after the start of the same statement, what
 //!   its worklist did (`run_tree_worklist`) to finish its tree before the
 //!   next one starts (unit C5): `compiled:` each core the compiled core took (the default since unit
-//!   A6), its compiled read and what it kept, then that read's statements,
-//!   and each core it left to the worklist with why; `given:` the rows of
+//!   A6), each core read in stages first with its rounds (unit G1a), its
+//!   compiled read and what it kept, then that read's statements; `given:` the rows of
 //!   its lone label uses (a label use in no core of two statements), read
 //!   by id from their labels (unit C1); `notifications:` the
 //!   reads made when a neighbour's selection changed (with the compiled
-//!   core on, only in a core it left to the worklist); `optional
+//!   core on, none: every core is compiled); `optional
 //!   statements:` last, the reads of the tree's optional statements, each
 //!   from the final rows of its neighbour toward its core, outward from the
 //!   cores (unit O1b; with the compiled core off the worklist notifies
@@ -383,10 +382,19 @@
 //!   `how=walk along=%l from=%f`, walked; `how=perrow along=%l from=%f
 //!   per=P total=T`, tested per row) and what was kept of it (cut: a lower
 //!   bound), and for an empty core the line its facts name (`emptied %l
-//!   receiver=%s neighbour=%m`).  A core the compiled core left to the
-//!   worklist: `core <statements> worklist why=…`
-//!   ([`crate::statement::compiled::FallbackWhy`]): `stop at=%s`,
-//!   `predicate at=%s`.
+//!   receiver=%s neighbour=%m`).  `how=staged` (its ids given by a whole
+//!   stage) and `how=cutstaged` (what a cut stage kept, bound as a test)
+//!   for a core read in stages.
+//! - **A core read in stages** (unit G1a, too big for one read), before
+//!   its compiled core: the heading `stages of <statements>: why=tests
+//!   tests=T budget=K` (or `why=depth depth=D budget=K`: the stop of its
+//!   one read), then each round, `round N:`, with its stage reads as the placement
+//!   planned them, `Sk = read %v stage=staged driver=walk from=%w : mode`
+//!   (its arms, `test %v depth=1`, `ids %u fenced` for its other bound
+//!   neighbours; `driver=own` when nothing of the core was known), each
+//!   followed by its SQL (`step=stage:Sk`) and what it kept of the
+//!   statement (`kept %v how=… : Set<Instance, whole|cut> N`); a round that
+//!   hands statements on cut lists them, `kept %v how=cutstaged : …`.
 //!
 //! ## In part
 //!
@@ -470,7 +478,7 @@
 
 pub mod vocab;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::rc::Rc;
 
@@ -1163,6 +1171,7 @@ impl<'r> Printer<'r> {
             Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
             Step::Notify(from) => named(StepWord::Notify, self.number.get(&from)),
             Step::After(from) => named(StepWord::After, self.number.get(&from)),
+            Step::Stage(k) => format!("{}:S{}", StepWord::Stage.word(), k + 1),
             Step::Notices => StepWord::Notices.word().to_string(),
             Step::Answer => StepWord::Answer.word().to_string(),
         }
@@ -1301,7 +1310,7 @@ impl Execution<'_> {
                         }
                         (Some(t), Step::Given) => Slot::Worklist(t, WorklistPart::Given),
                         (Some(t), Step::Read) => Slot::Start(t, StartPart::Own),
-                        (Some(t), Step::Compiled(_) | Step::CompiledRows(_)) => {
+                        (Some(t), Step::Compiled(_) | Step::CompiledRows(_) | Step::Stage(_)) => {
                             Slot::Worklist(t, WorklistPart::Compiled)
                         }
                         (Some(t), Step::Notify(_)) => {
@@ -1425,10 +1434,25 @@ impl Execution<'_> {
             let compiled_reads = in_slot(Slot::Worklist(tree, WorklistPart::Compiled));
             let cores: Vec<&crate::statement::compiled::CompiledCore> =
                 facts.cores.iter().filter(|c| c.tree == tree).collect();
-            let fallbacks: Vec<_> = facts.fallbacks.iter().filter(|f| f.tree == tree).collect();
-            if !cores.is_empty() || !fallbacks.is_empty() || !compiled_reads.is_empty() {
+            let mut staged_shown: HashSet<usize> = HashSet::new();
+            if !cores.is_empty() || !compiled_reads.is_empty() {
                 block.push_str("compiled:\n");
                 for core in cores {
+                    // A core read in stages: its rounds first (unit G1a).
+                    if let Some(staging) = facts
+                        .stagings
+                        .iter()
+                        .find(|s| s.tree == tree && s.statements == core.statements)
+                    {
+                        staged_rounds(
+                            &mut block,
+                            &mut p,
+                            staging,
+                            &compiled_reads,
+                            ctx.budgets,
+                            &mut staged_shown,
+                        );
+                    }
                     compiled_core(&mut block, &mut p, core);
                     let of_core: Vec<&SqlRecord> = compiled_reads
                         .iter()
@@ -1440,16 +1464,6 @@ impl Execution<'_> {
                         .collect();
                     p.reads(&mut block, of_core);
                 }
-                for fallback in fallbacks {
-                    let _ = writeln!(
-                        block,
-                        "{} {} {} {}",
-                        Op::Core,
-                        numbered(&fallback.statements),
-                        Flag::Worklist,
-                        fallback.why
-                    );
-                }
                 // Reads of a compiled read the facts do not hold (the
                 // execution failed before they were kept).
                 let unkept: Vec<&SqlRecord> = compiled_reads
@@ -1459,6 +1473,7 @@ impl Execution<'_> {
                         Some(Step::Compiled(k) | Step::CompiledRows(k)) => {
                             !p.compiled_number.contains_key(&k)
                         }
+                        Some(Step::Stage(k)) => !staged_shown.contains(&k),
                         _ => true,
                     })
                     .collect();
@@ -1611,53 +1626,7 @@ fn compiled_core(
     p.compiled_number.insert(core.read, p.next);
     let _ = writeln!(out, "%{} = {} %{}", p.next, Op::Compiled, core.root);
     for one in &core.kept {
-        let from_along = |from: usize, along: usize| {
-            format!(
-                "{} {}",
-                kv(Key::Along, format!("%{along}")),
-                kv(Key::From, format!("%{from}"))
-            )
-        };
-        let how = match (one.from, one.along, one.given) {
-            (Some(from), Some(along), _) if one.cut_label => {
-                format!(
-                    "{} {}",
-                    kv(Key::How, KeptHow::Cutlabel),
-                    from_along(from, along)
-                )
-            }
-            (_, _, _) if one.cut_label => kv(Key::How, KeptHow::Cutlabel),
-            (Some(from), Some(along), false) if one.tested.is_some() => {
-                let bounds = one.tested.expect("guarded");
-                format!(
-                    "{} {} {} {}",
-                    kv(Key::How, KeptHow::Perrow),
-                    from_along(from, along),
-                    kv(Key::Per, bounds.per_row),
-                    kv(Key::Total, bounds.total)
-                )
-            }
-            (Some(from), Some(along), false) => {
-                format!(
-                    "{} {}",
-                    kv(Key::How, KeptHow::Walk),
-                    from_along(from, along)
-                )
-            }
-            (Some(from), Some(along), true) => {
-                format!("{} {}", kv(Key::How, KeptHow::Ids), from_along(from, along))
-            }
-            (_, _, false) => kv(Key::How, KeptHow::Own),
-            (_, _, true) => kv(Key::How, KeptHow::Ids),
-        };
-        // What it kept is a lower bound exactly when its set is cut.
-        let _ = writeln!(
-            out,
-            "{INDENT}{} %{} {how} : {}",
-            Op::Kept,
-            one.statement,
-            set_value("Instance", one.lower_bound, one.rows)
-        );
+        kept_line(out, one);
     }
     // The line an empty core's facts name (unit A5c).
     if let Some(e) = core.emptied {
@@ -1673,12 +1642,80 @@ fn compiled_core(
     p.next += 1;
 }
 
+/// What a compiled read (or a stage read) kept of one statement: `kept %s
+/// how=… : Set<Instance, whole|cut> N`.
+fn kept_line(out: &mut String, one: &crate::statement::compiled::CompiledStatement) {
+    let from_along = |from: usize, along: usize| {
+        format!(
+            "{} {}",
+            kv(Key::Along, format!("%{along}")),
+            kv(Key::From, format!("%{from}"))
+        )
+    };
+    let how = match (one.from, one.along, one.given) {
+        (Some(from), Some(along), _) if one.cut_staged => {
+            format!(
+                "{} {}",
+                kv(Key::How, KeptHow::Cutstaged),
+                from_along(from, along)
+            )
+        }
+        (_, _, _) if one.cut_staged => kv(Key::How, KeptHow::Cutstaged),
+        (Some(from), Some(along), _) if one.staged => {
+            format!(
+                "{} {}",
+                kv(Key::How, KeptHow::Staged),
+                from_along(from, along)
+            )
+        }
+        (_, _, _) if one.staged => kv(Key::How, KeptHow::Staged),
+        (Some(from), Some(along), _) if one.cut_label => {
+            format!(
+                "{} {}",
+                kv(Key::How, KeptHow::Cutlabel),
+                from_along(from, along)
+            )
+        }
+        (_, _, _) if one.cut_label => kv(Key::How, KeptHow::Cutlabel),
+        (Some(from), Some(along), false) if one.tested.is_some() => {
+            let bounds = one.tested.expect("guarded");
+            format!(
+                "{} {} {} {}",
+                kv(Key::How, KeptHow::Perrow),
+                from_along(from, along),
+                kv(Key::Per, bounds.per_row),
+                kv(Key::Total, bounds.total)
+            )
+        }
+        (Some(from), Some(along), false) => {
+            format!(
+                "{} {}",
+                kv(Key::How, KeptHow::Walk),
+                from_along(from, along)
+            )
+        }
+        (Some(from), Some(along), true) => {
+            format!("{} {}", kv(Key::How, KeptHow::Ids), from_along(from, along))
+        }
+        (_, _, false) => kv(Key::How, KeptHow::Own),
+        (_, _, true) => kv(Key::How, KeptHow::Ids),
+    };
+    // What it kept is a lower bound exactly when its set is cut.
+    let _ = writeln!(
+        out,
+        "{INDENT}{} %{} {how} : {}",
+        Op::Kept,
+        one.statement,
+        set_value("Instance", one.lower_bound, one.rows)
+    );
+}
+
 /// The placement the engine made of tree `tree` (by position), from
 /// `placed`, the placements of every tree placed, joined: each core's root
 /// and why (its membership is the IR's), the reads in the order they can
 /// run, what was placed nowhere and the stops.
 fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usize) {
-    use crate::plan::place::{Driver, Placement, ReadMode, RootWhy, Stage, WalkKind};
+    use crate::plan::place::{Placement, RootWhy};
 
     let largest_atom = |largest: Option<(crate::plan::Count, u64)>| {
         // Lazily: a token handed out is a token printed.
@@ -1736,6 +1773,11 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
                 )
             ),
             RootWhy::Budgeted(None) => root(r, RootWord::Budgeted),
+            RootWhy::Cutstaged(count) => format!(
+                "{} {}",
+                root(r, RootWord::Cutstaged),
+                kv(Key::Rows, count.atom())
+            ),
         };
         let _ = writeln!(out, "{} {} {reason}", Op::Core, numbered(&core.statements));
     }
@@ -1743,100 +1785,7 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         if ir.tree_of(read.of) != Some(tree) {
             continue;
         }
-        let mut arms = Vec::new();
-        let driver = match &read.driver {
-            Driver::Own => kv(Key::Driver, DriverWord::Own),
-            Driver::Given(p) => format!(
-                "{} {}",
-                kv(Key::Driver, DriverWord::Value),
-                kv(Key::From, format!("%{p}"))
-            ),
-            Driver::Materialised => kv(Key::Driver, DriverWord::Materialised),
-            Driver::Operands(o) => format!(
-                "{} {}",
-                kv(Key::Driver, DriverWord::Ids),
-                kv(Key::From, listed(o))
-            ),
-            Driver::Walk { from, arms: walked } => {
-                for a in walked {
-                    let mut arm = format!(
-                        "{INDENT}{} {} {} {} {}",
-                        Op::Arm,
-                        match a.walk.arm {
-                            crate::plan::Arm::References => "refs",
-                            crate::plan::Arm::Containment => "has",
-                        },
-                        kv(
-                            Key::Kind,
-                            match a.kind {
-                                WalkKind::Target => WalkWord::Target,
-                                WalkKind::Extent => WalkWord::Extent,
-                            }
-                        ),
-                        kv(Key::Budget, a.budget),
-                        kv(Key::Visits, a.rows.word())
-                    );
-                    if a.fenced {
-                        let _ = write!(arm, " {}", Flag::Fenced);
-                    }
-                    if let Some(c) = a.count {
-                        let _ = write!(arm, " {}", kv(Key::Count, c.atom()));
-                    }
-                    arms.push(arm);
-                }
-                format!(
-                    "{} {}",
-                    kv(Key::Driver, DriverWord::Walk),
-                    kv(Key::From, format!("%{from}"))
-                )
-            }
-            Driver::Kept(p) => format!(
-                "{} {}",
-                kv(Key::Driver, DriverWord::Kept),
-                kv(Key::From, format!("%{p}"))
-            ),
-        };
-        let stage = match read.stage {
-            Stage::Operand => format!(" {}", kv(Key::Stage, StageWord::Before)),
-            Stage::Core => String::new(),
-            Stage::Optional => format!(" {}", kv(Key::Stage, StageWord::After)),
-        };
-        let mode = match read.mode {
-            ReadMode::Whole => Mode::Whole,
-            ReadMode::Cut => Mode::Cut,
-            ReadMode::AtRunTime => Mode::Runtime,
-        };
-        let _ = writeln!(
-            out,
-            "R{} = {} %{}{stage} {driver} : {mode}",
-            at + 1,
-            Op::Read,
-            read.of
-        );
-        for arm in arms {
-            let _ = writeln!(out, "{arm}");
-        }
-        for (value, depth) in &read.tests {
-            let _ = writeln!(
-                out,
-                "{INDENT}{} %{value} {}",
-                Op::Test,
-                kv(Key::Depth, depth)
-            );
-        }
-        for bound in &read.bound {
-            let _ = writeln!(
-                out,
-                "{INDENT}{} %{}{}",
-                Op::Ids,
-                bound.value,
-                if bound.fenced {
-                    format!(" {}", Flag::Fenced)
-                } else {
-                    String::new()
-                }
-            );
-        }
+        placed_read(out, &format!("R{}", at + 1), read);
     }
     // What was placed nowhere (a core that stopped).
     let unplaced: Vec<usize> = ir
@@ -1859,6 +1808,169 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         .filter(|s| ir.tree_of(s.statement()) == Some(tree))
     {
         let _ = writeln!(out, "{}", stop.line(&placed.budgets));
+    }
+}
+
+/// One read the placement planned, named `name` (`Rk`, or `Sk` for a
+/// stage read): its driver, stage and mode, then its arms, its tests and the
+/// ids bound into it.
+fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read) {
+    use crate::plan::place::{Driver, ReadMode, Stage, WalkKind};
+    let mut arms = Vec::new();
+    let driver = match &read.driver {
+        Driver::Own => kv(Key::Driver, DriverWord::Own),
+        Driver::Given(p) => format!(
+            "{} {}",
+            kv(Key::Driver, DriverWord::Value),
+            kv(Key::From, format!("%{p}"))
+        ),
+        Driver::Materialised => kv(Key::Driver, DriverWord::Materialised),
+        Driver::Operands(o) => format!(
+            "{} {}",
+            kv(Key::Driver, DriverWord::Ids),
+            kv(Key::From, listed(o))
+        ),
+        Driver::Walk { from, arms: walked } => {
+            for a in walked {
+                let mut arm = format!(
+                    "{INDENT}{} {} {} {} {}",
+                    Op::Arm,
+                    match a.walk.arm {
+                        crate::plan::Arm::References => "refs",
+                        crate::plan::Arm::Containment => "has",
+                    },
+                    kv(
+                        Key::Kind,
+                        match a.kind {
+                            WalkKind::Target => WalkWord::Target,
+                            WalkKind::Extent => WalkWord::Extent,
+                        }
+                    ),
+                    kv(Key::Budget, a.budget),
+                    kv(Key::Visits, a.rows.word())
+                );
+                if a.fenced {
+                    let _ = write!(arm, " {}", Flag::Fenced);
+                }
+                if let Some(c) = a.count {
+                    let _ = write!(arm, " {}", kv(Key::Count, c.atom()));
+                }
+                arms.push(arm);
+            }
+            format!(
+                "{} {}",
+                kv(Key::Driver, DriverWord::Walk),
+                kv(Key::From, format!("%{from}"))
+            )
+        }
+        Driver::Kept(p) => format!(
+            "{} {}",
+            kv(Key::Driver, DriverWord::Kept),
+            kv(Key::From, format!("%{p}"))
+        ),
+    };
+    let stage = match read.stage {
+        Stage::Operand => format!(" {}", kv(Key::Stage, StageWord::Before)),
+        Stage::Core => String::new(),
+        Stage::Optional => format!(" {}", kv(Key::Stage, StageWord::After)),
+        Stage::Staged => format!(" {}", kv(Key::Stage, StageWord::Staged)),
+    };
+    let mode = match read.mode {
+        ReadMode::Whole => Mode::Whole,
+        ReadMode::Cut => Mode::Cut,
+        ReadMode::AtRunTime => Mode::Runtime,
+    };
+    let _ = writeln!(
+        out,
+        "{name} = {} %{}{stage} {driver} : {mode}",
+        Op::Read,
+        read.of
+    );
+    for arm in arms {
+        let _ = writeln!(out, "{arm}");
+    }
+    for (value, depth) in &read.tests {
+        let _ = writeln!(
+            out,
+            "{INDENT}{} %{value} {}",
+            Op::Test,
+            kv(Key::Depth, depth)
+        );
+    }
+    for bound in &read.bound {
+        let _ = writeln!(
+            out,
+            "{INDENT}{} %{}{}",
+            Op::Ids,
+            bound.value,
+            if bound.fenced {
+                format!(" {}", Flag::Fenced)
+            } else {
+                String::new()
+            }
+        );
+    }
+}
+
+/// THE ROUNDS OF A CORE READ IN STAGES (unit G1a): the core and why it is
+/// staged, then each round, its stage reads as placed, each with its SQL
+/// statements (of `records`, whose stage reads it marks as `shown`) and
+/// what it kept of its statement; a round that hands statements on cut lists
+/// them.
+fn staged_rounds<'r>(
+    out: &mut String,
+    p: &mut Printer<'r>,
+    staging: &crate::statement::staged::Staging,
+    records: &[&'r SqlRecord],
+    budgets: crate::plan::Budgets,
+    shown: &mut HashSet<usize>,
+) {
+    use crate::plan::place::Stop;
+    use crate::statement::staged::StageRound;
+    let why = match staging.stop {
+        Some(Stop::TooManyTests { tests, .. }) => format!(
+            " {} {} {}",
+            kv(Key::Why, vocab::StopWhy::Tests),
+            kv(Key::Tests, tests),
+            kv(Key::Budget, budgets.tests)
+        ),
+        Some(Stop::TooDeep { depth, .. }) => format!(
+            " {} {} {}",
+            kv(Key::Why, vocab::StopWhy::Depth),
+            kv(Key::Depth, depth),
+            kv(Key::Budget, budgets.depth)
+        ),
+        None => String::new(),
+    };
+    let _ = writeln!(out, "stages of {}:{why}", numbered(&staging.statements));
+    for (at, round) in staging.rounds.iter().enumerate() {
+        let _ = writeln!(out, "round {}:", at + 1);
+        match round {
+            StageRound::Read(reads) => {
+                for stage in reads {
+                    placed_read(out, &format!("S{}", stage.number + 1), &stage.read);
+                    let of_stage: Vec<&SqlRecord> = records
+                        .iter()
+                        .copied()
+                        .filter(|r| r.issuer.map(|i| i.step) == Some(Step::Stage(stage.number)))
+                        .collect();
+                    shown.insert(stage.number);
+                    p.reads(out, of_stage);
+                    kept_line(out, &stage.kept);
+                }
+            }
+            StageRound::Hand(handed) => {
+                for (v, rows) in handed {
+                    let _ = writeln!(
+                        out,
+                        "{INDENT}{} %{v} {} : {}",
+                        Op::Kept,
+                        kv(Key::How, KeptHow::Cutstaged),
+                        set_value("Instance", true, *rows)
+                    );
+                }
+            }
+        }
     }
 }
 

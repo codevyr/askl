@@ -70,8 +70,8 @@ pub const TESTS: usize = 48;
 /// (64 levels: 47 ms planning, 20 ms execution); a chain of `some` levels
 /// walks everything reachable from the level before, 90 ms at 16 deep, 0.7 s
 /// at 24 and 2.8 s at 32, which K and D cannot see (a budget on the sum of
-/// the walks is a later unit).  A core past K or D falls back to the worklist
-/// until staging exists.  It was 8.
+/// the walks is a later unit).  A core past K or D is read in stages (unit
+/// G1a, `plan::place::StagedCore`).  It was 8.
 pub const DEPTH: usize = 16;
 
 impl Budgets {

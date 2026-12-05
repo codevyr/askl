@@ -32,7 +32,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use super::{
-    ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StatementOp, Value,
+    ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StageCount,
+    StatementOp, Value,
 };
 use crate::command::LabeledStatements;
 use crate::execution_context::{statement_key, Asked, ExecutionContext};
@@ -268,6 +269,24 @@ pub(crate) fn counts_of(
             Count::Exact(n)
         };
         counts.own.insert(value, count);
+    }
+    // A statement of a core read in stages (unit G1a, `statement::staged`):
+    // what its stages found, its rows counted exact when whole and more
+    // than what it kept when cut.
+    for (key, staged) in ctx.compiled.staged.iter() {
+        let Some(&value) = numbers.get(key) else {
+            continue;
+        };
+        let n = staged.ids.len() as u64;
+        let (count, stage) = match &staged.how {
+            crate::statement::staged::StagedHow::Whole => (Count::Exact(n), StageCount::Whole),
+            crate::statement::staged::StagedHow::Cut { from } => {
+                (Count::MoreThan(n), StageCount::Cut { from: from.clone() })
+            }
+            crate::statement::staged::StagedHow::Handed => (Count::MoreThan(n), StageCount::Handed),
+        };
+        counts.own.insert(value, count);
+        counts.stages.insert(value, stage);
     }
     // A materialised source whose layers' rows were too many to give (unit
     // C3, `statement::given`): more than the probe cap, as a wave-0 probe

@@ -153,6 +153,8 @@ mod layered;
 #[cfg(test)]
 mod some_leaf;
 #[cfg(test)]
+mod staged_cores;
+#[cfg(test)]
 mod tests;
 
 use data::Ref;

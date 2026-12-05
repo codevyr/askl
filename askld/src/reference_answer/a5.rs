@@ -17,7 +17,14 @@
 //! to the oracle directly (`oracle_check`: `null` where a whole answer
 //! equals it or a cut one is within it).  `ASKL_A5_BUDGETS=<target>,<extent>` runs every
 //! query under those walk budgets instead of the defaults (the small-budget
-//! run of the report).
+//! run of the report); `ASKL_A5_BUDGETS=<target>,<extent>,<tests>,<depth>`
+//! sets K and D too (an empty field keeps its default): at tests = 1 and
+//! depth = 1 every core of two or more statements whose one read nests or
+//! binds anything is read in stages (unit G1a).  `ASKL_A5_READ_CAP=<n>` runs
+//! every query at read cap (and probe cap) `n` instead of its own, which
+//! cuts stages.  Each line also carries the switch-on answer's rows
+//! (`new_rows`, as-written order) and how many of its cores were read in
+//! stages (`staged`), so two runs can be compared query by query.
 
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
 use super::differential::{
@@ -39,14 +46,34 @@ const ORDERS: [(TieOrder, &str); 4] = [
 
 fn budgets() -> Option<Budgets> {
     let spec = std::env::var("ASKL_A5_BUDGETS").ok()?;
-    let (target, extent) = spec
-        .split_once(',')
-        .expect("ASKL_A5_BUDGETS=<target>,<extent>");
-    Some(Budgets {
-        target_walk: target.trim().parse().expect("target walk"),
-        extent_walk: extent.trim().parse().expect("extent walk"),
-        ..Budgets::default()
-    })
+    let fields: Vec<&str> = spec.split(',').map(str::trim).collect();
+    assert!(
+        fields.len() == 2 || fields.len() == 4,
+        "ASKL_A5_BUDGETS=<target>,<extent>[,<tests>,<depth>]"
+    );
+    let mut budgets = Budgets::default();
+    let field = |at: usize| fields.get(at).copied().filter(|f| !f.is_empty());
+    if let Some(f) = field(0) {
+        budgets.target_walk = f.parse().expect("target walk");
+    }
+    if let Some(f) = field(1) {
+        budgets.extent_walk = f.parse().expect("extent walk");
+    }
+    if let Some(f) = field(2) {
+        budgets.tests = f.parse().expect("tests");
+    }
+    if let Some(f) = field(3) {
+        budgets.depth = f.parse().expect("depth");
+    }
+    Some(budgets)
+}
+
+/// The read cap every query runs at instead of its own
+/// (`ASKL_A5_READ_CAP`).
+fn read_cap() -> Option<usize> {
+    std::env::var("ASKL_A5_READ_CAP")
+        .ok()
+        .map(|c| c.trim().parse().expect("ASKL_A5_READ_CAP=<n>"))
 }
 
 fn class_name(class: &Class) -> (&'static str, Option<String>) {
@@ -54,29 +81,14 @@ fn class_name(class: &Class) -> (&'static str, Option<String>) {
         Class::A => ("a", None),
         Class::B => ("b", None),
         Class::C => ("c", None),
-        Class::Fallback(why) => (
-            "fallback",
-            Some(
-                why.iter()
-                    .map(|w| format!("{}: {w}", w.token().meaning()))
-                    .collect::<Vec<_>>()
-                    .join(" | "),
-            ),
-        ),
         Class::NothingToCompile => ("no-core", None),
-        Class::Optional { cut, fallbacks } => (
+        Class::Optional { cut } => (
             if *cut {
                 "optional-cut-within"
             } else {
                 "optional-whole-oracle"
             },
-            Some(
-                fallbacks
-                    .iter()
-                    .map(|w| format!("{}: {w}", w.token().meaning()))
-                    .collect::<Vec<_>>()
-                    .join(" | "),
-            ),
+            None,
         ),
         Class::NotSupported => ("not-supported", None),
         Class::Refused => ("refused", None),
@@ -98,10 +110,21 @@ fn the_two_executors_compared_for_a5() {
     let out_path = std::env::var("ASKL_A5_OUT")
         .unwrap_or_else(|_| std::env::temp_dir().join("a5.jsonl").display().to_string());
     let budgets = budgets();
+    let cap = read_cap();
     let mut out = std::fs::File::create(&out_path).unwrap();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
-    let cases: Vec<&Case> = CORPUS.iter().chain(ADVERSARIAL.iter()).collect();
+    let cases: Vec<Case> = CORPUS
+        .iter()
+        .chain(ADVERSARIAL.iter())
+        .map(|c| Case {
+            test: c.test,
+            fixture: c.fixture,
+            query: c.query,
+            read_cap: cap.or(c.read_cap),
+            probe_cap: if cap.is_some() { None } else { c.probe_cap },
+        })
+        .collect();
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     local.block_on(&rt, async {
         let mut indexes: BTreeMap<&str, index::db_diesel::Index> = BTreeMap::new();
@@ -186,7 +209,9 @@ fn the_two_executors_compared_for_a5() {
                 "old_orders_cut": olds.iter().map(|o| o.as_ref().ok().map(|o| o.cut)).collect::<Vec<_>>(),
                 "new_orders_cut": news.iter().map(|n| n.as_ref().ok().map(|n| n.cut)).collect::<Vec<_>>(),
                 "compiled": new.as_ref().map(|n| n.compiled),
-                "fallbacks": new.as_ref().map(|n| n.fallbacks.iter().map(|w| w.to_string()).collect::<Vec<_>>()),
+                "cores": new.as_ref().map(|n| n.cores),
+                "staged": new.as_ref().map(|n| n.staged),
+                "new_rows": new.as_ref().map(|n| n.rows.iter().map(|(span, rows)| json!([span.0, span.1, rows])).collect::<Vec<_>>()),
                 "old_notices": old.as_ref().map(|o| o.notices.clone()),
                 "new_notices": new.as_ref().map(|n| n.notices.clone()),
                 "old_error": olds[0].as_ref().err().map(|e| e.to_string()),

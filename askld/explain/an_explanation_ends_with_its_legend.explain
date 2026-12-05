@@ -97,7 +97,7 @@ legend:
      op    ids                  a statement read whole whose ids are bound into the read above without driving it
      op    kept                 what the compiled read kept of a statement, and how the statement was read
      op    probe                a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects
-     op    read                 a read: named Rk, a read the placement planned; named %n, one SQL statement the engine issued
+     op    read                 a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued
      op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
      op    test                 an instruction fused into the read above as a test, nested depth= levels down
      op    totals               the size of the engine's answer, before the request's symbol cap and listing cap are applied

@@ -11,11 +11,11 @@
 //!   answer, and the new answer equals it where it says whole;
 //! - (d) the old answer was whole and the new one is cut: REJECTED.
 //!
-//! A query with no core the compiler took (a fallback, or no core of two
-//! statements) must answer as with the switch off, except its optional
+//! A query with no core of two statements must answer as with the switch
+//! off, except its optional
 //! statements: with the switch on they are read from their neighbours'
-//! final rows (unit O1b), where the worklist interleaved them with a
-//! fallback core's notifications, so they keep to the oracle's rule (equal
+//! final rows (unit O1b), where the worklist interleaved them with its
+//! notifications, so they keep to the oracle's rule (equal
 //! to the oracle's rows where the answer is whole, within them where it is
 //! cut; never cut where the worklist's answer was whole).  Rows are
 //! instances by the span each answer node names; "cut" is a `Truncation`
@@ -31,7 +31,6 @@ use super::{
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
-use crate::statement::compiled::FallbackWhy;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -54,8 +53,11 @@ pub(super) struct Answer {
     pub(super) cut: bool,
     /// Cores the compiled core answered.
     pub(super) compiled: usize,
-    /// Cores that fell back to the worklist, with why.
-    pub(super) fallbacks: Vec<FallbackWhy>,
+    /// Cores of two or more statements the placements of the run hold:
+    /// with the switch on, every one of them is compiled.
+    pub(super) cores: usize,
+    /// Cores read in stages (unit G1a).
+    pub(super) staged: usize,
     /// Every warning and notice, as `kind: message` (unit A5 compares them).
     pub(super) notices: BTreeSet<String>,
     /// The layers the run made, per statement: what the oracle reads a
@@ -104,12 +106,14 @@ pub(super) async fn run_with(
             .iter()
             .any(|w| w.kind == DiagnosticKind::Truncation),
         compiled: ctx.compiled.cores.len(),
-        fallbacks: ctx
+        cores: ctx
             .compiled
-            .fallbacks
+            .placements
             .iter()
-            .map(|f| f.why.clone())
-            .collect(),
+            .flat_map(|(tree, placed)| placed.cores.iter().filter(move |c| c.tree == *tree))
+            .filter(|c| c.statements.len() > 1)
+            .count(),
+        staged: ctx.compiled.stagings.len(),
         notices: res
             .warnings
             .iter()
@@ -191,18 +195,14 @@ pub(super) enum Class {
     A,
     B,
     C,
-    /// No core the compiler took: the answer must be the switch-off one.
-    /// Why each core fell back.
-    Fallback(Vec<FallbackWhy>),
+    /// No core of two statements: the answer must be the switch-off one.
     NothingToCompile,
-    /// No core the compiler took, and an optional statement's rows differ
+    /// No core of two statements, and an optional statement's rows differ
     /// from the worklist's (unit O1b): every other statement's are the
     /// worklist's, and the optional statements' keep to the oracle's rule
-    /// (`cut`: within the oracle's rows; else equal to them).  Why each core
-    /// fell back, if any did.
+    /// (`cut`: within the oracle's rows; else equal to them).
     Optional {
         cut: bool,
-        fallbacks: Vec<FallbackWhy>,
     },
     NotSupported,
     /// Both executors refuse the query alike.
@@ -224,13 +224,14 @@ pub(super) fn classify_orders(
 ) -> Class {
     let oracle = oracle_rows(reference);
     let old = olds[0];
+    if new.compiled < new.cores {
+        return Class::Finding(format!(
+            "    a core of two or more statements was not compiled: {new:?}"
+        ));
+    }
     if new.compiled == 0 {
         if new.rows == old.rows && new.cut == old.cut {
-            return if new.fallbacks.is_empty() {
-                Class::NothingToCompile
-            } else {
-                Class::Fallback(new.fallbacks.clone())
-            };
+            return Class::NothingToCompile;
         }
         return optional_from_final_rows(reference, &oracle, old, new);
     }
@@ -303,8 +304,7 @@ fn optional_from_final_rows(
     };
     let finding = |what: &str, d: Option<String>| {
         Class::Finding(format!(
-            "    nothing compiled ({:?}) and {what}:\n{}",
-            new.fallbacks,
+            "    nothing compiled and {what}:\n{}",
             d.unwrap_or_default()
         ))
     };
@@ -318,10 +318,7 @@ fn optional_from_final_rows(
         );
     }
     match within(&part(&new.rows, true), &part(oracle, true), !new.cut) {
-        None => Class::Optional {
-            cut: new.cut,
-            fallbacks: new.fallbacks.clone(),
-        },
+        None => Class::Optional { cut: new.cut },
         Some(d) => finding(
             "an optional statement is not within the oracle's rows, or a whole one is not all of them",
             Some(d),
@@ -410,7 +407,6 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
             Class::A => "(a) whole, equal to the worklist",
             Class::B => "(b) orders disagree, the oracle's",
             Class::C => "(c) worklist cut, within the oracle",
-            Class::Fallback(_) => "fallback to the worklist",
             Class::NothingToCompile => "no core of two statements",
             Class::Optional { cut: false, .. } => {
                 "nothing compiled, optional statements whole and the oracle's"
@@ -447,17 +443,7 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
             }
         }
     }
-    // Why the cores of the fallbacks fell back, by the reason's kind.
-    let mut fallbacks: BTreeMap<&str, usize> = BTreeMap::new();
-    for (_, class) in &results {
-        if let Class::Fallback(why) = class {
-            for why in why {
-                *fallbacks.entry(why.token().meaning()).or_default() += 1;
-            }
-        }
-    }
     println!("DIFFERENTIAL: {} queries: {counts:#?}", results.len());
-    println!("FALLBACKS, cores by reason: {fallbacks:#?}");
     println!("{report}");
     let stale: Vec<&str> = KNOWN
         .iter()

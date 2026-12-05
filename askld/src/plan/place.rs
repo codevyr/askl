@@ -170,7 +170,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
 use super::{
-    Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StatementOp, Value, Walk,
+    Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StageCount, StatementOp,
+    Value, Walk,
 };
 use crate::explain::vocab::{Key, Op, StopWhy};
 use crate::statement::Role;
@@ -183,6 +184,57 @@ pub struct Placed {
     pub reads: Vec<Read>,
     pub placement: BTreeMap<Value, Placement>,
     pub stops: Vec<Stop>,
+    /// The cores read in stages (unit G1a, [`StagedCore`]), each with its
+    /// next round: a core whose one read stops, until every statement of it
+    /// is whole or handed on cut ([`Counts::stages`]).  Its reads and stops
+    /// above are those of its one read as it would be placed now.
+    pub staged: Vec<StagedCore>,
+}
+
+/// A CORE TOO BIG FOR ONE READ IS READ IN STAGES FROM ITS WHOLE STATEMENTS
+/// (unit G1a, `14-to-d1-plan.md` §3.1; `DECISIONS.md` §4d: "the engine
+/// splits the core as if with labels, plus a pass back").  A core whose one
+/// read stops ([`Stop`]: more than K tests or D levels) is read statement by
+/// statement from what is known, one round at a time; the engine loops,
+/// placing each round from the counts the rounds before it left
+/// ([`Counts::stages`]), so this stays a pure function of the IR and the
+/// counts.  A round ([`Round`]), decided by what is whole, ties by statement
+/// number:
+///
+/// 1. every statement of the core not yet whole or handed on that is next
+///    to a WHOLE statement (its rows known exactly: its probe resolved, its
+///    source gave them, or an earlier stage was whole) is read by itself,
+///    bound by ALL its whole neighbours, walked to from the smallest of them
+///    ([`Stage::Staged`]); a statement read before and cut is read again
+///    only when a neighbour beyond those it was read from has become whole
+///    (it is not read twice on the same inputs);
+/// 2. when there is none, every statement read and cut is HANDED ON CUT
+///    ([`Round::Hand`]): what it kept is bound into later reads as a test, a
+///    lower bound (unit C1's cut label);
+/// 3. when there is none either, every statement next to one handed on is
+///    read by itself from those (it is cut: its input is a lower bound);
+/// 4. when nothing is known at all (no statement of the core was read
+///    whole), its root is read by itself, alone.
+///
+/// Once every statement is whole or handed on, the core is placed as any
+/// other (a line between two such statements is a read of its own that
+/// binds both), and is no longer staged: that read is the pass back.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StagedCore {
+    pub tree: usize,
+    pub statements: Vec<Value>,
+    /// The first stop of the core's one read, when it stops as placed now.
+    pub stop: Option<Stop>,
+    pub round: Round,
+}
+
+/// The next round of a core read in stages ([`StagedCore`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Round {
+    /// Read these statements, each by itself (`Read::of`), concurrently.
+    Read(Vec<Read>),
+    /// Nothing can be read from a whole statement: hand these on cut.
+    Hand(Vec<Value>),
 }
 
 /// One core: its statements and lines, and the statement it is read from.
@@ -232,6 +284,9 @@ pub enum RootWhy {
     /// core, its own rows read to [`Budgets::all_rows`] and every walk from
     /// them bounded by it too; its count when one was made.
     Budgeted(Option<Count>),
+    /// None was read whole, and a stage handed this one on cut (unit G1a):
+    /// the smallest of those, by the rows it kept.
+    Cutstaged(Count),
 }
 
 /// Where one instruction went.
@@ -252,6 +307,9 @@ pub enum Stage {
     Core,
     /// An optional statement, read after its core from what the core kept.
     Optional,
+    /// A stage of a core too big for one read ([`StagedCore`]): one
+    /// statement read by itself, bound by its whole neighbours.
+    Staged,
 }
 
 /// One read: one SQL statement.
@@ -472,8 +530,8 @@ impl Stop {
     }
 
     /// Why the placement stops: a token, whose meaning is the sentence
-    /// (`crate::explain::vocab`).  A stop reaches no user as a refusal: a
-    /// budget stop falls back to the worklist.
+    /// (`crate::explain::vocab`).  A stop reaches no user as a refusal: the
+    /// core is read in stages ([`StagedCore`], unit G1a).
     pub fn why(&self) -> StopWhy {
         match self {
             Stop::TooManyTests { .. } => StopWhy::Tests,
@@ -718,6 +776,24 @@ struct Placer<'a> {
     stops: Vec<Stop>,
 }
 
+/// Whether statement `v`'s rows are bound into reads as ids, given what was
+/// counted: whole by itself (its probe resolved, its source gave them, a
+/// stage was whole), or handed on cut by a stage (unit G1a).  A core read in
+/// stages is done once every statement of it is.
+pub(crate) fn bound_by_ids(ir: &Ir, counts: &Counts, budgets: &Budgets, v: Value) -> bool {
+    Placer {
+        ir,
+        counts,
+        budgets,
+        reads: Vec::new(),
+        about: Vec::new(),
+        placement: BTreeMap::new(),
+        cores: Vec::new(),
+        stops: Vec::new(),
+    }
+    .bound_by_ids(v)
+}
+
 /// Place the reads of `ir`, given what was counted, within `budgets`.
 pub fn place_reads(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Placed {
     let mut placer = Placer {
@@ -736,12 +812,14 @@ pub fn place_reads(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Placed {
     }
     placer.order_reads();
     placer.check_budgets();
+    let staged = placer.staged();
     Placed {
         budgets: *budgets,
         cores: placer.cores,
         reads: placer.reads,
         placement: placer.placement,
         stops: placer.stops,
+        staged,
     }
 }
 
@@ -759,6 +837,7 @@ impl Placed {
             reads: Vec::new(),
             placement: BTreeMap::new(),
             stops: Vec::new(),
+            staged: Vec::new(),
         };
         for (tree, placed) in parts {
             let ours = |v: Value| ir.tree_of(v) == Some(*tree);
@@ -832,8 +911,23 @@ impl Placer<'_> {
     /// statement that reads the source `all` is not: in a core it is walked
     /// to ([`Self::reads_all`]).
     fn whole(&self, v: Value) -> bool {
+        if matches!(self.counts.stages.get(&v), Some(StageCount::Whole)) {
+            return true;
+        }
         !self.reads_all(v)
             && matches!(self.count(v), Some(c @ Count::Exact(_)) if c.fits(self.budgets.extent_walk) == Some(true))
+    }
+
+    /// Handed on cut by a stage of its core (unit G1a): its kept rows are
+    /// bound into its reads as a test, so it hosts the lines from it as a
+    /// whole statement does, and what those reads return is a lower bound.
+    fn handed(&self, v: Value) -> bool {
+        matches!(self.counts.stages.get(&v), Some(StageCount::Handed))
+    }
+
+    /// Its rows are bound into the reads as ids: whole, or handed on cut.
+    fn bound_by_ids(&self, v: Value) -> bool {
+        self.whole(v) || self.handed(v)
     }
 
     /// `all` IS WALKED TO, NEVER READ (unit C2): in a core that has another
@@ -856,6 +950,9 @@ impl Placer<'_> {
     /// A read of a statement's own rows (or an operand's): whole within the
     /// extent budget, cut past it, else decided at run time.
     fn own_mode(&self, v: Value) -> ReadMode {
+        if self.handed(v) {
+            return ReadMode::Cut;
+        }
         match self.count(v).and_then(|c| c.fits(self.budgets.extent_walk)) {
             Some(true) => ReadMode::Whole,
             Some(false) => ReadMode::Cut,
@@ -966,6 +1063,18 @@ impl Placer<'_> {
             .min();
         if let Some((n, v)) = smallest_whole {
             return (v, RootWhy::SmallestWhole(n));
+        }
+        // A core read in stages whose statements a stage handed on cut and
+        // none of which is whole (unit G1a): the smallest of those.
+        let smallest_handed = members
+            .iter()
+            .copied()
+            .filter(|&v| self.handed(v))
+            .filter_map(|v| self.count(v).map(|c| (c.rank(), v)))
+            .min();
+        if let Some((_, v)) = smallest_handed {
+            let count = self.count(v).expect("counted");
+            return (v, RootWhy::Cutstaged(count));
         }
         let smallest_side = members
             .iter()
@@ -1262,7 +1371,7 @@ impl Placer<'_> {
         // tests, under the same budget.
         host.insert(
             root,
-            if self.reads[r].mode == ReadMode::Whole && !budgeted {
+            if (self.reads[r].mode == ReadMode::Whole || self.handed(root)) && !budgeted {
                 Host::Staged
             } else {
                 Host::In { read: r, depth: 0 }
@@ -1303,7 +1412,7 @@ impl Placer<'_> {
                             root,
                         );
                         self.placement.insert(value, Placement::Read(at));
-                        if self.whole(y) {
+                        if self.bound_by_ids(y) {
                             self.read_statement(y, Stage::Core, root);
                             self.reads[at].bound.push(Bound {
                                 value: y,
@@ -1317,7 +1426,7 @@ impl Placer<'_> {
                     }
                     Host::In { read, depth } => {
                         self.fuse(value, read, depth + 1);
-                        if self.whole(y) {
+                        if self.bound_by_ids(y) {
                             self.read_statement(y, Stage::Core, root);
                             self.reads[read].bound.push(Bound {
                                 value: y,
@@ -1396,6 +1505,189 @@ impl Placer<'_> {
                 Placement::Read(r) => *r = position[*r],
                 Placement::Fused { read, .. } => *read = position[*read],
             }
+        }
+    }
+
+    /// THE CORES READ IN STAGES, each with its next round ([`StagedCore`]):
+    /// a core of two or more statements whose one read stops, or one a
+    /// stage has read already ([`Counts::stages`]), while a statement of it
+    /// is neither whole nor handed on.
+    fn staged(&self) -> Vec<StagedCore> {
+        let mut out = Vec::new();
+        for core in &self.cores {
+            if core.statements.len() < 2 {
+                continue;
+            }
+            let stop = self
+                .stops
+                .iter()
+                .find(|s| core.statements.contains(&s.statement()))
+                .copied();
+            let begun = core
+                .statements
+                .iter()
+                .any(|v| self.counts.stages.contains_key(v));
+            if stop.is_none() && !begun {
+                continue;
+            }
+            let lines: Vec<(Value, ConditionOp)> = core
+                .conditions
+                .iter()
+                .filter_map(|&c| match self.ir.get(c) {
+                    Some(super::Op::Condition(op)) => Some((c, *op)),
+                    _ => None,
+                })
+                .collect();
+            if let Some(round) = self.round(&core.statements, &lines) {
+                out.push(StagedCore {
+                    tree: core.tree,
+                    statements: core.statements.clone(),
+                    stop,
+                    round,
+                });
+            }
+        }
+        out
+    }
+
+    /// The next round of a core read in stages, by the rule of
+    /// [`StagedCore`]; `None` once every statement is whole or handed on.
+    fn round(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> Option<Round> {
+        let neighbours = |v: Value| -> Vec<Value> {
+            let mut n: Vec<Value> = lines
+                .iter()
+                .filter_map(|(_, l)| {
+                    if l.parent == v {
+                        Some(l.child)
+                    } else if l.child == v {
+                        Some(l.parent)
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            n.sort_unstable();
+            n
+        };
+        let pending: Vec<Value> = members
+            .iter()
+            .copied()
+            .filter(|&v| !self.bound_by_ids(v))
+            .collect();
+        if pending.is_empty() {
+            return None;
+        }
+        let cut_from = |v: Value| match self.counts.stages.get(&v) {
+            Some(StageCount::Cut { from }) => Some(from.clone()),
+            _ => None,
+        };
+        // 1. Next to a whole statement, bound by all of them; not read
+        // again on the same inputs.
+        let mut reads = Vec::new();
+        for &v in &pending {
+            let whole: Vec<Value> = neighbours(v)
+                .into_iter()
+                .filter(|&w| self.whole(w))
+                .collect();
+            if whole.is_empty() {
+                continue;
+            }
+            if let Some(from) = cut_from(v) {
+                if whole.iter().copied().collect::<BTreeSet<Value>>() == from {
+                    continue;
+                }
+            }
+            reads.push(self.stage_read(v, &whole, lines));
+        }
+        if !reads.is_empty() {
+            return Some(Round::Read(reads));
+        }
+        // 2. Nothing more to read from a whole statement: every cut one is
+        // handed on.
+        let cut: Vec<Value> = pending
+            .iter()
+            .copied()
+            .filter(|&v| cut_from(v).is_some())
+            .collect();
+        if !cut.is_empty() {
+            return Some(Round::Hand(cut));
+        }
+        // 3. Read from the statements handed on, the only ones known.
+        for &v in &pending {
+            let handed: Vec<Value> = neighbours(v)
+                .into_iter()
+                .filter(|&w| self.handed(w))
+                .collect();
+            if !handed.is_empty() {
+                reads.push(self.stage_read(v, &handed, lines));
+            }
+        }
+        if !reads.is_empty() {
+            return Some(Round::Read(reads));
+        }
+        // 4. Nothing of the core is known: its root, by itself.
+        let (root, why) = self.root(members, lines);
+        let mut mode = self.own_mode(root);
+        if let RootWhy::Budgeted(_) = why {
+            mode = match self.count(root).and_then(|c| c.fits(self.budgets.all_rows)) {
+                Some(true) => ReadMode::Whole,
+                Some(false) => ReadMode::Cut,
+                None => ReadMode::AtRunTime,
+            };
+        }
+        Some(Round::Read(vec![Read {
+            of: root,
+            stage: Stage::Staged,
+            driver: Driver::Own,
+            bound: Vec::new(),
+            tests: Vec::new(),
+            mode,
+        }]))
+    }
+
+    /// The stage read of `v` bound by `by` (its whole neighbours, or those
+    /// handed on): walked to from the smallest of them (by its count, then
+    /// its number), the others bound as ids.  A read from a statement handed
+    /// on is cut: its input is a lower bound.
+    fn stage_read(&self, v: Value, by: &[Value], lines: &[(Value, ConditionOp)]) -> Read {
+        let from = by
+            .iter()
+            .copied()
+            .min_by_key(|&w| (self.count(w).map(Count::rank), w))
+            .expect("a stage is bound by a neighbour");
+        let (value, line, end) = lines
+            .iter()
+            .find_map(|(c, l)| {
+                if l.parent == from && l.child == v {
+                    Some((*c, *l, End::Parent))
+                } else if l.child == from && l.parent == v {
+                    Some((*c, *l, End::Child))
+                } else {
+                    None
+                }
+            })
+            .expect("a neighbour is joined by a line");
+        let arms = self.arms(value, &line, end);
+        let mode = if by.iter().any(|&w| self.handed(w)) {
+            ReadMode::Cut
+        } else {
+            walk_mode(&arms)
+        };
+        Read {
+            of: v,
+            stage: Stage::Staged,
+            driver: Driver::Walk { from, arms },
+            bound: by
+                .iter()
+                .copied()
+                .filter(|&w| w != from)
+                .map(|value| Bound {
+                    value,
+                    fenced: true,
+                })
+                .collect(),
+            tests: vec![(v, 1)],
+            mode,
         }
     }
 

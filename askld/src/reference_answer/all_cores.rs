@@ -79,10 +79,9 @@ fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
     ] {
         let case = case(fixture, query, None, None);
         let (on, off, oracle) = runs(&case);
-        assert!(
-            on.fallbacks.is_empty(),
-            "`{query}`: a core with `all` fell back: {:?}",
-            on.fallbacks
+        assert_eq!(
+            on.compiled, on.cores,
+            "`{query}`: a core with `all` was not compiled: {on:?}"
         );
         assert!(on.compiled >= 1, "`{query}`: nothing compiled: {on:?}");
         assert!(!on.cut, "`{query}`: {on:?}");
@@ -108,11 +107,7 @@ fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
 fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     let query = r#"all where func { "lock" }"#;
     let (on, off, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(12), Some(3)));
-    assert!(
-        on.fallbacks.is_empty(),
-        "`{query}`: fell back: {:?}",
-        on.fallbacks
-    );
+    assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
     assert!(!on.cut, "`{query}`: the walk from `lock` is whole: {on:?}");
     assert_eq!(
         within(&on.rows, &oracle, true),
@@ -125,11 +120,7 @@ fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     assert_ne!(off.rows, oracle, "{off:?}");
 
     let (on, _off, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(3), Some(3)));
-    assert!(
-        on.fallbacks.is_empty(),
-        "`{query}`: fell back: {:?}",
-        on.fallbacks
-    );
+    assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
     assert!(on.cut, "`{query}`: the walk past the cap is cut: {on:?}");
     assert!(on.notices.iter().any(|n| n.contains("at least")), "{on:?}");
     assert_eq!(
@@ -171,7 +162,7 @@ fn a_core_only_all_could_start_is_read_from_all() {
     ] {
         let case = case(fixture, query, None, None);
         let (on, off, oracle) = runs(&case);
-        assert!(on.fallbacks.is_empty(), "`{query}`: fell back: {on:?}");
+        assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(!on.cut, "`{query}`: {on:?}");
         assert!(on.rows.values().any(|r| !r.is_empty()), "`{query}`: {on:?}");
@@ -202,7 +193,7 @@ fn a_core_read_from_all_cut_at_its_budget_is_a_lower_bound() {
                 ..crate::plan::Budgets::default()
             },
         );
-        assert!(on.fallbacks.is_empty(), "`{query}`: fell back: {on:?}");
+        assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(on.cut, "`{query}`: the read of `all` is cut: {on:?}");
         let at_least = on.notices.iter().filter(|n| n.contains("at least")).count();
