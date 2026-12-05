@@ -597,7 +597,10 @@ pub(super) async fn wave_zero(
 /// statement for the worklist, and the compiled read resolves those
 /// statements instead, from the plan, which reads wave 0 alone.  They are
 /// not candidates; they stay neighbours of the others with what wave 0
-/// resolved them to.
+/// resolved them to.  With the switch on it holds the optional statements
+/// too, which are read once from their neighbours' final rows (unit O1c),
+/// except those around an edge narrowed to a role word
+/// ([`super::compiled::TreePlan::not_refined`]).
 pub(super) async fn refine(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,

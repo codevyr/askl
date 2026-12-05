@@ -20,14 +20,11 @@ warnings:
 layers:
 probes:
     round=0 resolved=Some(2) "dir(\"/src\") { refs dir }"
-    round=1 resolved=Some(5) "refs dir "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #5c8f2c1da494f057 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
     1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; text '/src'; int8[] ARRAY[1010,1011]; int8 1001
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -36,12 +33,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; int8[] ARRAY[1030,1031,1032,1040,1041]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
-        binds: int8[] ARRAY[103,104]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,1040,1041]; int4 1
     1x cached/Plain #6000fac99adfcb8c "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int4 4; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #685c71aac61e759b "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; int8 1001
     1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 4; text '/src'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"

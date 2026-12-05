@@ -26,7 +26,6 @@ layers:
     Root root=1000001 truncated=false L:085f93fc076f
 probes:
     round=0 resolved=Some(1) "mod(\"testmodule\") { func }"
-    round=1 resolved=Some(3) "func "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -36,8 +35,6 @@ sql:
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[10,20,30,40,I:e19a936ce9]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10,20,30,40,I:e19a936ce9]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10,20,30,40,I:e19a936ce9]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[L:085f93fc076f]
-    1x cached/Ephemeral #6b6187745a91ed7b "(SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"par"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8 1001
     1x cached/Ephemeral #869df1d4588b48e8 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -46,8 +43,6 @@ sql:
         binds: int8[] ARRAY[10]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8 1001
     1x cached/Ephemeral #aa8f6048a644f713 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[20,30,40]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10]; int8 1001; int8 1001
-    1x cached/Ephemeral #ab9e17ebe6c564f1 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e19a936ce9]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e19a936ce9]; int8 1001; int8 1001
     1x cached/Ephemeral #b6093d18e7d8e3af "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
@@ -58,8 +53,6 @@ sql:
         binds: int8[] ARRAY[10,20,30,40,I:e19a936ce9]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,30,40,I:e19a936ce9]
     1x cached/Persistent #231ddaf18b34c763 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,40,I:e19a936ce9]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #50267c1b68249adb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -68,8 +61,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'testmodule'; int8[] ARRAY[10]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8 1001
-    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -78,16 +69,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e19a936ce9]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
-        binds: int8[] ARRAY[3,4]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[20,30,40]; int4 1
-    1x cached/Plain #47021970cce5737c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Plain #9d4a524672fcf4d7 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:085f93fc076f]; int4 1; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #daa3975cf666a552 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int4 3; text 'testmodule'; int8 1001
     1x cached/Plain #de79999c41ffc094 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
@@ -118,7 +103,6 @@ layers:
     Root root=1000001 truncated=false L:bad5b297812a
 probes:
     round=0 resolved=Some(1) "mod(\"testmodule\") { func }"
-    round=1 resolved=Some(3) "func "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -128,8 +112,6 @@ sql:
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[10,20,30,40,I:14fec6e8b4]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10,20,30,40,I:14fec6e8b4]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10,20,30,40,I:14fec6e8b4]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[L:bad5b297812a]
-    1x cached/Ephemeral #6b6187745a91ed7b "(SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"par"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8 1001
     1x cached/Ephemeral #869df1d4588b48e8 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -138,8 +120,6 @@ sql:
         binds: int8[] ARRAY[10]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8 1001
     1x cached/Ephemeral #aa8f6048a644f713 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[20,30,40]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10]; int8 1001; int8 1001
-    1x cached/Ephemeral #ab9e17ebe6c564f1 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[I:14fec6e8b4]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[I:14fec6e8b4]; int8 1001; int8 1001
     1x cached/Ephemeral #b6093d18e7d8e3af "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
@@ -150,8 +130,6 @@ sql:
         binds: int8[] ARRAY[10,20,30,40,I:14fec6e8b4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,30,40,I:14fec6e8b4]
     1x cached/Persistent #231ddaf18b34c763 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001
-    1x cached/Persistent #413a879dc8a32739 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,40,I:14fec6e8b4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #50267c1b68249adb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -160,8 +138,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'testmodule'; int8[] ARRAY[10]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[2,3,4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8 1001
-    1x cached/Persistent #7b4c6075656afbd6 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 1001
     1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -170,16 +146,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:14fec6e8b4]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
-        binds: int8[] ARRAY[3,4]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[20,30,40]; int4 1
-    1x cached/Plain #47021970cce5737c "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Plain #9d4a524672fcf4d7 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:bad5b297812a]; int4 1; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #daa3975cf666a552 "WITH probe_role_0 AS MATERIALIZED (SELECT \"index\".\"symbol_in"
-        binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 1; int8 1001
     1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int4 3; text 'testmodule'; int8 1001
     1x cached/Plain #de79999c41ffc094 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
@@ -212,7 +182,6 @@ layers:
     Root root=1000001 truncated=false L:085f93fc076f
 probes:
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(4) "{ \"bar\" }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -224,16 +193,12 @@ sql:
         binds: int8[] ARRAY[30]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8 1001; int8 1001
     1x cached/Ephemeral #75448b29fd09a24e "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8 1001; int8 1001
-    1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
-        binds: int8[] ARRAY[]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #90878b40596dfb9e "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8 1001
     1x cached/Ephemeral #96b4461445fc0a63 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8 1001; int8 1001
     1x cached/Ephemeral #9fde9bb8a5c2b413 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001; int8 1001
-    1x cached/Ephemeral #aa8f6048a644f713 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
-        binds: int8[] ARRAY[30]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:085f93fc076f]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -254,8 +219,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,501,510,I:e19a936ce9]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
-        binds: int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
     1x cached/Persistent #b04d2662df8088ae "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -264,18 +227,12 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #ebce33470b3f8cc9 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e19a936ce9]; int8 1001
-    1x cached/Plain #2c7a8d6362dfe7c7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"container_instanc"
-        binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[3]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[30]; int4 1
-    1x cached/Plain #a6528e041708021e "WITH probe_role_0 AS MATERIALIZED (SELECT pd.symbol AS symbo"
-        binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001,L:085f93fc076f]; int8[] ARRAY[1000001]; text 'bar'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
@@ -308,7 +265,6 @@ layers:
     Root root=1000001 truncated=false L:bad5b297812a
 probes:
     round=0 resolved=Some(1) "\"bar\" "
-    round=1 resolved=Some(4) "{ \"bar\" }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -320,16 +276,12 @@ sql:
         binds: int8[] ARRAY[30]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8 1001; int8 1001
     1x cached/Ephemeral #75448b29fd09a24e "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8 1001; int8 1001
-    1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
-        binds: int8[] ARRAY[]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #90878b40596dfb9e "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001; int8 1001
     1x cached/Ephemeral #96b4461445fc0a63 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8 1001; int8 1001
     1x cached/Ephemeral #9fde9bb8a5c2b413 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001; int8 1001
-    1x cached/Ephemeral #aa8f6048a644f713 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
-        binds: int8[] ARRAY[30]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001; int8[] ARRAY[1000001]; int8[] ARRAY[L:bad5b297812a]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001; int8 1001
     1x cached/Ephemeral #af845d6dd7512393 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -350,8 +302,6 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bar'; int8[] ARRAY[30]; int8 1001
     1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,501,510,I:14fec6e8b4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
-        binds: int8[] ARRAY[3]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,501,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
     1x cached/Persistent #b04d2662df8088ae "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -360,18 +310,12 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #ebce33470b3f8cc9 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Persistent #f1b0ab3afcdbd5c2 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,501,510]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[I:14fec6e8b4]; int8 1001
-    1x cached/Plain #2c7a8d6362dfe7c7 "WITH probe_role_0 AS MATERIALIZED (SELECT \"container_instanc"
-        binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[3]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[30]; int4 1
-    1x cached/Plain #a6528e041708021e "WITH probe_role_0 AS MATERIALIZED (SELECT pd.symbol AS symbo"
-        binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[30]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001,L:bad5b297812a]; int8[] ARRAY[1000001]; text 'bar'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"

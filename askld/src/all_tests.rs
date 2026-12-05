@@ -12891,11 +12891,21 @@ fn probe_resolves_and_matches_predicate_emission() {
         "one anchored fusable statement probes alone"
     );
     assert_eq!(wave_0[0].resolved, Some(1), "\"a\" is exactly one instance");
-    // The `{}` has no predicate of its own, so it is probed only once a
-    // neighbour resolved, with that neighbour bound in.
+    // The `{}` has no predicate of its own, so the worklist probes it only
+    // once a neighbour resolved, with that neighbour bound in.  The compiled
+    // core does not probe it: it is read once, from its neighbour's rows
+    // (unit O1c).
+    let (_, worklist) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, false);
     assert!(
-        acts.iter().any(|a| a.round == 1 && a.resolved.is_some()),
-        "the optional statement is probed with \"a\" bound in: {acts:?}"
+        worklist
+            .iter()
+            .any(|a| a.round == 1 && a.resolved.is_some()),
+        "the worklist probes the optional statement with \"a\" bound in: {worklist:?}"
+    );
+    let (_, compiled) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, true);
+    assert!(
+        compiled.iter().all(|a| a.round == 0),
+        "the compiled core does not refine the optional statement: {compiled:?}"
     );
 
     let (fallback, acts0) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
@@ -13070,7 +13080,11 @@ fn type_filter_alone_stays_non_constraining() {
     // in the fixture — the outer probes to the empty set — and `e` survives
     // regardless, exactly as bare `func` leaves a caller chain alone.
     const QUERY: &str = r#"macro { "e" }"#;
-    let (res, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
+    let (res, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
+    // The worklist's refinement: the compiled core reads an optional
+    // statement once, from its neighbour's rows, and does not probe it (unit
+    // O1c).
+    let (_, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, false);
     let outer = acts
         .iter()
         .find(|a| a.query_statement.starts_with("macro"))

@@ -32,30 +32,25 @@ placement:
 core %2 root=%2 why=smallest rows=1
 R1 = read %2 driver=own : whole
 R2 = read %1 stage=after driver=kept from=%2 : runtime
-refinement:
-%6 = probe %1 attempt=1 round=1 asked=bound by=%2(1) through=refs,has : Set<Instance, cut>
-%7 = read %1 step=probe:%6 cached_read plain #8e2f51a82fa35e46 limit=4 rows=0 : whole
-%8 = read %1 step=probe:%6 cached_read plain #c80eee01c6e82ae7 limit=4 rows=4 unordered : cut
 own reads:
-%9 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=4 rows=1 : whole
-%10 = read %2 step=own cached_read persistent #63a983b75551a052 limit=4 rows=0 : whole
+%6 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=4 rows=1 : whole
 
 worklist of %1:
 optional statements:
-%11 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
-%12 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
-%13 = read %1 step=after:%2 cached_read persistent #b04d2662df8088ae limit=4 rows=0 : whole
-%14 = read %1 step=after:%2 cached_read persistent #ebce33470b3f8cc9 limit=4 rows=4 unordered : cut
-%15 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=4 rows=4 unordered : cut
-%16 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
+%7 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
+%8 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
+%9 = read %1 step=after:%2 cached_read persistent #b04d2662df8088ae limit=4 rows=0 : whole
+%10 = read %1 step=after:%2 cached_read persistent #ebce33470b3f8cc9 limit=4 rows=4 unordered : cut
+%11 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=4 rows=4 unordered : cut
+%12 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
 
 results:
 value %1 symbols=4 : Set<Instance, cut> 4
 value %2 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%17 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
-%18 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+%13 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%14 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
      totals instances=5 symbols=5 references=4 edges=4 containment=1

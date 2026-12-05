@@ -518,20 +518,62 @@ impl TreePlan {
     /// the compiled read returns, per statement, the rows its walk reached
     /// before the reduction (its candidates), which the notice could read
     /// from instead.
+    ///
+    /// NOR DO THE OPTIONAL STATEMENTS' (unit O1c): each is read once from
+    /// its neighbour's final rows ([`super::optional`]), which binds no probe,
+    /// and the family toward it is read by its own read, not by a scope
+    /// bound by its probe ([`super::scope_helpers`]).  The same exception
+    /// holds for them, by the region of optional statements around a core
+    /// (those joined by lines between optional statements): one with an edge
+    /// narrowed to a role word at one of its statements keeps its refinement
+    /// rounds, all of it, since notice 3 reads the probes of the edge's ends
+    /// and of their neighbours, and a probe there is bound by the region's
+    /// probes nearer the core.
     pub(super) fn not_refined(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
-        self.cores
+        let at_role_edge = |s: &Rc<Statement>| {
+            super::notices::edge_is_narrowed_to_roles(s)
+                || s.children()
+                    .any(|child| super::notices::edge_is_narrowed_to_roles(&child))
+        };
+        let cores = self
+            .cores
             .iter()
             .filter(|c| {
-                !c.statements.iter().any(|&v| {
-                    let s = &statements[v - 1];
-                    super::notices::edge_is_narrowed_to_roles(s)
-                        || s.children()
-                            .any(|child| super::notices::edge_is_narrowed_to_roles(&child))
-                })
+                !c.statements
+                    .iter()
+                    .any(|&v| at_role_edge(&statements[v - 1]))
             })
             .flat_map(|c| c.statements.iter())
-            .map(|&v| statement_key(&statements[v - 1]))
-            .collect()
+            .map(|&v| statement_key(&statements[v - 1]));
+        // The optional statements of this tree, by the topmost statement of
+        // their region (a region of a tree has one).
+        let optional = |s: &Rc<Statement>| s.get_state().role == Role::Optional;
+        let region_of = |s: &Rc<Statement>| {
+            let mut top = s.clone();
+            while let Some(parent) = top.parent().and_then(|p| p.upgrade()) {
+                if !optional(&parent) {
+                    break;
+                }
+                top = parent;
+            }
+            statement_key(&top)
+        };
+        let regions: Vec<(usize, &Rc<Statement>)> = statements
+            .iter()
+            .enumerate()
+            .filter(|(i, s)| self.plan.ir.tree_of(i + 1) == Some(self.tree) && optional(s))
+            .map(|(_, s)| (region_of(s), s))
+            .collect();
+        let refined: HashSet<usize> = regions
+            .iter()
+            .filter(|(_, s)| at_role_edge(s))
+            .map(|(region, _)| *region)
+            .collect();
+        let optionals = regions
+            .iter()
+            .filter(|(region, _)| !refined.contains(region))
+            .map(|(_, s)| statement_key(s));
+        cores.chain(optionals).collect()
     }
 }
 
