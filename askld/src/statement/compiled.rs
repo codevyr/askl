@@ -260,6 +260,8 @@ pub struct CompiledFacts {
     pub(crate) lone: HashSet<usize>,
     /// The layers each statement with a materialised source made in phase
     /// M of its tree, by identity (unit C3): what its rows are read from.
+    /// Recorded with the switch off too: the reference evaluator reads a
+    /// statement's layers by it (unit L1).
     pub(crate) layers_made: HashMap<usize, Vec<i64>>,
     /// The materialised sources of the cores the compiler takes whose
     /// layers' rows were too many to give (unit C3): the core's read reads

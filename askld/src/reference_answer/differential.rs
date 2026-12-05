@@ -25,7 +25,9 @@
 
 use super::agreement::engine_rows;
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
-use super::{reference_answer, Part, ReferenceAnswer};
+use super::{
+    made_layers, reference_answer, reference_answer_layered, MadeLayers, Part, ReferenceAnswer,
+};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
@@ -56,6 +58,9 @@ pub(super) struct Answer {
     pub(super) fallbacks: Vec<FallbackWhy>,
     /// Every warning and notice, as `kind: message` (unit A5 compares them).
     pub(super) notices: BTreeSet<String>,
+    /// The layers the run made, per statement: what the oracle reads a
+    /// layer query over (unit L1).
+    pub(super) layers: MadeLayers,
 }
 
 async fn run(
@@ -110,7 +115,41 @@ pub(super) async fn run_with(
             .iter()
             .map(|w| format!("{:?}: {}", w.kind, w.message))
             .collect(),
+        layers: made_layers(&ast, &ctx),
     })
+}
+
+/// The oracle's answer of a case given the runs of it: the plain oracle
+/// when it answers; otherwise, for a query that makes layers, the oracle
+/// over the layers the first run made (unit L1), provided every run made
+/// the same ones (a materialisation is the same under both executors and
+/// every tie order; when it is not, that is said, not compared).
+pub(super) fn oracle_of_runs(
+    case: &Case,
+    runs: &[&anyhow::Result<Answer>],
+) -> Result<ReferenceAnswer, String> {
+    let plain = match reference_answer(case.fixture, case.query) {
+        Ok(a) => return Ok(a),
+        Err(e) => e.to_string(),
+    };
+    let Some(Ok(first)) = runs.first() else {
+        return Err(plain);
+    };
+    if first.layers.is_empty() {
+        return Err(plain);
+    }
+    if let Some(other) = runs.iter().find_map(|r| {
+        r.as_ref()
+            .ok()
+            .filter(|r| r.layers != first.layers)
+            .map(|r| &r.layers)
+    }) {
+        return Err(format!(
+            "the runs made different layers: {:?} and {other:?}",
+            first.layers
+        ));
+    }
+    reference_answer_layered(case.fixture, case.query, &first.layers).map_err(|e| e.to_string())
 }
 
 /// The oracle's rows of the drawn statements, by span (two statements of
@@ -290,6 +329,16 @@ fn optional_from_final_rows(
     }
 }
 
+/// Whether some statement of the query makes a layer.
+pub(super) fn makes_a_layer(root: &crate::statement::Statement) -> bool {
+    let mut found = false;
+    let _ = crate::scope::visit::<_, ()>(root.scope(), &mut |s| {
+        found |= s.command().has_layer_spec();
+        Ok(true)
+    });
+    found
+}
+
 pub(super) fn case_line(case: &Case) -> String {
     format!(
         "[{}] {} read_cap={:?} probe_cap={:?} ({})",
@@ -310,13 +359,15 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
         let mut indexes: BTreeMap<&str, index::db_diesel::Index> = BTreeMap::new();
         let mut out = Vec::new();
         for case in &cases {
-            let oracle = match reference_answer(case.fixture, case.query) {
-                Ok(a) => a,
-                Err(_) => {
-                    out.push((*case, Class::NotSupported));
-                    continue;
-                }
-            };
+            // A query the plain oracle does not answer is run only when it
+            // makes layers (unit L1): the oracle then reads them.
+            let plain = reference_answer(case.fixture, case.query);
+            let makes_layers =
+                crate::parser::parse(case.query).is_ok_and(|ast| makes_a_layer(&ast));
+            if plain.is_err() && !makes_layers {
+                out.push((*case, Class::NotSupported));
+                continue;
+            }
             if !indexes.contains_key(case.fixture) {
                 let index = crate::test_util::get_shared_index(case.fixture).await;
                 indexes.insert(case.fixture, index);
@@ -325,6 +376,16 @@ fn the_compiled_core_keeps_to_the_rule_of_a5_over_the_corpus() {
             let old = run(index.clone(), case, TieOrder::AsWritten, false).await;
             let reversed = run(index.clone(), case, TieOrder::Reversed, false).await;
             let new = run(index, case, TieOrder::AsWritten, true).await;
+            let oracle = match plain {
+                Ok(a) => a,
+                Err(_) => match oracle_of_runs(case, &[&new, &old, &reversed]) {
+                    Ok(a) => a,
+                    Err(_) => {
+                        out.push((*case, Class::NotSupported));
+                        continue;
+                    }
+                },
+            };
             let class = match (old, reversed, new) {
                 (Ok(old), Ok(reversed), Ok(new)) => classify(&oracle, &old, &reversed, &new),
                 (Err(a), Err(_), Err(c)) if a.to_string() == c.to_string() => Class::Refused,

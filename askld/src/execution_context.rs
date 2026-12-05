@@ -282,7 +282,8 @@ pub struct ExecutionContext {
     pub compile_core: bool,
     /// What the compiled cores read and kept, and the cores that fell back
     /// to the worklist, with why: for `askl explain` and the tests.  Empty
-    /// with the switch off.
+    /// with the switch off, but for the layers each statement made, which
+    /// the reference evaluator reads under either executor (unit L1).
     pub compiled: crate::statement::compiled::CompiledFacts,
     /// The IR the execution started from, as [`crate::plan::build::of_query`]
     /// built it from the parse: for `askl explain`, which prints it as the
