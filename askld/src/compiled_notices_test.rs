@@ -660,3 +660,166 @@ fn a_core_read_from_below_says_what_survives_below_each_statement() {
         "read from `top`: walked as before"
     );
 }
+
+/// What [`SLOT_CHAIN`] says where what `slot` holds is cut (a read cap of
+/// one: `slot` holds `h1` and `h2`): the slot, at least, and that what it
+/// holds was not checked against the statements below (unit N3).
+const SLOT_CHAIN_CUT_SAYS: &str =
+    "`func` passed over at least 1 slot that `\"top\"` calls through: `slot`; what it holds was \
+     not checked against the statements below, there is too much to check. To follow it, write \
+     `calls field` in place of this statement, and this statement, with `holds`, in its braces";
+
+/// The notice reads up to the sample of what a slot holds -- the one read of
+/// `holds` the notices make, and the read after it that applies to those
+/// rows the terms of the statement's predicate the derive does not carry --
+/// and the notice reads after it.
+fn around_the_sample(trace: &index::db_diesel::sql_trace::SqlTrace) -> (Vec<String>, Vec<String>) {
+    use index::db_diesel::sql_trace::Step;
+    let notices: Vec<String> = trace
+        .records()
+        .iter()
+        .filter(|r| r.issuer.is_some_and(|i| i.step == Step::Notices))
+        .map(|r| r.sql.clone())
+        .collect();
+    let at = notices
+        .iter()
+        .position(|sql| sql.contains("symbol_refs.relation = 2"))
+        .expect("what the slot holds is read");
+    (notices[..=at + 1].to_vec(), notices[at + 2..].to_vec())
+}
+
+/// A CUT SAMPLE IS NOT CHECKED FURTHER; THE NOTICE SAYS SO (unit N3, the
+/// owner's decision of 2026-12-05).  Where the read of what a slot holds
+/// comes back cut, the notice is said of that slot at once, in its cut
+/// wording, and nothing is read to check those rows against the statements
+/// below: the notice reads after that read are only those of the other
+/// statements, each a read the notices made before it as well (the
+/// statement's own rows, the fields it calls).  In one read and in stages.
+#[test]
+fn a_cut_sample_is_not_checked_further() {
+    for tests_and_depth in [None, Some((1, 1))] {
+        let (said, _, _, trace) =
+            staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, tests_and_depth, Some(1));
+        let (before, after) = around_the_sample(&trace);
+        // 33 before unit N3, the same as a whole sample: 27 of them after
+        // the sample, checking it against the three levels below.
+        assert_eq!(
+            (notice_reads(&trace), before.len(), after.len()),
+            (12, 6, 6),
+            "{tests_and_depth:?}"
+        );
+        for sql in &after {
+            assert!(
+                before.contains(sql),
+                "{tests_and_depth:?}: a read after the sample checks it further \
+                 ({} before it, {} after): {sql}",
+                before.len(),
+                after.len()
+            );
+        }
+        assert_eq!(
+            said,
+            vec![SLOT_CHAIN_CUT_SAYS.to_string()],
+            "{tests_and_depth:?}"
+        );
+    }
+}
+
+/// A WHOLE SAMPLE IS CHECKED AS BEFORE (unit N3): where what the slot holds
+/// is not cut, the walk down the statements below is made, the text is the
+/// one said before, and so is the number of notice reads.
+#[test]
+fn a_whole_sample_is_checked_as_before() {
+    let (said, _, _, one_read) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, None);
+    assert_eq!(said, vec![SLOT_CHAIN_SAYS.to_string()]);
+    assert_eq!(notice_reads(&one_read), 33);
+    let (said, _, _, staged_trace) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, Some((1, 1)), None);
+    assert_eq!(said, vec![SLOT_CHAIN_SAYS.to_string()]);
+    assert_eq!(notice_reads(&staged_trace), 23);
+}
+
+/// THE PRICE OF THE RULE, PINNED ON PURPOSE (unit N3; the owner, 2026-12-05:
+/// "where the sample is cut, stop there: do not verify further down; say the
+/// notice on that slot as cut"): `slot` holds `h1` and `h2`, and neither
+/// leads to `"a2"`, so following the slot adds nothing here.  Checked, the
+/// cut sample was rejected and nothing was said; now it is not checked, and
+/// the notice is said, with the words that it was not checked.  Whole, the
+/// sample is checked and rejected as before.
+#[test]
+fn a_cut_sample_the_check_would_reject_is_said_unchecked() {
+    let query = r#""top" { some func { "a2" } }"#;
+    for tests_and_depth in [None, Some((1, 1))] {
+        let (said, _, _, _) = staged(TEST_INPUT_SLOT_CHAIN, query, tests_and_depth, Some(1));
+        assert_eq!(
+            said,
+            vec![
+                "`func` passed over at least 1 slot that `\"top\"` calls through: `slot`; what it \
+                 holds was not checked against the statements below, there is too much to check. \
+                 To follow it: `\"top\" { calls field { holds some func { \"a2\" } } }`"
+                    .to_string()
+            ],
+            "{tests_and_depth:?}"
+        );
+    }
+    let (whole, _, _, _) = staged(TEST_INPUT_SLOT_CHAIN, query, None, None);
+    assert!(whole.is_empty(), "{whole:?}");
+}
+
+/// With the switch off the worklist says what it said before unit N3: the
+/// cut sample is walked down and checked.
+#[test]
+fn the_worklist_checks_a_cut_sample_as_before() {
+    let off = |query: &str| -> Vec<String> {
+        run(TEST_INPUT_SLOT_CHAIN, query, false, Some(1))
+            .warnings
+            .into_iter()
+            .map(|w| w.1)
+            .collect()
+    };
+    assert_eq!(
+        off(SLOT_CHAIN),
+        vec![
+            "`func` passed over at least 1 slots that `\"top\"` calls through: `slot`; follow \
+             them: write `calls field` in place of this statement, and this statement, with \
+             `holds`, in its braces"
+                .to_string()
+        ]
+    );
+    assert!(off(r#""top" { some func { "a2" } }"#).is_empty());
+}
+
+/// Several slots, cut (unit N3): `multi` calls through five slots that hold
+/// six functions, and a read cap of two returns three of them, from two
+/// slots at least.  The slots named are those holding a row the read
+/// returned (which rows a cut read returns is not fixed, so neither is the
+/// count), said in the plural, unchecked.  (`"multi" { func { func } }`
+/// is checked whole as before: its inner `func` is optional, and narrows
+/// nothing to check against.)
+#[test]
+fn several_cut_slots_are_said_in_the_plural() {
+    for tests_and_depth in [None, Some((1, 1))] {
+        let (said, _, _, _) = staged(
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func { "leaf" } }"#,
+            tests_and_depth,
+            Some(2),
+        );
+        assert_eq!(said.len(), 1, "{said:?}");
+        let said = &said[0];
+        let (head, tail) = said
+            .split_once(" slots that `\"multi\"` calls through: ")
+            .expect("in the plural");
+        let count: usize = head
+            .strip_prefix("`func` passed over at least ")
+            .and_then(|n| n.parse().ok())
+            .expect("at least N");
+        assert!(count >= 2, "{said}");
+        assert!(
+            tail.ends_with(
+                "; what they hold was not checked against the statements below, there is too \
+                 much to check. To follow them: `\"multi\" { calls field { holds func { \"leaf\" } } }`"
+            ),
+            "{said}"
+        );
+    }
+}

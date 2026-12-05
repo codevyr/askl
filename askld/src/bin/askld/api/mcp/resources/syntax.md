@@ -263,7 +263,11 @@ separate statements; a `{` must be on the same line as its verb to attach.
     `{ … }` lists it" → use the word it names, or a bare scope.
   - "`func` passed over 1 slot that `"via"` calls through: `slot`; follow it:
     `"via" { calls field { holds func } }`" → run that query: the statement
-    left out a slot and the functions behind it.
+    left out a slot and the functions behind it. Where the slot holds more
+    than one read takes, it says "at least", "what it holds was not checked
+    against the statements below", and "To follow it": the slot was passed
+    over, but whether following it adds rows is not known; run the query to
+    see.
 
   The last four need an index that states roles or has those rows; they are
   quoted from the engine's tests, with its names.

@@ -52,7 +52,10 @@
 //!  6. A slot its parent calls through, when what the slot holds is what the
 //!     optional statement asked for: "`func` passed over 3 slots that
 //!     `"vfs_read"` calls through …" ([`slots_passed_over`]).  Read only where
-//!     the index states roles and has `holds` rows.
+//!     the index states roles and has `holds` rows.  Where what the slot
+//!     holds comes back cut, it is said at once, "at least", with the words
+//!     that what it holds was not checked against the statements below
+//!     (unit N3).
 //!
 //! UNDER AN EXPRESSION (`calls or holds`) each of these is said of the words
 //! it is true of, and the expression is quoted as the query wrote it
