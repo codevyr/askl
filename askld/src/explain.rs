@@ -386,7 +386,7 @@
 //!   receiver=%s neighbour=%m`).  A core the compiled core left to the
 //!   worklist: `core <statements> worklist why=…`
 //!   ([`crate::statement::compiled::FallbackWhy`]): `stop at=%s`,
-//!   `source at=%s text=`…``, `materialised at=%s`, `predicate at=%s`.
+//!   `predicate at=%s`.
 //!
 //! ## In part
 //!

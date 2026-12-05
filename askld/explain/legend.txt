@@ -135,7 +135,6 @@ legend:
      key   why=smaller          its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes
      key   why=smallest         the smallest statement read whole
      key   why=some             written with some: required, whatever it names
-     key   why=source           the statement at= reads a source
      key   why=start            it names where to start: a name, a glob, or a source that is not all
      key   why=stop             the placement stops at the statement at=
      key   why=tests            one of its reads would hold more tests than the budget a read may hold

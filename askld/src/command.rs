@@ -1575,10 +1575,15 @@ impl Command {
             .filter(|s| !s.has_layer_spec() && s.fusable())
             .collect();
         let layered: Vec<&dyn Selector> = self.selectors().filter(|s| s.has_layer_spec()).collect();
+        // A union of label uses and materialised sources (unit X2) is given
+        // its labels' rows: a label use says no notice of its own read.
         debug_assert!(
-            fused.len() == self.selectors().count() || layered.len() == self.selectors().count(),
+            fused.len() == self.selectors().count()
+                || self
+                    .selectors()
+                    .all(|s| s.has_layer_spec() || s.get_label().is_some()),
             "a statement with a wave-0 probe emits through its fused read alone, \
-             and a materialised source through its layers alone"
+             and a materialised source through its layers (and its labels) alone"
         );
         let mut warnings = phase1_warnings;
         if !matched {
