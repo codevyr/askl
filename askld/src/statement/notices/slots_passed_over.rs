@@ -7,8 +7,8 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, NodePredicate, Operand, ProjectStates,
-    SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
+    AskSide, CompositeFilter, DefaultSymbolTypeMixin, MatchedInstance, NodePredicate, Operand,
+    ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
 };
 use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
@@ -55,9 +55,26 @@ use crate::statement::{Role, Statement};
 ///
 /// So it is said exactly when the query it offers, with the hop written
 /// (`"vfs_read" { calls field { holds func } }`), lists something this
-/// answer lacks.  A called field that holds nothing is not counted: there is
-/// nothing to follow.  Neither is a field the parent only names: a
-/// reference that states no role is not a known call.
+/// answer lacks -- where what the slots hold was read whole.
+///
+/// A CUT SAMPLE IS NOT CHECKED FURTHER (unit N3, the owner's decision of
+/// 2026-12-05).  Where the read of what the slots hold comes back cut and
+/// there are statements below to check it against, the notice is said at
+/// once of the slots holding what that read returned, with "at least" and
+/// the words that what they hold was not checked against the statements
+/// below.  It then claims no more than it read: the parent calls through
+/// those slots, the statement's words passed them over, and they hold more
+/// of what it asked for than one read takes.  Whether following them lists
+/// anything this answer lacks is not known, and the rewrite is offered, not
+/// promised.  Checking a cut sample would walk the statements below from a
+/// truncated set of rows, at a read of the read cap per level (on the
+/// kernel about 130 ms a level), and its verdict would still be about that
+/// subset only.  With the switch off (`ExecutionContext::compile_core`) the
+/// worklist checks a cut sample as before.
+///
+/// A called field that holds nothing is not counted: there is nothing to
+/// follow.  Neither is a field the parent only names: a reference that
+/// states no role is not a known call.
 ///
 /// Counted and named are the slots (distinct names, as the other notices
 /// name symbols: three, then "and N more"); "at least" where a read was cut.
@@ -168,6 +185,11 @@ pub(super) async fn slots_passed_over(
         return Ok(None);
     }
     let held_cut = held.is_cut();
+    // A CUT SAMPLE IS NOT CHECKED FURTHER (unit N3): neither against what
+    // the edge finds by itself nor down the statements below.
+    if held_cut && ctx.compile_core && checks_below(child) {
+        return unchecked(child, parent, &slots, &slot_rows, &held, &own, ctx, cfg).await;
+    }
     // Less what the edge finds from the parent itself.
     let found = related(
         Asked::Child,
@@ -227,6 +249,91 @@ pub(super) async fn slots_passed_over(
         .get_selection(ctx)
         .is_some_and(|selection| selection.cut());
     let at_least = called_cut || held_cut || subset || !holding.whole || parent_cut;
+    Ok(Some(said(
+        child,
+        parent,
+        names,
+        Checked::Below { at_least },
+    )))
+}
+
+/// Whether there is anything below `statement` to check what a slot holds
+/// against: a statement in its braces that narrows ([`kept_below`] walks
+/// those, and passes over an optional one).
+fn checks_below(statement: &Rc<Statement>) -> bool {
+    statement
+        .children()
+        .any(|below| below.get_state().role != Role::Optional)
+}
+
+/// The notice where what the slots hold came back cut (`held`, read at the
+/// read cap): said at once, of the slots holding the rows it returned that
+/// the statement's whole predicate matches, and not checked against the
+/// statements below.  One read for the predicate's terms the derive's
+/// channel does not carry; one more, which slot holds which, only where the
+/// slots passed over have more than one name.
+#[allow(clippy::too_many_arguments)]
+async fn unchecked(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    slots: &[MatchedInstance],
+    slot_rows: &Operand<SymbolInstanceId>,
+    held: &Operand<SymbolInstanceId>,
+    own: &NodePredicate,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<String>> {
+    let matching: Vec<SymbolInstanceId> = cfg
+        .index
+        .instances_matching(
+            &NodePredicate::and(vec![own.filter().clone(), ids_leaf(bound(held))]),
+            &ctx.eph,
+        )
+        .await?
+        .into_iter()
+        .map(|row| row.instance_id())
+        .collect();
+    if matching.is_empty() {
+        return Ok(None);
+    }
+    let mut names: std::collections::BTreeSet<String> =
+        slots.iter().map(|row| row.name.clone()).collect();
+    if names.len() > 1 {
+        let matching = Operand::as_given(matching, true);
+        let holds = Edge::references(RefTest::relation(Relation::Holds));
+        let holding = cfg
+            .index
+            .which_relate(slot_rows, &matching, AskSide::Parents, holds, &ctx.eph)
+            .await?;
+        names = slots
+            .iter()
+            .filter(|row| holding.ids.contains(&row.instance_id()))
+            .map(|row| row.name.clone())
+            .collect();
+        if names.is_empty() {
+            return Ok(None);
+        }
+    }
+    Ok(Some(said(child, parent, names, Checked::NotBelow)))
+}
+
+/// Whether what the slots hold was checked against the statements below.
+#[derive(Clone, Copy)]
+enum Checked {
+    /// It was; "at least" where a read was cut.
+    Below { at_least: bool },
+    /// It was not: what they hold came back cut (unit N3).  Always "at
+    /// least".
+    NotBelow,
+}
+
+/// The notice, for the slots `names`.
+fn said(
+    child: &Rc<Statement>,
+    parent: &Rc<Statement>,
+    names: std::collections::BTreeSet<String>,
+    checked: Checked,
+) -> String {
     // The optional statement as the query wrote it, less its own relationship
     // word: the hop offered says how it is reached.  (One that wrote nothing at
     // all, a bare `{ }` under a filter a `context` line holds, has the braces
@@ -237,14 +344,14 @@ pub(super) async fn slots_passed_over(
     } else {
         without_own_word(child)
     };
-    Ok(Some(slots_message(
+    slots_message(
         &names.into_iter().collect::<Vec<_>>(),
-        at_least,
+        checked,
         parent.command().own_words().as_deref(),
         child.command().own_words().as_deref(),
         &written,
         &context_lines_in_the_braces(child, parent),
-    )))
+    )
 }
 
 /// Which of `rows` -- rows `statement` would have -- the statements in its
@@ -384,6 +491,12 @@ fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String 
 /// "`func` passed over 3 slots that `"vfs_read"` calls through: `a`, `b`,
 /// `c`; follow them: `"vfs_read" { calls field { holds func } }`".
 ///
+/// Not checked below (unit N3): "`func` passed over at least 1 slot that
+/// `"vfs_read"` calls through: `file_operations.read`; what it holds was not
+/// checked against the statements below, there is too much to check. To
+/// follow it: `…`" -- an offer, since where it leads was not checked.  Its
+/// singular and plural go by the count ("at least 1 slot").
+///
 /// What it offers is the parent's own words, the hop, and the optional
 /// statement as the query wrote it, braces and all: a query that runs.  A parent
 /// that wrote no words of its own, or whose words stand around a relationship
@@ -394,7 +507,7 @@ fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String 
 /// would not parse (roadmap unit L3).
 fn slots_message(
     names: &[String],
-    at_least: bool,
+    checked: Checked,
     parent: Option<&str>,
     child: Option<&str>,
     written: &str,
@@ -404,7 +517,24 @@ fn slots_message(
     // An optional statement is quoted whole up to this many characters.
     const WHOLE: usize = 60;
     let count = names.len();
-    let one = count == 1 && !at_least;
+    let (at_least, one) = match checked {
+        Checked::Below { at_least } => (at_least, count == 1 && !at_least),
+        Checked::NotBelow => (true, count == 1),
+    };
+    let them = if one { "it" } else { "them" };
+    // What comes between the slots listed and the way to follow them, and
+    // what stands before a way written out in words.
+    let (follow, before_words) = match checked {
+        Checked::Below { .. } => (format!("; follow {them}"), ":"),
+        Checked::NotBelow => (
+            format!(
+                "; what {} not checked against the statements below, there is too much to \
+                 check. To follow {them}",
+                if one { "it holds was" } else { "they hold was" },
+            ),
+            ",",
+        ),
+    };
     let mut listed = names
         .iter()
         .take(SHOWN)
@@ -435,10 +565,9 @@ fn slots_message(
     let quotable = !written.trim().contains('\n') && written.trim().chars().count() <= WHOLE;
     if !quotable {
         return format!(
-            "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
+            "{filter} passed over {how_many} that {caller} calls through: {listed}{follow}{before_words} \
              write `calls field` in place of this statement, and this statement, with `holds`, \
              in its braces",
-            if one { "it" } else { "them" },
         );
     }
     let inner = one_line(written);
@@ -456,8 +585,7 @@ fn slots_message(
         inner => format!("holds {inner}"),
     };
     format!(
-        "{filter} passed over {how_many} that {caller} calls through: {listed}; follow {}: \
+        "{filter} passed over {how_many} that {caller} calls through: {listed}{follow}: \
          `{source}{{ {lines}calls field {{ {held} }} }}`",
-        if one { "it" } else { "them" },
     )
 }
