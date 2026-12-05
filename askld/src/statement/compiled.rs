@@ -172,6 +172,18 @@
 //! switch (a lone label use is given its rows by
 //! [`super::given::give_lone`]).
 //!
+//! # A core says what survives below a statement walked to from its child (unit N2)
+//!
+//! A read whose root lies in the braces of a statement walks to it from its
+//! child, and its candidates there are its rows that the statements below
+//! keep, unnarrowed by anything outside its braces.  The read returns them
+//! (`index::db_diesel::CoreBelow`) and [`record_below`] keeps them, whole,
+//! by statement, for the notice of a slot passed over, which takes them in
+//! place of walking down the statements below where the walk would end the
+//! same way (`notices::rows_read_from_below`).  A statement walked to from
+//! its parent has candidates its parent chose: nothing is kept of it, and
+//! the notice walks as before.
+//!
 //! # Readings the design does not settle
 //!
 //! - A4's reading "phase R still runs" is replaced (unit A4c, above).  A
@@ -282,6 +294,67 @@ pub struct CompiledFacts {
     /// words, from the read that gave them (unit C3): what its own read
     /// would have said "matched no symbols" from.
     pub(crate) layer_matched: HashMap<usize, bool>,
+    /// WHAT SURVIVES BELOW each statement a compiled read (a core's or a
+    /// stage's) walked to from its child, by identity, whole (unit N2,
+    /// [`Below`]): what the notice of a slot passed over takes in place of
+    /// walking down the statements below ([`crate::statement::notices`]).
+    pub(crate) below: HashMap<usize, Below>,
+}
+
+/// What a compiled read found below a statement it walked to from its child
+/// (unit N2, [`index::db_diesel::CoreBelow`]): its rows that relate, along
+/// the line to that child, to the child's rows in the read, which no
+/// statement outside its braces narrowed.  Whole, to the read cap.
+#[derive(Debug, Clone)]
+pub(crate) struct Below {
+    pub ids: Set<SymbolInstanceId, Whole>,
+    /// The child it was walked to from, by identity.
+    pub from: usize,
+    /// The child's rows in the read (canonical), when known whole: the ids
+    /// it was given, or what was below it there.
+    pub from_rows: Option<Vec<SymbolInstanceId>>,
+}
+
+/// Record what `rows`, the rows of `read`, found below the statements it
+/// walked to from their child ([`CompiledFacts::below`]): whole, the read
+/// not cut by what it was bound by.  A statement it found cut there is
+/// forgotten: what an earlier read found of it is not the latest word.
+pub(super) fn record_below(
+    ctx: &mut ExecutionContext,
+    statements: &[Rc<Statement>],
+    read: &CoreRead,
+    rows: &index::db_diesel::CoreRows,
+    cut_by_input: bool,
+) {
+    fn find(node: &CoreNode, tag: Value) -> Option<&CoreNode> {
+        if node.tag == tag {
+            return Some(node);
+        }
+        node.beyond.iter().find_map(|line| find(&line.node, tag))
+    }
+    let key = |v: Value| statement_key(&statements[v - 1]);
+    for below in &rows.below {
+        if below.cut || cut_by_input {
+            ctx.compiled.below.remove(&key(below.tag));
+            continue;
+        }
+        let from_rows = match find(&read.root, below.from).and_then(|n| n.given.as_ref()) {
+            Some(given) => Some(index::db_diesel::canonical_ids(given.iter().copied())),
+            None => rows
+                .below
+                .iter()
+                .find(|b| b.tag == below.from && !b.cut)
+                .map(|b| b.ids.ids().to_vec()),
+        };
+        ctx.compiled.below.insert(
+            key(below.tag),
+            Below {
+                ids: below.ids.clone(),
+                from: key(below.from),
+                from_rows,
+            },
+        );
+    }
 }
 
 /// What a compiled core's read kept of one statement.
@@ -1410,10 +1483,16 @@ async fn compile_core(
             step: Step::Compiled(number),
         };
         let rows = match covered {
+            // The stage that was the core's read recorded what it found
+            // below its statements.
             Some(rows) => rows,
-            None => issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
-                .await
-                .map_err(|e| failed(root_statement, "read a compiled core", e))?,
+            None => {
+                let rows = issued_for(issuer, cfg.index.read_core(&read, &ctx.eph))
+                    .await
+                    .map_err(|e| failed(root_statement, "read a compiled core", e))?;
+                record_below(ctx, statements, &read, &rows, core_cut_by_label);
+                rows
+            }
         };
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
