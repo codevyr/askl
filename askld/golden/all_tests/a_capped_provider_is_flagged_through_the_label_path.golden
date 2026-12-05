@@ -20,7 +20,7 @@ answer:
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "@res { \"lock\" }": "too many results in `@res { \"lock\" }`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..5 "@res ": "at least 4 in `@res`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 17..21 "#res": "too many results in `#res`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:

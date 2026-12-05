@@ -1567,15 +1567,11 @@ fn an_incomplete_warning_quotes_its_statement() {
     let said: Vec<&str> = capped
         .warnings
         .iter()
-        .filter(|w| w.message.contains("this part of the graph is incomplete"))
+        .filter(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation)
         .map(|w| w.message.as_str())
         .collect();
     assert_eq!(said.len(), 1, "{:?}", said);
-    assert!(
-        said[0].starts_with(r#"too many results in `{ "lock" }`:"#),
-        "{:?}",
-        said
-    );
+    assert!(said[0].contains(r#" in `{ "lock" }`:"#), "{:?}", said);
 }
 
 #[test]
@@ -1949,8 +1945,7 @@ fn what_is_derived_from_a_cut_statement_is_cut() {
     let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, r#"mod("modx") { func { } }"#, 3);
     let (said, _) = incomplete_and_ids(&res);
     assert!(
-        said.iter()
-            .any(|w| w.starts_with("too many results in `{ }`")),
+        said.iter().any(|w| w.contains(" in `{ }`")),
         "what a cut statement lists is cut, got {:?}",
         said
     );
@@ -1977,7 +1972,7 @@ fn a_capped_derive_is_flagged_and_said() {
         capped
             .warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "a capped derive must be said, or a short answer renders as a complete \
          one; got {:?}",
         capped
@@ -1998,7 +1993,7 @@ fn a_capped_derive_is_flagged_and_said() {
         !full
             .warnings
             .iter()
-            .any(|w| w.message.contains("incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "an uncapped derive must not warn"
     );
 
@@ -2008,7 +2003,7 @@ fn a_capped_derive_is_flagged_and_said() {
         !small
             .warnings
             .iter()
-            .any(|w| w.message.contains("incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "a derive under the cap must not warn"
     );
 
@@ -2023,7 +2018,7 @@ fn a_capped_derive_is_flagged_and_said() {
         typed_capped
             .warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "a typed derive that still exceeds the cap must be said; got {:?}",
         typed_capped
             .warnings
@@ -2062,7 +2057,9 @@ fn a_typed_derive_reads_only_matching_rows() {
             "{q}: typed derive must resolve to the complete matching set"
         );
         assert!(
-            !r.warnings.iter().any(|w| w.message.contains("incomplete")),
+            !r.warnings
+                .iter()
+                .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
             "{q}: a derive whose typed read fits the cap must not warn; got {:?}",
             r.warnings
                 .iter()
@@ -2108,8 +2105,9 @@ fn a_capped_composed_statement_warns_the_graph_is_incomplete() {
     let res = run_query_with_read_cap(TEST_INPUT_ESCALATION, r#"mod("modx") { func }"#, 3);
     let msgs: Vec<&str> = res.warnings.iter().map(|w| w.message.as_str()).collect();
     assert!(
-        msgs.iter()
-            .any(|m| m.contains("this part of the graph is incomplete")),
+        res.warnings
+            .iter()
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "a capped composed statement must warn, got {:?}",
         msgs
     );
@@ -6374,12 +6372,13 @@ fn a_data_originating_child_costs_the_budget() {
     );
 }
 
-/// The incompleteness warnings of a run, and its instance ids, sorted.
+/// The incompleteness warnings of a run (its truncation notices: "too many
+/// results", "at least N", "none found …"), and its instance ids, sorted.
 fn incomplete_and_ids(res: &crate::statement::ExecutionResult) -> (Vec<String>, Vec<i64>) {
     let said = res
         .warnings
         .iter()
-        .filter(|w| w.message.contains("this part of the graph is incomplete"))
+        .filter(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation)
         .map(|w| w.message.clone())
         .collect();
     let mut ids: Vec<i64> = res.nodes.as_vec().iter().map(|i| (*i).into()).collect();
@@ -6726,7 +6725,8 @@ fn refs_says_which_relations_it_passed_over_when_it_lists_nothing() {
     assert!(
         cut.warnings
             .iter()
-            .any(|w| w.message.contains("too many results in `refs`")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation
+                && w.message.contains(" in `refs`")),
         "the optional statement is cut: {:?}",
         cut.warnings
     );
@@ -8559,7 +8559,7 @@ fn what_was_left_out_is_counted_by_name() {
     // Nothing folded under `wide`.
     assert!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#)).is_empty());
     // An optional statement that was itself cut is not read a second time: it
-    // stopped early, and its complement could not.  It says "incomplete"
+    // stopped early, and its complement could not.  It says it is cut
     // instead.  `GEN` and `wide` together list thirteen and leave out twelve.
     let both = r#""GEN" or "wide" { }"#;
     assert_eq!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, both)).len(), 1);
@@ -8568,7 +8568,7 @@ fn what_was_left_out_is_counted_by_name() {
     assert!(
         cut.warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "{:?}",
         cut.warnings
     );
@@ -13926,7 +13926,10 @@ fn caps_never_silently_change_a_resolved_answer() {
 
         for cap in [1usize, 2, 3, 5, 1000, 0] {
             let r = run_query_with_read_cap(TEST_INPUT_ESCALATION, q, cap);
-            let warned = r.warnings.iter().any(|w| w.message.contains("incomplete"));
+            let warned = r
+                .warnings
+                .iter()
+                .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation);
             any_capped |= warned;
             let mut nodes: Vec<i64> = r.nodes.as_vec().iter().map(|id| (*id).into()).collect();
             nodes.sort_unstable();
@@ -14062,7 +14065,7 @@ fn a_capped_provider_is_flagged_through_the_label_path() {
         capped
             .warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "the capped provider must stay said through the label path; got {:?}",
         capped
             .warnings
@@ -14082,7 +14085,7 @@ fn a_capped_provider_is_flagged_through_the_label_path() {
         !full
             .warnings
             .iter()
-            .any(|w| w.message.contains("incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "an uncapped provider must not warn through the label"
     );
 }
