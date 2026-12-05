@@ -67,9 +67,31 @@
 //! the edges the answer draws between rows, notices and warnings (A5
 //! compares notices separately), and the layer activations and SQL.
 //!
+//! # Layers (unit L1)
+//!
+//! A query whose statements make layers (`search`, `loc`, a `layer { }`
+//! literal) is answered by [`reference_answer_layered`], given the layers an
+//! engine run made, per statement ([`MadeLayers`], read from the run's
+//! `ExecutionContext` by [`made_layers`]).  The evaluator TRUSTS the
+//! materialisation: which rows a layer holds, and where each sits in its
+//! object's depth-first order (the populate places an ephemeral row inside
+//! the innermost persistent instance around it, as a leaf), are read from
+//! the layer by the evaluator's own SQL ([`FixtureData::with_layers`]).  It
+//! CHECKS the reduction: what an ephemeral row relates to, and which rows of
+//! each statement survive, are computed here as for any other row.
+//!
+//! - A statement that makes a layer has as its source's rows the rows of
+//!   the layers it made; its other words filter them, as any statement's.
+//! - Visibility is the engine's rule, stated in the evaluator's terms: a
+//!   statement sees the persistent rows and the rows of every layer made by
+//!   a statement of its own top-level statement or of an earlier one (a
+//!   tree's layers are visible to the whole tree; nothing of a later tree to
+//!   an earlier one).  A reference row is seen by the same rule.
+//!
 //! What the evaluator does not answer it says so, [`NotSupported`], rather
 //! than guess: a source other than a name, a glob or a label (`search`,
-//! `loc` and a layer literal are read from layers the query populates),
+//! `loc` and a layer literal are read from layers the query populates; they
+//! are answered only given the layers made, [`reference_answer_layered`]),
 //! `limits( … )` (a cut the engine does not flag), a label used before or
 //! inside the top-level statement that defines it (the engine refuses it
 //! when it runs; here it would be a cycle), a test leaf it does not know,
@@ -127,10 +149,13 @@ mod label_cores;
 #[cfg(test)]
 mod layer_cores;
 #[cfg(test)]
+mod layered;
+#[cfg(test)]
 mod some_leaf;
 #[cfg(test)]
 mod tests;
 
+use data::Ref;
 pub(crate) use data::{fixture_data, FixtureData, Inst};
 use test_of::Test;
 
@@ -140,7 +165,7 @@ use crate::verb::OwnPredicate;
 use index::db_diesel::TraversalMode;
 use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 /// A form the reference evaluator does not answer, and why.
@@ -207,10 +232,79 @@ pub(crate) fn reference_answer(
     reference_answer_on(&data, query)
 }
 
+/// The layers one engine run of a query made, per statement that makes
+/// one, by the span the answer names the statement by
+/// (`Command::query_statement_span`): every shard (root, layer, selection)
+/// of every visible root (unit L1).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct MadeLayers(pub(crate) BTreeMap<(usize, usize), Vec<i64>>);
+
+impl MadeLayers {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.values().all(|l| l.is_empty())
+    }
+
+    fn all(&self) -> Vec<i64> {
+        let all: BTreeSet<i64> = self.0.values().flatten().copied().collect();
+        all.into_iter().collect()
+    }
+}
+
+/// The layers the execution of `root` under `ctx` made, per statement
+/// (the engine records them by statement identity in phase M of each tree,
+/// under either executor).
+pub(crate) fn made_layers(
+    root: &crate::statement::Statement,
+    ctx: &crate::execution_context::ExecutionContext,
+) -> MadeLayers {
+    let mut made = MadeLayers::default();
+    let _ = crate::scope::visit::<_, ()>(root.scope(), &mut |s| {
+        if let Some(layers) = ctx
+            .compiled
+            .layers_made
+            .get(&crate::execution_context::statement_key(&s))
+        {
+            let span = s.command().query_statement_span();
+            made.0.insert((span.start(), span.end()), layers.clone());
+        }
+        Ok(true)
+    });
+    made
+}
+
+/// The reference answer of `query` on `fixture`, given the layers an engine
+/// run of it made (unit L1): with none, [`reference_answer`] itself;
+/// otherwise the fixture's rows and the rows of those layers, each statement
+/// seeing the layers of its own and earlier top-level statements, a
+/// statement that makes a layer taking its source's rows from its own.
+pub(crate) fn reference_answer_layered(
+    fixture: &str,
+    query: &str,
+    made: &MadeLayers,
+) -> Result<ReferenceAnswer, NotSupported> {
+    if made.is_empty() {
+        return reference_answer(fixture, query);
+    }
+    let data = fixture_data(fixture)
+        .with_layers(fixture, &made.all())
+        .map_err(NotSupported)?;
+    evaluate(&data, query, Some(made))
+}
+
 /// [`reference_answer`] on rows already loaded.
 pub(crate) fn reference_answer_on(
     data: &FixtureData,
     query: &str,
+) -> Result<ReferenceAnswer, NotSupported> {
+    evaluate(data, query, None)
+}
+
+/// The evaluation of `query` over `data`, given the layers made when the
+/// query makes any.
+fn evaluate(
+    data: &FixtureData,
+    query: &str,
+    made: Option<&MadeLayers>,
 ) -> Result<ReferenceAnswer, NotSupported> {
     let ast = crate::parser::parse(query)
         .map_err(|e| NotSupported(format!("the query does not parse: {e}")))?;
@@ -226,7 +320,7 @@ pub(crate) fn reference_answer_on(
         .into_iter()
         .filter(|s| !s.is_context_line())
         .collect();
-    Evaluation::new(data, &statements)?.run()
+    Evaluation::new(data, &statements, made)?.run()
 }
 
 /// WHETHER AN EMPTY CORE'S NOTE IS TRUE (unit A5c), for each pair of
@@ -273,7 +367,7 @@ pub(crate) fn note_truth(
         .into_iter()
         .filter(|s| !s.is_context_line())
         .collect();
-    let e = Evaluation::new(&data, &statements)?;
+    let e = Evaluation::new(&data, &statements, None)?;
     if e.shapes
         .iter()
         .any(|s| s.branches.iter().any(|b| matches!(b, Branch::Label(_))))
@@ -352,6 +446,8 @@ enum Branch {
     All,
     Test(Test),
     Label(String),
+    /// The rows of the layers the statement made (unit L1).
+    Layer,
 }
 
 struct Shape {
@@ -368,13 +464,93 @@ struct Evaluation<'a> {
     parent: Vec<Option<usize>>,
     children: Vec<Vec<usize>>,
     shapes: Vec<Shape>,
+    /// The layers the query made, when it made any (unit L1).
+    layers: Option<Layers>,
+}
+
+/// The layers a query made, as each statement sees them (unit L1).
+struct Layers {
+    /// Every layer the query made: a row of one is ephemeral.
+    made: HashSet<i64>,
+    /// Per statement: the layers it made, its source's rows.
+    own: Vec<HashSet<i64>>,
+    /// Per statement: the layers it sees, those made by the statements of
+    /// its own top-level statement and of the earlier ones.
+    seen: Vec<HashSet<i64>>,
+}
+
+impl Layers {
+    fn of(statements: &[Rc<Statement>], made: &MadeLayers) -> Result<Self, NotSupported> {
+        let at: HashMap<*const Statement, usize> = statements
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (Rc::as_ptr(s), i))
+            .collect();
+        let span = |s: &Statement| {
+            let span = s.command().query_statement_span();
+            (span.start(), span.end())
+        };
+        let own: Vec<HashSet<i64>> = statements
+            .iter()
+            .map(|s| {
+                made.0
+                    .get(&span(s))
+                    .map(|l| l.iter().copied().collect())
+                    .unwrap_or_default()
+            })
+            .collect();
+        for (written, layers) in &made.0 {
+            let maker = statements
+                .iter()
+                .find(|s| span(s) == *written && s.command().has_layer_spec());
+            if maker.is_none() && !layers.is_empty() {
+                return Err(NotSupported(format!(
+                    "layers made by a statement at {written:?} that makes none here"
+                )));
+            }
+        }
+        // The top-level statement each one is written in, by position: top-level
+        // statements come in the order written, so positions order them.
+        let top = statements
+            .iter()
+            .map(|s| {
+                let mut top = s.clone();
+                while let Some(p) = top.written_parent() {
+                    top = p;
+                }
+                at.get(&Rc::as_ptr(&top)).copied().ok_or_else(|| {
+                    NotSupported(format!(
+                        "`{}` is written in a statement the evaluator does not see",
+                        s.command().query_statement_span().as_str().trim()
+                    ))
+                })
+            })
+            .collect::<Result<Vec<usize>, _>>()?;
+        let seen = (0..statements.len())
+            .map(|s| {
+                (0..statements.len())
+                    .filter(|&t| top[t] <= top[s])
+                    .flat_map(|t| own[t].iter().copied())
+                    .collect()
+            })
+            .collect();
+        Ok(Self {
+            made: made.0.values().flatten().copied().collect(),
+            own,
+            seen,
+        })
+    }
 }
 
 /// A statement's rows: instance positions in `FixtureData::instances`.
 type Rows = BTreeSet<usize>;
 
 impl<'a> Evaluation<'a> {
-    fn new(data: &'a FixtureData, statements: &'a [Rc<Statement>]) -> Result<Self, NotSupported> {
+    fn new(
+        data: &'a FixtureData,
+        statements: &'a [Rc<Statement>],
+        made: Option<&MadeLayers>,
+    ) -> Result<Self, NotSupported> {
         let at: HashMap<*const Statement, usize> = statements
             .iter()
             .enumerate()
@@ -396,14 +572,24 @@ impl<'a> Evaluation<'a> {
         }
         let shapes = statements
             .iter()
-            .map(|s| shape(s))
+            .map(|s| shape(s, made.is_some()))
             .collect::<Result<Vec<_>, _>>()?;
+        let layers = made.map(|m| Layers::of(statements, m)).transpose()?;
         Ok(Self {
             data,
             statements,
             parent,
             children,
             shapes,
+            layers,
+        })
+    }
+
+    /// Whether statement `s` sees a row of `layer`: every persistent row,
+    /// and the rows of the layers its top-level statement sees (unit L1).
+    fn sees(&self, s: usize, layer: i64) -> bool {
+        self.layers.as_ref().map_or(true, |l| {
+            !l.made.contains(&layer) || l.seen[s].contains(&layer)
         })
     }
 
@@ -610,6 +796,9 @@ impl<'a> Evaluation<'a> {
         Ok((0..data.instances.len())
             .filter(|&at| {
                 let x = &data.instances[at];
+                if !self.sees(s, x.layer) {
+                    return false;
+                }
                 if leaves_folded_out && data.symbol_of(x).folded {
                     return false;
                 }
@@ -621,6 +810,10 @@ impl<'a> Evaluation<'a> {
                     Branch::All => true,
                     Branch::Test(t) => t.holds(data, x),
                     Branch::Label(_) => labels.next().unwrap().contains(&at),
+                    Branch::Layer => self
+                        .layers
+                        .as_ref()
+                        .is_some_and(|l| l.own[s].contains(&x.layer)),
                 })
             })
             .collect())
@@ -651,7 +844,7 @@ impl<'a> Evaluation<'a> {
             let pi = &data.instances[p];
             let named = edge
                 .refs()
-                .map(|test| referenced(data, pi, test, nested))
+                .map(|test| referenced(data, pi, test, nested, |r| self.sees(child, r.layer)))
                 .unwrap_or_default();
             for &c in children {
                 let ci = &data.instances[c];
@@ -667,8 +860,10 @@ impl<'a> Evaluation<'a> {
     }
 }
 
-/// What a statement's words say it selects, read once.
-fn shape(statement: &Statement) -> Result<Shape, NotSupported> {
+/// What a statement's words say it selects, read once.  `layered`: the
+/// layers the query made are known, so a source that makes one is read from
+/// them ([`Branch::Layer`]).
+fn shape(statement: &Statement, layered: bool) -> Result<Shape, NotSupported> {
     let command = statement.command();
     let text = command.query_statement_span().as_str().trim().to_string();
     let limits = command.limits();
@@ -677,7 +872,7 @@ fn shape(statement: &Statement) -> Result<Shape, NotSupported> {
             "`{text}`: `limits( … )` cuts what is drawn"
         )));
     }
-    if command.has_layer_spec() {
+    if command.has_layer_spec() && !layered {
         return Err(NotSupported(format!("`{text}`: a layer")));
     }
     if matches!(statement.kind(), ChildKind::Drawn(_)) && statement.parent().is_some() {
@@ -691,6 +886,10 @@ fn shape(statement: &Statement) -> Result<Shape, NotSupported> {
         .collect::<Result<Vec<_>, _>>()?;
     let mut branches = Vec::new();
     for selector in command.selectors() {
+        if layered && selector.has_layer_spec() {
+            branches.push(Branch::Layer);
+            continue;
+        }
         branches.push(match selector.own_predicate() {
             OwnPredicate::Filter(Some(f)) => Branch::Test(Test::of(&f)?),
             OwnPredicate::Filter(None) => Branch::All,
@@ -728,13 +927,20 @@ fn contains(p: &Inst, c: &Inst, nested: bool) -> bool {
         && (!nested || c.level == p.level + 1)
 }
 
-/// The symbols the reference rows that belong to `p` and pass `test` name
-/// (only those one level below `p` when `nested`).
-fn referenced(data: &FixtureData, p: &Inst, test: RefTest, nested: bool) -> HashSet<i64> {
+/// The symbols the reference rows that belong to `p`, are `seen` and pass
+/// `test` name (only those one level below `p` when `nested`).
+fn referenced(
+    data: &FixtureData,
+    p: &Inst,
+    test: RefTest,
+    nested: bool,
+    seen: impl Fn(&Ref) -> bool,
+) -> HashSet<i64> {
     let Some(refs) = data.refs_in_object.get(&p.object) else {
         return HashSet::new();
     };
     refs.iter()
+        .filter(|r| seen(r))
         .filter(|r| p.enter < r.enter && r.enter < p.exit)
         .filter(|r| r.relation == 0 || r.level == p.level + 1)
         .filter(|r| !nested || r.level == p.level + 1)

@@ -970,16 +970,16 @@ impl Statement {
 
             // The layers each statement made, for the read that gives a
             // materialised source its layers' rows in a compiled core (unit
-            // C3, [`given`]).
-            if ctx.compile_core {
-                for m in staged
-                    .iter()
-                    .filter(|m| m.statement.command().has_layer_spec())
-                {
-                    ctx.compiled
-                        .layers_made
-                        .insert(statement_key(&m.statement), m.layer_ids.clone());
-                }
+            // C3, [`given`]), and for the reference evaluator, which reads a
+            // statement's layers' rows by them under either executor (unit
+            // L1).
+            for m in staged
+                .iter()
+                .filter(|m| m.statement.command().has_layer_spec())
+            {
+                ctx.compiled
+                    .layers_made
+                    .insert(statement_key(&m.statement), m.layer_ids.clone());
             }
 
             // The tree's layers enter visibility as ONE materialisation:

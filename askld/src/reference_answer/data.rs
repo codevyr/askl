@@ -7,9 +7,17 @@
 //! fixture database also holds the ephemeral layers other tests populate
 //! (`search`, `loc`); their rows are left out, since a plain query sees only
 //! the root layers.
+//!
+//! A query that makes layers (unit L1) is read over those rows PLUS the rows
+//! of the layers its statements made, named by id
+//! ([`FixtureData::with_layers`]): the symbols, instances and references of
+//! those layers, each instance and reference with its place in its object's
+//! depth-first order as the layer's populate gave it.  Which rows a layer
+//! holds and where they sit is trusted (the materialisation); what they
+//! relate to is the evaluator's own reduction.
 
 use diesel::prelude::*;
-use diesel::sql_types::{BigInt, Bool, Integer, SmallInt, Text};
+use diesel::sql_types::{Array, BigInt, Bool, Integer, SmallInt, Text};
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -48,6 +56,8 @@ pub(crate) struct Inst {
     pub(crate) exit: i64,
     #[diesel(sql_type = Integer)]
     pub(crate) level: i32,
+    #[diesel(sql_type = BigInt)]
+    pub(crate) layer: i64,
 }
 
 /// One row of the reference table: a point in its object's depth-first
@@ -66,10 +76,12 @@ pub(crate) struct Ref {
     pub(crate) roles: i16,
     #[diesel(sql_type = SmallInt)]
     pub(crate) relation: i16,
+    #[diesel(sql_type = BigInt)]
+    pub(crate) layer: i64,
 }
 
 /// Everything visible in one fixture.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct FixtureData {
     pub(crate) symbols: HashMap<i64, Sym>,
     /// In id order.
@@ -80,6 +92,57 @@ pub(crate) struct FixtureData {
 impl FixtureData {
     pub(crate) fn symbol_of(&self, instance: &Inst) -> &Sym {
         &self.symbols[&instance.symbol]
+    }
+
+    /// These rows and the rows of the ephemeral `layers` (unit L1), loaded
+    /// from the fixture's database by their layer ids: the instances and
+    /// references are appended after the persistent ones, so a persistent
+    /// row keeps its position.  An error when an instance of those layers
+    /// names a symbol in neither (the evaluator would not know its words).
+    pub(crate) fn with_layers(&self, fixture: &str, layers: &[i64]) -> Result<Self, String> {
+        let url = crate::test_util::get_shared_db_url(fixture);
+        let conn = &mut PgConnection::establish(url).expect("connect to the fixture database");
+        let symbols: Vec<Sym> = diesel::sql_query(
+            "SELECT s.id, s.name, s.leaf_name, s.symbol_path::text AS path, s.symbol_type, \
+                    p.project_name AS project, s.folded \
+             FROM index.symbols s JOIN index.projects p ON p.id = s.project_id \
+             WHERE s.layer = ANY($1) ORDER BY s.id",
+        )
+        .bind::<Array<BigInt>, _>(layers)
+        .load(conn)
+        .expect("load the layers' symbols");
+        let instances: Vec<Inst> = diesel::sql_query(
+            "SELECT si.id, si.symbol, si.object_id AS object, si.dfs_enter AS enter, \
+                    si.dfs_exit AS exit, si.nesting_level AS level, si.layer \
+             FROM index.symbol_instances si WHERE si.layer = ANY($1) ORDER BY si.id",
+        )
+        .bind::<Array<BigInt>, _>(layers)
+        .load(conn)
+        .expect("load the layers' instances");
+        let refs: Vec<Ref> = diesel::sql_query(
+            "SELECT sr.to_symbol, sr.from_object AS object, sr.dfs_enter AS enter, \
+                    sr.nesting_level AS level, sr.roles, sr.relation, sr.layer \
+             FROM index.symbol_refs sr WHERE sr.layer = ANY($1) ORDER BY sr.id",
+        )
+        .bind::<Array<BigInt>, _>(layers)
+        .load(conn)
+        .expect("load the layers' references");
+        let mut out = self.clone();
+        out.symbols.extend(symbols.into_iter().map(|s| (s.id, s)));
+        if let Some(i) = instances
+            .iter()
+            .find(|i| !out.symbols.contains_key(&i.symbol))
+        {
+            return Err(format!(
+                "ephemeral instance {} names symbol {}, in no layer the query sees",
+                i.id, i.symbol
+            ));
+        }
+        out.instances.extend(instances);
+        for r in refs {
+            out.refs_in_object.entry(r.object).or_default().push(r);
+        }
+        Ok(out)
     }
 }
 
@@ -97,14 +160,14 @@ fn load_from(url: &str) -> FixtureData {
     .expect("load the symbols");
     let instances: Vec<Inst> = diesel::sql_query(format!(
         "SELECT id, symbol, object_id AS object, dfs_enter AS enter, dfs_exit AS exit, \
-                nesting_level AS level \
+                nesting_level AS level, layer \
          FROM index.symbol_instances WHERE layer IN ({VISIBLE}) ORDER BY id"
     ))
     .load(conn)
     .expect("load the instances");
     let refs: Vec<Ref> = diesel::sql_query(format!(
         "SELECT to_symbol, from_object AS object, dfs_enter AS enter, nesting_level AS level, \
-                roles, relation \
+                roles, relation, layer \
          FROM index.symbol_refs WHERE layer IN ({VISIBLE}) ORDER BY id"
     ))
     .load(conn)
