@@ -74,3 +74,78 @@ fn a_bare_any_is_refused() {
     accepted(r#"any(g"a*") { }"#);
     accepted(r#"context func; "a" { context any(type); "b" }"#);
 }
+
+/// `_` IS NOT A WORD (unit X1): written anywhere a word can stand, it is
+/// told what an invented word is told there, word for word, and nothing
+/// about what it once was.  `Ж` is the invented word: one character, like
+/// `_`, so that both refusals point at the same columns.
+#[test]
+fn the_unit_is_not_a_word() {
+    let mut wrong: Vec<String> = Vec::new();
+    for template in [
+        r#"WORD"#,
+        r#"WORD { "a" }"#,
+        r#"WORD { }"#,
+        r#"{ WORD }"#,
+        r#""a" { WORD }"#,
+        r#""a" { WORD { } }"#,
+        r#""a" WORD"#,
+        r#"WORD "a""#,
+        r#"func("a") WORD { "b" }"#,
+        r#""a" { WORD ; "b" }"#,
+        r#"context WORD; "a""#,
+        r#""a" { context WORD; "b" }"#,
+        r#"func WORD"#,
+        r#""a" func or WORD"#,
+        r#""a" (func or WORD) { }"#,
+        r#""a" not WORD"#,
+        r#"all where WORD"#,
+        r#"all where func or WORD"#,
+        r#"search("a") where WORD"#,
+        r#"search("a") union WORD"#,
+        r#""a" hide(WORD)"#,
+        r#""a" { context unhide(WORD); "b" }"#,
+        r#"context any(WORD); "a""#,
+        r#""a" { forced(WORD) "b" }"#,
+        r#"func("a", WORD=1)"#,
+        r#"@x WORD; #x"#,
+        r#"layer { WORD } { }"#,
+    ] {
+        let query = template.replace("WORD", "_");
+        let invented = refusal(&template.replace("WORD", "Ж")).replace('Ж', "_");
+        match parse(&query) {
+            Ok(_) => wrong.push(format!("`{query}` is accepted")),
+            Err(e) if e.to_string() != invented => wrong.push(format!(
+                "`{query}` is told\n{e}\nwhere an invented word is told\n{invented}"
+            )),
+            Err(_) => {}
+        }
+        for old in ["unit", "constrains nothing", "no setting"] {
+            assert!(
+                !invented.contains(old),
+                "`{template}` says nothing of what `_` was: {invented}"
+            );
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// Written without `_`, each of those statements is what it always was;
+/// names and globs that start with `_` are names as before.
+#[test]
+fn without_the_unit_the_same_statements_are_accepted() {
+    for query in [
+        r#""a" { }"#,
+        r#"{ "a" }"#,
+        r#""a" { { } }"#,
+        r#""a" { "b" }"#,
+        r#"func("a") { "b" }"#,
+        r#""_""#,
+        r#""_start" { }"#,
+        r#"func("_start")"#,
+        r#"g"_*" { }"#,
+        r#"@_x "a"; #_x"#,
+    ] {
+        accepted(query);
+    }
+}

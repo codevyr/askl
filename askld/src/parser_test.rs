@@ -359,37 +359,19 @@ fn line_comment_at_end() {
     assert_eq!(ast.scope().statements().count(), 1);
 }
 
-// === Underscore as UnitVerb tests ===
+// === A statement without words ===
 
+/// The parser gives a statement that writes no selector the unit, which
+/// constrains nothing; no word of the language writes it.
 #[test]
-fn underscore_is_unit_verb() {
-    let ast = parse(r#""foo" { _ {} }"#).unwrap();
+fn a_statement_without_words_is_given_the_unit() {
+    let ast = parse(r#""foo" { {} }"#).unwrap();
     let stmts: Vec<_> = ast.scope().statements().collect();
     assert_eq!(stmts.len(), 1);
-    assert_eq!(stmts[0].scope().statements().count(), 1);
-}
-
-#[test]
-fn underscore_alone() {
-    let ast = parse("_").unwrap();
-    assert_eq!(ast.scope().statements().count(), 1);
-}
-
-#[test]
-fn underscore_with_verbs() {
-    let ast = parse(r#"_ "bar""#).unwrap();
-    assert_eq!(ast.scope().statements().count(), 1);
-}
-
-#[test]
-fn underscore_equivalent_to_bare_scope() {
-    // Both `_ {}` and `{}` parse as a single top-level statement with an empty scope
-    let with_underscore = parse("_ {}").unwrap();
-    let bare_scope = parse("{}").unwrap();
-    let us: Vec<_> = with_underscore.scope().statements().collect();
-    let bs: Vec<_> = bare_scope.scope().statements().collect();
-    assert_eq!(us.len(), 1);
-    assert_eq!(bs.len(), 1);
+    let inner: Vec<_> = stmts[0].scope().statements().collect();
+    assert_eq!(inner.len(), 1);
+    assert!(inner[0].command().is_unit());
+    assert!(!stmts[0].command().is_unit());
 }
 
 #[test]

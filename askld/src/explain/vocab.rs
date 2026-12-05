@@ -383,7 +383,6 @@ tokens! {
     /// line with `worklist`).
     FallbackWhy (At::After(Key::Why)) {
         Stop => "stop", "the placement stops at the statement at=";
-        Predicate => "predicate", "the words of the statement at= are not one predicate the compiler can read";
     }
 }
 

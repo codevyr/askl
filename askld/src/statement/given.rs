@@ -75,9 +75,9 @@
 //! AND (in these layers OR one of these label rows).  A union with `all` is
 //! `all`, and nothing is read for it here (unit C2 walks to it).
 //!
-//! A source in a core the compiler leaves to the worklist (a stopped plan,
-//! or a core with the unit `_` beside a name) takes its rows as before: a
-//! label use by notification, a materialised source by its own read.
+//! A source in a core the compiler leaves to the worklist (a stopped plan)
+//! takes its rows as before: a label use by notification, a materialised
+//! source by its own read.
 
 use super::*;
 use crate::execution_context::selector_state_with;
@@ -136,8 +136,7 @@ fn providers(statement: &Statement) -> Vec<Rc<Statement>> {
 /// How the compiler takes one statement of a core, by its sources: none
 /// (its words are one predicate), all label uses, all materialised, label
 /// uses and materialised sources joined under `union` (unit X2), or any of
-/// them with `all`, which is `all`.  `None`: a statement it does not take
-/// (its words are no one predicate: the unit `_` beside a name).
+/// them with `all`, which is `all`.  `None`: a statement it does not take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Taken {
     Words,

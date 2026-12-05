@@ -203,13 +203,6 @@ fn what_a_context_line_in_braces_cannot_hold_is_refused() {
          block; write them after `context` on one line, and the statements as statements \
          of their own",
     );
-    refused_saying(
-        r#""a" { context _ }"#,
-        "`_` is no setting: a `context` line holds words a statement could write for \
-         itself, for every statement of its block (a type, a project, a package, a \
-         relationship, a limit, nesting)",
-    );
-    refused_saying(r#"context _; "a""#, "`_` is no setting");
 }
 
 /// Two `context` lines of one kind in one pair of braces are refused,

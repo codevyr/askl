@@ -416,16 +416,6 @@ fn refuse_on_a_context_line(verb: &dyn Verb, verb_span: &Span) -> Result<(), Err
              names one statement's result set.  Write it on the statement it names"
         ));
     }
-    // OPEN (L2b): `_` is no word of the kinds a `context` line holds (a
-    // type, a project, a package, a relationship, a limit, nesting), and the
-    // decisions are silent on it there; it is refused rather than read.
-    if verb.is_unit() {
-        return refuse(format!(
-            "`{written}` is no setting: a `context` line holds words a statement could \
-             write for itself, for every statement of its block (a type, a project, a \
-             package, a relationship, a limit, nesting)"
-        ));
-    }
     Ok(())
 }
 

@@ -135,10 +135,6 @@ impl Verb for UnitVerb {
         "unit"
     }
 
-    fn compound_admission(&self) -> Result<(), String> {
-        Err("`_` constrains nothing and cannot appear in a filter expression".to_string())
-    }
-
     fn span(&self) -> pest::Span<'_> {
         self.span.as_pest_span()
     }
