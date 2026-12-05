@@ -591,16 +591,15 @@ impl StatementReads<'_> {
         let rows: Vec<HasParentRow> = self
             .index
             .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
-                let mut q = build_has_parents_query(current_ids.to_vec(), vis);
+                let mut q = containers_of(current_ids.to_vec(), self.limit, vis);
                 if let Some(scope_ids) = scope {
-                    let container_instance = CONTAINER_INSTANCE_ALIAS;
                     q = q.filter(
-                        container_instance
+                        CONTAINER_INSTANCE_ALIAS
                             .field(symbol_instances::dsl::id)
                             .eq_any(scope_ids.to_vec()),
                     );
                 }
-                q.limit(self.limit.get())
+                q
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load containment parents: {}", e))?;

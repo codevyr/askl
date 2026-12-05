@@ -40,7 +40,7 @@ use super::selection::{
     Within,
 };
 use super::sql::containment::{
-    build_has_children_query, build_has_parents_query, has_children_candidates, has_role_cte_body,
+    build_has_children_query, containers_of, has_children_candidates, has_role_cte_body,
 };
 use super::sql::references_in::{
     build_children_query, children_in_scope, find_edges_relations, refs_children_of_expr,

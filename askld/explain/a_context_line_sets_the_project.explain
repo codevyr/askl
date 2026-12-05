@@ -45,7 +45,7 @@ optional statements:
 %9 = read %3 step=after:%2 cached_read persistent #1d6016fab9c65bcd limit=1001 rows=0 : whole
 %10 = read %3 step=after:%2 cached_read persistent #6b757c90ebc1b5f9 limit=1001 rows=0 : whole
 %11 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%12 = read %3 step=after:%2 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%12 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %13 = read %3 step=after:%2 cached_read plain #20d4fbe44c978d79 limit=1001 rows=0 : whole
 %14 = read %3 step=after:%2 cached_read plain #953fa09600ff4d68 limit=1001 rows=2 : whole
 
