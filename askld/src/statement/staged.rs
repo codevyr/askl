@@ -64,7 +64,7 @@ use super::compiled::{
 use super::*;
 use crate::plan::place::{CorePlan, Driver, Read as PlacedRead, RootWhy, Round, Stop};
 use crate::plan::{ConditionOp, Value};
-use index::db_diesel::{CoreRead, WalkBudgets};
+use index::db_diesel::{CoreRead, CoreRows, WalkBudgets};
 use std::collections::BTreeSet;
 
 /// At most this many stage reads per statement of a core read in stages
@@ -78,6 +78,14 @@ pub struct StagedRows {
     /// The rows its last stage kept.
     pub ids: Vec<SymbolInstanceId>,
     pub how: StagedHow,
+    /// The neighbours its last stage read was bound by, by the engine's
+    /// identity for them (`statement_key`): its rows were READ THROUGH the
+    /// edges to these, and through any other edge they are every row the
+    /// statement can have there, as a probe's are through the neighbours it
+    /// was not bound by (`ProbeFacts::through`).  `None` when no stage read
+    /// gave the rows (handed on unread, or emptied by a stage that ended
+    /// the core).
+    pub bound_by: Option<Vec<usize>>,
 }
 
 /// How a stage left a statement.
@@ -132,25 +140,43 @@ struct Prepared {
     cut_by_input: bool,
     /// The whole statements it is bound by.
     from: BTreeSet<Value>,
+    /// Every statement it is bound by, whole or not (the walk's start
+    /// included).
+    bound_by: BTreeSet<Value>,
     tested: Option<index::db_diesel::LeafTest>,
     number: usize,
     placed: PlacedRead,
 }
 
+/// What a core read in stages leaves for its one read: the plan it is read
+/// from, the core as placed in it, the note of a whole, empty stage that
+/// ended it, and the rows of a last stage read that already was the core's
+/// read ([`covers_the_core`]).
+pub(super) type StagedCore = (Plan, CorePlan, Option<EndedNote>, Option<CoreRows>);
+
 /// READ CORE `core` IN STAGES until every statement of it is whole or
 /// handed on; return the plan the core's one read is then read from, the
 /// core as placed in it, and, when a whole, empty stage ended the core, the
 /// note that stage's read gave.  `root` is the query's root statement.
+///
+/// When the last round read one statement bound by all its neighbours, and
+/// they are every other statement of the core with every line of it, that
+/// stage read WAS the core's read: what it kept of each statement lies on a
+/// full match of the whole core.  Whole and with a match, its rows are
+/// returned too, and the core is not read again from what it found
+/// (`compiled::compile_core`): the read would ask the same question of rows
+/// that only narrow it, and keep the same rows.
 pub(super) async fn stage_core(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statements: &[Rc<Statement>],
     root: &Statement,
     core: &CorePlan,
-) -> Result<(Plan, CorePlan, Option<EndedNote>), pest::error::Error<Rule>> {
+) -> Result<StagedCore, pest::error::Error<Rule>> {
     let budget = STAGE_READS_PER_STATEMENT * core.statements.len();
     let mut made = 0;
     let mut ended: Option<EndedNote> = None;
+    let mut covered: Option<CoreRows> = None;
     let mut staging: Option<Staging> = None;
     loop {
         let plan = Plan::of(statements, root, ctx);
@@ -175,11 +201,12 @@ pub(super) async fn stage_core(
                 .cloned()
                 .expect("a core is placed every time");
             ctx.compiled.stagings.push(staging.clone());
-            return Ok((plan, placed, ended));
+            return Ok((plan, placed, ended, covered));
         };
         let key = |v: Value| statement_key(&statements[v - 1]);
         match next.round {
             Round::Hand(handed) => {
+                covered = None;
                 let mut record = Vec::new();
                 for v in handed {
                     let rows = hand_on(ctx, key(v));
@@ -190,6 +217,7 @@ pub(super) async fn stage_core(
             Round::Read(reads) if made + reads.len() > budget => {
                 // THE BUDGET IS SPENT: every statement not yet whole or
                 // handed on is handed on cut, with what it kept.
+                covered = None;
                 let mut record = Vec::new();
                 for &v in &core.statements {
                     if crate::plan::place::bound_by_ids(&plan.ir, &plan.counts, &ctx.budgets, v) {
@@ -202,7 +230,9 @@ pub(super) async fn stage_core(
             }
             Round::Read(reads) => {
                 made += reads.len();
-                let (record, end) = read_round(ctx, cfg, statements, &plan, core, reads).await?;
+                let (record, end, covering) =
+                    read_round(ctx, cfg, statements, &plan, core, reads).await?;
+                covered = covering;
                 staging.rounds.push(StageRound::Read(record));
                 if let Some(note) = end {
                     // A WHOLE STAGE WITH NO ROWS ENDS THE CORE: no match of
@@ -221,6 +251,7 @@ pub(super) async fn stage_core(
                                 StagedRows {
                                     ids: Vec::new(),
                                     how: StagedHow::Whole,
+                                    bound_by: None,
                                 },
                             );
                         }
@@ -234,11 +265,11 @@ pub(super) async fn stage_core(
 /// Hand the statement (by identity) on cut with what its stages kept of it
 /// (nothing, when none read it); how many rows that is.
 fn hand_on(ctx: &mut ExecutionContext, key: usize) -> usize {
-    let ids = ctx
+    let (ids, bound_by) = ctx
         .compiled
         .staged
         .get(&key)
-        .map(|s| s.ids.clone())
+        .map(|s| (s.ids.clone(), s.bound_by.clone()))
         .unwrap_or_default();
     let rows = ids.len();
     ctx.compiled.staged.insert(
@@ -246,6 +277,7 @@ fn hand_on(ctx: &mut ExecutionContext, key: usize) -> usize {
         StagedRows {
             ids,
             how: StagedHow::Handed,
+            bound_by,
         },
     );
     rows
@@ -253,7 +285,8 @@ fn hand_on(ctx: &mut ExecutionContext, key: usize) -> usize {
 
 /// Read one round's stage reads, concurrently, and record what each found.
 /// Also, when one of them was whole and empty (the first by statement), the
-/// note its read gives.
+/// note its read gives; and, when the round was one read that
+/// [`covers_the_core`], whole and with a match, its rows.
 async fn read_round(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -261,7 +294,7 @@ async fn read_round(
     plan: &Plan,
     core: &CorePlan,
     reads: Vec<PlacedRead>,
-) -> Result<(Vec<StageRead>, Option<EndedNote>), pest::error::Error<Rule>> {
+) -> Result<(Vec<StageRead>, Option<EndedNote>, Option<CoreRows>), pest::error::Error<Rule>> {
     let all_lines = lines_of(plan, &core.conditions);
     let first = ctx.compiled.stage_reads;
     ctx.compiled.stage_reads += reads.len();
@@ -326,6 +359,11 @@ async fn read_round(
             .filter(|&w| w != statement && nodes.given(w).is_some())
             .collect();
         let cut_by_input = nodes.cut_by_input(&members);
+        let bound_by: BTreeSet<Value> = members
+            .iter()
+            .copied()
+            .filter(|&w| w != statement)
+            .collect();
         prepared.push(Prepared {
             statement,
             root,
@@ -333,6 +371,7 @@ async fn read_round(
             read,
             cut_by_input,
             from,
+            bound_by,
             tested,
             number: first + at,
             placed,
@@ -351,9 +390,18 @@ async fn read_round(
 
     let mut record = Vec::with_capacity(prepared.len());
     let mut end: Option<EndedNote> = None;
+    let mut covering: Option<CoreRows> = None;
+    let one_read = prepared.len() == 1;
     for (p, result) in prepared.into_iter().zip(results) {
         let statement = &statements[p.statement - 1];
         let rows = result.map_err(|e| failed(statement, "read a stage of a core", e))?;
+        if one_read
+            && covers_the_core(&p, core, &all_lines)
+            && !p.cut_by_input
+            && rows.kept.iter().all(|k| !k.cut && !k.ids.is_empty())
+        {
+            covering = Some(rows.clone());
+        }
         // What the read kept of each statement of the stage, in its order:
         // the note of an empty stage reads all of them.
         let mut kept: Vec<CompiledStatement> = Vec::new();
@@ -399,9 +447,19 @@ async fn read_round(
         } else {
             StagedHow::Whole
         };
-        ctx.compiled
-            .staged
-            .insert(statement_key(statement), StagedRows { ids, how });
+        let bound_by = p
+            .bound_by
+            .iter()
+            .map(|&w| statement_key(&statements[w - 1]))
+            .collect();
+        ctx.compiled.staged.insert(
+            statement_key(statement),
+            StagedRows {
+                ids,
+                how,
+                bound_by: Some(bound_by),
+            },
+        );
         let mine = kept
             .into_iter()
             .find(|k| k.statement == p.statement)
@@ -412,5 +470,15 @@ async fn read_round(
             kept: mine,
         });
     }
-    Ok((record, end))
+    Ok((record, end, covering))
+}
+
+/// Whether a stage read is the read of its whole core: it binds every other
+/// statement of the core, by every line of the core.
+fn covers_the_core(p: &Prepared, core: &CorePlan, all_lines: &[(Value, ConditionOp)]) -> bool {
+    p.lines.len() == all_lines.len()
+        && core
+            .statements
+            .iter()
+            .all(|&v| v == p.statement || p.bound_by.contains(&v))
 }
