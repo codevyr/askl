@@ -39,9 +39,44 @@ impl RelationName {
         format!("{outer} IN (SELECT {columns} FROM {})", self.0)
     }
 
+    /// [`Self::holds`] tested by a HASH of the relation's rows, whatever the
+    /// planner estimates: `(<outer> IN (SELECT <columns> FROM <name>)) IS
+    /// TRUE` ([`hashed_in`]).  For rows of a step tested against a relation
+    /// the same statement built (unit Q3, "a core's own sets are joined by
+    /// hash").
+    pub(crate) fn hashed(&self, outer: &str, columns: &str) -> String {
+        hashed_in(outer, &format!("SELECT {columns} FROM {}", self.0))
+    }
+
     fn count_sql(&self, cmp: &str, rows: i64) -> String {
         format!("(SELECT count(*) FROM {}) {cmp} {rows}", self.0)
     }
+}
+
+/// `(<outer> IN (<select>)) IS TRUE`: the outer row is one of `select`'s,
+/// tested by a hash of `select`'s rows (unit Q3, "a core's own sets are
+/// joined by hash"; `15-plan-flips-diagnosis.md`, F2).
+///
+/// FOR A STEP'S ROWS TESTED AGAINST A SET THE SAME STATEMENT BUILT.  Both
+/// are materialised steps, which carry no statistics: the planner guesses a
+/// handful of rows for either.  Spelled bare, as a conjunct of a `WHERE`,
+/// the `IN` is pulled up into a semi-join (`pull_up_sublinks`, which looks
+/// only at the sub-selects that are conjuncts of a `WHERE` or `ON`), and
+/// the join's method is picked from the guess: on the kernel, the kept
+/// pairs of `all { some func }` (21,033 rows, guessed at 1 to 8) were
+/// hashed after some starts and crossed with a nested loop after others
+/// (20.6 million rows compared), 255 ms or 1,000 ms, as the guess crossed
+/// 3 to 4.  Wrapped in `IS TRUE`, the sub-select is not a conjunct, so it
+/// stays a SubPlan: uncorrelated, of hashable equality, PostgreSQL 16 hashes
+/// it whenever the estimated size of its rows fits `hash_mem` (`work_mem` x
+/// `hash_mem_multiplier`, 128 MiB on dev: some 3 million rows of two
+/// columns, past every budget of a compiled read), and compares no cost;
+/// the only other way it runs a SubPlan of this kind is a scan of the
+/// whole set per row, never a join.  `IS TRUE` is never folded away over a
+/// sub-select, and drops a row exactly where the `IN` would in a `WHERE`
+/// (NULL and false alike); it is not written under a `NOT`.
+pub(crate) fn hashed_in(outer: &str, select: &str) -> String {
+    format!("({outer} IN ({select})) IS TRUE")
 }
 
 impl std::fmt::Display for RelationName {

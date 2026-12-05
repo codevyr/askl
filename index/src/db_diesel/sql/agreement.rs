@@ -82,7 +82,7 @@ fn extra_rows() -> String {
 
 /// The fixture, and the two contexts the tests read it under: the root
 /// layer alone, and the root with the ephemeral layer on top.
-pub(super) struct Fixture {
+pub(crate) struct Fixture {
     pub index: Index,
     pub roots: EphContext,
     pub chained: EphContext,
@@ -220,7 +220,7 @@ pub(super) fn set<I: IntoIterator<Item = i64>>(ids: I) -> BTreeSet<i64> {
 }
 
 /// Start a Postgres for one test.
-pub(super) async fn database(
+pub(crate) async fn database(
     docker: &testcontainers::clients::Cli,
 ) -> anyhow::Result<(
     testcontainers::Container<'_, testcontainers::GenericImage>,
