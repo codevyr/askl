@@ -114,7 +114,7 @@
 //!
 //! == execution ==
 //! limits: read=5 probe=5 edge=0
-//! budgets: target=30000 extent=500000 all=10000 tests=48 depth=16
+//! budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 //!
 //! preparation:
 //! %6 = read cached_read plain #bfc7f4e051b644ca nolimit
