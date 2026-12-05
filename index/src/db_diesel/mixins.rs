@@ -256,8 +256,9 @@ type HasParentsJoinSource = InnerJoinQuerySource<
     ContainerTypeOn,
 >;
 
-pub type HasParentsQuery<'a> =
-    BoxedSelectStatement<'a, HasParentsSelectionTuple, FromClause<HasParentsJoinSource>, Pg>;
+/// The row of a read of containers (`sql/containment.rs`, `containers_of`):
+/// the given instance's symbol and row, the container's symbol and row.
+pub(crate) type HasParentsRowSqlType = HasParentsSelectionTuple;
 
 // has_children: find symbols contained by current symbols
 // Query structure: symbol_instances -> symbols -> symbol_types -> objects -> contained_instances -> contained_symbols -> contained_types

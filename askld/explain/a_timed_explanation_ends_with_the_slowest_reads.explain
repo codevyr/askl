@@ -67,12 +67,12 @@ core %1 %2 %3 root=%1
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
 %19 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=1 took=62.427ms : whole
 %20 = read %2 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=0 took=216.833ms : whole
-%21 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 took=221.740ms : whole
-%22 = read %2 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=1 took=153.104ms : whole
+%21 = read %2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=1 took=217.393ms : whole
+%22 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 took=221.740ms : whole
 %23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
 %24 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit took=144.313ms
 %25 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=1 took=216.833ms : whole
-%26 = read %3 step=rows:%14 cached_read persistent #f1b0ab3afcdbd5c2 limit=6 rows=0 took=153.104ms : whole
+%26 = read %3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=0 took=217.393ms : whole
 %27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
 
 results:
@@ -90,10 +90,10 @@ warnings:
      none
 
 time:
-     request took=880.412ms statements=21 summed=2869.375ms
+     request took=880.412ms statements=21 summed=2997.953ms
 slowest:
      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
-     slow %21 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64
+     slow %22 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64
+     slow %21 took=217.393ms for=%2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac
+     slow %26 took=217.393ms for=%3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac
      slow %20 took=216.833ms for=%2 step=rows:%14 cached_read persistent #6dd7c0d42956573b
-     slow %25 took=216.833ms for=%3 step=rows:%14 cached_read persistent #6dd7c0d42956573b
-     slow %11 took=205.052ms for=%1 step=count cached_read plain #67441becfeb15015

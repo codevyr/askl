@@ -12,7 +12,7 @@
 //!
 //! | Variant | For | Hint, and why |
 //! |---|---|---|
-//! | [`build_has_parents_query`] | the has-parents family (`select_has_parents`) and the derive of containers (`find_parent_instance_ids`) | ids bound plainly; no measured reason recorded |
+//! | [`containers_of`] | the has-parents family (`select_has_parents`) and the derive of containers (`find_parent_instance_ids`) | row by row: each given id's containers in a `CROSS JOIN LATERAL ( … LIMIT … )`, so the plan cannot be a hash over every container of a type (unit Q1; 340 ms against 11 ms on the starts that chose it, see there) |
 //! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the probe's `HasChildrenOf` / `HasParentsOf` roles and its walk from a neighbour along containment | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
@@ -47,70 +47,178 @@
 
 use diesel::pg::Pg;
 use diesel::prelude::*;
+use diesel::query_builder::QueryFragment;
 
 use super::fragments::contains;
 use super::mixins::{
-    EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsQuery, CONTAINED_INSTANCE_ALIAS,
-    CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS, CONTAINER_INSTANCE_ALIAS, CONTAINER_SYMBOL_ALIAS,
-    CONTAINER_TYPE_ALIAS,
+    EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
+    CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
+    CONTAINER_INSTANCE_ALIAS, CONTAINER_SYMBOL_ALIAS, CONTAINER_TYPE_ALIAS,
 };
 use super::relation::{InstanceSet, Relation, RelationName};
 use super::AskSide;
+use crate::db_diesel::ReadLimit;
 use crate::models_diesel::{Object, Symbol, SymbolInstance};
 use crate::symbols::SymbolInstanceId;
 
-pub(crate) fn build_has_parents_query(
+/// THE CONTAINERS OF GIVEN IDS ARE READ ROW BY ROW (unit Q1).  The read of
+/// the containers of `source_ids` (the has-parents family,
+/// `select_has_parents`, and the derive of containers,
+/// `find_parent_instance_ids`), as `(symbol, instance, container symbol,
+/// container instance)`, at most `limit` rows: from each given instance, a
+/// `CROSS JOIN LATERAL` reads its own containers, the instances of its object
+/// whose interval holds it, with their symbols, under the read's tests
+/// ([`ContainersOf::filter`]), at most `limit` of them.
+///
+/// ```sql
+/// SELECT containers.* FROM index.symbol_instances CROSS JOIN LATERAL (
+///   SELECT <symbols>, <symbol_instances>, <container_symbols>, <container_instances>
+///   FROM index.symbols, index.symbol_instances AS container_instances
+///   JOIN index.symbols AS container_symbols ON container_symbols.id = container_instances.symbol
+///   WHERE symbols.id = symbol_instances.symbol
+///     AND container_instances.object_id = symbol_instances.object_id
+///     AND container_instances.dfs_enter < symbol_instances.dfs_enter
+///     AND symbol_instances.dfs_enter < container_instances.dfs_exit
+///     AND <layers> AND (<test>)…
+///   LIMIT $limit) AS containers
+/// WHERE symbol_instances.id = ANY($ids) AND symbol_instances.layer = ANY(…)
+/// LIMIT $limit
+/// ```
+///
+/// WHY ROW BY ROW.  Written as one join (until unit Q1), the planner chose
+/// between a nested loop from the given ids and a hash join over EVERY
+/// container of the tested type in the visible layers, and the two tied: it
+/// expects 112 to 128 containers per id where there are about 3
+/// (`symbol_instances.object_id` sampled 17x under its true `n_distinct`),
+/// so the read's `LIMIT` made the full scan look cheap, and the random sample
+/// of each start's `ANALYZE` picked the plan.  On the kernel the same read
+/// took 11 ms or 340 to 400 ms (`data { "mutex" }`, 5 of 21 starts), 14 to
+/// 19 ms or 128 to 180 ms (`file { has "init_module" }`, 11 of 21), 2 ms or
+/// 36 ms (`file { macro("DEVICE_NAME") }`) (the diagnosis of the plan flips,
+/// `15-plan-flips-diagnosis.md`, F3, F4, f5).  A subquery with a `LIMIT` is
+/// never pulled up into the outer join, so here the outer level has one
+/// join, the lateral, which can only be a nested loop from the given rows,
+/// and every join inside it is driven by one given row: the plan over every
+/// container of a type is not a plan of this text.
+///
+/// THE LIMIT OF A ROW IS THE READ'S.  How many containers one instance has is
+/// bounded by the nesting of its object, not by the size of the data, and no
+/// bound of it is known to the schema, so the lateral's `LIMIT` is the read's
+/// own `limit`, and it never cuts an answer silently: every row a lateral
+/// returns is a row of the read, so a lateral that stopped at `limit` rows
+/// gives the read at least `limit` rows, and the read's own `LIMIT` cuts it
+/// and says so ([`ReadLimit::is_cut`]).  A read that is not cut was cut by no
+/// lateral.  (`ReadLimit::UNLIMITED` binds `i64::MAX` to both.)
+///
+/// The layers: every layered table names its own, the partition's members
+/// in the order they have always been counted (the given instance's symbol,
+/// the given instance, the container's symbol, the container).  The type
+/// tables of the joined form are not read: `symbols.symbol_type` is `NOT
+/// NULL REFERENCES symbol_types(id)`, so that join kept every row once.
+pub(crate) fn containers_of(
     source_ids: Vec<SymbolInstanceId>,
+    limit: ReadLimit,
     vis: &EphVisibility,
-) -> HasParentsQuery<'static> {
+) -> ContainersOf {
     use crate::schema_diesel::*;
+    let symbols_layer = vis.pred("symbols.layer");
+    let given_layer = vis.pred("symbol_instances.layer");
+    let container_symbols_layer = vis.pred("container_symbols.layer");
+    let container_instances_layer = vis.pred("container_instances.layer");
+    ContainersOf {
+        columns: vec![
+            Box::new(Symbol::as_select()),
+            Box::new(SymbolInstance::as_select()),
+            Box::new(CONTAINER_SYMBOL_ALIAS.fields(symbols::all_columns)),
+            Box::new(CONTAINER_INSTANCE_ALIAS.fields(symbol_instances::all_columns)),
+        ],
+        inner_layers: vec![
+            symbols_layer,
+            container_symbols_layer,
+            container_instances_layer,
+        ],
+        tests: Vec::new(),
+        given: InstanceSet::Ids(source_ids).holds("symbol_instances.id"),
+        given_layer,
+        limit: limit.get(),
+    }
+}
 
-    let container_instance = CONTAINER_INSTANCE_ALIAS;
-    let container_symbol = CONTAINER_SYMBOL_ALIAS;
-    let container_type = CONTAINER_TYPE_ALIAS;
+/// The read of [`containers_of`].
+pub(crate) struct ContainersOf {
+    /// The select list: the given instance's symbol and row, the container's
+    /// symbol and row, as Diesel renders their columns.
+    columns: Vec<Box<dyn QueryFragment<Pg> + Send>>,
+    /// The layers of the tables inside the lateral.
+    inner_layers: Vec<EphSqlFragment<diesel::sql_types::Bool>>,
+    /// The read's tests, on the container (and the given row).
+    tests: Vec<Box<dyn QueryFragment<Pg> + Send>>,
+    /// The given instances, by id.
+    given: EphSqlFragment<diesel::sql_types::Bool>,
+    given_layer: EphSqlFragment<diesel::sql_types::Bool>,
+    /// The read's limit, and each row's.
+    limit: i64,
+}
 
-    symbol_instances::dsl::symbol_instances
-        .inner_join(symbols::dsl::symbols.on(symbol_instances::dsl::symbol.eq(symbols::dsl::id)))
-        .inner_join(
-            symbol_types::dsl::symbol_types.on(symbols::dsl::symbol_type.eq(symbol_types::dsl::id)),
-        )
-        .filter(symbol_instances::dsl::id.eq_any(source_ids))
-        .inner_join(
-            container_instance.on(container_instance
-                .field(symbol_instances::dsl::object_id)
-                .eq(symbol_instances::dsl::object_id)),
-        )
-        .inner_join(
-            container_symbol.on(container_symbol
-                .field(symbols::dsl::id)
-                .eq(container_instance.field(symbol_instances::dsl::symbol))),
-        )
-        .inner_join(
-            container_type.on(container_type
-                .field(symbol_types::dsl::id)
-                .eq(container_symbol.field(symbols::dsl::symbol_type))),
-        )
-        // Descendants by DFS interval.  The strict `<` on both sides excludes
-        // the instance itself, so the old id inequality is redundant, and the
-        // symbol_types.level comparison is gone entirely -- depth is carried
-        // per instance now, not inferred from what kind of symbol it is.
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&contains(
-            "container_instances",
-            "symbol_instances",
-        )))
-        // Ephemeral visibility — source and aliased (container) tables,
-        // rendered by the partition token.
-        .filter(vis.pred("symbols.layer"))
-        .filter(vis.pred("symbol_instances.layer"))
-        .filter(vis.pred("container_symbols.layer"))
-        .filter(vis.pred("container_instances.layer"))
-        .select((
-            Symbol::as_select(),
-            SymbolInstance::as_select(),
-            container_symbol.fields(crate::schema_diesel::symbols::all_columns),
-            container_instance.fields(crate::schema_diesel::symbol_instances::all_columns),
-        ))
-        .into_boxed::<Pg>()
+impl ContainersOf {
+    /// Keep only the rows `test` holds for; a test over the container
+    /// (`container_symbols`, `container_instances`) and the given instance
+    /// (`symbol_instances`), applied inside each row's lateral, before its
+    /// limit.
+    pub(crate) fn filter(mut self, test: impl QueryFragment<Pg> + Send + 'static) -> Self {
+        self.tests.push(Box::new(test));
+        self
+    }
+}
+
+impl diesel::query_builder::QueryId for ContainersOf {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl diesel::query_builder::Query for ContainersOf {
+    type SqlType = HasParentsRowSqlType;
+}
+
+impl QueryFragment<Pg> for ContainersOf {
+    fn walk_ast<'b>(
+        &'b self,
+        mut out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+    ) -> diesel::QueryResult<()> {
+        out.push_sql("SELECT containers.* FROM index.symbol_instances CROSS JOIN LATERAL (SELECT ");
+        for (i, column) in self.columns.iter().enumerate() {
+            if i > 0 {
+                out.push_sql(", ");
+            }
+            column.walk_ast(out.reborrow())?;
+        }
+        out.push_sql(&format!(
+            " FROM index.symbols, index.symbol_instances AS container_instances \
+             JOIN index.symbols AS container_symbols \
+             ON container_symbols.id = container_instances.symbol \
+             WHERE symbols.id = symbol_instances.symbol \
+             AND container_instances.object_id = symbol_instances.object_id AND {}",
+            contains("container_instances", "symbol_instances")
+        ));
+        for layer in &self.inner_layers {
+            out.push_sql(" AND ");
+            layer.walk_ast(out.reborrow())?;
+        }
+        for test in &self.tests {
+            out.push_sql(" AND (");
+            test.walk_ast(out.reborrow())?;
+            out.push_sql(")");
+        }
+        out.push_sql(" LIMIT ");
+        out.push_bind_param::<diesel::sql_types::BigInt, _>(&self.limit)?;
+        out.push_sql(") AS containers WHERE ");
+        self.given.walk_ast(out.reborrow())?;
+        out.push_sql(" AND ");
+        self.given_layer.walk_ast(out.reborrow())?;
+        out.push_sql(" LIMIT ");
+        out.push_bind_param::<diesel::sql_types::BigInt, _>(&self.limit)?;
+        Ok(())
+    }
 }
 
 /// The `has_children` query: what the `source` instances contain.
@@ -612,7 +720,9 @@ mod agreement {
                 .await,
             );
             assert!(pairs.len() > 20, "the fixture nests: {pairs:?}");
-            let has_parents: HasParents = f.rows(build_has_parents_query(iids(&all), &vis)).await;
+            let has_parents: HasParents = f
+                .rows(containers_of(iids(&all), ReadLimit::UNLIMITED, &vis))
+                .await;
             let parents_pairs: BTreeSet<(i64, i64)> = has_parents
                 .iter()
                 .map(|(_, x, _, c)| (c.id, x.id))
@@ -676,7 +786,9 @@ mod agreement {
         );
 
         // The has-parents read.
-        let up: HasParents = f.rows(build_has_parents_query(iids(seed), &vis)).await;
+        let up: HasParents = f
+            .rows(containers_of(iids(seed), ReadLimit::UNLIMITED, &vis))
+            .await;
         let up: BTreeSet<(i64, i64)> = up.iter().map(|(_, x, _, c)| (c.id, x.id)).collect();
         assert_eq!(up, holding_seed, "has-parents, {at}");
         compared += 3;
@@ -872,5 +984,423 @@ mod agreement {
 
     fn set_of_pairs<I: IntoIterator<Item = (i64, i64)>>(pairs: I) -> BTreeSet<(i64, i64)> {
         pairs.into_iter().collect()
+    }
+}
+
+/// THE CONTAINERS OF GIVEN IDS ARE READ ROW BY ROW (unit Q1): the shape of
+/// the statement, and its rows against the statement it replaced.
+#[cfg(test)]
+mod row_by_row {
+    use super::super::agreement::{database, iids, Fixture};
+    use super::super::mixins::{HasParentsBoolExpr, OwnedSql, CONTAINER_SYMBOL_ALIAS};
+    use super::*;
+    use crate::db_diesel::selection::EphContext;
+    use crate::db_diesel::{ReadLimit, Traversal, TraversalMode};
+    use crate::symbols::SymbolType;
+    use diesel::query_builder::QueryFragment;
+    use diesel::sql_types::Bool;
+    use std::collections::BTreeSet;
+
+    type HasParents = Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)>;
+
+    /// The tests a read of containers can carry, by name, under `vis`: none,
+    /// the listing in each mode and its complement (`Traversal`), a type
+    /// test with the listing (the optional statement `file { … }`), a name
+    /// test and its negation, an `or` of two.
+    fn tests(vis: &EphVisibility) -> Vec<(&'static str, Vec<HasParentsBoolExpr>)> {
+        use crate::schema_diesel::symbols;
+        let traversal = |t: Traversal| t.compose_has_parents(vis).into_iter().collect::<Vec<_>>();
+        let of_type = |t: SymbolType| -> HasParentsBoolExpr {
+            Box::new(
+                CONTAINER_SYMBOL_ALIAS
+                    .field(symbols::symbol_type)
+                    .eq(t as i32),
+            )
+        };
+        let named = |n: &str| -> HasParentsBoolExpr {
+            Box::new(
+                CONTAINER_SYMBOL_ALIAS
+                    .field(symbols::leaf_name)
+                    .eq(n.to_string()),
+            )
+        };
+        let mut file_unfolded =
+            traversal(Traversal::default().innermost_only(TraversalMode::Unfolded));
+        file_unfolded.push(of_type(SymbolType::File));
+        let mut folded_function = traversal(Traversal::default().folded_only());
+        folded_function.push(of_type(SymbolType::Function));
+        vec![
+            ("none", vec![]),
+            (
+                "listed",
+                traversal(Traversal::default().innermost_only(TraversalMode::Unfolded)),
+            ),
+            (
+                "listed nested",
+                traversal(Traversal::default().innermost_only(TraversalMode::Nested)),
+            ),
+            ("complement", traversal(Traversal::default().folded_only())),
+            ("listed file", file_unfolded),
+            ("complement function", folded_function),
+            ("named", vec![named("ops")]),
+            (
+                "not named",
+                vec![Box::new(OwnedSql::<Bool>::new(
+                    "NOT (container_symbols.leaf_name = 'ops')".into(),
+                ))],
+            ),
+            (
+                "named or file",
+                vec![Box::new(
+                    named("caller").or(CONTAINER_SYMBOL_ALIAS
+                        .field(symbols::symbol_type)
+                        .eq(SymbolType::File as i32)),
+                )],
+            ),
+        ]
+    }
+
+    /// The read of the containers of `ids` under `vis`, with `tests` and,
+    /// when there is one, the containers held to `within`, at most `limit`
+    /// rows.
+    fn containers(
+        ids: &[i64],
+        limit: i64,
+        within: Option<&[i64]>,
+        tests: Vec<HasParentsBoolExpr>,
+        vis: &EphVisibility,
+    ) -> impl diesel_async::methods::LoadQuery<
+        'static,
+        diesel_async::AsyncPgConnection,
+        (Symbol, SymbolInstance, Symbol, SymbolInstance),
+    > + QueryFragment<Pg>
+           + 'static {
+        let mut q = containers_of(iids(ids), ReadLimit::rows(limit), vis);
+        for test in tests {
+            q = q.filter(test);
+        }
+        if let Some(within) = within {
+            q = q.filter(InstanceSet::Ids(iids(within)).holds("container_instances.id"));
+        }
+        q
+    }
+
+    /// The statement the read used to be (up to unit Q1): one join of the
+    /// given instances, their containers and the symbols of both, with
+    /// `symbol_types` on both sides; kept to compare rows with.
+    fn joined(
+        ids: &[i64],
+        limit: i64,
+        within: Option<&[i64]>,
+        tests: Vec<HasParentsBoolExpr>,
+        vis: &EphVisibility,
+    ) -> impl diesel_async::methods::LoadQuery<
+        'static,
+        diesel_async::AsyncPgConnection,
+        (Symbol, SymbolInstance, Symbol, SymbolInstance),
+    > + 'static {
+        use super::super::mixins::{CONTAINER_INSTANCE_ALIAS, CONTAINER_TYPE_ALIAS};
+        use crate::schema_diesel::*;
+        let container_instance = CONTAINER_INSTANCE_ALIAS;
+        let container_symbol = CONTAINER_SYMBOL_ALIAS;
+        let container_type = CONTAINER_TYPE_ALIAS;
+        let mut q = symbol_instances::dsl::symbol_instances
+            .inner_join(
+                symbols::dsl::symbols.on(symbol_instances::dsl::symbol.eq(symbols::dsl::id)),
+            )
+            .inner_join(
+                symbol_types::dsl::symbol_types
+                    .on(symbols::dsl::symbol_type.eq(symbol_types::dsl::id)),
+            )
+            .filter(symbol_instances::dsl::id.eq_any(iids(ids)))
+            .inner_join(
+                container_instance.on(container_instance
+                    .field(symbol_instances::dsl::object_id)
+                    .eq(symbol_instances::dsl::object_id)),
+            )
+            .inner_join(
+                container_symbol.on(container_symbol
+                    .field(symbols::dsl::id)
+                    .eq(container_instance.field(symbol_instances::dsl::symbol))),
+            )
+            .inner_join(
+                container_type.on(container_type
+                    .field(symbol_types::dsl::id)
+                    .eq(container_symbol.field(symbols::dsl::symbol_type))),
+            )
+            .filter(diesel::dsl::sql::<Bool>(&contains(
+                "container_instances",
+                "symbol_instances",
+            )))
+            .filter(vis.pred("symbols.layer"))
+            .filter(vis.pred("symbol_instances.layer"))
+            .filter(vis.pred("container_symbols.layer"))
+            .filter(vis.pred("container_instances.layer"))
+            .select((
+                Symbol::as_select(),
+                SymbolInstance::as_select(),
+                container_symbol.fields(crate::schema_diesel::symbols::all_columns),
+                container_instance.fields(crate::schema_diesel::symbol_instances::all_columns),
+            ))
+            .into_boxed::<Pg>();
+        for test in tests {
+            q = q.filter(test);
+        }
+        if let Some(within) = within {
+            q = q.filter(InstanceSet::Ids(iids(within)).holds("container_instances.id"));
+        }
+        q.limit(limit)
+    }
+
+    /// The top-level items of a bind list as `debug_query` prints it
+    /// (`[[1, 2], [3], 1001]`), as text.
+    fn binds(rendered: &str) -> Vec<String> {
+        let list = rendered
+            .rsplit_once("-- binds: ")
+            .map(|(_, b)| b.trim())
+            .unwrap_or_else(|| panic!("no binds in {rendered}"));
+        let inner = &list[1..list.len() - 1];
+        let mut items = Vec::new();
+        let (mut depth, mut start) = (0usize, 0usize);
+        for (i, c) in inner.char_indices() {
+            match c {
+                '[' => depth += 1,
+                ']' => depth -= 1,
+                ',' if depth == 0 => {
+                    items.push(inner[start..i].trim().to_string());
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        items.push(inner[start..].trim().to_string());
+        items
+    }
+
+    /// The `$n` after the last `LIMIT ` in `text`, as an index into the binds.
+    fn limit_bind(text: &str) -> usize {
+        let (_, after) = text
+            .rsplit_once("LIMIT $")
+            .unwrap_or_else(|| panic!("no bound LIMIT at the end of {text}"));
+        let n: String = after.chars().take_while(char::is_ascii_digit).collect();
+        assert_eq!(after, n, "the LIMIT is the last thing in {text}");
+        n.parse::<usize>().unwrap() - 1
+    }
+
+    /// The statement drives from the given ids, reads each one's containers
+    /// in a `CROSS JOIN LATERAL ( … LIMIT … )`, and joins nothing at its own
+    /// level, so the planner has no join to turn around there; the limit of
+    /// each row is the read's.
+    fn assert_row_by_row(rendered: &str, at: &str) {
+        let (sql, _) = rendered.rsplit_once(" -- binds: ").unwrap();
+        let head = "SELECT containers.* FROM index.symbol_instances CROSS JOIN LATERAL (SELECT ";
+        assert!(
+            sql.starts_with(head),
+            "not driven from the given ids, {at}:\n{sql}"
+        );
+        let open = head.len() - "SELECT ".len() - 1;
+        let mut depth = 0usize;
+        let close = sql[open..]
+            .char_indices()
+            .find_map(|(i, c)| {
+                match c {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(open + i);
+                        }
+                    }
+                    _ => {}
+                }
+                None
+            })
+            .unwrap_or_else(|| panic!("the lateral is not closed, {at}:\n{sql}"));
+        let body = &sql[open + 1..close];
+        let rest = &sql[close + 1..];
+        let outer = format!("{}{rest}", &sql[..open]);
+        assert!(
+            rest.starts_with(" AS containers WHERE symbol_instances.id = ANY($"),
+            "the given rows are the ids bound, {at}:\n{sql}"
+        );
+        assert_eq!(
+            outer.matches("JOIN").count(),
+            1,
+            "the read's own level joins nothing but the lateral, {at}:\n{sql}"
+        );
+        assert!(!sql.contains("ORDER BY"), "no order, {at}:\n{sql}");
+        assert!(!sql.contains("symbol_types"), "no type table, {at}:\n{sql}");
+        assert!(
+            body.contains("container_instances.object_id = symbol_instances.object_id"),
+            "each row's containers are read from the row, {at}:\n{sql}"
+        );
+        let binds = binds(rendered);
+        let (per_row, read) = (limit_bind(body), limit_bind(rest));
+        assert_eq!(
+            binds[per_row], binds[read],
+            "a row reads at most the read's limit, {at}:\n{rendered}"
+        );
+    }
+
+    /// A context of one root layer, and of the same with an ephemeral layer
+    /// on it.
+    fn contexts() -> [(&'static str, EphContext); 2] {
+        let roots = EphContext::rooted(vec![crate::db_diesel::RootLayer {
+            project_id: 1,
+            id: 1000001,
+            name: "p".to_string(),
+            hash: vec![0x42; 32],
+        }]);
+        let mut chained = roots.clone();
+        chained.push_materialisation(&[(1000001, -7)]);
+        [("roots", roots), ("chained", chained)]
+    }
+
+    /// Every instantiation of a read under `eph`: the persistent half, each
+    /// arm of the ephemeral half, the Combined read.
+    fn halves(eph: &EphContext) -> Vec<(String, Box<dyn Fn() -> EphVisibility + '_>)> {
+        let mut halves: Vec<(String, Box<dyn Fn() -> EphVisibility + '_>)> = vec![
+            (
+                "persistent".into(),
+                Box::new(|| EphVisibility::root_only(eph)),
+            ),
+            ("combined".into(), Box::new(|| EphVisibility::combined(eph))),
+        ];
+        if eph.has_chain() {
+            for d in 0..4 {
+                halves.push((
+                    format!("arm {d}"),
+                    Box::new(move || EphVisibility::arm(eph, d)),
+                ));
+            }
+        }
+        halves
+    }
+
+    #[test]
+    fn the_containers_of_given_ids_are_read_row_by_row() {
+        for (context, eph) in contexts() {
+            for (half, vis) in halves(&eph) {
+                let names: Vec<&str> = tests(&vis()).into_iter().map(|(n, _)| n).collect();
+                for (k, name) in names.into_iter().enumerate() {
+                    for within in [None, Some(&[600, 610][..])] {
+                        let at = format!("{context}, {half}, {name}, within {within:?}");
+                        let vis = vis();
+                        let tests = tests(&vis).swap_remove(k).1;
+                        let q = containers(&[620, 20], 1001, within, tests, &vis);
+                        let rendered = diesel::debug_query::<Pg, _>(&q).to_string();
+                        assert_row_by_row(&rendered, &at);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The ids the rows test reads the containers of, by what they show.
+    fn seeds(everything: &[i64]) -> Vec<(&'static str, Vec<i64>)> {
+        vec![
+            ("no container (the directory)", vec![500]),
+            (
+                "nested (slot in ops in the file in the directory)",
+                vec![20],
+            ),
+            ("a function in a function in a file", vec![620]),
+            ("in the ephemeral layer", vec![-620, -41]),
+            ("in an ephemeral symbol's instance", vec![660]),
+            ("in a folded symbol's instance", vec![680]),
+            (
+                "repeated, and one that is no instance",
+                vec![620, 620, 41, 999_999],
+            ),
+            ("every instance", everything.to_vec()),
+            ("none", vec![]),
+        ]
+    }
+
+    /// The pairs `(given, container)` of some rows, sorted, repeats kept.
+    fn pairs(rows: &HasParents) -> Vec<(i64, i64)> {
+        let mut pairs: Vec<(i64, i64)> = rows.iter().map(|(_, x, _, c)| (x.id, c.id)).collect();
+        pairs.sort();
+        pairs
+    }
+
+    /// The rows of the read are the rows of the joined statement it
+    /// replaced: for every seed, every test, with and without `within`, in
+    /// every half of both contexts; and where the read limit is reached,
+    /// both are cut, to rows of the whole answer.
+    #[tokio::test(flavor = "current_thread")]
+    async fn the_containers_read_row_by_row_are_the_joined_reads_rows() -> anyhow::Result<()> {
+        let docker = testcontainers::clients::Cli::default();
+        let (_node, url) = database(&docker).await?;
+        let f = Fixture::load(&url).await?;
+        {
+            use diesel::connection::SimpleConnection;
+            use diesel::Connection;
+            diesel::pg::PgConnection::establish(&url)?
+                .batch_execute(&super::super::partition::single_member_rows())?;
+        }
+        let (mut compared, mut cut, mut nonempty) = (0, 0, 0);
+        for (context, eph) in f.contexts() {
+            let everything: Vec<i64> = f.instances(eph).await.iter().map(|(id, _)| *id).collect();
+            for (seed_name, seed) in seeds(&everything) {
+                for (half, vis) in halves(eph) {
+                    let names: Vec<&str> = tests(&vis()).into_iter().map(|(n, _)| n).collect();
+                    for (k, name) in names.into_iter().enumerate() {
+                        for within in [None, Some(&[600, 610, 510, 10, 630, 670][..])] {
+                            let at = format!(
+                                "{context}, {seed_name}, {half}, {name}, within {within:?}"
+                            );
+                            let read = |limit: i64| {
+                                let vis = vis();
+                                let tests = tests(&vis).swap_remove(k).1;
+                                containers(&seed, limit, within, tests, &vis)
+                            };
+                            let old = |limit: i64| {
+                                let vis = vis();
+                                let tests = tests(&vis).swap_remove(k).1;
+                                joined(&seed, limit, within, tests, &vis)
+                            };
+                            let whole = pairs(&f.rows(old(100_000)).await);
+                            let new = pairs(&f.rows(read(100_000)).await);
+                            assert_eq!(new, whole, "the rows, {at}");
+                            compared += 1;
+                            nonempty += usize::from(!whole.is_empty());
+                            if whole.len() > 2 {
+                                // The read limit reached: both cut, to rows
+                                // of the whole answer, each once.
+                                let whole: BTreeSet<(i64, i64)> = whole.into_iter().collect();
+                                for (which, rows) in [
+                                    ("new", pairs(&f.rows(read(2)).await)),
+                                    ("old", pairs(&f.rows(old(2)).await)),
+                                ] {
+                                    assert_eq!(rows.len(), 2, "{which} is cut at its limit, {at}");
+                                    let distinct: BTreeSet<(i64, i64)> =
+                                        rows.iter().copied().collect();
+                                    assert_eq!(distinct.len(), 2, "{which}, each once, {at}");
+                                    assert!(
+                                        distinct.is_subset(&whole),
+                                        "{which} cut to rows of the answer, {at}: {rows:?}"
+                                    );
+                                }
+                                cut += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            // The answers the seeds are named for, read whole.
+            let vis = EphVisibility::combined(eph);
+            let some = |ids: &[i64]| containers(ids, 100_000, None, vec![], &vis);
+            assert_eq!(pairs(&f.rows(some(&[500])).await), vec![], "{context}");
+            assert_eq!(
+                pairs(&f.rows(some(&[20])).await),
+                vec![(20, 10), (20, 500), (20, 510)],
+                "{context}"
+            );
+        }
+        assert!(compared > 1000, "the test compared too little: {compared}");
+        assert!(nonempty > 300, "too few reads found containers: {nonempty}");
+        assert!(cut > 100, "too few reads reached their limit: {cut}");
+        Ok(())
     }
 }

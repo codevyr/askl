@@ -331,7 +331,7 @@ impl Index {
             let t0 = std::time::Instant::now();
             let results: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance)> = self
                 .cached_load_partitioned(eph, Some(read_limit), |vis| {
-                    let mut q = build_has_parents_query(source_ids.clone(), vis);
+                    let mut q = containers_of(source_ids.clone(), read_limit, vis);
                     if let Some(expr) = traversal.compose_has_parents(vis) {
                         q = q.filter(expr);
                     }
@@ -343,7 +343,7 @@ impl Index {
                     if let Some(within) = &within {
                         q = q.filter(within.holds("container_instances.id"));
                     }
-                    q.limit(read_limit.get())
+                    q
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;
