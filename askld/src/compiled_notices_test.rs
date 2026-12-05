@@ -14,9 +14,9 @@
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::test_util::{
-    run_query_with_executor, run_query_with_walk_budgets, TEST_INPUT_A, TEST_INPUT_ESCALATION,
-    TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_REFERENCE_ROLES,
-    TEST_INPUT_ROLE_WORDS, VERB_TEST,
+    run_query_with_executor, run_query_with_tests_and_depth_traced, run_query_with_walk_budgets,
+    TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES,
+    TEST_INPUT_REFERENCE_ROLES, TEST_INPUT_ROLE_WORDS, TEST_INPUT_SLOT_CHAIN, VERB_TEST,
 };
 
 /// What a user sees of one warning: its kind, its words, what it offers.
@@ -329,4 +329,179 @@ fn the_notes_of_a_larger_core_are_said() {
         on.warnings.iter().map(|w| w.1.clone()).collect::<Vec<_>>(),
         vec![r#"`"nonexistent"` matched no symbols"#]
     );
+}
+
+/// The chain of `some func` levels below a slot (`TEST_INPUT_SLOT_CHAIN`):
+/// the answer lists `top`, the `a` chain and `bottom`, and passes `slot`
+/// over, whose `h1` leads to `bottom` by a chain as long.
+const SLOT_CHAIN: &str =
+    r#""top" { some func { some func { some func { some func { "bottom" } } } } }"#;
+
+/// What [`SLOT_CHAIN`] says, staged, in one read, and by the worklist.
+const SLOT_CHAIN_SAYS: &str = "`func` passed over 1 slot that `\"top\"` calls through: `slot`; \
+     follow it: write `calls field` in place of this statement, and this statement, with \
+     `holds`, in its braces";
+
+fn issued_in(
+    trace: &index::db_diesel::sql_trace::SqlTrace,
+    step: impl Fn(index::db_diesel::sql_trace::Step) -> bool,
+) -> usize {
+    trace
+        .records()
+        .iter()
+        .filter(|r| r.issuer.is_some_and(|i| step(i.step)))
+        .count()
+}
+
+/// The statements the notices issued, by the SQL trace.
+fn notice_reads(trace: &index::db_diesel::sql_trace::SqlTrace) -> usize {
+    use index::db_diesel::sql_trace::Step;
+    issued_in(trace, |s| s == Step::Notices)
+}
+
+/// One query at one test and one level a read (every core of two or more
+/// statements read in stages, unit G1a), or at the default K and D: its
+/// warnings, its node ids, how many cores were staged, and the trace.
+fn staged(
+    fixture: &str,
+    query: &str,
+    tests_and_depth: Option<(usize, usize)>,
+    read_cap: Option<usize>,
+) -> (
+    Vec<String>,
+    Vec<i64>,
+    usize,
+    index::db_diesel::sql_trace::SqlTrace,
+) {
+    let (res, ctx, trace) =
+        run_query_with_tests_and_depth_traced(fixture, query, true, tests_and_depth, read_cap);
+    let mut nodes: Vec<i64> = res.nodes.0.iter().map(|n| n.symbol_instance.id).collect();
+    nodes.sort();
+    (
+        res.warnings.iter().map(|w| w.to_string()).collect(),
+        nodes,
+        ctx.compiled.stagings.len(),
+        trace,
+    )
+}
+
+/// LOOKING FOR A NOTICE COSTS LESS THAN THE ANSWER: what a listing passed
+/// over below a slot (notice 6) asks whether what the slot holds would be
+/// kept by the statements below the listing.  A statement there that a
+/// whole stage read without the edge being asked about has every row it
+/// can have through it already (`notices::rows_not_read_through`), as a
+/// statement a refinement probe resolved has: the question is one read
+/// against them, not a read of every level below from what the slot holds.
+/// The staged chain says what the worklist and the one read say, in the
+/// worklist's number of statements (33 before).
+#[test]
+fn a_staged_chain_looks_for_its_notices_in_what_its_stages_read() {
+    let (said, nodes, stagings, trace) =
+        staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, Some((1, 1)), None);
+    assert_eq!(stagings, 1, "the core is read in stages");
+    assert_eq!(said, vec![SLOT_CHAIN_SAYS.to_string()]);
+    let (one_read, one_read_nodes, _, _) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, None);
+    assert_eq!(one_read, said);
+    assert_eq!(one_read_nodes, nodes);
+    let worklist = run(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, false, None);
+    assert_eq!(
+        worklist
+            .warnings
+            .iter()
+            .map(|w| w.1.clone())
+            .collect::<Vec<_>>(),
+        said
+    );
+    assert_eq!(notice_reads(&trace), 23);
+}
+
+/// A STAGE THAT WAS THE CORE'S READ IS NOT READ AGAIN: the last pending
+/// statement of a core read in stages, bound by all its neighbours, and they
+/// every other statement of the core by every line of it -- what that stage
+/// read kept of each statement lies on a full match of the whole core, and
+/// is the core's rows.  The answer and the notices are the one read's.
+#[test]
+fn a_stage_that_was_the_cores_read_is_not_read_again() {
+    use index::db_diesel::sql_trace::Step;
+    for (fixture, query) in [
+        (TEST_INPUT_SLOT_CHAIN, r#""a3" { some func { "bottom" } }"#),
+        (TEST_INPUT_ROLE_WORDS, r#""multi" { func { "leaf" } }"#),
+    ] {
+        let (said, nodes, stagings, trace) = staged(fixture, query, Some((1, 1)), None);
+        assert_eq!(stagings, 1, "`{query}` is read in stages");
+        assert_eq!(
+            issued_in(&trace, |s| matches!(s, Step::Stage(_))),
+            1,
+            "`{query}`"
+        );
+        assert_eq!(
+            issued_in(&trace, |s| matches!(s, Step::Compiled(_))),
+            0,
+            "`{query}`: the stage was the core's read"
+        );
+        let (one_read, one_read_nodes, _, one) = staged(fixture, query, None, None);
+        assert_eq!(issued_in(&one, |s| matches!(s, Step::Compiled(_))), 1);
+        assert_eq!(said, one_read, "`{query}`");
+        assert_eq!(nodes, one_read_nodes, "`{query}`");
+    }
+}
+
+/// EVERY NOTICE A STAGED CORE SAYS IS THE ONE ITS ONE READ SAYS, word for
+/// word, for the queries of the golden corpus that say what a word or a
+/// listing passed over (the one read's are pinned by their golden files):
+/// a cut listing, a listing below a slot with a named or an optional
+/// statement below it, a `context` filter, a role word, a relation word, a
+/// label.  At one test and one level a read every core of two or more
+/// statements is staged.
+#[test]
+fn a_staged_core_says_every_notice_its_one_read_says() {
+    let cases: &[(&str, &str, Option<usize>)] = &[
+        (TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None),
+        (TEST_INPUT_SLOT_CHAIN, r#""top" { func }"#, None),
+        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, None),
+        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, Some(1)),
+        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, Some(2)),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func { "leaf" } }"#,
+            None,
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { some func { "leaf" } }"#,
+            None,
+        ),
+        (TEST_INPUT_ROLE_WORDS, r#""multi" { func { func } }"#, None),
+        (TEST_INPUT_ROLE_WORDS, r#"func { func { "leaf" } }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"func "via" { context func }"#,
+            None,
+        ),
+        (TEST_INPUT_ROLE_WORDS, r#""via" { calls func }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"context calls; "via" { field { func } }"#,
+            None,
+        ),
+        (TEST_INPUT_ROLE_WORDS, r#""caller" { calls }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""user_of_m" { refs { calls "twin" } }"#,
+            Some(2),
+        ),
+        (TEST_INPUT_ROLE_WORDS, r#""old_caller" { holds }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"@l "my_read"; "other" { holds #l }"#,
+            None,
+        ),
+    ];
+    for (fixture, query, cap) in cases {
+        let (said, nodes, _, _) = staged(fixture, query, Some((1, 1)), *cap);
+        let (one_read, one_read_nodes, _, _) = staged(fixture, query, None, *cap);
+        assert!(!one_read.is_empty(), "`{query}` says something");
+        assert_eq!(said, one_read, "`{query}` at read cap {cap:?}");
+        assert_eq!(nodes, one_read_nodes, "`{query}` at read cap {cap:?}");
+    }
 }
