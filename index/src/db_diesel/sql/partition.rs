@@ -52,16 +52,14 @@ use super::super::read::{ImplicitEdge, Index};
 use super::super::relation::{InstanceSet, Targets, UnionAll, With};
 use super::super::sql_cache::RowKey;
 use super::agreement::{database, iids, Fixture, EPH_LAYER, ROOT_LAYER};
-use super::containment::{
-    build_has_children_query, build_has_parents_query, has_children_candidates,
-};
+use super::containment::{build_has_children_query, containers_of, has_children_candidates};
 use super::mixins::{EphVisibility, CONTAINED_INSTANCE_ALIAS, PARENT_DECLS_ALIAS};
 use super::references_in::{
     build_children_query, children_in_scope, find_edges_relations, EdgesBetween,
 };
 use super::references_to::build_parents_query;
 use crate::db_diesel::selection::EphContext;
-use crate::db_diesel::{Traversal, TraversalMode};
+use crate::db_diesel::{ReadLimit, Traversal, TraversalMode};
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Project, Symbol, SymbolInstance, SymbolRef};
 use crate::roles::Roles;
@@ -73,7 +71,7 @@ type HasParent = (Symbol, SymbolInstance, Symbol, SymbolInstance);
 type HasChild = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
 
 /// The rows that put one member at a time on the chain (see the module doc).
-fn single_member_rows() -> String {
+pub(super) fn single_member_rows() -> String {
     let call = Roles::CALL.bits();
     format!(
         "SET search_path TO index, public;
@@ -332,7 +330,7 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
 
             // Containment, both ways, by ids and through the candidates.
             let h = halves::<_, HasParent, _>(&f, eph, &at("has-parents"), |vis| {
-                build_has_parents_query(ids.clone(), vis).limit(limit)
+                containers_of(ids.clone(), ReadLimit::rows(limit), vis)
             })
             .await;
             seen.rows += h.rows();
@@ -343,11 +341,11 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
                     eph,
                     &at(&format!("has-parents, {name}")),
                     |vis| {
-                        let mut q = build_has_parents_query(ids.clone(), vis);
+                        let mut q = containers_of(ids.clone(), ReadLimit::rows(limit), vis);
                         if let Some(expr) = traversal.compose_has_parents(vis) {
                             q = q.filter(expr);
                         }
-                        q.limit(limit)
+                        q
                     },
                 )
                 .await;
