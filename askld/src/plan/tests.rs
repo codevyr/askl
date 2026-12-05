@@ -665,15 +665,16 @@ fn deep(n: usize) -> (Ir, Counts) {
     (ir(ops), c)
 }
 
-/// D: a read nesting D−1 and D deep is placed, D+1 stops.
+/// D: a read nesting D−1 and D deep is placed, D+1 stops (unit D8: D = 8,
+/// so a read nesting 8 levels of tests is one read and 9 is staged).
 #[test]
 fn one_read_nests_at_most_d_deep() {
     let budgets = Budgets {
         tests: 100,
         ..Budgets::default()
     };
-    assert_eq!(budgets.depth, 16);
-    for (n, stops) in [(15, false), (16, false), (17, true)] {
+    assert_eq!(budgets.depth, 8);
+    for (n, stops) in [(7, false), (8, false), (9, true)] {
         let (ir, c) = deep(n);
         let placed = place_reads(&ir, &c, &budgets);
         let depth = placed
@@ -688,6 +689,44 @@ fn one_read_nests_at_most_d_deep() {
             .iter()
             .any(|s| matches!(s, Stop::TooDeep { depth: d, .. } if *d == n));
         assert_eq!(stopped, stops, "{n}: {:?}", placed.stops);
+        assert_eq!(!placed.staged.is_empty(), stops, "{n}: {:?}", placed.staged);
+    }
+}
+
+/// `"r" { "c" { … "c" } }`: a chain of `n` named statements, each read
+/// whole by itself.
+fn named_chain(n: usize) -> (Ir, Counts) {
+    let mut ops = vec![(1, named(None, "\"r\""))];
+    let mut c = counts(&[(1, exact(1))]);
+    for k in 1..n {
+        ops.push((1 + k, named(Some(k), "\"c\"")));
+        c.own.insert(1 + k, exact(2));
+    }
+    for k in 1..n {
+        ops.push((n + k, line(k, 1 + k, Edge::ALL)));
+    }
+    (ir(ops), c)
+}
+
+/// D COUNTS TESTS, NOT STATEMENTS (unit D8): a chain of named statements
+/// far deeper than D, each read whole by itself, is placed without a stop
+/// and not staged, under the default budgets: its reads nest nothing deeper
+/// than a test of one neighbour.  This is what keeps ordinary deep queries
+/// unaffected by D = 8.
+#[test]
+fn a_chain_of_named_statements_deeper_than_d_is_not_staged() {
+    for n in [9, 12, 20] {
+        let (ir, c) = named_chain(n);
+        let placed = place(&ir, &c);
+        assert!(placed.stops.is_empty(), "{n}: {:?}", placed.stops);
+        assert!(placed.staged.is_empty(), "{n}: {:?}", placed.staged);
+        let depth = placed
+            .reads
+            .iter()
+            .flat_map(|r| r.tests.iter().map(|(_, d)| *d))
+            .max()
+            .unwrap_or(0);
+        assert!(depth < placed.budgets.depth, "{n}: {depth}");
     }
 }
 
@@ -1034,7 +1073,7 @@ fn a_budget_stop_says_which_budget() {
         stop.line(&placed.budgets),
         format!("stop %{} why=tests tests=49 budget=48", stop.statement())
     );
-    let (ir, c) = deep(17);
+    let (ir, c) = deep(9);
     let placed = place_reads(
         &ir,
         &c,
@@ -1050,7 +1089,7 @@ fn a_budget_stop_says_which_budget() {
         .expect("a stop");
     assert_eq!(
         stop.line(&placed.budgets),
-        format!("stop %{} why=depth depth=17 budget=16", stop.statement())
+        format!("stop %{} why=depth depth=9 budget=8", stop.statement())
     );
 }
 
@@ -1673,11 +1712,11 @@ fn chain_of_eighteen() -> Ir {
 
 /// (c) A RING GROWS ONE STATEMENT FURTHER AT A TIME, WITHIN THE LIMITS OF
 /// ONE READ, whatever K and D the request staged the core under: around
-/// the cut %2 (read from "a"), a ring of 16 pending statements is 16 levels
-/// deep from "a" and placed; the next, 17 deep, is not, and the cut
-/// statements are handed on.
+/// the cut %2 (read from "a"), a ring of 8 pending statements is 8 levels
+/// deep from "a" and placed; the next, 9 deep, is not, and the cut
+/// statements are handed on (D = 8, unit D8).
 #[test]
-fn a_ring_past_sixteen_levels_is_not_read() {
+fn a_ring_past_eight_levels_is_not_read() {
     let ir = chain_of_eighteen();
     let mut c = counts(&[
         (1, exact(1)),
@@ -1693,17 +1732,17 @@ fn a_ring_past_sixteen_levels_is_not_read() {
         panic!("a ring");
     };
     assert_eq!((ring.around, ring.statements.clone()), (2, vec![2, 3]));
-    // Grown to 16 pending statements, %2 to %17, 16 deep from "a".
-    let tried: Vec<Value> = (2..=16).collect();
+    // Grown to 8 pending statements, %2 to %9, 8 deep from "a".
+    let tried: Vec<Value> = (2..=8).collect();
     c.stages.insert(2, cut_from(&[1], Some(&tried)));
     let Some(place::Round::Ring(ring)) = round_of(&place_reads(&ir, &c, &tightest())).cloned()
     else {
-        panic!("a ring of 16");
+        panic!("a ring of 8");
     };
-    assert_eq!(ring.statements, (2..=17).collect::<Vec<_>>());
-    assert_eq!(ring.read.tests.iter().map(|t| t.1).max(), Some(16));
-    // The next would be 17 deep: not read, the cut statements handed on.
-    let tried: Vec<Value> = (2..=17).collect();
+    assert_eq!(ring.statements, (2..=9).collect::<Vec<_>>());
+    assert_eq!(ring.read.tests.iter().map(|t| t.1).max(), Some(8));
+    // The next would be 9 deep: not read, the cut statements handed on.
+    let tried: Vec<Value> = (2..=9).collect();
     c.stages.insert(2, cut_from(&[1], Some(&tried)));
     let placed = place_reads(&ir, &c, &tightest());
     assert_eq!(round_of(&placed), Some(&place::Round::Hand(vec![2, 19])));
