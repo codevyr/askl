@@ -13,7 +13,6 @@ use super::corpus::Case;
 use super::differential::{oracle_rows, run_with, within, Answer};
 use super::reference_answer;
 use crate::execution_context::TieOrder;
-use crate::statement::compiled::FallbackWhy;
 use crate::test_util::{TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_ESCALATION, TEST_INPUT_ROLE_WORDS};
 
 fn case(
@@ -81,9 +80,7 @@ fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
         let case = case(fixture, query, None, None);
         let (on, off, oracle) = runs(&case);
         assert!(
-            !on.fallbacks
-                .iter()
-                .any(|f| matches!(f, FallbackWhy::Source { .. })),
+            on.fallbacks.is_empty(),
             "`{query}`: a core with `all` fell back: {:?}",
             on.fallbacks
         );

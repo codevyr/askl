@@ -149,15 +149,24 @@
 //! statement.  Its own read (phase R) is not made; its notices are said
 //! from that read and from phase M ([`own_words_matched`]).
 //!
+//! # A union of sources gives the union of their rows (unit X2)
+//!
+//! A statement that joins label uses and materialised sources under one
+//! `union` is given both operands' rows before the tree is placed, each read
+//! by its own kind's read ([`super::given`]): the union of the ids when the
+//! layers are within the probe cap (cut when a label is), else its words AND
+//! (in these layers OR one of these label rows) as its predicate in the
+//! core's read.  A union with `all` is `all`: the statement is walked to as
+//! one that reads `all` (unit C2), its filter conjunction the test, or
+//! drives a core nothing else starts (unit C4).
+//!
 //! # What falls back to the worklist
 //!
 //! A core about which the plan stops (`Stop`: past K tests or D levels in
-//! one read), a core with a statement that joins sources of two kinds under
-//! one `union` (a label use with a materialised source, either with `all`:
-//! `FallbackWhy::Source`), or with a statement that writes the unit `_`
-//! beside a name (`"a" _`, whose words are no one predicate:
-//! `FallbackWhy::Predicate`), is answered by the worklist as without the
-//! switch; the fallback is recorded with why ([`CompiledFacts::fallbacks`]).
+//! one read), or with a statement that writes the unit `_` beside a name
+//! (`"a" _`, whose words are no one predicate: `FallbackWhy::Predicate`), is
+//! answered by the worklist as without the switch; the fallback is recorded
+//! with why ([`CompiledFacts::fallbacks`]).
 //! A core of one statement needs no compiling: its own read is its answer,
 //! as without the switch (a lone label use is given its rows by
 //! [`super::given::give_lone`]).
@@ -368,11 +377,6 @@ pub struct Fallback {
 pub enum FallbackWhy {
     /// The plan stops at a statement of the core.
     Stop(Stop),
-    /// Statement `at` reads a source the compiler does not take there
-    /// (`text`: the operand as written): sources of two kinds joined under
-    /// one `union` (a label use with a materialised source, either with
-    /// `all`), or any source in a core that holds such a statement.
-    Source { at: Value, text: String },
     /// The words of statement `at` are not one predicate the compiler can
     /// read: it writes the unit `_` beside a name (`"a" _`), the one
     /// statement with no source that says no predicate
@@ -384,28 +388,19 @@ impl FallbackWhy {
     pub fn token(&self) -> vocab::FallbackWhy {
         match self {
             FallbackWhy::Stop(_) => vocab::FallbackWhy::Stop,
-            FallbackWhy::Source { .. } => vocab::FallbackWhy::Source,
             FallbackWhy::Predicate { .. } => vocab::FallbackWhy::Predicate,
         }
     }
 }
 
 /// The reason as `askl explain` prints it after a core's `worklist`:
-/// `why=<token>`, then the statement it is about (`at=%s`) and, for a
-/// source, its text.
+/// `why=<token>`, then the statement it is about (`at=%s`).
 impl std::fmt::Display for FallbackWhy {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use vocab::Key;
         write!(f, "{}={}", Key::Why, self.token())?;
         match self {
             FallbackWhy::Stop(stop) => write!(f, " {}=%{}", Key::At, stop.statement()),
-            FallbackWhy::Source { at, text } => write!(
-                f,
-                " {}=%{at} {}=`{}`",
-                Key::At,
-                Key::Text,
-                text.replace('`', "``")
-            ),
             FallbackWhy::Predicate { at } => {
                 write!(f, " {}=%{at}", Key::At)
             }
@@ -763,33 +758,42 @@ fn unsupported(
     {
         return Some(FallbackWhy::Stop(*stop));
     }
-    for &v in members {
-        let op = plan.ir.statement(v)?;
-        let statement = &statements[v - 1];
-        if given.contains_key(&statement_key(statement))
-            || layered.contains_key(&statement_key(statement))
-        {
-            continue;
-        }
-        // `all` is walked to with the statement's filter as the test (unit
-        // C2), or read as the root of a core nothing else starts (unit C4):
-        // it is no reason.
-        if let Some(o) = op
-            .operands
+    if let Some(&at) = members.iter().find(|&&v| {
+        plan.ir
+            .statement(v)
+            .is_some_and(|op| op.operands.is_empty())
+            && statements[v - 1].predicate().refinement().is_none()
+    }) {
+        return Some(FallbackWhy::Predicate { at });
+    }
+    // Every source is taken: a label use, a materialised source and a union
+    // of the two are given their rows before the tree is placed (units C1,
+    // C3, X2; `given`, `layered`), and a statement that reads `all`, alone
+    // or under `union`, is walked to with its words as the test (unit C2),
+    // or read as the root of a core nothing else starts (unit C4)
+    // (`reference_answer::layer_cores::every_statement_with_sources_is_taken`).
+    debug_assert!(
+        members.iter().all(|&v| {
+            let key = statement_key(&statements[v - 1]);
+            plan.ir.statement(v).is_none_or(|op| op.operands.is_empty())
+                || reads_all(plan, v)
+                || given.contains_key(&key)
+                || layered.contains_key(&key)
+        }),
+        "a source of a core was not given its rows"
+    );
+    None
+}
+
+/// Whether statement `v` reads the source `all`, alone or under `union`
+/// with other sources: a union with `all` is `all` (unit X2).
+fn reads_all(plan: &Plan, v: Value) -> bool {
+    plan.ir.statement(v).is_some_and(|s| {
+        s.operands
             .iter()
             .filter_map(|&o| plan.ir.operand(o))
-            .find(|o| o.source != Source::All)
-        {
-            return Some(FallbackWhy::Source {
-                at: v,
-                text: o.text.clone(),
-            });
-        }
-        if statement.predicate().refinement().is_none() {
-            return Some(FallbackWhy::Predicate { at: v });
-        }
-    }
-    None
+            .any(|o| o.source == Source::All)
+    })
 }
 
 /// The lines of a core, each `(value, condition)`.
@@ -933,10 +937,13 @@ impl Nodes<'_> {
         // use's, or a layer's within the probe cap: its own words are in
         // them); the predicate is its filter, which those rows pass.  A
         // layer too large to give is read by its layers (unit C3).
+        // A statement that reads `all` (alone or under `union`: a union with
+        // `all` is `all`, unit X2) is its filter conjunction: `all` adds no
+        // test of its own.
         let key = statement_key(statement);
         let predicate = if let Some(layered) = self.ctx.compiled.layered.get(&key) {
             layered.predicate.clone()
-        } else if self.ctx.compiled.given.contains_key(&key) {
+        } else if self.ctx.compiled.given.contains_key(&key) || reads_all(self.plan, v) {
             statement.predicate().conjunction().clone()
         } else {
             statement
@@ -1348,10 +1355,14 @@ pub(super) async fn compile_tree(
         // A cut label bound into the read (unit C1): its missing rows may
         // hold matches the read did not see, so every statement it keeps
         // is a lower bound.
-        let core_cut_by_label = core
-            .statements
-            .iter()
-            .any(|&v| nodes.cut_label(v).is_some());
+        let core_cut_by_label = core.statements.iter().any(|&v| {
+            nodes.cut_label(v).is_some()
+                || ctx
+                    .compiled
+                    .layered
+                    .get(&statement_key(&statements[v - 1]))
+                    .is_some_and(|l| l.cut)
+        });
         let number = ctx.compiled.reads;
         ctx.compiled.reads += 1;
         let root_statement = &statements[root - 1];
