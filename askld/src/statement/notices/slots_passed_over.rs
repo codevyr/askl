@@ -15,7 +15,8 @@ use index::roles::{Relation, Roles};
 use index::symbols::SymbolInstanceId;
 
 use super::{
-    bound, ids_leaf, names_nothing, predicate, related, rows, rows_not_read_through, Asked,
+    bound, ids_leaf, names_nothing, predicate, related, rows, rows_not_read_through,
+    rows_read_from_below, Asked,
 };
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
@@ -251,7 +252,9 @@ pub(super) async fn slots_passed_over(
 /// every row returned is true).  `None` when it cannot be decided.
 ///
 /// Only a statement in the core narrows.  One that resolved on its own (its probe was not bound by
-/// `statement`) is asked as it stands.  One that takes its rows from
+/// `statement`) is asked as it stands, and so is one whose survivors below
+/// it a compiled read already found (unit N2, `rows_read_from_below`).  One
+/// that takes its rows from
 /// `statement` has, in what it ended as, only what `statement`'s rows led
 /// to, and `rows` are not among those: it is derived from `rows` here, by
 /// the derive's own read, and asked about its own braces in turn.
@@ -273,7 +276,9 @@ fn kept_below<'a>(
                 continue;
             }
             let edge = below.edge_expr().row_test();
-            let theirs = match rows_not_read_through(&below, statement, ctx) {
+            let theirs = match rows_not_read_through(&below, statement, ctx)
+                .or_else(|| rows_read_from_below(&below, ctx))
+            {
                 Some(theirs) => Operand::Whole(theirs),
                 None => {
                     let Some(own) = predicate(&below) else {

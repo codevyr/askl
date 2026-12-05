@@ -191,6 +191,26 @@
 //! worth of prefixes and then the walk of the undecided rows; OPEN (A4f)).
 
 //!
+//! # WHAT SURVIVES BELOW A STATEMENT WALKED TO FROM ITS CHILD (unit N2)
+//!
+//! A statement the read walks to from a statement in its braces (a line
+//! toward the parent: the root lies inside its braces) has as its
+//! candidates its rows that relate to the candidates of that child, and the
+//! child's in turn were reached from inside the braces: no statement outside
+//! its braces had a part in them.  The read returns them too, one arm per
+//! such statement, `(tag + BELOW_TAG, id)`, to the read cap
+//! ([`CoreBelow`]):
+//!
+//! ```text
+//! UNION ALL (SELECT <tag + 2^32>, c.id FROM core_9_candidates c LIMIT cap+1)
+//! ```
+//!
+//! It is what the notice of a slot passed over asks of the statements below
+//! a listing (`askld::statement::notices`, unit N2), which it walked down
+//! level by level before.  A statement walked to from its parent has
+//! candidates that the parent's rows chose, and a given one has its ids:
+//! neither is returned.
+//!
 //! # THE FACTS OF AN EMPTY CORE (unit A5c)
 //!
 //! When the root kept no row, the read also returns what tells which line
@@ -319,11 +339,30 @@ pub struct CoreKept {
     pub cut: bool,
 }
 
+/// WHAT SURVIVES BELOW A STATEMENT WALKED TO FROM ITS CHILD (unit N2): its
+/// candidates.  The read reached it from the candidates of `from`, a
+/// statement in its braces, and from nothing else: they are its rows that
+/// relate along that line to `from`'s candidates, and its parent (beyond it,
+/// read later) had no part in them.  Read to the read cap.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoreBelow {
+    pub tag: usize,
+    /// The child it was walked to from.
+    pub from: usize,
+    pub ids: Set<SymbolInstanceId, Whole>,
+    /// Past the read cap, or a walk of the read ran past its budget: true
+    /// rows, not necessarily all of them.
+    pub cut: bool,
+}
+
 /// What a compiled read returned: each statement's kept rows, the root
 /// first, then outward in the order of the tree (pre-order).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoreRows {
     pub kept: Vec<CoreKept>,
+    /// The candidates of each statement walked to from its child
+    /// ([`CoreBelow`]), in the order the read walked to them.
+    pub below: Vec<CoreBelow>,
     /// The facts of an empty core (unit A5c): `Some` exactly when the root
     /// kept no row.
     pub facts: Option<CoreFacts>,
@@ -597,7 +636,15 @@ struct Steps<'a> {
     /// The root's tag: its survivors are known empty when the facts are
     /// asked, so they are not asked.
     root: usize,
+    /// The candidates of each statement walked to from its child, each
+    /// `(tag, the child's tag, candidates)` ([`CoreBelow`]).
+    below: Vec<(usize, usize, RelationName)>,
 }
+
+/// The rows of [`CoreBelow`] are tagged by their statement's tag plus this:
+/// a statement's rows have its tag (a plan value, far smaller), the marks
+/// and facts tag 0 or a negated tag.
+const BELOW_TAG: i64 = 1 << 32;
 
 /// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
 /// the unaliased `symbols`, `symbol_instances`, `projects` and `objects`:
@@ -808,6 +855,10 @@ impl Steps<'_> {
                     line.edge,
                     line.beyond_is_child,
                 );
+                // Walked to from its child: what it can have below it.
+                if !line.beyond_is_child {
+                    self.below.push((line.node.tag, node.tag, beyond.clone()));
+                }
                 let beyond = self.inward(&line.node, beyond);
                 let mut kept = Vec::new();
                 let mut any = Vec::new();
@@ -1283,6 +1334,7 @@ impl CoreRead {
             marks: Vec::new(),
             facts: Vec::new(),
             root: self.root.tag,
+            below: Vec::new(),
         };
         let candidates = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates);
@@ -1304,6 +1356,13 @@ impl CoreRead {
                 .map(|(tag, out)| {
                     format!("(SELECT {tag}::bigint AS statement, c.id AS id FROM {out} c)")
                 })
+                .chain(steps.below.iter().map(|(tag, _, candidates)| {
+                    format!(
+                        "(SELECT {}::bigint AS statement, c.id AS id FROM {candidates} c LIMIT {})",
+                        BELOW_TAG + *tag as i64,
+                        limit.get()
+                    )
+                }))
                 .chain(
                     steps.marks.iter().map(|(tag, when)| {
                         format!("(SELECT ({tag})::bigint, 0::bigint WHERE {when})")
@@ -1344,11 +1403,41 @@ impl CoreRows {
             .map(|(tag, _)| tag.unsigned_abs() as usize)
             .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
+        let mut below_of: HashMap<usize, Vec<i64>> = HashMap::new();
         for (tag, id) in rows {
-            if *tag > 0 {
+            if *tag >= BELOW_TAG {
+                below_of
+                    .entry((*tag - BELOW_TAG) as usize)
+                    .or_default()
+                    .push(*id);
+            } else if *tag > 0 {
                 by_tag.entry(*tag as usize).or_default().push(*id);
             }
         }
+        // The statements walked to from their child, as the read walked to
+        // them (`Steps::inward`: a line toward a parent is never tested).
+        let mut below = Vec::new();
+        fn walked_up(
+            node: &CoreNode,
+            overflow: bool,
+            limit: ReadLimit,
+            below_of: &mut HashMap<usize, Vec<i64>>,
+            below: &mut Vec<CoreBelow>,
+        ) {
+            for line in &node.beyond {
+                if !line.beyond_is_child && line.node.given.is_none() {
+                    let ids = below_of.remove(&line.node.tag).unwrap_or_default();
+                    below.push(CoreBelow {
+                        tag: line.node.tag,
+                        from: node.tag,
+                        cut: overflow || limit.is_cut(ids.len()),
+                        ids: Set::canonical(SymbolInstanceId::all(ids)),
+                    });
+                }
+                walked_up(&line.node, overflow, limit, below_of, below);
+            }
+        }
+        walked_up(&read.root, overflow, limit, &mut below_of, &mut below);
         let mut kept = Vec::new();
         struct Walk<'a> {
             overflow: bool,
@@ -1407,6 +1496,7 @@ impl CoreRows {
         });
         CoreRows {
             kept,
+            below,
             facts,
             fact_rows,
         }

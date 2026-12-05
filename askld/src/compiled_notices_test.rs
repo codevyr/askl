@@ -453,55 +453,210 @@ fn a_stage_that_was_the_cores_read_is_not_read_again() {
 /// statement below it, a `context` filter, a role word, a relation word, a
 /// label.  At one test and one level a read every core of two or more
 /// statements is staged.
+///
+/// AND EACH IS THE TEXT SAID BEFORE UNIT N2 (recorded from `38146514`, both
+/// ways): a notice that takes what a compiled read found below a statement
+/// in place of walking down the statements below says what the walk said.
+/// The last case is a chain read from its bottom, the one N2 shortens.
 #[test]
 fn a_staged_core_says_every_notice_its_one_read_says() {
-    let cases: &[(&str, &str, Option<usize>)] = &[
-        (TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None),
-        (TEST_INPUT_SLOT_CHAIN, r#""top" { func }"#, None),
-        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, None),
-        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, Some(1)),
-        (TEST_INPUT_ROLE_WORDS, r#""multi" { func }"#, Some(2)),
+    let cases: &[(&str, &str, Option<usize>, &[&str])] = &[
+        (TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, &[SLOT_CHAIN_SAYS]),
+        (
+            TEST_INPUT_SLOT_CHAIN,
+            r#""top" { func }"#,
+            None,
+            &[
+                r#"`func` passed over 1 slot that `"top"` calls through: `slot`; follow it: `"top" { calls field { holds func } }`"#,
+            ],
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func }"#,
+            None,
+            &[
+                r#"`func` passed over 4 slots that `"multi"` calls through: `slot_b`, `slot_c`, `slot_e` and 1 more; follow them: `"multi" { calls field { holds func } }`"#,
+            ],
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func }"#,
+            Some(1),
+            &[
+                r#"`func` passed over at least 1 slots that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
+            ],
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func }"#,
+            Some(2),
+            &[
+                r#"`func` passed over at least 1 slots that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
+            ],
+        ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#""multi" { func { "leaf" } }"#,
             None,
+            &[
+                r#"`func` passed over 1 slot that `"multi"` calls through: `slot_b`; follow it: `"multi" { calls field { holds func { "leaf" } } }`"#,
+            ],
         ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#""multi" { some func { "leaf" } }"#,
             None,
+            &[
+                r#"`func` passed over 1 slot that `"multi"` calls through: `slot_b`; follow it: `"multi" { calls field { holds some func { "leaf" } } }`"#,
+            ],
         ),
-        (TEST_INPUT_ROLE_WORDS, r#""multi" { func { func } }"#, None),
-        (TEST_INPUT_ROLE_WORDS, r#"func { func { "leaf" } }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func { func } }"#,
+            None,
+            &[
+                r#"`func` passed over 4 slots that `"multi"` calls through: `slot_b`, `slot_c`, `slot_e` and 1 more; follow them: `"multi" { calls field { holds func { func } } }`"#,
+            ],
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"func { func { "leaf" } }"#,
+            None,
+            &[
+                r#"`func` passed over 1 slot that `func` calls through: `slot_b`; follow it: `func { calls field { holds func { "leaf" } } }`"#,
+            ],
+        ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#"func "via" { context func }"#,
             None,
+            &[
+                r#"the filter a `context` line holds here passed over 1 slot that `func "via"` calls through: `slot`; follow it: `func "via" { context func; calls field { holds } }`"#,
+            ],
         ),
-        (TEST_INPUT_ROLE_WORDS, r#""via" { calls func }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""via" { calls func }"#,
+            None,
+            &[
+                r#"`func` passed over 1 slot that `"via"` calls through: `slot`; follow it: `"via" { calls field { holds func } }`"#,
+            ],
+        ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#"context calls; "via" { field { func } }"#,
             None,
+            &[
+                r#"`calls` passed over 1 symbol matching `func` that `field` names without stating a role: `plain`. Whether it calls it is not known; `refs func` in its place lists it"#,
+            ],
         ),
-        (TEST_INPUT_ROLE_WORDS, r#""caller" { calls }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""caller" { calls }"#,
+            None,
+            &[
+                r#"`calls` passed over 2 symbols that `"caller"` names without stating a role: `maybe`, `plain`. Whether it calls them is not known; `refs` in its place lists them"#,
+            ],
+        ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#""user_of_m" { refs { calls "twin" } }"#,
             Some(2),
+            &[
+                r#"`calls` passed over at least 1 symbols matching `"twin"` that it names without stating a role: `twin`. Whether it calls them is not known; `refs "twin"` in its place lists them"#,
+            ],
         ),
-        (TEST_INPUT_ROLE_WORDS, r#""old_caller" { holds }"#, None),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""old_caller" { holds }"#,
+            None,
+            &[
+                r#"`holds` related nothing: only a slot holds (a field, or an interface method), and `"old_caller"` selects none"#,
+            ],
+        ),
         (
             TEST_INPUT_ROLE_WORDS,
             r#"@l "my_read"; "other" { holds #l }"#,
             None,
+            &[
+                r#"`holds #l` matched symbols, but none of them relate to `"other"`"#,
+                r#"`holds` related nothing: only a slot holds (a field, or an interface method), and `"other"` selects none"#,
+            ],
+        ),
+        (
+            TEST_INPUT_SLOT_CHAIN,
+            CHAIN_FROM_BOTTOM,
+            None,
+            &[CHAIN_FROM_BOTTOM_SAYS],
         ),
     ];
-    for (fixture, query, cap) in cases {
+    for (fixture, query, cap, before) in cases {
         let (said, nodes, _, _) = staged(fixture, query, Some((1, 1)), *cap);
         let (one_read, one_read_nodes, _, _) = staged(fixture, query, None, *cap);
         assert!(!one_read.is_empty(), "`{query}` says something");
         assert_eq!(said, one_read, "`{query}` at read cap {cap:?}");
         assert_eq!(nodes, one_read_nodes, "`{query}` at read cap {cap:?}");
+        assert_eq!(
+            one_read,
+            before.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            "`{query}` at read cap {cap:?}: the text said before unit N2"
+        );
     }
+}
+
+/// The chain of [`SLOT_CHAIN`] under a statement that names nothing: the
+/// core is read from `bottom`, its one start, up.
+const CHAIN_FROM_BOTTOM: &str =
+    r#"func { some func { some func { some func { some func { "bottom" } } } } }"#;
+
+/// What [`CHAIN_FROM_BOTTOM`] says, staged, in one read, and by the
+/// worklist.
+const CHAIN_FROM_BOTTOM_SAYS: &str =
+    "`func` passed over 1 slot that `func` calls through: `slot`; \
+     follow it: write `calls field` in place of this statement, and this statement, with \
+     `holds`, in its braces";
+
+/// A CORE SAYS WHAT SURVIVES BELOW EACH STATEMENT (unit N2): a core read
+/// from a root in the braces of a statement walked to it from its child,
+/// and what the read found of it there is every row of it the statements
+/// below keep, which no statement outside its braces narrowed.  The notice
+/// of a slot passed over asks exactly that of what the slot holds: it takes
+/// what the read found one level down and walks no further.  Read from
+/// `bottom` up, [`CHAIN_FROM_BOTTOM`] asks its question with one read where
+/// it walked down three levels: 18 statements where it issued 33, as many
+/// as its stages issue (they found the same rows, unit N1), and it says
+/// what it said.
+///
+/// [`SLOT_CHAIN`] is read from `top` down: the read walked to each level
+/// from its parent, so what it found there is narrowed by `top`, and the
+/// walk is made as before (33 in one read, 23 staged, as before).
+#[test]
+fn a_core_read_from_below_says_what_survives_below_each_statement() {
+    let (said, nodes, stagings, trace) =
+        staged(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, None, None);
+    assert_eq!(stagings, 0, "the core is one read");
+    assert_eq!(said, vec![CHAIN_FROM_BOTTOM_SAYS.to_string()]);
+    let worklist = run(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, false, None);
+    assert_eq!(
+        worklist
+            .warnings
+            .iter()
+            .map(|w| w.1.clone())
+            .collect::<Vec<_>>(),
+        said
+    );
+    assert_eq!(notice_reads(&trace), 18, "one read in place of four levels");
+    let (staged_said, staged_nodes, staged_cores, staged_trace) =
+        staged(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, Some((1, 1)), None);
+    assert_eq!(staged_cores, 1, "the core is read in stages");
+    assert_eq!(staged_said, said);
+    assert_eq!(staged_nodes, nodes);
+    assert_eq!(notice_reads(&staged_trace), 18, "its stages found the same");
+
+    let (_, _, _, from_top) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, None);
+    assert_eq!(
+        notice_reads(&from_top),
+        33,
+        "read from `top`: walked as before"
+    );
 }
