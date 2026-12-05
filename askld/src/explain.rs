@@ -394,7 +394,13 @@
 //!   neighbours; `driver=own` when nothing of the core was known), each
 //!   followed by its SQL (`step=stage:Sk`) and what it kept of the
 //!   statement (`kept %v how=… : Set<Instance, whole|cut> N`); a round that
-//!   hands statements on cut lists them, `kept %v how=cutstaged : …`.
+//!   hands statements on cut lists them, `kept %v how=cutstaged : …`.  A
+//!   RING (unit G1b: a cut statement read in one read with the pending
+//!   statements around it) is printed in the same shape, `Sk = read %v
+//!   stage=ring driver=walk from=%w : mode`, `%v` the cut statement it is
+//!   read around, its pending statements its tests (each at its distance
+//!   from `%w`), the whole statements beyond them `ids … fenced`; then its
+//!   SQL (`step=stage:Sk`) and what it kept of each pending statement.
 //!
 //! ## In part
 //!
@@ -1874,6 +1880,7 @@ fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read) {
         Stage::Core => String::new(),
         Stage::Optional => format!(" {}", kv(Key::Stage, StageWord::After)),
         Stage::Staged => format!(" {}", kv(Key::Stage, StageWord::Staged)),
+        Stage::Ring => format!(" {}", kv(Key::Stage, StageWord::Ring)),
     };
     let mode = match read.mode {
         ReadMode::Whole => Mode::Whole,
@@ -1957,6 +1964,19 @@ fn staged_rounds<'r>(
                     shown.insert(stage.number);
                     p.reads(out, of_stage);
                     kept_line(out, &stage.kept);
+                }
+            }
+            StageRound::Ring(ring) => {
+                placed_read(out, &format!("S{}", ring.number + 1), &ring.read);
+                let of_ring: Vec<&SqlRecord> = records
+                    .iter()
+                    .copied()
+                    .filter(|r| r.issuer.map(|i| i.step) == Some(Step::Stage(ring.number)))
+                    .collect();
+                shown.insert(ring.number);
+                p.reads(out, of_ring);
+                for kept in &ring.kept {
+                    kept_line(out, kept);
                 }
             }
             StageRound::Hand(handed) => {

@@ -1,0 +1,104 @@
+askl explain
+query:
+   1 | "main" { some func { some func } }
+
+== IR ==
+%1 = statement `"main" { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `"main"`
+     relates  none
+     context  none
+%2 = statement `some func { … }` line=1 : Set<Instance>
+     in       %1
+     some
+     role     required why=some
+     own      `func`
+     relates  has|refs|declares|holds bare
+     context  none
+%3 = statement `some func` line=1 : Set<Instance>
+     in       %2
+     some
+     role     required why=some
+     own      `func`
+     relates  has|refs|declares|holds bare
+     context  none
+%4 = condition %2 in=%1 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+%5 = condition %3 in=%2 edge=has|refs|declares|holds visits=Reference,Instance : Set<Instance>
+core %1 %2 %3 lines=%4,%5
+
+== execution ==
+limits: read=1 probe=1 edge=0
+budgets: target=30000 extent=500000 all=10000 tests=1 depth=1
+
+preparation:
+%6 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=2 rows=1 : whole
+placement:
+core %1 %2 %3 root=%1 why=smallest rows=1
+R1 = read %1 driver=own : whole
+R2 = read %4 driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     test %2 depth=1
+     test %5 depth=2
+     test %3 depth=2
+stop %1 why=tests tests=3 budget=1
+stop %1 why=depth depth=2 budget=1
+
+worklist of %1:
+compiled:
+stages of %1 %2 %3: why=tests tests=3 budget=1
+round 1:
+S1 = read %2 stage=staged driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     test %2 depth=1
+%9 = read %2 step=stage:S1 cached_read plain #2a23d5d6976bb09a nolimit
+     kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 2
+round 2:
+S2 = read %2 stage=ring driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
+     test %2 depth=1
+     test %3 depth=2
+%10 = read %2 step=stage:S2 cached_read plain #edc9aef3b3ec934f nolimit
+     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
+     kept %3 how=walk along=%5 from=%2 : Set<Instance, whole> 1
+core %1 %2 %3 root=%1
+%11 = compiled %1
+     kept %1 how=ids : Set<Instance, whole> 1
+     kept %2 how=staged along=%4 from=%1 : Set<Instance, whole> 1
+     kept %3 how=staged along=%5 from=%2 : Set<Instance, whole> 1
+%12 = read %1 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=2 rows=1 : whole
+%13 = read %1 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=2 rows=0 : whole
+%14 = read %1 step=rows:%11 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%15 = read %1 step=rows:%11 cached_read plain #455f43fc0dc60017 nolimit
+%16 = read %2 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=2 rows=2 unordered : cut
+%17 = read %2 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=2 rows=1 : whole
+%18 = read %2 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=2 rows=0 : whole
+%19 = read %2 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
+%20 = read %2 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=2 rows=0 : whole
+%21 = read %2 step=rows:%11 cached_read plain #455f43fc0dc60017 nolimit
+%22 = read %3 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=2 rows=2 unordered : cut
+%23 = read %3 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
+%24 = read %3 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=2 rows=0 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 1
+value %2 symbols=1 : Set<Instance, whole> 1
+value %3 symbols=1 : Set<Instance, whole> 1
+
+after the statements:
+%25 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
+%26 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%27 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+
+answer:
+     totals instances=3 symbols=3 references=4 edges=3 containment=0
+warnings:
+     none

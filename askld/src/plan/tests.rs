@@ -1524,6 +1524,7 @@ fn a_cut_stage_is_handed_on_and_bound() {
         2,
         StageCount::Cut {
             from: [1, 3].into_iter().collect(),
+            ring: None,
         },
     );
     let placed = place_reads(&ir, &c, &tightest());
@@ -1544,6 +1545,7 @@ fn a_cut_stage_is_read_again_when_a_further_neighbour_is_whole() {
         2,
         StageCount::Cut {
             from: [1].into_iter().collect(),
+            ring: None,
         },
     );
     let placed = place_reads(&ir, &c, &tightest());
@@ -1564,4 +1566,145 @@ fn a_core_with_nothing_whole_starts_from_its_root_alone() {
     };
     assert_eq!(reads.len(), 1);
     assert_eq!((reads[0].of, &reads[0].driver), (1, &Driver::Own));
+}
+
+// ---- a cut stage is read with its neighbours (unit G1b) ----------------
+
+/// `"a" { %2 { %3 } }`, %2 and %3 naming nothing: the leaf is unnamed.
+fn chain_with_an_unnamed_leaf() -> Ir {
+    ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, st(Some(2), Role::Required, false)),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(2, 3, Edge::ALL)),
+    ])
+}
+
+fn cut_from(from: &[Value], ring: Option<&[Value]>) -> StageCount {
+    StageCount::Cut {
+        from: from.iter().copied().collect(),
+        ring: ring.map(|r| r.iter().copied().collect()),
+    }
+}
+
+/// A cut stage with a pending statement beyond it is read with it: one
+/// ring, its pending statements %2 and %3, bound by the whole %1 it is read
+/// from.
+#[test]
+fn a_cut_stage_with_a_pending_neighbour_is_read_in_a_ring() {
+    let ir = chain_with_an_unnamed_leaf();
+    let mut c = counts(&[(1, exact(1)), (2, Count::MoreThan(3))]);
+    c.stages.insert(2, cut_from(&[1], None));
+    let placed = place_reads(&ir, &c, &tightest());
+    let Some(place::Round::Ring(ring)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert_eq!((ring.around, ring.k), (2, 1));
+    assert_eq!(ring.statements, vec![2, 3]);
+    assert_eq!(ring.bound, vec![1]);
+    assert_eq!(ring.lines, vec![4, 5]);
+    assert_eq!(ring.root, 1);
+    assert_eq!(ring.read.stage, Stage::Ring);
+    assert!(
+        matches!(ring.read.driver, Driver::Walk { from: 1, .. }),
+        "{ring:#?}"
+    );
+    assert_eq!(ring.read.tests, vec![(2, 1), (3, 2)]);
+}
+
+/// A ring found cut is not read again on the same statements: with none
+/// larger, what it read is handed on cut.
+#[test]
+fn a_ring_found_cut_is_not_read_again() {
+    let ir = chain_with_an_unnamed_leaf();
+    let mut c = counts(&[
+        (1, exact(1)),
+        (2, Count::MoreThan(3)),
+        (3, Count::MoreThan(3)),
+    ]);
+    c.stages.insert(2, cut_from(&[1], Some(&[2, 3])));
+    c.stages.insert(3, cut_from(&[], None));
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(round_of(&placed), Some(&place::Round::Hand(vec![2, 3])));
+}
+
+/// A cut statement whose every neighbour is whole was read bound by all of
+/// them: no ring can narrow it, so none is read, and the other cut one is
+/// not ringed either (the answer is cut whatever it reads).
+#[test]
+fn no_ring_is_read_when_a_cut_statement_has_only_whole_neighbours() {
+    // "a" { %2 { "b" } ; %4 { %5 } }
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, named(Some(2), "\"b\"")),
+        (4, st(Some(1), Role::Required, false)),
+        (5, st(Some(4), Role::Required, false)),
+        (6, line(1, 2, Edge::ALL)),
+        (7, line(2, 3, Edge::ALL)),
+        (8, line(1, 4, Edge::ALL)),
+        (9, line(4, 5, Edge::ALL)),
+    ]);
+    let mut c = counts(&[
+        (1, exact(1)),
+        (2, Count::MoreThan(9)),
+        (3, exact(1)),
+        (4, Count::MoreThan(3)),
+    ]);
+    c.stages.insert(2, cut_from(&[1, 3], None));
+    c.stages.insert(4, cut_from(&[1], None));
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(round_of(&placed), Some(&place::Round::Hand(vec![2, 4])));
+}
+
+/// `"a" { %2 { … { %19 { "b" } } } }`: 18 unnamed levels between two names.
+fn chain_of_eighteen() -> Ir {
+    let mut ops = vec![(1, named(None, "\"a\""))];
+    for v in 2..=19 {
+        ops.push((v, st(Some(v - 1), Role::Required, false)));
+    }
+    ops.push((20, named(Some(19), "\"b\"")));
+    for v in 2..=20 {
+        ops.push((19 + v, line(v - 1, v, Edge::ALL)));
+    }
+    ir(ops)
+}
+
+/// (c) A RING GROWS ONE STATEMENT FURTHER AT A TIME, WITHIN THE LIMITS OF
+/// ONE READ, whatever K and D the request staged the core under: around
+/// the cut %2 (read from "a"), a ring of 16 pending statements is 16 levels
+/// deep from "a" and placed; the next, 17 deep, is not, and the cut
+/// statements are handed on.
+#[test]
+fn a_ring_past_sixteen_levels_is_not_read() {
+    let ir = chain_of_eighteen();
+    let mut c = counts(&[
+        (1, exact(1)),
+        (2, Count::MoreThan(1000)),
+        (19, Count::MoreThan(1000)),
+        (20, exact(1)),
+    ]);
+    c.stages.insert(2, cut_from(&[1], None));
+    c.stages.insert(19, cut_from(&[20], None));
+    // The first ring: %2 with %3.
+    let Some(place::Round::Ring(ring)) = round_of(&place_reads(&ir, &c, &tightest())).cloned()
+    else {
+        panic!("a ring");
+    };
+    assert_eq!((ring.around, ring.statements.clone()), (2, vec![2, 3]));
+    // Grown to 16 pending statements, %2 to %17, 16 deep from "a".
+    let tried: Vec<Value> = (2..=16).collect();
+    c.stages.insert(2, cut_from(&[1], Some(&tried)));
+    let Some(place::Round::Ring(ring)) = round_of(&place_reads(&ir, &c, &tightest())).cloned()
+    else {
+        panic!("a ring of 16");
+    };
+    assert_eq!(ring.statements, (2..=17).collect::<Vec<_>>());
+    assert_eq!(ring.read.tests.iter().map(|t| t.1).max(), Some(16));
+    // The next would be 17 deep: not read, the cut statements handed on.
+    let tried: Vec<Value> = (2..=17).collect();
+    c.stages.insert(2, cut_from(&[1], Some(&tried)));
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(round_of(&placed), Some(&place::Round::Hand(vec![2, 19])));
 }
