@@ -15,7 +15,7 @@
 //!
 //! Not tokens: the query's own words (in backticks), the row types
 //! (`Instance`, `Reference`: type names, capitalised), numbers, value names
-//! (`%n`, `Rk`), shapes (`#…`), and the prose sections (`query:`,
+//! (`%n`, `Rk`, `Sk`), shapes (`#…`), and the prose sections (`query:`,
 //! `warnings:`, `error:`).
 //!
 //! THE LEGEND: each family stands in one place of a line ([`At`]), so each
@@ -232,7 +232,7 @@ tokens! {
         Condition => "condition", "the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own";
         Operand => "operand", "a source of a statement: a label's value, a materialised layer, or every row";
         Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
-        Read => "read", "a read: named Rk, a read the placement planned; named %n, one SQL statement the engine issued";
+        Read => "read", "a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued";
         Populate => "populate", "one SQL statement of a layer's populate transaction";
         Probe => "probe", "a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects";
         Compiled => "compiled", "the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept";
@@ -318,6 +318,7 @@ tokens! {
         Nowhole => "nowhole", "none was read whole: the smallest that names a start";
         First => "first", "none was read whole or counted: the first that names a start";
         Budgeted => "budgeted", "nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)";
+        Cutstaged => "cutstaged", "none was read whole: the smallest a cut stage of the core handed on (rows=: the rows it kept, n+)";
     }
 }
 
@@ -327,6 +328,7 @@ tokens! {
     Stage (At::After(Key::Stage)) {
         Before => "before", "read before its statement: an operand";
         After => "after", "read after the core: an optional statement";
+        Staged => "staged", "a stage of a core too big for one read: the statement read by itself, walked to from=, bound by the ids of the other statements it is next to that are whole (or, with none, of those handed on)";
     }
 }
 
@@ -375,14 +377,8 @@ tokens! {
         Cutlabel => "cutlabel", "the rows a cut label gave it, bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=: every statement of the core is then cut";
         Walk => "walk", "walked along the condition along=, read back out from what was kept of from=";
         Perrow => "perrow", "tested per row of from= along the condition along=, not walked: at most per= rows per row and arm, then, for the rows left undecided, what the decided rows did not read of total= per arm; read out from what was kept of from= to the read cap";
-    }
-}
-
-tokens! {
-    /// Why the compiled core left a core to the worklist (`why=` on a core
-    /// line with `worklist`).
-    FallbackWhy (At::After(Key::Why)) {
-        Stop => "stop", "the placement stops at the statement at=";
+        Staged => "staged", "its ids, given by a whole stage of its core (a core too big for one read): with along=, tested along that condition both ways and read back out against what was kept of from=";
+        Cutstaged => "cutstaged", "the rows a cut stage kept of it, handed on cut: bound as a test of its rows (with along=, both ways) and read back out against what was kept of from=; every statement of the core is then cut";
     }
 }
 
@@ -407,6 +403,7 @@ tokens! {
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
         Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";
         After => "after", "an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final";
+        Stage => "stage", "the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read";
         Notices => "notices", "the warnings and notices said once every statement ran";
         Answer => "answer", "the edges and the containment drawn between the answer's rows";
     }
@@ -420,7 +417,6 @@ tokens! {
         Bare => "bare", "no relationship word was written: the edge read is the bare one";
         Carried => "carried", "the words reach the braces below too";
         Fenced => "fenced", "read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget";
-        Worklist => "worklist", "answered by the worklist, statement by statement, not by a compiled read";
         Nolimit => "nolimit", "no limit: it returns what it asks for";
         Ordered => "ordered", "it returned as many rows as its limit, in order";
         Unordered => "unordered", "it returned as many rows as its limit, in no order";
@@ -484,7 +480,6 @@ tokens! {
         Total => "total", "how many rows all rows together may read per arm";
         Receiver => "receiver", "the statement the fact is said on";
         Neighbour => "neighbour", "the statement the fact names";
-        At => "at", "the statement it is about";
         Read => "read", "the read cap: the most rows a read returns; a read that reaches it is cut";
         Probe => "probe", "the probe cap: a probe resolves at most this many instances";
         Target => "target", "the budget of a walk from a target, in references";
@@ -573,7 +568,6 @@ pub fn every_token() -> BTreeSet<Token> {
         of(Mode::ALL, Mode::token),
         of(StopWhy::ALL, StopWhy::token),
         of(KeptHow::ALL, KeptHow::token),
-        of(FallbackWhy::ALL, FallbackWhy::token),
         of(Asked::ALL, Asked::token),
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
@@ -625,10 +619,6 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         (
             "kept how",
             of(KeptHow::ALL, KeptHow::word, KeptHow::meaning),
-        ),
-        (
-            "fallback why",
-            of(FallbackWhy::ALL, FallbackWhy::word, FallbackWhy::meaning),
         ),
         ("asked", of(Asked::ALL, Asked::word, Asked::meaning)),
         ("step", of(Step::ALL, Step::word, Step::meaning)),
@@ -693,10 +683,6 @@ mod tests {
                 .iter()
                 .map(|t| (t.word(), t.meaning()))
                 .collect(),
-            FallbackWhy::ALL
-                .iter()
-                .map(|t| (t.word(), t.meaning()))
-                .collect(),
         ]
         .concat();
         let mut meanings: BTreeMap<&str, &str> = BTreeMap::new();
@@ -714,7 +700,6 @@ mod tests {
             .map(|t| t.word())
             .chain(RootWhy::ALL.iter().map(|t| t.word()))
             .chain(StopWhy::ALL.iter().map(|t| t.word()))
-            .chain(FallbackWhy::ALL.iter().map(|t| t.word()))
         {
             for word in ["core", "condition", "listing", "required", "optional"] {
                 assert_ne!(why, word);

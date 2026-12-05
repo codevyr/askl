@@ -431,6 +431,50 @@ fn explained_compiled_within(
     snapshot(name, &first);
 }
 
+/// A CORE TOO BIG FOR ONE READ IS READ IN STAGES (unit G1a): under one
+/// test and one level per read, `"main" { func { "b" } }` stops; it is not
+/// left to the worklist: `func` is read by itself, bound by both its whole
+/// neighbours (round 1), and the core is then read once.  The corpus's one
+/// stop (63 tests, 32 levels) is staged under the default budgets.
+#[test]
+fn a_core_beyond_the_limits_is_read_in_stages() {
+    let tight = crate::plan::Budgets {
+        tests: 1,
+        depth: 1,
+        ..crate::plan::Budgets::default()
+    };
+    let deep = format!(
+        "\"a\" {}{}\"b\"{}{}",
+        "{".repeat(32),
+        "(".repeat(32),
+        ")".repeat(32),
+        "}".repeat(32)
+    );
+    for (query, budgets) in [
+        (r#""main" { func { "b" } }"#.to_string(), Some(tight)),
+        (deep, None),
+    ] {
+        let text = explain_switched(TEST_INPUT_A, &query, None, None, true, budgets);
+        assert!(!text.contains("worklist why="), "{text}");
+        assert!(text.contains("stage=staged"), "{text}");
+        assert!(text.contains("step=stage:S1"), "{text}");
+    }
+    explained_compiled_within(
+        "a_core_beyond_the_limits_is_read_in_stages",
+        TEST_INPUT_A,
+        r#""main" { func { "b" } }"#,
+        None,
+        Some(tight),
+    );
+    explained_compiled_within(
+        "a_cut_stage_is_handed_on_cut",
+        TEST_INPUT_A,
+        r#""main" { some func { some func } }"#,
+        Some(1),
+        Some(tight),
+    );
+}
+
 /// THE ROOT CHOSEN WITH THE COUNT READS (unit A4d): under an extent budget
 /// of 5, what `mod("modx")` holds is counted past it (10), so a read from it
 /// would be cut; the walks from `"lock"` are counted within their budgets,
@@ -1179,15 +1223,9 @@ fn the_ir_part_knows_nothing_of_the_run() {
         .map(|t| t.word()),
     );
     run_words.extend(
-        [
-            Flag::Fenced,
-            Flag::Worklist,
-            Flag::Nolimit,
-            Flag::Ordered,
-            Flag::Unordered,
-        ]
-        .iter()
-        .map(|t| t.word()),
+        [Flag::Fenced, Flag::Nolimit, Flag::Ordered, Flag::Unordered]
+            .iter()
+            .map(|t| t.word()),
     );
     run_words.extend(
         [
@@ -1209,7 +1247,6 @@ fn the_ir_part_knows_nothing_of_the_run() {
             Key::Total,
             Key::Receiver,
             Key::Neighbour,
-            Key::At,
             Key::Read,
             Key::Probe,
             Key::Target,
@@ -1309,6 +1346,7 @@ fn parse_line(line: &str) -> Result<(), String> {
         let digits = name
             .strip_prefix('%')
             .or_else(|| name.strip_prefix('R'))
+            .or_else(|| name.strip_prefix('S'))
             .ok_or_else(|| format!("`{name}` is no value name"))?;
         if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
             return Err(format!("`{name}` is no value name"));
@@ -1336,7 +1374,8 @@ fn heading(line: &str) -> Option<(&str, &str)> {
 
 fn label_ok(label: &str) -> Result<(), String> {
     for part in label.split(' ') {
-        if !(is_word(part) || is_ref(part)) {
+        // A number counts what the heading heads (`round 2:`, unit G1a).
+        if !(is_word(part) || is_ref(part) || is_number(part)) {
             return Err(format!("heading `{label}`: `{part}`"));
         }
     }
@@ -1492,7 +1531,8 @@ fn is_atom(s: &str) -> bool {
         return is_ref(r) && n.strip_suffix(')').is_some_and(is_number);
     }
     if let Some((w, r)) = s.split_once(':') {
-        return is_word(w) && is_ref(r);
+        // A step names a value (`probe:%8`) or a stage read (`stage:S1`).
+        return is_word(w) && (is_ref(r) || r.strip_prefix('S').is_some_and(is_number));
     }
     false
 }
@@ -1871,6 +1911,7 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
                 let named = rest.split_once(" = ").filter(|(name, _)| {
                     name.strip_prefix('%')
                         .or_else(|| name.strip_prefix('R'))
+                        .or_else(|| name.strip_prefix('S'))
                         .is_some_and(is_number)
                 });
                 if let Some((_, body)) = named {

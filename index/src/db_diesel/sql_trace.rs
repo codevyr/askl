@@ -143,6 +143,11 @@ pub enum Step {
     /// (unit O1b): the read placed `stage=after`.  Issued only with the
     /// switch on.
     After(usize),
+    /// A stage of a core too big for one read (unit G1a): one statement
+    /// read by itself, bound by its whole neighbours; the stage read's
+    /// position among the request's stage reads.  Issued only with the
+    /// switch on.
+    Stage(usize),
 }
 
 /// Run `fut` as work done for `issuer`: what it records carries it.  With

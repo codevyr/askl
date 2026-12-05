@@ -45,6 +45,7 @@ pub(crate) mod predicate;
 pub(crate) mod probe;
 pub(crate) mod role;
 mod scope_helpers;
+pub(crate) mod staged;
 
 pub use self::context::BlockContext;
 pub use self::core::Role;
@@ -1126,9 +1127,8 @@ impl Statement {
             // A lone label use is then given its rows (unit C1), where a
             // notification from its label used to give them.
             if let Some(tree_plan) = &tree_plan {
-                compiled::compile_tree(ctx, cfg, all_statements, tree_plan).await?;
-                let in_fallbacks = tree_plan.fallen_back(all_statements);
-                given::give_lone(ctx, cfg, &tree, &in_fallbacks).await?;
+                compiled::compile_tree(ctx, cfg, all_statements, self, tree_plan).await?;
+                given::give_lone(ctx, cfg, &tree).await?;
             }
             // Keep the order of `all_statements`, which seeds the worklist.
             let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();

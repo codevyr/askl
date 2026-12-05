@@ -14,11 +14,9 @@
 //!
 //! Last in its tree ([`Statement::run_trees`]): after the compiled cores are
 //! read ([`super::compiled::compile_tree`]), the lone label uses given
-//! ([`super::given::give_lone`]) and the worklist run over the cores that
-//! fell back to it.  Those are the cores the worklist still answers (a plan
-//! stop); it notifies no
-//! optional statement, so the optional statements of a fallback core are read
-//! here too, from its final rows, as those of every other core are.
+//! ([`super::given::give_lone`]) and the worklist run, which answers no core
+//! (a core too big for one read is read in stages, unit G1a) and notifies no
+//! optional statement.
 //!
 //! The placed reads (`stage=after driver=kept from=%n`) are executed in the
 //! order placed, LEVEL BY LEVEL OUTWARD FROM THE CORE: the statements next

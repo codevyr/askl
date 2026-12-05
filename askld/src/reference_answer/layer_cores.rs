@@ -70,11 +70,10 @@ fn held_to_the_oracle(case: &Case, on: &Answer, off: &Answer) {
 fn same_as_the_worklist(case: &Case, cores: usize) -> (Answer, Answer) {
     let (on, off) = runs(case);
     held_to_the_oracle(case, &on, &off);
-    assert!(
-        on.fallbacks.is_empty(),
-        "`{}`: a core fell back: {:?}",
-        case.query,
-        on.fallbacks
+    assert_eq!(
+        on.compiled, on.cores,
+        "`{}`: a core was not compiled: {on:?}",
+        case.query
     );
     assert_eq!(on.compiled, cores, "`{}`: {on:?}", case.query);
     assert_eq!(on.cut, off.cut, "`{}`: on {on:?} off {off:?}", case.query);
@@ -123,7 +122,7 @@ fn a_core_with_a_large_search_layer_answers_as_the_worklist() {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let (on, off) = runs(&case);
         held_to_the_oracle(&case, &on, &off);
-        assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
+        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         // Where both are whole they are the same; where the worklist is
         // cut, every compiled row is one of the rows a whole answer has
@@ -341,7 +340,7 @@ fn a_union_with_a_large_layer_reads_the_layer_or_the_labels_rows() {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let (on, off) = runs(&case);
         held_to_the_oracle(&case, &on, &off);
-        assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
+        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
         assert_eq!(
@@ -370,7 +369,7 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let (on, off) = runs(&case);
         held_to_the_oracle(&case, &on, &off);
-        assert!(on.fallbacks.is_empty(), "`{query}`: {:?}", on.fallbacks);
+        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(on.cut, "`{query}`: {on:?}");
         assert!(
@@ -452,7 +451,7 @@ fn all_sees_the_ephemeral_rows_its_union_operands_hold() {
         let operand = on(VERB_TEST, leak(format!("{label}#x {{ {child} }}")));
         let all = on(VERB_TEST, leak(format!("{label}all {{ {child} }}")));
         assert!(
-            union.fallbacks.is_empty() && union.compiled == 1,
+            union.compiled == union.cores && union.compiled == 1,
             "{union:?}"
         );
         let both: std::collections::BTreeSet<i64> = rows_at(&operand, start)
@@ -465,7 +464,7 @@ fn all_sees_the_ephemeral_rows_its_union_operands_hold() {
     let operand = on(TEST_INPUT_SEARCH, r#"search("zk4") { "h14" }"#);
     let all = on(TEST_INPUT_SEARCH, r#"all { "h14" }"#);
     assert!(
-        union.fallbacks.is_empty() && union.compiled == 1,
+        union.compiled == union.cores && union.compiled == 1,
         "{union:?}"
     );
     let both: std::collections::BTreeSet<i64> = rows_at(&operand, 0)
