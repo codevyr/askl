@@ -48,6 +48,20 @@
 //! - An optional statement read whole that passed over folded symbols says
 //!   so (the same read with the complement of its filter, as before).
 //!
+//! AN EDGE TO AN OPTIONAL STATEMENT IS READ ONCE, BY THE OPTIONAL STATEMENT
+//! (unit O1c).  The read's families toward the neighbour, bound by the
+//! neighbour's final rows, are the edge between them: the neighbour did not
+//! read its family toward a statement read after it, and this read does not
+//! read toward the optional statements read after it
+//! ([`super::scope_helpers`], `read_later`).  And an optional statement is
+//! not probed: its read binds no probe, and the scopes toward it are not
+//! built.  What still reads a probe of it is a notice: the one about what a
+//! role word could not decide, so a region of optional statements around an
+//! edge narrowed to a role word keeps its refinement rounds
+//! ([`super::compiled::TreePlan::not_refined`]); and the notices about an
+//! empty statement, which fall back to its probe (`notices::rows`) and find
+//! none for an optional statement now.
+//!
 //! The read is stated for any statement and one neighbour ([`FromNeighbour`]:
 //! where the neighbour stands, the line, the neighbour's rows and whether
 //! they are whole); the test is the statement's own (`fused`, else its
@@ -389,19 +403,24 @@ mod tests {
     use crate::cfg::ControlFlowGraph;
     use crate::execution_context::{statement_key, ExecutionContext};
     use crate::hierarchy::Hierarchy;
-    use crate::test_util::{get_shared_index, TEST_INPUT_A};
+    use crate::test_util::{get_shared_index, TEST_INPUT_A, TEST_INPUT_REFERENCE_ROLES};
     use index::db_diesel::sql_trace::{SqlTrace, Step};
 
-    /// Runs `query` (one top-level statement with one child) on fixture A
+    /// Runs `query` (one top-level statement with one child) on `fixture`
     /// under `probe_cap`, and returns whether a probe resolved its optional
     /// statement (the top-level one when `top`, else the child), and how
     /// each SQL statement issued to read it from its neighbour was rendered
     /// (what the result cache keys it by), sorted.
-    fn optional_read(query: &str, top: bool, probe_cap: usize) -> (bool, Vec<String>) {
+    fn optional_read(
+        fixture: &str,
+        query: &str,
+        top: bool,
+        probe_cap: usize,
+    ) -> (bool, Vec<String>) {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let local = tokio::task::LocalSet::new();
         local.block_on(&rt, async {
-            let index = get_shared_index(TEST_INPUT_A).await;
+            let index = get_shared_index(fixture).await;
             let trace = SqlTrace::new();
             let (resolved, optional) = trace
                 .scope(async {
@@ -440,14 +459,20 @@ mod tests {
     /// AN OPTIONAL STATEMENT'S READ IS THE SAME WITH A PROBE AND WITHOUT ONE
     /// (unit O1b): read from its neighbour's final rows, it binds no probe
     /// ids, so its cache key is a function of the neighbour's rows, its
-    /// words, the line, its mode and the layers.  At a probe cap of 1 the
-    /// optional statement's probe is cut (`main` calls two functions, two
-    /// call `b`), so it resolves nothing; at the default it resolves.
+    /// words, the line, its mode and the layers.  Since unit O1c an optional
+    /// statement is probed only at an edge narrowed to a role word, so the
+    /// edges here are `calls`, on the fixture whose references state roles.
+    /// At a probe cap of 0 the optional statement's probe is cut, so it
+    /// resolves nothing; at the default it resolves.
     #[test]
     fn an_optional_statement_is_read_the_same_with_a_probe_and_without() {
-        for (query, top) in [(r#""main" { }"#, false), (r#"{ "b" }"#, true)] {
-            let (resolved, with_probe) = optional_read(query, top, 1000);
-            let (unresolved, without_probe) = optional_read(query, top, 1);
+        for (query, top) in [
+            (r#""caller" { calls }"#, false),
+            (r#"{ calls "hook" }"#, true),
+        ] {
+            let fixture = TEST_INPUT_REFERENCE_ROLES;
+            let (resolved, with_probe) = optional_read(fixture, query, top, 1000);
+            let (unresolved, without_probe) = optional_read(fixture, query, top, 0);
             assert!(
                 resolved && !unresolved,
                 "premise of `{query}`: a probe resolves the optional statement at the \
@@ -458,6 +483,78 @@ mod tests {
                 "`{query}` reads its optional statement"
             );
             assert_eq!(with_probe, without_probe, "`{query}`");
+        }
+    }
+
+    /// Runs `query` on fixture A under the executor chosen (`compile_core`)
+    /// and returns its answer, written out sorted (nodes, reference edges
+    /// with where each is written, containment edges, warnings), and how
+    /// many SQL statements the request issued.
+    fn answer_and_statements(query: &str, compile_core: bool) -> (Vec<String>, usize) {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let local = tokio::task::LocalSet::new();
+        local.block_on(&rt, async {
+            let index = get_shared_index(TEST_INPUT_A).await;
+            let trace = SqlTrace::new();
+            let res = trace
+                .scope(async {
+                    let roots = index.load_root_layers().await.unwrap();
+                    let cfg = ControlFlowGraph::from_symbols(index);
+                    let root = crate::parser::parse(query).unwrap();
+                    let mut ctx = ExecutionContext::new(roots);
+                    ctx.compile_core = compile_core;
+                    root.execute(&mut ctx, &cfg).await.unwrap()
+                })
+                .await;
+            let mut answer: Vec<String> = Vec::new();
+            answer.extend(res.nodes.as_vec().iter().map(|n| format!("node {n:?}")));
+            answer.extend(res.edges.as_vec().iter().map(|(from, to, at)| {
+                format!(
+                    "edge {:?}/{:?} -> {:?}/{:?} at {at:?}",
+                    from.symbol_id, from.instance_id, to.symbol_id, to.instance_id
+                )
+            }));
+            answer.extend(res.has_edges.as_vec().iter().map(|h| format!("has {h:?}")));
+            answer.extend(res.warnings.iter().map(|w| format!("warning {w:?}")));
+            answer.sort();
+            (answer, trace.records().len())
+        })
+    }
+
+    /// AN EDGE TO AN OPTIONAL STATEMENT IS READ ONCE, BY THE OPTIONAL
+    /// STATEMENT (unit O1c).  `"main" { { } }`: the core `"main"` does not
+    /// read what it refers to and holds toward `{ }` before `{ }` is read,
+    /// and `{ }` does not read toward `{ { } }`'s child before that one is;
+    /// the optional statements are not refined.  Before the unit the request
+    /// issued 29 statements: the reads of the refinement probes of the two
+    /// optional statements (4) go, and so do the families read toward a
+    /// statement not yet read: what `"main"` and `{ }` each refer to, the
+    /// instances those references end on and what each holds (6).
+    #[test]
+    fn an_edge_to_an_optional_statement_is_read_once() {
+        let (_, statements) = answer_and_statements(r#""main" { { } }"#, true);
+        assert_eq!(statements, 19, "`\"main\" {{ {{ }} }}`");
+    }
+
+    /// The answer is the same with the edges read once: the nodes, the
+    /// reference edges (with the instance each is drawn to and where it is
+    /// written) and the containment edges, beside the worklist's (with the
+    /// switch off, which this unit does not touch), for a chain of optional
+    /// statements below a core and above one, and for a fan.
+    #[test]
+    fn an_edge_read_once_draws_the_same_answer() {
+        for query in [
+            r#""main" { { } }"#,
+            r#""main" { { { } } }"#,
+            r#""main" { { } ; func }"#,
+            r#"{ { "b" } }"#,
+            r#"{ "b" ; { } }"#,
+            r#"func { "b" { } }"#,
+        ] {
+            let (compiled, _) = answer_and_statements(query, true);
+            let (worklist, _) = answer_and_statements(query, false);
+            assert!(!compiled.is_empty(), "`{query}` answers something");
+            assert_eq!(compiled, worklist, "`{query}`");
         }
     }
 }

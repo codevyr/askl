@@ -41,25 +41,18 @@ placement:
 core %1 root=%1 why=smallest rows=2
 R1 = read %1 driver=own : whole
 R2 = read %2 stage=after driver=kept from=%1 : runtime
-refinement:
-%8 = probe %2 attempt=1 round=1 asked=bound by=%1(2) through=refs,has : Set<Instance, whole> 1
-%9 = read %2 step=probe:%8 cached_read plain #77d63f5e99494598 limit=1001 rows=0 : whole
-%10 = read %2 step=probe:%8 cached_read plain #82005a2007acc474 limit=1001 rows=1 : whole
 own reads:
-%11 = read %1 step=own cached_read persistent #413a879dc8a32739 limit=1001 rows=0 : whole
-%12 = read %1 step=own cached_read persistent #7b4c6075656afbd6 limit=1001 rows=2 : whole
-%13 = read %1 step=own cached_read persistent #8cddb4618fcf58f9 limit=1001 rows=2 : whole
-%14 = read %1 step=own cached_read plain #455f43fc0dc60017 nolimit
+%8 = read %1 step=own cached_read persistent #8cddb4618fcf58f9 limit=1001 rows=2 : whole
 
 worklist of %1:
 optional statements:
-%15 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%16 = read %2 step=after:%1 cached_read persistent #9241c2706d7bf773 limit=1001 rows=0 : whole
-%17 = read %2 step=after:%1 cached_read persistent #c48cfce6f4842c1c limit=1001 rows=0 : whole
-%18 = read %2 step=after:%1 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
-%19 = read %2 step=after:%1 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%20 = read %2 step=after:%1 cached_read plain #231708285212c6db limit=1001 rows=1 : whole
-%21 = read %2 step=after:%1 cached_read plain #96df4fc8e7220af6 limit=1001 rows=0 : whole
+%9 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%10 = read %2 step=after:%1 cached_read persistent #9241c2706d7bf773 limit=1001 rows=0 : whole
+%11 = read %2 step=after:%1 cached_read persistent #c48cfce6f4842c1c limit=1001 rows=0 : whole
+%12 = read %2 step=after:%1 cached_read persistent #f1b0ab3afcdbd5c2 limit=1001 rows=0 : whole
+%13 = read %2 step=after:%1 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%14 = read %2 step=after:%1 cached_read plain #231708285212c6db limit=1001 rows=1 : whole
+%15 = read %2 step=after:%1 cached_read plain #96df4fc8e7220af6 limit=1001 rows=0 : whole
 
 start of %3:
 placement:
@@ -69,7 +62,7 @@ R4 = read %3 driver=ids from=%4 : runtime
 
 worklist of %3:
 given:
-%22 = read %3 step=given cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
+%16 = read %3 step=given cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 
 results:
 value %1 symbols=2 : Set<Instance, whole> 2
@@ -77,8 +70,8 @@ value %2 symbols=1 : Set<Instance, whole> 1
 value %3 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%23 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
-%24 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+%17 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%18 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
      totals instances=1 symbols=1 references=0 edges=0 containment=0

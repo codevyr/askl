@@ -97,13 +97,44 @@ fn bound_rows(neighbour: &Selection) -> Vec<SymbolInstanceId> {
     }
 }
 
+/// AN EDGE TO AN OPTIONAL STATEMENT IS READ ONCE, BY THE OPTIONAL STATEMENT
+/// (unit O1c), with the switch [`ExecutionContext::compile_core`] on.
+///
+/// An optional statement is read last, from its neighbour's final rows
+/// ([`super::optional`]), and its read holds its family toward that
+/// neighbour, bound by those rows: the references and the containment
+/// between the two, which is where the answer's explicit edges between them
+/// come from.  So a statement next to an optional statement that is not read
+/// yet does not read its own family toward it: the core does
+/// not read toward its optional neighbours, and an optional statement does
+/// not read toward the optional statements read after it.  What it would
+/// have read is the same references and containment seen from the other
+/// end, bound by a superset of the optional statement's rows (its probe) or
+/// by nothing.  No one else reads it either: an optional statement never
+/// narrows its neighbour, and the answer's edges come from the optional
+/// statement's families and from what the index finds between the answer's
+/// nodes.  So the side is `Absent`, as one with no statement on it: neither
+/// its references nor its containment are read (a `Deferred` side still
+/// reads its containment).
+///
+/// With the switch off the worklist derives every optional statement and
+/// reads both ends, as before.
+fn read_later(neighbour: &Statement, ctx: &ExecutionContext) -> bool {
+    ctx.compile_core
+        && neighbour.get_state().role == Role::Optional
+        && (!neighbour.is_computed(ctx) || neighbour.get_selection(ctx).is_none())
+}
+
 /// Build scope context for the parent side of a statement's parent query.
 /// If the parent already has a selection, use its instance IDs (the whole
 /// side unless the parent is cut, see [`rows_are_whole_side`]).
 /// If no parent exists, return `Absent`.
+/// An optional parent not read yet reads the edge itself ([`read_later`]):
+/// `Absent`.
 /// If the parent hasn't been selected yet, fall back to mixin-based scoping.
 pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
     match statement.parent().and_then(|p| p.upgrade()) {
+        Some(parent) if read_later(&parent, ctx) => ScopeContext::Absent,
         Some(parent) => {
             // What a compiled core kept of the parent, before it is installed
             // as the parent's selection (unit A4c; never with the switch off).
@@ -184,8 +215,11 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
 
 /// Build scope context for the children side of a statement's children query.
 /// Collects instance IDs from already-selected children + filters from unselected children.
-/// If no children exist, return `Absent`.
+/// If no children exist, return `Absent`.  An optional child not read yet
+/// reads the edge itself ([`read_later`]) and is left out of the scope; when
+/// every child is such, the side is `Absent`.
 pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext) -> ScopeContext {
+    let mut any_read_now = false;
     let mut has_children = false;
     let mut any_transparent = false;
     let mut any_display_uncomputed = false;
@@ -199,6 +233,13 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
 
     for child in statement.children() {
         has_children = true;
+        if read_later(&child, ctx) {
+            // Its own read holds the edge; the family here speaks for the
+            // other children only.
+            any_left_out = true;
+            continue;
+        }
+        any_read_now = true;
         // What a compiled core kept of the child, before it is installed as
         // the child's selection (unit A4c; never with the switch off).
         if let Some(kept) = ctx.compiled.kept_of(statement_key(&child)) {
@@ -244,6 +285,9 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
     }
 
     if !has_children {
+        return ScopeContext::Absent;
+    }
+    if !any_read_now {
         return ScopeContext::Absent;
     }
 

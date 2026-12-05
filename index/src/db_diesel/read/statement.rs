@@ -30,7 +30,9 @@ pub enum ScopeContext {
     },
     /// No neighbour statement on this side at all, so nothing can consume
     /// this neighbourhood: not the display path, and not `constrain_by_*`,
-    /// which needs a neighbour to constrain against.
+    /// which needs a neighbour to constrain against.  Also a side whose
+    /// neighbours are all optional statements read after this one, each of
+    /// which reads the edge itself (`askld`'s `scope_helpers::read_later`).
     Absent,
     /// A neighbour statement exists but will compute the relationship from
     /// ITS side, so this side defers.  `constrain_by_*` accepts evidence
