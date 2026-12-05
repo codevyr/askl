@@ -208,12 +208,25 @@ pub struct Placed {
 ///    ([`Stage::Staged`]); a statement read before and cut is read again
 ///    only when a neighbour beyond those it was read from has become whole
 ///    (it is not read twice on the same inputs);
-/// 2. when there is none, every statement read and cut is HANDED ON CUT
+/// 2. A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b, `14-to-d1-plan.md`
+///    §3.1 step 4): when there is none, and a statement was read and cut,
+///    the statements around one of them are read with it as ONE read, a
+///    RING ([`Ring`], [`Round::Ring`]): the cut statement with the fewest
+///    rows kept (then the first written), the pending statements within
+///    distance k of it, and the whole statements bounding them, their ids
+///    bound; k = 1, 2, …, the next ring only once a smaller one was read and
+///    found cut, and only while the ring's own placement keeps it within
+///    [`super::budgets::TESTS`] and [`super::budgets::DEPTH`], the limits of
+///    one read.  Whole, every statement of it is whole and the rounds go
+///    on.  No ring is read when one cannot make the answer whole: once a
+///    statement of the core was handed on, or when a cut statement has only
+///    whole neighbours (a larger ring cannot narrow it);
+/// 3. when there is none, every statement read and cut is HANDED ON CUT
 ///    ([`Round::Hand`]): what it kept is bound into later reads as a test, a
 ///    lower bound (unit C1's cut label);
-/// 3. when there is none either, every statement next to one handed on is
+/// 4. when there is none either, every statement next to one handed on is
 ///    read by itself from those (it is cut: its input is a lower bound);
-/// 4. when nothing is known at all (no statement of the core was read
+/// 5. when nothing is known at all (no statement of the core was read
 ///    whole), its root is read by itself, alone.
 ///
 /// Once every statement is whole or handed on, the core is placed as any
@@ -235,6 +248,49 @@ pub enum Round {
     Read(Vec<Read>),
     /// Nothing can be read from a whole statement: hand these on cut.
     Hand(Vec<Value>),
+    /// Read this ring, one read (unit G1b).
+    Ring(Box<Ring>),
+}
+
+impl Round {
+    /// How many stage reads it costs against the budget of a core read in
+    /// stages: one per statement read, a ring once for each of its pending
+    /// statements, a hand-over none.
+    pub fn reads(&self) -> usize {
+        match self {
+            Round::Read(reads) => reads.len(),
+            Round::Hand(_) => 0,
+            Round::Ring(ring) => ring.statements.len(),
+        }
+    }
+}
+
+/// A RING (unit G1b, [`StagedCore`] rule 2): a cut statement of a core read
+/// in stages, read with the pending statements within distance k of it and
+/// the whole statements bounding them, as one compiled read of that part of
+/// the core, placed as any core is ([`Placer::core`]) and within the limits
+/// of one read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ring {
+    /// The cut statement it is read around.
+    pub around: Value,
+    /// Its distance from `around`.
+    pub k: usize,
+    /// Its pending statements (`around` and those within distance k of it,
+    /// reached through pending statements), in order.
+    pub statements: Vec<Value>,
+    /// The whole statements next to them, their ids bound, in order.
+    pub bound: Vec<Value>,
+    /// Its lines: every line of the core between two of its statements with
+    /// a pending one at an end, in order.
+    pub lines: Vec<Value>,
+    /// The statement it is read from, as its placement chose it, and why.
+    pub root: Value,
+    pub why: RootWhy,
+    /// The read as `askl explain` prints it, in the shape of a stage read:
+    /// driven from `root`, its pending statements its tests (each at its
+    /// distance from `root`), its other whole statements bound as ids.
+    pub read: Read,
 }
 
 /// One core: its statements and lines, and the statement it is read from.
@@ -310,6 +366,10 @@ pub enum Stage {
     /// A stage of a core too big for one read ([`StagedCore`]): one
     /// statement read by itself, bound by its whole neighbours.
     Staged,
+    /// A ring of a core read in stages ([`Ring`], unit G1b): a cut
+    /// statement read with the pending statements around it, bound by the
+    /// whole ones beyond them.
+    Ring,
 }
 
 /// One read: one SQL statement.
@@ -1538,7 +1598,7 @@ impl Placer<'_> {
                     _ => None,
                 })
                 .collect();
-            if let Some(round) = self.round(&core.statements, &lines) {
+            if let Some(round) = self.round(core.tree, &core.statements, &lines) {
                 out.push(StagedCore {
                     tree: core.tree,
                     statements: core.statements.clone(),
@@ -1552,23 +1612,13 @@ impl Placer<'_> {
 
     /// The next round of a core read in stages, by the rule of
     /// [`StagedCore`]; `None` once every statement is whole or handed on.
-    fn round(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> Option<Round> {
-        let neighbours = |v: Value| -> Vec<Value> {
-            let mut n: Vec<Value> = lines
-                .iter()
-                .filter_map(|(_, l)| {
-                    if l.parent == v {
-                        Some(l.child)
-                    } else if l.child == v {
-                        Some(l.parent)
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            n.sort_unstable();
-            n
-        };
+    fn round(
+        &self,
+        tree: usize,
+        members: &[Value],
+        lines: &[(Value, ConditionOp)],
+    ) -> Option<Round> {
+        let neighbours = |v: Value| neighbours_of(lines, v);
         let pending: Vec<Value> = members
             .iter()
             .copied()
@@ -1578,7 +1628,7 @@ impl Placer<'_> {
             return None;
         }
         let cut_from = |v: Value| match self.counts.stages.get(&v) {
-            Some(StageCount::Cut { from }) => Some(from.clone()),
+            Some(StageCount::Cut { from, .. }) => Some(from.clone()),
             _ => None,
         };
         // 1. Next to a whole statement, bound by all of them; not read
@@ -1602,7 +1652,11 @@ impl Placer<'_> {
         if !reads.is_empty() {
             return Some(Round::Read(reads));
         }
-        // 2. Nothing more to read from a whole statement: every cut one is
+        // 2. A cut stage is read with its neighbours (unit G1b).
+        if let Some(ring) = self.ring(tree, members, lines, &pending) {
+            return Some(Round::Ring(Box::new(ring)));
+        }
+        // 3. Nothing more to read from a whole statement: every cut one is
         // handed on.
         let cut: Vec<Value> = pending
             .iter()
@@ -1612,7 +1666,7 @@ impl Placer<'_> {
         if !cut.is_empty() {
             return Some(Round::Hand(cut));
         }
-        // 3. Read from the statements handed on, the only ones known.
+        // 4. Read from the statements handed on, the only ones known.
         for &v in &pending {
             let handed: Vec<Value> = neighbours(v)
                 .into_iter()
@@ -1625,7 +1679,7 @@ impl Placer<'_> {
         if !reads.is_empty() {
             return Some(Round::Read(reads));
         }
-        // 4. Nothing of the core is known: its root, by itself.
+        // 5. Nothing of the core is known: its root, by itself.
         let (root, why) = self.root(members, lines);
         let mut mode = self.own_mode(root);
         if let RootWhy::Budgeted(_) = why {
@@ -1691,6 +1745,189 @@ impl Placer<'_> {
         }
     }
 
+    /// THE NEXT RING of a core read in stages (unit G1b, rule 2 of
+    /// [`StagedCore`]), when one can make its answer whole: nothing of the
+    /// core handed on, a statement read and cut, and none cut with only
+    /// whole neighbours.  Around the cut statement a ring was read around
+    /// already (the one found cut), else the one with the fewest rows kept
+    /// (then the first written); the smallest k whose ring holds a statement
+    /// the last ring around it did not.  `None` when there is no such ring,
+    /// or when its placement is past the limits of one read (a larger one
+    /// is too).
+    fn ring(
+        &self,
+        tree: usize,
+        members: &[Value],
+        lines: &[(Value, ConditionOp)],
+        pending: &[Value],
+    ) -> Option<Ring> {
+        if members.iter().any(|&v| self.handed(v)) {
+            return None;
+        }
+        let cut: Vec<(Value, Option<&BTreeSet<Value>>)> = pending
+            .iter()
+            .filter_map(|&v| match self.counts.stages.get(&v) {
+                Some(StageCount::Cut { ring, .. }) => Some((v, ring.as_ref())),
+                _ => None,
+            })
+            .collect();
+        // A cut statement whose every neighbour is whole was read bound by
+        // all of them: no ring narrows it, and the answer is cut whatever
+        // else is read.
+        if cut.is_empty()
+            || cut.iter().any(|&(v, _)| {
+                neighbours_of(lines, v)
+                    .into_iter()
+                    .all(|w| self.bound_by_ids(w))
+            })
+        {
+            return None;
+        }
+        let (around, tried) = cut
+            .iter()
+            .find(|(_, ring)| ring.is_some())
+            .or_else(|| {
+                cut.iter()
+                    .min_by_key(|(v, _)| (self.count(*v).map(Count::rank), *v))
+            })
+            .copied()
+            .expect("a cut statement");
+        // The pending statements by their distance from it, reached through
+        // pending statements.
+        let is_pending = |v: Value| pending.contains(&v);
+        let mut distance: BTreeMap<Value, usize> = BTreeMap::from([(around, 0)]);
+        let mut queue = VecDeque::from([around]);
+        while let Some(x) = queue.pop_front() {
+            for y in neighbours_of(lines, x) {
+                if is_pending(y) && !distance.contains_key(&y) {
+                    distance.insert(y, distance[&x] + 1);
+                    queue.push_back(y);
+                }
+            }
+        }
+        let last: BTreeSet<Value> = tried.cloned().unwrap_or_else(|| BTreeSet::from([around]));
+        let farthest = distance.values().copied().max().unwrap_or(0);
+        let k =
+            (1..=farthest).find(|&k| distance.iter().any(|(v, &d)| d <= k && !last.contains(v)))?;
+        let statements: Vec<Value> = distance
+            .iter()
+            .filter(|(_, &d)| d <= k)
+            .map(|(&v, _)| v)
+            .collect();
+        let bound: Vec<Value> = statements
+            .iter()
+            .flat_map(|&v| neighbours_of(lines, v))
+            .filter(|w| !statements.contains(w) && !is_pending(*w))
+            .collect::<BTreeSet<Value>>()
+            .into_iter()
+            .collect();
+        let ring_lines: Vec<(Value, ConditionOp)> = lines
+            .iter()
+            .filter(|(_, l)| {
+                let inside = |v: Value| statements.contains(&v) || bound.contains(&v);
+                (statements.contains(&l.parent) || statements.contains(&l.child))
+                    && inside(l.parent)
+                    && inside(l.child)
+            })
+            .copied()
+            .collect();
+        let mut sub_members: Vec<Value> = statements.iter().chain(&bound).copied().collect();
+        sub_members.sort_unstable();
+        // Placed as any core is, within the limits of one read: the request's
+        // K and D decide only that the core is read in stages.
+        let limits = Budgets {
+            tests: super::budgets::TESTS,
+            depth: super::budgets::DEPTH,
+            ..*self.budgets
+        };
+        let mut sub = Placer {
+            ir: self.ir,
+            counts: self.counts,
+            budgets: &limits,
+            reads: Vec::new(),
+            about: Vec::new(),
+            placement: BTreeMap::new(),
+            cores: Vec::new(),
+            stops: Vec::new(),
+        };
+        sub.core(tree, sub_members, ring_lines.clone());
+        sub.check_budgets();
+        if !sub.stops.is_empty() {
+            return None;
+        }
+        let placed = sub.cores.pop().expect("the ring is placed");
+        let (root, why) = (placed.root, placed.why);
+        let mode = if sub.reads.iter().any(|r| r.mode == ReadMode::Cut) {
+            ReadMode::Cut
+        } else if sub.reads.iter().all(|r| r.mode == ReadMode::Whole) {
+            ReadMode::Whole
+        } else {
+            ReadMode::AtRunTime
+        };
+        // Its one line: from the root, each pending statement at its
+        // distance from it.
+        let mut depth: BTreeMap<Value, usize> = BTreeMap::from([(root, 0)]);
+        let mut queue = VecDeque::from([root]);
+        let mut first_line: Option<(Value, ConditionOp, End)> = None;
+        while let Some(x) = queue.pop_front() {
+            for (c, l) in &ring_lines {
+                let (y, end) = if l.parent == x {
+                    (l.child, End::Parent)
+                } else if l.child == x {
+                    (l.parent, End::Child)
+                } else {
+                    continue;
+                };
+                if depth.contains_key(&y) {
+                    continue;
+                }
+                if x == root && first_line.is_none() {
+                    first_line = Some((*c, *l, end));
+                }
+                depth.insert(y, depth[&x] + 1);
+                queue.push_back(y);
+            }
+        }
+        let driver = match first_line {
+            Some((c, l, end)) if bound.contains(&root) => Driver::Walk {
+                from: root,
+                arms: self.arms(c, &l, end),
+            },
+            _ => Driver::Own,
+        };
+        let read = Read {
+            of: around,
+            stage: Stage::Ring,
+            driver,
+            bound: bound
+                .iter()
+                .copied()
+                .filter(|&w| w != root)
+                .map(|value| Bound {
+                    value,
+                    fenced: true,
+                })
+                .collect(),
+            tests: statements
+                .iter()
+                .copied()
+                .filter(|&v| v != root)
+                .map(|v| (v, depth[&v]))
+                .collect(),
+            mode,
+        };
+        Some(Ring {
+            around,
+            k,
+            statements,
+            bound,
+            lines: ring_lines.iter().map(|(c, _)| *c).collect(),
+            root,
+            why,
+            read,
+        })
+    }
+
     /// K and D, read by read.
     fn check_budgets(&mut self) {
         for (at, read) in self.reads.iter().enumerate() {
@@ -1712,6 +1949,24 @@ impl Placer<'_> {
             }
         }
     }
+}
+
+/// The statements joined to `v` by one of `lines`, in order.
+fn neighbours_of(lines: &[(Value, ConditionOp)], v: Value) -> Vec<Value> {
+    let mut n: Vec<Value> = lines
+        .iter()
+        .filter_map(|(_, l)| {
+            if l.parent == v {
+                Some(l.child)
+            } else if l.child == v {
+                Some(l.parent)
+            } else {
+                None
+            }
+        })
+        .collect();
+    n.sort_unstable();
+    n
 }
 
 /// A walk's mode: cut when an arm is counted past its budget, whole when

@@ -329,6 +329,7 @@ tokens! {
         Before => "before", "read before its statement: an operand";
         After => "after", "read after the core: an optional statement";
         Staged => "staged", "a stage of a core too big for one read: the statement read by itself, walked to from=, bound by the ids of the other statements it is next to that are whole (or, with none, of those handed on)";
+        Ring => "ring", "a ring of a core too big for one read: a cut stage's statement read in one read with the pending statements around it (its tests), from from=, bound by the ids of the whole statements beyond them; whole, each of them is whole";
     }
 }
 

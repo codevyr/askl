@@ -1,12 +1,12 @@
 askl explain
 query:
-   1 | "main" { some func { some func } }
+   1 | "caller" { some func { some func } }
 
 == IR ==
-%1 = statement `"main" { … }` line=1 : Set<Instance>
+%1 = statement `"caller" { … }` line=1 : Set<Instance>
      in       top
      role     required why=start
-     own      `"main"`
+     own      `"caller"`
      relates  none
      context  none
 %2 = statement `some func { … }` line=1 : Set<Instance>
@@ -28,7 +28,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=1 probe=1 edge=0
+limits: read=2 probe=2 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=1 depth=1
 
 preparation:
@@ -37,7 +37,7 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=2 rows=1 : whole
+%8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=3 rows=1 : whole
 placement:
 core %1 %2 %3 root=%1 why=smallest rows=1
 R1 = read %1 driver=own : whole
@@ -58,51 +58,52 @@ S1 = read %2 stage=staged driver=walk from=%1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
-%9 = read %2 step=stage:S1 cached_read plain #2a23d5d6976bb09a nolimit
-     kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 2
+%9 = read %2 step=stage:S1 cached_read plain #a44e1829220f4852 nolimit
+     kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 3
 round 2:
-     kept %2 how=cutstaged : Set<Instance, cut> 2
-round 3:
-S2 = read %3 stage=staged driver=walk from=%2 : cut
+S2 = read %2 stage=ring driver=walk from=%1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
-     test %3 depth=1
-%10 = read %3 step=stage:S2 cached_read plain #5a9d8733b4a0953b nolimit
-     kept %3 how=walk along=%5 from=%2 : Set<Instance, cut> 1
-round 4:
-     kept %3 how=cutstaged : Set<Instance, cut> 1
+     test %2 depth=1
+     test %3 depth=2
+%10 = read %2 step=stage:S2 cached_read plain #e23203ffbe6a697b nolimit
+     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
+     kept %3 how=walk along=%5 from=%2 : Set<Instance, cut> 3
+round 3:
+     kept %2 how=cutstaged : Set<Instance, cut> 1
+     kept %3 how=cutstaged : Set<Instance, cut> 3
 core %1 %2 %3 root=%1
 %11 = compiled %1
      kept %1 how=ids : Set<Instance, cut> 1
      kept %2 how=cutstaged along=%4 from=%1 : Set<Instance, cut> 1
-     kept %3 how=cutstaged along=%5 from=%2 : Set<Instance, cut> 1
-%12 = read %1 step=compiled:%11 cached_read plain #3a50fcebe160770a nolimit
-%13 = read %1 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=2 rows=1 : whole
-%14 = read %1 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=2 rows=0 : whole
-%15 = read %1 step=rows:%11 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+     kept %3 how=cutstaged along=%5 from=%2 : Set<Instance, cut> 3
+%12 = read %1 step=compiled:%11 cached_read plain #d6478381f06c70c2 nolimit
+%13 = read %1 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=3 rows=1 : whole
+%14 = read %1 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=3 rows=0 : whole
+%15 = read %1 step=rows:%11 cached_read persistent #f943556e336374ce limit=3 rows=1 : whole
 %16 = read %1 step=rows:%11 cached_read plain #455f43fc0dc60017 nolimit
-%17 = read %2 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=2 rows=2 unordered : cut
-%18 = read %2 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=2 rows=1 : whole
-%19 = read %2 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=2 rows=0 : whole
-%20 = read %2 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
-%21 = read %2 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=2 rows=0 : whole
+%17 = read %2 step=rows:%11 cached_read persistent #17adc25f033687c1 limit=3 rows=1 : whole
+%18 = read %2 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=3 rows=1 : whole
+%19 = read %2 step=rows:%11 cached_read persistent #7094a47168d73c64 limit=3 rows=0 : whole
+%20 = read %2 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=3 rows=1 : whole
+%21 = read %2 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=3 rows=0 : whole
 %22 = read %2 step=rows:%11 cached_read plain #455f43fc0dc60017 nolimit
-%23 = read %3 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=2 rows=2 unordered : cut
-%24 = read %3 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
-%25 = read %3 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=2 rows=0 : whole
+%23 = read %3 step=rows:%11 cached_read persistent #6dd7c0d42956573b limit=3 rows=1 : whole
+%24 = read %3 step=rows:%11 cached_read persistent #ec6c7243fd91ff48 limit=3 rows=3 unordered : cut
+%25 = read %3 step=rows:%11 cached_read persistent #f1b0ab3afcdbd5c2 limit=3 rows=0 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, cut> 1
 value %2 symbols=1 : Set<Instance, cut> 1
-value %3 symbols=1 : Set<Instance, cut> 1
+value %3 symbols=1 : Set<Instance, cut> 3
 
 after the statements:
 %26 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
 %27 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=3 symbols=3 references=4 edges=3 containment=0
+     totals instances=4 symbols=2 references=2 edges=2 containment=0
 warnings:
-     Truncation line 1 `"main"`: at least 1 in `"main"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `"caller"`: at least 1 in `"caller"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
      Truncation line 1 `some func`: at least 1 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
-     Truncation line 1 `some func`: at least 1 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `some func`: at least 3 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
