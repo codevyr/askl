@@ -5,6 +5,7 @@ use super::place::{Bound, Driver, Placement, ReadMode, RootWhy, Stage, Stop, Wal
 use super::*;
 use crate::statement::Role;
 use index::edge::Edge;
+use std::collections::BTreeSet;
 
 // ---- building IRs by hand -------------------------------------------------
 
@@ -16,10 +17,19 @@ fn st(parent: Option<Value>, role: Role, tests_name: bool) -> Op {
         role,
         kind: Kind::Plain,
         tests_name,
-        own_test: tests_name,
+        words: None,
         quiet: false,
         operands: Vec::new(),
         text: String::new(),
+    })
+}
+
+/// The words of a statement read from a parse ([`Words`]): its conjuncts,
+/// and its sources (`None`: it reads `all`).
+fn words(conjuncts: &[&str], sources: Option<&[&str]>) -> Option<Words> {
+    Some(Words {
+        conjuncts: conjuncts.iter().map(|c| c.to_string()).collect(),
+        sources: sources.map(|s| s.iter().map(|s| s.to_string()).collect()),
     })
 }
 
@@ -233,6 +243,54 @@ fn a_context_line_is_no_instruction() {
     assert_eq!(ir.statement(2).unwrap().text, "\"a\" { … }");
     let placed = place(&ir, &counts(&[(2, exact(1)), (3, exact(1))]));
     assert!(placed.placement.keys().all(|v| *v != 1), "{placed:#?}");
+}
+
+/// THE WORDS OF A STATEMENT (unit E3, law 2), as the estimator compares
+/// them: its conjuncts, each as written (the tests that hold for it, its
+/// block's `context` lines among them, and its hidden set), and its sources
+/// (`None`: it reads `all`, written or not, or a union with it).
+#[test]
+fn the_words_of_a_statement_are_its_conjuncts_and_sources() {
+    let words_of = |query: &str, text: &str| {
+        let ir = ir_of(query);
+        let found = ir.statements().find(|(_, s)| s.text == text);
+        let (_, s) = found.unwrap_or_else(|| panic!("`{text}` in {ir:#?}"));
+        s.words.clone().expect("built from a parse")
+    };
+    let set = |c: &[&str]| -> BTreeSet<String> { c.iter().map(|c| c.to_string()).collect() };
+    let all = words_of("all { some func }", "all { … }");
+    assert_eq!(
+        (all.conjuncts.clone(), all.sources.clone()),
+        (set(&[]), None)
+    );
+    let func = words_of("all { some func }", "some func");
+    assert_eq!(
+        (func.conjuncts.clone(), func.sources.clone()),
+        (set(&["test func"]), None)
+    );
+    assert!(func.no_larger_than(&all) && !all.no_larger_than(&func));
+    let some = words_of("all { some }", "some");
+    assert_eq!(some, all, "no test and no source: the words of `all`");
+    let file = words_of("all where file { some func }", "all where file { … }");
+    assert_eq!(file.conjuncts, set(&["test file"]));
+    assert!(!file.no_larger_than(&func) && !func.no_larger_than(&file));
+    // A `context` line's test holds for the statements of its block.
+    let held = words_of("context project(\"p\"); all { some func }", "some func");
+    assert_eq!(held.conjuncts, set(&["test project(\"p\")", "test func"]));
+    // A union with `all` reads `all`; a label use is its label and the
+    // statement that defines it.
+    let union = words_of("@x \"a\"; all union #x { some func }", "all union #x { … }");
+    assert_eq!(union.sources, None);
+    let label = words_of("@x \"a\"; #x where func", "#x where func");
+    assert_eq!(label.sources, Some(set(&["#x of Some(1)"])));
+    assert!(label.no_larger_than(&func) && !func.no_larger_than(&label));
+    // The hidden set is a conjunct: hiding more is no larger; showing again
+    // what nothing hid is no word at all.
+    let hidden = words_of("all { some func hide(\"x\") }", "some func hide(\"x\")");
+    assert_eq!(hidden.conjuncts.len(), 2, "{hidden:?}");
+    assert!(hidden.no_larger_than(&func) && !func.no_larger_than(&hidden));
+    let unhidden = words_of("all { some func unhide }", "some func unhide");
+    assert_eq!(unhidden, func);
 }
 
 // ---- the root -------------------------------------------------------------
@@ -839,7 +897,6 @@ fn a_listing_is_read_after_its_core_from_its_parent() {
 fn typed_optional(parent: Option<Value>) -> Op {
     match st(parent, Role::Optional, false) {
         Op::Statement(s) => Op::Statement(StatementOp {
-            own_test: true,
             text: "func { … }".to_string(),
             ..s
         }),
@@ -927,7 +984,7 @@ fn all_with_some_tests(all_tests: bool, some_tests: bool) -> Ir {
             1,
             Op::Statement(StatementOp {
                 operands: vec![4],
-                own_test: all_tests,
+                words: words(if all_tests { &["test func"] } else { &[] }, None),
                 text: "all where func".to_string(),
                 ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
@@ -939,7 +996,7 @@ fn all_with_some_tests(all_tests: bool, some_tests: bool) -> Ir {
             2,
             Op::Statement(StatementOp {
                 kind: Kind::Some,
-                own_test: some_tests,
+                words: words(if some_tests { &["test func"] } else { &[] }, None),
                 text: "some func".to_string(),
                 ..match st(Some(1), Role::Required, false) {
                     Op::Statement(s) => s,
@@ -1078,7 +1135,6 @@ fn all_with_a_name(reads_all: bool) -> Ir {
             1,
             Op::Statement(StatementOp {
                 operands: if reads_all { vec![4] } else { Vec::new() },
-                own_test: true,
                 text: "all where func".to_string(),
                 ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
@@ -1211,7 +1267,8 @@ fn a_union_with_all_names_no_start() {
             1,
             Op::Statement(StatementOp {
                 operands: vec![4, 5],
-                own_test: false,
+                // A union with `all` reads `all`.
+                words: words(&[], None),
                 text: "all union #x".to_string(),
                 ..match st(None, Role::Required, false) {
                     Op::Statement(s) => s,
@@ -1223,7 +1280,7 @@ fn a_union_with_all_names_no_start() {
             2,
             Op::Statement(StatementOp {
                 kind: Kind::Some,
-                own_test: true,
+                words: words(&["test func"], None),
                 text: "some func".to_string(),
                 ..match st(Some(1), Role::Required, false) {
                     Op::Statement(s) => s,
@@ -1258,6 +1315,104 @@ fn a_union_with_all_names_no_start() {
         );
         assert_eq!(fused_in(&placed, 1).1, 1, "{placed:#?}");
     }
+}
+
+/// The core of `query` that holds the statement written `text`, placed with
+/// the probe of the statement that reads `all` (its first) cut, as on every
+/// project of dev; and the estimator's smallest of its statements.
+fn budgeted_core(query: &str, text: &str) -> (Ir, place::CorePlan, Option<Value>) {
+    let ir = ir_of(query);
+    let at = |text: &str| {
+        let found = ir.statements().find(|(_, s)| s.text == text);
+        found.unwrap_or_else(|| panic!("`{text}` in {ir:#?}")).0
+    };
+    let v = at(text);
+    let tree = ir.statement(v).unwrap().tree;
+    let first = ir.statements().find(|(_, s)| s.tree == tree).unwrap().0;
+    let c = counts(&[(first, capped())]);
+    let placed = place(&ir, &c);
+    let core = placed
+        .cores
+        .iter()
+        .find(|c| c.statements.contains(&v))
+        .cloned()
+        .unwrap_or_else(|| panic!("{placed:#?}"));
+    let budgets = Budgets::default();
+    let asks: Vec<estimate::Ask> = core
+        .statements
+        .iter()
+        .map(|&v| estimate::Ask::Budgeted(v))
+        .collect();
+    let smallest = match estimate::Estimator::new(&ir, &c, &budgets, None).smallest(&asks) {
+        Some(estimate::Ask::Budgeted(v)) => Some(v),
+        _ => None,
+    };
+    (ir, core, smallest)
+}
+
+/// THE DRIVER OF A CORE NOTHING STARTS IS THE ESTIMATOR'S SMALLEST (unit
+/// E3): rule 11's choice (unit C4) is the outcome of law 2, on the shapes of
+/// C4 and E2, parsed: `some func` is no larger than `all`, a cut probe and
+/// no count tie, and the rest go to the first written.  Pins the drivers
+/// C4 chose.
+#[test]
+fn the_driver_of_a_core_nothing_starts_is_the_estimators_smallest() {
+    for (query, driver) in [
+        ("all { some func }", "some func"),
+        ("all { some }", "all { … }"),
+        ("all where file { some func }", "all where file { … }"),
+        ("all { some func { some data } }", "some func { … }"),
+        ("context project(\"p\"); all { some func }", "some func"),
+        ("@x \"a\"; all union #x { some func }", "some func"),
+    ] {
+        let (ir, core, smallest) = budgeted_core(query, driver);
+        assert!(
+            matches!(core.why, RootWhy::Budgeted(_)),
+            "{query}: {core:?}"
+        );
+        assert_eq!(
+            ir.statement(core.root).unwrap().text,
+            driver,
+            "{query}: {core:?}"
+        );
+        assert_eq!(smallest, Some(core.root), "{query}");
+    }
+}
+
+/// LAW 2 READS A `context` LINE'S TEST AS ANY TEST (unit E3): `some` under
+/// `context func` is no larger than `all`, so it drives, as `some func`
+/// does.  Rule 11 (unit C4) asked for a test written on the statement
+/// itself and drove this core from `all` (on dev's kernel: no row).
+#[test]
+fn a_test_of_the_block_makes_a_statement_no_larger_than_all() {
+    let (ir, core, smallest) = budgeted_core("all {\n  context func\n  some\n}", "some");
+    assert_eq!(ir.statement(core.root).unwrap().text, "some", "{core:?}");
+    assert_eq!(smallest, Some(core.root));
+}
+
+/// A CUT UNDER MORE CONDITIONS PROVES THE CUT UNDER FEWER (unit E3, law 2),
+/// and reaches the read: in `all { some }` the two statements have the same
+/// words, so a count of `some` past the budget of a core nothing starts
+/// makes the read of `all`, which nothing counted, known past it: cut.
+/// Before E3 an uncounted driver was decided at run time.
+#[test]
+fn a_cut_of_the_same_words_makes_the_driver_known_over() {
+    let ir = all_with_some_tests(false, false);
+    let placed = place(&ir, &counts(&[(2, Count::MoreThan(10_000))]));
+    assert_eq!(placed.cores[0].root, 1, "{placed:#?}");
+    assert_eq!(read_of(&placed, 1).mode, ReadMode::Cut, "{placed:#?}");
+    // Below the budget it proves nothing past it.
+    let placed = place(&ir, &counts(&[(2, Count::MoreThan(9_999))]));
+    assert_eq!(read_of(&placed, 1).mode, ReadMode::AtRunTime, "{placed:#?}");
+    // A cut of a statement with fewer conditions proves nothing of one with
+    // more: `all { some func }` with `all` past the budget leaves `some
+    // func`, the driver, to run time.
+    let placed = place(
+        &all_with_some_tests(false, true),
+        &counts(&[(1, Count::MoreThan(10_000))]),
+    );
+    assert_eq!(placed.cores[0].root, 2, "{placed:#?}");
+    assert_eq!(read_of(&placed, 2).mode, ReadMode::AtRunTime, "{placed:#?}");
 }
 
 /// The budget stops name the statement the read is for and the budget.

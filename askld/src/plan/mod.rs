@@ -109,16 +109,50 @@ pub struct StatementOp {
     /// test of its own or after `where`.  What its own read can be driven by
     /// when no operand drives it.
     pub tests_name: bool,
-    /// It wrote a test of its own (a type, a name, a filter after `where`;
-    /// not a source, not a `context` line): its own rows are a set of their
-    /// own, which a core nothing names a start of can be driven by (unit C4).
-    pub own_test: bool,
+    /// What its own read selects, as the words show it ([`Words`]): what the
+    /// estimator compares two statements' own rows by (law 2, unit E3).
+    /// `None` where the IR was not built from a parse.
+    pub words: Option<Words>,
     /// Written with `quiet`: computed, not drawn.  The plan does not read it.
     pub quiet: bool,
     /// Its set operands, in the order written.
     pub operands: Vec<Value>,
     /// Its words, for the stop's message.
     pub text: String,
+}
+
+/// A statement's own rows as its words say them, syntactically (unit E3,
+/// law 2 of `17-estimator.md` §1): the rows of the union of its sources that
+/// pass every one of its conjuncts.  Nothing here reasons about what a word
+/// means; two words are the same word when they are written the same.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Words {
+    /// Every condition a row of its own read must meet, each as written:
+    /// the tests that hold for it (its own and those of its block's
+    /// `context` lines that its own did not replace; no source, and not the
+    /// unit a statement that wrote no test gets) and the terms of its hidden
+    /// set, folded as the hidden set is (`statement::hidden::compile`).
+    pub conjuncts: BTreeSet<String>,
+    /// Its sources, joined by `union`, each as written (a label use with
+    /// the statement that defines it); `None` when it reads `all`: it wrote
+    /// no source, or `all` is among them (a union with `all` is `all`).
+    pub sources: Option<BTreeSet<String>>,
+}
+
+impl Words {
+    /// NO LARGER BY ITS WORDS (law 2): every conjunct of `other` is one of
+    /// these, and these sources are no larger than `other`'s (`other` reads
+    /// `all`, the largest source, or each of these sources is one of
+    /// `other`'s, whose union is no smaller than any of its parts).  So
+    /// every row of a read of these words is a row of a read of `other`'s.
+    pub fn no_larger_than(&self, other: &Words) -> bool {
+        let sources = match (&self.sources, &other.sources) {
+            (_, None) => true,
+            (None, Some(_)) => false,
+            (Some(mine), Some(theirs)) => mine.is_subset(theirs),
+        };
+        sources && other.conjuncts.is_subset(&self.conjuncts)
+    }
 }
 
 /// One line of a core: the child is reached from the parent along `edge`.
