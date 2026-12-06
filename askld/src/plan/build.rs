@@ -28,17 +28,18 @@
 //!   defines the label, in an earlier top-level statement (the label order
 //!   of L3); its value is the provider's value as the engine left it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use super::{
     ConditionOp, Count, Counts, Instruction, Ir, Kind, Op, OperandOp, Source, StageCount,
-    StatementOp, Value,
+    StatementOp, Value, Words,
 };
 use crate::command::LabeledStatements;
 use crate::execution_context::{statement_key, Asked, ExecutionContext};
 use crate::execution_state::DependencyRole;
 use crate::parser::Rule;
+use crate::statement::hidden::hidden_set;
 use crate::statement::role::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
 use crate::verb::Verb;
@@ -131,6 +132,8 @@ pub(crate) fn of_statements_under(
 
         // The operands.
         let mut operands = Vec::new();
+        // Its sources as the estimator compares them ([`Words::sources`]).
+        let mut sources = Some(BTreeSet::new());
         for verb in command.all_verbs().filter(|v| v.is_source()) {
             let source = match (verb.label_used(), verb.name()) {
                 (Some(label), _) => Source::Label {
@@ -138,6 +141,17 @@ pub(crate) fn of_statements_under(
                 },
                 (None, "all") => Source::All,
                 (None, _) => Source::Materialised,
+            };
+            sources = match (sources, source) {
+                (_, Source::All) | (None, _) => None,
+                (Some(mut written), Source::Label { provider }) => {
+                    written.insert(format!("{} of {provider:?}", verb_text(verb.as_ref())));
+                    Some(written)
+                }
+                (Some(mut written), Source::Materialised) => {
+                    written.insert(verb_text(verb.as_ref()));
+                    Some(written)
+                }
             };
             operands.push(next);
             later.push(Instruction {
@@ -159,7 +173,11 @@ pub(crate) fn of_statements_under(
                 role,
                 kind,
                 tests_name,
-                own_test: command.writes_a_test(),
+                words: Some(Words {
+                    conjuncts: conjuncts(s),
+                    // No source written: its own read reads `all`.
+                    sources: sources.filter(|written| !written.is_empty()),
+                }),
                 quiet: s.is_quiet(),
                 operands,
                 text: statement_text(s),
@@ -169,6 +187,22 @@ pub(crate) fn of_statements_under(
     // Statements first; the rest were numbered after them in order.
     statement_ops.extend(later);
     (Ir::new(statement_ops), numbers)
+}
+
+/// The conditions a row of the statement's own read meets, as written
+/// ([`Words::conjuncts`]): every predicate term that holds for it that is no
+/// source and not the unit, and each term of its hidden set.
+fn conjuncts(statement: &Statement) -> BTreeSet<String> {
+    let command = statement.command();
+    let tests = command
+        .predicate_terms()
+        .iter()
+        .filter(|term| !(term.is_source() || term.is_unit()))
+        .map(|term| format!("test {}", verb_text(term.as_ref())));
+    let hidden = hidden_set(command)
+        .into_iter()
+        .map(|term| format!("shown {term:?}"));
+    tests.chain(hidden).collect()
 }
 
 /// A verb as written.

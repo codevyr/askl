@@ -155,9 +155,12 @@
 //!   `DECISIONS.md` §4d, "a core with no start is run within its budget,
 //!   not refused"; the owner: "500000 is far too much I think even 5000 or
 //!   10000 is enough"): when no statement of a core names a start, its
-//!   driver ([`RootWhy::Budgeted`]) is the statement with a test of its own
-//!   (the smallest by its count, then the first written), else the one
-//!   that reads `all`.  The driver's own rows, and every walk from them,
+//!   driver ([`RootWhy::Budgeted`]) is the statement the estimator finds
+//!   smallest ([`Estimator::smallest`], unit E3): by what is known of the
+//!   sizes, then by law 2 (a statement with a test of its own is no larger
+//!   than the same words without it, so `some func` drives `all { some
+//!   func }`), then the first written (`all { some }` reads `all`).  The
+//!   driver's own rows, and every walk from them,
 //!   are read to [`Budgets::all_rows`] in place of the extent and target
 //!   budgets: such a core is bound to be cut on a large index and needs only
 //!   the read cap of each statement.  The driver is never staged: the rest
@@ -339,9 +342,9 @@ pub enum RootWhy {
     /// with its count when one was made.
     NoneWhole(Option<Count>),
     /// Nothing in the core names where to start (unit C4): the statement
-    /// with a test of its own (else the one that reads `all`) drives the
-    /// core, its own rows read to [`Budgets::all_rows`] and every walk from
-    /// them bounded by it too; its count when one was made.
+    /// the estimator finds smallest drives the core (unit E3), its own rows
+    /// read to [`Budgets::all_rows`] and every walk from them bounded by it
+    /// too; its count when one was made.
     Budgeted(Option<Count>),
     /// None was read whole, and a stage handed this one on cut (unit G1a):
     /// the smallest of those, by the rows it kept.
@@ -945,7 +948,7 @@ impl<'a> Placer<'a> {
             budgets,
             // The placement has no read cap: its modes are decided by the
             // walk budgets alone.
-            est: Estimator::new(counts, budgets, None),
+            est: Estimator::new(ir, counts, budgets, None),
             reads: Vec::new(),
             about: Vec::new(),
             placement: BTreeMap::new(),
@@ -984,21 +987,6 @@ impl Placer<'_> {
     /// Its rows are bound into the reads as ids: whole, or handed on cut.
     fn bound_by_ids(&self, v: Value) -> bool {
         self.whole(v) || self.handed(v)
-    }
-
-    /// Whether the statement reads the source `all`.  Asked only to choose
-    /// the driver of a core nothing starts when no statement of it wrote a
-    /// test of its own (unit C4; U7 replaces that choice by shape).  Whole,
-    /// root and fusion do not ask it: a statement that reads `all` is whole
-    /// when its own read came back whole, and fused when it was cut, as any
-    /// statement (unit E2).
-    fn reads_all(&self, v: Value) -> bool {
-        // `v` may be an operand (a label read whole by itself): no statement.
-        self.ir.statement(v).is_some_and(|s| {
-            s.operands
-                .iter()
-                .any(|o| matches!(self.ir.operand(*o).map(|o| o.source), Some(Source::All)))
-        })
     }
 
     /// A read of a statement's own rows (or an operand's): whole within the
@@ -1169,33 +1157,20 @@ impl Placer<'_> {
             return (v, RootWhy::NoneWhole(self.count(v)));
         }
         // A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): its
-        // driver is a statement with a test of its own (a type, a filter
-        // after `where`), the smallest by its count, ties to the one written
-        // first; the statement that reads `all` only when no statement of
-        // the core wrote a test (`all { some }`).  The driver
-        // reads its own rows to the budget of such a core
-        // ([`Budgets::all_rows`]).  A core with no such statement and no
-        // `all` is refused by the parser (a tree that starts from nothing,
-        // `statement::anchor`; the required statements of a tree are
-        // joined, so each core of an accepted tree holds a statement that
-        // names a start); were one placed, its first statement drives it.
-        let by_count = |&v: &Value| {
-            let count = self.count(v);
-            (count.is_none(), count.map(Count::rank), v)
+        // driver is the statement whose own read the estimator finds
+        // smallest (unit E3), read to the budget of such a core
+        // ([`Budgets::all_rows`]).  With nothing whole, the sizes known are
+        // cut probes and no counts, which tie; law 2 then orders a statement
+        // with a test of its own below `all` (`all { some func }`: `some
+        // func`), and the rest go to the first written (`all { some }`:
+        // `all`; `all where file { some func }`: `all where file`).  A core
+        // with no statement that reads `all` is refused by the parser (a
+        // tree that starts from nothing, `statement::anchor`).
+        let asks: Vec<Ask> = members.iter().map(|&v| Ask::Budgeted(v)).collect();
+        let v = match self.est.smallest(&asks) {
+            Some(Ask::Budgeted(v)) => v,
+            _ => members[0],
         };
-        let v = members
-            .iter()
-            .copied()
-            .filter(|&v| self.statement(v).own_test)
-            .min_by_key(by_count)
-            .or_else(|| {
-                members
-                    .iter()
-                    .copied()
-                    .filter(|&v| self.reads_all(v))
-                    .min_by_key(by_count)
-            })
-            .unwrap_or(members[0]);
         (v, RootWhy::Budgeted(self.count(v)))
     }
 
