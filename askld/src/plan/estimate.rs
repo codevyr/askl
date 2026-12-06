@@ -21,6 +21,16 @@
 //!
 //! 1. PROVENANCE: a measurement beats a bound beats a guess; a guess is
 //!    clamped into `[lo, hi]` and never widens it ([`Size`]).
+//! 2. MONOTONE (unit E3): a test never adds rows, and a union is no smaller
+//!    than any of its parts.  Applied to own reads by their words
+//!    ([`Words::no_larger_than`]: every conjunct of the other and a source
+//!    no larger, `all` the largest): a statement no larger than one whose
+//!    size is known takes that size's upper end, and one no smaller takes
+//!    its lower end, so a cut under more conditions proves the cut under
+//!    fewer.  Only facts feed it (a count's `lo` and `hi`), never a guess,
+//!    and a statement's own measurement is not widened by it.  Where two
+//!    reads tie on what is known of them, the one no larger by its words is
+//!    the smaller ([`Estimator::smallest`]).
 //! 3. KEPT ≤ WALKED, where the SQL shows it: a walk along containment keeps
 //!    at most the pairs it walked (the compiled read's walk,
 //!    `containment::has_pairs_from_rows`, reads no pair the count's
@@ -32,19 +42,19 @@
 //!    referred to, more instances than references.  Their counts give
 //!    `kept` no `hi`.
 //! 4. UNKNOWN IS LARGEST: with no `hi` and no guess a size compares above
-//!    every other ([`Point`]).
+//!    every other ([`Point`]); ties go to the lower statement number.
 //! 6. PURE: an estimate is a function of the facts and the budgets.
 //! 7. MUTE: no guess reaches a decision: [`Estimator::over`],
 //!    [`Estimator::certified`] and [`Estimator::within_budget`] read `lo`
 //!    and `hi` only.  In unit E1 nothing in the placement reads a guess.
 //!
-//! What it does not do yet (later units): order reads by work (`cheaper`,
-//! E4), name the counts that would settle a guess (`to_measure`), law 2
-//! (dominance by own words, E3).
+//! What it does not do yet (later units): order the reads of a core by work
+//! (`cheaper`, E4), name the counts that would settle a guess
+//! (`to_measure`).
 
 use std::cmp::Ordering;
 
-use super::{Arm, Budgets, Count, Counts, End, Value, Walk};
+use super::{Arm, Budgets, Count, Counts, End, Ir, Value, Walk, Words};
 
 /// One read whose size is asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -323,9 +333,20 @@ pub(crate) fn walk_budget(walk: Walk, budgets: &Budgets) -> u64 {
     }
 }
 
+/// The numbers a tie between two reads goes by (law 4): the statement read
+/// (a walk's: the one it starts from), then the line walked.
+fn number(ask: Ask) -> (Value, Value) {
+    match ask {
+        Ask::Own(v) | Ask::Budgeted(v) => (v, 0),
+        Ask::Walk { from, line, .. } => (from, line),
+    }
+}
+
 /// The one module that says how large a read is (unit E1).
 #[derive(Debug, Clone, Copy)]
 pub struct Estimator<'a> {
+    /// The words of the statements, which law 2 compares.
+    ir: &'a Ir,
     facts: &'a Counts,
     budgets: &'a Budgets,
     /// The read cap kept rows are judged against; `None` where the caller
@@ -335,8 +356,9 @@ pub struct Estimator<'a> {
 }
 
 impl<'a> Estimator<'a> {
-    pub fn new(facts: &'a Counts, budgets: &'a Budgets, cap: Option<u64>) -> Self {
+    pub fn new(ir: &'a Ir, facts: &'a Counts, budgets: &'a Budgets, cap: Option<u64>) -> Self {
         Self {
+            ir,
             facts,
             budgets,
             cap,
@@ -347,8 +369,9 @@ impl<'a> Estimator<'a> {
     ///
     /// - An own read: its rows are what its count says (a probe, the given
     ///   or label rows, a stage), both kept and worked; a whole probe is
-    ///   measured, a cut one at least the cap plus one; with no count,
-    ///   nothing is known.
+    ///   measured, a cut one at least the cap plus one.  Not measured, law 2
+    ///   adds what the counts of other statements say ([`Self::own_rows`]);
+    ///   with neither, nothing is known.
     /// - A walk counted: its work is the count (exact: measured; past its
     ///   bound: at least the bound plus one); along containment, what it
     ///   keeps is at most what it walked (law 3).
@@ -381,10 +404,86 @@ impl<'a> Estimator<'a> {
     }
 
     fn own(&self, v: Value, budget: u64) -> Estimate {
-        let rows = rows_of(self.facts.own.get(&v).copied());
+        let rows = self.own_rows(v);
         Estimate {
             work: rows.map(|r| Share::new(r, budget)),
             kept: as_kept(rows),
+        }
+    }
+
+    /// The words of `v`, when it is a statement whose words the IR holds.
+    fn words(&self, v: Value) -> Option<&Words> {
+        self.ir.statement(v).and_then(|s| s.words.as_ref())
+    }
+
+    /// The rows of `v`'s own read: its own count; not measured, with what
+    /// law 2 derives from every other statement's count.  Of a statement no
+    /// smaller by its words, the count's upper end (exact: `hi`); of one no
+    /// larger, its lower end (cut: at least the cap plus one, so known over
+    /// too).  Only counts feed it, never a guess and never a derived size,
+    /// which needs no chain: a statement no larger than one no larger than
+    /// a third is no larger than the third by its words alone.  What it
+    /// derives is never a measurement: a statement is measured (and so
+    /// whole, its ids in hand) only by a count of its own read.
+    fn own_rows(&self, v: Value) -> Size<u128> {
+        let own = rows_of(self.facts.own.get(&v).copied());
+        if own.known() == Known::Measured {
+            return own;
+        }
+        let Some(words) = self.words(v) else {
+            return own;
+        };
+        let (mut lo, mut hi) = (own.lo(), None::<u128>);
+        for (&u, &count) in &self.facts.own {
+            let Some(theirs) = self.words(u).filter(|_| u != v) else {
+                continue;
+            };
+            let known = rows_of(Some(count));
+            if theirs.no_larger_than(words) {
+                lo = lo.max(known.lo());
+            }
+            if let Some(h) = known.hi().filter(|_| words.no_larger_than(theirs)) {
+                hi = Some(hi.map_or(h, |hi| hi.min(h)));
+            }
+        }
+        // An upper end at or below the lower end is no bound: it would read
+        // as a measurement of rows nobody read (and facts that disagree say
+        // nothing).  Only a statement's own count measures it.
+        match hi {
+            Some(hi) if hi > lo => Size::between(lo, hi),
+            _ => Size::at_least(lo),
+        }
+    }
+
+    /// THE SMALLEST OF `asks`, by the work each will do: the smallest point
+    /// (law 4: unknown the largest); of those that tie, one no larger by its
+    /// words than every other tied one it can be compared with (law 2: a
+    /// read with a test of its own is no larger than the same read without
+    /// it); of those, the lower statement number, then the lower line.
+    pub fn smallest(&self, asks: &[Ask]) -> Option<Ask> {
+        let point = |a: Ask| self.of(a).work.point();
+        let least = asks.iter().map(|&a| point(a)).min()?;
+        let tied: Vec<Ask> = asks
+            .iter()
+            .copied()
+            .filter(|&a| point(a) == least)
+            .collect();
+        let larger = |a: Ask, b: Ask| match (self.words_of(a), self.words_of(b)) {
+            // `b` is strictly smaller than `a` by their words.
+            (Some(wa), Some(wb)) => wb.no_larger_than(wa) && !wa.no_larger_than(wb),
+            _ => false,
+        };
+        tied.iter()
+            .copied()
+            .filter(|&a| !tied.iter().any(|&b| larger(a, b)))
+            .min_by_key(|&a| number(a))
+    }
+
+    /// The words of an own read.
+    fn words_of(&self, ask: Ask) -> Option<&Words> {
+        match ask {
+            Ask::Own(v) | Ask::Budgeted(v) => self.words(v),
+            Ask::Walk { .. } => None,
         }
     }
 
@@ -430,6 +529,11 @@ mod tests {
     use std::collections::BTreeMap;
 
     const CAP: u64 = 1000;
+
+    /// An IR with no statements: no words to compare.
+    static NO_WORDS: Ir = Ir {
+        instructions: Vec::new(),
+    };
 
     fn budgets() -> Budgets {
         Budgets::default()
@@ -499,7 +603,7 @@ mod tests {
     fn a_whole_probe_is_measured_and_a_cut_one_is_more_than_the_cap() {
         let f = facts(&[(1, Count::Exact(37)), (2, Count::MoreThan(CAP))], &[]);
         let b = budgets();
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let whole = est.of(Ask::Own(1));
         assert_eq!(whole.kept, Size::measured(37));
         assert_eq!(whole.work, Size::measured(share(37, b.extent_walk)));
@@ -532,7 +636,7 @@ mod tests {
             ],
         );
         let b = budgets();
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let walk = |line, walk| Ask::Walk {
             from: 1,
             line,
@@ -554,9 +658,9 @@ mod tests {
         assert_eq!(est.over(&[walk(10, HELD), walk(12, TARGET)]), None);
         assert!(est.certified(&[walk(11, HOLDING)]));
         assert!(est.certified(&[walk(10, HELD)]));
-        let small = Estimator::new(&f, &b, Some(899));
+        let small = Estimator::new(&NO_WORDS, &f, &b, Some(899));
         assert!(!small.certified(&[walk(10, HELD)]));
-        assert!(Estimator::new(&f, &b, Some(900)).certified(&[walk(10, HELD)]));
+        assert!(Estimator::new(&NO_WORDS, &f, &b, Some(900)).certified(&[walk(10, HELD)]));
         assert!(!est.certified(&[walk(12, TARGET)]));
     }
 
@@ -573,7 +677,7 @@ mod tests {
                 ((11, HELD), Count::MoreThan(100)),
             ],
         );
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let past = Ask::Walk {
             from: 1,
             line: 10,
@@ -643,7 +747,7 @@ mod tests {
         // An uncounted walk from an unknown seed is unknown work.
         let f = facts(&[], &[]);
         let b = budgets();
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let work = est
             .of(Ask::Walk {
                 from: 1,
@@ -661,7 +765,7 @@ mod tests {
     fn an_uncounted_walk_is_guessed_from_its_seed() {
         let b = budgets();
         let f = facts(&[(1, Count::Exact(150)), (2, Count::Exact(4))], &[]);
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let dir = est
             .of(Ask::Walk {
                 from: 1,
@@ -689,7 +793,7 @@ mod tests {
     fn over_is_never_true_from_a_guess() {
         let b = budgets();
         let f = facts(&[(1, Count::Exact(u64::MAX))], &[]);
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let walk = Ask::Walk {
             from: 1,
             line: 10,
@@ -708,7 +812,7 @@ mod tests {
     fn certified_is_never_true_from_a_guess() {
         let b = budgets();
         let f = facts(&[(1, Count::Exact(1))], &[]);
-        let est = Estimator::new(&f, &b, Some(CAP));
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let walk = Ask::Walk {
             from: 1,
             line: 10,
@@ -717,7 +821,7 @@ mod tests {
         assert!(est.of(walk).work.guess().is_some_and(|g| g.within()));
         assert!(!est.certified(&[walk]));
         assert!(!est.within_budget(&[walk]));
-        let blind = Estimator::new(&f, &b, None);
+        let blind = Estimator::new(&NO_WORDS, &f, &b, None);
         assert!(blind.within_budget(&[Ask::Own(1)]));
         assert!(!blind.certified(&[Ask::Own(1)]));
         assert_eq!(blind.over(&[Ask::Own(1)]), None);
@@ -756,9 +860,9 @@ mod tests {
                 walk: REFERRED,
             },
         ];
-        let one = Estimator::new(&f, &b, Some(CAP));
+        let one = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
         let copy = f.clone();
-        let other = Estimator::new(&copy, &b, Some(CAP));
+        let other = Estimator::new(&NO_WORDS, &copy, &b, Some(CAP));
         for ask in asks {
             assert_eq!(one.of(ask), one.of(ask));
             assert_eq!(one.of(ask), other.of(ask));
@@ -776,6 +880,241 @@ mod tests {
         for walk in [REFERRED, HELD, HOLDING] {
             assert_eq!(walk_budget(walk, &b), b.extent_walk);
         }
+    }
+
+    // ---- law 2: a test never adds rows (unit E3) ---------------------------
+
+    /// Words with these conjuncts and sources (`None`: `all`).
+    fn w(conjuncts: &[&str], sources: Option<&[&str]>) -> Words {
+        Words {
+            conjuncts: conjuncts.iter().map(|c| c.to_string()).collect(),
+            sources: sources.map(|s| s.iter().map(|s| s.to_string()).collect()),
+        }
+    }
+
+    /// An IR of statements `%1, %2, …` with these words.
+    fn ir_of(words: &[Words]) -> Ir {
+        Ir::new(
+            words
+                .iter()
+                .enumerate()
+                .map(|(i, words)| super::super::Instruction {
+                    value: i + 1,
+                    op: super::super::Op::Statement(super::super::StatementOp {
+                        tree: 0,
+                        parent: None,
+                        role: crate::statement::Role::Required,
+                        kind: super::super::Kind::Plain,
+                        tests_name: false,
+                        words: Some(words.clone()),
+                        quiet: false,
+                        operands: Vec::new(),
+                        text: String::new(),
+                    }),
+                })
+                .collect(),
+        )
+    }
+
+    /// No larger by its words: every conjunct of the other, and a source no
+    /// larger (`all` the largest; a union no smaller than its parts).
+    #[test]
+    fn dominance_is_more_conjuncts_and_a_source_no_larger() {
+        let all = w(&[], None);
+        let func = w(&["func"], None);
+        let func_p = w(&["func", "p"], None);
+        let data = w(&["data"], None);
+        let x = w(&["func"], Some(&["#x"]));
+        let xy = w(&["func"], Some(&["#x", "#y"]));
+        for (a, b, no_larger) in [
+            (&func, &all, true),
+            (&all, &func, false),
+            (&func_p, &func, true),
+            (&func, &func_p, false),
+            (&func, &data, false),
+            (&data, &func, false),
+            (&func, &func, true),
+            (&x, &func, true),
+            (&func, &x, false),
+            (&x, &xy, true),
+            (&xy, &x, false),
+            (&xy, &func, true),
+            (&w(&[], Some(&["#x"])), &func, false),
+        ] {
+            assert_eq!(a.no_larger_than(b), no_larger, "{a:?} against {b:?}");
+        }
+    }
+
+    /// Law 2: a statement no larger by its words than one counted exactly
+    /// takes that count as its upper end (a bound, never measured, never a
+    /// guess); one no smaller takes it as its lower end; one that cannot be
+    /// compared takes nothing.
+    #[test]
+    fn dominance_gives_an_upper_end() {
+        let ir = ir_of(&[
+            w(&["func"], None),
+            w(&["func", "p"], None),
+            w(&["data"], None),
+            w(&[], None),
+        ]);
+        let f = facts(&[(1, Count::Exact(30))], &[]);
+        let b = budgets();
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        let narrower = est.of(Ask::Own(2));
+        assert_eq!(narrower.kept, Size::between(0, 30));
+        assert_eq!(narrower.kept.known(), Known::Bound);
+        assert_eq!(narrower.kept.guess(), None);
+        assert_eq!(narrower.work.hi(), Some(share(30, b.extent_walk)));
+        assert!(est.within_budget(&[Ask::Own(2)]));
+        assert!(est.certified(&[Ask::Own(2)]));
+        assert_eq!(est.of(Ask::Own(3)).kept, Size::at_least(0));
+        let wider = est.of(Ask::Own(4)).kept;
+        assert_eq!((wider.lo(), wider.hi()), (30, None));
+        // The driver of a core nothing starts, under its own budget.
+        assert_eq!(
+            est.of(Ask::Budgeted(2)).work.hi(),
+            Some(share(30, b.all_rows))
+        );
+    }
+
+    /// Law 2, `17-estimator.md` §3 (b), (c): a cut under more conditions
+    /// proves the cut under fewer, so the statement with fewer is known over
+    /// though nothing counted it; a cut under fewer proves nothing of more.
+    #[test]
+    fn a_cut_under_more_tests_proves_a_cut_under_fewer() {
+        let ir = ir_of(&[
+            w(&["func"], None),
+            w(&["func", "p"], None),
+            w(&["func", "p", "q"], None),
+            w(&[], None),
+        ]);
+        let f = facts(&[(2, Count::MoreThan(CAP))], &[]);
+        let b = budgets();
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        for fewer in [1, 4] {
+            let kept = est.of(Ask::Own(fewer)).kept;
+            assert_eq!((kept.lo(), kept.hi()), (CAP + 1, None), "%{fewer}");
+            assert_eq!(est.over(&[Ask::Own(fewer)]), Some(Over::Cap), "%{fewer}");
+        }
+        assert_eq!(est.of(Ask::Own(3)).kept, Size::at_least(0));
+        assert_eq!(est.over(&[Ask::Own(3)]), None);
+        // Past a budget it is known over the budget too.
+        let f = facts(&[(2, Count::MoreThan(b.all_rows))], &[]);
+        let est = Estimator::new(&ir, &f, &b, None);
+        assert_eq!(est.over(&[Ask::Budgeted(1)]), Some(Over::Budget));
+        assert_eq!(est.over(&[Ask::Budgeted(3)]), None);
+    }
+
+    /// Law 2: a union is no smaller than any of its parts, and `all` no
+    /// smaller than any source.
+    #[test]
+    fn a_union_is_no_smaller_than_its_parts() {
+        let ir = ir_of(&[
+            w(&[], Some(&["#x"])),
+            w(&[], Some(&["#x", "#y"])),
+            w(&[], None),
+        ]);
+        let b = budgets();
+        let f = facts(&[(1, Count::Exact(5))], &[]);
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        for union in [2, 3] {
+            let kept = est.of(Ask::Own(union)).kept;
+            assert_eq!((kept.lo(), kept.hi()), (5, None), "%{union}");
+        }
+        let f = facts(&[(2, Count::Exact(9))], &[]);
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        assert_eq!(est.of(Ask::Own(1)).kept, Size::between(0, 9));
+        let kept = est.of(Ask::Own(3)).kept;
+        assert_eq!((kept.lo(), kept.hi()), (9, None));
+    }
+
+    /// Law 2 is fed by counts only: a statement's own measurement is not
+    /// widened by it, a statement with no count gives nothing, and what it
+    /// derives carries no guess.
+    #[test]
+    fn a_guess_never_feeds_law_2() {
+        let ir = ir_of(&[w(&["func"], None), w(&["func", "p"], None), w(&[], None)]);
+        let b = budgets();
+        // %1 measured: neither %2's cut nor anything else moves it.
+        let f = facts(&[(1, Count::Exact(7)), (2, Count::MoreThan(CAP))], &[]);
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        assert_eq!(est.of(Ask::Own(1)).kept, Size::measured(7));
+        // A walk from %1 has a guess; nothing of it reaches an own read.
+        let walk = Ask::Walk {
+            from: 1,
+            line: 10,
+            walk: HELD,
+        };
+        assert!(est.of(walk).work.guess().is_some());
+        for v in [2, 3] {
+            assert_eq!(est.of(Ask::Own(v)).kept.guess(), None, "%{v}");
+            assert_eq!(est.of(Ask::Own(v)).work.guess(), None, "%{v}");
+        }
+        // Nothing counted: nothing derived.
+        let none = facts(&[], &[]);
+        let est = Estimator::new(&ir, &none, &b, Some(CAP));
+        for v in [1, 2, 3] {
+            assert_eq!(est.of(Ask::Own(v)).kept.point(), Point::Unknown, "%{v}");
+            assert_eq!(est.over(&[Ask::Own(v)]), None);
+            assert!(!est.certified(&[Ask::Own(v)]));
+        }
+    }
+
+    /// Law 2 never measures: a statement whose ends meet by what others'
+    /// counts say was still not read, so it is not whole (no ids are in
+    /// hand); a bound at its lower end is dropped.
+    #[test]
+    fn law_2_never_measures() {
+        let ir = ir_of(&[
+            w(&["func"], None),
+            w(&["func", "p"], None),
+            w(&["func", "p", "q"], None),
+        ]);
+        let b = budgets();
+        let f = facts(&[(1, Count::Exact(1001)), (3, Count::MoreThan(CAP))], &[]);
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        let kept = est.of(Ask::Own(2)).kept;
+        assert_eq!((kept.lo(), kept.hi()), (CAP + 1, None));
+        assert_ne!(kept.known(), Known::Measured);
+        let f = facts(&[(1, Count::Exact(0))], &[]);
+        let est = Estimator::new(&ir, &f, &b, Some(CAP));
+        assert_eq!(est.of(Ask::Own(2)).kept, Size::at_least(0));
+    }
+
+    /// THE SMALLEST (laws 2 and 4): the smallest point; unknown the
+    /// largest; of a tie, one no larger by its words than the others; then
+    /// the lower number.
+    #[test]
+    fn the_smallest_is_by_size_then_by_words_then_by_number() {
+        let ir = ir_of(&[
+            w(&[], None),
+            w(&["func"], None),
+            w(&["data"], None),
+            w(&[], None),
+        ]);
+        let b = budgets();
+        let own = |vs: &[Value]| vs.iter().map(|&v| Ask::Budgeted(v)).collect::<Vec<_>>();
+        let smallest =
+            |f: &Counts, vs: &[Value]| Estimator::new(&ir, f, &b, None).smallest(&own(vs));
+        // `all { some func }`: `all` cut, `func` not counted: law 2.
+        let cut_all = facts(&[(1, Count::MoreThan(CAP))], &[]);
+        assert_eq!(smallest(&cut_all, &[1, 2]), Some(Ask::Budgeted(2)));
+        assert_eq!(smallest(&cut_all, &[2, 1]), Some(Ask::Budgeted(2)));
+        // `all { some }`: the same words, the first written.
+        assert_eq!(smallest(&cut_all, &[1, 4]), Some(Ask::Budgeted(1)));
+        assert_eq!(smallest(&cut_all, &[4, 1]), Some(Ask::Budgeted(1)));
+        // Two tests that cannot be compared: the first written.
+        assert_eq!(smallest(&cut_all, &[1, 3, 2]), Some(Ask::Budgeted(2)));
+        // A size known beats words and number: unknown is the largest.
+        let small_data = facts(&[(3, Count::Exact(5))], &[]);
+        assert_eq!(smallest(&small_data, &[1, 2, 3]), Some(Ask::Budgeted(3)));
+        // `all` counted gives what is no larger its upper end: they tie on
+        // it, and the words decide.
+        let small_all = facts(&[(1, Count::Exact(3))], &[]);
+        assert_eq!(smallest(&small_all, &[1, 3]), Some(Ask::Budgeted(3)));
+        let data_counted = facts(&[(3, Count::Exact(40)), (2, Count::Exact(41))], &[]);
+        assert_eq!(smallest(&data_counted, &[1, 2, 3]), Some(Ask::Budgeted(3)));
+        assert_eq!(smallest(&cut_all, &[]), None);
     }
 
     /// Shares compare as fractions (A4e's two cores).
