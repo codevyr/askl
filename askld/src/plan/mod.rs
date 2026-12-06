@@ -41,6 +41,7 @@
 
 pub mod budgets;
 pub(crate) mod build;
+pub mod estimate;
 pub mod place;
 
 #[cfg(test)]
@@ -279,12 +280,9 @@ impl Count {
     /// Whether what was counted fits `budget`: `Some(true)` when it does,
     /// `Some(false)` when it does not, `None` when the count stopped below
     /// the budget (a probe capped at 1,000 says nothing of 500,000).
+    /// The verdict is the estimator's ([`estimate::walk_work`], unit E1).
     pub fn fits(self, budget: u64) -> Option<bool> {
-        match self {
-            Count::Exact(n) => Some(n <= budget),
-            Count::MoreThan(m) if m >= budget => Some(false),
-            Count::MoreThan(_) => None,
-        }
+        estimate::walk_work(Some(self), budget).fits()
     }
 
     /// For ordering sides: an exact count by itself, "more than m" after

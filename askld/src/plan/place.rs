@@ -169,6 +169,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
+use super::estimate::{self, Ask, Estimator, Known, Over};
 use super::{
     Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StageCount, StatementOp,
     Value, Walk,
@@ -664,8 +665,10 @@ pub(crate) enum Fit {
 }
 
 impl Fit {
+    /// The estimator's verdict on the walk's work ([`estimate::walk_work`],
+    /// unit E1).
     pub(crate) fn of(count: Option<Count>, budget: u64) -> Fit {
-        match count.and_then(|c| c.fits(budget)) {
+        match estimate::walk_work(count, budget).fits() {
             Some(true) => Fit::Fits,
             Some(false) => Fit::Past,
             None => Fit::Unknown,
@@ -771,16 +774,7 @@ fn larger_share(a: (Count, u64), b: (Count, u64)) -> (Count, u64) {
 /// fixed: it is read from it, and nothing is counted.
 pub fn doubts(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Vec<Doubt> {
     let placed = place_reads(ir, counts, budgets);
-    let placer = Placer {
-        ir,
-        counts,
-        budgets,
-        reads: Vec::new(),
-        about: Vec::new(),
-        placement: BTreeMap::new(),
-        cores: Vec::new(),
-        stops: Vec::new(),
-    };
+    let placer = Placer::new(ir, counts, budgets);
     let mut out = Vec::new();
     for core in &placed.cores {
         let lines: Vec<(Value, ConditionOp)> = core
@@ -828,6 +822,8 @@ struct Placer<'a> {
     ir: &'a Ir,
     counts: &'a Counts,
     budgets: &'a Budgets,
+    /// Every size the placement decides by (unit E1).
+    est: Estimator<'a>,
     reads: Vec<Read>,
     /// For each read, the statement a stop about it names.
     about: Vec<Value>,
@@ -841,31 +837,12 @@ struct Placer<'a> {
 /// stage was whole), or handed on cut by a stage (unit G1a).  A core read in
 /// stages is done once every statement of it is.
 pub(crate) fn bound_by_ids(ir: &Ir, counts: &Counts, budgets: &Budgets, v: Value) -> bool {
-    Placer {
-        ir,
-        counts,
-        budgets,
-        reads: Vec::new(),
-        about: Vec::new(),
-        placement: BTreeMap::new(),
-        cores: Vec::new(),
-        stops: Vec::new(),
-    }
-    .bound_by_ids(v)
+    Placer::new(ir, counts, budgets).bound_by_ids(v)
 }
 
 /// Place the reads of `ir`, given what was counted, within `budgets`.
 pub fn place_reads(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Placed {
-    let mut placer = Placer {
-        ir,
-        counts,
-        budgets,
-        reads: Vec::new(),
-        about: Vec::new(),
-        placement: BTreeMap::new(),
-        cores: Vec::new(),
-        stops: Vec::new(),
-    };
+    let mut placer = Placer::new(ir, counts, budgets);
     let trees: BTreeSet<usize> = ir.statements().map(|(_, s)| s.tree).collect();
     for tree in trees {
         placer.tree(tree);
@@ -958,6 +935,24 @@ impl Placed {
     }
 }
 
+impl<'a> Placer<'a> {
+    fn new(ir: &'a Ir, counts: &'a Counts, budgets: &'a Budgets) -> Self {
+        Placer {
+            ir,
+            counts,
+            budgets,
+            // The placement has no read cap: its modes are decided by the
+            // walk budgets alone.
+            est: Estimator::new(counts, budgets, None),
+            reads: Vec::new(),
+            about: Vec::new(),
+            placement: BTreeMap::new(),
+            cores: Vec::new(),
+            stops: Vec::new(),
+        }
+    }
+}
+
 impl Placer<'_> {
     fn statement(&self, v: Value) -> &StatementOp {
         self.ir.statement(v).expect("a statement")
@@ -974,8 +969,11 @@ impl Placer<'_> {
         if matches!(self.counts.stages.get(&v), Some(StageCount::Whole)) {
             return true;
         }
+        let own = Ask::Own(v);
+        // E2 removes this: `all` is never whole (rule 5).
         !self.reads_all(v)
-            && matches!(self.count(v), Some(c @ Count::Exact(_)) if c.fits(self.budgets.extent_walk) == Some(true))
+            && self.est.of(own).kept.known() == Known::Measured
+            && self.est.within_budget(&[own])
     }
 
     /// Handed on cut by a stage of its core (unit G1a): its kept rows are
@@ -1013,11 +1011,34 @@ impl Placer<'_> {
         if self.handed(v) {
             return ReadMode::Cut;
         }
-        match self.count(v).and_then(|c| c.fits(self.budgets.extent_walk)) {
-            Some(true) => ReadMode::Whole,
-            Some(false) => ReadMode::Cut,
-            None => ReadMode::AtRunTime,
+        self.mode(&[Ask::Own(v)])
+    }
+
+    /// The mode of a read whose walks are `asks`, by the estimator: cut
+    /// when one is known past its budget, whole when every one is known
+    /// within it, else decided at run time.
+    fn mode(&self, asks: &[Ask]) -> ReadMode {
+        if self.est.over(asks) == Some(Over::Budget) {
+            ReadMode::Cut
+        } else if self.est.within_budget(asks) {
+            ReadMode::Whole
+        } else {
+            ReadMode::AtRunTime
         }
+    }
+
+    /// A walk's mode: cut when an arm is counted past its budget, whole
+    /// when every arm is counted within it, else decided at run time.
+    fn walk_mode(&self, from: Value, line: Value, arms: &[WalkArm]) -> ReadMode {
+        let asks: Vec<Ask> = arms
+            .iter()
+            .map(|a| Ask::Walk {
+                from,
+                line,
+                walk: a.walk,
+            })
+            .collect();
+        self.mode(&asks)
     }
 
     /// Whether the statement's words or sources name where to start.
@@ -1112,13 +1133,17 @@ impl Placer<'_> {
             return chosen;
         }
         // In a core that has another start, `all` is walked to (unit C2).
+        // E2 removes this: `all` is never the root (rule 5).
         let rootable = |v: &Value| members.len() == 1 || !self.reads_all(*v);
         let smallest_whole = members
             .iter()
             .filter(|v| rootable(v))
-            .filter_map(|&v| match self.count(v) {
-                Some(Count::Exact(n)) => Some((n, v)),
-                _ => None,
+            .filter_map(|&v| {
+                self.est
+                    .of(Ask::Own(v))
+                    .kept
+                    .measured_value()
+                    .map(|n| (n, v))
             })
             .min();
         if let Some((n, v)) = smallest_whole {
@@ -1185,9 +1210,13 @@ impl Placer<'_> {
     fn candidates(&self, members: &[Value]) -> Vec<Value> {
         let mut whole: Vec<(u64, Value)> = members
             .iter()
-            .filter_map(|&v| match self.count(v) {
-                Some(Count::Exact(n)) if self.whole(v) => Some((n, v)),
-                _ => None,
+            .filter(|&&v| self.whole(v))
+            .filter_map(|&v| {
+                self.est
+                    .of(Ask::Own(v))
+                    .kept
+                    .measured_value()
+                    .map(|n| (n, v))
             })
             .collect();
         whole.sort();
@@ -1377,14 +1406,12 @@ impl Placer<'_> {
                 from,
                 arm: walk_arm,
             };
-            let kind = match (from, walk_arm) {
-                (End::Child, Arm::References) => WalkKind::Target,
-                _ => WalkKind::Extent,
+            let kind = if estimate::from_target(walk) {
+                WalkKind::Target
+            } else {
+                WalkKind::Extent
             };
-            let budget = match kind {
-                WalkKind::Target => self.budgets.target_walk,
-                WalkKind::Extent => self.budgets.extent_walk,
-            };
+            let budget = estimate::walk_budget(walk, self.budgets);
             arms.push(WalkArm {
                 walk,
                 kind,
@@ -1416,14 +1443,10 @@ impl Placer<'_> {
         let r = self.read_statement(root, Stage::Core, root);
         // The driver of a core nothing starts is read to that core's
         // budget (unit C4).
+        // U7 removes this: the 10,000-row budget is chosen by shape ("no start").
         let budgeted = members.len() > 1 && matches!(why, RootWhy::Budgeted(_));
         if budgeted {
-            self.reads[r].mode = match self.count(root).and_then(|c| c.fits(self.budgets.all_rows))
-            {
-                Some(true) => ReadMode::Whole,
-                Some(false) => ReadMode::Cut,
-                None => ReadMode::AtRunTime,
-            };
+            self.reads[r].mode = self.mode(&[Ask::Budgeted(root)]);
         }
         let mut host: HashMap<Value, Host> = HashMap::new();
         // The driver of a core nothing starts (unit C4) is never staged,
@@ -1459,7 +1482,7 @@ impl Placer<'_> {
                 match host[&x] {
                     Host::Staged => {
                         let arms = self.arms(value, &line, from);
-                        let mode = walk_mode(&arms);
+                        let mode = self.walk_mode(x, value, &arms);
                         let at = self.push(
                             Read {
                                 of: value,
@@ -1682,12 +1705,9 @@ impl Placer<'_> {
         // 5. Nothing of the core is known: its root, by itself.
         let (root, why) = self.root(members, lines);
         let mut mode = self.own_mode(root);
+        // U7 removes this: the 10,000-row budget is chosen by shape ("no start").
         if let RootWhy::Budgeted(_) = why {
-            mode = match self.count(root).and_then(|c| c.fits(self.budgets.all_rows)) {
-                Some(true) => ReadMode::Whole,
-                Some(false) => ReadMode::Cut,
-                None => ReadMode::AtRunTime,
-            };
+            mode = self.mode(&[Ask::Budgeted(root)]);
         }
         Some(Round::Read(vec![Read {
             of: root,
@@ -1725,7 +1745,7 @@ impl Placer<'_> {
         let mode = if by.iter().any(|&w| self.handed(w)) {
             ReadMode::Cut
         } else {
-            walk_mode(&arms)
+            self.walk_mode(from, value, &arms)
         };
         Read {
             of: v,
@@ -1840,16 +1860,7 @@ impl Placer<'_> {
             depth: super::budgets::DEPTH,
             ..*self.budgets
         };
-        let mut sub = Placer {
-            ir: self.ir,
-            counts: self.counts,
-            budgets: &limits,
-            reads: Vec::new(),
-            about: Vec::new(),
-            placement: BTreeMap::new(),
-            cores: Vec::new(),
-            stops: Vec::new(),
-        };
+        let mut sub = Placer::new(self.ir, self.counts, &limits);
         sub.core(tree, sub_members, ring_lines.clone());
         sub.check_budgets();
         if !sub.stops.is_empty() {
@@ -1967,20 +1978,4 @@ fn neighbours_of(lines: &[(Value, ConditionOp)], v: Value) -> Vec<Value> {
         .collect();
     n.sort_unstable();
     n
-}
-
-/// A walk's mode: cut when an arm is counted past its budget, whole when
-/// every arm is counted within it, else decided at run time.
-fn walk_mode(arms: &[WalkArm]) -> ReadMode {
-    let fits: Vec<Option<bool>> = arms
-        .iter()
-        .map(|a| a.count.and_then(|c| c.fits(a.budget)))
-        .collect();
-    if fits.contains(&Some(false)) {
-        ReadMode::Cut
-    } else if fits.iter().all(|f| *f == Some(true)) {
-        ReadMode::Whole
-    } else {
-        ReadMode::AtRunTime
-    }
 }
