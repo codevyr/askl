@@ -106,16 +106,16 @@
 //! rows, and every statement of the core is then cut ("at least N",
 //! [`CompiledStatement::cut_label`]).
 //!
-//! # `all` is walked to, never read (unit C2)
+//! # `all` is a source like any other (unit E2, after unit C2)
 //!
-//! In a core that has another start, a statement that reads the source
-//! `all` is walked to: it is not the root and not read by itself
-//! (`plan::place`, `Placer::reads_all`); the core's read walks to it from
-//! its neighbour, as to any statement placed fused, and its filter
-//! conjunction (its refinement predicate: `all` adds no test of its own) is
-//! the test of the rows that walk reaches.  Its rows are what the read kept
-//! of it, cut as any walked statement's are.  A lone `all` statement is its
-//! own read, as without the switch.
+//! A statement that reads the source `all` is placed as any statement
+//! (`plan::place`): whole when its own read (its wave-0 probe) came back
+//! whole, and then bound by its ids; cut, it is fused, and the core's read
+//! walks to it from its neighbour, its filter conjunction (its refinement
+//! predicate: `all` adds no test of its own) the test of the rows that walk
+//! reaches.  Its rows are then what the read kept of it, cut as any walked
+//! statement's are.  A lone `all` statement is its own read, as without the
+//! switch.
 //!
 //! # A core nothing starts is read within its budget (unit C4)
 //!
@@ -156,8 +156,8 @@
 //! by its own kind's read ([`super::given`]): the union of the ids when the
 //! layers are within the probe cap (cut when a label is), else its words AND
 //! (in these layers OR one of these label rows) as its predicate in the
-//! core's read.  A union with `all` is `all`: the statement is walked to as
-//! one that reads `all` (unit C2), its filter conjunction the test, or
+//! core's read.  A union with `all` is `all`: the statement is read as one
+//! that reads `all` (unit E2), its filter conjunction its predicate, or
 //! drives a core nothing else starts (unit C4).
 //!
 //! # A core too big for one read is read in stages (unit G1a)
@@ -790,8 +790,9 @@ fn resolved_ids(ctx: &ExecutionContext, statement: usize) -> Option<Vec<SymbolIn
 /// and every source is taken: a label use, a materialised source and a union
 /// of the two are given their rows before the tree is placed (units C1, C3,
 /// X2; `given`, `layered`), and a statement that reads `all`, alone or under
-/// `union`, is walked to with its words as the test (unit C2), or read as
-/// the root of a core nothing else starts (unit C4)
+/// `union`, is read with its words as its predicate, by its ids when whole,
+/// walked to when cut (unit E2), or as the root of a core nothing else
+/// starts (unit C4)
 /// (`reference_answer::layer_cores::every_statement_with_sources_is_taken`).
 /// And a core one read cannot take is read in stages (unit G1a): nothing
 /// leaves a core to the worklist.

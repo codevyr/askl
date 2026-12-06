@@ -145,10 +145,12 @@
 //! - A `some` statement and one between two that start have no read of
 //!   their own words (they name nothing), so they are never whole by
 //!   themselves and never a root: they are fused.
-//! - `all` IS WALKED TO, NEVER READ (unit C2): IN A CORE THAT HAS ANOTHER
-//!   START, a statement that reads the source `all` is walked to: it is not
-//!   whole by itself and not the root, whatever its count; it is fused, its
-//!   filter conjunction the test of the walk that reaches it.
+//! - `all` IS A SOURCE LIKE ANY OTHER (unit E2, which deleted unit C2's
+//!   "walked to, never read"): a statement that reads `all` is whole when
+//!   its own read (its wave-0 probe) came back whole within the budget, and
+//!   is then handed on as ids and may be the root; when that read was cut
+//!   it is known over and fused, its filter conjunction the test of the
+//!   walk that reaches it, as any cut statement.
 //! - A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4;
 //!   `DECISIONS.md` §4d, "a core with no start is run within its budget,
 //!   not refused"; the owner: "500000 is far too much I think even 5000 or
@@ -962,18 +964,14 @@ impl Placer<'_> {
         self.counts.own.get(&v).copied()
     }
 
-    /// Read whole by itself: an exact count within the extent budget.  A
-    /// statement that reads the source `all` is not: in a core it is walked
-    /// to ([`Self::reads_all`]).
+    /// Read whole by itself: an exact count within the extent budget,
+    /// whatever its source (a statement that reads `all` too, unit E2).
     fn whole(&self, v: Value) -> bool {
         if matches!(self.counts.stages.get(&v), Some(StageCount::Whole)) {
             return true;
         }
         let own = Ask::Own(v);
-        // E2 removes this: `all` is never whole (rule 5).
-        !self.reads_all(v)
-            && self.est.of(own).kept.known() == Known::Measured
-            && self.est.within_budget(&[own])
+        self.est.of(own).kept.known() == Known::Measured && self.est.within_budget(&[own])
     }
 
     /// Handed on cut by a stage of its core (unit G1a): its kept rows are
@@ -988,14 +986,12 @@ impl Placer<'_> {
         self.whole(v) || self.handed(v)
     }
 
-    /// `all` IS WALKED TO, NEVER READ (unit C2): in a core that has another
-    /// start, a statement that reads the source `all` is not read whole by
-    /// itself and not the root; its rows are what a walk from its neighbour
-    /// reaches, its filter conjunction the walk's test.  Its count is that
-    /// of the whole index under its filter, which says nothing of how many
-    /// of those rows relate to anything.  A core of one is its own read,
-    /// `all` or not; a core nothing else starts is read from it (unit C4),
-    /// as a driver that is never staged.
+    /// Whether the statement reads the source `all`.  Asked only to choose
+    /// the driver of a core nothing starts when no statement of it wrote a
+    /// test of its own (unit C4; U7 replaces that choice by shape).  Whole,
+    /// root and fusion do not ask it: a statement that reads `all` is whole
+    /// when its own read came back whole, and fused when it was cut, as any
+    /// statement (unit E2).
     fn reads_all(&self, v: Value) -> bool {
         // `v` may be an operand (a label read whole by itself): no statement.
         self.ir.statement(v).is_some_and(|s| {
@@ -1041,15 +1037,19 @@ impl Placer<'_> {
         self.mode(&asks)
     }
 
-    /// Whether the statement's words or sources name where to start.
+    /// Whether the statement's words or sources name where to start.  Its
+    /// sources do when each of them does: their `union` is no smaller than
+    /// any of them, so a union with `all` is `all` (unit X2) and names no
+    /// start.
     fn anchored(&self, s: &StatementOp) -> bool {
         s.tests_name
-            || s.operands.iter().any(|o| {
-                !matches!(
-                    self.ir.operand(*o).map(|o| o.source),
-                    Some(Source::All) | None
-                )
-            })
+            || (!s.operands.is_empty()
+                && s.operands.iter().all(|o| {
+                    !matches!(
+                        self.ir.operand(*o).map(|o| o.source),
+                        Some(Source::All) | None
+                    )
+                }))
     }
 
     fn push(&mut self, read: Read, about: Value) -> usize {
@@ -1132,12 +1132,8 @@ impl Placer<'_> {
         if let Some(chosen) = self.root_by_walks(members, lines) {
             return chosen;
         }
-        // In a core that has another start, `all` is walked to (unit C2).
-        // E2 removes this: `all` is never the root (rule 5).
-        let rootable = |v: &Value| members.len() == 1 || !self.reads_all(*v);
         let smallest_whole = members
             .iter()
-            .filter(|v| rootable(v))
             .filter_map(|&v| {
                 self.est
                     .of(Ask::Own(v))
@@ -1164,7 +1160,6 @@ impl Placer<'_> {
         let smallest_side = members
             .iter()
             .copied()
-            .filter(|v| rootable(v))
             .filter(|&v| self.anchored(self.statement(v)))
             .min_by_key(|&v| {
                 let count = self.count(v);
@@ -1176,8 +1171,8 @@ impl Placer<'_> {
         // A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): its
         // driver is a statement with a test of its own (a type, a filter
         // after `where`), the smallest by its count, ties to the one written
-        // first; `all` is walked to, never read (unit C2), unless no
-        // statement of the core wrote a test (`all { some }`).  The driver
+        // first; the statement that reads `all` only when no statement of
+        // the core wrote a test (`all { some }`).  The driver
         // reads its own rows to the budget of such a core
         // ([`Budgets::all_rows`]).  A core with no such statement and no
         // `all` is refused by the parser (a tree that starts from nothing,

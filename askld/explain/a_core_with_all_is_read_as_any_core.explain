@@ -35,19 +35,20 @@ probes:
 placement:
 core %1 %2 root=%2 why=smallest rows=1
 R1 = read %2 driver=own : whole
-R2 = read %4 driver=walk from=%2 : runtime
+R2 = read %1 driver=own : whole
+     test %3 depth=1
+R3 = read %4 driver=walk from=%2 : runtime
      arm refs kind=target budget=30000 visits=Reference fenced
      arm has kind=extent budget=500000 visits=Instance
-     test %1 depth=1
-     test %3 depth=1
+     ids %1 fenced
 
 worklist of %1:
 compiled:
 core %1 %2 root=%2
 %10 = compiled %2
      kept %2 how=ids : Set<Instance, whole> 1
-     kept %1 how=walk along=%4 from=%2 : Set<Instance, whole> 1
-%11 = read %2 step=compiled:%10 cached_read plain #b19f7818a396cefd nolimit
+     kept %1 how=ids along=%4 from=%2 : Set<Instance, whole> 1
+%11 = read %2 step=compiled:%10 cached_read plain #07b3230e781af1c4 nolimit
 %12 = read %1 step=rows:%10 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
 %13 = read %1 step=rows:%10 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
 %14 = read %1 step=rows:%10 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
