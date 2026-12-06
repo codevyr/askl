@@ -384,6 +384,17 @@ tokens! {
 }
 
 tokens! {
+    /// How an estimate is known (`known=` on a placed read, unit E6).
+    Known (At::After(Key::Known)) {
+        Measured => "measured", "exactly: counted, or read whole";
+        Bound => "bound", "at most an upper end, from counts, and at least a lower end when one is given";
+        Atleast => "atleast", "at least a lower end above zero, from counts; no upper end (a guess beside it is printed ~g)";
+        Guess => "guess", "only a guess: no upper end and no lower end above zero; never checked";
+        Unknown => "unknown", "nothing is known of it";
+    }
+}
+
+tokens! {
     /// How a probe was asked (`asked=`).
     Asked (At::After(Key::Asked)) {
         Own => "own", "its own words, bound by no neighbour";
@@ -505,6 +516,10 @@ tokens! {
         Summed => "summed", "what they took summed";
         Unfinished => "unfinished", "how many never finished";
         For => "for", "the statement it was issued for";
+        Work => "work", "on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order, the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
+        Kept => "kept", "on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
+        Known => "known", "on a placed read, how its work= and its kept= are known, in that order: measured, bound, atleast, guess or unknown";
+        Actual => "actual", "on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end";
     }
 }
 
@@ -570,6 +585,7 @@ pub fn every_token() -> BTreeSet<Token> {
         of(StopWhy::ALL, StopWhy::token),
         of(KeptHow::ALL, KeptHow::token),
         of(Asked::ALL, Asked::token),
+        of(Known::ALL, Known::token),
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
         of(Path::ALL, Path::token),
@@ -622,6 +638,7 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
             of(KeptHow::ALL, KeptHow::word, KeptHow::meaning),
         ),
         ("asked", of(Asked::ALL, Asked::word, Asked::meaning)),
+        ("known", of(Known::ALL, Known::word, Known::meaning)),
         ("step", of(Step::ALL, Step::word, Step::meaning)),
         ("flag", of(Flag::ALL, Flag::word, Flag::meaning)),
         ("path", of(Path::ALL, Path::word, Path::meaning)),
