@@ -32,19 +32,21 @@ probes:
 %6 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 8
 %7 = read %1 step=probe:%6 cached_read plain #588edf15001ad62a limit=1001 rows=8 : whole
 placement:
-core %1 %2 root=%1 why=budgeted rows=8/10000
+core %1 %2 root=%1 why=smallest rows=8
 R1 = read %1 driver=own : whole
      test %3 depth=1
-     test %4 depth=1
+R2 = read %4 driver=walk from=%1 : runtime
+     arm refs kind=extent budget=500000 visits=Reference
+     arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
 
 worklist of %1:
 compiled:
 core %1 %2 root=%1
 %8 = compiled %1
-     kept %1 how=own : Set<Instance, whole> 4
-     kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 5
-%9 = read %1 step=compiled:%8 cached_read plain #0dee2fb9b21a2e97 nolimit
+     kept %1 how=ids : Set<Instance, whole> 4
+     kept %2 how=perrow along=%4 from=%1 per=62500 total=500000 : Set<Instance, whole> 5
+%9 = read %1 step=compiled:%8 cached_read plain #e477e245cb886a14 nolimit
 %10 = read %1 step=rows:%8 cached_read persistent #17adc25f033687c1 limit=1001 rows=7 : whole
 %11 = read %1 step=rows:%8 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
 %12 = read %1 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=4 : whole

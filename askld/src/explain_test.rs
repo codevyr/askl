@@ -660,23 +660,42 @@ fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
     );
 }
 
-/// `all` IS WALKED TO, NEVER READ (unit C2): a core with `all` and a start
-/// elsewhere is compiled from that start.  `all`'s statement is not the
-/// root and not read by itself: the read walks to it from its neighbour,
-/// with its filter conjunction as the test, and its rows are what that walk
-/// kept.  With the switch off the worklist answers it as before.
+/// `all` IS A SOURCE LIKE ANY OTHER (unit E2): `all where func` is 8 rows
+/// here, so its own read (its probe) is whole, and it is handed on as ids
+/// like any whole statement: read by itself and bound into the walk from
+/// `"e"`, the smaller.  Under a cap of 3 its probe is cut: it is known over
+/// and fused, walked to from `"e"` with its filter conjunction as the test
+/// (unit C2's read), and `"e"` still roots the core.  The answer is the
+/// same either way, and the worklist's.
 #[test]
-fn a_core_with_all_walks_to_it_from_its_neighbour() {
+fn a_core_with_all_is_read_as_any_core() {
     let query = r#"all where func { "e" }"#;
+    let answer = |text: &str| -> String {
+        let at = text.find("\nanswer:\n").expect("an answer");
+        text[at..].to_string()
+    };
     let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-    assert!(text.contains("root=%2"), "{text}");
-    assert!(!text.contains("R2 = read %1 "), "{text}");
-    assert!(text.contains("= compiled %"), "{text}");
-    assert!(text.contains("kept %1 how=walk along=%4 from=%2"), "{text}");
+    assert!(text.contains("root=%2 why=smallest rows=1"), "{text}");
+    assert!(text.contains("= read %1 driver=own : whole\n"), "{text}");
+    assert!(text.contains("     ids %1 fenced\n"), "{text}");
+    assert!(text.contains("kept %1 how=ids "), "{text}");
+    assert!(!text.contains("kept %1 how=walk"), "{text}");
     let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
     assert!(!off.contains("= compiled %"), "{off}");
+    assert_eq!(answer(&text), answer(&off), "{text}\n{off}");
+
+    let cut = explain_switched(TEST_INPUT_A, query, Some(3), None, true, None);
+    assert!(
+        cut.contains("probe %1 attempt=1 round=0 asked=own : Set<Instance, cut>"),
+        "{cut}"
+    );
+    assert!(cut.contains("root=%2 why=smallest rows=1"), "{cut}");
+    assert!(!cut.contains("= read %1 driver="), "{cut}");
+    assert!(cut.contains("     test %1 depth=1\n"), "{cut}");
+    assert!(cut.contains("kept %1 how=walk along=%4 from=%2"), "{cut}");
+    assert_eq!(answer(&cut), answer(&text), "{cut}");
     explained_compiled(
-        "a_core_with_all_walks_to_it_from_its_neighbour",
+        "a_core_with_all_is_read_as_any_core",
         TEST_INPUT_A,
         query,
         None,
@@ -684,11 +703,14 @@ fn a_core_with_all_walks_to_it_from_its_neighbour() {
 }
 
 /// A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): a core no
-/// statement of which names a start is compiled, driven by a statement with
-/// a test of its own (else the one that reads `all`), `why=budgeted`, its
-/// own rows the read's driver, every other statement of the core fused into
-/// that read as a test.  Nothing falls back to the worklist; with the switch
-/// off the worklist answers it as before.
+/// statement of which names a start, none of it whole (here under a cap of
+/// 3, which cuts `all`'s probe, as a large index does), is compiled, driven
+/// by a statement with a test of its own (else the one that reads `all`),
+/// `why=budgeted`, its own rows the read's driver, every other statement of
+/// the core fused into that read as a test.  Where `all`'s probe is whole it
+/// is whole as any statement (unit E2) and roots the core by its count.
+/// Nothing falls back to the worklist; with the switch off the worklist
+/// answers it as before.
 #[test]
 fn a_core_nothing_starts_is_read_from_all() {
     for (query, root, other) in [
@@ -696,7 +718,7 @@ fn a_core_nothing_starts_is_read_from_all() {
         (r#"all { some }"#, 1, 2),
         (r#"all where func { some func }"#, 1, 2),
     ] {
-        let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+        let text = explain_switched(TEST_INPUT_A, query, Some(3), None, true, None);
         assert!(!text.contains("why=nostart"), "{text}");
         assert!(!text.contains(" worklist "), "{text}");
         assert!(
@@ -713,6 +735,10 @@ fn a_core_nothing_starts_is_read_from_all() {
         );
         assert!(text.contains(&format!("= compiled %{root}")), "{text}");
         assert!(text.contains(&format!("kept %{root} how=own")), "{text}");
+        let whole = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+        assert!(whole.contains("root=%1 why=smallest"), "{whole}");
+        assert!(!whole.contains("why=budgeted"), "{whole}");
+        assert!(!whole.contains(" worklist "), "{whole}");
         let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
         assert!(!off.contains("= compiled %"), "{off}");
     }
