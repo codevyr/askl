@@ -38,15 +38,15 @@ probes:
 %7 = read %1 step=probe:%6 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
 core %1 root=%1 why=smallest rows=1
-R1 = read %1 driver=own : whole
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 own reads:
 %8 = read %1 step=own cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 
 start of %2:
 placement:
 core %2 root=%2 why=first
-R2 = read %4 stage=before driver=value from=%1 : whole
-R3 = read %2 driver=ids from=%4 : runtime
+R2 = read %4 stage=before driver=value from=%1 work=1/500000 kept=1 known=measured,measured : whole
+R3 = read %2 driver=ids from=%4 work=?/500000 kept=? known=unknown,unknown actual=1 : runtime
 R4 = read %3 stage=after driver=kept from=%2 : runtime
 
 worklist of %2:

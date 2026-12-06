@@ -34,10 +34,10 @@ given:
 %8 = read %2 step=given cached_read plain #4b391ba8b15204e2 limit=1001 rows=1 : whole
 placement:
 core %1 %2 root=%1 why=smallest rows=1
-R1 = read %4 stage=before driver=materialised : runtime
-R2 = read %1 driver=own : whole
-R3 = read %2 driver=ids from=%4 : whole
-R4 = read %3 driver=walk from=%1 : runtime
+R1 = read %4 stage=before driver=materialised work=?/500000 kept=? known=unknown,unknown : runtime
+R2 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R3 = read %2 driver=ids from=%4 work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R4 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      ids %2 fenced

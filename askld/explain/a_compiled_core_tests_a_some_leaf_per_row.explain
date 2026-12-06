@@ -32,8 +32,8 @@ probes:
 %6 = read %1 step=probe:%5 cached_read plain #dca488b56bf01fed limit=5 rows=1 : whole
 placement:
 core %1 %2 root=%1 why=smallest rows=1
-R1 = read %1 driver=own : whole
-R2 = read %3 driver=walk from=%1 : runtime
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=5 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
