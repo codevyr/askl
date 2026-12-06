@@ -960,19 +960,20 @@ fn all_with_some_tests(all_tests: bool, some_tests: bool) -> Ir {
 }
 
 /// A CORE NOTHING STARTS IS READ FROM `all` WITHIN ITS BUDGET (unit C4):
-/// with no statement that names a start, the statement that reads `all` is
-/// the root (`why=all`); its own rows drive the core's one read, to the
-/// extent budget (cut past it), and the rest of the core is fused into that
-/// read as tests, whatever `all`'s count: `all` is never read whole by
-/// itself, so nothing is staged from it.  A lone `all` is its own read.
+/// with no statement that names a start and none whole, the statement that
+/// reads `all` is the root (`why=budgeted`); its own rows drive the core's
+/// one read, to [`Budgets::all_rows`] (cut past it), and the rest of the
+/// core is fused into that read as tests: nothing is staged from it.  Read
+/// whole by itself (an exact count within the budget) it is whole as any
+/// statement (unit E2): the root by its count, staged, the rest read from
+/// its ids.
 #[test]
 fn a_core_nothing_else_starts_is_read_from_all() {
     let ir = all_with_some();
     for (count, mode) in [
         (None, ReadMode::AtRunTime),
         (Some(capped()), ReadMode::AtRunTime),
-        (Some(exact(5)), ReadMode::Whole),
-        (Some(exact(500_001)), ReadMode::Cut),
+        (Some(Count::MoreThan(10_000)), ReadMode::Cut),
     ] {
         let c = counts(&count.map(|n| vec![(1, n)]).unwrap_or_default());
         let placed = place(&ir, &c);
@@ -990,6 +991,18 @@ fn a_core_nothing_else_starts_is_read_from_all() {
         assert_eq!(fused_in(&placed, 4), (at, 1), "{placed:#?}");
         assert_eq!(placed.reads.len(), 1, "{placed:#?}");
     }
+    let placed = place(&ir, &counts(&[(1, exact(5))]));
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (1, RootWhy::SmallestWhole(5)),
+        "{placed:#?}"
+    );
+    let root = read_of(&placed, 1);
+    assert_eq!((&root.driver, root.mode), (&Driver::Own, ReadMode::Whole));
+    assert!(
+        matches!(read_of(&placed, 3).driver, Driver::Walk { from: 1, .. }),
+        "{placed:#?}"
+    );
 }
 
 /// THE DRIVER OF A CORE NOTHING STARTS (unit C4): a statement with a test
@@ -1023,40 +1036,228 @@ fn a_core_nothing_starts_is_driven_by_a_statement_with_words() {
 }
 
 /// THE BUDGET OF A CORE NOTHING ELSE STARTS (unit C4): the root that reads
-/// `all` is whole to [`Budgets::all_rows`] and cut past it, at N−1, N and
-/// N+1, under the default and under a budget given; the extent budget does
-/// not decide it.
+/// `all`, with none of the core whole, is cut when its read is known past
+/// [`Budgets::all_rows`] and decided at run time short of it, at N−1 and N
+/// rows known, under the default and under a budget given; the extent
+/// budget does not decide it.
 #[test]
-fn a_root_that_reads_all_is_whole_to_its_budget_and_cut_past_it() {
+fn a_root_that_reads_all_is_cut_past_its_budget() {
     let ir = all_with_some();
-    let mode = |count: u64, budgets: &Budgets| {
-        read_of(&place_reads(&ir, &counts(&[(1, exact(count))]), budgets), 1).mode
+    let mode = |more_than: u64, budgets: &Budgets| {
+        let placed = place_reads(&ir, &counts(&[(1, Count::MoreThan(more_than))]), budgets);
+        assert!(
+            matches!(placed.cores[0].why, RootWhy::Budgeted(_)),
+            "{placed:#?}"
+        );
+        read_of(&placed, 1).mode
     };
     let default = Budgets::default();
     assert_eq!(default.all_rows, 10_000);
-    for (n, want) in [
-        (9_999, ReadMode::Whole),
-        (10_000, ReadMode::Whole),
-        (10_001, ReadMode::Cut),
-    ] {
-        assert_eq!(mode(n, &default), want, "{n}");
+    for (n, want) in [(9_999, ReadMode::AtRunTime), (10_000, ReadMode::Cut)] {
+        assert_eq!(mode(n, &default), want, "more than {n}");
     }
     let small = Budgets {
         all_rows: 4,
         ..Budgets::default()
     };
-    for (n, want) in [
-        (3, ReadMode::Whole),
-        (4, ReadMode::Whole),
-        (5, ReadMode::Cut),
-    ] {
-        assert_eq!(mode(n, &small), want, "{n}");
+    for (n, want) in [(3, ReadMode::AtRunTime), (4, ReadMode::Cut)] {
+        assert_eq!(mode(n, &small), want, "more than {n}");
     }
     let small_extent = Budgets {
         extent_walk: 4,
         ..Budgets::default()
     };
-    assert_eq!(mode(5, &small_extent), ReadMode::Whole);
+    assert_eq!(mode(5, &small_extent), ReadMode::AtRunTime);
+}
+
+/// `all where func { "b" }` (`reads_all`: the statement reads `all`), or
+/// its twin `w { "b" }` whose first statement reads its own words.
+fn all_with_a_name(reads_all: bool) -> Ir {
+    let mut ops = vec![
+        (
+            1,
+            Op::Statement(StatementOp {
+                operands: if reads_all { vec![4] } else { Vec::new() },
+                own_test: true,
+                text: "all where func".to_string(),
+                ..match st(None, Role::Required, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (2, named(Some(1), "\"b\"")),
+        (3, line(1, 2, Edge::ALL)),
+    ];
+    if reads_all {
+        ops.push((
+            4,
+            Op::Operand(OperandOp {
+                statement: 1,
+                source: Source::All,
+                text: "all".to_string(),
+            }),
+        ));
+    }
+    ir(ops)
+}
+
+/// The placement of a core with its operands left out: who roots it and
+/// why, and each read's statement, driver, bound values, mode and tests.
+fn without_operands(placed: &Placed, operands: &[Value]) -> String {
+    let reads: Vec<String> = placed
+        .reads
+        .iter()
+        .map(|r| {
+            let tests: Vec<&(Value, usize)> = r
+                .tests
+                .iter()
+                .filter(|(v, _)| !operands.contains(v))
+                .collect();
+            format!(
+                "%{} {:?} {:?} {:?} {:?} {:?}",
+                r.of, r.stage, r.driver, r.bound, r.mode, tests
+            )
+        })
+        .collect();
+    let cores: Vec<String> = placed
+        .cores
+        .iter()
+        .map(|c| format!("{:?} root={} {:?}", c.statements, c.root, c.why))
+        .collect();
+    format!("{cores:?}\n{reads:#?}")
+}
+
+/// `all` IS A SOURCE LIKE ANY OTHER (unit E2): a statement that reads `all`
+/// whose own read came back whole is whole, exactly as one that reads its
+/// own words: it may be the root (its count the smallest), it is read by
+/// itself and handed on as ids, and the placement is that of its twin
+/// without `all`.
+#[test]
+fn a_whole_statement_that_reads_all_is_placed_as_any_whole_statement() {
+    for (all, b, root) in [(3, 5, 1), (5, 3, 2)] {
+        let c = counts(&[(1, exact(all)), (2, exact(b))]);
+        let placed = place(&all_with_a_name(true), &c);
+        let twin = place(&all_with_a_name(false), &c);
+        assert_eq!(
+            without_operands(&placed, &[4]),
+            without_operands(&twin, &[]),
+            "{placed:#?}"
+        );
+        assert_eq!(
+            (placed.cores[0].root, placed.cores[0].why),
+            (root, RootWhy::SmallestWhole(all.min(b))),
+            "{placed:#?}"
+        );
+        let own = read_of(&placed, 1);
+        assert_eq!((&own.driver, own.mode), (&Driver::Own, ReadMode::Whole));
+        let walk = read_of(&placed, 3);
+        let other = if root == 1 { 2 } else { 1 };
+        assert!(
+            matches!(walk.driver, Driver::Walk { from, .. } if from == root),
+            "{walk:?}"
+        );
+        assert_eq!(
+            walk.bound,
+            vec![Bound {
+                value: other,
+                fenced: true
+            }],
+            "{placed:#?}"
+        );
+    }
+}
+
+/// A statement that reads `all` whose own read was cut is known over and
+/// fused, as any cut statement is (unit E2): it never roots a core ahead
+/// of a whole statement, and with nothing whole it does not drive where a
+/// statement that names a start can.
+#[test]
+fn a_cut_statement_that_reads_all_is_fused_and_never_drives_ahead_of_a_whole_one() {
+    let ir = all_with_a_name(true);
+    let placed = place(&ir, &counts(&[(1, capped()), (2, exact(5))]));
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (2, RootWhy::SmallestWhole(5)),
+        "{placed:#?}"
+    );
+    let at = match placed.placement[&3] {
+        Placement::Read(at) => at,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(fused_in(&placed, 1), (at, 1), "{placed:#?}");
+    // Nothing whole: the statement that names a start drives, as before.
+    let placed = place(&ir, &counts(&[(1, capped()), (2, capped())]));
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (2, RootWhy::NoneWhole(Some(capped()))),
+        "{placed:#?}"
+    );
+    assert_eq!(fused_in(&placed, 1).1, 1, "{placed:#?}");
+    // Not counted at all: neither whole, the name drives.
+    let placed = place(&ir, &counts(&[(2, exact(5))]));
+    assert_eq!(placed.cores[0].root, 2, "{placed:#?}");
+}
+
+/// A UNION WITH `all` IS `all` (unit X2), also to the driver of its core:
+/// `@x "a"; all union #x { some func }` with nothing whole names no start,
+/// though `#x` would, and is driven by `some func` within the core's budget
+/// (unit C4), as `all { some func }` is; the union does not drive from its
+/// label's rows.
+#[test]
+fn a_union_with_all_names_no_start() {
+    let ir = ir(vec![
+        (
+            1,
+            Op::Statement(StatementOp {
+                operands: vec![4, 5],
+                own_test: false,
+                text: "all union #x".to_string(),
+                ..match st(None, Role::Required, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (
+            2,
+            Op::Statement(StatementOp {
+                kind: Kind::Some,
+                own_test: true,
+                text: "some func".to_string(),
+                ..match st(Some(1), Role::Required, false) {
+                    Op::Statement(s) => s,
+                    _ => unreachable!(),
+                }
+            }),
+        ),
+        (3, line(1, 2, Edge::ALL)),
+        (
+            4,
+            Op::Operand(OperandOp {
+                statement: 1,
+                source: Source::All,
+                text: "all".to_string(),
+            }),
+        ),
+        (
+            5,
+            Op::Operand(OperandOp {
+                statement: 1,
+                source: Source::Label { provider: None },
+                text: "#x".to_string(),
+            }),
+        ),
+    ]);
+    for c in [Counts::default(), counts(&[(1, capped())])] {
+        let placed = place(&ir, &c);
+        assert_eq!(
+            (placed.cores[0].root, placed.cores[0].why),
+            (2, RootWhy::Budgeted(None)),
+            "{placed:#?}"
+        );
+        assert_eq!(fused_in(&placed, 1).1, 1, "{placed:#?}");
+    }
 }
 
 /// The budget stops name the statement the read is for and the budget.

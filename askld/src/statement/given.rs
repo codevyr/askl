@@ -73,7 +73,8 @@
 //! id under its words.  Within the cap it is given the union of the ids (cut
 //! when a label is); past it its predicate in the core's read is its words
 //! AND (in these layers OR one of these label rows).  A union with `all` is
-//! `all`, and nothing is read for it here (unit C2 walks to it).
+//! `all`, and nothing is read for it here (its probe is its own read, unit
+//! E2).
 //!
 //! A source in a core too big for one read is given its rows the same way:
 //! that core is read in stages (unit G1a, [`super::staged`]), and its stages
@@ -146,7 +147,7 @@ enum Taken {
     /// operands' rows ([`give_union`]).
     Union,
     /// `all`, alone or under `union` with other sources: a union with `all`
-    /// is `all`, walked to with the statement's words as the test (unit C2).
+    /// is `all`, read with the statement's words as its predicate (unit E2).
     All,
 }
 

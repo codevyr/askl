@@ -1,6 +1,7 @@
-//! `all` IS WALKED TO, NEVER READ (unit C2).  With the switch of unit A4
-//! on, a core with the source `all` and a start elsewhere is compiled: `all`
-//! is walked to, not the root and not read by itself; its statement's rows are the
+//! `all` IS A SOURCE LIKE ANY OTHER (unit E2, after unit C2).  With the
+//! switch of unit A4 on, a core with the source `all` is compiled.  Where
+//! `all`'s own read is whole it is handed on as ids, as any whole
+//! statement; where it is cut, `all` is walked to, its statement's rows the
 //! rows a walk from its neighbour reaches, tested in SQL by the statement's
 //! filter conjunction.  The worklist read `all` by itself, cut at the read
 //! cap, and narrowed it in Rust, so it could lose rows that relate.
@@ -175,6 +176,12 @@ fn a_core_only_all_could_start_is_read_from_all() {
     }
 }
 
+/// The probe cap under which `all`'s own read (its wave-0 probe) is cut
+/// on these fixtures, as on a large index: nothing of the core is whole,
+/// so it is a core nothing starts, read within its budget (unit C4).  With
+/// `all` whole it would be the root as any whole statement (unit E2).
+const ALL_CUT: Option<usize> = Some(3);
+
 /// THE READ OF `all` CUT AT ITS BUDGET IS A LOWER BOUND.  Under a budget
 /// of 4 rows of `all` (`Budgets::all_rows`), the read of `all where func`
 /// stops after 4 of the 21
@@ -185,7 +192,7 @@ fn a_core_only_all_could_start_is_read_from_all() {
 #[test]
 fn a_core_read_from_all_cut_at_its_budget_is_a_lower_bound() {
     for query in [r#"all where func { some func }"#, r#"all { some func }"#] {
-        let case = case(TEST_INPUT_ESCALATION, query, None, None);
+        let case = case(TEST_INPUT_ESCALATION, query, None, ALL_CUT);
         let (on, oracle) = on_within(
             &case,
             crate::plan::Budgets {
@@ -213,7 +220,7 @@ fn a_core_read_from_all_cut_at_its_budget_is_a_lower_bound() {
 #[test]
 fn a_core_read_from_all_is_whole_to_its_budget() {
     let query = r#"all where func { some func }"#;
-    let case = case(TEST_INPUT_ESCALATION, query, None, None);
+    let case = case(TEST_INPUT_ESCALATION, query, None, ALL_CUT);
     for (rows, cut) in [(28, true), (29, false), (30, false)] {
         let (on, oracle) = on_within(
             &case,
@@ -236,7 +243,7 @@ fn a_core_read_from_all_is_whole_to_its_budget() {
 #[test]
 fn the_walks_of_a_core_read_within_its_budget_are_bound_by_it() {
     let query = r#"all { some func }"#;
-    let case = case(TEST_INPUT_A, query, None, None);
+    let case = case(TEST_INPUT_A, query, None, ALL_CUT);
     for (rows, cut) in [(15, true), (16, false), (17, false)] {
         let (on, oracle) = on_within(
             &case,
