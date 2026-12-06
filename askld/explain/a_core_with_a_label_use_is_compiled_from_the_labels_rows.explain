@@ -47,7 +47,7 @@ probes:
 %9 = read %1 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
 core %1 root=%1 why=smallest rows=1
-R1 = read %1 driver=own : whole
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 own reads:
 %10 = read %1 step=own cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 
@@ -59,10 +59,10 @@ given:
 %13 = read %3 step=given cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
 placement:
 core %2 %3 root=%2 why=smallest rows=1
-R2 = read %6 stage=before driver=value from=%1 : whole
-R3 = read %2 driver=own : whole
-R4 = read %3 driver=ids from=%6 : whole
-R5 = read %5 driver=walk from=%2 : runtime
+R2 = read %6 stage=before driver=value from=%1 work=1/500000 kept=1 known=measured,measured : whole
+R3 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R4 = read %3 driver=ids from=%6 work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R5 = read %5 driver=walk from=%2 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      ids %3 fenced

@@ -46,9 +46,9 @@ counts:
 %14 = read %3 step=count cached_read plain #f01051b3eb66fe1d nolimit
 placement:
 core %1 %2 %3 root=%3 why=smaller rows=1 largest=10/30000 over=%1 overlargest=10/12
-R1 = read %3 driver=own : whole
-R2 = read %1 driver=own : whole
-R3 = read %5 driver=walk from=%3 : whole
+R1 = read %3 driver=own work=1/12 kept=1 known=measured,measured actual=1 : whole
+R2 = read %1 driver=own work=1/12 kept=1 known=measured,measured actual=1 : whole
+R3 = read %5 driver=walk from=%3 work=10/30000,0/12 kept=? known=measured,unknown actual=1 : whole
      arm refs kind=target budget=30000 visits=Reference fenced count=10
      arm has kind=extent budget=12 visits=Instance count=0
      test %2 depth=1

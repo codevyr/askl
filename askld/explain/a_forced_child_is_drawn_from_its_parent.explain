@@ -35,8 +35,8 @@ probes:
 placement:
 core %1 root=%1 why=smallest rows=1
 core %2 root=%2 why=smallest rows=1
-R1 = read %1 driver=own : whole
-R2 = read %2 driver=own : whole
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 own reads:
 %8 = read %1 step=own cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 %9 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole

@@ -174,7 +174,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
-use super::estimate::{self, Ask, Estimator, Known, Over};
+use super::estimate::{self, Ask, Estimator, Known, Over, Said};
 use super::{
     Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StageCount, StatementOp,
     Value, Walk,
@@ -392,6 +392,11 @@ pub struct Read {
     /// the read's own rows).
     pub tests: Vec<(Value, usize)>,
     pub mode: ReadMode,
+    /// What the estimator said of it when it was placed (unit E6): printed
+    /// beside it and checked against what it kept, never read to decide
+    /// anything.  `None` for an optional statement's read: driven from its
+    /// neighbour's final rows, it is no read the estimator is asked of.
+    pub said: Option<Said>,
 }
 
 /// What leads to a read's rows.
@@ -1025,6 +1030,20 @@ impl Placer<'_> {
         self.mode(&asks)
     }
 
+    /// What the estimator says of a walk from `from` along `line`, one ask
+    /// per arm, which reaches `reached` (unit E6).
+    fn walk_said(&self, from: Value, line: Value, arms: &[WalkArm], reached: Value) -> Said {
+        let asks: Vec<Ask> = arms
+            .iter()
+            .map(|a| Ask::Walk {
+                from,
+                line,
+                walk: a.walk,
+            })
+            .collect();
+        self.est.said(&asks, reached)
+    }
+
     /// Whether the statement's words or sources name where to start.  Its
     /// sources do when each of them does: their `union` is no smaller than
     /// any of them, so a union with `all` is `all` (unit X2) and names no
@@ -1080,6 +1099,7 @@ impl Placer<'_> {
                         bound: Vec::new(),
                         tests: Vec::new(),
                         mode,
+                        said: Some(self.est.said(&[Ask::Own(o)], o)),
                     },
                     v,
                 );
@@ -1108,6 +1128,7 @@ impl Placer<'_> {
                     bound: Vec::new(),
                     tests: Vec::new(),
                     mode: ReadMode::AtRunTime,
+                    said: None,
                 },
                 v,
             );
@@ -1331,6 +1352,7 @@ impl Placer<'_> {
                 bound: Vec::new(),
                 tests: Vec::new(),
                 mode,
+                said: Some(self.est.said(&[Ask::Own(v)], v)),
             },
             about,
         );
@@ -1417,6 +1439,7 @@ impl Placer<'_> {
         let budgeted = members.len() > 1 && matches!(why, RootWhy::Budgeted(_));
         if budgeted {
             self.reads[r].mode = self.mode(&[Ask::Budgeted(root)]);
+            self.reads[r].said = Some(self.est.said(&[Ask::Budgeted(root)], root));
         }
         let mut host: HashMap<Value, Host> = HashMap::new();
         // The driver of a core nothing starts (unit C4) is never staged,
@@ -1453,6 +1476,7 @@ impl Placer<'_> {
                     Host::Staged => {
                         let arms = self.arms(value, &line, from);
                         let mode = self.walk_mode(x, value, &arms);
+                        let said = self.walk_said(x, value, &arms, y);
                         let at = self.push(
                             Read {
                                 of: value,
@@ -1461,6 +1485,7 @@ impl Placer<'_> {
                                 bound: Vec::new(),
                                 tests: Vec::new(),
                                 mode,
+                                said: Some(said),
                             },
                             root,
                         );
@@ -1675,9 +1700,11 @@ impl Placer<'_> {
         // 5. Nothing of the core is known: its root, by itself.
         let (root, why) = self.root(members, lines);
         let mut mode = self.own_mode(root);
+        let mut ask = Ask::Own(root);
         // U7 removes this: the 10,000-row budget is chosen by shape ("no start").
         if let RootWhy::Budgeted(_) = why {
-            mode = self.mode(&[Ask::Budgeted(root)]);
+            ask = Ask::Budgeted(root);
+            mode = self.mode(&[ask]);
         }
         Some(Round::Read(vec![Read {
             of: root,
@@ -1686,6 +1713,7 @@ impl Placer<'_> {
             bound: Vec::new(),
             tests: Vec::new(),
             mode,
+            said: Some(self.est.said(&[ask], root)),
         }]))
     }
 
@@ -1717,6 +1745,7 @@ impl Placer<'_> {
         } else {
             self.walk_mode(from, value, &arms)
         };
+        let said = self.walk_said(from, value, &arms, v);
         Read {
             of: v,
             stage: Stage::Staged,
@@ -1732,6 +1761,7 @@ impl Placer<'_> {
                 .collect(),
             tests: vec![(v, 1)],
             mode,
+            said: Some(said),
         }
     }
 
@@ -1869,12 +1899,18 @@ impl Placer<'_> {
                 queue.push_back(y);
             }
         }
-        let driver = match first_line {
-            Some((c, l, end)) if bound.contains(&root) => Driver::Walk {
-                from: root,
-                arms: self.arms(c, &l, end),
-            },
-            _ => Driver::Own,
+        let (driver, said) = match first_line {
+            Some((c, l, end)) if bound.contains(&root) => {
+                let arms = self.arms(c, &l, end);
+                let reached = if end == End::Parent {
+                    l.child
+                } else {
+                    l.parent
+                };
+                let said = self.walk_said(root, c, &arms, reached);
+                (Driver::Walk { from: root, arms }, said)
+            }
+            _ => (Driver::Own, self.est.said(&[Ask::Own(root)], root)),
         };
         let read = Read {
             of: around,
@@ -1896,6 +1932,7 @@ impl Placer<'_> {
                 .map(|v| (v, depth[&v]))
                 .collect(),
             mode,
+            said: Some(said),
         };
         Some(Ring {
             around,

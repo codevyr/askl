@@ -48,6 +48,14 @@
 //!    [`Estimator::certified`] and [`Estimator::within_budget`] read `lo`
 //!    and `hi` only.  In unit E1 nothing in the placement reads a guess.
 //!
+//! VISIBLE AND CHECKED (unit E6): the placement keeps what the estimator
+//! said of each read it placed ([`Said`], [`Estimator::said`]), `askl
+//! explain` prints it beside the read with what the read kept, and a debug
+//! build refuses a query on which a measured or bound `kept` was exceeded
+//! ([`Said::contradicted_by`]), so the test suite gates laws 2 and 3 as
+//! claimed.  The engine does not report the rows a read walked, so `work`
+//! is printed and never checked.
+//!
 //! What it does not do yet (later units): order the reads of a core by work
 //! (`cheaper`, E4), name the counts that would settle a guess
 //! (`to_measure`).
@@ -273,6 +281,134 @@ pub struct Estimate {
     pub kept: Size<u64>,
 }
 
+/// WHAT THE ESTIMATOR SAID OF ONE PLACED READ, before it ran (unit E6,
+/// `17-estimator.md` §5): kept by the placement on the read, printed by
+/// `askl explain` beside it, and checked against what the read kept
+/// ([`Said::contradicted_by`]).  It is a record: nothing reads it to decide
+/// anything (law 7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Said {
+    /// The work of each of its asks, in order: one per arm of a walk, one
+    /// for an own read.  Each is a share of its own budget, so they are not
+    /// summed.
+    pub work: Vec<Size<Share>>,
+    /// The rows it keeps of [`Self::keeps`]: of one ask, that ask's; of the
+    /// arms of a walk, their union: at least what any arm keeps, at most
+    /// what they keep together when each says.
+    pub kept: Size<u64>,
+    /// The statement whose rows [`Self::kept`] counts: an own read's
+    /// statement (or operand), the statement a walk reaches.
+    pub keeps: Value,
+}
+
+impl Said {
+    /// How the work is known: as the least known of its asks
+    /// ([`Provenance`]'s order).
+    pub fn work_provenance(&self) -> Provenance {
+        self.work
+            .iter()
+            .map(|w| w.provenance())
+            .max()
+            .unwrap_or(Provenance::Unknown)
+    }
+
+    /// THE SOUNDNESS CHECK of one read (unit E6): whether `actual`, the rows
+    /// the executed read kept of [`Self::keeps`] after the rest of the read
+    /// narrowed them, contradicts what was said.  Narrowing only removes
+    /// rows, so `actual` is at most what the read itself kept: it
+    /// contradicts a measurement or a bound only by exceeding its upper
+    /// end, and can never contradict a lower end.  A guess is never
+    /// checked.
+    pub fn contradicted_by(&self, actual: u64) -> bool {
+        self.kept.hi().is_some_and(|hi| actual > hi)
+    }
+}
+
+/// A size as `askl explain` prints it (unit E6): `n` measured, `l..h` or
+/// `..h` (from 0) a bound, `l..` at least `l`, a guess `~g` written after
+/// what is known (`~g` alone: nothing else known), `?` nothing known.
+fn atom_of<Q: Copy + Ord + std::fmt::Display + Default>(size: &Size<Q>) -> String {
+    let zero = Q::default();
+    let lo = if size.lo > zero {
+        size.lo.to_string()
+    } else {
+        String::new()
+    };
+    let known = match (size.known(), size.hi) {
+        (Known::Measured, _) => return size.lo.to_string(),
+        (_, Some(hi)) => format!("{lo}..{hi}"),
+        (_, None) if size.lo > zero => format!("{lo}.."),
+        (_, None) => String::new(),
+    };
+    match size.guess {
+        Some(g) => format!("{known}~{g}"),
+        None if known.is_empty() => "?".to_string(),
+        None => known,
+    }
+}
+
+impl Size<u64> {
+    /// The rows, as `askl explain` prints them ([`atom_of`]).
+    pub fn atom(&self) -> String {
+        atom_of(self)
+    }
+}
+
+impl Size<Share> {
+    /// The work, as `askl explain` prints it: the rows ([`atom_of`]) over
+    /// the budget they are a share of, `rows/budget`.
+    pub fn atom(&self) -> String {
+        format!("{}/{}", atom_of(&self.map(|s| s.rows)), self.lo.budget)
+    }
+}
+
+/// HOW A SIZE IS KNOWN, AS `askl explain` SAYS IT (unit E6): five cases,
+/// decided from the size alone, so that no fact is called a guess.  Only
+/// printed and counted: every decision reads [`Known`] (`lo` and `hi`),
+/// which this refines without changing.  Ordered from the best known to
+/// the least, so a read's work is as known as its least known arm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Provenance {
+    /// `lo == hi`.
+    Measured,
+    /// An upper end given (a lower end may be too).
+    Bound,
+    /// A lower end above zero, no upper end; perhaps a guess beside it.
+    AtLeast,
+    /// Only a guess: no upper end, no lower end above zero.
+    Guess,
+    /// Nothing.
+    Unknown,
+}
+
+impl<Q: Copy + Ord> Size<Q> {
+    /// How it is known, in five cases ([`Provenance`]); `positive` says
+    /// whether a lower end is above zero.
+    fn provenance_by(&self, positive: impl Fn(Q) -> bool) -> Provenance {
+        match (self.known(), positive(self.lo), self.guess) {
+            (Known::Measured, _, _) => Provenance::Measured,
+            (Known::Bound, _, _) => Provenance::Bound,
+            (Known::Guess, true, _) => Provenance::AtLeast,
+            (Known::Guess, false, Some(_)) => Provenance::Guess,
+            (Known::Guess, false, None) => Provenance::Unknown,
+        }
+    }
+}
+
+impl Size<u64> {
+    /// How the rows are known ([`Provenance`]).
+    pub fn provenance(&self) -> Provenance {
+        self.provenance_by(|lo| lo > 0)
+    }
+}
+
+impl Size<Share> {
+    /// How the work is known ([`Provenance`]): by its rows.
+    pub fn provenance(&self) -> Provenance {
+        self.provenance_by(|lo| lo.rows > 0)
+    }
+}
+
 /// Why a read is known not to be whole.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Over {
@@ -400,6 +536,35 @@ impl<'a> Estimator<'a> {
                     kept,
                 }
             }
+        }
+    }
+
+    /// What it says of one placed read whose asks are `asks` (an own read's
+    /// one, a walk's arms) and which keeps the rows of `keeps` (unit E6): a
+    /// record of [`Self::of`], composed here so that the union of the arms
+    /// is the estimator's.
+    pub fn said(&self, asks: &[Ask], keeps: Value) -> Said {
+        let estimates: Vec<Estimate> = asks.iter().map(|a| self.of(*a)).collect();
+        let kept = match estimates.as_slice() {
+            [one] => one.kept,
+            many => {
+                // A union keeps at least what any part keeps, and at most
+                // what they keep together, when each part says.
+                let lo = many.iter().map(|e| e.kept.lo()).max().unwrap_or(0);
+                let hi = many
+                    .iter()
+                    .map(|e| e.kept.hi())
+                    .try_fold(0u64, |sum, hi| hi.map(|h| sum.saturating_add(h)));
+                match hi {
+                    Some(hi) if !many.is_empty() => Size::between(lo.min(hi), hi),
+                    _ => Size::at_least(lo),
+                }
+            }
+        };
+        Said {
+            work: estimates.iter().map(|e| e.work).collect(),
+            kept,
+            keeps,
         }
     }
 
@@ -1127,5 +1292,125 @@ mod tests {
         assert!(share(1, 2) > share(2, 5));
         assert!(share(30_000, 30_000).within());
         assert!(share(30_001, 30_000).past());
+    }
+
+    // ---- unit E6: every read is printed against its estimate --------------
+
+    /// The atoms `askl explain` prints a size as: measured, a bound (from 0
+    /// or not), at least, a guess after what is known, unknown; a work over
+    /// its budget.
+    #[test]
+    fn a_size_prints_as_what_is_known_of_it() {
+        for (size, atom) in [
+            (Size::measured(7u64), "7"),
+            (Size::measured(0u64), "0"),
+            (Size::between(0u64, 9), "..9"),
+            (Size::between(3u64, 9), "3..9"),
+            (Size::at_least(1001u64), "1001.."),
+            (Size::at_least(0u64), "?"),
+            (Size::at_least(0u64).guessed(4), "~4"),
+            (Size::at_least(5u64).guessed(40), "5..~40"),
+            (Size::between(0u64, 9).guessed(4), "..9~4"),
+        ] {
+            assert_eq!(size.atom(), atom, "{size:?}");
+        }
+        // Five cases, one word each: no fact is called a guess.
+        for (size, provenance) in [
+            (Size::measured(7u64), Provenance::Measured),
+            (Size::between(0u64, 9), Provenance::Bound),
+            (Size::between(3u64, 9).guessed(4), Provenance::Bound),
+            (Size::at_least(1001u64), Provenance::AtLeast),
+            (Size::at_least(5u64).guessed(40), Provenance::AtLeast),
+            (Size::at_least(0u64).guessed(4), Provenance::Guess),
+            (Size::at_least(0u64), Provenance::Unknown),
+        ] {
+            assert_eq!(size.provenance(), provenance, "{size:?}");
+        }
+        assert_eq!(
+            walk_work(None, 500_000).provenance(),
+            Provenance::Unknown,
+            "no rows of a budget is nothing known"
+        );
+        assert_eq!(
+            walk_work(Some(Count::MoreThan(9)), 500_000).provenance(),
+            Provenance::AtLeast
+        );
+        let b = budgets();
+        assert_eq!(
+            walk_work(Some(Count::Exact(3_533)), b.extent_walk).atom(),
+            "3533/500000"
+        );
+        assert_eq!(
+            walk_work(Some(Count::MoreThan(b.target_walk)), b.target_walk).atom(),
+            "30001../30000"
+        );
+        assert_eq!(walk_work(None, b.target_walk).atom(), "?/30000");
+        assert_eq!(
+            walk_work(None, b.target_walk)
+                .guessed(share(4, b.target_walk))
+                .atom(),
+            "~4/30000"
+        );
+    }
+
+    /// What is said of a read: its one ask's estimate, or of a walk's arms
+    /// each one's work and the union of what they keep (at least any arm's,
+    /// at most their sum when every arm has an upper end).
+    #[test]
+    fn a_walks_arms_keep_their_union() {
+        let b = budgets();
+        let f = facts(
+            &[(1, Count::Exact(4))],
+            &[
+                ((10, HELD), Count::Exact(9)),
+                ((10, REFERRED), Count::Exact(30)),
+                ((11, HELD), Count::Exact(2)),
+                ((11, HOLDING), Count::Exact(3)),
+            ],
+        );
+        let est = Estimator::new(&NO_WORDS, &f, &b, Some(CAP));
+        let walk = |line, walk| Ask::Walk {
+            from: 1,
+            line,
+            walk,
+        };
+        let own = est.said(&[Ask::Own(1)], 1);
+        assert_eq!(own.kept, Size::measured(4));
+        assert_eq!(own.work, vec![Size::measured(share(4, b.extent_walk))]);
+        assert_eq!(
+            (own.keeps, own.work_provenance()),
+            (1, Provenance::Measured)
+        );
+        // A reference arm has no upper end: neither has the union.
+        let mixed = est.said(&[walk(10, REFERRED), walk(10, HELD)], 2);
+        assert_eq!(mixed.kept, Size::at_least(0));
+        assert_eq!(mixed.work.len(), 2);
+        assert_eq!(mixed.work_provenance(), Provenance::Measured);
+        // Two containment arms: at most their sum.
+        let held = est.said(&[walk(11, HELD), walk(11, HOLDING)], 2);
+        assert_eq!(held.kept, Size::between(0, 5));
+        // Uncounted: its work a guess.
+        let blind = est.said(&[walk(12, HELD)], 2);
+        assert_eq!(blind.work_provenance(), Provenance::Guess);
+        assert_eq!(blind.kept.atom(), "?");
+    }
+
+    /// THE SOUNDNESS CHECK: what a read kept contradicts a measurement or a
+    /// bound only past its upper end; never a lower end, never a guess.
+    #[test]
+    fn an_actual_contradicts_only_an_upper_end() {
+        let said = |kept: Size<u64>| Said {
+            work: Vec::new(),
+            kept,
+            keeps: 1,
+        };
+        assert!(!said(Size::measured(5)).contradicted_by(5));
+        assert!(!said(Size::measured(5)).contradicted_by(0));
+        assert!(said(Size::measured(5)).contradicted_by(6));
+        assert!(!said(Size::between(2, 9)).contradicted_by(9));
+        assert!(!said(Size::between(2, 9)).contradicted_by(1));
+        assert!(said(Size::between(2, 9)).contradicted_by(10));
+        assert!(!said(Size::at_least(1001)).contradicted_by(3));
+        assert!(!said(Size::at_least(0).guessed(2)).contradicted_by(u64::MAX));
     }
 }

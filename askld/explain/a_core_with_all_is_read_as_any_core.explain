@@ -34,10 +34,10 @@ probes:
 %9 = read %2 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
 core %1 %2 root=%2 why=smallest rows=1
-R1 = read %2 driver=own : whole
-R2 = read %1 driver=own : whole
+R1 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %1 driver=own work=8/500000 kept=8 known=measured,measured actual=1 : whole
      test %3 depth=1
-R3 = read %4 driver=walk from=%2 : runtime
+R3 = read %4 driver=walk from=%2 work=~1/30000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
      arm refs kind=target budget=30000 visits=Reference fenced
      arm has kind=extent budget=500000 visits=Instance
      ids %1 fenced

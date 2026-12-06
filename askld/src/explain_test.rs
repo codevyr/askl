@@ -676,7 +676,12 @@ fn a_core_with_all_is_read_as_any_core() {
     };
     let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
     assert!(text.contains("root=%2 why=smallest rows=1"), "{text}");
-    assert!(text.contains("= read %1 driver=own : whole\n"), "{text}");
+    assert!(
+        text.contains(
+            "= read %1 driver=own work=8/500000 kept=8 known=measured,measured actual=1 : whole\n"
+        ),
+        "{text}"
+    );
     assert!(text.contains("     ids %1 fenced\n"), "{text}");
     assert!(text.contains("kept %1 how=ids "), "{text}");
     assert!(!text.contains("kept %1 how=walk"), "{text}");
@@ -1370,7 +1375,8 @@ fn the_ir_part_knows_nothing_of_the_run() {
 /// subject  := ref | quoted | word (one, right after the op)
 /// attr     := word | "#" hex | word "=" atom ("," atom)*
 /// atom     := ref | n | n "+" | n "/" n | ref "(" n ")" | word | Row
-///           | word ":" ref | quoted | n "." ddd "ms" | "?"
+///           | word ":" ref | quoted | n "." ddd "ms" | "?" | size | size "/" n
+/// size     := (n | [n] ".." n | n "..") ["~" n] | "~" n | "?"
 /// type     := "Set<" Row [", " mode] ">" [" " n] | mode
 /// word     := [a-z][a-z0-9_]* ("|" word)*
 /// ```
@@ -1568,7 +1574,11 @@ fn is_atom(s: &str) -> bool {
         return is_number(n);
     }
     if let Some((a, b)) = s.split_once('/') {
-        return (is_number(a) || a.strip_suffix('+').is_some_and(is_number)) && is_number(b);
+        return (is_number(a) || a.strip_suffix('+').is_some_and(is_number) || is_size(a))
+            && is_number(b);
+    }
+    if is_size(s) {
+        return true;
     }
     if let Some(time) = s.strip_suffix("ms") {
         return time
@@ -1583,6 +1593,27 @@ fn is_atom(s: &str) -> bool {
         return is_word(w) && (is_ref(r) || r.strip_prefix('S').is_some_and(is_number));
     }
     false
+}
+
+/// An estimate's size (unit E6): `n`, `l..h`, `..h`, `l..`, each with a
+/// guess `~g` after it, `~g` alone, or `?`.
+fn is_size(s: &str) -> bool {
+    let (known, guess) = match s.split_once('~') {
+        Some((known, g)) => (known, Some(g)),
+        None => (s, None),
+    };
+    if guess.is_some_and(|g| !is_number(g)) {
+        return false;
+    }
+    let known_ok = match known.split_once("..") {
+        Some((lo, hi)) => {
+            (lo.is_empty() || is_number(lo))
+                && (hi.is_empty() || is_number(hi))
+                && !(lo.is_empty() && hi.is_empty())
+        }
+        None => is_number(known) || (known.is_empty() && guess.is_some()) || known == "?",
+    };
+    known_ok && !(known == "?" && guess.is_some())
 }
 
 fn type_ok(ty: &str) -> Result<(), String> {
@@ -1682,6 +1713,9 @@ fn the_line_parser_refuses_prose() {
         "%7 = probe of %1, attempt 1, round 0: own words -> resolved : Set<Instance, whole> 1",
         "     relates  nothing (top level)",
         "     test %2, depth 1",
+        "R1 = read %1 driver=own work=../500000 : whole",
+        "R1 = read %1 driver=own kept=?~3 : whole",
+        "R1 = read %1 driver=own kept=1..2..3 : whole",
     ] {
         assert!(parse_line(line).is_err(), "parsed: {line}");
     }
@@ -1695,6 +1729,8 @@ fn the_line_parser_refuses_prose() {
         "limits: read=1000 probe=1000 edge=0",
         "%9 = read %1 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 took=0.412ms : whole",
         "core %1 %2 root=%1 why=fits rows=150 largest=5000+/500000",
+        "R3 = read %5 driver=walk from=%3 work=10/30000,0/12 kept=? known=measured,guess actual=1 : whole",
+        "R2 = read %4 driver=walk from=%1 work=~8/500000,30001../30000 kept=..9 known=guess,bound actual=5 : runtime",
     ] {
         assert_eq!(parse_line(line), Ok(()), "{line}");
     }

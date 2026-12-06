@@ -1389,6 +1389,21 @@ impl Statement {
         // answered whole, so its final selection is simply read.
         self.run_trees(ctx, cfg, &statements).await?;
 
+        // EVERY READ IS CHECKED AGAINST ITS ESTIMATE (unit E6): a measured
+        // or bound size the executed read exceeded is a false claim of the
+        // estimator (law 2 or 3), so every query a debug build answers, the
+        // whole test suite, gates them.  Only a check: nothing it finds
+        // reaches the answer, and a release build does not run it.
+        #[cfg(debug_assertions)]
+        {
+            let violations = crate::explain::estimate_violations(&statements, ctx);
+            assert!(
+                violations.is_empty(),
+                "an estimate is contradicted by what its read kept:\n{}",
+                violations.join("\n")
+            );
+        }
+
         Ok(statements)
     }
 

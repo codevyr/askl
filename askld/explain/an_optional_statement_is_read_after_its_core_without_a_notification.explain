@@ -36,7 +36,7 @@ probes:
 %6 = read %3 step=probe:%5 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
 core %3 root=%3 why=smallest rows=1
-R1 = read %3 driver=own : whole
+R1 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %2 stage=after driver=kept from=%3 : runtime
 R3 = read %1 stage=after driver=kept from=%2 : runtime
 own reads:

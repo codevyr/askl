@@ -45,9 +45,9 @@ counts:
 %13 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit
 placement:
 core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
-R1 = read %1 driver=own : whole
-R2 = read %3 driver=own : whole
-R3 = read %4 driver=walk from=%1 : whole
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 : whole
      arm refs kind=extent budget=500000 visits=Reference count=1
      arm has kind=extent budget=500000 visits=Instance count=10
      test %2 depth=1
@@ -109,6 +109,7 @@ legend:
      field role                 its role, required or optional, and for a required statement why it is required (why=)
      field some                 written with some: required, whatever it names
      role  required             it must have rows for its parent to keep a row: it names a start, is written with some, or lies between two that do
+     key   actual=              on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end
      key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
      key   asked=               how the probe was asked
@@ -130,8 +131,12 @@ legend:
      key   how=walk             walked along the condition along=, read back out from what was kept of from=
      key   in=                  the statement it is reached from
      key   instances=           how many instances the answer holds
+     key   kept=                on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      key   kind=                the kind of the walk
      key   kind=extent          a walk of an extent: its budget is in the rows it visits
+     key   known=               on a placed read, how its work= and its kept= are known, in that order: measured, bound, atleast, guess or unknown
+     key   known=measured       exactly: counted, or read whole
+     key   known=unknown        nothing is known of it
      key   largest=             its counted walk that takes the largest share of its budget: count/budget
      key   limit=               the limit its rows are compared with: as many rows as the limit means it was cut
      key   line=                the line of the query it is written on, as numbered under query:
@@ -156,6 +161,7 @@ legend:
      key   why=fits             the smallest whole statement whose walks fit their budgets
      key   why=some             written with some: required, whatever it names
      key   why=start            it names where to start: a name, a glob, or a source that is not all
+     key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order, the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
      word  cached_read          a read through the result cache
      word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget

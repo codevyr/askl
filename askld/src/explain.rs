@@ -38,7 +38,8 @@
 //! subject  := ref (" " ref)* | quoted (" " quoted)* | word
 //! attr     := word | "#" hex | key "=" atom ("," atom)*   -- a bare word is a flag
 //! atom     := ref | n | n "+" | n "/" n | ref "(" n ")" | word | Row
-//!           | word ":" ref | quoted | n "." ddd "ms" | "?"
+//!           | word ":" ref | quoted | n "." ddd "ms" | "?" | size | size "/" n
+//! size     := (n | [n] ".." n | n "..") ["~" n] | "~" n | "?"   -- an estimate (unit E6)
 //! type     := "Set<" Row [", " mode] ">" [" " n] | mode
 //! mode     := whole | cut | runtime
 //! quoted   := "`" text "`"                   -- the query's own words; a backtick inside doubled
@@ -48,7 +49,10 @@
 //! The type is always last, so ` : ` splits a line in two, and nothing
 //! before it holds a space but between parts (the record's fields are
 //! padded to one column).  `n+` is a count that stopped: more than n.
-//! `n/b` is a count against its budget.  `%m(k)` is a value with k
+//! `n/b` is a count against its budget.  An estimate's size is `n`
+//! measured, `l..h` (`..h` from 0) between two ends, `l..` at least `l`, a
+//! guess `~g` after what is known (`~g` alone: nothing else), `?` nothing
+//! known; a work is its rows over its budget.  `%m(k)` is a value with k
 //! instances.  `word:%n` is a step that names a value.  The only text that
 //! is not tokens is in backticks (the query's own words) or is prose: the
 //! query under `query:`, the notices under `warnings:` as the user gets
@@ -368,7 +372,21 @@
 //!   [count=C]`), or `kept from=%n` (the final rows of its neighbour `%n`,
 //!   the next statement toward its core: its parent below the core, its
 //!   child above it); the mode `whole`, `cut` (a lower bound) or `runtime` (decided when
-//!   read, not counted to its budget).  Under a read: `test %v depth=d` for
+//!   read, not counted to its budget).  Before the mode, what the estimator
+//!   ([`crate::plan::estimate`]) said of the read when it was placed (unit
+//!   E6; none for a read `driver=kept`, which it is not asked of):
+//!   `work=` per arm of a walk (one for an own read), in order, the rows it
+//!   reads over the budget they are a share of (`3533/500000`: exact, the
+//!   estimator's own rational, and the budget it is held to in sight, as
+//!   `largest=` prints a count); `kept=`, the rows it keeps of the
+//!   statement it reads (a walk: the one it reaches; the union of its
+//!   arms); `known=`, how the two are known, in that order (`measured`,
+//!   `bound`, `atleast`, `guess`, `unknown`); and `actual=`, how many rows of that
+//!   statement the run kept in the end (a stage read: what it kept itself),
+//!   when the run kept any.  The rest of the read only removes rows, so the
+//!   actual is at most what the read kept: a measured or bound `kept=` it
+//!   exceeds is a false claim, which a debug build refuses
+//!   ([`estimate_violations`]).  Under a read: `test %v depth=d` for
 //!   each instruction fused into it, `ids %v [fenced]` for each whole value
 //!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
 //!   core that stopped left) and each stop, `stop %s why=tests tests=T
@@ -484,7 +502,7 @@
 
 pub mod vocab;
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::rc::Rc;
 
@@ -501,8 +519,8 @@ use crate::statement::{ExecutionResult, Role, Statement};
 use crate::verb::{Dimension, Hiding};
 use vocab::{
     Asked as AskedWord, Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key,
-    Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
-    Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
+    Known as KnownWord, Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord,
+    Source as SourceWord, Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
 };
 
 /// What is printed of what may differ between two runs of one query.
@@ -1357,6 +1375,9 @@ impl Execution<'_> {
             .map(|(at, r)| (r.of, at))
             .collect();
         let tops = ir.tops();
+        // What each statement kept in the end, which each placed read is
+        // printed against (unit E6, [`final_rows`]).
+        let finals = final_rows(&ir.statements, ctx);
 
         // Each tree, in the order written: its start, then its worklist,
         // since the engine answers one tree whole before the next starts.
@@ -1387,7 +1408,7 @@ impl Execution<'_> {
                     }
                     if placements.iter().any(|(t, _)| *t == tree) {
                         let mut text = String::new();
-                        placement(&mut text, &ir.ir, &placed, tree);
+                        placement(&mut text, &ir.ir, &placed, tree, &finals);
                         if !text.is_empty() {
                             block.push_str("placement:\n");
                             block.push_str(&text);
@@ -1549,6 +1570,119 @@ impl Execution<'_> {
             timing(out, elapsed, p.printed);
         }
     }
+}
+
+/// WHAT EACH STATEMENT KEPT IN THE END, by its value (statement `i` of
+/// `statements` is `%(i+1)`): how many instances its final selection holds,
+/// for each statement the run computed.  Every read of a statement's core
+/// kept at least these rows of it, since the rest of the core only removes
+/// rows; a placed read is printed and checked against them (unit E6).
+pub(crate) fn final_rows(
+    statements: &[Rc<Statement>],
+    ctx: &ExecutionContext,
+) -> BTreeMap<usize, u64> {
+    let mut finals = BTreeMap::new();
+    for (i, statement) in statements.iter().enumerate() {
+        if statement.is_context_line() || !statement.is_computed(ctx) {
+            continue;
+        }
+        let Some(selection) = statement.get_selection(ctx) else {
+            continue;
+        };
+        let len = match selection.instance_ids() {
+            Operand::Whole(ids) => ids.len(),
+            Operand::Cut(ids) => ids.len(),
+        };
+        finals.insert(i + 1, len as u64);
+    }
+    finals
+}
+
+/// THE ACTUAL OF A PLACED READ of the placement of a tree (`Rk`): what the
+/// statement its estimate counts kept in the end ([`final_rows`]).
+fn final_actual(read: &crate::plan::place::Read, finals: &BTreeMap<usize, u64>) -> Option<u64> {
+    read.said
+        .as_ref()
+        .and_then(|said| finals.get(&said.keeps).copied())
+}
+
+/// THE ACTUAL OF A STAGE OR RING READ (`Sk`): what that read itself kept of
+/// the statement its estimate counts, of `kept`, the read's kept lines.
+fn stage_actual(
+    read: &crate::plan::place::Read,
+    kept: &[crate::statement::compiled::CompiledStatement],
+) -> Option<u64> {
+    let said = read.said.as_ref()?;
+    kept.iter()
+        .find(|k| k.statement == said.keeps)
+        .map(|k| k.rows as u64)
+}
+
+/// EVERY PLACED READ AGAINST ITS ESTIMATE (unit E6): of the reads the
+/// explanation prints with an estimate and an actual (the placement of each
+/// tree, `Rk`, and the stage and ring reads, `Sk`), those whose actual
+/// contradicts what the estimator said
+/// ([`crate::plan::estimate::Said::contradicted_by`]: a measured or bound
+/// `kept` exceeded), each described.  Empty when every estimate held.  Run
+/// on every query a debug build answers (`Statement::compute_nodes`), so
+/// the test suite gates the claims laws 2 and 3 make; `statements` and
+/// `ctx` as the execution left them.
+pub(crate) fn estimate_violations(
+    statements: &[Rc<Statement>],
+    ctx: &ExecutionContext,
+) -> Vec<String> {
+    use crate::statement::staged::StageRound;
+    let Some(ir) = ctx.ir.as_ref() else {
+        return Vec::new();
+    };
+    let finals = final_rows(statements, ctx);
+    let mut violations = Vec::new();
+    let mut check = |name: String, read: &crate::plan::place::Read, actual: Option<u64>| {
+        if let (Some(said), Some(actual)) = (read.said.as_ref(), actual) {
+            if said.contradicted_by(actual) {
+                violations.push(format!(
+                    "{name} (read %{} of %{}): kept={} known={:?} actual={actual}",
+                    read.of,
+                    said.keeps,
+                    said.kept.atom(),
+                    said.kept.provenance()
+                ));
+            }
+        }
+    };
+    for (tree, placed) in &ctx.compiled.placements {
+        for (at, read) in placed.reads.iter().enumerate() {
+            if ir.tree_of(read.of) == Some(*tree) {
+                check(
+                    format!("tree {tree} read {}", at + 1),
+                    read,
+                    final_actual(read, &finals),
+                );
+            }
+        }
+    }
+    for staging in &ctx.compiled.stagings {
+        for round in &staging.rounds {
+            match round {
+                StageRound::Read(reads) => {
+                    for stage in reads {
+                        check(
+                            format!("S{}", stage.number + 1),
+                            &stage.read,
+                            stage_actual(&stage.read, std::slice::from_ref(&stage.kept)),
+                        );
+                    }
+                }
+                StageRound::Ring(ring) => check(
+                    format!("S{}", ring.number + 1),
+                    &ring.read,
+                    stage_actual(&ring.read, &ring.kept),
+                ),
+                StageRound::Hand(_) => {}
+            }
+        }
+    }
+    violations
 }
 
 /// One probe as a value: the statement probed, its attempt, its round, how
@@ -1720,7 +1854,13 @@ fn kept_line(out: &mut String, one: &crate::statement::compiled::CompiledStateme
 /// `placed`, the placements of every tree placed, joined: each core's root
 /// and why (its membership is the IR's), the reads in the order they can
 /// run, what was placed nowhere and the stops.
-fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usize) {
+fn placement(
+    out: &mut String,
+    ir: &Ir,
+    placed: &crate::plan::Placed,
+    tree: usize,
+    finals: &BTreeMap<usize, u64>,
+) {
     use crate::plan::place::{Placement, RootWhy};
 
     let largest_atom = |largest: Option<(crate::plan::Count, u64)>| {
@@ -1791,7 +1931,14 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
         if ir.tree_of(read.of) != Some(tree) {
             continue;
         }
-        placed_read(out, &format!("R{}", at + 1), read);
+        // What its statement kept in the end: at most what this read kept
+        // of it (unit E6).
+        placed_read(
+            out,
+            &format!("R{}", at + 1),
+            read,
+            final_actual(read, finals),
+        );
     }
     // What was placed nowhere (a core that stopped).
     let unplaced: Vec<usize> = ir
@@ -1820,7 +1967,7 @@ fn placement(out: &mut String, ir: &Ir, placed: &crate::plan::Placed, tree: usiz
 /// One read the placement planned, named `name` (`Rk`, or `Sk` for a
 /// stage read): its driver, stage and mode, then its arms, its tests and the
 /// ids bound into it.
-fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read) {
+fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read, actual: Option<u64>) {
     use crate::plan::place::{Driver, ReadMode, Stage, WalkKind};
     let mut arms = Vec::new();
     let driver = match &read.driver {
@@ -1887,9 +2034,31 @@ fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read) {
         ReadMode::Cut => Mode::Cut,
         ReadMode::AtRunTime => Mode::Runtime,
     };
+    // What the estimator said before the read, and what it kept (unit E6).
+    let mut said = String::new();
+    if let Some(e) = &read.said {
+        let work: Vec<String> = e.work.iter().map(|w| w.atom()).collect();
+        let _ = write!(
+            said,
+            " {} {} {}",
+            kv(Key::Work, work.join(",")),
+            kv(Key::Kept, e.kept.atom()),
+            kv(
+                Key::Known,
+                format!(
+                    "{},{}",
+                    known_word(e.work_provenance()),
+                    known_word(e.kept.provenance())
+                )
+            )
+        );
+        if let Some(n) = actual {
+            let _ = write!(said, " {}", kv(Key::Actual, n));
+        }
+    }
     let _ = writeln!(
         out,
-        "{name} = {} %{}{stage} {driver} : {mode}",
+        "{name} = {} %{}{stage} {driver}{said} : {mode}",
         Op::Read,
         read.of
     );
@@ -1916,6 +2085,18 @@ fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read) {
                 String::new()
             }
         );
+    }
+}
+
+/// How an estimate is known, as its token.
+fn known_word(known: crate::plan::estimate::Provenance) -> KnownWord {
+    use crate::plan::estimate::Provenance;
+    match known {
+        Provenance::Measured => KnownWord::Measured,
+        Provenance::Bound => KnownWord::Bound,
+        Provenance::AtLeast => KnownWord::Atleast,
+        Provenance::Guess => KnownWord::Guess,
+        Provenance::Unknown => KnownWord::Unknown,
     }
 }
 
@@ -1955,7 +2136,8 @@ fn staged_rounds<'r>(
         match round {
             StageRound::Read(reads) => {
                 for stage in reads {
-                    placed_read(out, &format!("S{}", stage.number + 1), &stage.read);
+                    let actual = stage_actual(&stage.read, std::slice::from_ref(&stage.kept));
+                    placed_read(out, &format!("S{}", stage.number + 1), &stage.read, actual);
                     let of_stage: Vec<&SqlRecord> = records
                         .iter()
                         .copied()
@@ -1967,7 +2149,8 @@ fn staged_rounds<'r>(
                 }
             }
             StageRound::Ring(ring) => {
-                placed_read(out, &format!("S{}", ring.number + 1), &ring.read);
+                let actual = stage_actual(&ring.read, &ring.kept);
+                placed_read(out, &format!("S{}", ring.number + 1), &ring.read, actual);
                 let of_ring: Vec<&SqlRecord> = records
                     .iter()
                     .copied()

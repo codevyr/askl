@@ -40,8 +40,8 @@ probes:
 %8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=3 rows=1 : whole
 placement:
 core %1 %2 %3 root=%1 why=smallest rows=1
-R1 = read %1 driver=own : whole
-R2 = read %4 driver=walk from=%1 : runtime
+R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
+R2 = read %4 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
@@ -54,14 +54,14 @@ worklist of %1:
 compiled:
 stages of %1 %2 %3: why=tests tests=3 budget=1
 round 1:
-S1 = read %2 stage=staged driver=walk from=%1 : runtime
+S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=3 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
 %9 = read %2 step=stage:S1 cached_read plain #cc4d732641edd6ff nolimit
      kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 3
 round 2:
-S2 = read %2 stage=ring driver=walk from=%1 : runtime
+S2 = read %2 stage=ring driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
