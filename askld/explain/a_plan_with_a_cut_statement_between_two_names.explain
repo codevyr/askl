@@ -46,6 +46,9 @@ counts:
 %15 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit
 placement:
 core %1 %2 %3 root=%1 why=cheapest rows=1
+     alternative %1 work=1/500000,1/500000,10/500000
+     alternative %2 work=4../500000 : cut
+     alternative %3 work=1/500000,1..~1/30000,~1/500000
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 : whole
@@ -55,7 +58,7 @@ R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,u
      test %5 depth=2
      ids %3 fenced
 
-worklist of %1:
+reads of %1:
 compiled:
 core %1 %2 %3 root=%1
 %16 = compiled %1

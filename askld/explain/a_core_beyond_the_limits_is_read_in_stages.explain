@@ -40,6 +40,8 @@ probes:
 %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
 core %1 %2 %3 root=%1 why=cheapest rows=1
+     alternative %1 work=1/500000,~1/500000,~1/500000
+     alternative %3 work=1/500000,~1/30000,~1/500000
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R3 = read %4 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime
@@ -51,7 +53,7 @@ R3 = read %4 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unk
 stop %1 why=tests tests=3 budget=1
 stop %1 why=depth depth=2 budget=1
 
-worklist of %1:
+reads of %1:
 compiled:
 stages of %1 %2 %3: why=tests tests=3 budget=1
 round 1:
@@ -60,6 +62,8 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
      ids %3 fenced
+     alternative %1 work=~1/500000,~1/500000
+     alternative %3 work=~1/30000,~1/500000
 %11 = read %2 step=stage:S1 cached_read plain #9e5d327fe293e5f8 nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1

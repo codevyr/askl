@@ -42,7 +42,7 @@ core %2 root=%2 why=first
 R2 = read %3 stage=before driver=value from=%1 work=3/500000 kept=3 known=measured,measured : whole
 R3 = read %2 driver=ids from=%3 work=?/500000 kept=? known=unknown,unknown actual=1 : runtime
 
-worklist of %2:
+reads of %2:
 given:
 %8 = read %2 step=given cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
 

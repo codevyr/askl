@@ -45,6 +45,8 @@ counts:
 %13 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit
 placement:
 core %1 %2 %3 root=%1 why=cheapest rows=1
+     alternative %1 work=1/500000,1/500000,10/500000
+     alternative %3 work=1/500000,1..~1/30000,~1/500000
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 : whole
@@ -54,7 +56,7 @@ R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,u
      test %5 depth=2
      ids %3 fenced
 
-worklist of %1:
+reads of %1:
 compiled:
 core %1 %2 %3 root=%1
 %14 = compiled %1
@@ -90,6 +92,7 @@ warnings:
      none
 
 legend:
+     op    alternative          one of the ways the choice on the line above was chosen among, each printed, the chosen one too, in the order compared: on a core, a statement it can be read from (root=); on a stage read, a neighbour it can be walked from (from=), or a statement its core can be read from; on a ring, a cut statement it can be read around; with what the estimator said its read works (work=), and the type cut when it is known to be cut; none when fewer than two were compared or nothing was known of any
      op    arm                  one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches
      op    compiled             the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept
      op    condition            the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own
@@ -156,7 +159,7 @@ legend:
      key   why=cheapest         of every statement the core can be read from, the one whose read works the least (rows over the budget they are read under, summed; a range certainly below another first, else measured, else guessed, unknown the largest), a tie to the lower number; rows=: its own count
      key   why=some             written with some: required, whatever it names
      key   why=start            it names where to start: a name, a glob, or a source that is not all
-     key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order, the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
+     key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order; on an alternative, per read its way would make (its own rows first when it reads them, then each arm of each walk from rows in hand, outward), in order; the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
      word  cached_read          a read through the result cache
      word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget

@@ -536,6 +536,89 @@ fn a_compiled_core_walks_to_a_cut_statement_between_two_names() {
     );
 }
 
+/// The lines under a placed core's line, up to the next line that is not a
+/// detail.
+fn under_core<'t>(text: &'t str, core: &str) -> Vec<&'t str> {
+    text.lines()
+        .skip_while(|l| !l.starts_with(core))
+        .skip(1)
+        .take_while(|l| l.starts_with("     "))
+        .collect()
+}
+
+/// WHAT THE OTHER END WOULD COST: a root chosen among statements whose walks
+/// were counted prints each of them, the chosen one too, with what the
+/// estimator said each read works, ask by ask: `%1`'s own rows and its two
+/// walks, all measured; `%3`'s own rows, its walk from a target counted only
+/// as far as it could still win and found past that (`1..`), and its walk
+/// along containment guessed.
+#[test]
+fn a_core_prints_each_counted_alternative_of_its_root() {
+    let text = explain_under(
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { g"in_*" { "lock" } }"#,
+        Some(3),
+        None,
+        None,
+    );
+    let core = "core %1 %2 %3 root=%1 why=cheapest";
+    assert!(text.contains(&format!("{core} rows=1\n")), "{text}");
+    let under = under_core(&text, core);
+    assert_eq!(
+        under.first().copied(),
+        Some("     alternative %1 work=1/500000,1/500000,10/500000"),
+        "{text}"
+    );
+    assert_eq!(
+        under.last().copied(),
+        Some("     alternative %3 work=1/500000,1..~1/30000,~1/500000"),
+        "{text}"
+    );
+}
+
+/// An alternative known to be cut (here `%2`, whose own read, its probe,
+/// came back cut) ranks last and is typed `cut`; no other is.
+#[test]
+fn an_alternative_known_to_be_cut_is_typed_cut() {
+    let text = explain_under(
+        TEST_INPUT_ESCALATION,
+        r#"mod("modx") { g"in_*" { "lock" } }"#,
+        Some(3),
+        None,
+        None,
+    );
+    let under = under_core(&text, "core %1 %2 %3 root=%1");
+    assert_eq!(under.len(), 3, "{text}");
+    assert_eq!(
+        under[1], "     alternative %2 work=4../500000 : cut",
+        "{text}"
+    );
+    for line in [under[0], under[2]] {
+        assert!(!line.ends_with(" : cut"), "{line}\n{text}");
+    }
+}
+
+/// A root chosen with nothing known of any alternative (`why=first`: every
+/// statement it can be read from was cut by its probe) prints no
+/// alternative, nor does a root with no alternative but itself.
+#[test]
+fn a_root_chosen_first_prints_no_alternative() {
+    let text = explain_under(
+        TEST_INPUT_ESCALATION,
+        r#"g"in_*" { g"in_*" }"#,
+        Some(3),
+        None,
+        None,
+    );
+    let core = "core %1 %2 root=%1 why=first";
+    assert!(text.contains(&format!("{core}\n")), "{text}");
+    assert!(under_core(&text, core).is_empty(), "{text}");
+    assert!(!text.contains("alternative"), "{text}");
+    let alone = explain_under(TEST_INPUT_A, r#""a""#, None, None, None);
+    assert!(alone.contains("root=%1 why=cheapest"), "{alone}");
+    assert!(!alone.contains("alternative"), "{alone}");
+}
+
 /// The compiled core of a `some` statement between a whole parent and a
 /// whole child.
 #[test]
@@ -718,7 +801,7 @@ fn a_core_nothing_starts_is_read_from_all() {
 /// A lone label use, with words of its own or with none, is given its rows
 /// after its tree's cores, read by id from its label (`step=given`).
 #[test]
-fn a_lone_label_use_is_given_its_rows_without_a_notification() {
+fn a_lone_label_use_is_given_its_rows_by_id_from_its_label() {
     for query in [
         r#"@x "e" or "M"; #x where func"#,
         r#"@x "e" or "M"; #x where not func"#,
@@ -728,7 +811,7 @@ fn a_lone_label_use_is_given_its_rows_without_a_notification() {
         assert!(on.contains("= read %2 step=given"), "{on}");
     }
     explained_compiled(
-        "a_lone_label_use_is_given_its_rows_without_a_notification",
+        "a_lone_label_use_is_given_its_rows_by_id_from_its_label",
         crate::test_util::TEST_INPUT_B,
         r#"@x "e" or "M"; #x where func"#,
         None,
@@ -739,7 +822,7 @@ fn a_lone_label_use_is_given_its_rows_without_a_notification() {
 /// after its tree's cores, outward, each read issued `step=after:%n` for the
 /// neighbour it is read from, under `optional statements:`.
 #[test]
-fn an_optional_statement_is_read_after_its_core_without_a_notification() {
+fn an_optional_statement_is_read_from_its_neighbours_final_rows() {
     for (query, reads) in [
         // An echo of a core of one, and one below it.
         (r#""a" { { } }"#, ["%2 step=after:%1", "%3 step=after:%2"]),
@@ -753,7 +836,7 @@ fn an_optional_statement_is_read_after_its_core_without_a_notification() {
         }
     }
     explained_compiled(
-        "an_optional_statement_is_read_after_its_core_without_a_notification",
+        "an_optional_statement_is_read_from_its_neighbours_final_rows",
         TEST_INPUT_A,
         r#"{ { "a" } }"#,
         None,
@@ -926,9 +1009,9 @@ fn the_ir_of_one_statement() {
 
 /// A core with a label use: its IR says nothing of how it is read.
 #[test]
-fn the_ir_of_a_core_the_worklist_answered() {
+fn the_ir_of_a_core_with_a_label_use() {
     ir_of(
-        "the_ir_of_a_core_the_worklist_answered",
+        "the_ir_of_a_core_with_a_label_use",
         "quiet @x \"a\";\n\"main\" { #x { } }",
     );
 }
@@ -1744,7 +1827,7 @@ fn the_execution_is_printed_in_the_order_it_ran() {
                 {
                     Some((1, number(t), 1))
                 } else {
-                    line.strip_prefix("worklist of ")
+                    line.strip_prefix("reads of ")
                         .and_then(|r| r.strip_suffix(':'))
                         .map(|t| (1, number(t), 2))
                 }

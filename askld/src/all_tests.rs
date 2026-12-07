@@ -1471,9 +1471,8 @@ fn a_node_selected_twice_keeps_both_statements_provenance() {
 
 #[test]
 fn root_statements_still_get_their_reference_edges() {
-    // A statement with no parent no longer fetches its `parents` family: no
-    // `constrain_by_*` can read it (that needs a neighbour), and the display
-    // path rediscovers any edge between two answer nodes through
+    // A statement with no parent does not fetch its `parents` family: nothing
+    // reads it, and the display path rediscovers any edge between two answer nodes through
     // `find_edges_between`.  On the real index that family cost 577-870 ms to
     // return ZERO rows for `mod("amdgpu")`.
     //
@@ -1595,17 +1594,13 @@ fn a_statement_read_in_full_is_not_called_cut_for_a_side_read() {
 }
 
 #[test]
-fn an_absence_the_lists_cannot_prove_is_asked_for() {
+fn only_the_instance_a_neighbour_refers_to_is_kept_and_the_answer_is_whole() {
     // `busy` refers to `S1.lockf` 41 times and to no other `lockf`.  Under a
-    // cap of eight both statements are read in full, and both lists of the
-    // references between them are cut.  A row a cut list holds is still a
-    // true row, so the one field `busy` refers to is kept.  The seven others
-    // have no evidence in lists that were not read to their end, which proves
-    // nothing -- so the engine asks: which of these seven does `busy` refer
-    // to?  None.  They go, and the answer is whole.
-    //
-    // Before the ask they went all the same and the statement was called
-    // incomplete, over an exact answer.
+    // cap of eight both statements are read in full, and a list of the
+    // references between them would be cut at eight.  The compiled core
+    // walks those references within its budget, not to the read cap, so it
+    // keeps the one field `busy` refers to, drops the seven others, and the
+    // answer is whole: not called incomplete over an exact answer.
     let query = r#""busy" { "lockf" }"#;
     let whole =
         run_query_with_read_cap(crate::test_util::TEST_INPUT_NAME_IN_MANY_STRUCTS, query, 0);
@@ -1619,13 +1614,14 @@ fn an_absence_the_lists_cannot_prove_is_asked_for() {
 }
 
 #[test]
-fn asking_keeps_a_row_the_cut_lists_never_reached() {
+fn a_pair_behind_many_repeated_references_is_kept() {
     // `flood` refers to `knob` 250 times, `quiet` once.  Two functions over
     // two variables, with 251 reference occurrences between them: a list cut
-    // at nine rows is `flood -> knob` nine times, from either side.  `quiet`
-    // then has no evidence and used to be DROPPED, a true row, with the
-    // statement marked incomplete.  Asked, it relates.  `spare`, which
-    // nothing refers to, is asked about too, and goes.
+    // at nine rows is `flood -> knob` nine times, from either side, and
+    // never reaches `quiet -> knob`.  The compiled core walks the references
+    // within its budget, so `quiet` relates and is kept, a true row, and the
+    // statement is not marked incomplete.  `spare`, which nothing refers to,
+    // goes.
     let query = r#""flood" or "quiet" { "knob" or "spare" }"#;
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
@@ -1651,11 +1647,11 @@ fn asking_keeps_a_row_the_cut_lists_never_reached() {
 }
 
 #[test]
-fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
+fn references_to_no_neighbour_leave_a_core_within_its_budget_whole() {
     // `brook` makes 1,700 references, none of them to `knob`, and `knob` is
-    // referred to 1,951 times.  At a cap of eight an ask may read 1,600
-    // references.  The compiled core walks the pairs within its budget, and
-    // the answer is whole: flood and knob.
+    // referred to 1,951 times: more than a cap of eight reads.  The
+    // compiled core walks the pairs within its budget, and the answer is
+    // whole: flood and knob.
     let query = r#""flood" or "brook" { "knob" or "spare" }"#;
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
@@ -1668,11 +1664,11 @@ fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
 }
 
 #[test]
-fn an_ask_is_about_the_rows_a_statement_holds() {
-    // What counts as related is decided by the rows asked about, not by the
-    // ask.  A NAMED folded symbol is found behind the fold, by the lists and
-    // by the ask alike: `flood` refers to `hid` once, after 250 references to
-    // `knob` that fill both lists.
+fn what_relates_is_decided_by_the_rows_a_statement_holds() {
+    // What counts as related is decided by the rows a statement holds, not
+    // by how the relation was read.  A NAMED folded symbol is found behind
+    // the fold: `flood` refers to `hid` once, after 250 references to `knob`
+    // that would fill a list cut at the read cap.
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let query = r#""flood" or "quiet" { "hid" or "knob" }"#;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
@@ -1681,12 +1677,11 @@ fn an_ask_is_about_the_rows_a_statement_holds() {
     assert_eq!(ids, truth);
     assert!(said.is_empty(), "got {:?}", said);
 
-    // AN OPTIONAL STATEMENT leaves a folded symbol out, and no ask can put it
-    // back: an ask only ever keeps rows the statement already has.  The optional
-    // statement here is derived from both functions; `"dial"` narrows them to
-    // `flood`, and the optional statement shows what `flood` refers to, without
-    // `hid` and without `only_q`.  (This half held before the ask too; it pins
-    // that asking did not change what an optional statement is.)
+    // AN OPTIONAL STATEMENT leaves a folded symbol out: a bare `{ }` lists
+    // under its traversal mode, which leaves folded symbols out.  The
+    // optional statement here is read from
+    // the functions `"dial"` narrows to `flood`, and shows what `flood`
+    // refers to, without `hid` and without `only_q`.
     let query = r#""flood" or "quiet" { { } ; "dial" }"#;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110, 120], "premise: flood, knob and dial");
@@ -1948,7 +1943,7 @@ fn a_capped_composed_statement_warns_the_graph_is_incomplete() {
 }
 
 #[test]
-fn a_cut_statement_shows_only_what_its_neighbour_confirms() {
+fn a_search_core_at_a_small_read_cap_reads_its_layer_whole() {
     // `search("foo") { "fn_basic" }`.  Uncapped, the answer is EMPTY: none of
     // the search hits contains `fn_basic`.
     let complete =
@@ -6141,7 +6136,7 @@ fn an_echo_child_does_not_cost_the_budget() {
 #[test]
 fn a_data_originating_child_costs_the_budget() {
     // The other half of the law, from the user's side: when a child computes
-    // its own selection, the parent's rows feed `constrain_*` and the
+    // its own selection, the parent's rows feed the core's read and the
     // truncation warning must not appear.
     //
     // In THIS shape gate 2 (a `Scope` on either side) enforces it — the
@@ -8406,7 +8401,7 @@ fn a_composed_child_keeps_its_rows_complete_under_a_budget() {
     // descendant), so the parent side DEFERS — `Skip`.  The child has no
     // children, so that side is `Skip` too.  Neither is a `Scope`, so gate 2
     // does not object to bounding the child — yet the wrapper
-    // then takes those rows through `constrain_by_child`.
+    // is then read from the child's rows.
     //
     // `g"test.*"` matches 8 symbols over 9 instances (`test.f` has two), and
     // cap=1 means a LIMIT of 8.  The bound would bite by exactly one row.
@@ -8429,7 +8424,7 @@ fn a_composed_child_keeps_its_rows_complete_under_a_budget() {
         sorted(&capped),
         sorted(&unlimited),
         "a result budget must not change a composed answer: the child's rows \
-         feed the wrapper's constrain_by_child"
+         feed the wrapper's read"
     );
 }
 

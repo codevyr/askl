@@ -1,5 +1,5 @@
-# golden answers of all_tests::a_cut_statement_shows_only_what_its_neighbour_confirms; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_cut_statement_shows_only_what_its_neighbour_confirms ) </dev/null
+# golden answers of all_tests::a_search_core_at_a_small_read_cap_reads_its_layer_whole; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_search_core_at_a_small_read_cap_reads_its_layer_whole ) </dev/null
 === query 1
 funnel: roots=all read_cap=1000
 query:

@@ -29,14 +29,12 @@ pub enum ScopeContext {
         whole_side: bool,
     },
     /// No neighbour statement on this side at all, so nothing can consume
-    /// this neighbourhood: not the display path, and not `constrain_by_*`,
-    /// which needs a neighbour to constrain against.  Also a side whose
+    /// this neighbourhood, not even the display path.  Also a side whose
     /// neighbours are all optional statements read after this one, each of
     /// which reads the edge itself (`askld`'s `scope_helpers::read_later`).
     Absent,
     /// A neighbour statement exists but will compute the relationship from
-    /// ITS side, so this side defers.  `constrain_by_*` accepts evidence
-    /// from either end, and the deferral is provably one-sided: a conditioned
+    /// ITS side, so this side defers.  The deferral is provably one-sided: a conditioned
     /// child puts its parent's children-scope in `Scope`, never here.
     Deferred,
     /// Run the query without any scope constraint.
@@ -55,11 +53,10 @@ impl ScopeContext {
 
 /// Which neighbourhood families one side of a statement can actually feed.
 ///
-/// A neighbourhood is read by `constrain_by_parent`/`constrain_by_child`, and
-/// those consult the REFS families only when the relationship carries REFS and
-/// the containment families only when it carries HAS.  So `mod("x") { has func
-/// }` never looks at a REFS family, and fetching one is work whose every row
-/// is discarded -- 10.9 s of it on the real index.
+/// A side reads the REFS families only when the relationship carries REFS
+/// and the containment families only when it carries HAS.  So `mod("x") {
+/// has func }` never looks at a REFS family, which cost 10.9 s on the real
+/// index.
 ///
 /// Display does not change the answer: an edge between two nodes that are both
 /// in the result is rediscovered by `find_edges_between` and
@@ -285,20 +282,16 @@ fn is_whole_side(scope: &ScopeContext) -> bool {
 
 /// Whether a containment family is read on a side.
 ///
-/// A containment family is read by exactly two things: `constrain_by_*`,
-/// which needs a neighbour statement to constrain against, and -- until
-/// `find_has_edges_between` -- the display path.  Now that the graph's
-/// containment comes from asking about the answer's own nodes, a side
-/// with NO neighbour statement has no reader at all, so the query is
-/// not worth issuing: bare `mod("amdgpu")` spent 2.5 s fetching 178,807
-/// rows for a family nobody looked at.
+/// The graph's containment comes from asking about the answer's own nodes
+/// (`find_has_edges_between`), so a side with NO neighbour statement has
+/// no reader of its containment family at all, and the query is not worth
+/// issuing: bare `mod("amdgpu")` spent 2.5 s fetching 178,807 rows for a
+/// family nobody looked at.
 ///
 /// `Deferred` is deliberately NOT included.  It means a neighbour
-/// exists and will compute the relationship from its side, which is
-/// sound for references because `constrain_by_*` accepts either end's
-/// evidence -- but the deferring side cannot know the neighbour
-/// produces the same CONTAINMENT rows, so containment still
-/// materialises there.
+/// exists and will compute the relationship from its side, but the
+/// deferring side cannot know the neighbour produces the same CONTAINMENT
+/// rows, so containment still materialises there.
 fn reads_containment(demanded: bool, scope: &ScopeContext) -> bool {
     demanded && !matches!(scope, ScopeContext::Absent)
 }

@@ -142,7 +142,7 @@
 //!      test %5 depth=2
 //!      ids %3 fenced
 //!
-//! worklist of %1:
+//! reads of %1:
 //! compiled:
 //! core %1 %2 %3 root=%1
 //! %14 = compiled %1
@@ -270,7 +270,7 @@
 //!   placement the engine made of the tree right after them, as it kept it
 //!   (none for a tree it did not place: the execution failed before it);
 //!   `own reads:` its statements' own reads (phase R).
-//! - `worklist of %t:` right after the start of the same statement, the
+//! - `reads of %t:` right after the start of the same statement, the
 //!   reads that finish its tree before the next one starts (unit C5):
 //!   `compiled:` each core of two or more statements, each core read in
 //!   stages first with its rounds (unit G1a), its compiled read and what it
@@ -342,9 +342,18 @@
 //!   estimator finds cheapest by work (unit E4), with its own count;
 //!   `why=first`, nothing known of any alternative's work, so the first
 //!   written that names a start; `why=budgeted [rows=C/B]`,
-//!   nothing names a start, so the statement with a test of its own (else
-//!   the one that reads `all`) drives the core, its rows and each walk from
-//!   them read to the budget `all=` B of the `budgets:` line (unit C4).  Then the reads of the tree, in the order they can run,
+//!   nothing names a start, so the statement whose own read the estimator
+//!   finds smallest (unit E3) drives the core, its rows and each walk from
+//!   them read to the budget `all=` B of the `budgets:` line (unit C4).
+//!   Under a core whose root was chosen among two or more statements, with
+//!   something known of one (not `why=first`, not `why=budgeted`), one line
+//!   per statement it could be read from, the chosen one too, in the order
+//!   compared: `alternative %s work=…[ : cut]`, what the estimator said each
+//!   ask of that read works (its own rows, then each arm of each walk from
+//!   rows in hand, outward; atoms as `work=` below) and `: cut` when it is
+//!   known to be cut (an ask past its budget, or an own read already cut),
+//!   which ranks it last: what [`crate::plan::estimate::Estimator::choose`]
+//!   compared, printed as it was computed.  Then the reads of the tree, in the order they can run,
 //!   `Rk = read %v [stage=before|after] driver=… : <mode>`: the stage of an
 //!   operand's read (before its statement) or an optional statement's
 //!   (after the core); the driver `own` (its own words), `ids from=%o,%p`
@@ -393,13 +402,17 @@
 //!   (its arms, `test %v depth=1`, `ids %u fenced` for its other bound
 //!   neighbours; `driver=own` when nothing of the core was known), each
 //!   followed by its SQL (`step=stage:Sk`) and what it kept of the
-//!   statement (`kept %v how=… : Set<Instance, whole|cut> N`); a round that
+//!   statement (`kept %v how=… : Set<Instance, whole|cut> N`); under a
+//!   stage read walked from the cheapest of two or more neighbours, an
+//!   `alternative` line per neighbour, as under a core; a round that
 //!   hands statements on cut lists them, `kept %v how=cutstaged : …`.  A
 //!   RING (unit G1b: a cut statement read in one read with the pending
 //!   statements around it) is printed in the same shape, `Sk = read %v
 //!   stage=ring driver=walk from=%w : mode`, `%v` the cut statement it is
 //!   read around, its pending statements its tests (each at its distance
-//!   from `%w`), the whole statements beyond them `ids … fenced`; then its
+//!   from `%w`), the whole statements beyond them `ids … fenced`, and, when
+//!   the ring was chosen among rings around two or more cut statements, an
+//!   `alternative` line per cut statement it could be read around; then its
 //!   SQL (`step=stage:Sk`) and what it kept of each pending statement.
 //!
 //! ## In part
@@ -1106,7 +1119,7 @@ enum Slot {
     Start(usize, StartPart),
     /// In what finishes a tree (`run_trees`, after its start): `compiled:`,
     /// `given:`, then `optional statements:` (unit O1b).
-    Worklist(usize, WorklistPart),
+    Reads(usize, ReadsPart),
     /// After every statement: the notices, the answer, and anything that
     /// was issued for no statement once the query started.
     After,
@@ -1122,7 +1135,7 @@ enum StartPart {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum WorklistPart {
+enum ReadsPart {
     Compiled,
     Given,
     Optional,
@@ -1305,12 +1318,12 @@ impl Execution<'_> {
                         (Some(t), Step::Given) if ctx.compiled.given_before_placement(key) => {
                             Slot::Start(t, StartPart::Given)
                         }
-                        (Some(t), Step::Given) => Slot::Worklist(t, WorklistPart::Given),
+                        (Some(t), Step::Given) => Slot::Reads(t, ReadsPart::Given),
                         (Some(t), Step::Read) => Slot::Start(t, StartPart::Own),
                         (Some(t), Step::Compiled(_) | Step::CompiledRows(_) | Step::Stage(_)) => {
-                            Slot::Worklist(t, WorklistPart::Compiled)
+                            Slot::Reads(t, ReadsPart::Compiled)
                         }
-                        (Some(t), Step::After(_)) => Slot::Worklist(t, WorklistPart::Optional),
+                        (Some(t), Step::After(_)) => Slot::Reads(t, ReadsPart::Optional),
                     },
                     Some(Issuer {
                         statement: None, ..
@@ -1418,7 +1431,7 @@ impl Execution<'_> {
             }
 
             let mut block = String::new();
-            let compiled_reads = in_slot(Slot::Worklist(tree, WorklistPart::Compiled));
+            let compiled_reads = in_slot(Slot::Reads(tree, ReadsPart::Compiled));
             let cores: Vec<&crate::statement::compiled::CompiledCore> =
                 facts.cores.iter().filter(|c| c.tree == tree).collect();
             let mut staged_shown: HashSet<usize> = HashSet::new();
@@ -1466,20 +1479,20 @@ impl Execution<'_> {
                     .collect();
                 p.reads(&mut block, unkept);
             }
-            let given = in_slot(Slot::Worklist(tree, WorklistPart::Given));
+            let given = in_slot(Slot::Reads(tree, ReadsPart::Given));
             if !given.is_empty() {
                 block.push_str("given:\n");
                 p.reads(&mut block, given);
             }
             // The optional statements, read last, outward from the cores,
             // each from its neighbour's final rows (unit O1b).
-            let optional = in_slot(Slot::Worklist(tree, WorklistPart::Optional));
+            let optional = in_slot(Slot::Reads(tree, ReadsPart::Optional));
             if !optional.is_empty() {
                 block.push_str("optional statements:\n");
                 p.reads(&mut block, optional);
             }
             if !block.is_empty() {
-                let _ = write!(out, "\nworklist of %{top}:\n{block}");
+                let _ = write!(out, "\nreads of %{top}:\n{block}");
             }
         }
 
@@ -1803,6 +1816,7 @@ fn placement(
             RootWhy::Budgeted(None) => root(r, RootWord::Budgeted),
         };
         let _ = writeln!(out, "{} {} {reason}", Op::Core, numbered(&core.statements));
+        alternatives(out, &core.compared);
     }
     for (at, read) in placed.reads.iter().enumerate() {
         if ir.tree_of(read.of) != Some(tree) {
@@ -1961,6 +1975,29 @@ fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read, ac
             } else {
                 String::new()
             }
+        );
+    }
+    alternatives(out, &read.compared);
+}
+
+/// The alternatives a choice of the line above was made among, one line
+/// each, in the order compared: the alternative, what the estimator said
+/// each of its asks works (as `work=` of a placed read), and `: cut` when
+/// it is known to be cut.  What the choice computed, printed as it was.
+fn alternatives(out: &mut String, compared: &[crate::plan::place::Alternative]) {
+    for alternative in compared {
+        let work: Vec<String> = alternative.weighed.work.iter().map(|w| w.atom()).collect();
+        let cut = if alternative.weighed.total.over {
+            format!(" : {}", Mode::Cut)
+        } else {
+            String::new()
+        };
+        let _ = writeln!(
+            out,
+            "{INDENT}{} %{} {}{cut}",
+            Op::Alternative,
+            alternative.of,
+            kv(Key::Work, work.join(","))
         );
     }
 }

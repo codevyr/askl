@@ -725,10 +725,17 @@ impl<'a> Estimator<'a> {
     /// The work of one way to read a result, its asks summed (each as the
     /// share of its own budget, `17-estimator.md` §1 decision 1).
     pub fn total(&self, asks: &[Ask]) -> Total {
+        self.weigh(asks).total
+    }
+
+    /// One way to read a result, weighed: the work of each of its asks, in
+    /// order, and their sum ([`Self::total`]), from the same estimates.
+    pub fn weigh(&self, asks: &[Ask]) -> Weighed {
         let mut lo = Work::ZERO;
         let mut hi = Some(Work::ZERO);
         let mut point = Point::Known(Work::ZERO);
         let mut over = false;
+        let mut each = Vec::with_capacity(asks.len());
         for &ask in asks {
             let work = self.of(ask).work;
             over |= work.lo().past() || self.read_cut(ask);
@@ -741,12 +748,16 @@ impl<'a> Estimator<'a> {
                 (Point::Known(sum), Point::Known(p)) => Point::Known(sum.plus(Work::from(p))),
                 _ => Point::Unknown,
             };
+            each.push(work);
         }
-        Total {
-            over,
-            lo,
-            hi,
-            point,
+        Weighed {
+            work: each,
+            total: Total {
+                over,
+                lo,
+                hi,
+                point,
+            },
         }
     }
 
@@ -767,8 +778,16 @@ impl<'a> Estimator<'a> {
     /// [`Self::cheaper`], a tie to the one listed first.  Callers list them
     /// by statement number, then driver number (law 4).
     pub fn cheapest(&self, alternatives: &[&[Ask]]) -> Option<usize> {
-        let totals: Vec<Total> = alternatives.iter().map(|a| self.total(a)).collect();
-        cheapest_of(&totals, 0..alternatives.len())
+        self.choose(alternatives).0
+    }
+
+    /// [`Self::cheapest`], with every alternative as it was weighed
+    /// ([`Self::weigh`]), in the order listed: what the choice was made by,
+    /// which `askl explain` prints beside it.
+    pub fn choose(&self, alternatives: &[&[Ask]]) -> (Option<usize>, Vec<Weighed>) {
+        let weighed: Vec<Weighed> = alternatives.iter().map(|a| self.weigh(a)).collect();
+        let totals: Vec<Total> = weighed.iter().map(|w| w.total).collect();
+        (cheapest_of(&totals, 0..totals.len()), weighed)
     }
 
     /// THE BOUNDED COUNTS WORTH MAKING BEFORE CHOOSING among
@@ -981,6 +1000,16 @@ impl PartialOrd for Work {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
+}
+
+/// ONE WAY TO READ A RESULT, WEIGHED ([`Estimator::weigh`]): the work of
+/// each of its asks, in order, each a share of its own budget, and their
+/// sum.  What [`Estimator::choose`] compares, kept by the placement beside
+/// its choice so that `askl explain` prints what the choice was made by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Weighed {
+    pub work: Vec<Size<Share>>,
+    pub total: Total,
 }
 
 /// The work of one way to read a result ([`Estimator::total`]): at least

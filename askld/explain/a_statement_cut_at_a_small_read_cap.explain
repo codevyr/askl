@@ -35,7 +35,7 @@ R2 = read %1 stage=after driver=kept from=%2 : runtime
 own reads:
 %6 = read %2 step=own cached_read persistent #40fcba63cf0eafc8 limit=4 rows=1 : whole
 
-worklist of %1:
+reads of %1:
 optional statements:
 %7 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
 %8 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
