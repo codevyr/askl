@@ -496,6 +496,7 @@ tokens! {
         Kept => "kept", "on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
         Known => "known", "on a placed read, how its work= and its kept= are known, in that order: measured, bound, atleast, guess or unknown";
         Actual => "actual", "on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end";
+        Walked => "walked", "on a placed read, how many rows each arm of the executed read walked, in the form of work= (per arm, in order, rows/budget): n exactly, l.. at least l when the walk stopped at its budget (l is the budget plus one), ? where the read walked nothing to a budget on that arm (a statement given by id, a leaf tested per row); printed only when some arm walked";
     }
 }
 

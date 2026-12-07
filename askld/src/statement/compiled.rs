@@ -393,6 +393,9 @@ pub struct CompiledCore {
     pub fact_rows: usize,
     /// The line an empty core's note names, and its ends ([`emptiness_note`]).
     pub emptied: Option<Emptied>,
+    /// How many rows each bounded step of its read walked (unit E8,
+    /// [`index::db_diesel::CoreWalked`]).
+    pub walked: Vec<index::db_diesel::CoreWalked>,
 }
 
 /// What the core's read kept of one statement, and how it reached it.
@@ -1359,6 +1362,7 @@ async fn compile_core(
         };
         let core_facts = rows.facts;
         let fact_rows = rows.fact_rows;
+        let walked = rows.walked;
         let mut by_tag: HashMap<Value, index::db_diesel::CoreKept> =
             rows.kept.into_iter().map(|k| (k.tag, k)).collect();
         let mut kept: Vec<CompiledStatement> = Vec::new();
@@ -1497,6 +1501,7 @@ async fn compile_core(
             kept,
             fact_rows,
             emptied,
+            walked,
         });
     }
     Ok(())

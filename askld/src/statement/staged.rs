@@ -154,6 +154,8 @@ pub struct RingRead {
     pub number: usize,
     pub read: PlacedRead,
     pub kept: Vec<CompiledStatement>,
+    /// How many rows each bounded step of its read walked (unit E8).
+    pub walked: Vec<index::db_diesel::CoreWalked>,
 }
 
 /// One stage read and what it kept of its statement.
@@ -163,6 +165,8 @@ pub struct StageRead {
     pub number: usize,
     pub read: PlacedRead,
     pub kept: CompiledStatement,
+    /// How many rows each bounded step of its read walked (unit E8).
+    pub walked: Vec<index::db_diesel::CoreWalked>,
 }
 
 /// One stage read, prepared from the round placed.
@@ -521,6 +525,7 @@ async fn read_round(
             number: p.number,
             read: p.placed,
             kept: mine,
+            walked: rows.walked.clone(),
         });
     }
     Ok((record, end, covering))
@@ -700,6 +705,7 @@ async fn read_ring(
             number,
             read: ring.read,
             kept,
+            walked: rows.walked.clone(),
         },
         end,
         covering,

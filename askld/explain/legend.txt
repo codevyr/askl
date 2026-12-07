@@ -123,6 +123,7 @@ legend:
      key   total=               how many rows all rows together may read per arm
      key   unfinished=          how many never finished
      key   visits=              the row types its read visits
+     key   walked=              on a placed read, how many rows each arm of the executed read walked, in the form of work= (per arm, in order, rows/budget): n exactly, l.. at least l when the walk stopped at its budget (l is the budget plus one), ? where the read walked nothing to a budget on that arm (a statement given by id, a leaf tested per row); printed only when some arm walked
      key   why=                 why it is so: one of the words written after why=
      key   why=between          it lies between two statements that are required because they name a start or are written with some
      key   why=budgeted         nothing names where to start: of the core's statements, the one whose own read the estimator finds smallest drives the core (by what is known of the sizes, then one with a test of its own before the same words without it, then the first written); its rows and each walk from them are read to the budget all= (rows=count/budget)

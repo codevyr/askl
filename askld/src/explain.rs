@@ -377,7 +377,13 @@
 //!   when the run kept any.  The rest of the read only removes rows, so the
 //!   actual is at most what the read kept: a measured or bound `kept=` it
 //!   exceeds is a false claim, which a debug build refuses
-//!   ([`estimate_violations`]).  Under a read: `test %v depth=d` for
+//!   ([`estimate_violations`]).  Then `walked=` (unit E8), what each arm of
+//!   the executed read walked, in the form of `work=`: `n/B` exactly,
+//!   `l../B` (`l` = B + 1) when the arm's step stopped at its budget, `?/B`
+//!   for an arm the read walked nothing on to a budget (a statement given by
+//!   id, a leaf tested per row); printed when some arm walked.  A measured
+//!   or bound `work=` it contradicts, and, on a read along containment
+//!   alone, an `actual=` above it (law 3), are refused the same way.  Under a read: `test %v depth=d` for
 //!   each instruction fused into it, `ids %v [fenced]` for each whole value
 //!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
 //!   core that stopped left) and each stop, `stop %s why=tests tests=T
@@ -1415,7 +1421,8 @@ impl Execution<'_> {
             }
             if placements.iter().any(|(t, _)| *t == tree) {
                 let mut text = String::new();
-                placement(&mut text, &ir.ir, &placed, tree, &finals);
+                let walked = tree_walked(facts, tree);
+                placement(&mut text, &ir.ir, &placed, tree, &finals, &walked);
                 if !text.is_empty() {
                     block.push_str("placement:\n");
                     block.push_str(&text);
@@ -1586,6 +1593,67 @@ fn stage_actual(
         .map(|k| k.rows as u64)
 }
 
+/// WHAT EACH ARM OF A PLACED READ WALKED (unit E8), one per arm of its
+/// estimate's work (`Said::work`), with the arm's relation (`None` for an
+/// own read): the bounded step of `walked` (the steps of the compiled reads
+/// the read may be) that walked the same arm, to the statement the read
+/// reaches, from the statement it is driven from; `None` where no step did
+/// (a line to a statement given by id, a leaf tested per row, a statement
+/// given its rows: nothing walked to a budget).
+fn walked_arms(
+    read: &crate::plan::place::Read,
+    walked: &[index::db_diesel::CoreWalked],
+) -> Vec<(
+    Option<crate::plan::Arm>,
+    Option<crate::plan::estimate::Walked>,
+)> {
+    use crate::plan::place::Driver;
+    use crate::plan::{Arm, End};
+    use index::db_diesel::WalkedArm;
+    let Some(said) = read.said.as_ref() else {
+        return Vec::new();
+    };
+    let find = |tag: usize, from: usize, arm: WalkedArm| {
+        walked
+            .iter()
+            .find(|w| w.tag == tag && w.from == from && w.arm == arm)
+            .map(|w| crate::plan::estimate::Walked {
+                rows: w.rows,
+                budget: w.budget,
+                stopped: w.stopped(),
+            })
+    };
+    match &read.driver {
+        Driver::Walk { from, arms } => arms
+            .iter()
+            .map(|a| {
+                let arm = match (a.walk.from, a.walk.arm) {
+                    (End::Parent, Arm::References) => WalkedArm::Referred,
+                    (End::Child, Arm::References) => WalkedArm::Referring,
+                    (_, Arm::Containment) => WalkedArm::Contained,
+                };
+                (Some(a.walk.arm), find(said.keeps, *from, arm))
+            })
+            .collect(),
+        Driver::Own => vec![(None, find(read.of, read.of, WalkedArm::Own))],
+        _ => said.work.iter().map(|_| (None, None)).collect(),
+    }
+}
+
+/// The bounded steps of the compiled reads of tree `tree` (`Rk` of its
+/// placement may be any of them).
+fn tree_walked(
+    facts: &crate::statement::compiled::CompiledFacts,
+    tree: usize,
+) -> Vec<index::db_diesel::CoreWalked> {
+    facts
+        .cores
+        .iter()
+        .filter(|c| c.tree == tree)
+        .flat_map(|c| c.walked.iter().copied())
+        .collect()
+}
+
 /// EVERY PLACED READ AGAINST ITS ESTIMATE (unit E6): of the reads the
 /// explanation prints with an estimate and an actual (the placement of each
 /// tree, `Rk`, and the stage and ring reads, `Sk`), those whose actual
@@ -1605,8 +1673,14 @@ pub(crate) fn estimate_violations(
     };
     let finals = final_rows(statements, ctx);
     let mut violations = Vec::new();
-    let mut check = |name: String, read: &crate::plan::place::Read, actual: Option<u64>| {
-        if let (Some(said), Some(actual)) = (read.said.as_ref(), actual) {
+    let mut check = |name: String,
+                     read: &crate::plan::place::Read,
+                     actual: Option<u64>,
+                     walked: &[index::db_diesel::CoreWalked]| {
+        let Some(said) = read.said.as_ref() else {
+            return;
+        };
+        if let Some(actual) = actual {
             if said.contradicted_by(actual) {
                 violations.push(format!(
                     "{name} (read %{} of %{}): kept={} known={:?} actual={actual}",
@@ -1617,14 +1691,51 @@ pub(crate) fn estimate_violations(
                 ));
             }
         }
+        // What the read walked against its work, and, along containment
+        // only, against what it kept (unit E8).
+        let arms = walked_arms(read, walked);
+        let per_arm: Vec<Option<crate::plan::estimate::Walked>> =
+            arms.iter().map(|(_, w)| *w).collect();
+        for at in said.work_contradicted_by(&per_arm) {
+            violations.push(format!(
+                "{name} (read %{} of %{}): arm {} work={} known={:?} walked={}",
+                read.of,
+                said.keeps,
+                at + 1,
+                said.work[at].atom(),
+                said.work[at].provenance(),
+                per_arm[at].map(|w| w.atom()).unwrap_or_default()
+            ));
+        }
+        let along: Vec<(crate::plan::Arm, Option<crate::plan::estimate::Walked>)> = arms
+            .iter()
+            .filter_map(|(arm, w)| arm.map(|a| (a, *w)))
+            .collect();
+        if let Some(actual) = actual {
+            if along.len() == arms.len() && crate::plan::estimate::kept_past_walked(actual, &along)
+            {
+                violations.push(format!(
+                    "{name} (read %{} of %{}): law 3: actual={actual} walked={}",
+                    read.of,
+                    said.keeps,
+                    per_arm
+                        .iter()
+                        .map(|w| w.map(|w| w.atom()).unwrap_or_default())
+                        .collect::<Vec<_>>()
+                        .join(",")
+                ));
+            }
+        }
     };
     for (tree, placed) in &ctx.compiled.placements {
+        let walked = tree_walked(&ctx.compiled, *tree);
         for (at, read) in placed.reads.iter().enumerate() {
             if ir.tree_of(read.of) == Some(*tree) {
                 check(
                     format!("tree {tree} read {}", at + 1),
                     read,
                     final_actual(read, &finals),
+                    &walked,
                 );
             }
         }
@@ -1638,6 +1749,7 @@ pub(crate) fn estimate_violations(
                             format!("S{}", stage.number + 1),
                             &stage.read,
                             stage_actual(&stage.read, std::slice::from_ref(&stage.kept)),
+                            &stage.walked,
                         );
                     }
                 }
@@ -1645,6 +1757,7 @@ pub(crate) fn estimate_violations(
                     format!("S{}", ring.number + 1),
                     &ring.read,
                     stage_actual(&ring.read, &ring.kept),
+                    &ring.walked,
                 ),
                 StageRound::Hand(_) => {}
             }
@@ -1789,6 +1902,7 @@ fn placement(
     placed: &crate::plan::Placed,
     tree: usize,
     finals: &BTreeMap<usize, u64>,
+    walked: &[index::db_diesel::CoreWalked],
 ) {
     use crate::plan::place::{Placement, RootWhy};
 
@@ -1829,6 +1943,7 @@ fn placement(
             &format!("R{}", at + 1),
             read,
             final_actual(read, finals),
+            walked,
         );
     }
     // What was placed nowhere (a core that stopped).
@@ -1858,7 +1973,13 @@ fn placement(
 /// One read the placement planned, named `name` (`Rk`, or `Sk` for a
 /// stage read): its driver, stage and mode, then its arms, its tests and the
 /// ids bound into it.
-fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read, actual: Option<u64>) {
+fn placed_read(
+    out: &mut String,
+    name: &str,
+    read: &crate::plan::place::Read,
+    actual: Option<u64>,
+    walked: &[index::db_diesel::CoreWalked],
+) {
     use crate::plan::place::{Driver, ReadMode, Stage, WalkKind};
     let mut arms = Vec::new();
     let driver = match &read.driver {
@@ -1945,6 +2066,20 @@ fn placed_read(out: &mut String, name: &str, read: &crate::plan::place::Read, ac
         );
         if let Some(n) = actual {
             let _ = write!(said, " {}", kv(Key::Actual, n));
+        }
+        // What each arm walked, as the read returned it (unit E8): only
+        // where some arm's step reported, `?` for an arm whose did not.
+        let arms = walked_arms(read, walked);
+        if arms.iter().any(|(_, w)| w.is_some()) {
+            let atoms: Vec<String> = arms
+                .iter()
+                .zip(&e.work)
+                .map(|((_, w), work)| match w {
+                    Some(w) => w.atom(),
+                    None => format!("?/{}", work.lo().budget()),
+                })
+                .collect();
+            let _ = write!(said, " {}", kv(Key::Walked, atoms.join(",")));
         }
     }
     let _ = writeln!(
@@ -2051,7 +2186,13 @@ fn staged_rounds<'r>(
             StageRound::Read(reads) => {
                 for stage in reads {
                     let actual = stage_actual(&stage.read, std::slice::from_ref(&stage.kept));
-                    placed_read(out, &format!("S{}", stage.number + 1), &stage.read, actual);
+                    placed_read(
+                        out,
+                        &format!("S{}", stage.number + 1),
+                        &stage.read,
+                        actual,
+                        &stage.walked,
+                    );
                     let of_stage: Vec<&SqlRecord> = records
                         .iter()
                         .copied()
@@ -2064,7 +2205,13 @@ fn staged_rounds<'r>(
             }
             StageRound::Ring(ring) => {
                 let actual = stage_actual(&ring.read, &ring.kept);
-                placed_read(out, &format!("S{}", ring.number + 1), &ring.read, actual);
+                placed_read(
+                    out,
+                    &format!("S{}", ring.number + 1),
+                    &ring.read,
+                    actual,
+                    &ring.walked,
+                );
                 let of_ring: Vec<&SqlRecord> = records
                     .iter()
                     .copied()

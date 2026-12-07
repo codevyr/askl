@@ -33,8 +33,8 @@
 //!      core_8_out AS MATERIALIZED (SELECT … FROM core_5_survivors c
 //!                                 WHERE (c.symbol, c.id) IN (… core_4_kept …
 //!                                       WHERE near IN core_7_out) LIMIT cap+1)
-//! ((SELECT 1, id FROM core_7_out) UNION ALL (SELECT 3, id FROM core_8_out))
-//!   UNION ALL (SELECT 0, 0 WHERE <a bounded step ran past its budget>)
+//! (SELECT 1, id FROM core_7_out) UNION ALL (SELECT 3, id FROM core_8_out)
+//!   UNION ALL (SELECT <2^40 + 4·tag + arm>, count(*) FROM <each bounded step>)
 //! ```
 //!
 //! The inward pass is the nested test of `7-ir.md` §3; the pass back out is
@@ -61,7 +61,7 @@
 //! the "+1" saying there were more).
 //!
 //! A CUT WALK KEEPS WHAT IT FOUND AS A LOWER BOUND (decisions 11, 12): a
-//! step that ran past its budget is reported by the overflow row, and every
+//! step that ran past its budget is told by its count (below), and every
 //! statement's rows are returned all the same, each marked cut.  Why every
 //! row returned is still a row of a full match when walks are cut, with
 //! pairs (the reasoning is about what a cut can remove, never add):
@@ -235,6 +235,29 @@
 //! fact, and its "others" the candidates' fact; of two lines, each line's
 //! "others" is the other's "alone" ([`CoreFacts`]): those are not asked.
 //!
+//! # A READ SAYS HOW MANY ROWS IT WALKED (unit E8)
+//!
+//! Every step bounded by a budget of its own (the root's own rows when not
+//! given; each walk: the references of an extent walk, the fenced points of
+//! a walk from a target, the pairs of a containment walk) is returned as
+//! one row `(2^40 + 4·tag + arm, count(*))` ([`CoreWalked`],
+//! [`WalkedArm`]): `tag` the statement walked to.  The count is the one the
+//! overflow row made before, `(SELECT count(*) FROM step) > budget` under
+//! an `OR`: with no step past its budget every such count was taken
+//! already, so the read counts nothing more, and the engine compares each
+//! with its budget ([`CoreRows`]: one past it cuts every statement, as the
+//! overflow row did).  An aggregate over a MATERIALIZED step, after it: no
+//! join, nothing the planner can fold into the walk, the walk's plan
+//! unchanged.  Measured on dev (`dir("/linux/mm") { some func { "kfree" }
+//! }` from the directory, 103,893 references and 13,931 pairs walked;
+//! EXPLAIN ANALYZE, third run, four runs each way): the counts took 5.6 and
+//! 0.76 ms both before and after; the read 186.7 to 189.2 ms before, 189.1
+//! to 193.8 ms after (noise: every node's plan the same).  Where a step
+//! did run past its budget, the `OR` stopped at the first and the counts
+//! now count the rest too (each at most its budget plus one rows of a
+//! step already made).  A leaf tested per row and its stream (unit A4f)
+//! keep their own marks and report nothing.
+//!
 //! # A CORE'S OWN SETS ARE JOINED BY HASH (unit Q3)
 //!
 //! Every step is a materialised CTE, and PostgreSQL has no statistics for
@@ -381,11 +404,89 @@ pub struct CoreBelow {
     pub cut: bool,
 }
 
+/// WHICH BOUNDED STEP OF A COMPILED READ a count of rows walked is of (unit
+/// E8): each is one arm of a walk as the engine plans it
+/// (`askld::plan::Walk`), counted in the rows its budget counts and the
+/// bounded count of that walk counts (`read/count.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum WalkedArm {
+    /// The root's own rows, when they are not given: instances, to
+    /// [`WalkBudgets::root_rows`].
+    Own,
+    /// An extent walk along the references (from the statement's parent):
+    /// the references inside the seed's extents, to the extent budget
+    /// ([`CountedWalk::ReferencesIn`]).
+    Referred,
+    /// A walk from a target (from the statement's child): the references to
+    /// the seed's symbols (the fenced points, not the declarations around
+    /// them), to the target budget ([`CountedWalk::ReferencesTo`]).
+    Referring,
+    /// A walk along containment either way: the pairs, to the extent budget
+    /// ([`CountedWalk::HeldBy`], [`CountedWalk::Holding`]).
+    Contained,
+}
+
+impl WalkedArm {
+    fn code(self) -> i64 {
+        match self {
+            WalkedArm::Own => 0,
+            WalkedArm::Referred => 1,
+            WalkedArm::Referring => 2,
+            WalkedArm::Contained => 3,
+        }
+    }
+
+    fn of_code(code: i64) -> Self {
+        match code {
+            0 => WalkedArm::Own,
+            1 => WalkedArm::Referred,
+            2 => WalkedArm::Referring,
+            _ => WalkedArm::Contained,
+        }
+    }
+
+    /// The budget the step is bounded by in a read under `budgets`.
+    fn budget(self, budgets: &WalkBudgets) -> u64 {
+        match self {
+            WalkedArm::Own => budgets.root_rows,
+            WalkedArm::Referring => budgets.target_walk,
+            WalkedArm::Referred | WalkedArm::Contained => budgets.extent_walk,
+        }
+    }
+}
+
+/// HOW MANY ROWS ONE BOUNDED STEP OF A COMPILED READ WALKED (unit E8): the
+/// root's own rows, or one arm of the walk to statement `tag` from the
+/// candidates of `from` (for the root's own rows, `from` is `tag`).  `rows`
+/// is the step's `count(*)`: exact up to `budget`, and `budget + 1` (its
+/// `LIMIT`) when it stopped there.  Steps the read does not bound by a
+/// budget of its own (a leaf tested per row and its stream, unit A4f; a
+/// statement given by id) report nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoreWalked {
+    pub tag: usize,
+    pub from: usize,
+    pub arm: WalkedArm,
+    pub rows: u64,
+    pub budget: u64,
+}
+
+impl CoreWalked {
+    /// The step stopped at its budget: it read `budget + 1` rows and there
+    /// may be more.
+    pub fn stopped(&self) -> bool {
+        self.rows > self.budget
+    }
+}
+
 /// What a compiled read returned: each statement's kept rows, the root
 /// first, then outward in the order of the tree (pre-order).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoreRows {
     pub kept: Vec<CoreKept>,
+    /// How many rows each bounded step walked (unit E8), by statement, then
+    /// arm.
+    pub walked: Vec<CoreWalked>,
     /// The candidates of each statement walked to from its child
     /// ([`CoreBelow`]), in the order the read walked to them.
     pub below: Vec<CoreBelow>,
@@ -707,12 +808,20 @@ struct Steps<'a> {
     /// The candidates of each statement walked to from its child, each
     /// `(tag, the child's tag, candidates)` ([`CoreBelow`]).
     below: Vec<(usize, usize, RelationName)>,
+    /// The bounded steps whose rows the read counts (unit E8), each `(the
+    /// statement walked to, the arm, the step)` ([`CoreWalked`]).
+    walked: Vec<(usize, WalkedArm, RelationName)>,
 }
 
 /// The rows of [`CoreBelow`] are tagged by their statement's tag plus this:
 /// a statement's rows have its tag (a plan value, far smaller), the marks
 /// and facts tag 0 or a negated tag.
 const BELOW_TAG: i64 = 1 << 32;
+
+/// The rows of [`CoreWalked`] are tagged `WALKED_TAG + 4 · tag + arm`
+/// ([`WalkedArm::code`]), the step's `count(*)` as the id: above every
+/// statement's and every [`BELOW_TAG`] row's tag.
+const WALKED_TAG: i64 = 1 << 40;
 
 /// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
 /// the unaliased `symbols`, `symbol_instances`, `projects` and `objects`:
@@ -829,8 +938,13 @@ impl Steps<'_> {
                 );
                 Relation::new(name, Self::select_rows(q))
             }
-            None => Relation::new(name, Self::select_rows(self.rows_of(node)))
-                .bounded(bound(self.budgets.root_rows)),
+            None => {
+                let relation = Relation::new(name, Self::select_rows(self.rows_of(node)))
+                    .counted(bound(self.budgets.root_rows));
+                self.walked
+                    .push((node.tag, WalkedArm::Own, relation.name().clone()));
+                relation
+            }
         };
         self.push(relation)
     }
@@ -859,8 +973,10 @@ impl Steps<'_> {
                 let name = self.name("walk_referred");
                 let referred =
                     Relation::new(name, references_in::walk_referred_pairs(seed, test, vis))
-                        .bounded(bound(self.budgets.extent_walk));
+                        .counted(bound(self.budgets.extent_walk));
                 let walk = self.push(referred);
+                self.walked
+                    .push((node.tag, WalkedArm::Referred, walk.clone()));
                 arms.push(Self::driven(self.rows_of(node), &walk, Drive::Symbol));
                 walks.push((PairKind::Referred, walk));
             } else {
@@ -871,7 +987,9 @@ impl Steps<'_> {
                 let name = self.name("walk_points");
                 let points =
                     Relation::new(name, references_to::walk_points_paired(seed, test, vis))
-                        .bounded(bound(self.budgets.target_walk));
+                        .counted(bound(self.budgets.target_walk));
+                self.walked
+                    .push((node.tag, WalkedArm::Referring, points.name().clone()));
                 let name = self.name("walk_referring");
                 let around =
                     Relation::new(name, references_to::walk_referring_paired(&points, vis));
@@ -891,8 +1009,10 @@ impl Steps<'_> {
                 name,
                 containment::has_pairs_from_rows(seed_rows, seed_is_parent, vis),
             )
-            .bounded(bound(self.budgets.extent_walk));
+            .counted(bound(self.budgets.extent_walk));
             let walk = self.push(related);
+            self.walked
+                .push((node.tag, WalkedArm::Contained, walk.clone()));
             arms.push(Self::driven(self.rows_of(node), &walk, Drive::Instance));
             walks.push((PairKind::Contained, walk));
         }
@@ -1428,6 +1548,7 @@ impl CoreRead {
             facts: Vec::new(),
             root: self.root.tag,
             below: Vec::new(),
+            walked: Vec::new(),
         };
         let candidates = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates);
@@ -1465,6 +1586,15 @@ impl CoreRead {
                     let (tag, code) = fact.row();
                     format!("(SELECT ({tag})::bigint, {code}::bigint WHERE {gate} AND {when})")
                 }))
+                // How many rows each bounded step walked (unit E8): its
+                // count, once, where the overflow row counted it to compare
+                // it with the budget; the engine compares it now.
+                .chain(steps.walked.iter().map(|(tag, arm, step)| {
+                    format!(
+                        "(SELECT {}::bigint, count(*) FROM {step})",
+                        WALKED_TAG + 4 * *tag as i64 + arm.code()
+                    )
+                }))
                 .collect::<Vec<_>>()
                 .join(" UNION ALL ");
         With::new(steps.relations, CoreOut { sql })
@@ -1486,7 +1616,39 @@ impl CoreRows {
     /// What the `(tag, id)` rows of `read` under `limit` say: each
     /// statement's ids, and whether they are a lower bound.
     fn of(read: &CoreRead, limit: ReadLimit, rows: &[(i64, i64)]) -> Self {
-        let overflow = rows.iter().any(|(tag, _)| *tag == 0);
+        // How many rows each bounded step walked, with the statement its
+        // walk started from (the neighbour toward the root).
+        let mut near_of: HashMap<usize, usize> = HashMap::new();
+        fn nearer(node: &CoreNode, near_of: &mut HashMap<usize, usize>) {
+            for line in &node.beyond {
+                near_of.insert(line.node.tag, node.tag);
+                nearer(&line.node, near_of);
+            }
+        }
+        nearer(&read.root, &mut near_of);
+        let mut walked: Vec<CoreWalked> = rows
+            .iter()
+            .filter(|(tag, _)| *tag >= WALKED_TAG)
+            .map(|&(tag, n)| {
+                let code = tag - WALKED_TAG;
+                let arm = WalkedArm::of_code(code % 4);
+                let tag = (code / 4) as usize;
+                CoreWalked {
+                    tag,
+                    from: match arm {
+                        WalkedArm::Own => tag,
+                        _ => near_of.get(&tag).copied().unwrap_or(tag),
+                    },
+                    arm,
+                    rows: u64::try_from(n).unwrap_or(0),
+                    budget: arm.budget(&read.budgets),
+                }
+            })
+            .collect();
+        walked.sort_by_key(|w| (w.tag, w.arm));
+        // A step past its budget cuts the read, as the overflow row (`0,
+        // 0`) of a bounded step that is not counted does.
+        let overflow = rows.iter().any(|(tag, _)| *tag == 0) || walked.iter().any(|w| w.stopped());
         // A negative tag with id 0 marks the statement it negates cut by
         // itself (a tested leaf whose stream ran past its budget); with a
         // positive id it is a fact of an empty core.
@@ -1498,6 +1660,9 @@ impl CoreRows {
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
         let mut below_of: HashMap<usize, Vec<i64>> = HashMap::new();
         for (tag, id) in rows {
+            if *tag >= WALKED_TAG {
+                continue;
+            }
             if *tag >= BELOW_TAG {
                 below_of
                     .entry((*tag - BELOW_TAG) as usize)
@@ -1589,6 +1754,7 @@ impl CoreRows {
         });
         CoreRows {
             kept,
+            walked,
             below,
             facts,
             fact_rows,
@@ -1725,11 +1891,16 @@ mod tests {
                WHERE (w.near IN (SELECT id FROM core_11_out)) IS TRUE)) IS TRUE) LIMIT 9)",
             // Each statement walked to is driven from its walk.
             "FROM (SELECT DISTINCT symbol FROM core_2_walk_referred) w CROSS JOIN LATERAL (SELECT ",
-            "((SELECT 1::bigint AS statement, c.id AS id FROM core_10_out c) \
+            " (SELECT 1::bigint AS statement, c.id AS id FROM core_10_out c) \
                UNION ALL (SELECT 2::bigint AS statement, c.id AS id FROM core_11_out c) \
                UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_12_out c) \
                UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_10_out) ",
-            ") UNION ALL (SELECT 0::bigint, 0::bigint WHERE ",
+            // Every bounded step says how many rows it walked (unit E8):
+            // the root's own rows, then each walk, tagged by statement and
+            // arm.
+            "UNION ALL (SELECT 1099511627780::bigint, count(*) FROM core_1_candidates) \
+             UNION ALL (SELECT 1099511627785::bigint, count(*) FROM core_2_walk_referred) \
+             UNION ALL (SELECT 1099511627789::bigint, count(*) FROM core_4_walk_referred)",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -1742,6 +1913,14 @@ mod tests {
         );
         assert_eq!(sql.matches("NOT symbols.folded").count(), 1, "{sql}");
         assert!(!sql.contains("<= 500000"), "nothing is guarded: {sql}");
+        // Past its budget is told from the count: no step is counted twice.
+        assert!(!sql.contains("> 500000"), "{sql}");
+        assert!(!sql.contains("SELECT 0::bigint, 0::bigint WHERE"), "{sql}");
+        assert_eq!(
+            sql.matches("count(*) FROM core_2_walk_referred)").count(),
+            1,
+            "{sql}"
+        );
         assert!(!sql.contains("ORDER BY"), "{sql}");
         let missing = crate::db_diesel::sql::layers_named::unnamed_layers(&sql);
         assert!(missing.is_empty(), "{missing:?}: {sql}");
@@ -2358,7 +2537,22 @@ mod tests {
                     let limit = ReadLimit::one_more_than(cap);
                     let rows: std::sync::Arc<Vec<(i64, i64)>> =
                         f.index.cached_load(read.render(&vis, limit)).await?;
-                    let mut rows = rows.to_vec();
+                    // What the text before returned: the counts of rows
+                    // walked are unit E8's, in place of its overflow row,
+                    // which a step past its budget gave.
+                    let rows_all = rows.to_vec();
+                    let mut rows: Vec<(i64, i64)> = rows
+                        .iter()
+                        .copied()
+                        .filter(|(tag, _)| *tag < WALKED_TAG)
+                        .collect();
+                    if CoreRows::of(&read, limit, &rows_all)
+                        .walked
+                        .iter()
+                        .any(|w| w.stopped())
+                    {
+                        rows.push((0, relation::PROBE_OVERFLOW));
+                    }
                     rows.sort_unstable();
                     seen.push_str(&format!("{context} | {name} | {cap} | {rows:?}\n"));
                 }
@@ -2577,6 +2771,55 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             cuts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-4, 0)]),
             vec![(1, 1, false), (2, 1, false), (3, 1, false), (4, 1, true)]
         );
+        // The rows a bounded step walked (unit E8): within its budget they
+        // cut nothing; one step past it cuts every statement, as the
+        // overflow row does.
+        let walked = |tag: i64, arm: WalkedArm, n: i64| (WALKED_TAG + 4 * tag + arm.code(), n);
+        let within = [
+            (1, 5),
+            (2, 6),
+            (3, 7),
+            (4, 8),
+            walked(1, WalkedArm::Own, 500_000),
+            walked(3, WalkedArm::Referred, 12),
+            walked(3, WalkedArm::Contained, 0),
+        ];
+        assert_eq!(
+            cuts(&within),
+            vec![(1, 1, false), (2, 1, false), (3, 1, false), (4, 1, false)]
+        );
+        assert_eq!(
+            CoreRows::of(&read, limit, &within).walked,
+            vec![
+                CoreWalked {
+                    tag: 1,
+                    from: 1,
+                    arm: WalkedArm::Own,
+                    rows: 500_000,
+                    budget: 500_000
+                },
+                CoreWalked {
+                    tag: 3,
+                    from: 2,
+                    arm: WalkedArm::Referred,
+                    rows: 12,
+                    budget: 500_000
+                },
+                CoreWalked {
+                    tag: 3,
+                    from: 2,
+                    arm: WalkedArm::Contained,
+                    rows: 0,
+                    budget: 500_000
+                },
+            ]
+        );
+        let past = [(1, 5), (4, 8), walked(4, WalkedArm::Referring, 30_001)];
+        assert_eq!(
+            cuts(&past),
+            vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
+        );
+        assert!(CoreRows::of(&read, limit, &past).walked[0].stopped());
     }
 
     /// A LEAF TESTED PER ROW (unit A4f): the given parent's rows decided

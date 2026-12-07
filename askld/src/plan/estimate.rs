@@ -53,8 +53,15 @@
 //! explain` prints it beside the read with what the read kept, and a debug
 //! build refuses a query on which a measured or bound `kept` was exceeded
 //! ([`Said::contradicted_by`]), so the test suite gates laws 2 and 3 as
-//! claimed.  The engine does not report the rows a read walked, so `work`
-//! is printed and never checked.
+//! claimed.
+//!
+//! WORK CHECKED (unit E8): every compiled read returns how many rows each
+//! of its bounded steps walked ([`Walked`]), in the unit of the budgets and
+//! the bounded counts; `askl explain` prints it beside the work said, and
+//! the same debug check refuses a measured work a step's rows contradict
+//! ([`Said::work_contradicted_by`]) and, on a read along containment only,
+//! a statement that kept more rows than its arms walked (law 3,
+//! [`kept_past_walked`]).  Recorded only: no placement reads it.
 //!
 //! OF ALTERNATIVE DRIVERS, THE CHEAPEST DRIVES (unit E4): where one result
 //! can be read from more than one end (a core's root, the neighbour a stage
@@ -331,6 +338,79 @@ impl Said {
     pub fn contradicted_by(&self, actual: u64) -> bool {
         self.kept.hi().is_some_and(|hi| actual > hi)
     }
+}
+
+/// WHAT ONE ARM OF AN EXECUTED READ WALKED (unit E8): the rows its bounded
+/// step read, in the unit its budget counts (and a bounded count of the
+/// same walk counts), exactly, or, when the step stopped at its budget, at
+/// least that many (`budget + 1`, its `LIMIT`).  A record of the read, as
+/// it returned it (`index::db_diesel::CoreWalked`): nothing reads it to
+/// decide anything.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Walked {
+    pub rows: u64,
+    pub budget: u64,
+    pub stopped: bool,
+}
+
+impl Walked {
+    /// The rows as a size of the work's kind: measured, or at least
+    /// `rows` when the step stopped.
+    pub fn size(&self) -> Size<Share> {
+        let rows = Share::new(u128::from(self.rows), self.budget);
+        if self.stopped {
+            Size::at_least(rows)
+        } else {
+            Size::measured(rows)
+        }
+    }
+
+    /// As `askl explain` prints it, in the form of `work=`: `n/budget`, or
+    /// `l../budget` when it stopped.
+    pub fn atom(&self) -> String {
+        self.size().atom()
+    }
+}
+
+impl Said {
+    /// THE WORK CHECK of one read (unit E8): the arms (by position) whose
+    /// work, as said, a fact contradicts: what the arm walked (`walked`,
+    /// one per arm, `None` where the read reports nothing) lies outside
+    /// what the estimator knew of it.  A measured work must equal the rows
+    /// a step that did not stop walked; a bound or a lower end must contain
+    /// them; a step that stopped walked at least its budget plus one, which
+    /// an upper end below contradicts.  A guess is never checked.
+    pub fn work_contradicted_by(&self, walked: &[Option<Walked>]) -> Vec<usize> {
+        self.work
+            .iter()
+            .zip(walked)
+            .enumerate()
+            .filter_map(|(at, (said, walked))| {
+                let walked = walked.as_ref()?;
+                let rows = u128::from(walked.rows);
+                let below = said.hi().is_some_and(|hi| hi.rows() < rows);
+                let above = !walked.stopped && said.lo().rows() > rows;
+                (below || above).then_some(at)
+            })
+            .collect()
+    }
+}
+
+/// LAW 3, CHECKED (unit E8): whether `actual`, the rows a read kept of the
+/// statement it reaches, exceeds what its arms walked, for a read whose
+/// arms are all along containment (each kept row is reached by a walked
+/// pair; not for the reference arms, module doc).  `arms` is each arm's
+/// relation and what it walked; `false` (no contradiction) when an arm is
+/// not along containment or reports nothing.
+pub fn kept_past_walked(actual: u64, arms: &[(Arm, Option<Walked>)]) -> bool {
+    if arms.is_empty() || arms.iter().any(|(arm, _)| *arm != Arm::Containment) {
+        return false;
+    }
+    let walked: Option<u64> = arms
+        .iter()
+        .map(|(_, w)| w.map(|w| w.rows))
+        .try_fold(0u64, |sum, rows| rows.map(|r| sum.saturating_add(r)));
+    walked.is_some_and(|walked| actual > walked)
 }
 
 /// A size as `askl explain` prints it (unit E6): `n` measured, `l..h` or
@@ -2023,5 +2103,77 @@ mod tests {
         assert!(said(Size::between(2, 9)).contradicted_by(10));
         assert!(!said(Size::at_least(1001)).contradicted_by(3));
         assert!(!said(Size::at_least(0).guessed(2)).contradicted_by(u64::MAX));
+    }
+
+    /// WHAT A READ WALKED AGAINST ITS WORK (unit E8): a measured work must
+    /// be what a step that did not stop walked; a bound or a lower end must
+    /// hold it; a step that stopped walked at least its budget plus one,
+    /// which only an upper end below contradicts; a guess, or an arm that
+    /// reports nothing, is never checked.  Printed in the form of `work=`.
+    #[test]
+    fn a_walk_contradicts_only_what_was_known_of_its_work() {
+        let share = |n: u128| Share::new(n, 500_000);
+        let said = |work: Vec<Size<Share>>| Said {
+            work,
+            kept: Size::at_least(0),
+            keeps: 1,
+        };
+        let walked = |rows: u64, stopped: bool| {
+            Some(Walked {
+                rows,
+                budget: 500_000,
+                stopped,
+            })
+        };
+        let measured = said(vec![Size::measured(share(37)), Size::measured(share(0))]);
+        assert!(measured
+            .work_contradicted_by(&[walked(37, false), walked(0, false)])
+            .is_empty());
+        assert_eq!(
+            measured.work_contradicted_by(&[walked(36, false), walked(1, false)]),
+            vec![0, 1]
+        );
+        assert_eq!(
+            measured.work_contradicted_by(&[walked(500_001, true), None]),
+            vec![0]
+        );
+        let bound = said(vec![Size::between(share(2), share(9))]);
+        assert!(bound.work_contradicted_by(&[walked(9, false)]).is_empty());
+        assert_eq!(bound.work_contradicted_by(&[walked(1, false)]), vec![0]);
+        assert_eq!(bound.work_contradicted_by(&[walked(10, false)]), vec![0]);
+        let past = said(vec![Size::at_least(share(500_001))]);
+        assert!(past
+            .work_contradicted_by(&[walked(500_001, true)])
+            .is_empty());
+        assert_eq!(past.work_contradicted_by(&[walked(40, false)]), vec![0]);
+        let guess = said(vec![Size::at_least(share(0)).guessed(share(150))]);
+        assert!(guess
+            .work_contradicted_by(&[walked(102_833, false)])
+            .is_empty());
+        assert!(guess.work_contradicted_by(&[None]).is_empty());
+        assert_eq!(walked(37, false).unwrap().atom(), "37/500000");
+        assert_eq!(walked(500_001, true).unwrap().atom(), "500001../500000");
+    }
+
+    /// LAW 3 CHECKED (unit E8): along containment alone, a read keeps at
+    /// most the pairs its arms walked; a reference arm, or an arm that
+    /// reports nothing, leaves it unchecked.
+    #[test]
+    fn kept_past_walked_is_checked_along_containment_only() {
+        let walked = |rows: u64| {
+            Some(Walked {
+                rows,
+                budget: 500_000,
+                stopped: false,
+            })
+        };
+        assert!(!kept_past_walked(3, &[(Arm::Containment, walked(3))]));
+        assert!(kept_past_walked(4, &[(Arm::Containment, walked(3))]));
+        assert!(!kept_past_walked(
+            4,
+            &[(Arm::Containment, walked(3)), (Arm::References, walked(0))]
+        ));
+        assert!(!kept_past_walked(4, &[(Arm::Containment, None)]));
+        assert!(!kept_past_walked(4, &[]));
     }
 }

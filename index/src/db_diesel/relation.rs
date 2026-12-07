@@ -95,6 +95,9 @@ pub(crate) struct Relation {
     name: RelationName,
     body: Box<dyn QueryFragment<Pg> + Send>,
     budget: Option<i64>,
+    /// The statement returns the relation's row count itself (see
+    /// [`Self::counted`]), so it is left out of the overflow row.
+    counted: bool,
 }
 
 impl Relation {
@@ -106,6 +109,7 @@ impl Relation {
             name: RelationName(name.into()),
             body: Box::new(body),
             budget: None,
+            counted: false,
         }
     }
 
@@ -126,6 +130,17 @@ impl Relation {
         self
     }
 
+    /// Let the relation read at most `budget` rows, as [`Self::bounded`],
+    /// where the statement returns how many rows it read as a row of its
+    /// own (`count(*)` of the relation): the caller tells "past its budget"
+    /// from that count, so the relation is not in the overflow row (whose
+    /// test would count its rows a second time).
+    pub(crate) fn counted(mut self, budget: i64) -> Self {
+        self.budget = Some(budget);
+        self.counted = true;
+        self
+    }
+
     pub(crate) fn name(&self) -> &RelationName {
         &self.name
     }
@@ -138,6 +153,9 @@ impl Relation {
     }
 
     fn overflowed_sql(&self) -> Option<String> {
+        if self.counted {
+            return None;
+        }
         self.budget.map(|budget| self.name.count_sql(">", budget))
     }
 }

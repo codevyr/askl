@@ -38,7 +38,7 @@ core %1 %2 root=%1 why=cheapest rows=1
      alternative %2 work=3../500000 : cut
 R1 = read %4 stage=before driver=materialised work=?/500000 kept=? known=unknown,unknown : runtime
 R2 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
-R3 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=3 : runtime
+R3 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=3 walked=0/500000,131/500000 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
@@ -50,7 +50,7 @@ core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 3
-%10 = read %1 step=compiled:%9 cached_read plain #abc44e13aa767094 nolimit
+%10 = read %1 step=compiled:%9 cached_read plain #d5baa9ccafe57887 nolimit
 %11 = read %1 step=rows:%9 cached_read ephemeral #90878b40596dfb9e limit=3 rows=3 unordered : cut
 %12 = read %1 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=3 rows=0 : whole
 %13 = read %1 step=rows:%9 cached_read ephemeral #f1c4cc2edd391790 limit=3 rows=0 : whole
