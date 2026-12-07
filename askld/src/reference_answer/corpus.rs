@@ -9,6 +9,15 @@
 //! by a script kept with the unit's notes; a query added to the suite later
 //! is not here until the list is generated again.
 //!
+//! Left out by hand: the query of
+//! `sql_trace_test::a_query_that_populates_a_layer_traces_the_transaction`.
+//! That test asserts what the FIRST run of its query sends, the one that
+//! populates its layer, and the fixture databases are shared by the whole
+//! suite and keep their layers.  Since the agreement run executes the
+//! queries that make layers (unit L1), it populated that layer first
+//! whenever it got there before the test did, which it did on every CI run
+//! and on none here.  The test at the end of this file keeps it out.
+//!
 //! [`ADVERSARIAL`] is the thirty adversarial cases (`adversarial_test.rs`),
 //! each at the read cap of its tests (8) and uncapped, whether its unit has
 //! landed or not: the ones the parser still refuses are not supported.
@@ -1289,7 +1298,6 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: r#"sql_trace_test::a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain"#, fixture: test_util::TEST_INPUT_CONTAINMENT, query: r#"layer { ephemeral_instance(symbol_id=50, object_id=2, start=10, end=20, instance_type=4) }; { "bar" }"#, read_cap: None, probe_cap: None },
     Case { test: r#"sql_trace_test::a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain"#, fixture: test_util::TEST_INPUT_CONTAINMENT, query: r#"layer { ephemeral_instance(symbol_id=50, object_id=2, start=30, end=40, instance_type=4) }; { "bar" }"#, read_cap: None, probe_cap: None },
     Case { test: r#"sql_trace_test::a_miss_and_then_a_hit_leave_the_same_statements"#, fixture: test_util::TEST_INPUT_A, query: r#""a" { }"#, read_cap: None, probe_cap: None },
-    Case { test: r#"sql_trace_test::a_query_that_populates_a_layer_traces_the_transaction"#, fixture: test_util::TEST_INPUT_SEARCH, query: r#"search("foo", whole_word=true, limit=7919)"#, read_cap: None, probe_cap: None },
     Case { test: r#"type_filter_test::a_folded_symbol_is_not_listed_among_children"#, fixture: test_util::TEST_INPUT_TYPE_FILTER, query: r#"func("func_a") {}"#, read_cap: None, probe_cap: None },
     Case { test: r#"type_filter_test::a_listing_says_what_it_left_out"#, fixture: test_util::TEST_INPUT_TYPE_FILTER, query: r#"{ "data_g" }"#, read_cap: None, probe_cap: None },
     Case { test: r#"type_filter_test::a_listing_says_what_it_left_out"#, fixture: test_util::TEST_INPUT_TYPE_FILTER, query: r#"func("func_b") { data }"#, read_cap: None, probe_cap: None },
@@ -1362,3 +1370,16 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { unhide("d") } }"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { context unhide("d") } }"#, read_cap: None, probe_cap: None },
 ];
+
+/// The corpus must not hold the query of a test that has to be the first to
+/// populate its layer (see the note at the top of this file).
+#[test]
+fn the_query_of_a_test_that_must_populate_its_layer_first_is_not_here() {
+    let held: Vec<&str> = CORPUS
+        .iter()
+        .chain(ADVERSARIAL.iter())
+        .filter(|case| case.query.contains("limit=7919"))
+        .map(|case| case.test)
+        .collect();
+    assert!(held.is_empty(), "run by the agreement test: {held:?}");
+}
