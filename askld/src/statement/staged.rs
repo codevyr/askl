@@ -201,10 +201,17 @@ pub(super) type StagedCore = (Plan, CorePlan, Option<EndedNote>, Option<CoreRows
 /// When the last round read one statement bound by all its neighbours, and
 /// they are every other statement of the core with every line of it, that
 /// stage read WAS the core's read: what it kept of each statement lies on a
-/// full match of the whole core.  Whole and with a match, its rows are
-/// returned too, and the core is not read again from what it found
-/// (`compiled::compile_core`): the read would ask the same question of rows
-/// that only narrow it, and keep the same rows.
+/// full match of the whole core.  Whole, its rows are returned too, and the
+/// core is not read again from what it found (`compiled::compile_core`): the
+/// read would ask the same question of rows that only narrow it, and keep
+/// the same rows; whole and empty, it keeps none, as the stage did (unit U3).
+///
+/// CUT, the core IS read again (unit U3): its statements are handed on with
+/// what it kept, and the pass back is a different read (every statement
+/// bound as ids, every line a test, nothing walked), which can keep fewer
+/// rows than the cut read (those toward the root of a statement cut at the
+/// read cap, whose matches ran through rows past the cap) or more of a whole
+/// statement (rows whose walk out of it was cut short).
 pub(super) async fn stage_core(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -341,7 +348,7 @@ fn hand_on(ctx: &mut ExecutionContext, key: usize) -> usize {
 /// Read one round's stage reads, concurrently, and record what each found.
 /// Also, when one of them was whole and empty (the first by statement), the
 /// note its read gives; and, when the round was one read that
-/// [`covers_the_core`], whole and with a match, its rows.
+/// [`covers_the_core`], whole, its rows (empty or not).
 async fn read_round(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -454,7 +461,7 @@ async fn read_round(
         if one_read
             && covers_the_core(&p, core, &all_lines)
             && !p.cut_by_input
-            && rows.kept.iter().all(|k| !k.cut && !k.ids.is_empty())
+            && rows.kept.iter().all(|k| !k.cut)
         {
             covering = Some(rows.clone());
         }
@@ -540,7 +547,7 @@ async fn read_round(
 /// kept of it, cut, and the statement it was read around records the ring,
 /// so that only a larger one is read next.  Each records what it was
 /// narrowed by: every other statement of the ring.  Also, when the ring is
-/// the whole core and whole with a match, its rows (the core is not read
+/// the whole core and whole, its rows (empty or not; the core is not read
 /// again, as for a stage that [`covers_the_core`]).
 async fn read_ring(
     ctx: &mut ExecutionContext,
@@ -665,11 +672,9 @@ async fn read_ring(
     } else {
         None
     };
-    let covering = (whole
-        && end.is_none()
-        && members.len() == core.statements.len()
-        && lines.len() == all_lines.len())
-    .then(|| rows.clone());
+    let covering =
+        (whole && members.len() == core.statements.len() && lines.len() == all_lines.len())
+            .then(|| rows.clone());
     let tried: BTreeSet<Value> = ring.statements.iter().copied().collect();
     for (at, &v) in ring.statements.iter().enumerate() {
         let ids = found

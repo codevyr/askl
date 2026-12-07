@@ -536,3 +536,99 @@ fn a_core_its_stages_answer_whole_reads_no_ring() {
         assert_eq!(ctx.compiled.stage_reads, stage_reads, "`{query}`");
     }
 }
+
+// ---- a read that covers its core is not read again (unit U3) ------------
+
+/// How many compiled reads (the core's one read, the pass back) and stage
+/// reads a run under one test and one level a read at `read_cap` sent, with
+/// its context.
+fn reads_sent(
+    fixture: &str,
+    query: &str,
+    read_cap: Option<usize>,
+) -> (usize, usize, crate::execution_context::ExecutionContext) {
+    use index::db_diesel::sql_trace::Step;
+    let (_res, ctx, trace) = crate::test_util::run_query_with_tests_and_depth_traced(
+        fixture,
+        query,
+        Some((1, 1)),
+        read_cap,
+    );
+    let sent = |is: fn(&Step) -> bool| {
+        trace
+            .records()
+            .iter()
+            .filter(|r| r.issuer.is_some_and(|i| is(&i.step)))
+            .count()
+    };
+    (
+        sent(|s| matches!(s, Step::Compiled(_))),
+        sent(|s| matches!(s, Step::Stage(_))),
+        ctx,
+    )
+}
+
+/// (a) A WHOLE, EMPTY STAGE THAT COVERS ITS CORE IS NOT READ AGAIN: in
+/// `"main" { func { "g" } }` the stage of `func` is bound by both names, every
+/// other statement of the core, by every line of it; it is whole and empty.
+/// The core's rows are that stage's (none), and no pass back is read: one
+/// stage read, no compiled read; the answer and its notices are the one
+/// read's.
+#[test]
+fn a_whole_empty_stage_that_covers_its_core_is_not_read_again() {
+    let query = r#""main" { func { "g" } }"#;
+    let (compiled, stages, ctx) = reads_sent(TEST_INPUT_A, query, None);
+    assert_eq!(stages, 1, "one stage read");
+    assert_eq!(compiled, 0, "no pass back after the covering stage");
+    assert_eq!(ctx.compiled.cores.len(), 1, "the core is still compiled");
+    let case = case(TEST_INPUT_A, query, None);
+    let (staged, one_read, oracle) = runs(&case, Some(tight()));
+    was_staged(&case, &staged);
+    assert!(!staged.cut, "{staged:?}");
+    assert_eq!(staged.rows, one_read.rows, "{staged:?} {one_read:?}");
+    assert_eq!(staged.notices, one_read.notices, "{staged:?} {one_read:?}");
+    assert_eq!(within(&staged.rows, &oracle, true), None, "{staged:?}");
+}
+
+/// (b) A CUT READ THAT COVERS ITS CORE IS READ AGAIN: in `"caller" { some
+/// func { some func } }` at read cap two the ring around the first `some
+/// func` binds `"caller"` and both `some func`, the whole core, and is cut
+/// (the leaf past the cap).  Its statements are handed on, and the pass back
+/// is still read: it binds every statement as ids and walks nothing, a
+/// different read, which may keep fewer rows (those toward the root of a
+/// statement cut at the read cap) or more of a whole statement (when its
+/// walk out was cut short).  One ring, one compiled read.
+#[test]
+fn a_cut_read_that_covers_its_core_is_read_again() {
+    use crate::statement::staged::StageRound;
+    let query = r#""caller" { some func { some func } }"#;
+    let fixture = crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
+    let (compiled, _stages, ctx) = reads_sent(fixture, query, Some(2));
+    let rounds: Vec<&StageRound> = ctx
+        .compiled
+        .stagings
+        .iter()
+        .flat_map(|s| s.rounds.iter())
+        .collect();
+    let ring = rounds
+        .iter()
+        .find_map(|r| match r {
+            StageRound::Ring(ring) => Some(ring),
+            _ => None,
+        })
+        .expect("a ring is read");
+    assert!(
+        ring.kept.iter().any(|k| k.lower_bound),
+        "the ring is cut: {ring:?}"
+    );
+    assert_eq!(
+        ring.kept.len() + 1,
+        ctx.compiled.stagings[0].statements.len(),
+        "the ring's pending statements and `\"caller\"` are the whole core"
+    );
+    assert!(
+        matches!(rounds.last(), Some(StageRound::Hand(_))),
+        "the ring's statements are handed on: {rounds:?}"
+    );
+    assert_eq!(compiled, 1, "the pass back is read");
+}
