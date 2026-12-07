@@ -35,14 +35,14 @@ pub use mixins::{
 pub use read::{
     eph_pool_manager_config, layer_shard_hash, purge_eph_cache, selection_shard_hash,
     setup_pool_session, AskSide, BoundedCount, ContainmentEdge, CoreFact, CoreFacts, CoreKept,
-    CoreLine, CoreNode, CoreRead, CoreRows, CountedWalk, Drive, EphInstanceRow, EphLayerKind,
-    EphLayerMeta, EphRefRow, EphScopedFut, EphSymbolRow, EphTransaction, FamilyDemand,
-    FamilyDemands, ImplicitEdge, Index, LayerBatch, LayerOutcome, LeafTest, MatchedInstance,
-    MaterialisedLayer, NameSuggestionRow, Order, ProbeOutcome, ProjectStates, Related,
-    ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount,
-    WalkBudgets, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE,
-    EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_JIT, POOL_PLAN_CACHE_MODE,
-    PROBE_ROLE_ROWS_PER_CAP,
+    CoreLine, CoreNode, CoreRead, CoreRows, CoreWalked, CountedWalk, Drive, EphInstanceRow,
+    EphLayerKind, EphLayerMeta, EphRefRow, EphScopedFut, EphSymbolRow, EphTransaction,
+    FamilyDemand, FamilyDemands, ImplicitEdge, Index, LayerBatch, LayerOutcome, LeafTest,
+    MatchedInstance, MaterialisedLayer, NameSuggestionRow, Order, ProbeOutcome, ProjectStates,
+    Related, ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount,
+    WalkBudgets, WalkedArm, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES,
+    DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_JIT,
+    POOL_PLAN_CACHE_MODE, PROBE_ROLE_ROWS_PER_CAP,
 };
 pub use read_limit::{ReadBound, ReadLimit};
 pub use references::{

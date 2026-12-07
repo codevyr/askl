@@ -49,7 +49,7 @@ core %1 %2 %3 root=%1 why=cheapest rows=1
      alternative %3 work=1/500000,1..~1/30000,~1/500000
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
-R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 : whole
+R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 walked=1/500000,10/500000 : whole
      arm refs kind=extent budget=500000 visits=Reference count=1
      arm has kind=extent budget=500000 visits=Instance count=10
      test %2 depth=1
@@ -63,7 +63,7 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %1 step=compiled:%14 cached_read plain #0fc23a0fb2f3c1d5 nolimit took=48.238ms
+%15 = read %1 step=compiled:%14 cached_read plain #4a303bc8902c7737 nolimit took=152.944ms
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 took=62.427ms : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 took=221.740ms : whole
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
@@ -92,7 +92,7 @@ warnings:
      none
 
 time:
-     request took=880.412ms statements=21 summed=2994.055ms
+     request took=880.412ms statements=21 summed=3098.761ms
 slowest:
      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %22 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64

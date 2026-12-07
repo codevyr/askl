@@ -29,8 +29,20 @@ estimate, actual) and prints:
   atoms (a parse of something else); 0 otherwise;
 - for guesses, the q-error max(est/actual, actual/est) of each `guess`
   kept that has an actual, and separately of the guess beside an `atleast`
-  kept (median and maximum; both above 0), reported, never gated.  A guessed WORK has no actual: the engine does not report the rows
-  a read walked, so only how many there are is printed.
+  kept (median and maximum; both above 0), reported, never gated;
+- WORK AGAINST WALKED (unit E8): a placed read that walked prints, beside
+  its work, what each arm walked (`walked=`, the same `rows/budget` form:
+  `n` exactly, `l..` at least `l` when the walk stopped at its budget, `?`
+  where the read walked nothing on that arm).  Every VIOLATION is gated as
+  for kept: a `measured` work that differs from an exact walked, a work
+  whose upper end is below what was walked, or whose lower end is above an
+  exact walked (the engine's `Said::work_contradicted_by`); and law 3 on a
+  read whose arms are all `has`: an actual above the rows its arms walked
+  (`estimate::kept_past_walked`).  The q-error of each GUESSED work arm
+  (`guess`, or the guess beside an `atleast`) against an exact walked,
+  max(g/w, w/g) with both taken as at least 1, is reported (median,
+  maximum, the ten worst with their queries), never gated; a walk that
+  stopped at its budget gives only a lower end and is counted apart.
 
 `compare` prints what changed between two runs, read by read (matched by
 query and read name): estimates and actuals that differ, reads only in one,
@@ -115,17 +127,22 @@ def parse_work(value: str):
 
 def placed_reads(text: str) -> list:
     """Every placed read of an explanation (`Rk = read …`, `Sk = read …`), in
-    order, as a dict: `read` (its name), `of`, `line`, and when the line
-    carries an estimate `work`, `kept`, `known` (work's, kept's) and
-    `actual`; `error` when the estimate does not parse."""
+    order, as a dict: `read` (its name), `of`, `line`, `arms` (the relation
+    of each `arm` line under it, `refs` or `has`), and when the line
+    carries an estimate `work`, `kept`, `known` (work's, kept's), `actual`
+    and `walked` (unit E8); `error` when the estimate does not parse."""
     reads = []
     for line in text.splitlines():
+        stripped = line.strip()
+        if reads and line.startswith(" ") and stripped.startswith("arm "):
+            reads[-1]["arms"].append(stripped.split(" ")[1])
+            continue
         name, sep, body = line.partition(" = read ")
         if not sep or not (name[:1] in "RS" and name[1:].isdigit()):
             continue
         head = body.rsplit(" : ", 1)[0]
         parts = head.split(" ")
-        read = {"read": name, "of": parts[0], "line": line}
+        read = {"read": name, "of": parts[0], "line": line, "arms": []}
         attrs = dict(p.split("=", 1) for p in parts[1:] if "=" in p)
         if "kept" in attrs:
             try:
@@ -135,6 +152,10 @@ def placed_reads(text: str) -> list:
                 read["known"] = [work_known, kept_known]
                 if "actual" in attrs:
                     read["actual"] = int(attrs["actual"])
+                if "walked" in attrs:
+                    read["walked"] = parse_work(attrs["walked"])
+                    if len(read["walked"]) != len(read["work"]):
+                        raise ValueError(f"walked {attrs['walked']!r} has not one atom per arm")
                 said_work = max((provenance(s) for s, _ in read["work"]), key=KNOWN.index)
                 if [said_work, provenance(read["kept"])] != read["known"]:
                     read["error"] = (f"known={attrs['known']} disagrees with the atoms "
@@ -155,6 +176,90 @@ def violation(read: dict):
     if hi is not None and read["actual"] > hi:
         return f"kept={'..'.join(map(str, (lo, hi)))} ({provenance(read['kept'])}) actual={read['actual']}"
     return None
+
+
+def walked_size(atom):
+    """What an arm walked as (lo, hi): exact `n` is (n, n), `l..` (a walk
+    stopped at its budget) is (l, None); None for `?`."""
+    lo, hi, guess = atom
+    if hi is None and lo == 0 and guess is None:
+        return None
+    return lo, hi
+
+
+def work_violations(read: dict) -> list:
+    """Why each arm's work contradicts what it walked: a measured or bound
+    work whose upper end is below the walked rows, or whose lower end is
+    above an exact walked count; a guess never.  One string per arm."""
+    out = []
+    for at, ((said, budget), (walked, _)) in enumerate(zip(read.get("work", []),
+                                                          read.get("walked", []))):
+        w = walked_size(walked)
+        if w is None:
+            continue
+        lo, hi, _ = said
+        if (hi is not None and hi < w[0]) or (w[1] is not None and lo > w[1]):
+            out.append(f"arm {at + 1}: work={atom_of(said)}/{budget} ({provenance(said)}) "
+                       f"walked={atom_of(walked)}/{budget}")
+    return out
+
+
+def law3_violation(read: dict):
+    """Law 3 (kept <= walked) on a read whose arms are all `has`: why its
+    actual exceeds the rows its arms walked, or None."""
+    arms, walked = read.get("arms", []), read.get("walked")
+    if not arms or not walked or "actual" not in read or any(a != "has" for a in arms):
+        return None
+    sizes = [walked_size(w) for w, _ in walked]
+    if any(s is None for s in sizes):
+        return None
+    total = sum(s[0] for s in sizes)
+    if read["actual"] > total:
+        return f"law 3: actual={read['actual']} walked={total} (has only)"
+    return None
+
+
+def atom_of(size) -> str:
+    """A size as the explanation prints it."""
+    lo, hi, guess = size
+    if hi is not None and hi == lo:
+        known = str(lo)
+    elif hi is not None:
+        known = f"{lo or ''}..{hi}"
+    elif lo > 0:
+        known = f"{lo}.."
+    else:
+        known = ""
+    if guess is not None:
+        return f"{known}~{guess}"
+    return known or "?"
+
+
+def work_q_errors(read: dict) -> list:
+    """(q-error, arm, guess, walked) of each guessed work arm (`guess`, or
+    `atleast` with a guess beside it) whose walk is exact: max(g/w, w/g)
+    with both at least 1.  A walk that stopped gives no q-error."""
+    out = []
+    for at, ((said, _), (walked, _)) in enumerate(zip(read.get("work", []),
+                                                     read.get("walked", []))):
+        w = walked_size(walked)
+        if w is None or w[1] is None or said[2] is None or provenance(said) not in ("guess", "atleast"):
+            continue
+        g, n = max(said[2], 1), max(w[0], 1)
+        out.append((max(g / n, n / g), at + 1, said[2], w[0]))
+    return out
+
+
+def guessed_stopped(read: dict) -> int:
+    """How many guessed work arms of a read walked to their budget and
+    stopped (a lower end only, no q-error)."""
+    n = 0
+    for (said, _), (walked, _) in zip(read.get("work", []), read.get("walked", [])):
+        w = walked_size(walked)
+        if w is not None and w[1] is None and said[2] is not None \
+                and provenance(said) in ("guess", "atleast"):
+            n += 1
+    return n
 
 
 def q_error(read: dict, of: str = "guess"):
@@ -180,6 +285,11 @@ def summary(rows: list) -> dict:
         "with_actual": sum(1 for r in with_estimate if "actual" in r),
         "guessed_work": sum(1 for r in with_estimate for s, _ in r["work"]
                             if provenance(s) in ("guess", "atleast") and s[2] is not None),
+        "with_walked": sum(1 for r in with_estimate if "walked" in r),
+        "walked_arms": sum(1 for r in with_estimate for w, _ in r.get("walked", [])
+                           if walked_size(w) is not None),
+        "walked_stopped": sum(1 for r in with_estimate for w, _ in r.get("walked", [])
+                              if walked_size(w) is not None and walked_size(w)[1] is None),
     }
 
 
@@ -201,6 +311,13 @@ def report(rows: list) -> int:
     print(f"violations (measured or bound kept exceeded): {len(violations)}")
     for r, why in violations:
         print(f"VIOLATION {r['query_name']} {r['read']}: {why}\n    {r['query']}\n    {r['line']}")
+    walked = [(r, why) for r in rows for why in work_violations(r)]
+    walked += [(r, law3_violation(r)) for r in rows if law3_violation(r)]
+    print(f"{s['with_walked']} reads report what they walked: {s['walked_arms']} arms, "
+          f"{s['walked_stopped']} stopped at their budget")
+    print(f"violations (work or law 3 against walked): {len(walked)}")
+    for r, why in walked:
+        print(f"VIOLATION {r['query_name']} {r['read']}: {why}\n    {r['query']}\n    {r['line']}")
     for of in ("guess", "atleast"):
         q = [x for x in (q_error(r, of) for r in rows) if x is not None]
         title = "guessed kept" if of == "guess" else "guess beside an atleast kept"
@@ -209,8 +326,18 @@ def report(rows: list) -> int:
                   f"max={max(q):.3g}")
         else:
             print(f"{title} q-error (not gated): none with an actual")
-    print(f"guessed work: {s['guessed_work']} arms, no actual (rows walked are not reported)")
-    return 1 if violations or bad else 0
+    q = sorted(((x, r) for r in rows for x in work_q_errors(r)), key=lambda p: -p[0][0])
+    stopped = sum(guessed_stopped(r) for r in rows)
+    print(f"guessed work: {s['guessed_work']} arms; {len(q)} against an exact walk, "
+          f"{stopped} walked to their budget (no q-error)")
+    if q:
+        values = [x[0] for x, _ in q]
+        print(f"guessed work q-error (not gated): n={len(q)} median={statistics.median(values):.3g} "
+              f"max={max(values):.3g}; the worst:")
+        for (value, arm, guess, walked_rows), r in q[:10]:
+            print(f"  {value:9.3g}  {r['query_name']} {r['read']} arm {arm}: guess {guess}, "
+                  f"walked {walked_rows}  {r['query']}")
+    return 1 if violations or bad or walked else 0
 
 
 # ---------------------------------------------------------------------------
@@ -275,6 +402,7 @@ def record_line(r: dict) -> dict:
             "work_known": (r.get("known") or [None, None])[0],
             "kept_known": (r.get("known") or [None, None])[1],
             "work": attrs.get("work"), "kept": attrs.get("kept"), "actual": r.get("actual"),
+            "walked": attrs.get("walked"), "arms": r.get("arms", []),
             "error": r.get("error"), "line": r["line"]}
 
 
@@ -291,6 +419,7 @@ def load_rows(runs_dir: str, label: str) -> list:
             saved = json.loads(line)
             parsed = placed_reads(saved["line"])
             read = parsed[0] if parsed else {"read": saved["read"], "line": saved["line"]}
+            read["arms"] = saved.get("arms", [])
             read.update(query_name=saved["query_name"], query=saved["query"])
             rows.append(read)
     return rows
@@ -299,7 +428,8 @@ def load_rows(runs_dir: str, label: str) -> list:
 def said(r: dict) -> str:
     """A read's estimate and actual as printed, for a diff."""
     attrs = dict(p.split("=", 1) for p in r["line"].rsplit(" : ", 1)[0].split(" ") if "=" in p)
-    return " ".join(f"{k}={attrs[k]}" for k in ("work", "kept", "known", "actual") if k in attrs) or "-"
+    return " ".join(f"{k}={attrs[k]}" for k in ("work", "kept", "known", "actual", "walked")
+                    if k in attrs) or "-"
 
 
 def cmd_compare(args) -> int:
@@ -321,7 +451,9 @@ def cmd_compare(args) -> int:
         s = summary(rows)
         print(f"{label}: {s['reads']} reads, no estimate {s['no_estimate']}, "
               f"work {s['work']}, kept {s['kept']}, "
-              f"violations {sum(1 for r in rows if violation(r))}")
+              f"violations {sum(1 for r in rows if violation(r))}, "
+              f"walked violations "
+              f"{sum(len(work_violations(r)) + bool(law3_violation(r)) for r in rows)}")
     return 0
 
 
