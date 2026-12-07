@@ -13415,12 +13415,18 @@ fn siblings_with_no_common_caller_are_reported_once_by_name() {
     for cap in [0, 5, 1000] {
         let notes = notes_at(r#"func { "b" ; "e" }"#, cap);
         if crate::test_util::suite_compile_core() {
-            // The compiled core (unit A5c) reads the core from "b": the
-            // walk reaches `func` (main, a), whose test against "e" empties
-            // it; "e" is named against `func` as "b" narrows it.
+            // The compiled core reads the core from "e" (unit E4: its
+            // walks are counted cheaper): the walk reaches `func` (d), whose
+            // test against "b" empties it; "b" is named against `func` as
+            // "e" narrows it.  At probe cap 0 neither child is whole and
+            // nothing is known of either's work: from "b", the first
+            // written, and "e" is named.
+            let named = if cap == 0 { r#""e""# } else { r#""b""# };
             assert_eq!(
                 notes,
-                vec![r#"`"e"` matched symbols, but none of them relate to `func`"#],
+                vec![format!(
+                    "`{named}` matched symbols, but none of them relate to `func`"
+                )],
                 "cap {cap}"
             );
             continue;

@@ -33,7 +33,7 @@ probes:
 %5 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 2
 %6 = read %2 step=probe:%5 cached_read plain #70896ac7342d3832 limit=1001 rows=2 : whole
 placement:
-core %2 root=%2 why=smallest rows=2
+core %2 root=%2 why=cheapest rows=2
 R1 = read %2 driver=own work=2/500000 kept=2 known=measured,measured actual=2 : whole
 R2 = read %3 stage=after driver=kept from=%2 : runtime
 own reads:

@@ -22,7 +22,7 @@
 //! token is one entry of the legend ([`Token`]): its group (where a reader
 //! finds it: the operation, a record's field, the role, a context entry, a
 //! key and the words after it, a bare word, the mode) and its text there
-//! (`core`, `why=`, `why=fits`).  [`collect`] records every token
+//! (`core`, `why=`, `why=cheapest`).  [`collect`] records every token
 //! [`word`](Op::word) hands out while a closure runs, which is how the
 //! printer knows the tokens it printed: it writes no token but through
 //! `word()` (or `Display`, which calls it).
@@ -109,7 +109,7 @@ impl Group {
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Token {
     pub group: Group,
-    /// `core`, `why=`, `why=fits`.
+    /// `core`, `why=`, `why=cheapest`.
     pub text: String,
     pub meaning: &'static str,
 }
@@ -311,14 +311,9 @@ tokens! {
 tokens! {
     /// Why a core's root is the statement it is (`why=` on a placed core).
     RootWhy (At::After(Key::Why)) {
-        Smallest => "smallest", "the smallest statement read whole";
-        Fits => "fits", "the smallest whole statement whose walks fit their budgets";
-        Unfit => "unfit", "the smallest whole statement; no candidate's walks fit their budgets";
-        Smaller => "smaller", "its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes";
-        Nowhole => "nowhole", "none was read whole: the smallest that names a start";
-        First => "first", "none was read whole or counted: the first that names a start";
+        Cheapest => "cheapest", "of every statement the core can be read from, the one whose read works the least (rows over the budget they are read under, summed; a range certainly below another first, else measured, else guessed, unknown the largest), a tie to the lower number; rows=: its own count";
+        First => "first", "nothing is known of the work of any statement the core can be read from: the first written that names a start";
         Budgeted => "budgeted", "nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)";
-        Cutstaged => "cutstaged", "none was read whole: the smallest a cut stage of the core handed on (rows=: the rows it kept, n+)";
     }
 }
 
@@ -476,9 +471,6 @@ tokens! {
         Root => "root", "the statement the core is read from";
         Why => "why", "why it is so: one of the words written after why=";
         Rows => "rows", "how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)";
-        Largest => "largest", "its counted walk that takes the largest share of its budget: count/budget";
-        Over => "over", "the statement written before it that it was chosen over";
-        Overlargest => "overlargest", "the largest walk of the statement over=: count/budget";
         Stage => "stage", "when it runs beside its statement";
         Driver => "driver", "what drives the read";
         Kind => "kind", "the kind of the walk";

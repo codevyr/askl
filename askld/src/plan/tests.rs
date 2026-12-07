@@ -306,7 +306,7 @@ fn the_root_is_the_smallest_whole_statement() {
     let placed = place(&ir, &counts(&[(1, exact(5)), (2, exact(2))]));
     assert_eq!(placed.cores.len(), 1);
     assert_eq!(placed.cores[0].root, 2);
-    assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(2));
+    assert_eq!(placed.cores[0].why, RootWhy::Cheapest(Some(exact(2))));
     assert_eq!(placed.cores[0].statements, vec![1, 2]);
     assert_eq!(placed.cores[0].conditions, vec![3]);
 }
@@ -335,11 +335,15 @@ fn a_tie_for_the_root_goes_to_the_statement_written_first() {
     assert_eq!(placed.cores[0].root, 1);
 }
 
-/// With no whole statement the smallest side that names a start is the
-/// root; a count stopped lower ranks before one stopped higher, an
-/// uncounted side last; a `some` statement, which names nothing, never.
+/// WITH NOTHING WHOLE (rule 10 under unit E4): every statement that names
+/// a start is an alternative, its own read cut or not counted, so nothing
+/// is known of its work: the lower number, `why=first`.  A cut count
+/// stopped lower does not rank first any more (its work is no better known
+/// than "more than"), and a statement whose own read was cut comes after
+/// one never read (known cut, it is not read where another may be whole);
+/// a `some` statement, which names nothing, never roots.
 #[test]
-fn with_nothing_whole_the_smallest_side_that_names_a_start_is_the_root() {
+fn with_nothing_whole_the_first_side_that_names_a_start_is_the_root() {
     let some = Op::Statement(StatementOp {
         kind: Kind::Some,
         ..match st(Some(1), Role::Required, false) {
@@ -356,13 +360,24 @@ fn with_nothing_whole_the_smallest_side_that_names_a_start_is_the_root() {
         (6, line(2, 3, Edge::ALL)),
         (7, line(2, 4, Edge::ALL)),
     ]);
-    let placed = place(&ir, &counts(&[(1, Count::MoreThan(40_000)), (3, capped())]));
-    assert_eq!(placed.cores[0].root, 3);
-    assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(Some(capped())));
-    // Nothing counted: the first that names a start.
-    let placed = place(&ir, &Counts::default());
-    assert_eq!(placed.cores[0].root, 1);
-    assert_eq!(placed.cores[0].why, RootWhy::NoneWhole(None));
+    for (c, root) in [
+        (counts(&[(1, capped()), (3, capped()), (4, capped())]), 1),
+        (
+            counts(&[(1, Count::MoreThan(40_000)), (3, capped()), (4, capped())]),
+            1,
+        ),
+        (Counts::default(), 1),
+        // A read already made and cut is known cut: one never read first.
+        (counts(&[(1, Count::MoreThan(40_000)), (3, capped())]), 4),
+    ] {
+        let placed = place(&ir, &c);
+        assert_eq!(placed.cores[0].root, root, "{c:?}");
+        assert_eq!(placed.cores[0].why, RootWhy::First);
+    }
+    // One whole: it is cheaper for certain than any cut one.
+    let placed = place(&ir, &counts(&[(1, capped()), (4, exact(900))]));
+    assert_eq!(placed.cores[0].root, 4);
+    assert_eq!(placed.cores[0].why, RootWhy::Cheapest(Some(exact(900))));
 }
 
 // ---- rule 1 ---------------------------------------------------------------
@@ -379,7 +394,11 @@ fn never_split_across_a_cut_value() {
         (4, line(1, 2, Edge::ALL)),
         (5, line(2, 3, Edge::ALL)),
     ]);
-    let placed = place(&ir, &counts(&[(1, exact(3)), (2, capped()), (3, exact(2))]));
+    // "a" large enough that the read from "b" is the cheaper (unit E4).
+    let placed = place(
+        &ir,
+        &counts(&[(1, exact(300)), (2, capped()), (3, exact(2))]),
+    );
     assert_eq!(placed.cores[0].root, 3);
     // The line from the root is a read of its own, walking from the root.
     let walk = read_of(&placed, 5);
@@ -1051,7 +1070,7 @@ fn a_core_nothing_else_starts_is_read_from_all() {
     let placed = place(&ir, &counts(&[(1, exact(5))]));
     assert_eq!(
         (placed.cores[0].root, placed.cores[0].why),
-        (1, RootWhy::SmallestWhole(5)),
+        (1, RootWhy::Cheapest(Some(exact(5)))),
         "{placed:#?}"
     );
     let root = read_of(&placed, 1);
@@ -1202,7 +1221,7 @@ fn a_whole_statement_that_reads_all_is_placed_as_any_whole_statement() {
         );
         assert_eq!(
             (placed.cores[0].root, placed.cores[0].why),
-            (root, RootWhy::SmallestWhole(all.min(b))),
+            (root, RootWhy::Cheapest(Some(exact(all.min(b))))),
             "{placed:#?}"
         );
         let own = read_of(&placed, 1);
@@ -1234,7 +1253,7 @@ fn a_cut_statement_that_reads_all_is_fused_and_never_drives_ahead_of_a_whole_one
     let placed = place(&ir, &counts(&[(1, capped()), (2, exact(5))]));
     assert_eq!(
         (placed.cores[0].root, placed.cores[0].why),
-        (2, RootWhy::SmallestWhole(5)),
+        (2, RootWhy::Cheapest(Some(exact(5)))),
         "{placed:#?}"
     );
     let at = match placed.placement[&3] {
@@ -1246,7 +1265,7 @@ fn a_cut_statement_that_reads_all_is_fused_and_never_drives_ahead_of_a_whole_one
     let placed = place(&ir, &counts(&[(1, capped()), (2, capped())]));
     assert_eq!(
         (placed.cores[0].root, placed.cores[0].why),
-        (2, RootWhy::NoneWhole(Some(capped()))),
+        (2, RootWhy::First),
         "{placed:#?}"
     );
     assert_eq!(fused_in(&placed, 1).1, 1, "{placed:#?}");
@@ -1501,52 +1520,62 @@ fn with_walks(walks: &[((Value, Walk), Count)]) -> Counts {
     c
 }
 
-/// THE CORES WHOSE DIRECTION IS IN DOUBT: two statements read whole and a
-/// read that walks differently from each.  The candidates come in the order
-/// the root is chosen without counts (smallest own count first), each with
-/// the walks its read would make from rows in hand: from `c` along its line
-/// to `some` (references to `c`, what holds `c`), from `p` along its line
-/// (references in `p`, what `p` holds).
-#[test]
-fn a_core_is_in_doubt_when_two_whole_statements_would_walk_differently() {
-    let ir = around_some();
-    let doubts = place::doubts(&ir, &with_walks(&[]), &Budgets::default());
-    assert_eq!(doubts.len(), 1, "{doubts:#?}");
-    let walks = |i: usize| -> Vec<(Value, Walk, Value, Value, u64)> {
-        doubts[0].candidates[i]
-            .1
-            .iter()
-            .map(|w| (w.line, w.walk, w.from, w.to, w.budget))
-            .collect()
-    };
-    assert_eq!(doubts[0].candidates[0].0, 3);
-    assert_eq!(
-        walks(0),
-        vec![
-            (5, FROM_C_REFS, 3, 2, 30_000),
-            (5, FROM_C_HAS, 3, 2, 500_000)
-        ]
-    );
-    assert_eq!(doubts[0].candidates[1].0, 1);
-    assert_eq!(
-        walks(1),
-        vec![
-            (4, FROM_P_REFS, 1, 2, 500_000),
-            (4, FROM_P_HAS, 1, 2, 500_000)
-        ]
-    );
+// ---- of alternative drivers, the cheapest drives (unit E4) ---------------
 
-    // Not in doubt: one statement read whole (the direction is fixed) ...
-    let one = place::doubts(&ir, &counts(&[(1, exact(150))]), &Budgets::default());
-    assert!(one.is_empty(), "{one:#?}");
-    // ... or two whose read walks nowhere: a line between them is a test.
-    let pair = ir_pair();
-    let none = place::doubts(
-        &pair,
-        &counts(&[(1, exact(5)), (2, exact(2))]),
-        &Budgets::default(),
+/// The alternatives of `around_some`'s one core, as the estimator is asked
+/// of them, and the estimator over these facts.
+fn alternatives(c: &Counts) -> Vec<(Value, Vec<estimate::Ask>)> {
+    let choices = place::root_choices(&around_some(), c, &Budgets::default());
+    assert_eq!(choices.len(), 1, "{choices:#?}");
+    choices[0].alternatives.clone()
+}
+
+fn walk(from: Value, line: Value, walk: Walk) -> estimate::Ask {
+    estimate::Ask::Walk { from, line, walk }
+}
+
+/// What the estimator names to count over `around_some`'s alternatives.
+fn to_measure(c: &Counts) -> Vec<(estimate::Ask, u64)> {
+    let ir = around_some();
+    let b = Budgets::default();
+    let alts = alternatives(c);
+    let asks: Vec<&[estimate::Ask]> = alts.iter().map(|(_, a)| a.as_slice()).collect();
+    estimate::Estimator::new(&ir, c, &b, None).to_measure(&asks)
+}
+
+/// THE ALTERNATIVE ROOTS OF A CORE: every statement it can be read from, in
+/// number order, each the asks of the read rooted there: its own rows, then
+/// its walks to statements not in hand (from `p` along its line: references
+/// in `p`, what `p` holds; from `c`: references to `c`, what holds `c`).
+#[test]
+fn the_alternatives_of_a_core_are_its_roots_with_their_walks() {
+    use estimate::Ask::Own;
+    assert_eq!(
+        alternatives(&with_walks(&[])),
+        vec![
+            (
+                1,
+                vec![Own(1), walk(1, 4, FROM_P_REFS), walk(1, 4, FROM_P_HAS)]
+            ),
+            (
+                3,
+                vec![Own(3), walk(3, 5, FROM_C_REFS), walk(3, 5, FROM_C_HAS)]
+            ),
+        ]
     );
-    assert!(none.is_empty(), "{none:#?}");
+    // A cut statement that names a start is an alternative too, of which
+    // nothing is known; it walks nothing of its own.
+    let c = counts(&[(1, exact(150)), (3, capped())]);
+    assert_eq!(
+        alternatives(&c),
+        vec![
+            (
+                1,
+                vec![Own(1), walk(1, 4, FROM_P_REFS), walk(1, 4, FROM_P_HAS)]
+            ),
+            (3, vec![Own(3)]),
+        ]
+    );
 }
 
 fn ir_pair() -> Ir {
@@ -1557,89 +1586,133 @@ fn ir_pair() -> Ir {
     ])
 }
 
-/// THE ROOT IS THE FIRST CANDIDATE WHOSE WALKS FIT THEIR BUDGETS.  The
-/// kernel's `dir("/linux/mm") { some func { "kfree" } }` (A4d): the
-/// references to `"kfree"` run past their 30,000, which would make the read
-/// a lower bound; the directory's walks take 102,833 and 13,931 of 500,000:
-/// read from the directory, though it has more rows of its own, and whole.
+/// TO_MEASURE, THE DOUBTS OF A4d AS ITS CASE: nothing is counted where one
+/// statement alone is whole (the other alternative no count can make
+/// known) or where the alternatives walk nothing (a line between two whole
+/// statements); with two whole ones that walk differently, the cheapest by
+/// the guesses first, to their budgets: `c` (4 rows, 4 of 30,000 and 4 of
+/// 500,000) before `p` (150 rows of 500,000, twice).
 #[test]
-fn a_walk_past_its_budget_gives_the_root_to_one_whose_walks_fit() {
-    let ir = around_some();
-    let placed = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
-            ((5, FROM_C_HAS), exact(8)),
-            ((4, FROM_P_REFS), exact(102_833)),
-            ((4, FROM_P_HAS), exact(13_931)),
-        ]),
-    );
-    assert_eq!(placed.cores[0].root, 1);
+fn to_measure_counts_where_two_whole_alternatives_walk_differently() {
+    assert!(to_measure(&counts(&[(1, exact(150))])).is_empty());
+    assert!(to_measure(&counts(&[(1, exact(150)), (3, capped())])).is_empty());
+    let pair = ir_pair();
+    let c = counts(&[(1, exact(5)), (2, exact(2))]);
+    let b = Budgets::default();
+    let choices = place::root_choices(&pair, &c, &b);
+    let asks: Vec<&[estimate::Ask]> = choices[0]
+        .alternatives
+        .iter()
+        .map(|(_, a)| a.as_slice())
+        .collect();
+    assert!(estimate::Estimator::new(&pair, &c, &b, None)
+        .to_measure(&asks)
+        .is_empty());
     assert_eq!(
-        placed.cores[0].why,
-        RootWhy::Counted {
-            own: 150,
-            fits: true,
-            largest: Some((exact(102_833), 500_000))
-        }
+        to_measure(&with_walks(&[])),
+        vec![
+            (walk(3, 5, FROM_C_REFS), 30_000),
+            (walk(3, 5, FROM_C_HAS), 500_000)
+        ]
     );
-    // Read from `p`: its line is a walk from it, whole by its counts; `c`
-    // is read whole by itself and bound.
+}
+
+/// A4d, `dir("/linux/mm") { some func { "kfree" } }`: the guesses pick
+/// `"kfree"`, whose references are then counted past their 30,000; known
+/// cut, it is out, the directory is the one alternative left and drives
+/// with nothing more counted (its walks decided at run time); counted, the
+/// same root, its read whole by its counts.  Guesses alone would have
+/// picked `"kfree"` and cut the read: the alternatives are counted.
+#[test]
+fn a4d_the_core_is_counted_and_read_from_the_directory() {
+    assert_eq!(place(&around_some(), &with_walks(&[])).cores[0].root, 3);
+    let past = with_walks(&[
+        ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+        ((5, FROM_C_HAS), exact(8)),
+    ]);
+    assert!(to_measure(&past).is_empty());
+    let placed = place(&around_some(), &past);
+    assert_eq!(placed.cores[0].root, 1);
+    assert_eq!(read_of(&placed, 4).mode, ReadMode::AtRunTime);
+    let counted = with_walks(&[
+        ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+        ((5, FROM_C_HAS), exact(8)),
+        ((4, FROM_P_REFS), exact(102_833)),
+        ((4, FROM_P_HAS), exact(13_931)),
+    ]);
+    assert!(to_measure(&counted).is_empty());
+    let placed = place(&around_some(), &counted);
+    assert_eq!(placed.cores[0].root, 1);
+    assert_eq!(placed.cores[0].why, RootWhy::Cheapest(Some(exact(150))));
     assert_eq!(read_of(&placed, 4).mode, ReadMode::Whole);
     assert!(matches!(read_of(&placed, 3).driver, Driver::Own));
 }
 
-/// THE ROOT IS THE CANDIDATE WHOSE WALKS ARE MUCH SMALLER (unit A4e): of
-/// the candidates whose walks all fit, a later one takes the root from the
-/// one before it when its largest walk takes less than a quarter of the
-/// share of its budget that the other's takes ([`place::SMALLER_BY`]).
-/// Kubernetes' `"Run" { func { "Errorf" } }`: 18,252 of 30,000 from
-/// `"Errorf"`, 3,370 and 163 of 500,000 from `"Run"`: read from `"Run"`
-/// (measured: 303 -> 27 ms of execution, the same 249 rows).
+/// A4e, kubernetes' `"Run" { func { "Errorf" } }`, WITHOUT THE FACTOR: once
+/// `"Errorf"` is measured (18,252 of 30,000 and 197 of 500,000: 304,401 of
+/// 500,000 with its own 4), `"Run"`'s walks are counted one at a time only
+/// as far as it could still be cheaper (its own 150 counted in, a tie to
+/// it, the lower number): 304,251, then what is left; measured, it drives.
 #[test]
-fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
-    let ir = around_some();
-    let run = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), exact(18_252)),
-            ((5, FROM_C_HAS), exact(197)),
-            ((4, FROM_P_REFS), exact(3_370)),
-            ((4, FROM_P_HAS), exact(163)),
-        ]),
-    );
-    assert_eq!(run.cores[0].root, 1);
+fn a4e_a_later_alternative_is_counted_only_as_far_as_it_could_still_win() {
+    let errorf = [
+        ((5, FROM_C_REFS), exact(18_252)),
+        ((5, FROM_C_HAS), exact(197)),
+    ];
     assert_eq!(
-        run.cores[0].why,
-        RootWhy::SmallerWalks {
-            own: 150,
-            largest: Some((exact(3_370), 500_000)),
-            over: 3,
-            over_largest: Some((exact(18_252), 30_000)),
-        }
+        to_measure(&with_walks(&errorf)),
+        vec![(walk(1, 4, FROM_P_REFS), 304_251)]
     );
-    // Read from `p`: its line is a walk from it, whole by its counts.
-    assert_eq!(read_of(&run, 4).mode, ReadMode::Whole);
-    assert!(matches!(read_of(&run, 3).driver, Driver::Own));
-    // A later candidate whose read walks nothing takes the root from one
-    // whose read walks something.
-    let nothing = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), exact(10)),
-            ((5, FROM_C_HAS), exact(0)),
-            ((4, FROM_P_REFS), exact(0)),
-            ((4, FROM_P_HAS), exact(0)),
-        ]),
+    let refs = [errorf[0], errorf[1], ((4, FROM_P_REFS), exact(3_370))];
+    assert_eq!(
+        to_measure(&with_walks(&refs)),
+        vec![(walk(1, 4, FROM_P_HAS), 304_251 - 3_370)]
     );
-    assert_eq!(nothing.cores[0].root, 1);
-    // The share decides, not the rows: the kernel's
-    // `file("/linux/kernel/sched/core.c") { has func { "schedule" } }`
-    // (A4e): from `"schedule"` 556 of 30,000 references (19 ms of
-    // execution), from the file 920 of 500,000 instances (0.6 ms).  Here
-    // the first candidate has the fewer rows and ten times the share.
-    let more_rows = place(
-        &ir,
+    // Past its bound it cannot win: nothing more is counted, the first
+    // measured one drives.
+    let past = [
+        errorf[0],
+        errorf[1],
+        ((4, FROM_P_REFS), Count::MoreThan(304_251)),
+    ];
+    assert!(to_measure(&with_walks(&past)).is_empty());
+    assert_eq!(place(&around_some(), &with_walks(&past)).cores[0].root, 3);
+    let all = [
+        errorf[0],
+        errorf[1],
+        ((4, FROM_P_REFS), exact(3_370)),
+        ((4, FROM_P_HAS), exact(163)),
+    ];
+    assert!(to_measure(&with_walks(&all)).is_empty());
+    let run = place(&around_some(), &with_walks(&all));
+    assert_eq!(run.cores[0].root, 1);
+    assert_eq!(run.cores[0].why, RootWhy::Cheapest(Some(exact(150))));
+    // At its bound exactly it ties and wins by number; one more, not.
+    let at = |n: u64| {
+        place(
+            &around_some(),
+            &with_walks(&[
+                errorf[0],
+                errorf[1],
+                ((4, FROM_P_REFS), exact(n)),
+                ((4, FROM_P_HAS), exact(0)),
+            ]),
+        )
+        .cores[0]
+            .root
+    };
+    assert_eq!(at(304_251), 1);
+    assert_eq!(at(304_252), 3);
+}
+
+/// The share decides, not the rows (A4e's second core): the kernel's
+/// `file("/linux/kernel/sched/core.c") { has func { "schedule" } }`, from
+/// `"schedule"` 556 of 30,000 and 44 of 500,000, from the file 920 of
+/// 500,000: the file, with more rows walked.
+#[test]
+fn the_share_decides_not_the_rows() {
+    let placed = place(
+        &around_some(),
         &with_walks(&[
             ((5, FROM_C_REFS), exact(556)),
             ((5, FROM_C_HAS), exact(44)),
@@ -1647,21 +1720,19 @@ fn a_core_is_read_from_the_candidate_whose_walks_are_much_smaller() {
             ((4, FROM_P_HAS), exact(920)),
         ]),
     );
-    assert_eq!(more_rows.cores[0].root, 1);
+    assert_eq!(placed.cores[0].root, 1);
 }
 
-/// A NEAR TIE STAYS with the first candidate that fits: the later one must
-/// be smaller by the factor, not just smaller.  At exactly a quarter of
-/// the share, and nearer, the first stays; past it, the later one.
+/// NO FACTOR: a near tie moves on any difference of work, and an exact tie
+/// goes to the lower number (rule 8, A4e's factor 4, is gone).
 #[test]
-fn a_near_tie_stays_with_the_first_candidate_that_fits() {
-    let ir = around_some();
-    let root = |c_refs: u64, p_refs: u64| {
+fn a_near_tie_moves_and_an_exact_tie_goes_to_the_lower_number() {
+    let root = |c_refs: u64, c_has: u64, p_refs: u64| {
         place(
-            &ir,
+            &around_some(),
             &with_walks(&[
                 ((5, FROM_C_REFS), exact(c_refs)),
-                ((5, FROM_C_HAS), exact(0)),
+                ((5, FROM_C_HAS), exact(c_has)),
                 ((4, FROM_P_REFS), exact(p_refs)),
                 ((4, FROM_P_HAS), exact(0)),
             ]),
@@ -1669,158 +1740,13 @@ fn a_near_tie_stays_with_the_first_candidate_that_fits() {
         .cores[0]
             .root
     };
-    // `c`: 3,000 of 30,000 (a tenth); `p` of 500,000.
-    assert_eq!(root(3_000, 50_000), 3, "the same share");
-    assert_eq!(root(3_000, 20_000), 3, "two and a half times smaller");
-    assert_eq!(root(3_000, 12_500), 3, "exactly four times smaller");
-    assert_eq!(root(3_000, 12_499), 1, "more than four times smaller");
-}
-
-/// A CANDIDATE PAST ITS BUDGET, OR COUNTED ONLY TO WHAT IT HAD TO BEAT,
-/// NEVER TAKES THE ROOT, however small its other walks: only a candidate
-/// whose walks all fit is compared.  A walk not counted is not known to
-/// fit.
-#[test]
-fn a_candidate_that_is_not_known_to_fit_never_takes_the_root() {
-    let ir = around_some();
-    let first = [
-        ((5, FROM_C_REFS), exact(18_252)),
-        ((5, FROM_C_HAS), exact(197)),
-    ];
-    for later in [
-        [
-            ((4, FROM_P_REFS), Count::MoreThan(500_000)),
-            ((4, FROM_P_HAS), exact(0)),
-        ],
-        [
-            ((4, FROM_P_REFS), Count::MoreThan(76_049)),
-            ((4, FROM_P_HAS), exact(0)),
-        ],
-    ] {
-        let walks: Vec<_> = first.iter().chain(later.iter()).copied().collect();
-        let placed = place(&ir, &with_walks(&walks));
-        assert_eq!(placed.cores[0].root, 3, "{later:?}");
-        assert!(
-            matches!(placed.cores[0].why, RootWhy::Counted { fits: true, .. }),
-            "{:?}",
-            placed.cores[0].why
-        );
-    }
-    let uncounted = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), exact(18_252)),
-            ((5, FROM_C_HAS), exact(197)),
-            ((4, FROM_P_HAS), exact(0)),
-        ]),
-    );
-    assert_eq!(uncounted.cores[0].root, 3);
-}
-
-/// Where only the first candidate was counted (the engine counts no later
-/// one when nothing could beat it), it stays the root; where no
-/// candidate's walks fit, the first (A4d).
-#[test]
-fn where_the_first_candidate_alone_was_counted_or_none_fits_it_stays_the_root() {
-    let ir = around_some();
-    let first_only = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), exact(18_252)),
-            ((5, FROM_C_HAS), exact(197)),
-        ]),
-    );
-    assert_eq!(first_only.cores[0].root, 3);
-    assert_eq!(
-        first_only.cores[0].why,
-        RootWhy::Counted {
-            own: 4,
-            fits: true,
-            largest: Some((exact(18_252), 30_000))
-        }
-    );
-    // Both past their budgets: neither read is exact; the first.
-    let both = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
-            ((5, FROM_C_HAS), exact(8)),
-            ((4, FROM_P_REFS), Count::MoreThan(500_000)),
-            ((4, FROM_P_HAS), exact(46_506)),
-        ]),
-    );
-    assert_eq!(both.cores[0].root, 3);
-    assert_eq!(
-        both.cores[0].why,
-        RootWhy::Counted {
-            own: 4,
-            fits: false,
-            largest: Some((Count::MoreThan(30_000), 30_000))
-        }
-    );
-    // A walk not counted is not known to fit.
-    let unknown = place(
-        &ir,
-        &with_walks(&[
-            ((5, FROM_C_REFS), Count::MoreThan(30_000)),
-            ((4, FROM_P_REFS), exact(10)),
-        ]),
-    );
-    assert_eq!(unknown.cores[0].root, 3);
-    // Nothing counted: A3's root.
-    let none = place(&ir, &with_walks(&[]));
-    assert_eq!(none.cores[0].root, 3);
-    assert_eq!(none.cores[0].why, RootWhy::SmallestWhole(4));
-}
-
-/// THE BOUNDED COUNT OF A LATER CANDIDATE (unit A4e): a walk of a candidate
-/// after the root so far is counted only to the largest count with which
-/// it could still beat that root ([`place::bound_to_beat`]): an exact count
-/// within the bound beats, "more than" the bound cannot.  None when
-/// nothing can beat (the root so far walks nothing).
-#[test]
-fn a_later_candidate_is_counted_only_as_far_as_it_must_beat() {
-    let best = (exact(18_252), 30_000);
-    // 18,252 / 30,000 / 4 of 500,000 is 76,050: fewer than that beat.
-    assert_eq!(place::bound_to_beat(best, 500_000), Some(76_049));
-    assert_eq!(place::bound_to_beat(best, 30_000), Some(4_562));
-    assert_eq!(place::bound_to_beat((exact(0), 30_000), 500_000), None);
-    assert_eq!(place::bound_to_beat((exact(1), 30_000), 500_000), Some(4));
-    // At most a quarter of the walk's budget: the root so far fits its own.
-    assert_eq!(
-        place::bound_to_beat((exact(30_000), 30_000), 30_000),
-        Some(7_499)
-    );
-    assert_eq!(
-        place::bound_to_beat((exact(500_000), 500_000), 30_000),
-        Some(7_499)
-    );
-    // The bound and the rule agree: at the bound it beats, past it not.
-    let ir = around_some();
-    let root = |p_refs: Count| {
-        place(
-            &ir,
-            &with_walks(&[
-                ((5, FROM_C_REFS), exact(18_252)),
-                ((5, FROM_C_HAS), exact(0)),
-                ((4, FROM_P_REFS), p_refs),
-                ((4, FROM_P_HAS), exact(0)),
-            ]),
-        )
-        .cores[0]
-            .root
-    };
-    assert_eq!(root(exact(76_049)), 1);
-    assert_eq!(root(exact(76_050)), 3);
-    assert_eq!(root(Count::MoreThan(76_049)), 3);
-}
-
-/// Of candidates whose walks fit, the smaller own count, then the statement
-/// written first, whatever order the counts were found in; with no walk
-/// counted the root is A3's, so with the switch off nothing changes.
-#[test]
-fn of_candidates_that_fit_the_smaller_then_the_first_written() {
-    let ir = around_some();
+    // `c`: 4 + 50,000 of 500,000 in all; `p`: 150 + its references.
+    assert_eq!(root(3_000, 0, 49_855), 3, "c a little cheaper");
+    assert_eq!(root(3_000, 0, 49_853), 1, "p a little cheaper");
+    assert_eq!(root(3_000, 0, 49_854), 1, "a tie: the lower number");
+    assert_eq!(root(3_000, 146, 50_000), 1, "a tie: the lower number");
+    // As large by their own counts and their walks, whatever order the
+    // counts were found in: the lower number.
     let tied = [
         ((5, FROM_C_REFS), exact(3_000)),
         ((5, FROM_C_HAS), exact(0)),
@@ -1828,16 +1754,26 @@ fn of_candidates_that_fit_the_smaller_then_the_first_written() {
         ((4, FROM_P_HAS), exact(0)),
     ];
     for order in [[0, 1, 2, 3], [3, 2, 1, 0], [2, 0, 3, 1]] {
-        let walks: Vec<_> = order.iter().map(|&i| tied[i]).collect();
-        assert_eq!(place(&ir, &with_walks(&walks)).cores[0].root, 3);
-        // As large by their own counts too: the first written.
         let mut c = counts(&[(1, exact(4)), (3, exact(4))]);
-        c.walks.extend(walks.iter().copied());
-        assert_eq!(place(&ir, &c).cores[0].root, 1, "{order:?}");
+        c.walks.extend(order.iter().map(|&i| tied[i]));
+        assert_eq!(place(&around_some(), &c).cores[0].root, 1, "{order:?}");
     }
-    let placed = place(&ir, &with_walks(&[]));
+}
+
+/// Every alternative past a budget: the one that works the least at its
+/// least (the cut read is a lower bound either way).
+#[test]
+fn of_alternatives_all_past_a_budget_the_least_drives() {
+    let both = with_walks(&[
+        ((5, FROM_C_REFS), Count::MoreThan(30_000)),
+        ((5, FROM_C_HAS), exact(8)),
+        ((4, FROM_P_REFS), Count::MoreThan(500_000)),
+        ((4, FROM_P_HAS), exact(46_506)),
+    ]);
+    assert!(to_measure(&both).is_empty());
+    let placed = place(&around_some(), &both);
     assert_eq!(placed.cores[0].root, 3);
-    assert_eq!(placed.cores[0].why, RootWhy::SmallestWhole(4));
+    assert_eq!(placed.cores[0].why, RootWhy::Cheapest(Some(exact(4))));
 }
 
 // ---- a core too big for one read is read in stages (unit G1a) ---------
@@ -1961,6 +1897,122 @@ fn a_core_with_nothing_whole_starts_from_its_root_alone() {
     };
     assert_eq!(reads.len(), 1);
     assert_eq!((reads[0].of, &reads[0].driver), (1, &Driver::Own));
+}
+
+/// RULE 18 UNDER UNIT E4: a stage is walked to from the neighbour whose
+/// walk is cheapest.  The repair stage of a long chain (dev, unit E6: the
+/// 10-level chain's `%8` between `%7`, 30 rows above it, and `%9`, 18 rows
+/// below): from above, two extent walks (60 of 500,000), against the
+/// references to `%9` (18 of 30,000 and 18 of 500,000): from above, where
+/// the smallest neighbour by its own count was below.
+#[test]
+fn the_repair_stage_of_a_long_chain_is_walked_from_its_cheaper_neighbour() {
+    let ir = chain_of_three();
+    let c = counts(&[(1, exact(30)), (3, exact(18))]);
+    let placed = place_reads(&ir, &c, &tightest());
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert!(
+        matches!(reads[0].driver, Driver::Walk { from: 1, .. }),
+        "{reads:#?}"
+    );
+    assert_eq!(
+        reads[0].bound,
+        vec![Bound {
+            value: 3,
+            fenced: true
+        }]
+    );
+    // Far fewer rows below: from below.
+    let c = counts(&[(1, exact(30)), (3, exact(1))]);
+    let placed = place_reads(&ir, &c, &tightest());
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        panic!("{placed:#?}");
+    };
+    assert!(
+        matches!(reads[0].driver, Driver::Walk { from: 3, .. }),
+        "{reads:#?}"
+    );
+}
+
+/// Walks of one kind (a parent bound by its named children): the smallest
+/// child, a tie to the lower number, as the rule of the smallest count did.
+#[test]
+fn a_stage_bound_by_its_children_is_walked_from_the_smallest() {
+    let ir = ir(vec![
+        (1, st(None, Role::Required, false)),
+        (2, named(Some(1), "\"a\"")),
+        (3, named(Some(1), "\"b\"")),
+        (4, line(1, 2, Edge::ALL)),
+        (5, line(1, 3, Edge::ALL)),
+    ]);
+    for (a, b, from) in [(9, 4, 3), (4, 9, 2), (4, 4, 2)] {
+        let c = counts(&[(2, exact(a)), (3, exact(b))]);
+        let placed = place_reads(&ir, &c, &tightest());
+        let Some(place::Round::Read(reads)) = round_of(&placed) else {
+            panic!("{placed:#?}");
+        };
+        assert_eq!(reads[0].of, 1);
+        assert!(
+            matches!(reads[0].driver, Driver::Walk { from: f, .. } if f == from),
+            "{a} {b}: {reads:#?}"
+        );
+    }
+}
+
+/// RULE 24 UNDER UNIT E4: a statement next only to statements handed on
+/// is walked to from the one whose walk is cheapest, each seeded by the
+/// rows it was handed on with.
+#[test]
+fn a_stage_from_statements_handed_on_is_walked_from_the_cheaper() {
+    let ir = chain_of_three();
+    for (above, below, from) in [(40, 7, 1), (400, 7, 3)] {
+        let mut c = counts(&[(1, Count::MoreThan(above)), (3, Count::MoreThan(below))]);
+        c.stages.insert(1, StageCount::Handed);
+        c.stages.insert(3, StageCount::Handed);
+        let placed = place_reads(&ir, &c, &tightest());
+        let Some(place::Round::Read(reads)) = round_of(&placed) else {
+            panic!("{placed:#?}");
+        };
+        assert_eq!(reads[0].of, 2);
+        assert!(
+            matches!(reads[0].driver, Driver::Walk { from: f, .. } if f == from),
+            "{above} {below}: {reads:#?}"
+        );
+        assert_eq!(reads[0].mode, ReadMode::Cut);
+    }
+}
+
+/// RULE 10 UNDER UNIT E4: once every statement is whole or handed on, the
+/// core's read is rooted where it works the least, a statement handed on
+/// read from the rows it was handed with; a read from one handed on is
+/// known cut, so a whole one roots it first, however large.
+#[test]
+fn the_pass_back_is_rooted_where_it_works_the_least() {
+    let ir = chain_of_three();
+    let mut c = counts(&[
+        (1, Count::MoreThan(40)),
+        (2, Count::MoreThan(3)),
+        (3, Count::MoreThan(9)),
+    ]);
+    for v in [1, 2, 3] {
+        c.stages.insert(v, StageCount::Handed);
+    }
+    let placed = place_reads(&ir, &c, &tightest());
+    assert!(placed.staged.is_empty(), "{placed:#?}");
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (2, RootWhy::Cheapest(Some(Count::MoreThan(3))))
+    );
+    let mut c = counts(&[(1, exact(50)), (2, Count::MoreThan(3)), (3, exact(9))]);
+    c.stages.insert(2, StageCount::Handed);
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(
+        (placed.cores[0].root, placed.cores[0].why),
+        (3, RootWhy::Cheapest(Some(exact(9)))),
+        "{placed:#?}"
+    );
 }
 
 // ---- a cut stage is read with its neighbours (unit G1b) ----------------
@@ -2088,6 +2140,17 @@ fn a_ring_past_eight_levels_is_not_read() {
         panic!("a ring");
     };
     assert_eq!((ring.around, ring.statements.clone()), (2, vec![2, 3]));
+    // RULE 20 UNDER UNIT E4: the first ring is around the cut statement
+    // whose ring is the cheapest read, not the one with the fewest rows
+    // kept: with "a" 900 rows, the ring read up from "b" (1 row).
+    let mut wide = c.clone();
+    wide.own.insert(1, exact(900));
+    let Some(place::Round::Ring(ring)) = round_of(&place_reads(&ir, &wide, &tightest())).cloned()
+    else {
+        panic!("a ring");
+    };
+    assert_eq!((ring.around, ring.statements.clone()), (19, vec![18, 19]));
+    assert_eq!(ring.root, 20);
     // Grown to 8 pending statements, %2 to %9, 8 deep from "a".
     let tried: Vec<Value> = (2..=8).collect();
     c.stages.insert(2, cut_from(&[1], Some(&tried)));

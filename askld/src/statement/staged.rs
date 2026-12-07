@@ -15,7 +15,7 @@
 //! - A ROUND reads every statement next to a whole one by itself, bound by
 //!   all its whole neighbours: one compiled read of the sub-core {the
 //!   statement, those neighbours} ([`Nodes`] with that sub-core's lines,
-//!   rooted at the smallest of them), the round's reads concurrently.
+//!   rooted at the one whose walk is cheapest, unit E4), the round's reads concurrently.
 //! - WHOLE (no walk past its budget, its rows within the read cap): the
 //!   statement becomes whole, its rows handed on as ids exactly as unit C1
 //!   hands on a label's ([`StagedHow::Whole`], bound by [`Nodes::given`],
@@ -28,8 +28,8 @@
 //!   whole ([`StagedHow::Cut`] records the neighbours it was read from).
 //! - A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b; the owner: "starting
 //!   with z, caching it and if it is cut, fuse into {z} and so on"): when no
-//!   statement is left next to a whole one, the cut statement with the
-//!   fewest rows kept is read in a RING ([`crate::plan::place::Ring`]): with
+//!   statement is left next to a whole one, the cut statement whose ring
+//!   is the cheapest read (unit E4) is read in a RING ([`crate::plan::place::Ring`]): with
 //!   the pending statements within distance k of it and the whole ones
 //!   bounding them, as one compiled read, k = 1, 2, … while the ring's
 //!   placement stays within the limits of one read.  Whole: every statement

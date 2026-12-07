@@ -56,13 +56,22 @@
 //! claimed.  The engine does not report the rows a read walked, so `work`
 //! is printed and never checked.
 //!
-//! What it does not do yet (later units): order the reads of a core by work
-//! (`cheaper`, E4), name the counts that would settle a guess
-//! (`to_measure`).
+//! OF ALTERNATIVE DRIVERS, THE CHEAPEST DRIVES (unit E4): where one result
+//! can be read from more than one end (a core's root, the neighbour a stage
+//! is walked from, the centre of a ring), each way is the list of its asks
+//! and [`Estimator::cheaper`] / [`Estimator::cheapest`] choose by work
+//! summed over them: a range certainly below another wins, else points,
+//! else the order the caller lists them in (statement number, then
+//! driver).  [`Estimator::to_measure`] names the bounded counts worth
+//! making before choosing: none where the alternatives leave the same walks
+//! unmeasured; else the cheapest one's to their budgets until one is
+//! measured within them, then a later one's only as far as it could still
+//! win.  An estimate orders reads; every read still says whole or cut by
+//! its own limit.
 
 use std::cmp::Ordering;
 
-use super::{Arm, Budgets, Count, Counts, End, Ir, Value, Walk, Words};
+use super::{Arm, Budgets, Count, Counts, End, Ir, StageCount, Value, Walk, Words};
 
 /// One read whose size is asked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -526,7 +535,7 @@ impl<'a> Estimator<'a> {
                     (Some(Count::Exact(n)), Arm::Containment) => Size::between(0, n),
                     _ => Size::at_least(0),
                 };
-                let seed = self.own(from, self.budgets.extent_walk).kept;
+                let seed = self.seed(from);
                 let rows = match seed.measured_value().or(seed.guess()) {
                     Some(g) => rows.guessed(u128::from(g)),
                     None => rows,
@@ -570,10 +579,34 @@ impl<'a> Estimator<'a> {
 
     fn own(&self, v: Value, budget: u64) -> Estimate {
         let rows = self.own_rows(v);
+        // A statement handed on is read from the rows it was handed with
+        // (unit E4): its read works exactly those, though the statement
+        // has more.
+        let work = match self.handed_rows(v) {
+            Some(n) => Size::measured(n),
+            None => rows,
+        };
         Estimate {
-            work: rows.map(|r| Share::new(r, budget)),
+            work: work.map(|r| Share::new(r, budget)),
             kept: as_kept(rows),
         }
+    }
+
+    /// The rows a walk from `v` starts from: those it was handed on with
+    /// (unit E4: a handed set is a seed in hand), else its own rows.
+    fn seed(&self, v: Value) -> Size<u64> {
+        match self.handed_rows(v) {
+            Some(n) => as_kept(Size::measured(n)),
+            None => self.own(v, self.budgets.extent_walk).kept,
+        }
+    }
+
+    /// The rows a stage handed `v` on with, when it was.
+    fn handed_rows(&self, v: Value) -> Option<u128> {
+        if !matches!(self.facts.stages.get(&v), Some(StageCount::Handed)) {
+            return None;
+        }
+        self.facts.own.get(&v).map(|c| u128::from(c.rank().0))
     }
 
     /// The words of `v`, when it is a statement whose words the IR holds.
@@ -685,6 +718,308 @@ impl<'a> Estimator<'a> {
             && reads
                 .iter()
                 .all(|a| self.of(*a).kept.hi().is_some_and(|hi| hi <= cap))
+    }
+
+    // ---- unit E4: of alternative drivers, the cheapest drives -------------
+
+    /// The work of one way to read a result, its asks summed (each as the
+    /// share of its own budget, `17-estimator.md` §1 decision 1).
+    pub fn total(&self, asks: &[Ask]) -> Total {
+        let mut lo = Work::ZERO;
+        let mut hi = Some(Work::ZERO);
+        let mut point = Point::Known(Work::ZERO);
+        let mut over = false;
+        for &ask in asks {
+            let work = self.of(ask).work;
+            over |= work.lo().past() || self.read_cut(ask);
+            lo = lo.plus(Work::from(work.lo()));
+            hi = match (hi, work.hi()) {
+                (Some(sum), Some(h)) => Some(sum.plus(Work::from(h))),
+                _ => None,
+            };
+            point = match (point, work.point()) {
+                (Point::Known(sum), Point::Known(p)) => Point::Known(sum.plus(Work::from(p))),
+                _ => Point::Unknown,
+            };
+        }
+        Total {
+            over,
+            lo,
+            hi,
+            point,
+        }
+    }
+
+    /// WHICH OF TWO WAYS TO READ ONE RESULT IS CHEAPER, by work
+    /// (`17-estimator.md` §2): one known to be cut (an ask past its budget,
+    /// from `lo`, or an own read already made and cut: facts, never a
+    /// guess) after one that is not, so a read known cut is not chosen where
+    /// another may be whole; then one whose work is at most less
+    /// than the other's least is cheaper for certain; otherwise their points decide
+    /// (measured, else the guess clamped into what is known, else unknown,
+    /// the largest).  `None`: a tie, which the caller breaks by the order
+    /// it lists them in ([`Self::cheapest`]).
+    pub fn cheaper(&self, a: &[Ask], b: &[Ask]) -> Option<Ordering> {
+        self.total(a).against(&self.total(b))
+    }
+
+    /// THE CHEAPEST OF `alternatives`, ways to read one result: by
+    /// [`Self::cheaper`], a tie to the one listed first.  Callers list them
+    /// by statement number, then driver number (law 4).
+    pub fn cheapest(&self, alternatives: &[&[Ask]]) -> Option<usize> {
+        let totals: Vec<Total> = alternatives.iter().map(|a| self.total(a)).collect();
+        cheapest_of(&totals, 0..alternatives.len())
+    }
+
+    /// THE BOUNDED COUNTS WORTH MAKING BEFORE CHOOSING among
+    /// `alternatives` (ways to read one result, listed as for
+    /// [`Self::cheapest`]), each a walk and the count to stop it at; empty
+    /// when nothing is to be counted.  ONE RULE: where the alternatives
+    /// differ in walks whose work is not measured (so which one drives may
+    /// decide whether the result is whole), the unmeasured walks are
+    /// counted, cheapest alternative first: until one alternative is
+    /// measured within its budgets, all of the cheapest one's walks to
+    /// their budgets; after that, a later one's next walk only as far as
+    /// it could still be cheaper than the cheapest measured one, and none
+    /// of one that could not.  An alternative known cut is not counted, nor
+    /// one that no count can make known (an own read not measured), and
+    /// with fewer than two others left nothing is: the choice is made.
+    /// Called again after every count: the facts decide alone.
+    pub fn to_measure(&self, alternatives: &[&[Ask]]) -> Vec<(Ask, u64)> {
+        let open: Vec<Vec<Ask>> = alternatives
+            .iter()
+            .map(|asks| {
+                asks.iter()
+                    .copied()
+                    .filter(|&a| self.countable(a))
+                    .collect()
+            })
+            .collect();
+        // The choice cannot change what is whole where every alternative
+        // leaves the same walks unmeasured.
+        let set = |asks: &[Ask]| -> std::collections::BTreeSet<(Value, Value, Walk)> {
+            asks.iter()
+                .filter_map(|a| match *a {
+                    Ask::Walk { from, line, walk } => Some((from, line, walk)),
+                    _ => None,
+                })
+                .collect()
+        };
+        // No count can make it known: an ask not countable with nothing
+        // known of it (an own read cut or not counted).  It is no
+        // alternative a count could choose.
+        let blind = |i: usize| {
+            alternatives[i]
+                .iter()
+                .any(|&a| !self.countable(a) && self.of(a).work.point() == Point::Unknown)
+        };
+        let totals: Vec<Total> = alternatives.iter().map(|a| self.total(a)).collect();
+        // Known cut (an ask past its budget, an own read already cut): it
+        // is chosen only when every alternative is, and then nothing a count
+        // finds makes it whole.
+        let over = |i: usize| totals[i].over;
+        let seen: Vec<usize> = (0..alternatives.len())
+            .filter(|&i| !blind(i) && !over(i))
+            .collect();
+        if seen.len() < 2 || seen.iter().all(|&i| set(&open[i]) == set(&open[seen[0]])) {
+            return Vec::new();
+        }
+        let settled: Vec<usize> = (0..alternatives.len())
+            .filter(|&i| !over(i) && open[i].is_empty() && !blind(i))
+            .collect();
+        let best = cheapest_of(&totals, settled.iter().copied());
+        let mut waiting: Vec<usize> = (0..alternatives.len())
+            .filter(|&i| !over(i) && !open[i].is_empty() && !blind(i))
+            .collect();
+        while let Some(i) = cheapest_of(&totals, waiting.iter().copied()) {
+            waiting.retain(|&j| j != i);
+            let Some(best) = best else {
+                return open[i].iter().map(|&a| (a, self.budget_of(a))).collect();
+            };
+            let Point::Known(target) = totals[best].point else {
+                continue;
+            };
+            // Its next walk, the others at what is least known of them.
+            let next = open[i][0];
+            let others = alternatives[i]
+                .iter()
+                .filter(|&&a| a != next)
+                .fold(Work::ZERO, |sum, &a| {
+                    sum.plus(Work::from(self.of(a).work.lo()))
+                });
+            // A tie goes to the one listed first.
+            if let Some(bound) = target.rows_left(others, self.budget_of(next), i < best) {
+                let known = self.of(next).work.lo().rows();
+                if u128::from(bound) >= known {
+                    return vec![(next, bound)];
+                }
+            }
+        }
+        Vec::new()
+    }
+
+    /// A walk a count can be made of: from a statement whose rows are
+    /// measured (ids in hand), its work neither measured nor known past its
+    /// budget.
+    fn countable(&self, ask: Ask) -> bool {
+        let Ask::Walk { from, .. } = ask else {
+            return false;
+        };
+        let work = self.of(ask).work;
+        self.own_rows(from).known() == Known::Measured
+            && work.known() != Known::Measured
+            && !work.lo().past()
+    }
+
+    /// An own read already made and cut (a probe past the probe cap, a
+    /// label or a stage that kept a lower bound): read again, it is cut
+    /// again (`17-estimator.md` §3 (a)).
+    fn read_cut(&self, ask: Ask) -> bool {
+        match ask {
+            Ask::Own(v) | Ask::Budgeted(v) => {
+                matches!(self.facts.own.get(&v), Some(Count::MoreThan(_)))
+            }
+            Ask::Walk { .. } => false,
+        }
+    }
+
+    /// The budget an ask's work is a share of.
+    fn budget_of(&self, ask: Ask) -> u64 {
+        match ask {
+            Ask::Own(_) => self.budgets.extent_walk,
+            Ask::Budgeted(_) => self.budgets.all_rows,
+            Ask::Walk { walk, .. } => walk_budget(walk, self.budgets),
+        }
+    }
+}
+
+/// The cheapest of `of` among `totals`, a tie to the lower position.
+fn cheapest_of(totals: &[Total], of: impl Iterator<Item = usize>) -> Option<usize> {
+    of.fold(None, |best: Option<usize>, i| match best {
+        Some(b) if totals[i].against(&totals[b]) != Some(Ordering::Less) => Some(b),
+        _ => Some(i),
+    })
+}
+
+/// Work summed over asks of different budgets: an exact rational, `num /
+/// den`, each ask's rows over its budget.
+#[derive(Debug, Clone, Copy)]
+pub struct Work {
+    num: u128,
+    den: u128,
+}
+
+impl Work {
+    pub const ZERO: Work = Work { num: 0, den: 1 };
+
+    pub fn new(rows: u128, budget: u64) -> Self {
+        Work {
+            num: rows,
+            den: u128::from(budget.max(1)),
+        }
+    }
+
+    fn plus(self, other: Work) -> Work {
+        fn gcd(a: u128, b: u128) -> u128 {
+            if b == 0 {
+                a
+            } else {
+                gcd(b, a % b)
+            }
+        }
+        let g = gcd(self.den, other.den).max(1);
+        let den = (self.den / g).saturating_mul(other.den);
+        Work {
+            num: self
+                .num
+                .saturating_mul(den / self.den)
+                .saturating_add(other.num.saturating_mul(den / other.den)),
+            den,
+        }
+    }
+
+    /// The most rows of a walk under `budget` that, added to `others`, keep
+    /// the sum below this work (at or below it when `tie_wins`), at most the
+    /// budget; `None` when not even none does.
+    fn rows_left(self, others: Work, budget: u64, tie_wins: bool) -> Option<u64> {
+        // others + r/budget < self  ⇔  r < (self − others) · budget.
+        let lhs = self.num.saturating_mul(others.den);
+        let rhs = others.num.saturating_mul(self.den);
+        if lhs < rhs || (lhs == rhs && !tie_wins) {
+            return None;
+        }
+        let num = (lhs - rhs).saturating_mul(u128::from(budget));
+        let den = self.den.saturating_mul(others.den);
+        let r = if tie_wins { num / den } else { (num - 1) / den };
+        Some(u64::try_from(r).unwrap_or(u64::MAX).min(budget))
+    }
+}
+
+impl From<Share> for Work {
+    fn from(s: Share) -> Self {
+        Work::new(s.rows, s.budget)
+    }
+}
+
+impl PartialEq for Work {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Work {}
+
+impl Ord for Work {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.num
+            .saturating_mul(other.den)
+            .cmp(&other.num.saturating_mul(self.den))
+    }
+}
+
+impl PartialOrd for Work {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+/// The work of one way to read a result ([`Estimator::total`]): at least
+/// `lo`, at most `hi` when every ask has an upper end, and one point.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Total {
+    /// Some ask known past its budget, or an own read already cut: the
+    /// read is cut for certain.
+    pub over: bool,
+    pub lo: Work,
+    pub hi: Option<Work>,
+    pub point: Point<Work>,
+}
+
+impl Total {
+    /// The comparison rule of `17-estimator.md` §2; `None` a tie.
+    fn against(&self, other: &Total) -> Option<Ordering> {
+        if self.over != other.over {
+            return Some(if self.over {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            });
+        }
+        if self.hi.is_some_and(|h| h < other.lo) {
+            return Some(Ordering::Less);
+        }
+        if other.hi.is_some_and(|h| h < self.lo) {
+            return Some(Ordering::Greater);
+        }
+        match self.point.cmp(&other.point) {
+            Ordering::Equal => None,
+            o => Some(o),
+        }
+    }
+
+    /// Nothing known of it: no estimate can order it.
+    pub fn unknown(&self) -> bool {
+        self.point == Point::Unknown
     }
 }
 
@@ -831,7 +1166,7 @@ mod tests {
 
     /// A count past its budget gives the work's `lo`: known over budget,
     /// and nothing of `hi`.  A count stopped below the budget (a later
-    /// candidate's, `bound_to_beat`) says neither.
+    /// alternative's, [`Estimator::to_measure`]) says neither.
     #[test]
     fn a_count_past_its_budget_gives_the_works_lo() {
         let b = budgets();
@@ -1292,6 +1627,253 @@ mod tests {
         assert!(share(1, 2) > share(2, 5));
         assert!(share(30_000, 30_000).within());
         assert!(share(30_001, 30_000).past());
+    }
+
+    // ---- unit E4: of alternative drivers, the cheapest drives -------------
+
+    fn w_(from: Value, line: Value, walk: Walk) -> Ask {
+        Ask::Walk { from, line, walk }
+    }
+
+    /// CHEAPER, THE TABLE (`17-estimator.md` §2): a range certainly below
+    /// another wins; else points (measured, else the clamped guess, else
+    /// unknown, the largest); else a tie (`None`).  Work is summed over
+    /// asks, each the share of its own budget.
+    #[test]
+    fn cheaper_by_ranges_then_points_then_a_tie() {
+        use Ordering::{Greater, Less};
+        let b = budgets();
+        let f = facts(
+            &[
+                (1, Count::Exact(150)),
+                (2, Count::Exact(4)),
+                (3, Count::MoreThan(CAP)),
+            ],
+            &[
+                ((10, TARGET), Count::MoreThan(30_000)),
+                ((11, HELD), Count::Exact(102_833)),
+                ((12, HELD), Count::Exact(13_931)),
+                ((13, HELD), Count::MoreThan(100)),
+                ((14, TARGET), Count::Exact(15_000)),
+                ((15, HELD), Count::Exact(250_000)),
+                ((16, HELD), Count::Exact(250_001)),
+            ],
+        );
+        let est = Estimator::new(&NO_WORDS, &f, &b, None);
+        let kfree = [Ask::Own(2), w_(2, 10, TARGET)];
+        let dir = [Ask::Own(1), w_(1, 11, HELD), w_(1, 12, HELD)];
+        type Case = (Vec<Ask>, Vec<Ask>, Option<Ordering>, &'static str);
+        let cases: Vec<Case> = vec![
+            // A range certainly below: the measured directory against
+            // references past their budget.
+            (
+                dir.to_vec(),
+                kfree.to_vec(),
+                Some(Less),
+                "measured below at least",
+            ),
+            (
+                kfree.to_vec(),
+                dir.to_vec(),
+                Some(Greater),
+                "the same, the other way",
+            ),
+            // Known past a budget after one that is not, though it works
+            // less in all: 30,001 of 30,000 against three halves.
+            (
+                vec![w_(2, 10, TARGET)],
+                vec![w_(1, 14, TARGET), w_(1, 14, TARGET), w_(1, 14, TARGET)],
+                Some(Greater),
+                "known over last",
+            ),
+            // Points: a guess orders where nothing settles it (4/30,000
+            // against 150/500,000).
+            (
+                vec![w_(2, 20, TARGET)],
+                vec![w_(1, 21, HELD)],
+                Some(Less),
+                "two guesses",
+            ),
+            // A guess below a measurement: the guess, as a point.
+            (
+                vec![w_(2, 20, TARGET)],
+                vec![w_(1, 11, HELD)],
+                Some(Less),
+                "guess < measured",
+            ),
+            // A guess clamped up to what is known: at least 101 rows from a
+            // seed of 4.
+            (
+                vec![w_(2, 13, HELD)],
+                vec![w_(2, 22, HELD)],
+                Some(Greater),
+                "clamped guess",
+            ),
+            // Unknown is the largest: a walk from a cut statement.
+            (
+                vec![w_(3, 23, HELD)],
+                vec![w_(1, 11, HELD)],
+                Some(Greater),
+                "unknown largest",
+            ),
+            (
+                vec![w_(3, 23, HELD)],
+                vec![w_(3, 24, TARGET)],
+                None,
+                "two unknowns tie",
+            ),
+            (
+                vec![Ask::Own(3)],
+                vec![Ask::Own(4)],
+                Some(Greater),
+                "a read already cut after one never read",
+            ),
+            // Summed across budgets: 15,000 of 30,000 is 250,000 of 500,000.
+            (
+                vec![w_(1, 14, TARGET)],
+                vec![w_(1, 15, HELD)],
+                None,
+                "equal shares",
+            ),
+            (
+                vec![w_(1, 14, TARGET)],
+                vec![w_(1, 16, HELD)],
+                Some(Less),
+                "one row more",
+            ),
+            (
+                vec![w_(1, 14, TARGET), w_(1, 14, TARGET)],
+                vec![w_(1, 16, HELD)],
+                Some(Greater),
+                "two halves",
+            ),
+        ];
+        for (a, b2, expected, why) in cases {
+            assert_eq!(est.cheaper(&a, &b2), expected, "{why}");
+        }
+        // The cheapest: a tie to the one listed first.
+        let (half_t, half_e, blind) = ([w_(1, 14, TARGET)], [w_(1, 15, HELD)], [w_(3, 23, HELD)]);
+        assert_eq!(est.cheapest(&[&half_e, &half_t]), Some(0));
+        assert_eq!(est.cheapest(&[&half_t, &half_e]), Some(0));
+        let three: [&[Ask]; 3] = [&kfree, &dir, &blind];
+        assert_eq!(est.cheapest(&three), Some(1));
+        assert_eq!(est.cheapest(&[]), None);
+    }
+
+    /// TO_MEASURE, THE TABLE: nothing where fewer than two alternatives a
+    /// count could choose differ in walks not measured; the cheapest by the
+    /// guesses to their budgets until one is measured within them; then a
+    /// later one's next walk only as far as it could still win (a tie to
+    /// the one listed first); none of one known past a budget, past its
+    /// bound, or that no count can make known.
+    #[test]
+    fn to_measure_names_the_counts_that_could_change_the_choice() {
+        let b = budgets();
+        let est_of = |f: &Counts| -> Vec<Vec<(Ask, u64)>> {
+            let est = Estimator::new(&NO_WORDS, f, &b, None);
+            let a: [Ask; 3] = [Ask::Own(1), w_(1, 10, HELD), w_(1, 10, REFERRED)];
+            let c: [Ask; 2] = [Ask::Own(2), w_(2, 11, TARGET)];
+            let blind: [Ask; 1] = [Ask::Own(3)];
+            vec![
+                est.to_measure(&[&a, &c]),
+                est.to_measure(&[&a]),
+                est.to_measure(&[&a, &blind]),
+                est.to_measure(&[&a, &a]),
+            ]
+        };
+        let own = [
+            (1, Count::Exact(150)),
+            (2, Count::Exact(4)),
+            (3, Count::MoreThan(CAP)),
+        ];
+        // Nothing counted: `c` is the cheaper guess, counted to its budget.
+        let got = est_of(&facts(&own, &[]));
+        assert_eq!(got[0], vec![(w_(2, 11, TARGET), b.target_walk)]);
+        assert!(got[1].is_empty(), "one alternative");
+        assert!(got[2].is_empty(), "the other no count makes known");
+        assert!(got[3].is_empty(), "the same walks");
+        // `c` past its budget: known cut, `a` is the one left; nothing to
+        // count, the choice is made.
+        let past = facts(&own, &[((11, TARGET), Count::MoreThan(30_000))]);
+        assert!(est_of(&past)[0].is_empty());
+        // With a third alternative still open, the cheaper of the two left
+        // is counted to its budgets.
+        let est = Estimator::new(&NO_WORDS, &past, &b, None);
+        let a: [Ask; 3] = [Ask::Own(1), w_(1, 10, HELD), w_(1, 10, REFERRED)];
+        let c: [Ask; 2] = [Ask::Own(2), w_(2, 11, TARGET)];
+        let d: [Ask; 2] = [Ask::Own(2), w_(2, 12, HELD)];
+        assert_eq!(
+            est.to_measure(&[&a, &c, &d]),
+            vec![(w_(2, 12, HELD), 500_000)]
+        );
+        // `c` measured (6,000 of 30,000 + 4 of 500,000 = 100,004 of
+        // 500,000): `a`'s first walk as far as it could still win, its own
+        // 150 counted in, a tie to `a` (listed first).
+        let c_known = facts(&own, &[((11, TARGET), Count::Exact(6_000))]);
+        assert_eq!(est_of(&c_known)[0], vec![(w_(1, 10, HELD), 99_854)]);
+        let one = facts(
+            &own,
+            &[
+                ((11, TARGET), Count::Exact(6_000)),
+                ((10, HELD), Count::Exact(854)),
+            ],
+        );
+        assert_eq!(est_of(&one)[0], vec![(w_(1, 10, REFERRED), 99_000)]);
+        // Past its bound: no more.
+        let beyond = facts(
+            &own,
+            &[
+                ((11, TARGET), Count::Exact(6_000)),
+                ((10, HELD), Count::MoreThan(99_854)),
+            ],
+        );
+        assert!(est_of(&beyond)[0].is_empty());
+        // Everything measured: nothing.
+        let all = facts(
+            &own,
+            &[
+                ((11, TARGET), Count::Exact(6_000)),
+                ((10, HELD), Count::Exact(854)),
+                ((10, REFERRED), Count::Exact(1)),
+            ],
+        );
+        assert!(est_of(&all)[0].is_empty());
+        // Listed the other way, the tie goes to `c`: one row less.
+        let est = Estimator::new(&NO_WORDS, &c_known, &b, None);
+        let a: [Ask; 3] = [Ask::Own(1), w_(1, 10, HELD), w_(1, 10, REFERRED)];
+        let c: [Ask; 2] = [Ask::Own(2), w_(2, 11, TARGET)];
+        assert_eq!(est.to_measure(&[&c, &a]), vec![(w_(1, 10, HELD), 99_853)]);
+        // `a` measured first and cheaper by the guesses no longer: `c`
+        // counted only as far as it could still win.
+        let a_known = facts(
+            &own,
+            &[
+                ((10, HELD), Count::Exact(10)),
+                ((10, REFERRED), Count::Exact(10)),
+            ],
+        );
+        let est = Estimator::new(&NO_WORDS, &a_known, &b, None);
+        // `a`: 170 of 500,000; `c`: its own 4, so 166 of 500,000 left,
+        // 9.96 of 30,000: 9 (a tie goes to `a`).
+        assert_eq!(est.to_measure(&[&a, &c]), vec![(w_(2, 11, TARGET), 9)]);
+    }
+
+    /// The most rows that keep a sum below a target, at every edge.
+    #[test]
+    fn the_rows_left_to_win() {
+        let t = Work::new(10, 100);
+        assert_eq!(t.rows_left(Work::ZERO, 100, false), Some(9));
+        assert_eq!(t.rows_left(Work::ZERO, 100, true), Some(10));
+        assert_eq!(t.rows_left(Work::new(10, 100), 100, false), None);
+        assert_eq!(t.rows_left(Work::new(10, 100), 100, true), Some(0));
+        assert_eq!(t.rows_left(Work::new(11, 100), 100, true), None);
+        // Across budgets: 1/10 of 30,000 is 3,000.
+        assert_eq!(t.rows_left(Work::ZERO, 30_000, true), Some(3_000));
+        // At most the budget.
+        assert_eq!(
+            Work::new(5, 1).rows_left(Work::ZERO, 30_000, true),
+            Some(30_000)
+        );
     }
 
     // ---- unit E6: every read is printed against its estimate --------------
