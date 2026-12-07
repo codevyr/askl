@@ -437,10 +437,9 @@ pub enum Within {
 
 /// How far one neighbourhood family of a [`Selection`] was read.
 ///
-/// A family is evidence: `constrain_by_*` keeps a row for the rows a family
-/// holds, and drops a row for the rows it does not hold.  The first needs
-/// nothing of the read.  The second is a claim about ABSENCE, and only a read
-/// that ran to its end, over a scope that held the neighbour, can make it.
+/// A family is evidence: the rows it holds are true relations whatever the
+/// read.  Its silence is a claim about ABSENCE, and only a read that ran to
+/// its end, over a scope that held the neighbour, could make it.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub enum FamilyRead {
     /// Not read: nothing demanded it, or the neighbour reads the relation
@@ -466,19 +465,6 @@ impl FamilyRead {
             FamilyRead::Cut
         } else {
             FamilyRead::Whole(within)
-        }
-    }
-
-    /// Whether a row this family does NOT hold is thereby shown not to relate
-    /// to any of `neighbours`.
-    pub fn proves_absence_for(&self, neighbours: &[SymbolInstanceId]) -> bool {
-        match self {
-            FamilyRead::Unread | FamilyRead::Cut => false,
-            FamilyRead::Whole(Within::Everything) => true,
-            FamilyRead::Whole(Within::Ids(ids)) => {
-                debug_assert!(super::id_set::is_canonical(ids), "searched: sorted");
-                neighbours.iter().all(|id| ids.binary_search(id).is_ok())
-            }
         }
     }
 
@@ -509,9 +495,8 @@ impl FamilyRead {
 ///
 /// A SIDE READ UNDER A TEST IS WHOLE ONLY FOR THAT TEST.  A family read for
 /// `calls` holds the calls and is silent about every other reference, so its
-/// silence proves the absence of a call and of nothing else.  The read
-/// carries its test, and an edge is answered from it only when everything the
-/// edge admits is something the read looked for ([`RefTest::within`]).
+/// silence could prove the absence of a call and of nothing else.  The read
+/// carries its test.
 ///
 /// The rows it holds are true whatever the test: evidence needs nothing of
 /// the read, here as in [`FamilyRead`].
@@ -558,12 +543,6 @@ impl ReferenceRead {
     /// The test the read was made under.
     pub fn test(&self) -> RefTest {
         self.under
-    }
-
-    /// Whether a row this family does NOT hold is thereby shown to have no
-    /// reference to any of `neighbours` that `test` admits.
-    pub fn proves_absence_for(&self, neighbours: &[SymbolInstanceId], test: RefTest) -> bool {
-        test.within(self.under) && self.read.proves_absence_for(neighbours)
     }
 
     /// The state of the union of two families, each read for its own rows.
@@ -1181,17 +1160,9 @@ mod tests {
         assert!(a.budget_bounded);
     }
 
-    /// A family that was not read, or was cut, proves nothing by its silence;
-    /// one read to its end proves it for the neighbours it was read against.
+    /// A family read under its limit is whole; one read to its limit is cut.
     #[test]
-    fn silence_is_proof_only_of_what_was_read_to_the_end() {
-        assert!(!FamilyRead::Unread.proves_absence_for(&ids(&[1])));
-        assert!(!FamilyRead::Cut.proves_absence_for(&ids(&[1])));
-        assert!(FamilyRead::whole().proves_absence_for(&ids(&[1, 2])));
-        let within = FamilyRead::Whole(Within::Ids(ids(&[1, 3])));
-        assert!(within.proves_absence_for(&ids(&[1, 3])));
-        assert!(!within.proves_absence_for(&ids(&[1, 2])));
-        // Under its limit: whole.  At its limit: cut.
+    fn a_family_read_to_its_limit_is_cut() {
         assert_eq!(
             FamilyRead::of_read(3, ReadLimit::rows(4), Within::Everything),
             FamilyRead::whole()
@@ -1229,41 +1200,6 @@ mod tests {
         assert_eq!(both.families.parents, FamilyRead::Cut.into());
     }
 
-    /// A read made under a test is silent about everything the test left
-    /// out, so its silence answers only an edge that asks for no more.
-    #[test]
-    fn a_read_under_a_test_is_whole_only_for_that_test() {
-        use crate::roles::{Relation, Roles};
-        let calls = RefTest::stating(Roles::CALL).unwrap();
-        let calls_or_writes = RefTest::stating(Roles::CALL | Roles::WRITE).unwrap();
-        let holds = RefTest::relation(Relation::Holds);
-
-        // Read for every reference: whole for any test.
-        let every = ReferenceRead::whole();
-        for test in [RefTest::EVERY, RefTest::ORDINARY, calls, holds] {
-            assert!(every.proves_absence_for(&ids(&[1]), test), "{test:?}");
-        }
-
-        // Read for calls or writes: whole for those, and for calls alone.
-        let narrow = ReferenceRead::under(FamilyRead::whole(), calls_or_writes);
-        assert!(narrow.proves_absence_for(&ids(&[1]), calls_or_writes));
-        assert!(narrow.proves_absence_for(&ids(&[1]), calls));
-        // Not for anything it did not look for.
-        assert!(!narrow.proves_absence_for(&ids(&[1]), RefTest::ORDINARY));
-        assert!(!narrow.proves_absence_for(&ids(&[1]), RefTest::EVERY));
-        assert!(!narrow.proves_absence_for(&ids(&[1]), holds));
-        assert!(!narrow.proves_absence_for(&ids(&[1]), calls.or(holds)));
-
-        // The test adds to what the read must be, it replaces none of it.
-        let scoped = ReferenceRead::under(FamilyRead::Whole(Within::Ids(ids(&[1]))), calls);
-        assert!(scoped.proves_absence_for(&ids(&[1]), calls));
-        assert!(!scoped.proves_absence_for(&ids(&[2]), calls));
-        assert!(!ReferenceRead::under(FamilyRead::Cut, calls).proves_absence_for(&ids(&[1]), calls));
-        assert!(
-            !ReferenceRead::under(FamilyRead::Unread, calls).proves_absence_for(&ids(&[1]), calls)
-        );
-    }
-
     /// Two reads under one test are one read; under two tests their union is
     /// whole for neither.
     #[test]
@@ -1288,8 +1224,6 @@ mod tests {
         other.nodes[0].symbol_instance.id += 2;
         other.families.children = ReferenceRead::under(FamilyRead::whole(), holds);
         both.extend(other);
-        assert!(!both.families.children.proves_absence_for(&ids(&[1]), calls));
-        assert!(!both.families.children.proves_absence_for(&ids(&[1]), holds));
         assert_eq!(both.families.children.read(), &FamilyRead::Unread);
     }
 

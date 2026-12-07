@@ -134,7 +134,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
-use super::estimate::{self, Ask, Estimator, Known, Over, Said};
+use super::estimate::{self, Ask, Estimator, Known, Over, Said, Weighed};
 use super::{
     Arm, Budgets, ConditionOp, Count, Counts, End, Ir, RowType, Source, StageCount, StatementOp,
     Value, Walk,
@@ -269,6 +269,33 @@ pub struct CorePlan {
     pub conditions: Vec<Value>,
     pub root: Value,
     pub why: RootWhy,
+    /// The statements its root was chosen among, as they were weighed
+    /// ([`Alternative`]).
+    pub compared: Vec<Alternative>,
+}
+
+/// ONE ALTERNATIVE OF A CHOICE THE ESTIMATOR MADE ([`Estimator::choose`]):
+/// a statement a core can be read from, a neighbour a stage can be walked
+/// from, or a cut statement a ring can be read around, with what its read
+/// was weighed at.  A choice keeps every alternative it compared, the
+/// chosen one too, in the order compared; none when it compared fewer than
+/// two, or knew nothing of any ([`RootWhy::First`]).  A record for `askl
+/// explain`: nothing reads it to decide anything.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Alternative {
+    pub of: Value,
+    pub weighed: Weighed,
+}
+
+/// The alternatives of one choice, `of` each weighed as `weighed`, in
+/// order, as [`Alternative`] says they are kept.
+fn compared(of: impl Iterator<Item = Value>, weighed: Vec<Weighed>) -> Vec<Alternative> {
+    if weighed.len() < 2 || weighed.iter().all(|w| w.total.unknown()) {
+        return Vec::new();
+    }
+    of.zip(weighed)
+        .map(|(of, weighed)| Alternative { of, weighed })
+        .collect()
 }
 
 /// Why a core's root is the statement it is.
@@ -336,6 +363,12 @@ pub struct Read {
     /// anything.  `None` for an optional statement's read: driven from its
     /// neighbour's final rows, it is no read the estimator is asked of.
     pub said: Option<Said>,
+    /// What its driver was chosen among, as they were weighed
+    /// ([`Alternative`]): for a stage read, the neighbours it could be walked
+    /// from (or, read by itself, the statements its core could be read
+    /// from); for a ring, the cut statements it could be read around.
+    /// Empty for every other read.
+    pub compared: Vec<Alternative>,
 }
 
 /// What leads to a read's rows.
@@ -894,6 +927,7 @@ impl Placer<'_> {
                         tests: Vec::new(),
                         mode,
                         said: Some(self.est.said(&[Ask::Own(o)], o)),
+                        compared: Vec::new(),
                     },
                     v,
                 );
@@ -923,6 +957,7 @@ impl Placer<'_> {
                     tests: Vec::new(),
                     mode: ReadMode::AtRunTime,
                     said: None,
+                    compared: Vec::new(),
                 },
                 v,
             );
@@ -936,17 +971,23 @@ impl Placer<'_> {
     /// rooted there ([`Self::root_asks`]); the estimator's
     /// [`Estimator::cheapest`] chooses, a tie to the lower number.  With no
     /// such statement, the budgeted driver of unit C4.
-    fn root(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> (Value, RootWhy) {
+    fn root(
+        &self,
+        members: &[Value],
+        lines: &[(Value, ConditionOp)],
+    ) -> (Value, RootWhy, Vec<Alternative>) {
         let alternatives = self.root_alternatives(members, lines);
         let asks: Vec<&[Ask]> = alternatives.iter().map(|(_, a)| a.as_slice()).collect();
-        if let Some(at) = self.est.cheapest(&asks) {
+        let (cheapest, weighed) = self.est.choose(&asks);
+        if let Some(at) = cheapest {
             let v = alternatives[at].0;
-            let why = if asks.iter().all(|a| self.est.total(a).unknown()) {
+            let why = if weighed.iter().all(|w| w.total.unknown()) {
                 RootWhy::First
             } else {
                 RootWhy::Cheapest(self.count(v))
             };
-            return (v, why);
+            let compared = compared(alternatives.iter().map(|(v, _)| *v), weighed);
+            return (v, why, compared);
         }
         // A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): its
         // driver is the statement whose own read the estimator finds
@@ -964,7 +1005,7 @@ impl Placer<'_> {
             Some(Ask::Budgeted(v)) => v,
             _ => members[0],
         };
-        (v, RootWhy::Budgeted(self.count(v)))
+        (v, RootWhy::Budgeted(self.count(v)), Vec::new())
     }
 
     /// The statements a core can be read from, in number order, each with
@@ -1060,6 +1101,7 @@ impl Placer<'_> {
                 tests: Vec::new(),
                 mode,
                 said: Some(self.est.said(&[Ask::Own(v)], v)),
+                compared: Vec::new(),
             },
             about,
         );
@@ -1130,13 +1172,14 @@ impl Placer<'_> {
     }
 
     fn core(&mut self, tree: usize, members: Vec<Value>, lines: Vec<(Value, ConditionOp)>) {
-        let (root, why) = self.root(&members, &lines);
+        let (root, why, compared) = self.root(&members, &lines);
         self.cores.push(CorePlan {
             tree,
             statements: members.clone(),
             conditions: lines.iter().map(|(v, _)| *v).collect(),
             root,
             why,
+            compared,
         });
 
         let r = self.read_statement(root, Stage::Core, root);
@@ -1193,6 +1236,7 @@ impl Placer<'_> {
                                 tests: Vec::new(),
                                 mode,
                                 said: Some(said),
+                                compared: Vec::new(),
                             },
                             root,
                         );
@@ -1405,7 +1449,7 @@ impl Placer<'_> {
             return Some(Round::Read(reads));
         }
         // 5. Nothing of the core is known: its root, by itself.
-        let (root, why) = self.root(members, lines);
+        let (root, why, compared) = self.root(members, lines);
         let mut mode = self.own_mode(root);
         let mut ask = Ask::Own(root);
         // U7 removes this: the 10,000-row budget is chosen by shape ("no start").
@@ -1421,6 +1465,7 @@ impl Placer<'_> {
             tests: Vec::new(),
             mode,
             said: Some(self.est.said(&[ask], root)),
+            compared,
         }]))
     }
 
@@ -1465,10 +1510,8 @@ impl Placer<'_> {
             })
             .collect();
         let asks: Vec<&[Ask]> = walks.iter().map(Vec::as_slice).collect();
-        let from = by[self
-            .est
-            .cheapest(&asks)
-            .expect("a stage is bound by a neighbour")];
+        let (cheapest, weighed) = self.est.choose(&asks);
+        let from = by[cheapest.expect("a stage is bound by a neighbour")];
         let (value, line, end) = Self::line_between(lines, from, v);
         let arms = self.arms(value, &line, end);
         let mode = if by.iter().any(|&w| self.handed(w)) {
@@ -1493,6 +1536,7 @@ impl Placer<'_> {
             tests: vec![(v, 1)],
             mode,
             said: Some(said),
+            compared: compared(by.iter().copied(), weighed),
         }
     }
 
@@ -1548,8 +1592,13 @@ impl Placer<'_> {
             .filter_map(|&(around, tried)| self.ring_around(tree, lines, pending, around, tried))
             .collect();
         let asks: Vec<&[Ask]> = rings.iter().map(|(_, a)| a.as_slice()).collect();
-        let at = self.est.cheapest(&asks)?;
-        rings.into_iter().nth(at).map(|(ring, _)| ring)
+        let (cheapest, weighed) = self.est.choose(&asks);
+        let at = cheapest?;
+        let centres = compared(rings.iter().map(|(ring, _)| ring.around), weighed);
+        rings.into_iter().nth(at).map(|(mut ring, _)| {
+            ring.read.compared = centres;
+            ring
+        })
     }
 
     /// The next ring around cut statement `around` (`tried`: the pending
@@ -1686,6 +1735,7 @@ impl Placer<'_> {
                 .collect(),
             mode,
             said: Some(said),
+            compared: Vec::new(),
         };
         Some((
             Ring {

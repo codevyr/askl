@@ -239,6 +239,7 @@ tokens! {
         Kept => "kept", "what the compiled read kept of a statement, and how the statement was read";
         Emptied => "emptied", "the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names";
         Arm => "arm", "one arm of a walk: the relation it walks (refs or has), its kind, its budget, the row type it visits and, when counted, how many it reaches";
+        Alternative => "alternative", "one of the ways the choice on the line above was chosen among, each printed, the chosen one too, in the order compared: on a core, a statement it can be read from (root=); on a stage read, a neighbour it can be walked from (from=), or a statement its core can be read from; on a ring, a cut statement it can be read around; with what the estimator said its read works (work=), and the type cut when it is known to be cut; none when fewer than two were compared or nothing was known of any";
         Test => "test", "an instruction fused into the read above as a test, nested depth= levels down";
         Ids => "ids", "a statement read whole whose ids are bound into the read above without driving it";
         Unplaced => "unplaced", "the instructions the placement left unplaced because their core stopped";
@@ -313,7 +314,7 @@ tokens! {
     RootWhy (At::After(Key::Why)) {
         Cheapest => "cheapest", "of every statement the core can be read from, the one whose read works the least (rows over the budget they are read under, summed; a range certainly below another first, else measured, else guessed, unknown the largest), a tie to the lower number; rows=: its own count";
         First => "first", "nothing is known of the work of any statement the core can be read from: the first written that names a start";
-        Budgeted => "budgeted", "nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)";
+        Budgeted => "budgeted", "nothing names where to start: of the core's statements, the one whose own read the estimator finds smallest drives the core (by what is known of the sizes, then one with a test of its own before the same words without it, then the first written); its rows and each walk from them are read to the budget all= (rows=count/budget)";
     }
 }
 
@@ -396,7 +397,7 @@ tokens! {
         Probe => "probe", "issued for the probe it names (probe:%n)";
         Own => "own", "the statement's own read";
         Count => "count", "a count of a walk, made to choose a compiled core's root";
-        Given => "given", "the rows its source gives it before its tree is placed: its labels' rows that pass its own words, read by id, without a notification; or its layers' rows that pass its own words, to the probe cap";
+        Given => "given", "the rows its source gives it: its labels' rows that pass its own words, read by id, before its tree is placed (a label use in no core of two statements: after its tree's cores); or its layers' rows that pass its own words, to the probe cap";
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
         After => "after", "an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final";
@@ -491,7 +492,7 @@ tokens! {
         Summed => "summed", "what they took summed";
         Unfinished => "unfinished", "how many never finished";
         For => "for", "the statement it was issued for";
-        Work => "work", "on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order, the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
+        Work => "work", "on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order; on an alternative, per read its way would make (its own rows first when it reads them, then each arm of each walk from rows in hand, outward), in order; the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
         Kept => "kept", "on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown";
         Known => "known", "on a placed read, how its work= and its kept= are known, in that order: measured, bound, atleast, guess or unknown";
         Actual => "actual", "on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end";

@@ -44,7 +44,7 @@ R2 = read %2 stage=after driver=kept from=%1 : runtime
 own reads:
 %8 = read %1 step=own cached_read persistent #8cddb4618fcf58f9 limit=1001 rows=2 : whole
 
-worklist of %1:
+reads of %1:
 optional statements:
 %9 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
 %10 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
@@ -60,7 +60,7 @@ core %3 root=%3 why=first
 R3 = read %4 stage=before driver=value from=%1 work=2/500000 kept=2 known=measured,measured : whole
 R4 = read %3 driver=ids from=%4 work=?/500000 kept=? known=unknown,unknown actual=1 : runtime
 
-worklist of %3:
+reads of %3:
 given:
 %16 = read %3 step=given cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 

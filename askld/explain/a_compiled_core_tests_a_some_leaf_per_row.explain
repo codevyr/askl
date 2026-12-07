@@ -38,7 +38,7 @@ R2 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unk
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
 
-worklist of %1:
+reads of %1:
 compiled:
 core %1 %2 root=%1
 %7 = compiled %1

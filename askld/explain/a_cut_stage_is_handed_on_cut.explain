@@ -50,7 +50,7 @@ R2 = read %4 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unk
 stop %1 why=tests tests=3 budget=1
 stop %1 why=depth depth=2 budget=1
 
-worklist of %1:
+reads of %1:
 compiled:
 stages of %1 %2 %3: why=tests tests=3 budget=1
 round 1:

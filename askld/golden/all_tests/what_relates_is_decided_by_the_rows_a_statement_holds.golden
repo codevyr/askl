@@ -1,5 +1,5 @@
-# golden answers of all_tests::an_ask_is_about_the_rows_a_statement_holds; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::an_ask_is_about_the_rows_a_statement_holds ) </dev/null
+# golden answers of all_tests::what_relates_is_decided_by_the_rows_a_statement_holds; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::what_relates_is_decided_by_the_rows_a_statement_holds ) </dev/null
 === query 1
 funnel: roots=all read_cap=0
 query:

@@ -886,11 +886,11 @@ async fn recursive_edge_survives_when_the_lowest_target_is_the_caller() -> anyho
 
 /// A family the relationship cannot read is not fetched either.
 ///
-/// `constrain_by_*` consults the REFS families only when the relationship
-/// carries REFS and the containment families only when it carries HAS, so
+/// A side reads the REFS families only when the relationship carries REFS
+/// and the containment families only when it carries HAS, so
 /// `mod("x") { has func }` never looks at a REFS family.  On the real index
 /// that family was 10.9 s and 70,202 rows for
-/// `mod("amdgpu") { has func }`, every row discarded.
+/// `mod("amdgpu") { has func }`.
 ///
 /// Both directions are asserted so neither half can pass vacuously: the
 /// fixture's module both refers to things and contains them.
@@ -1204,9 +1204,8 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
 /// fetched at all.
 ///
 /// `Absent` says there is no statement on that side, so nothing can read the
-/// family: `constrain_by_*` needs a neighbour to constrain against, and the
-/// graph's containment now comes from `find_has_edges_between` over the
-/// answer's own nodes.  On the real index this was 2.5 s and 178,807 rows for
+/// family: the graph's containment comes from `find_has_edges_between`
+/// over the answer's own nodes.  On the real index this was 2.5 s and 178,807 rows for
 /// bare `mod("amdgpu")`, all of it discarded.
 ///
 /// The same query under `Unscoped` still returns the rows, so this pins the
@@ -2453,20 +2452,8 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
             .collect();
         rows.sort_unstable();
         assert_eq!(rows, expected, "what caller refers to under {test:?}");
-        // The read says what it was read for, and is whole for that.
+        // The read says what it was read for.
         assert_eq!(caller.families.children.test(), test);
-        assert!(caller
-            .families
-            .children
-            .proves_absence_for(&iids(&[HOOK]), test));
-        assert_eq!(
-            caller
-                .families
-                .children
-                .proves_absence_for(&iids(&[HOOK]), RefTest::EVERY),
-            test == RefTest::EVERY,
-            "a read under {test:?} is whole for every reference only if it read them all"
-        );
     }
     // The other direction: what refers to `hook`, to `my_read`, to `plain`.
     for (target, test, expected) in [

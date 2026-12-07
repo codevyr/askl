@@ -196,9 +196,8 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
         }
         // Root-level, or a drawn statement (`forced`), which is selected by
         // itself: there is no statement above, so nothing reads this
-        // family.  `constrain_by_parent` needs a parent to constrain against
-        // and `constrain_by_child` reads the CHILD's parents, not its own; the
-        // display path rediscovers any edge between two answer nodes through
+        // family.  The display path rediscovers any edge between two answer
+        // nodes through
         // `find_edges_between`, and a drawn line is drawn at assembly, not
         // queried.  This mirrors
         // `build_children_scope`, which has always returned `Absent` when a
@@ -320,10 +319,9 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
 
 /// Which neighbourhood families each side of `statement` can actually feed.
 ///
-/// `constrain_by_parent`/`constrain_by_child` consult the REFS families only
-/// when the relationship carries REFS, and the containment families only when
-/// it carries HAS.  So `mod("x") { has func }` never reads a REFS family, and
-/// fetching one is work whose every row is discarded -- 10.9 s of it for
+/// A side reads the REFS families only when its relationship carries REFS,
+/// and the containment families only when it carries HAS.  So `mod("x") {
+/// has func }` never reads a REFS family, which cost 10.9 s for
 /// `mod("amdgpu") { has func }` on the real index.
 ///
 /// A side with no statement is left demanding everything; `ScopeContext::
@@ -335,9 +333,8 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
 /// which ask about the answer rather than about a neighbourhood.
 pub(super) fn build_family_demands(statement: &Statement) -> FamilyDemands {
     let parent = match statement.parent().and_then(|p| p.upgrade()) {
-        // `relationship_type` describes THIS statement's edge to its parent,
-        // which is the same edge `constrain_by_child` uses when it reads this
-        // statement's parents families from the other end.
+        // `relationship_type` describes THIS statement's edge to its parent:
+        // the edge its parents families are read for.
         Some(_) => FamilyDemand::of(statement.edge_expr().row_test()),
         None => FamilyDemand::both(),
     };

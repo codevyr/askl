@@ -1,5 +1,5 @@
-# golden answers of all_tests::asking_keeps_a_row_the_cut_lists_never_reached; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::asking_keeps_a_row_the_cut_lists_never_reached ) </dev/null
+# golden answers of all_tests::a_pair_behind_many_repeated_references_is_kept; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::a_pair_behind_many_repeated_references_is_kept ) </dev/null
 === query 1
 funnel: roots=all read_cap=0
 query:
