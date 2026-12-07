@@ -99,9 +99,8 @@ impl StatementPredicate {
         // Honest OR: selectors in a command are ORed, so if ANY selector
         // cannot say itself as a predicate (user verbs, layer verbs, units),
         // the whole OR widens to `None` (unscoped), never narrows to the
-        // subset that could.  A narrowed scope is recoverable for edge
-        // prefetches (the notification pass re-constrains with real ids) but
-        // PERMANENT for scope fusion, which materialises only what the scope
+        // subset that could.  A narrowed scope would be PERMANENT for scope
+        // fusion, which materialises only what the scope
         // admits.
         let scope_condition = {
             let branches: Option<Vec<CompositeFilter>> = selectors

@@ -1339,12 +1339,10 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
 
 /// Deriving a statement and constraining it must compute the SAME relation.
 ///
-/// Once a capped statement can RE-derive as its neighbours settle, the order
-/// notifications arrive in stops being cosmetic: if `derive(N)` and the edge
-/// evidence `constrain` narrows by disagreed, the fixpoint a query reaches
-/// would depend on which neighbour spoke first. That is an intermittent wrong
-/// answer, and the cheapest defence is that both go through one query builder
-/// rather than two implementations that happen to match.
+/// If `derive(N)` and the families a statement's edges are read from
+/// disagreed, an answer would depend on which of the two read it.  The
+/// cheapest defence is that both go through one query builder rather than
+/// two implementations that happen to match.
 ///
 /// They do today — `find_child_instance_ids` and the `children`/`has_children`
 /// families both call `build_children_query` and `build_has_children_query`.
@@ -1409,8 +1407,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
 
     assert_eq!(
         from_derive, from_families,
-        "derive and constrain must see the same children, or the fixpoint \
-         depends on notification order"
+        "derive and constrain must see the same children"
     );
     Ok(())
 }

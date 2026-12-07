@@ -1,6 +1,6 @@
 # The walk-heavy cores of units A4c / A4d (the kernel lines of their nine-query
 # table; the ninth, `"Run" { func { "Errorf" } }`, is a kubernetes query).
-# Compare the switch off and on with switch_compare.py.
+# Record with `answers.py record <label> --sets compiled`.
 mod("amdgpu") { some func }
 mod("amdgpu") { unnest func { "kfree" } }
 mod("amdgpu") { { "spinlock_t" } }

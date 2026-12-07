@@ -2,9 +2,8 @@
 //! A query that makes layers (`search`, `loc`, `layer { }`) is answered by
 //! the oracle over the fixture's rows and the rows of the layers an engine
 //! run made ([`super::reference_answer_layered`]): the materialisation is
-//! trusted, the reduction is the oracle's own.  Each query here is run under
-//! both executors and held to the oracle: a whole answer equal to it, a cut
-//! one within it.
+//! trusted, the reduction is the oracle's own.  Each query here is run and
+//! held to the oracle: a whole answer equal to it, a cut one within it.
 
 use super::corpus::Case;
 use super::differential::{oracle_of_runs, oracle_rows, run_with, within, Answer, Rows};
@@ -22,33 +21,29 @@ fn case(fixture: &'static str, query: &'static str, read_cap: Option<usize>) -> 
     }
 }
 
-/// The query run with the switch on and off, and the oracle over the layers
-/// the runs made.
-fn runs(case: &Case) -> (ReferenceAnswer, Answer, Answer) {
+/// The query run, and the oracle over the layers the run made.
+fn runs(case: &Case) -> (ReferenceAnswer, Answer) {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
-        let index = || crate::test_util::get_shared_index(case.fixture);
-        let on = run_with(index().await, case, TieOrder::AsWritten, true, None).await;
-        let off = run_with(index().await, case, TieOrder::AsWritten, false, None).await;
-        let oracle = oracle_of_runs(case, &[&on, &off])
+        let index = crate::test_util::get_shared_index(case.fixture).await;
+        let on = run_with(index, case, TieOrder::AsWritten, None).await;
+        let oracle = oracle_of_runs(case, &[&on])
             .unwrap_or_else(|e| panic!("`{}`: the oracle: {e}", case.query));
-        (oracle, on.unwrap(), off.unwrap())
+        (oracle, on.unwrap())
     })
 }
 
-/// Both executors' answers are whole and the oracle's; the oracle's rows.
+/// The answer is whole and the oracle's; the oracle's rows.
 fn whole_and_the_oracles(fixture: &'static str, query: &'static str) -> Rows {
-    let (oracle, on, off) = runs(&case(fixture, query, None));
+    let (oracle, on) = runs(&case(fixture, query, None));
     let want = oracle_rows(&oracle);
-    for (name, run) in [("compiled", &on), ("worklist", &off)] {
-        assert!(!run.cut, "`{query}`: the {name} answer is cut: {run:?}");
-        assert_eq!(
-            within(&run.rows, &want, true),
-            None,
-            "`{query}`: the {name} answer is not the oracle's"
-        );
-    }
+    assert!(!on.cut, "`{query}`: the answer is cut: {on:?}");
+    assert_eq!(
+        within(&on.rows, &want, true),
+        None,
+        "`{query}`: the answer is not the oracle's"
+    );
     want
 }
 
@@ -58,7 +53,7 @@ fn rows_of(rows: &Rows) -> impl Iterator<Item = i64> + '_ {
 
 /// A core with a search, two searches in one tree, a search whose matches
 /// nothing holds, and a search under a parent that names nothing: the
-/// oracle answers each, and both executors' whole answers are its.
+/// oracle answers each, and the whole answer is its.
 #[test]
 fn a_query_with_a_search_is_answered_by_the_oracle() {
     let mut matched = 0;
@@ -78,15 +73,15 @@ fn a_query_with_a_search_is_answered_by_the_oracle() {
     assert!(matched >= 4, "{matched} queries show an ephemeral row");
 }
 
-/// THE ONE KNOWN DIFFERENCE OF THE EXECUTORS (unit C3), decided: at read
-/// cap 2, `search("foo") { "fn_basic" }` is whole and empty compiled ("none
-/// of them also relate"), and cut with `"fn_basic"` under the worklist.  The
-/// oracle's answer, uncapped, is the compiled one: no match of `foo` lies
-/// in or refers to `fn_basic` and is held by a `fn_basic` row at once,
-/// so no row of either statement takes part in a full match.
+/// A CUT SEARCH UNDER A NAME (unit C3): at read cap 2,
+/// `search("foo") { "fn_basic" }` is whole and empty ("none of them also
+/// relate"): the core's read reads the search's layer by its layers.  The
+/// oracle's answer, uncapped, is the same: no match of `foo` lies in or
+/// refers to `fn_basic` and is held by a `fn_basic` row at once, so no row
+/// of either statement takes part in a full match.
 #[test]
 fn the_known_difference_is_decided_by_the_oracle() {
-    let (oracle, on, off) = runs(&case(
+    let (oracle, on) = runs(&case(
         TEST_INPUT_SEARCH,
         r#"search("foo") { "fn_basic" }"#,
         Some(2),
@@ -94,38 +89,14 @@ fn the_known_difference_is_decided_by_the_oracle() {
     let want = oracle_rows(&oracle);
     assert!(!on.cut, "{on:?}");
     assert_eq!(within(&on.rows, &want, true), None, "compiled {on:?}");
-    assert!(off.cut, "the worklist is cut: {off:?}");
-    // The uncapped runs agree with the oracle too.
-    let (uncapped, on, off) = runs(&case(
+    // The uncapped run agrees with the oracle too.
+    let (uncapped, on) = runs(&case(
         TEST_INPUT_SEARCH,
         r#"search("foo") { "fn_basic" }"#,
         None,
     ));
     assert_eq!(oracle_rows(&uncapped), want);
     assert_eq!(within(&on.rows, &want, true), None, "compiled uncapped");
-    assert_eq!(within(&off.rows, &want, true), None, "worklist uncapped");
-}
-
-/// The worklist's side of the known difference, as the rule of A5 asks of a
-/// cut answer: every row it draws is a row of the oracle's answer.  At read
-/// cap 2 it draws `"fn_basic"`, which takes part in no full match: its
-/// notification could not narrow the cut search to the rows `fn_basic`
-/// holds, so it kept the cut set unnarrowed.  A worklist defect (the
-/// compiled read answers it whole and right); it goes with the worklist
-/// (unit D1).
-#[test]
-#[ignore = "worklist defect: under a cut search it draws a row on no full match (goes with D1)"]
-fn the_worklist_under_a_cut_search_draws_only_true_rows() {
-    let (oracle, _, off) = runs(&case(
-        TEST_INPUT_SEARCH,
-        r#"search("foo") { "fn_basic" }"#,
-        Some(2),
-    ));
-    assert_eq!(
-        within(&off.rows, &oracle_rows(&oracle), false),
-        None,
-        "worklist {off:?}"
-    );
 }
 
 /// Layers in sequence: a later top-level statement sees an earlier one's
@@ -260,8 +231,8 @@ fn a_union_of_a_label_and_a_source_is_answered_by_the_oracle() {
 #[test]
 fn a_query_without_a_layer_is_the_plain_oracle() {
     for query in [r#""fn_basic""#, r#"func("fn_many") { "fn_basic" }"#] {
-        let (oracle, on, off) = runs(&case(TEST_INPUT_SEARCH, query, None));
-        assert!(on.layers.is_empty() && off.layers.is_empty());
+        let (oracle, on) = runs(&case(TEST_INPUT_SEARCH, query, None));
+        assert!(on.layers.is_empty());
         assert_eq!(
             oracle,
             super::reference_answer(TEST_INPUT_SEARCH, query).unwrap()

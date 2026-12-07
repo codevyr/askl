@@ -94,31 +94,6 @@ pub struct ServeArgs {
     /// is described in `sql_trace_log.rs`.
     #[clap(long, env = "ASKL_SQL_TRACE_LOG")]
     pub sql_trace_log: bool,
-
-    /// Answer every core of two or more statements with the compiled core
-    /// (`askld::statement::compiled`: nested tests from the plan's root).
-    /// ON by default since unit A6; read once at start-up.  `off`
-    /// (`--compile-core off` / `ASKL_COMPILE_CORE=off`) answers cores with
-    /// the old executor, the worklist's notifications, instead.  The off
-    /// value goes away with the worklist (unit A7, one release after A6).
-    #[clap(
-        long,
-        env = "ASKL_COMPILE_CORE",
-        default_value = "on",
-        value_name = "on|off",
-        parse(try_from_str = parse_on_off)
-    )]
-    pub compile_core: bool,
-}
-
-/// `on` / `off` (also `1` / `0`, `true` / `false`) for a switch that takes
-/// a value.
-fn parse_on_off(value: &str) -> Result<bool, String> {
-    match value {
-        "on" | "1" | "true" => Ok(true),
-        "off" | "0" | "false" => Ok(false),
-        other => Err(format!("expected `on` or `off`, not `{other}`")),
-    }
 }
 
 /// CLI mirror of [`index::db_diesel::BootAnalyze`].  Kept here so the `index`
@@ -291,32 +266,6 @@ mod tests {
         match try_serve(argv).unwrap().command {
             Command::Serve(serve) => serve,
             other => panic!("not serve: {other:?}"),
-        }
-    }
-
-    /// The compiled core is on unless turned off (unit A6), by
-    /// `--compile-core off` or `ASKL_COMPILE_CORE=off`.  This is the only
-    /// test that sets the variable.
-    #[test]
-    fn the_compiled_core_is_on_unless_turned_off() {
-        const VAR: &str = "ASKL_COMPILE_CORE";
-        std::env::remove_var(VAR);
-        assert!(serve(&[]).compile_core);
-        assert!(!serve(&["--compile-core", "off"]).compile_core);
-        assert!(serve(&["--compile-core", "on"]).compile_core);
-        assert!(try_serve(&["--compile-core", "maybe"]).is_err());
-        for (value, on) in [
-            ("on", true),
-            ("1", true),
-            ("true", true),
-            ("off", false),
-            ("0", false),
-            ("false", false),
-        ] {
-            std::env::set_var(VAR, value);
-            let parsed = serve(&[]).compile_core;
-            std::env::remove_var(VAR);
-            assert_eq!(parsed, on, "{VAR}={value}");
         }
     }
 

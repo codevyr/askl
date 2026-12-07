@@ -1,20 +1,19 @@
-//! THE NOTICES OF A COMPILED CORE (unit A4c): with the switch of unit A4 on,
-//! a compiled core pays neither the refinement probes nor the own reads of
-//! its statements (phase R), and what those reads said is said from wave 0
+//! THE NOTICES OF A COMPILED CORE (unit A4c): a compiled core pays neither
+//! the refinement probes nor the own reads of its statements (phase R), and
+//! what those reads said is said from wave 0
 //! (`statement::compiled::own_words_matched`, `Command::own_read_notices`).
-//! Every notice kind a user sees is pinned here with the switch on, by
-//! comparing it with the worklist (the switch off) on a query whose core the
-//! compiler takes:
+//! Every notice kind a user sees is pinned here on a query with a compiled
+//! core:
 //!
-//! - SAME: the notice is said with the switch on as with it off.
-//! - REWORDED: "too many results" of a cut statement becomes "at least N".
-//! - SAID FOR AN EMPTY CORE (units A5b, A5c): the notes the worklist's
-//!   notifications say when a neighbour empties a statement, on the line
-//!   the compiled read's facts name (`statement::compiled::emptiness_note`).
+//! - what a statement's own words, the hiding and the listings say;
+//! - "at least N" of a cut statement;
+//! - SAID FOR AN EMPTY CORE (units A5b, A5c): the note of a neighbour that
+//!   empties a statement, on the line the compiled read's facts name
+//!   (`statement::compiled::emptiness_note`).
 
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
 use crate::test_util::{
-    run_query_with_executor, run_query_with_tests_and_depth_traced, run_query_with_walk_budgets,
+    run_query_with_context, run_query_with_tests_and_depth_traced, run_query_with_walk_budgets,
     TEST_INPUT_A, TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES,
     TEST_INPUT_REFERENCE_ROLES, TEST_INPUT_ROLE_WORDS, TEST_INPUT_SLOT_CHAIN, VERB_TEST,
 };
@@ -34,38 +33,19 @@ struct Run {
     compiled: usize,
 }
 
-fn run(fixture: &str, query: &str, on: bool, read_cap: Option<usize>) -> Run {
-    let (res, ctx) = run_query_with_executor(fixture, query, on, read_cap);
+fn run(fixture: &str, query: &str, read_cap: Option<usize>) -> Run {
+    let (res, ctx) = run_query_with_context(fixture, query, read_cap);
     Run {
         warnings: res.warnings.iter().map(seen).collect(),
         compiled: ctx.compiled.cores.len(),
     }
 }
 
-/// The query's core is compiled with the switch on, and every warning is
-/// the worklist's.
-fn same(fixture: &str, query: &str, read_cap: Option<usize>) -> Vec<String> {
-    let on = run(fixture, query, true, read_cap);
-    let off = run(fixture, query, false, read_cap);
+/// The warnings of the query, whose core is compiled, by their words.
+fn compiled_says(fixture: &str, query: &str, read_cap: Option<usize>) -> Vec<String> {
+    let on = run(fixture, query, read_cap);
     assert!(on.compiled > 0, "`{query}`: no core was compiled");
-    assert_eq!(on.warnings, off.warnings, "`{query}`");
     on.warnings.into_iter().map(|w| w.1).collect()
-}
-
-/// The worklist's warnings that the compiled core does not say, and what
-/// the compiled core says alone.
-fn differs(fixture: &str, query: &str, read_cap: Option<usize>) -> (Vec<String>, Vec<String>) {
-    let on = run(fixture, query, true, read_cap);
-    let off = run(fixture, query, false, read_cap);
-    assert!(on.compiled > 0, "`{query}`: no core was compiled");
-    let only = |a: &Run, b: &Run| -> Vec<String> {
-        a.warnings
-            .iter()
-            .filter(|w| !b.warnings.contains(w))
-            .map(|w| w.1.clone())
-            .collect()
-    };
-    (only(&off, &on), only(&on, &off))
 }
 
 /// "Matched no symbols", said of a statement of a compiled core from its
@@ -73,25 +53,24 @@ fn differs(fixture: &str, query: &str, read_cap: Option<usize>) -> (Vec<String>,
 #[test]
 fn a_no_match_of_a_compiled_statement_is_said_from_its_probe() {
     assert_eq!(
-        same(TEST_INPUT_A, r#""main" { "asdfasdf" }"#, None),
+        compiled_says(TEST_INPUT_A, r#""main" { "asdfasdf" }"#, None),
         vec![r#"`"asdfasdf"` matched no symbols"#]
     );
     assert_eq!(
-        same(TEST_INPUT_A, r#""asdfasdf" { "main" }"#, None),
+        compiled_says(TEST_INPUT_A, r#""asdfasdf" { "main" }"#, None),
         vec![r#"`"asdfasdf"` matched no symbols"#]
     );
 }
 
 /// What a no-match offers (did you mean, the name exists as another type)
-/// is worked out from the no-match after the statements ran, as without the
-/// switch.
+/// is worked out from the no-match after the statements ran.
 #[test]
 fn what_a_no_match_offers_is_the_same() {
     for q in [
         r#""tar" { func("config.Debug") }"#,
         r#"func("config.Debug") { "tar" }"#,
     ] {
-        let on = run(VERB_TEST, q, true, None);
+        let on = run(VERB_TEST, q, None);
         assert!(on.compiled > 0, "`{q}`");
         let offered: Vec<&Vec<String>> = on
             .warnings
@@ -104,12 +83,12 @@ fn what_a_no_match_offers_is_the_same() {
             vec![&vec![r#"data("config.Debug")"#.to_string()]],
             "`{q}`"
         );
-        same(VERB_TEST, q, None);
+        compiled_says(VERB_TEST, q, None);
     }
 }
 
 /// The hiding notices (7 to 10) read final selections and the statements'
-/// words, not their own reads: the same with the switch on.
+/// words, not their own reads: each is said.
 #[test]
 fn the_hiding_notices_are_the_same() {
     for q in [
@@ -124,16 +103,16 @@ fn the_hiding_notices_are_the_same() {
         // named sibling hides below.
         r#""c" { "b" { context hide("d") }; { { } } }"#,
     ] {
-        let said = same(TEST_INPUT_MODULES, q, None);
+        let said = compiled_says(TEST_INPUT_MODULES, q, None);
         assert!(!said.is_empty(), "`{q}`: the notice is said");
     }
 }
 
-/// An optional statement below a compiled core is derived from what the core
-/// kept, by the worklist, and says what it left out (the folded notice).
+/// An optional statement below a compiled core is read from what the core
+/// kept, and says what it left out (the folded notice).
 #[test]
 fn a_listing_below_a_compiled_core_says_what_it_left_out() {
-    let said = same(
+    let said = compiled_says(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#"mod("genmod") { "GEN" { } }"#,
         None,
@@ -153,7 +132,7 @@ fn a_listing_below_a_compiled_core_says_what_it_left_out() {
 #[test]
 fn what_a_role_word_passed_over_is_the_same() {
     assert_eq!(
-        same(
+        compiled_says(
             TEST_INPUT_ROLE_WORDS,
             r#""user_of_m" { refs { calls "twin" } }"#,
             Some(2)
@@ -166,22 +145,25 @@ fn what_a_role_word_passed_over_is_the_same() {
     );
 }
 
-/// A cut statement of a compiled core says "at least N" where the worklist
-/// said "too many results".
+/// A cut statement of a compiled core says "at least N", not "too many
+/// results".
 #[test]
 fn a_cut_compiled_statement_says_at_least() {
-    let (gone, new) = differs(TEST_INPUT_ESCALATION, r#"mod("modx") { g"in_*" }"#, Some(2));
+    let said = compiled_says(TEST_INPUT_ESCALATION, r#"mod("modx") { g"in_*" }"#, Some(2));
     assert!(
-        gone.iter().all(|w| w.contains("too many results")),
-        "{gone:?}"
+        said.iter().all(|w| !w.contains("too many results")),
+        "{said:?}"
     );
-    assert_eq!(new.len(), 1, "{new:?}");
-    assert!(new[0].contains(r#"at least 3 in `g"in_*"`"#), "{new:?}");
+    let at_least: Vec<&String> = said.iter().filter(|w| w.contains("at least")).collect();
+    assert_eq!(at_least.len(), 1, "{said:?}");
+    assert!(
+        at_least[0].contains(r#"at least 3 in `g"in_*"`"#),
+        "{said:?}"
+    );
 }
 
 /// What a statement's notes of a neighbour that empties it say, for a core
-/// of two statements (unit A5b): the worklist's words, on the same
-/// statement, from what is known without a read: wave 0 says both
+/// of two statements (unit A5b), from what is known without a read: wave 0 says both
 /// statements matched symbols, the compiled read kept no row of either and
 /// was not cut, and the core has one line.
 #[test]
@@ -208,14 +190,14 @@ fn a_neighbour_that_empties_a_two_statement_core_is_named() {
             r#"`some "out_1"` matched symbols, but none of them relate to `mod("modx")`"#,
         ),
     ] {
-        let said = same(fixture, q, None);
+        let said = compiled_says(fixture, q, None);
         let notes: Vec<&String> = said.iter().filter(|w| w.contains("none of them")).collect();
         assert_eq!(notes, vec![note], "`{q}`");
     }
 }
 
-/// A failed `some` of a compiled core of two statements says why, as the
-/// worklist does (unit L4b): the `some` statement's rows are the parent's
+/// A failed `some` of a compiled core of two statements says why (unit
+/// L4b): the `some` statement's rows are the parent's
 /// relatives, none was kept, and the parent matched symbols.
 #[test]
 fn a_failed_some_of_a_compiled_core_says_why() {
@@ -229,7 +211,7 @@ fn a_failed_some_of_a_compiled_core_says_why() {
         ),
     ] {
         assert_eq!(
-            same(fixture, q, None),
+            compiled_says(fixture, q, None),
             vec![format!(
                 "`{own}` found nothing that relates to `{parent}`, so `{parent}` is left out"
             )],
@@ -242,7 +224,7 @@ fn a_failed_some_of_a_compiled_core_says_why() {
 #[test]
 fn the_note_of_a_compiled_core_is_said_once_by_name() {
     for cap in [None, Some(5), Some(1000)] {
-        let on = run(TEST_INPUT_A, r#""a" { "e" }"#, true, cap);
+        let on = run(TEST_INPUT_A, r#""a" { "e" }"#, cap);
         assert!(on.compiled > 0, "cap {cap:?}");
         let notes: Vec<&String> = on
             .warnings
@@ -263,13 +245,12 @@ fn the_note_of_a_compiled_core_is_said_once_by_name() {
 #[test]
 fn a_core_emptied_by_a_cut_walk_says_at_least_and_no_note() {
     let q = r#"mod("modx") { g"out_*" }"#;
-    // Whole, the note is due (the worklist says it, and so does the
-    // compiled core).
+    // Whole, the note is due.
     assert_eq!(
-        same(TEST_INPUT_ESCALATION, q, None),
+        compiled_says(TEST_INPUT_ESCALATION, q, None),
         vec![r#"`g"out_*"` matched symbols, but none of them relate to `mod("modx")`"#]
     );
-    let (res, ctx) = run_query_with_walk_budgets(TEST_INPUT_ESCALATION, q, true, (3, 6));
+    let (res, ctx) = run_query_with_walk_budgets(TEST_INPUT_ESCALATION, q, (3, 6));
     assert_eq!(ctx.compiled.cores.len(), 1);
     assert!(
         ctx.compiled.cores[0]
@@ -293,37 +274,30 @@ fn a_core_emptied_by_a_cut_walk_says_at_least_and_no_note() {
 /// SAID for a core of three or more statements (unit A5c): the read
 /// returns, when the root kept no row, what tells which line emptied the
 /// core, and the note names it, on the far end of that line
-/// (`statement::compiled::emptiness_note`).  Where the worklist names the
-/// same line from its other end, both notes are true (class (ii) of A5c).
+/// (`statement::compiled::emptiness_note`).
 /// `func { "nonexistent" ; "b" }`: the compiled core says only the
-/// no-match, not the worklist's "`"b"` matched no symbols".
+/// no-match.
 #[test]
 fn the_notes_of_a_larger_core_are_said() {
-    for (q, worklist, compiled) in [
+    for (q, compiled) in [
         (
             r#""a" { {"a"} }"#,
-            r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#,
             r#"`"a"` matched symbols, but none of them relate to `{"a"}`"#,
         ),
         (
             r#"func { "b" ; "e" }"#,
-            r#"`func` matched symbols, but none of them also relate to `"e"`"#,
             r#"`"b"` matched symbols, but none of them relate to `func`"#,
         ),
     ] {
-        let (only_off, only_on) = differs(TEST_INPUT_A, q, None);
-        assert_eq!(only_off, vec![worklist.to_string()], "`{q}`");
-        assert_eq!(only_on, vec![compiled.to_string()], "`{q}`");
+        let notes: Vec<String> = compiled_says(TEST_INPUT_A, q, None)
+            .into_iter()
+            .filter(|w| w.contains("none of them"))
+            .collect();
+        assert_eq!(notes, vec![compiled.to_string()], "`{q}`");
     }
-    // The worklist says "`"b"` matched no symbols" here at probe cap 0
-    // (`b` does match; its sibling emptied it); the compiled core, at every
-    // cap, says only the no-match of `"nonexistent"`.
-    let on = run(
-        TEST_INPUT_A,
-        r#"func { "nonexistent" ; "b" }"#,
-        true,
-        Some(0),
-    );
+    // At probe cap 0 (`b` does match; its sibling emptied it) the compiled
+    // core, as at every cap, says only the no-match of `"nonexistent"`.
+    let on = run(TEST_INPUT_A, r#"func { "nonexistent" ; "b" }"#, Some(0));
     assert!(on.compiled > 0);
     assert_eq!(
         on.warnings.iter().map(|w| w.1.clone()).collect::<Vec<_>>(),
@@ -337,7 +311,7 @@ fn the_notes_of_a_larger_core_are_said() {
 const SLOT_CHAIN: &str =
     r#""top" { some func { some func { some func { some func { "bottom" } } } } }"#;
 
-/// What [`SLOT_CHAIN`] says, staged, in one read, and by the worklist.
+/// What [`SLOT_CHAIN`] says, staged and in one read.
 const SLOT_CHAIN_SAYS: &str = "`func` passed over 1 slot that `\"top\"` calls through: `slot`; \
      follow it: write `calls field` in place of this statement, and this statement, with \
      `holds`, in its braces";
@@ -374,7 +348,7 @@ fn staged(
     index::db_diesel::sql_trace::SqlTrace,
 ) {
     let (res, ctx, trace) =
-        run_query_with_tests_and_depth_traced(fixture, query, true, tests_and_depth, read_cap);
+        run_query_with_tests_and_depth_traced(fixture, query, tests_and_depth, read_cap);
     let mut nodes: Vec<i64> = res.nodes.0.iter().map(|n| n.symbol_instance.id).collect();
     nodes.sort();
     (
@@ -392,8 +366,7 @@ fn staged(
 /// can have through it already (`notices::rows_not_read_through`), as a
 /// statement a refinement probe resolved has: the question is one read
 /// against them, not a read of every level below from what the slot holds.
-/// The staged chain says what the worklist and the one read say, in the
-/// worklist's number of statements (33 before).
+/// The staged chain says what the one read says.
 #[test]
 fn a_staged_chain_looks_for_its_notices_in_what_its_stages_read() {
     let (said, nodes, stagings, trace) =
@@ -403,15 +376,6 @@ fn a_staged_chain_looks_for_its_notices_in_what_its_stages_read() {
     let (one_read, one_read_nodes, _, _) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, None);
     assert_eq!(one_read, said);
     assert_eq!(one_read_nodes, nodes);
-    let worklist = run(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, false, None);
-    assert_eq!(
-        worklist
-            .warnings
-            .iter()
-            .map(|w| w.1.clone())
-            .collect::<Vec<_>>(),
-        said
-    );
     assert_eq!(notice_reads(&trace), 23);
 }
 
@@ -609,8 +573,7 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
 const CHAIN_FROM_BOTTOM: &str =
     r#"func { some func { some func { some func { some func { "bottom" } } } } }"#;
 
-/// What [`CHAIN_FROM_BOTTOM`] says, staged, in one read, and by the
-/// worklist.
+/// What [`CHAIN_FROM_BOTTOM`] says, staged and in one read.
 const CHAIN_FROM_BOTTOM_SAYS: &str =
     "`func` passed over 1 slot that `func` calls through: `slot`; \
      follow it: write `calls field` in place of this statement, and this statement, with \
@@ -636,15 +599,6 @@ fn a_core_read_from_below_says_what_survives_below_each_statement() {
         staged(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, None, None);
     assert_eq!(stagings, 0, "the core is one read");
     assert_eq!(said, vec![CHAIN_FROM_BOTTOM_SAYS.to_string()]);
-    let worklist = run(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, false, None);
-    assert_eq!(
-        worklist
-            .warnings
-            .iter()
-            .map(|w| w.1.clone())
-            .collect::<Vec<_>>(),
-        said
-    );
     assert_eq!(notice_reads(&trace), 18, "one read in place of four levels");
     let (staged_said, staged_nodes, staged_cores, staged_trace) =
         staged(TEST_INPUT_SLOT_CHAIN, CHAIN_FROM_BOTTOM, Some((1, 1)), None);
@@ -763,29 +717,6 @@ fn a_cut_sample_the_check_would_reject_is_said_unchecked() {
     }
     let (whole, _, _, _) = staged(TEST_INPUT_SLOT_CHAIN, query, None, None);
     assert!(whole.is_empty(), "{whole:?}");
-}
-
-/// With the switch off the worklist says what it said before unit N3: the
-/// cut sample is walked down and checked.
-#[test]
-fn the_worklist_checks_a_cut_sample_as_before() {
-    let off = |query: &str| -> Vec<String> {
-        run(TEST_INPUT_SLOT_CHAIN, query, false, Some(1))
-            .warnings
-            .into_iter()
-            .map(|w| w.1)
-            .collect()
-    };
-    assert_eq!(
-        off(SLOT_CHAIN),
-        vec![
-            "`func` passed over at least 1 slots that `\"top\"` calls through: `slot`; follow \
-             them: write `calls field` in place of this statement, and this statement, with \
-             `holds`, in its braces"
-                .to_string()
-        ]
-    );
-    assert!(off(r#""top" { some func { "a2" } }"#).is_empty());
 }
 
 /// Several slots, cut (unit N3): `multi` calls through five slots that hold

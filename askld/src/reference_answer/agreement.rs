@@ -40,62 +40,12 @@ struct Known {
 }
 
 impl Known {
-    /// Every pin is the worklist's: the compiled core, the engine's executor
-    /// since unit A6, keeps to the oracle on both, so a pin applies only to
-    /// a suite run under the worklist (`ASKL_SUITE_COMPILE_CORE=off`; the
-    /// pins go with the worklist, unit A7).
     fn applies(&self) -> bool {
-        !crate::test_util::suite_compile_core()
-            && self.tie_order.map_or(true, |order| order == tie_order())
+        self.tie_order.is_none_or(|order| order == tie_order())
     }
 }
 
-const KNOWN: &[Known] = &[
-    // Adversarial case 17 (`adversarial_test.rs`, ignored there as failing
-    // today).  At a read cap of 8 the engine's middle statements are cut and
-    // warn "too many results", and it draws rows that lie on no chain:
-    // /mm's instance over slab.c (910007), kfree as a `has func` row (130),
-    // mm_f1..5 (5110..5150), vfs_write (40) and both_1..8 (3010..3080).
-    // Under a cut every row must still be a true row (the rule of A5, (c));
-    // these are not in any full match of the core.  The oracle's answer is
-    // the exact one the case asks for (/mm over chain.c, m1, m2, m3,
-    // kfree), and it is also what the engine answers uncapped.  The engine
-    // is wrong: a cut middle statement is intersected with its neighbours'
-    // cut reads instead of being re-read scoped by them (A6 should fix it).
-    Known {
-        query: r#"dir("/mm") { has func { func { func { "kfree" } } } }"#,
-        read_cap: Some(8),
-        tie_order: None,
-        why: "adversarial case 17: the engine draws rows on no chain under a cut (engine wrong)",
-    },
-    // N4's group A8 (`N4-tie-order-report.md`): in the reversed tie order,
-    // at a read cap of 8, the cut `"flood" or "brook"` lets the child
-    // statement keep `spare` (instance 130), which no parent row relates
-    // to; the oracle keeps `knob` (110) alone, and so does the engine in
-    // the default order.  Under a cut every row must be a true row: the
-    // engine is wrong, and only in this order (the worklist's order
-    // dependence, `4-review-compiler.md` finding 1).
-    Known {
-        query: r#""flood" or "brook" { "knob" or "spare" }"#,
-        read_cap: Some(8),
-        tie_order: Some(TieOrder::Reversed),
-        why: "N4 group A8: under the reversed order a cut parent leaves a child row no parent relates to (engine wrong)",
-    },
-    // Unit C3's one difference of the executors, decided by the oracle over
-    // the search's layer (unit L1): at a read cap of 2 the search is cut,
-    // and the worklist keeps `"fn_basic"` (instance 110), which takes part
-    // in no full match (no match of `foo` is related to it); the oracle's
-    // answer is empty, and so is the compiled read's (whole), and the
-    // worklist's uncapped.  Under a cut every row must be a true row: the
-    // worklist is wrong (`layered.rs`,
-    // `the_worklist_under_a_cut_search_draws_only_true_rows`, ignored).
-    Known {
-        query: r#"search("foo") { "fn_basic" }"#,
-        read_cap: Some(2),
-        tie_order: None,
-        why: "unit C3's difference: under a cut search the worklist keeps a child row on no full match (engine wrong)",
-    },
-];
+const KNOWN: &[Known] = &[];
 
 /// How one query came out.
 #[derive(Debug)]
@@ -142,7 +92,6 @@ async fn engine_answer(
         ctx.probe_cap = cap;
     }
     ctx.tie_break = TieBreak::new(tie_order());
-    ctx.compile_core = crate::test_util::suite_compile_core();
     let res = ast.execute(&mut ctx, &cfg).await?;
     Ok((res, made_layers(&ast, &ctx)))
 }

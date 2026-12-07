@@ -921,12 +921,10 @@ pub fn build_dependency_graph(
     // (b) the budget gate in `stage_read` sees that the labelled
     // statement's selection is consumed.
     //
-    // We use `PreSeedLabel`, not `User`, because the notification path
-    // (`run_tree_worklist` → `derive_from_provider`) is a no-op for
-    // layer-using statements (their selection is already determined by
-    // `compute_selected` once the layer materialises).  `User` would
-    // fire pointless notifications.  `PreSeedLabel` is the right
-    // semantic name for "bring this label's IDs from an earlier tree."
+    // We use `PreSeedLabel`, not `User`: a layer-using statement's
+    // selection is determined once the layer materialises, and a `User`
+    // edge would make it a label use, given its label's rows
+    // (`given::give_lone`).  `PreSeedLabel` is the right semantic name for "bring this label's IDs from an earlier tree."
     for label in statement.command().layer_label_refs() {
         let labeled_statements =
             if let Some(labeled_statements) = labeled_statements_map.get_statements(&label) {
@@ -989,16 +987,12 @@ pub fn build_dependency_graph(
 /// top-level statement, and `tree_of` maps every statement to the position
 /// of its top-level statement.
 ///
-/// Two refusals, decided here, before anything runs, so neither depends on
-/// the order the worklist takes statements in:
+/// Two refusals, decided here, before anything runs:
 ///
 /// - a label that a later statement defines;
 /// - a label that the same top-level statement defines.  The user,
 ///   2026-12-02 (`DECISIONS.md` §4a): refused as "not executable yet" -- it
-///   is no rule of the language, and the new executor may run it -- and
-///   independent of order.  Before, this was found only when a parent's
-///   notification reached the use before its label had rows ("circular
-///   dependency"); taken the other way round, it ran (N4, A5).
+///   is no rule of the language, and the compiled core may run it.
 ///
 /// When a label is defined more than once, every definition must come
 /// first; the first one that does not is named.

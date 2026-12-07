@@ -21,7 +21,7 @@
 //! read whole and the first statement is the root).
 
 use crate::reference_answer::reference_answer;
-use crate::test_util::{run_query_with_executor, run_query_with_walk_budgets, TEST_INPUT_A};
+use crate::test_util::{run_query_with_context, run_query_with_walk_budgets, TEST_INPUT_A};
 
 /// What the compiled core said of the query: its notes of an emptied
 /// statement, the text of its root, and whether it was cut.
@@ -37,7 +37,7 @@ fn is_note(w: &str) -> bool {
 }
 
 fn said(query: &str, cap: Option<usize>) -> Said {
-    let (res, ctx) = run_query_with_executor(TEST_INPUT_A, query, true, cap);
+    let (res, ctx) = run_query_with_context(TEST_INPUT_A, query, cap);
     assert_eq!(
         ctx.compiled.cores.len(),
         1,
@@ -427,7 +427,7 @@ fn a_cut_empty_core_of_three_says_no_note() {
         whole.notes,
         vec![r#"`"b"` matched symbols, but none of them relate to `{ "b" }`"#.to_string()]
     );
-    let (res, ctx) = run_query_with_walk_budgets(TEST_INPUT_A, q, true, (1, 1));
+    let (res, ctx) = run_query_with_walk_budgets(TEST_INPUT_A, q, (1, 1));
     assert_eq!(ctx.compiled.cores.len(), 1);
     let core = &ctx.compiled.cores[0];
     assert!(
@@ -480,43 +480,29 @@ fn a_failed_some_leaf_of_a_core_of_three_says_why() {
 
 /// A core with a statement whose words matched nothing says only that
 /// ("matched no symbols", the cause), even where another of its lines is
-/// empty as well (`"main"` holds no `"a"`): nothing else is said, as the
-/// worklist says nothing more.
+/// empty as well (`"main"` holds no `"a"`): nothing else is said.
 #[test]
 fn a_core_with_a_no_match_says_only_the_no_match() {
-    let (res, ctx) =
-        run_query_with_executor(TEST_INPUT_A, r#""main" { type "a"; has "a" }"#, true, None);
+    let (res, ctx) = run_query_with_context(TEST_INPUT_A, r#""main" { type "a"; has "a" }"#, None);
     assert_eq!(ctx.compiled.cores.len(), 1);
     let warnings: Vec<String> = res.warnings.iter().map(|w| w.to_string()).collect();
     assert_eq!(warnings, vec![r#"`"a"` matched no symbols"#.to_string()]);
 }
 
-/// WHERE NO NOTE IS SAID (the shapes the rule leaves silent, each with the
-/// worklist's note, true by the oracle): the far end of the empty line is a
+/// WHERE NO NOTE IS SAID (the shapes the rule leaves silent, though the note
+/// would be true by the oracle): the far end of the empty line is a
 /// statement with no words of its own and no `some` (`calls`, between two
 /// names), so "matched symbols" cannot be said of it from what is known,
 /// and the near end is not read by its own words.
 #[test]
 fn a_derived_statement_at_the_far_end_of_the_empty_line_is_not_named() {
     let q = r#""via" { calls { calls "plain" } }"#;
-    let (res, ctx) =
-        run_query_with_executor(crate::test_util::TEST_INPUT_ROLE_WORDS, q, true, None);
+    let (res, ctx) = run_query_with_context(crate::test_util::TEST_INPUT_ROLE_WORDS, q, None);
     assert_eq!(ctx.compiled.cores.len(), 1);
     assert!(
         res.warnings.iter().all(|w| !is_note(&w.to_string())),
         "{:?}",
         res.warnings
-    );
-    let (res, _) = run_query_with_executor(crate::test_util::TEST_INPUT_ROLE_WORDS, q, false, None);
-    let worklist: Vec<String> = res
-        .warnings
-        .iter()
-        .map(|w| w.to_string())
-        .filter(|w| is_note(w))
-        .collect();
-    assert_eq!(
-        worklist,
-        vec![r#"`calls` matched symbols, but none of them also relate to `calls "plain"`"#]
     );
     let truth = crate::reference_answer::note_truth(
         crate::test_util::TEST_INPUT_ROLE_WORDS,

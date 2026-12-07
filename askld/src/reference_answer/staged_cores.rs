@@ -1,6 +1,5 @@
 //! A CORE TOO BIG FOR ONE READ IS READ IN STAGES FROM ITS WHOLE STATEMENTS
-//! (unit G1a, `14-to-d1-plan.md` §3.1).  With the switch of unit A4 on, a
-//! core whose one read would hold more than K tests or nest more than D
+//! (unit G1a, `14-to-d1-plan.md` §3.1).  A core whose one read would hold more than K tests or nest more than D
 //! levels is read statement by statement from what is already known: each
 //! round reads every statement next to a whole one by itself, bound by its
 //! whole neighbours; a whole stage is handed on as ids, a cut one as a
@@ -8,8 +7,7 @@
 //! statement is whole or handed on, the core is read once as any other.
 //!
 //! Each query here is held to the oracle: a whole staged answer equals it
-//! (and the worklist's and the one-read answer of the default budgets,
-//! where those are whole), a cut one lies within it and says "at least N"
+//! (and the one-read answer of the default budgets, where that is whole), a cut one lies within it and says "at least N"
 //! on every statement of the core.
 
 use super::corpus::Case;
@@ -40,28 +38,25 @@ fn tight() -> Budgets {
     }
 }
 
-/// The query run with the switch on under `budgets`, with it on under the
-/// default budgets, with it off, and the oracle's rows.
-fn runs(case: &Case, budgets: Option<Budgets>) -> (Answer, Answer, Answer, Rows) {
+/// The query run under `budgets`, under the default budgets, and the
+/// oracle's rows.
+fn runs(case: &Case, budgets: Option<Budgets>) -> (Answer, Answer, Rows) {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = || crate::test_util::get_shared_index(case.fixture);
-        let staged = run_with(index().await, case, TieOrder::AsWritten, true, budgets)
+        let staged = run_with(index().await, case, TieOrder::AsWritten, budgets)
             .await
             .unwrap();
-        let one_read = run_with(index().await, case, TieOrder::AsWritten, true, None)
+        let one_read = run_with(index().await, case, TieOrder::AsWritten, None)
             .await
             .unwrap();
-        let off = run_with(index().await, case, TieOrder::AsWritten, false, budgets)
-            .await
-            .unwrap();
-        (staged, one_read, off, oracle)
+        (staged, one_read, oracle)
     })
 }
 
-/// The query's core was read in stages, not left to the worklist.
+/// The query's core was read in stages, and every core was compiled.
 fn was_staged(case: &Case, on: &Answer) {
     assert!(
         on.staged >= 1,
@@ -75,9 +70,9 @@ fn was_staged(case: &Case, on: &Answer) {
     );
 }
 
-/// A whole staged answer: the oracle's, the worklist's, whole.
+/// A whole staged answer: the oracle's, whole.
 fn whole_and_exact(case: &Case, budgets: Option<Budgets>) -> Answer {
-    let (staged, _one_read, off, oracle) = runs(case, budgets);
+    let (staged, _one_read, oracle) = runs(case, budgets);
     was_staged(case, &staged);
     assert!(!staged.cut, "`{}`: {staged:?}", case.query);
     assert_eq!(
@@ -86,18 +81,12 @@ fn whole_and_exact(case: &Case, budgets: Option<Budgets>) -> Answer {
         "`{}`: staged {staged:?} oracle {oracle:?}",
         case.query
     );
-    assert!(!off.cut, "`{}`: {off:?}", case.query);
-    assert_eq!(
-        staged.rows, off.rows,
-        "`{}`: staged {staged:?} off {off:?}",
-        case.query
-    );
     staged
 }
 
 /// (a) THE CORPUS'S ONE STOP (`all_tests::a_query_at_the_nesting_limit_runs`:
 /// 32 unnamed levels between `"a"` and `"b"`, 63 tests in one read) is read
-/// in stages, not by the worklist: nothing lies 32 calls below `a`, a stage
+/// in stages: nothing lies 32 calls below `a`, a stage
 /// is whole and empty, and the core ends empty and whole, as the oracle
 /// says.
 #[test]
@@ -118,8 +107,7 @@ fn the_corpus_stop_is_read_in_stages_and_answers_as_the_oracle() {
 /// (b) A CHAIN 20 STATEMENTS DEEP, one or a few rows per level (`rec`
 /// calls itself; `caller` calls `rec`): 18 unnamed levels between two
 /// names, past D = 8 (unit D8; it was past D = 16 when written).  Every
-/// stage is whole, so the answer is whole and exact: the oracle's and the
-/// worklist's.
+/// stage is whole, so the answer is whole and exact: the oracle's.
 #[test]
 fn a_chain_twenty_deep_is_answered_whole_and_exact() {
     let query: &'static str = Box::leak(
@@ -149,8 +137,8 @@ fn caller_chain(levels: usize) -> &'static str {
 
 /// ONE READ NESTS AT MOST EIGHT LEVELS OF TESTS (unit D8): a run of 9
 /// unnamed levels between two names is read in stages under the default
-/// budgets, and its answer is whole and equals the oracle's, the
-/// worklist's and the one read's (placed as before, with D = 16).  The
+/// budgets, and its answer is whole and equals the oracle's and the one
+/// read's (placed as before, with D = 16).  The
 /// line to the far name is a test too: a run of 7 unnamed levels nests 8
 /// and is one read, a run of 8 nests 9 and is staged.
 #[test]
@@ -163,7 +151,7 @@ fn a_run_of_nine_unnamed_levels_is_read_in_stages_as_one_read_answers() {
     for (levels, staged_by_default) in [(7, false), (8, true), (9, true)] {
         let query = caller_chain(levels);
         let case = case(fixture, query, None);
-        let (default, one_read, off, oracle) = runs(&case, None);
+        let (default, one_read, oracle) = runs(&case, None);
         assert_eq!(
             default.staged >= 1,
             staged_by_default,
@@ -174,7 +162,7 @@ fn a_run_of_nine_unnamed_levels_is_read_in_stages_as_one_read_answers() {
         let local = tokio::task::LocalSet::new();
         let at_sixteen = local.block_on(&rt, async {
             let index = crate::test_util::get_shared_index(fixture).await;
-            run_with(index, &case, TieOrder::AsWritten, true, Some(sixteen))
+            run_with(index, &case, TieOrder::AsWritten, Some(sixteen))
                 .await
                 .unwrap()
         });
@@ -183,7 +171,6 @@ fn a_run_of_nine_unnamed_levels_is_read_in_stages_as_one_read_answers() {
             ("default", &default),
             ("default again", &one_read),
             ("D = 16", &at_sixteen),
-            ("worklist", &off),
         ] {
             assert!(!a.cut, "{levels} levels, {what}: {a:?}");
             assert_eq!(
@@ -211,7 +198,7 @@ fn a_chain_of_twelve_named_statements_is_not_staged() {
         query,
         None,
     );
-    let (default, _one_read, off, oracle) = runs(&case, None);
+    let (default, _one_read, oracle) = runs(&case, None);
     assert_eq!(default.staged, 0, "`{query}`: {default:?}");
     assert_eq!(default.compiled, default.cores, "`{query}`: {default:?}");
     assert!(default.cores >= 1, "`{query}`: {default:?}");
@@ -222,7 +209,6 @@ fn a_chain_of_twelve_named_statements_is_not_staged() {
         None,
         "`{query}`: {default:?} oracle {oracle:?}"
     );
-    assert_eq!(default.rows, off.rows, "`{query}`");
 }
 
 /// (c) A STATEMENT WITH MORE THAN 48 CHILDREN THAT TEST IT: `func` read
@@ -237,8 +223,8 @@ fn a_statement_with_more_than_48_children_is_read_in_stages() {
 }
 
 /// The same staged under one test and one level per read: whole cores
-/// read in stages answer as the oracle, the worklist and the one read of
-/// the default budgets.
+/// read in stages answer as the oracle and the one read of the default
+/// budgets.
 #[test]
 fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
     for (fixture, query) in [
@@ -249,7 +235,7 @@ fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
         (TEST_INPUT_ESCALATION, r#"mod("modx") { func { "lock" } }"#),
     ] {
         let case = case(fixture, query, None);
-        let (staged, one_read, off, oracle) = runs(&case, Some(tight()));
+        let (staged, one_read, oracle) = runs(&case, Some(tight()));
         was_staged(&case, &staged);
         assert!(!staged.cut, "`{query}`: {staged:?}");
         assert_eq!(
@@ -261,7 +247,6 @@ fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
             staged.rows, one_read.rows,
             "`{query}`: {staged:?} {one_read:?}"
         );
-        assert_eq!(staged.rows, off.rows, "`{query}`: {staged:?} {off:?}");
     }
 }
 
@@ -281,7 +266,7 @@ fn a_cut_stage_makes_every_statement_a_lower_bound() {
         query,
         Some(2),
     );
-    let (staged, _one_read, _off, oracle) = runs(&case, Some(tight()));
+    let (staged, _one_read, oracle) = runs(&case, Some(tight()));
     was_staged(&case, &staged);
     assert!(staged.cut, "`{query}`: {staged:?}");
     assert_eq!(
@@ -307,7 +292,7 @@ fn a_cut_stage_makes_every_statement_a_lower_bound() {
 fn a_whole_empty_stage_ends_the_core_with_the_one_read_note() {
     let query = r#""main" { func { "g" } }"#;
     let case = case(TEST_INPUT_A, query, None);
-    let (staged, one_read, off, oracle) = runs(&case, Some(tight()));
+    let (staged, one_read, oracle) = runs(&case, Some(tight()));
     was_staged(&case, &staged);
     assert!(!staged.cut, "{staged:?}");
     assert!(staged.rows.values().all(|r| r.is_empty()), "{staged:?}");
@@ -316,7 +301,6 @@ fn a_whole_empty_stage_ends_the_core_with_the_one_read_note() {
         None,
         "{staged:?} {oracle:?}"
     );
-    assert_eq!(staged.rows, off.rows);
     let notes = |a: &Answer| -> Vec<String> {
         a.notices
             .iter()
@@ -328,47 +312,16 @@ fn a_whole_empty_stage_ends_the_core_with_the_one_read_note() {
     assert_eq!(notes(&staged), notes(&one_read), "{staged:?} {one_read:?}");
 }
 
-/// (f) WITH THE SWITCH OFF NOTHING CHANGES: the worklist answers the cores
-/// beyond the limits as before, whole and the oracle's here, and reads no
-/// stage.
-#[test]
-fn with_the_switch_off_the_worklist_answers_as_before() {
-    for (fixture, query, read_cap) in [
-        (TEST_INPUT_A, r#""main" { func { "g" } }"#, None),
-        (TEST_INPUT_A, r#""main" { func { "b" } }"#, None),
-        (
-            TEST_INPUT_ESCALATION,
-            r#"mod("modx") { func { "lock" } }"#,
-            None,
-        ),
-        (
-            TEST_INPUT_ESCALATION,
-            r#"mod("modx") { func { "lock" } }"#,
-            Some(3),
-        ),
-    ] {
-        let case = case(fixture, query, read_cap);
-        let (_staged, _one_read, off, oracle) = runs(&case, Some(tight()));
-        assert_eq!(off.compiled, 0, "`{query}`: {off:?}");
-        assert_eq!(off.staged, 0, "`{query}`: {off:?}");
-        assert_eq!(
-            within(&off.rows, &oracle, !off.cut),
-            None,
-            "`{query}`: off {off:?} oracle {oracle:?}"
-        );
-    }
-}
-
-/// NOTHING IS LEFT TO THE WORKLIST (unit G1a, as units C3, X2 and X1
-/// proved it for their shapes): every query of the corpus, run with the
-/// switch on under one test and one level per read, so that every core of
+/// EVERY CORE IS COMPILED EVEN WHEN EVERY CORE IS STAGED (unit G1a, as
+/// units C3, X2 and X1 proved it for their shapes): every query of the
+/// corpus, run under one test and one level per read, so that every core of
 /// two or more statements whose one read nests or binds anything is read in
 /// stages, has every core of two or more statements compiled; a whole
 /// answer equals the oracle's and a cut one lies within it, wherever the
 /// oracle answers; and a query refused so is refused as under the default
 /// budgets.
 #[test]
-fn no_core_is_left_to_the_worklist_even_when_every_core_is_staged() {
+fn every_core_is_compiled_even_when_every_core_is_staged() {
     use super::corpus::{ADVERSARIAL, CORPUS};
     use super::differential::{makes_a_layer, oracle_of_runs};
     let rt = tokio::runtime::Runtime::new().unwrap();
@@ -378,18 +331,11 @@ fn no_core_is_left_to_the_worklist_even_when_every_core_is_staged() {
     local.block_on(&rt, async {
         for case in CORPUS.iter().chain(ADVERSARIAL.iter()) {
             let index = crate::test_util::get_shared_index(case.fixture).await;
-            let run = run_with(
-                index.clone(),
-                case,
-                TieOrder::AsWritten,
-                true,
-                Some(tight()),
-            )
-            .await;
+            let run = run_with(index.clone(), case, TieOrder::AsWritten, Some(tight())).await;
             let answer = match run {
                 Ok(answer) => answer,
                 Err(e) => {
-                    let one_read = run_with(index, case, TieOrder::AsWritten, true, None).await;
+                    let one_read = run_with(index, case, TieOrder::AsWritten, None).await;
                     if one_read.as_ref().err().map(|o| o.to_string()) != Some(e.to_string()) {
                         findings.push(format!("{}: refused only when staged: {e}", case.query));
                     }
@@ -429,8 +375,7 @@ fn no_core_is_left_to_the_worklist_even_when_every_core_is_staged() {
 
 // ---- a cut stage is read with its neighbours (unit G1b) ----------------
 
-/// How many rings and stage reads the stagings of a run with the switch on
-/// read, under one test and one level a read at `read_cap`, with its answer.
+/// How many rings and stage reads the stagings of a run read, under one test and one level a read at `read_cap`, with its answer.
 fn rings_of(
     fixture: &str,
     query: &str,
@@ -440,7 +385,6 @@ fn rings_of(
     let (_res, ctx, _trace) = crate::test_util::run_query_with_tests_and_depth_traced(
         fixture,
         query,
-        true,
         Some((1, 1)),
         read_cap,
     );
@@ -468,7 +412,7 @@ fn rings_of(
 fn a_cut_stage_is_read_with_the_statement_beyond_it() {
     let query = r#""main" { some func { some func } }"#;
     let case = case(TEST_INPUT_A, query, Some(1));
-    let (staged, one_read, off, oracle) = runs(&case, Some(tight()));
+    let (staged, one_read, oracle) = runs(&case, Some(tight()));
     was_staged(&case, &staged);
     assert!(!one_read.cut, "`{query}`: {one_read:?}");
     assert!(!staged.cut, "`{query}`: {staged:?}");
@@ -479,7 +423,6 @@ fn a_cut_stage_is_read_with_the_statement_beyond_it() {
     );
     assert_eq!(staged.rows, one_read.rows, "{staged:?} {one_read:?}");
     assert_eq!(staged.notices, one_read.notices, "{staged:?} {one_read:?}");
-    assert_eq!(off.staged, 0, "{off:?}");
     let (rings, _, _) = rings_of(TEST_INPUT_A, query, Some(1));
     assert_eq!(rings, 1, "one ring made it whole");
 }
@@ -515,7 +458,7 @@ fn the_corpus_queries_cut_by_their_stages_are_whole_with_rings() {
         ),
     ] {
         let case = case(fixture, query, Some(read_cap));
-        let (staged, one_read, _off, oracle) = runs(&case, Some(tight()));
+        let (staged, one_read, oracle) = runs(&case, Some(tight()));
         was_staged(&case, &staged);
         assert!(!one_read.cut, "`{query}` cap {read_cap}: {one_read:?}");
         assert!(!staged.cut, "`{query}` cap {read_cap}: {staged:?}");
@@ -543,7 +486,7 @@ fn a_ring_past_the_limits_of_one_read_is_not_read() {
         .into_boxed_str(),
     );
     let case = case(TEST_INPUT_A, query, Some(1));
-    let (staged, _one_read, _off, oracle) = runs(&case, None);
+    let (staged, _one_read, oracle) = runs(&case, None);
     was_staged(&case, &staged);
     assert!(staged.cut, "{staged:?}");
     assert_eq!(
@@ -565,13 +508,8 @@ fn a_ring_past_the_limits_of_one_read_is_not_read() {
             "{text} is a lower bound: {staged:?}"
         );
     }
-    let (_res, ctx, _trace) = crate::test_util::run_query_with_tests_and_depth_traced(
-        TEST_INPUT_A,
-        query,
-        true,
-        None,
-        Some(1),
-    );
+    let (_res, ctx, _trace) =
+        crate::test_util::run_query_with_tests_and_depth_traced(TEST_INPUT_A, query, None, Some(1));
     assert_eq!(ctx.compiled.stagings.len(), 1);
     assert!(
         !ctx.compiled.stagings[0]
@@ -603,32 +541,5 @@ fn a_core_its_stages_answer_whole_reads_no_ring() {
         assert_eq!(rings, 0, "`{query}`");
         assert_eq!(reads, stage_reads, "`{query}`");
         assert_eq!(ctx.compiled.stage_reads, stage_reads, "`{query}`");
-    }
-}
-
-/// (e) WITH THE SWITCH OFF NOTHING CHANGES for the queries rings make whole:
-/// the worklist reads no stage and no ring.  (Its cut answer to the first is
-/// not within the oracle: `b` among what `main` calls, a row of no full
-/// match; that is the worklist's, unchanged.)
-#[test]
-fn with_the_switch_off_the_queries_rings_make_whole_are_as_before() {
-    use crate::test_util::{TEST_INPUT_ADVERSARIAL_CASES, TEST_INPUT_MODULES};
-    for (fixture, query, read_cap) in [
-        (TEST_INPUT_A, r#""main" { some func { some func } }"#, 1),
-        (
-            TEST_INPUT_MODULES,
-            r#"g"test.*" { g"test.*" { "test.b" } }"#,
-            2,
-        ),
-        (
-            TEST_INPUT_ADVERSARIAL_CASES,
-            r#"dir("/mm") { has func { func { func { "kfree" } } } }"#,
-            8,
-        ),
-    ] {
-        let case = case(fixture, query, Some(read_cap));
-        let (_staged, _one_read, off, _oracle) = runs(&case, Some(tight()));
-        assert_eq!(off.compiled, 0, "`{query}`: {off:?}");
-        assert_eq!(off.staged, 0, "`{query}`: {off:?}");
     }
 }

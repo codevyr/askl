@@ -25,22 +25,11 @@ pub enum DependencyRole {
     PreSeedSibling,
     /// Label resolution edge from an `@label` argument inside a
     /// layer-creating verb to the labelled statement.  Like
-    /// `PreSeedSibling` this carries no selection-notification
-    /// semantics, but additionally names the label so `run_trees`
+    /// `PreSeedSibling` this carries no rows of its own, but additionally names the label so `run_trees`
     /// can read the dep's completed selection (the labelled statement
     /// always lives in an earlier, fully-run tree — parse-enforced)
     /// and pass its symbol IDs through `LabelResolutions`.
     PreSeedLabel(Rc<str>),
-}
-
-impl DependencyRole {
-    /// `PreSeedSibling` and `PreSeedLabel` share the same scheduler
-    /// semantic — ordering satisfied by sequential tree execution, no
-    /// worklist notification — even though only the label form carries
-    /// a payload.
-    pub fn is_pre_seed(&self) -> bool {
-        matches!(self, Self::PreSeedSibling | Self::PreSeedLabel(_))
-    }
 }
 
 /// Whether a dependency must be satisfied before any output can be produced,
@@ -82,10 +71,8 @@ impl StatementDependency {
     }
 }
 
-/// A statement that depends on another statement's execution state.
-/// StatementDependent is used to notify the dependent statement when the
-/// statement it depends on has completed its execution and to update its
-/// execution state accordingly.
+/// A statement that depends on another statement's execution state: an
+/// edge of the dependency graph, seen from the statement depended on.
 #[derive(Debug, Clone)]
 pub struct StatementDependent {
     pub statement: Rc<Statement>,
@@ -116,8 +103,7 @@ pub struct ExecutionState {
     /// Statements that this state still depends on. We use this to determine
     /// when this state has its dependencies satisfied.
     pub dependencies: Vec<StatementDependency>,
-    /// Statements that depend on this state. We notify them when this state is
-    /// completed.
+    /// Statements that depend on this state.
     pub dependents: Vec<StatementDependent>,
     /// The statement's part in its component (law 8): an optional statement
     /// does not constrain the selection of its dependencies.

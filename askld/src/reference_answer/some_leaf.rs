@@ -61,7 +61,6 @@ fn run(fixture: &str, query: &str, read_cap: Option<usize>, budgets: Option<(u64
             ctx.probe_cap = cap;
             ctx.eph.set_read_cap(cap);
         }
-        ctx.compile_core = true;
         if let Some((target_walk, extent_walk)) = budgets {
             ctx.budgets = Budgets {
                 target_walk,

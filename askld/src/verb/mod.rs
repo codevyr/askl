@@ -1,22 +1,20 @@
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::Diagnostic;
-use crate::execution_context::{selector_state_with, ExecutionContext, SelectorRegistry};
+use crate::execution_context::ExecutionContext;
 use crate::execution_state::{DependencyKind, DependencyRole};
 use crate::parser::{Rule, Value};
 use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
 use crate::span::Span;
-use crate::statement::{Role, Statement, StatementPredicate};
+use crate::statement::{Statement, StatementPredicate};
 use anyhow::Result;
 use async_trait::async_trait;
 use index::db_diesel::Operand;
-use index::db_diesel::{AskSide, FamilyDemands, FamilyRead, ReadBound, ReferenceRead, Related};
 use index::db_diesel::{
     CompositeFilter, EphContext, EphScopedFut, EphTransaction, Index, NodePredicate, RootLayer,
-    RootShardRef, ScopeContext, Selection, SelectionNode, Set, SymbolInstanceIdMixin, Traversal,
-    TraversalMode, Whole,
+    RootShardRef, ScopeContext, Selection, SymbolInstanceIdMixin, TraversalMode,
 };
-use index::edge::{Edge, RefTest};
+use index::db_diesel::{FamilyDemands, ReadBound};
 
 /// Root-shard populate callback used by [`LayerSpec`].  Called by the
 /// statement-execution layer inside [`Index::with_eph_layer`] — once PER
@@ -494,45 +492,6 @@ pub enum Dimension {
     Package,
 }
 
-/// Bundles the notification parameters that always travel together through
-/// the notification chain: dependency role, resolved relationship type, and
-/// how far into the containment tree the receiver's scope reaches.
-///
-/// `Copy` dropped along with `DependencyRole::PreSeedLabel(Rc<str>)` —
-/// the label string can't be a static type.  Most call sites passed
-/// this by value; they now call `.clone()` (cheap: one `Rc` bump for
-/// the label case, just an enum copy for the others).
-#[derive(Debug, Clone)]
-pub struct NotificationContext {
-    pub role: DependencyRole,
-    pub rel_type: Edge,
-    pub mode: TraversalMode,
-    /// The receiving statement is an echo (`{ }`): it shows what the
-    /// notifier's rows relate to and originates nothing of its own.
-    pub receiver_is_echo: bool,
-    /// The receiving statement is written with `some`: required, and
-    /// derived from the parent's rows, which says why when it finds
-    /// nothing (roadmap unit L4b).
-    pub receiver_is_some: bool,
-    /// The receiving statement is an optional statement
-    /// ([`crate::statement::Role`]): the folded notice ("leaves out N folded …
-    /// Add `unnest` to list them") is said of an optional statement only.  OPEN
-    /// (L4b): on an unnamed statement in the core `unnest` lets folded symbols
-    /// take part, but what it then keeps is decided by the statements it lies
-    /// between, so "Add `unnest` to list them" is true there only for the
-    /// folded symbols that also relate to them; telling which needs a read the
-    /// notice does not pay, so it is not said (on the kernel, `file(
-    /// "/linux/fs/read_write.c") { func { "rw_verify_area" } }` left out 52
-    /// folded functions, and with `unnest` the answer was the same 14 nodes).
-    pub receiver_lists: bool,
-    /// What a probe found for the receiving statement, when one resolved it
-    /// (`ProbeFacts::resolved`): every instance it can have.  A
-    /// statement with no predicate of its own is derived from a neighbour,
-    /// and derives WITHIN this, so it is bounded by what it is and not by
-    /// how much one neighbour reaches.
-    pub within: Option<Set<SymbolInstanceId, Whole>>,
-}
-
 /// What kind of anchor a verb contributes (see [`Verb::anchor_kind`]).
 /// Anchors are the predicates selective enough *in principle* to drive
 /// execution: a name pattern, a content match, a source location, or an
@@ -799,38 +758,9 @@ impl SelectorState {
         Self { selection: None }
     }
 
-    /// `Rc::make_mut` on the stored selection, with the copy made visible.
-    ///
-    /// Copy-on-write: the sole owner mutates in place, which is the normal
-    /// case and the reason the `Rc` pays off.  But a handle held elsewhere —
-    /// `derive_from_parent` keeps the parent's across two awaits, and
-    /// `Statement::notify` holds every participant's for a constrain loop —
-    /// makes this deep-copy the whole selection.  That is still correct, and
-    /// never costs more than the unconditional copy this replaced, but it IS
-    /// the cost the `Rc` exists to avoid, so it gets traced instead of
-    /// silently reappearing under a future concurrency change.
-    fn selection_mut(&mut self) -> &mut Selection {
-        let rc = self.selection.as_mut().unwrap();
-        if Rc::strong_count(rc) > 1 {
-            tracing::debug!(
-                nodes = rc.nodes.len(),
-                holders = Rc::strong_count(rc),
-                "selection copy-on-write: a handle was outstanding",
-            );
-        }
-        Rc::make_mut(rc)
-    }
-
     /// Replace this selector's selection and report whether it actually
-    /// CHANGED — by node set, the only thing a neighbour constrains against.
-    ///
-    /// The worklist reschedules a neighbour when a notifier's selection
-    /// changed; a derive that reproduces the same nodes (a capped statement
-    /// re-deriving the same capped set each round is the case that matters)
-    /// must not reschedule, or the worklist churns — re-running a full
-    /// `find_symbol` per round for no new information.  Comparing node sets is
-    /// enough: families are derived from nodes, so equal nodes ⇒ equal
-    /// constraint.  Both sets are ≤ `read_cap` since M1, so the sort is cheap.
+    /// CHANGED, by node set.  Both sets are ≤ `read_cap` since M1, so the
+    /// sort is cheap.
     pub fn set_selection_reporting_change(&mut self, new: Option<Selection>) -> bool {
         let key = |s: &Selection| {
             let mut v: Vec<SymbolInstanceId> = s.instance_ids().iter().collect();
@@ -842,208 +772,13 @@ impl SelectorState {
         self.selection = new.map(Rc::new);
         before != after
     }
-
-    pub fn constrain_selection(
-        &mut self,
-        dependency: &Selection,
-        role: &DependencyRole,
-        rel_type: Edge,
-    ) -> bool {
-        self.narrow(dependency, role, rel_type, false, None).changed
-    }
-
-    /// [`Self::constrain_selection`], saying "incomplete" when the statement
-    /// was whole and comes out a subset.  For the callers that narrow without
-    /// the "none of them relate" note of [`Self::constrain_with_warning`].
-    /// `asked` is what the index said about the rows the lists leave open
-    /// ([`Self::unproven`]), as on the default path: without it a row the
-    /// lists cannot prove related is dropped and the statement is called cut.
-    pub(crate) fn constrain_saying_cut(
-        &mut self,
-        dependency: &Selection,
-        role: &DependencyRole,
-        rel_type: Edge,
-        span: Span,
-        for_echo: bool,
-        asked: Option<&Related>,
-    ) -> (bool, Vec<Diagnostic>) {
-        let Narrowed { changed, newly_cut } =
-            self.narrow(dependency, role, rel_type, for_echo, asked);
-        let warnings = if newly_cut {
-            vec![Diagnostic::incomplete(span)]
-        } else {
-            vec![]
-        };
-        (changed, warnings)
-    }
-
-    /// Narrow this selection by a neighbour's.
-    ///
-    /// EVERYTHING A STATEMENT SHOWS HAS EVIDENCE WITH EVERY NEIGHBOUR THAT IS
-    /// NOT CUT.  The retain keeps exactly the rows some family ties to the
-    /// neighbour, read from either side.  A row a family holds is a true row
-    /// whether or not that family was read to its end, so keeping needs
-    /// nothing of the reads.  Dropping does: see `absence_is_proven`.
-    ///
-    ///  * A cut DEPENDENCY does not narrow.  It is a subset of what its
-    ///    statement means, so a row that relates only to the part never read
-    ///    would be dropped from a statement that is otherwise whole.  The one
-    ///    exception is an echo (`for_echo`): it shows what its parent's SHOWN
-    ///    rows relate to and has nothing of its own to lose, so it follows the
-    ///    parent down however that came to be narrowed.
-    ///  * A cut SELF is narrowed like any other.  It used not to be -- "a
-    ///    capped selection neither narrows nor is narrowed" -- on the grounds
-    ///    that the retain would then report "matched nothing" from data never
-    ///    fully read.  That is a reason not to SAY so, and nothing is said
-    ///    (`constrain_with_warning`); it is no reason to keep the rows.  Kept,
-    ///    they were an unrelated sample: `mod("amdgpu") { { "spinlock_t" } }`
-    ///    listed 687 users of `spinlock_t` from all over the kernel, none of
-    ///    them in amdgpu, under "incomplete".
-    ///
-    /// Returning unchanged means "nothing changed", NOT "derive instead" --
-    /// `constrain_with_warning`'s first element is `selection.is_some()`,
-    /// decided before this call.
-    fn narrow(
-        &mut self,
-        dependency: &Selection,
-        role: &DependencyRole,
-        rel_type: Edge,
-        for_echo: bool,
-        asked: Option<&Related>,
-    ) -> Narrowed {
-        let unchanged = Narrowed {
-            changed: false,
-            newly_cut: false,
-        };
-        if dependency.capped && !for_echo {
-            return unchanged;
-        }
-        let Some(own) = self.selection.as_deref() else {
-            return unchanged;
-        };
-
-        let len_before = own.nodes.len();
-        let was_cut = own.capped;
-        // The lists prove the absence, or the database was asked and knew
-        // (`Self::unproven` asks about exactly the kinds the lists leave open).
-        let proven = absence_is_proven(own, dependency, role, rel_type)
-            || asked.is_some_and(|asked| asked.whole);
-        let Some(mut evidenced) = evidenced(own, dependency, role, rel_type) else {
-            return unchanged;
-        };
-        // What an ask names is a true row whether or not it knew them all.
-        if let Some(asked) = asked {
-            evidenced.extend(asked.ids.iter().map(|id| id.get()));
-        }
-        self.selection_mut()
-            .nodes
-            .retain(|s| evidenced.contains(&s.symbol_instance.id));
-
-        let changed = self.selection.as_ref().unwrap().nodes.len() != len_before;
-        // Rows went for want of evidence that no read ran far enough to rule
-        // out, or because the neighbour is itself cut: some of them may
-        // belong.  What is left is a subset, and says so.
-        let newly_cut = changed && !was_cut && (!proven || dependency.capped);
-        if newly_cut {
-            self.selection_mut().mark_cut();
-        }
-        Narrowed { changed, newly_cut }
-    }
-
-    /// What narrowing by `dependency` would drop without proof: the rows no
-    /// list ties to it, and the kinds of relation whose lists were not read
-    /// to their end.  `None` when there is nothing to ask: nothing would be
-    /// dropped, the lists settle it, or asking cannot help (a cut neighbour
-    /// narrows nobody; a statement that is already a subset stays one).
-    ///
-    /// WHEN THE LISTS CANNOT PROVE AN ABSENCE, THE ENGINE ASKS WHICH ROWS
-    /// RELATE.  The caller puts the question to the index
-    /// ([`ask_which_relate`]) and hands the answer to the narrowing.
-    pub(crate) fn unproven(
-        &self,
-        dependency: &Selection,
-        role: &DependencyRole,
-        rel_type: Edge,
-    ) -> Option<Unproven> {
-        let own = self.selection.as_deref()?;
-        if dependency.capped || own.capped {
-            return None;
-        }
-        let (refs_proven, has_proven) = absence_by_kind(own, dependency, role, rel_type)?;
-        // What of the edge the lists leave open: nothing, and there is
-        // nothing to ask.
-        let open = Edge::of(
-            rel_type.has() && !has_proven,
-            rel_type.refs().filter(|_| !refs_proven),
-        )?;
-        let evidenced = evidenced(own, dependency, role, rel_type)?;
-        let lacking: Vec<SymbolInstanceId> = own
-            .nodes
-            .iter()
-            .map(SelectionNode::instance_id)
-            .filter(|id| !evidenced.contains(&id.get()))
-            .collect();
-        if lacking.is_empty() {
-            return None;
-        }
-        Some(Unproven {
-            edge: open,
-            lacking,
-        })
-    }
-
-    /// Constrain selection and produce a warning if the result is empty.
-    /// Returns `(constrained, changed, warnings)` where `constrained` means a selection
-    /// existed to constrain, `changed` means it was actually narrowed.
-    ///
-    /// The warning is raised once, where the emptiness starts: a neighbour
-    /// with matches emptied a selection that had them.  An empty `dependency`
-    /// only passes on an emptiness that was reported upstream, so it stays
-    /// silent.  `span` locates this selector; `own` and `neighbour` name the
-    /// two statements by their command text (a bare `func` has an implicit
-    /// selector spanning its whole scope), and `conjoined` marks the
-    /// child→parent edge, where siblings narrow the parent together.
-    pub fn constrain_with_warning(
-        &mut self,
-        dependency: &Selection,
-        role: &DependencyRole,
-        rel_type: Edge,
-        span: Span,
-        own: &Span,
-        neighbour: &Span,
-        conjoined: bool,
-        for_echo: bool,
-        asked: Option<&Related>,
-    ) -> (bool, bool, Vec<Diagnostic>) {
-        if self.selection.is_none() {
-            return (false, false, vec![]);
-        }
-        let Narrowed { changed, newly_cut } =
-            self.narrow(dependency, role, rel_type, for_echo, asked);
-        let mut warnings = vec![];
-        if newly_cut {
-            warnings.push(Diagnostic::incomplete(span.clone()));
-        }
-        // "None of them relate" is a claim about every row the statement
-        // means.  A cut statement held only some of them, so it cannot make
-        // it; it is already said to be incomplete.
-        if changed
-            && !dependency.nodes.is_empty()
-            && self.selection.as_ref().unwrap().nodes.is_empty()
-            && !self.selection.as_ref().unwrap().cut()
-        {
-            warnings.push(none_of_them_relate(span, own, neighbour, conjoined));
-        }
-        (true, changed, warnings)
-    }
 }
 
 /// The note of a neighbour that empties a statement that matched symbols:
 /// "`own` matched symbols, but none of them [also] relate to `neighbour`",
 /// at `span` (the statement's selector).  `conjoined`: the neighbour is the
 /// statement's child, which narrows it together with its siblings.  Said by
-/// the worklist ([`SelectorState::constrain_with_warning`]) and by a
-/// compiled core (`statement::compiled`, unit A5b).
+/// a compiled core (`statement::compiled`, unit A5b).
 pub(crate) fn none_of_them_relate(
     span: Span,
     own: &Span,
@@ -1063,9 +798,8 @@ pub(crate) fn none_of_them_relate(
 
 /// The note of a `some` statement that finds nothing (roadmap unit L4b): "`own`
 /// found nothing that relates to `parent`, so `parent` is left out", at
-/// the `some` statement.  Said by the worklist
-/// (`Command::accept_notification`) and by a compiled core
-/// (`statement::compiled`, unit A5b).
+/// the `some` statement.  Said by a compiled core (`statement::compiled`,
+/// unit A5b).
 pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
     let parent = parent.as_str().trim();
     Diagnostic::note(
@@ -1077,326 +811,7 @@ pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
     )
 }
 
-/// The rows of `own` that some list ties to `dependency`, by instance id.
-/// `None` for the roles that carry no constraint.
-fn evidenced(
-    own: &Selection,
-    dependency: &Selection,
-    role: &DependencyRole,
-    rel_type: Edge,
-) -> Option<std::collections::HashSet<i64>> {
-    match role {
-        DependencyRole::Parent => Some(evidenced_by_child(own, dependency, rel_type)),
-        DependencyRole::Child => Some(evidenced_by_parent(own, dependency, rel_type)),
-        // Membership in the owner's rows.
-        DependencyRole::User => Some(
-            dependency
-                .nodes
-                .iter()
-                .map(|o| o.symbol_instance.id)
-                .collect(),
-        ),
-        // PreSeed* edges carry no constraint data — pure ordering (with
-        // optional label-resolution as a side-effect at `run_trees` time,
-        // not here).
-        DependencyRole::PreSeedSibling | DependencyRole::PreSeedLabel(_) => None,
-    }
-}
-
-/// The rows of a child that its parent's rows refer to or hold.
-///
-/// THE SOURCE OF A REFERENCE IS THE INSTANCE THAT ENCLOSES IT.  A reference
-/// is written in one place, so it is evidence for the instance around that
-/// place and for no other instance of the same symbol, and only while that
-/// instance is still one of the parent's rows.  The TARGET stays a symbol: a
-/// reference names a symbol, not one of its instances, so every instance of
-/// what is referred to is kept.
-///
-/// Kept per symbol, "some `main` calls it" stood for every `main`.  C has one
-/// symbol per name, so `file("…/ucx_profiling.c") { func("main")
-/// { "print_version" } }` returned `print_version` on the strength of another
-/// program's `main`, with no edge to show for it.
-fn evidenced_by_parent(
-    selection: &Selection,
-    parent: &Selection,
-    rel_type: Edge,
-) -> std::collections::HashSet<i64> {
-    let check_has = rel_type.has();
-    let parent_instance_ids: std::collections::HashSet<_> =
-        parent.nodes.iter().map(|n| n.symbol_instance.id).collect();
-    // A relationship is accepted on evidence from EITHER side's edge lists.
-    // The parent's children/has_children are computed when the parent's
-    // statement runs — BEFORE a layer-creating child (e.g. `file("x")
-    // { search("y") }`) materialises its ephemeral rows — so they cannot name
-    // those rows.  This selection's own parents/has_parents were computed
-    // with the layer visible and do.  The union is safe: both sides express
-    // the same predicate, one may just be missing edges to rows that did not
-    // exist yet.
-    let mut ref_evidence: std::collections::HashSet<i64> = Default::default();
-    let mut has_evidence: std::collections::HashSet<i64> = Default::default();
-    // A reference is evidence when the edge's test admits it: a family may
-    // have been read for a wider test than this edge asks (two children of
-    // one parent, each with its own).
-    if let Some(test) = rel_type.refs() {
-        ref_evidence.extend(
-            selection
-                .parents
-                .iter()
-                .filter(|r| admitted(test, &r.symbol_ref))
-                .filter(|r| parent_instance_ids.contains(&r.from_instance.id))
-                .map(|r| r.to_symbol.id),
-        );
-        ref_evidence.extend(
-            parent
-                .children
-                .iter()
-                .filter(|r| admitted(test, &r.symbol_ref))
-                .filter(|r| parent_instance_ids.contains(&r.from_instance.id))
-                .map(|r| r.symbol.id),
-        );
-    }
-    if check_has {
-        has_evidence.extend(
-            selection
-                .has_parents
-                .iter()
-                .filter(|r| parent_instance_ids.contains(&r.parent_instance.id))
-                .map(|r| r.child_instance.id),
-        );
-        has_evidence.extend(
-            parent
-                .has_children
-                .iter()
-                .filter(|r| parent_instance_ids.contains(&r.parent_instance.id))
-                .map(|r| r.child_instance.id),
-        );
-    }
-    selection
-        .nodes
-        .iter()
-        .filter(|s| {
-            ref_evidence.contains(&s.symbol.id) || has_evidence.contains(&s.symbol_instance.id)
-        })
-        .map(|s| s.symbol_instance.id)
-        .collect()
-}
-
-/// The rows of a parent that refer to, or hold, one of its child's rows: a
-/// parent row counts when ITS instance encloses a reference to one of the
-/// child's symbols (see `evidenced_by_parent` for the law), or holds one of
-/// its instances.
-fn evidenced_by_child(
-    selection: &Selection,
-    child: &Selection,
-    rel_type: Edge,
-) -> std::collections::HashSet<i64> {
-    let check_has = rel_type.has();
-    let child_symbol_ids: std::collections::HashSet<_> =
-        child.nodes.iter().map(|n| n.symbol.id).collect();
-    let child_instance_ids: std::collections::HashSet<_> =
-        child.nodes.iter().map(|n| n.symbol_instance.id).collect();
-    // Same evidence-union as `evidenced_by_parent`, mirrored: a relationship
-    // is accepted from EITHER side's edge lists.  With two-phase execution
-    // both sides are computed under the same tree-complete visibility, so
-    // this is uniformity (one side may have deferred its neighbourhood
-    // query), not a freshness patch.
-    let mut evidence: std::collections::HashSet<i64> = Default::default();
-    if let Some(test) = rel_type.refs() {
-        evidence.extend(
-            selection
-                .children
-                .iter()
-                .filter(|r| admitted(test, &r.symbol_ref))
-                .filter(|r| child_symbol_ids.contains(&r.symbol.id))
-                .map(|r| r.from_instance.id),
-        );
-        evidence.extend(
-            child
-                .parents
-                .iter()
-                .filter(|r| admitted(test, &r.symbol_ref))
-                .filter(|r| child_symbol_ids.contains(&r.to_symbol.id))
-                .map(|r| r.from_instance.id),
-        );
-    }
-    if check_has {
-        evidence.extend(
-            selection
-                .has_children
-                .iter()
-                .filter(|r| child_instance_ids.contains(&r.child_instance.id))
-                .map(|r| r.parent_instance.id),
-        );
-        evidence.extend(
-            child
-                .has_parents
-                .iter()
-                .filter(|r| child_instance_ids.contains(&r.child_instance.id))
-                .map(|r| r.parent_instance.id),
-        );
-    }
-    selection
-        .nodes
-        .iter()
-        .map(|s| s.symbol_instance.id)
-        .filter(|id| evidence.contains(id))
-        .collect()
-}
-
-/// The reference row `reference` passes `test`: the in-memory reading of the
-/// test the reads put in SQL (`RefTest::admits`).
-fn admitted(test: RefTest, reference: &index::models_diesel::SymbolRef) -> bool {
-    test.admits(reference.roles, reference.relation)
-}
-
-/// What the lists between two statements leave open; see
-/// [`SelectorState::unproven`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Unproven {
-    /// The part of the edge no list settles: its reference test when the
-    /// reference lists were not read to their end (or were read for
-    /// something narrower), containment when the containment lists were not.
-    pub edge: Edge,
-    /// The rows no list ties to the neighbour, in the statement's order.
-    pub lacking: Vec<SymbolInstanceId>,
-}
-
-/// Put what the lists leave open to the index: which of the rows that lack
-/// evidence relate to the neighbour's rows.
-pub(crate) async fn ask_which_relate(
-    index: &Index,
-    unproven: &Unproven,
-    dependency: &Selection,
-    role: &DependencyRole,
-    eph: &EphContext,
-) -> Result<Related> {
-    // Asked only between two statements neither of which is cut
-    // (`SelectorState::unproven`): the rows asked about are all of the ones
-    // that lack evidence, and the neighbour is all of its side.
-    let neighbour = dependency.instance_ids();
-    debug_assert!(!neighbour.is_cut(), "asked about a whole neighbour only");
-    let lacking = Operand::as_given(unproven.lacking.clone(), false);
-    let (parents, children, want) = match role {
-        // We are the parent: which of our rows refer to, or hold, a row of
-        // the child.
-        DependencyRole::Parent => (&lacking, &neighbour, AskSide::Parents),
-        _ => (&neighbour, &lacking, AskSide::Children),
-    };
-    index
-        .which_relate(parents, children, want, unproven.edge, eph)
-        .await
-}
-
-/// What [`SelectorState::narrow`] did.
-struct Narrowed {
-    /// Rows were dropped.
-    changed: bool,
-    /// The statement was whole before and is a subset now.
-    newly_cut: bool,
-}
-
-/// Whether a row of `own` that no family ties to `dependency` is thereby shown
-/// not to relate to it.
-///
-/// A LIMIT THAT CUT A READ DISQUALIFIES THAT READ AND NOTHING ELSE.  For each
-/// relation kind the edge accepts, the two ends each hold one family about it
-/// (`constrain_by_*` takes evidence from either).  Silence in a family proves
-/// absence only if that family was read to its end over a scope that held the
-/// other statement's rows.  One such family per kind is enough; with none, a
-/// dropped row may have had its evidence in the part that was not read:
-///
-///  * a family nobody read (`Deferred`, not demanded) is empty and says
-///    nothing -- it is not "read, and found none";
-///  * a family read against another neighbour's rows says nothing about this
-///    one (`X { "a" ; { } }`: X's references are read within `"a"`);
-///  * a bare scope accepts a reference OR containment, so references read in
-///    full cannot rule a row out while containment was cut;
-///  * a reference family read under a test says nothing about a reference
-///    the test left out (`ReferenceRead`): a list of calls cannot rule out a
-///    write.
-pub(crate) fn absence_is_proven(
-    own: &Selection,
-    dependency: &Selection,
-    role: &DependencyRole,
-    rel_type: Edge,
-) -> bool {
-    let Some((refs, has)) = absence_by_kind(own, dependency, role, rel_type) else {
-        // Membership in the owner's rows: no family is consulted.
-        return true;
-    };
-    (rel_type.refs().is_none() || refs) && (!rel_type.has() || has)
-}
-
-/// [`absence_is_proven`] kind by kind: whether silence about a reference
-/// that `rel_type` admits, and about containment, proves there is none.
-/// `None` for the roles that consult no family.  The reference half is
-/// vacuously true for an edge that accepts no reference; its callers read it
-/// only for one that does.
-fn absence_by_kind(
-    own: &Selection,
-    dependency: &Selection,
-    role: &DependencyRole,
-    rel_type: Edge,
-) -> Option<(bool, bool)> {
-    let own_ids: Vec<SymbolInstanceId> = own.instance_ids().iter().collect();
-    let dependency_ids: Vec<SymbolInstanceId> = dependency.instance_ids().iter().collect();
-    let either = |ours: &FamilyRead, theirs: &FamilyRead| {
-        ours.proves_absence_for(&dependency_ids) || theirs.proves_absence_for(&own_ids)
-    };
-    let either_reference = |ours: &ReferenceRead, theirs: &ReferenceRead| {
-        rel_type.refs().is_none_or(|test| {
-            ours.proves_absence_for(&dependency_ids, test)
-                || theirs.proves_absence_for(&own_ids, test)
-        })
-    };
-    match role {
-        // We are the parent: our children families, the child's parents ones.
-        DependencyRole::Parent => Some((
-            either_reference(&own.families.children, &dependency.families.parents),
-            either(&own.families.has_children, &dependency.families.has_parents),
-        )),
-        // We are the child.
-        DependencyRole::Child => Some((
-            either_reference(&own.families.parents, &dependency.families.children),
-            either(&own.families.has_parents, &dependency.families.has_children),
-        )),
-        DependencyRole::User | DependencyRole::PreSeedSibling | DependencyRole::PreSeedLabel(_) => {
-            None
-        }
-    }
-}
-
 pub type SelectorId = usize;
-
-/// The rule for optional statements, in one place.
-///
-/// An optional statement ([`Role::Optional`]) is a display echo, so it must
-/// never *narrow* a neighbour that has already resolved — but it may still
-/// *supply* a selection to one that has none.  That second half is not a
-/// loophole: it is how a chain propagates through optional intermediaries
-/// (`{{"a"}}`, or `data { context data; {{"channels_a"}} }`), where every
-/// middle scope is an optional statement and the only data comes from the ends.
-///
-/// Both notification edges ask this question and must answer it the same
-/// way: the parent→child edge in [`Selector::try_constrain_notification`],
-/// and the child→parent edge in `Command::notify_from_selection`.  They
-/// disagreed until the child→parent edge got this call, which let an empty
-/// optional child empty its parent while an empty optional parent left its
-/// child alone.
-pub fn optional_notifier_blocks(notifier: Role, receiver_has_selection: bool) -> bool {
-    notifier == Role::Optional && receiver_has_selection
-}
-
-/// Result of per-selector constraint logic in `try_constrain_notification`.
-pub enum ConstraintAction {
-    /// Selector should be skipped (e.g., an optional notifier and a selector
-    /// that already has a selection).
-    Skip,
-    /// Selection was constrained. Contains (changed, warnings).
-    Constrained(bool, Vec<Diagnostic>),
-    /// No existing selection to constrain; proceed to derive.
-    Derive,
-}
 
 /// A selector's own predicate contribution BEYOND the command's filters —
 /// the OR-branch it contributes to the statement's predicate.
@@ -1461,51 +876,6 @@ pub trait Selector: std::fmt::Debug + Verb {
         state.selection.as_deref()
     }
 
-    /// Per-selector constraint logic for `accept_notification`.
-    /// Returns whether to skip, constrain, or derive for this notification.
-    /// `own` is the receiving command's text, which names it in a warning.
-    /// `asked` is what the index said about the rows the lists leave open
-    /// (`SelectorState::unproven`), when the caller had to ask.
-    /// Override to customize constraint behavior (e.g. UserVerb's circular logic).
-    fn try_constrain_notification(
-        &self,
-        registry: &mut SelectorRegistry,
-        dependency: &Selection,
-        notif_ctx: &NotificationContext,
-        notifier: &Statement,
-        own: &Span,
-        asked: Option<&Related>,
-    ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // An optional notifier may seed an empty selector below, never narrow
-        // a resolved one — see [`optional_notifier_blocks`].
-        let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if optional_notifier_blocks(notifier.get_state().role, has_selection) {
-            return Ok(ConstraintAction::Skip);
-        }
-
-        let span = Span::from_pest(self.span(), notifier.command().span().input());
-        let neighbour = notifier.command().query_statement_span();
-        let (constrained, changed, warnings) = selector_state_with(registry, self, |state| {
-            state.constrain_with_warning(
-                dependency,
-                &notif_ctx.role,
-                notif_ctx.rel_type,
-                span,
-                own,
-                neighbour,
-                false,
-                notif_ctx.receiver_is_echo,
-                asked,
-            )
-        });
-
-        if constrained {
-            Ok(ConstraintAction::Constrained(changed, warnings))
-        } else {
-            Ok(ConstraintAction::Derive)
-        }
-    }
-
     /// Layer-creating selectors (e.g. `layer { … }`, `loc(…)`) return
     /// `Some(LayerSpec)` describing the ephemeral layer they want materialized
     /// before this command's query runs. The statement-execution layer is
@@ -1516,13 +886,12 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// pending statements drain before the layer is created so the layer
     /// `parent_id` and `eph_ids` reflect prior side effects in order.
     ///
-    /// **Do not call `layer_spec` from inside [`Selector::derive_from_parent`],
-    /// [`Selector::derive_from_child`], or [`Selector::derive_from_provider`]**.
-    /// Those derive methods run *after* `compute_selected` has already
+    /// **Do not call `layer_spec` from inside [`Selector::derive_from_provider`]**.
+    /// That derive method runs *after* `compute_selected` has already
     /// materialised the layer for this selector; calling `layer_spec` again
     /// would either re-materialise (with a stale parent chain) or hit the
     /// cache redundantly.  If your selector implements `layer_spec`, leave
-    /// the derive methods at their trait defaults.
+    /// the derive method at its trait default.
     ///
     /// Default: `None`.
     ///
@@ -1598,158 +967,6 @@ pub trait Selector: std::fmt::Debug + Verb {
             )
             .await?;
         Ok(Some(selection.into_inner()))
-    }
-
-    async fn derive_from_parent(
-        &self,
-        ctx: &mut ExecutionContext,
-        index: &Index,
-        predicate: &StatementPredicate,
-        parent: &Statement,
-        notif_ctx: &NotificationContext,
-        parent_scope: ScopeContext,
-        children_scope: ScopeContext,
-        demands: FamilyDemands,
-        bound: ReadBound,
-    ) -> Result<Option<Selection>> {
-        // A layer-materialising command's selection comes from ITS OWN LAYER,
-        // never from a neighbour.  Its predicate is not expressible as SQL --
-        // `search` contributes no composite filter -- so the read below cannot
-        // honour it and returns the parent's children verbatim, presented as
-        // matches.  `macro("M") { search("x") }` came back as M's children.
-        //
-        // The command has already had its chance: Phase R runs
-        // `Command::compute_selection` for every statement under tree-complete
-        // visibility, and a scoped search is answered from its scope's byte
-        // ranges (`SearchSelector::fusion_scope`).  So no selection here means
-        // the search genuinely matched nothing in that scope, and NOTHING is
-        // the right answer -- fabricating one makes it a wrong answer whose
-        // wrongness depends on which side the planner resolved first.
-        //
-        // `Command::has_layer_spec` already gates the own-read path in
-        // `command.rs`; it belongs here too.
-        if self.has_layer_spec() {
-            return Ok(None);
-        }
-        let parent_sel = match parent.get_selection(&ctx) {
-            Some(selection) => selection,
-            None => return Ok(None),
-        };
-        let parent_rows = parent_sel.instance_ids();
-        // A cut parent is derived from by the rows it has, and those bound
-        // its optional statement; what is derived from it is cut (below).
-        let parent_ids: &[SymbolInstanceId] = match &parent_rows {
-            Operand::Whole(rows) => rows.ids(),
-            Operand::Cut(rows) => rows.legacy_cut_ids(),
-        };
-        let eph = &ctx.eph;
-        let traversal = match notif_ctx.mode {
-            TraversalMode::Unnest => Traversal::default().into(),
-            mode => Traversal::default()
-                .direct_only(mode)
-                .outer_parent(parent_ids),
-        };
-        // M4: carry the receiver's own predicate into the derive read so it
-        // fetches only matching children.  `find_child_instance_ids` reads it
-        // through the dedicated `compose_derive_*` channel — NOT the
-        // traversal's family channels, which relate a node to its displayed
-        // family and must stay type-agnostic.
-        let derived = index
-            .find_child_instance_ids(
-                &parent_rows,
-                notif_ctx.rel_type,
-                &traversal,
-                predicate.conjunction(),
-                notif_ctx.within.as_ref(),
-                eph,
-            )
-            .await
-            .map_err(|e| anyhow::anyhow!("Failed to find child instance IDs: {}", e))?;
-        // A derive cut by its limit is read back by the rows it found all
-        // the same; the selection is marked cut below.
-        let derive_capped = derived.is_cut();
-        let decl_ids = match derived {
-            Operand::Whole(rows) => rows.into_ids(),
-            Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
-        };
-
-        let mut selection = find_symbol_by_instance_id(
-            index,
-            predicate,
-            &decl_ids,
-            parent_scope,
-            children_scope,
-            demands,
-            bound,
-            eph,
-        )
-        .await?;
-
-        // An echo of a truncated parent is itself truncated: `decl_ids` was
-        // derived from the parent ids that survived its LIMIT, so rows the
-        // parent never fetched have no children here either.  The id-scoped
-        // query above cannot notice that, so carry the flag across — otherwise
-        // the echo renders short with nothing saying why.
-        selection.budget_bounded |= parent_sel.budget_bounded;
-        // A truncated derive read must not launder into an unflagged selection:
-        // the id-fetch above hit the safety limit, so the derived set is
-        // incomplete regardless of what the by-id re-read (which a selector
-        // predicate can shrink below the cap) reports.  M3 then keeps this
-        // selection out of composition; M8 says it.
-        //
-        // And what is derived from a cut statement is cut: these are the
-        // children of the rows the parent happens to hold, not of the rows it
-        // means.  A derive that fit its own limit used to come out unflagged,
-        // and could then narrow others on that sample.
-        if derive_capped || parent_sel.cut() {
-            selection.mark_cut();
-        }
-
-        Ok(Some(selection))
-    }
-
-    /// What the optional statement [`Selector::derive_from_parent`] produced
-    /// passed over: the folded symbols that sit where its children sit and
-    /// match the statement's own predicate.  `None` when there are none, and for
-    /// a selector whose derivation is not an optional statement.
-    ///
-    /// The same read as the derive, with the optional statement's filter replaced
-    /// by its complement -- so the two cannot disagree about what "would have
-    /// been listed" means.  Only the default mode leaves anything out for being
-    /// folded: `unnest` lists everything and `nested` asks about depth.
-    async fn left_out_of_parent(
-        &self,
-        ctx: &mut ExecutionContext,
-        index: &Index,
-        predicate: &StatementPredicate,
-        parent: &Statement,
-        notif_ctx: &NotificationContext,
-    ) -> Result<Option<LeftOut>> {
-        if self.has_layer_spec() || notif_ctx.mode != TraversalMode::Unfolded {
-            return Ok(None);
-        }
-        let parent_rows = match parent.get_selection(&ctx) {
-            Some(selection) => selection.instance_ids(),
-            None => return Ok(None),
-        };
-        // As in the derive it is the complement of: a cut parent's rows.
-        let parent_ids: &[SymbolInstanceId] = match &parent_rows {
-            Operand::Whole(rows) => rows.ids(),
-            Operand::Cut(rows) => rows.legacy_cut_ids(),
-        };
-        let eph = &ctx.eph;
-        let found = index
-            .find_child_instance_ids(
-                &parent_rows,
-                notif_ctx.rel_type,
-                &Traversal::default().folded_only().outer_parent(parent_ids),
-                predicate.conjunction(),
-                notif_ctx.within.as_ref(),
-                eph,
-            )
-            .await
-            .map_err(|e| anyhow::anyhow!("Failed to find left-out children: {}", e))?;
-        LeftOut::named(index, found, eph).await
     }
 
     /// The selection a statement takes from the statement whose label it

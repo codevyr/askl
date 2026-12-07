@@ -157,11 +157,9 @@ fn children_are_reached_through_a_folded_container() {
 fn multi_hop_constrains_correctly() {
     // func("func_a") { { "data_macro_only" } } — 2 hops from func_a to data_macro_only.
     //
-    // 1. func_a computes: [func_a]
-    // 2. Middle {} derives direct children of func_a: [macro_m, data_d]
-    // 3. Inner "data_macro_only" computes: [data_macro_only]
-    // 4. Inner notifies middle {} (Parent): constrain middle {} — retain nodes that
-    //    are parents of data_macro_only → macro_m retained, data_d dropped.
+    // The direct children of func_a are macro_m and data_d; of them only
+    // macro_m is a parent of data_macro_only: macro_m is kept, data_d is
+    // not.
     const QUERY: &str = r#"func("func_a") { { "data_macro_only" } }"#;
     let res = run_query(TEST_INPUT_TYPE_FILTER, QUERY);
 

@@ -370,9 +370,9 @@ fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
         .collect()
 }
 
-/// The derive's own read (`Selector::derive_from_parent`,
-/// `Command::notify_from_selection`), under `edge` instead of the edge the
-/// query wrote: the rows of the asked statement that `from` relates to.  An
+/// The derive read (`find_child_instance_ids`, as an optional statement is
+/// read from its parent, `super::optional`), under `edge` instead of the
+/// edge the query wrote: the rows of the asked statement that `from` relates to.  An
 /// optional statement passes over folded symbols there, so it does here, and
 /// what it would not have listed is not counted.  `parts` are the terms of the
 /// asked statement's predicate the read conjoins.
@@ -489,8 +489,8 @@ fn rows_not_read_through(
 /// other statement in the core below it, and what the walk takes for that
 /// child (rows not read through the line to `statement`, or what was found
 /// below it in turn) is exactly the rows the read started from.  Elsewhere
-/// (and with the switch off, where no read is compiled) `None`, and the
-/// walk is made as before.  Whole only: a cut read is walked as before.
+/// `None`, and the walk is made as before.  Whole only: a cut read is walked
+/// as before.
 fn rows_read_from_below(
     statement: &Rc<Statement>,
     ctx: &ExecutionContext,

@@ -1,5 +1,4 @@
-//! AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS (unit O1b),
-//! behind the switch [`ExecutionContext::compile_core`].
+//! AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS (unit O1b).
 //!
 //! An optional statement lists what its one neighbour's rows relate to and
 //! never removes a row from its neighbour (law 8, [`super::core`]).  Its
@@ -13,10 +12,9 @@
 //! # When
 //!
 //! Last in its tree ([`Statement::run_trees`]): after the compiled cores are
-//! read ([`super::compiled::compile_tree`]), the lone label uses given
-//! ([`super::given::give_lone`]) and the worklist run, which answers no core
-//! (a core too big for one read is read in stages, unit G1a) and notifies no
-//! optional statement.
+//! read ([`super::compiled::compile_tree`]; a core too big for one read is
+//! read in stages, unit G1a) and the lone label uses given
+//! ([`super::given::give_lone`]).
 //!
 //! The placed reads (`stage=after driver=kept from=%n`) are executed in the
 //! order placed, LEVEL BY LEVEL OUTWARD FROM THE CORE: the statements next
@@ -30,8 +28,7 @@
 //! The derive reads that exist (`index::db_diesel::read::derive`): from a
 //! parent, the children of its rows (`find_child_instance_ids`); from a
 //! child, the parents of its rows (`find_parent_instance_ids`); then the rows
-//! by id with their families (`find_symbol_by_instance_id`), as a
-//! notification derived them.  WITHOUT THE PROBE IDS (`within`): a probe of
+//! by id with their families (`find_symbol_by_instance_id`).  WITHOUT THE PROBE IDS (`within`): a probe of
 //! the statement bound by its neighbour reads a superset of what the
 //! neighbour's final rows relate to, so it removes nothing, and without it
 //! the read is a function of the neighbour's final ids, the statement's
@@ -66,9 +63,6 @@
 //! where the neighbour stands, the line, the neighbour's rows and whether
 //! they are whole); the test is the statement's own (`fused`, else its
 //! filter conjunction: an optional statement has no emitting selector).
-//!
-//! With the switch off the worklist derives every optional statement by its
-//! notifications, as before.
 
 use super::*;
 use crate::execution_context::selector_state_with;
@@ -102,7 +96,7 @@ pub(crate) struct FromNeighbour {
     /// what is read from them is cut).
     pub(crate) rows: Operand<SymbolInstanceId>,
     /// The neighbour's rows stopped at the result budget; carried to the
-    /// statement read from a parent, as a notification carried it.
+    /// statement read from a parent.
     budget_bounded: bool,
     /// How far the statement reaches into containment
     /// ([`Statement::listing_mode`]).
@@ -124,7 +118,7 @@ impl FromNeighbour {
     /// The scopes are the statement's own: from a parent, its parent and
     /// children scopes as they are built now; from a child, its parent scope
     /// and the child's rows (the side it is read from, part of it: `whole_side`
-    /// false, as the notification from a child bound it).
+    /// false).
     pub(crate) fn of(
         statement: &Statement,
         neighbour: &Statement,
@@ -403,14 +397,13 @@ pub(super) async fn read_optional_statements(
 #[cfg(test)]
 mod tests {
     use crate::cfg::ControlFlowGraph;
-    use crate::diagnostic::{Diagnostic, DiagnosticKind};
+    use crate::diagnostic::DiagnosticKind;
     use crate::execution_context::{statement_key, ExecutionContext};
     use crate::hierarchy::Hierarchy;
-    use crate::span::Span;
     use crate::statement::compiled::at_least;
     use crate::statement::Statement;
     use crate::test_util::{
-        get_shared_index, run_query_with_executor, TEST_INPUT_A, TEST_INPUT_ESCALATION,
+        get_shared_index, run_query_with_context, TEST_INPUT_A, TEST_INPUT_ESCALATION,
         TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_REFERENCE_ROLES,
     };
     use index::db_diesel::sql_trace::{SqlTrace, Step};
@@ -456,8 +449,7 @@ mod tests {
                 .iter()
                 .filter(|r| {
                     r.issuer.is_some_and(|i| {
-                        i.statement == Some(optional)
-                            && matches!(i.step, Step::After(_) | Step::Notify(_))
+                        i.statement == Some(optional) && matches!(i.step, Step::After(_))
                     })
                 })
                 .map(|r| r.rendered.clone())
@@ -497,38 +489,24 @@ mod tests {
         }
     }
 
-    /// Runs `query` on fixture A under the executor chosen (`compile_core`)
-    /// and returns its answer, written out sorted (nodes, reference edges
-    /// with where each is written, containment edges, warnings), and how
-    /// many SQL statements the request issued.
-    fn answer_and_statements(query: &str, compile_core: bool) -> (Vec<String>, usize) {
+    /// Runs `query` on fixture A and returns how many SQL statements the
+    /// request issued.
+    fn statements_issued(query: &str) -> usize {
         let rt = tokio::runtime::Runtime::new().unwrap();
         let local = tokio::task::LocalSet::new();
         local.block_on(&rt, async {
             let index = get_shared_index(TEST_INPUT_A).await;
             let trace = SqlTrace::new();
-            let res = trace
+            trace
                 .scope(async {
                     let roots = index.load_root_layers().await.unwrap();
                     let cfg = ControlFlowGraph::from_symbols(index);
                     let root = crate::parser::parse(query).unwrap();
                     let mut ctx = ExecutionContext::new(roots);
-                    ctx.compile_core = compile_core;
-                    root.execute(&mut ctx, &cfg).await.unwrap()
+                    root.execute(&mut ctx, &cfg).await.unwrap();
                 })
                 .await;
-            let mut answer: Vec<String> = Vec::new();
-            answer.extend(res.nodes.as_vec().iter().map(|n| format!("node {n:?}")));
-            answer.extend(res.edges.as_vec().iter().map(|(from, to, at)| {
-                format!(
-                    "edge {:?}/{:?} -> {:?}/{:?} at {at:?}",
-                    from.symbol_id, from.instance_id, to.symbol_id, to.instance_id
-                )
-            }));
-            answer.extend(res.has_edges.as_vec().iter().map(|h| format!("has {h:?}")));
-            answer.extend(res.warnings.iter().map(|w| format!("warning {w:?}")));
-            answer.sort();
-            (answer, trace.records().len())
+            trace.records().len()
         })
     }
 
@@ -543,45 +521,17 @@ mod tests {
     /// instances those references end on and what each holds (6).
     #[test]
     fn an_edge_to_an_optional_statement_is_read_once() {
-        let (_, statements) = answer_and_statements(r#""main" { { } }"#, true);
+        let statements = statements_issued(r#""main" { { } }"#);
         assert_eq!(statements, 19, "`\"main\" {{ {{ }} }}`");
-    }
-
-    /// The answer is the same with the edges read once: the nodes, the
-    /// reference edges (with the instance each is drawn to and where it is
-    /// written) and the containment edges, beside the worklist's (with the
-    /// switch off, which this unit does not touch), for a chain of optional
-    /// statements below a core and above one, and for a fan.
-    #[test]
-    fn an_edge_read_once_draws_the_same_answer() {
-        for query in [
-            r#""main" { { } }"#,
-            r#""main" { { { } } }"#,
-            r#""main" { { } ; func }"#,
-            r#"{ { "b" } }"#,
-            r#"{ "b" ; { } }"#,
-            r#"func { "b" { } }"#,
-        ] {
-            let (compiled, _) = answer_and_statements(query, true);
-            let (worklist, _) = answer_and_statements(query, false);
-            assert!(!compiled.is_empty(), "`{query}` answers something");
-            assert_eq!(compiled, worklist, "`{query}`");
-        }
     }
 
     /// One warning as a test reads it: its span's start, its kind, its words.
     type Said = (usize, DiagnosticKind, String);
 
-    /// What `query` says on `fixture` at read cap `cap` under the executor
-    /// chosen: each warning's span start, kind and message, and how many
+    /// What `query` says on `fixture` at read cap `cap`: each warning's span start, kind and message, and how many
     /// rows of the answer each statement shows (by the start of its span).
-    fn notices(
-        fixture: &str,
-        query: &str,
-        cap: usize,
-        compile_core: bool,
-    ) -> (Vec<Said>, HashMap<usize, usize>) {
-        let (res, _) = run_query_with_executor(fixture, query, compile_core, Some(cap));
+    fn notices(fixture: &str, query: &str, cap: usize) -> (Vec<Said>, HashMap<usize, usize>) {
+        let (res, _) = run_query_with_context(fixture, query, Some(cap));
         let mut rows: HashMap<usize, usize> = HashMap::new();
         for node in res.nodes.0.iter() {
             for s in &node.query_statements {
@@ -610,8 +560,7 @@ mod tests {
     }
 
     /// A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): what the `n`th
-    /// statement of `query` says on `fixture` at read cap `cap`, with the
-    /// switch on, is one notice, the lower bound [`at_least`] writes for the
+    /// statement of `query` says on `fixture` at read cap `cap` is one notice, the lower bound [`at_least`] writes for the
     /// rows it shows, said as a truncation (what marks the answer
     /// incomplete), and no statement of the query says "too many results"
     /// unless it is listed in `lone` (a core of one cut by its own read,
@@ -619,7 +568,7 @@ mod tests {
     fn says_at_least(fixture: &str, query: &str, cap: usize, n: usize, lone: &[usize]) -> usize {
         let statement = statement_at(query, n);
         let start = statement.command().query_statement_span().start();
-        let (said, rows) = notices(fixture, query, cap, true);
+        let (said, rows) = notices(fixture, query, cap);
         let shown = rows.get(&start).copied().unwrap_or(0);
         let own: Vec<&Said> = said.iter().filter(|w| w.0 == start).collect();
         let expected = at_least(&statement, shown);
@@ -685,35 +634,9 @@ mod tests {
             (TEST_INPUT_ESCALATION, r#"mod("modx") { func { } }"#),
             (TEST_INPUT_A, r#""main" { { { } } }"#),
         ] {
-            let (said, _) = notices(fixture, query, 1000, true);
+            let (said, _) = notices(fixture, query, 1000);
             assert!(
                 said.iter().all(|w| w.1 != DiagnosticKind::Truncation),
-                "`{query}`: {said:?}"
-            );
-        }
-    }
-
-    /// With the switch off the worklist says what it said: "too many
-    /// results" on the cut optional statement, never "at least".
-    #[test]
-    fn the_worklist_still_says_too_many_results() {
-        for (fixture, query, cap, n) in [
-            (TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#, 3, 1),
-            (TEST_INPUT_ESCALATION, r#"g"in_*" { data }"#, 2, 1),
-            (TEST_INPUT_ESCALATION, r#"g"in_*" { }"#, 2, 1),
-        ] {
-            let statement = statement_at(query, n);
-            let selector = statement.command().selectors().next().unwrap();
-            let start = statement.command().query_statement_span().start();
-            let incomplete = Diagnostic::incomplete(Span::from_pest(
-                selector.span(),
-                statement.command().span().input(),
-            ));
-            let (said, _) = notices(fixture, query, cap, false);
-            let own: Vec<&String> = said.iter().filter(|w| w.0 == start).map(|w| &w.2).collect();
-            assert!(!own.is_empty(), "`{query}`: {said:?}");
-            assert!(
-                own.iter().all(|m| **m == incomplete.message),
                 "`{query}`: {said:?}"
             );
         }

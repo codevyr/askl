@@ -116,7 +116,6 @@ legend:
      key   step=given           the rows its source gives it before its tree is placed: its labels' rows that pass its own words, read by id, without a notification; or its layers' rows that pass its own words, to the probe cap
      key   step=materialise     making the statement's ephemeral layers
      key   step=notices         the warnings and notices said once every statement ran
-     key   step=notify          a notification from the statement it names (notify:%n), which changed its selection
      key   step=own             the statement's own read
      key   step=probe           issued for the probe it names (probe:%n)
      key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families

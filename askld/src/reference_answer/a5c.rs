@@ -2,8 +2,8 @@
 //! of notes (one JSON object per line: `fixture`, `query`, `own`,
 //! `neighbour`, `id`) from `ASKL_A5C_IN` and writes, per line, whether the
 //! note is true under each reading ([`super::note_truth`]) to
-//! `ASKL_A5C_OUT`.  The lists come from the corpus comparison of the two
-//! executors (`a5.rs`, `ASKL_A5_OUT`).
+//! `ASKL_A5C_OUT`.  The lists come from the notices of the corpus
+//! measurements (`a5.rs`, `ASKL_A5_OUT`).
 
 use super::note_truth;
 use serde_json::json;

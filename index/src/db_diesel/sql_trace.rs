@@ -60,7 +60,7 @@
 //! ## Who a statement was issued for
 //!
 //! The executor runs the work of each query statement as a future of its
-//! own (its layers, each probe, its read, each notification it receives)
+//! own (its layers, each probe, its reads)
 //! and wraps it in [`issued_for`], which sets an [`Issuer`] task-local for
 //! that future alone.  Every statement recorded while it is polled carries
 //! that issuer ([`SqlRecord::issuer`]); one issued outside every such
@@ -115,38 +115,31 @@ pub enum Step {
     Probe(usize),
     /// The statement's own read (phase R).
     Read,
-    /// A notification the statement received from another, named by its
-    /// identity as [`Issuer::statement`] is.
-    Notify(usize),
     /// The warnings and notices said once every statement has run.
     Notices,
     /// The edges and the containment drawn between the answer's rows.
     Answer,
     /// One read of a compiled core (unit A4, `read/compiled.rs`): its
-    /// position among the request's compiled reads.  Issued only with the
-    /// switch `ExecutionContext::compile_core` on (the default since A6).
+    /// position among the request's compiled reads.
     Compiled(usize),
     /// The rows a compiled read kept of the statement, read back with what
     /// the rest of the engine consumes of them (unit A4c): the position of
-    /// that compiled read.  Issued only with the switch on.
+    /// that compiled read.
     CompiledRows(usize),
     /// A count of a walk from the statement, made to choose a compiled
     /// core's root (unit A4d): its position among the request's counts.
-    /// Issued only with the switch on.
     Count(usize),
     /// The rows of a label use, given by its label's statement and filtered
     /// by the use's own words (unit C1): the operand read placed
-    /// `stage=before`.  Issued only with the switch on.
+    /// `stage=before`.
     Given,
     /// An optional statement's read from the final rows of its neighbour
     /// toward its core, named by its identity as [`Issuer::statement`] is
-    /// (unit O1b): the read placed `stage=after`.  Issued only with the
-    /// switch on.
+    /// (unit O1b): the read placed `stage=after`.
     After(usize),
     /// A stage of a core too big for one read (unit G1a): one statement
     /// read by itself, bound by its whole neighbours; the stage read's
-    /// position among the request's stage reads.  Issued only with the
-    /// switch on.
+    /// position among the request's stage reads.
     Stage(usize),
 }
 

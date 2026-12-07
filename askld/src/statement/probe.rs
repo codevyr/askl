@@ -12,8 +12,8 @@
 //! iff every branch combination resolves — the union of the combination
 //! results is then exact under the either-edge semantics.
 //!
-//! Sound by monotonicity: a role is at least as permissive as the
-//! edge-evidence relation the worklist later narrows by, and a neighbour's
+//! Sound by monotonicity: a role is at least as permissive as the edge
+//! the statement's rows are finally related by, and a neighbour's
 //! resolved set is a superset of its final selection — so a
 //! refinement-resolved set is a superset of the statement's final
 //! selection, exact in composition.
@@ -351,7 +351,7 @@ pub(crate) fn first_probes(statements: &[usize]) -> Vec<Attempt> {
 /// of any size cannot make the answer "too many".
 ///
 /// Sound for the same reason as before: a role or a test is at least as
-/// permissive as the evidence the worklist later narrows by, and a
+/// permissive as the edge the statement's rows are finally related by, and a
 /// neighbour's resolved set is a superset of its final selection, so what a
 /// probe resolves is a superset of the statement's final rows.  A capped
 /// neighbour is absent by construction: it is not in
@@ -592,15 +592,14 @@ pub(super) async fn wave_zero(
 /// The refinement rounds of Phase P, to fixpoint, after [`wave_zero`].
 ///
 /// `compiled` are the statements (by identity) of the tree's cores the
-/// compiled core answers (unit A4c, the switch of A4 on; empty with it
-/// off): they are not refined.  A refinement round only resolves a
-/// statement for the worklist, and the compiled read resolves those
-/// statements instead, from the plan, which reads wave 0 alone.  They are
-/// not candidates; they stay neighbours of the others with what wave 0
-/// resolved them to.  With the switch on it holds the optional statements
-/// too, which are read once from their neighbours' final rows (unit O1c),
-/// except those around an edge narrowed to a role word
-/// ([`super::compiled::TreePlan::not_refined`]).
+/// compiled core answers (unit A4c): they are not refined.  The compiled
+/// read resolves those statements, from the plan, which reads wave 0 alone.
+/// They are not candidates; they stay neighbours of the others with what
+/// wave 0 resolved them to.  It holds the optional statements too, which
+/// are read once from their neighbours' final rows (unit O1c), except those
+/// around an edge narrowed to a role word
+/// ([`super::compiled::TreePlan::not_refined`]): what a role word passed
+/// over (notice 3) reads their probes.
 pub(super) async fn refine(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,

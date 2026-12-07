@@ -272,8 +272,8 @@ pub(crate) fn counts_of(
             continue;
         };
         // A provider not computed yet is in the tree being probed or a later
-        // one (the plan of each tree is placed right after its wave 0 with
-        // the switch of A4 on, unit A4c): its count is for a later tree's
+        // one (the plan of each tree is placed right after its wave 0, unit
+        // A4c): its count is for a later tree's
         // core, placed once it has run.
         let provider = &statements[provider - 1];
         if !provider.is_computed(ctx) {
@@ -337,7 +337,7 @@ pub(crate) fn counts_of(
         }
     }
     // The walks counted after wave 0 to choose a compiled core's root (unit
-    // A4d; only with the switch of A4 on), by the child statement of the line
+    // A4d), by the child statement of the line
     // walked: each statement is the child of one line.
     if !ctx.compiled.walk_counts.is_empty() {
         let line_of: HashMap<Value, Value> = ir.conditions().map(|(v, c)| (c.child, v)).collect();

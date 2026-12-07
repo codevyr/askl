@@ -1,37 +1,30 @@
-//! `compile_core`: THE EXECUTOR OF A CORE (unit A4), behind the switch
-//! [`ExecutionContext::compile_core`], on by default since unit A6.  With
-//! the switch off (`ASKL_COMPILE_CORE=off`) the worklist answers every core
-//! as before A4; the off value and the worklist's core path go with unit A7.
+//! `compile_core`: THE EXECUTOR OF A CORE (unit A4).
 //!
 //! A core is an acyclic join; its meaning is the full reduction, every row
 //! of every statement taking part in a match of the whole core (`2-algebra.md`
-//! §5).  The worklist approximates it by notifications between statements,
-//! and under a cut it can keep rows that lie on no match (adversarial case
-//! 17; `reference_answer/agreement.rs::KNOWN`).  Here the core is read as
-//! the design compiles it: "as nested tests from the resolved end: one
+//! §5).  The core is read as the design compiles it: "as nested tests from the resolved end: one
 //! statement; then the rest is read top-down from the survivors"
 //! (`2-algebra.md` §5), from the root the plan chose
 //! ([`crate::plan::place_reads`], unit A3).
 //!
 //! # What it does, per top-level statement
 //!
-//! Phase M and wave 0 of the probes run as without the switch.  Then:
+//! Phase M and wave 0 of the probes run first.  Then:
 //!
 //! 1. The plan of the query is placed ([`crate::plan`]) from wave 0
 //!    (`Counts::own`) and, for a core whose direction is in doubt, from the
 //!    count reads made right after it ([`count_walks`], unit A4d:
 //!    `Counts::walks`, which choose the core's root), and the cores of the
-//!    tree the compiler takes are decided ([`TreePlan`], unit A4c).  Their statements are not
-//!    refined (the refinement rounds resolve a statement for the worklist;
-//!    the compiled read resolves it), except in a core with an edge narrowed
-//!    to a role word, whose notice reads those probes
+//!    tree are decided ([`TreePlan`], unit A4c).  Their statements are not
+//!    refined (the compiled read resolves them), except in a core with an
+//!    edge narrowed to a role word, whose notice reads those probes
 //!    ([`TreePlan::not_refined`]); and their own reads (phase R) are not
 //!    made: what those said that a user sees, "matched no symbols", is said
 //!    from wave 0 ([`own_words_matched`], `Command::own_read_notices`).  A
 //!    statement with no wave-0 probe keeps its own read.
 //! 2. For each core of two or more statements (every one: a core too big
 //!    for one read is read in stages first, [`super::staged`]), ONE compiled read ([`index::db_diesel::CoreRead`],
-//!    unit A4b), after the tree's own reads, before its worklist: from the
+//!    unit A4b), after the tree's own reads: from the
 //!    root, the statements beyond are walked to outward (each walk keeping the pairs it found), their survivors kept inward
 //!    (the nested tests), and each statement's rows read back out from the
 //!    rows kept of its neighbour toward the root; every statement's rows
@@ -39,17 +32,16 @@
 //!    itself (`Placement::Read`: its wave-0 probe resolved it, whole) is not
 //!    walked to: its ids are bound and its line is a test, both ways.
 //! 3. Each statement's kept rows are read back by id with their families
-//!    ([`crate::verb::find_symbol_by_instance_id`], the read the worklist
-//!    derives with), concurrently, each scope binding a compiled neighbour by
+//!    ([`crate::verb::find_symbol_by_instance_id`]), concurrently, each scope binding a compiled neighbour by
 //!    what the read kept of it ([`CompiledFacts::kept_of`]), and installed as
 //!    its selection: the form the rest of the engine consumes (the families
 //!    draw the answer's edges beyond the edge cap, and feed the optional
-//!    statements).  The statement is FINAL: the worklist sends it no
-//!    notification.
-//! 4. The worklist then runs as it does without the switch; no core is left
-//!    to it, and it notifies no optional statement; the optional
-//!    statements are read last, outward, each from the final rows of its
-//!    neighbour toward its core ([`super::optional`], unit O1b).  Drawn
+//!    statements).  The statement is FINAL: nothing after the read changes
+//!    its rows.
+//! 4. The lone label uses are given their rows ([`super::given::give_lone`]);
+//!    the optional statements are read last, outward, each from the final
+//!    rows of its neighbour toward its core ([`super::optional`], unit
+//!    O1b).  Drawn
 //!    statements, edges, notices and the response are produced by the code that
 //!    exists.
 //!
@@ -114,8 +106,7 @@
 //! walks to it from its neighbour, its filter conjunction (its refinement
 //! predicate: `all` adds no test of its own) the test of the rows that walk
 //! reaches.  Its rows are then what the read kept of it, cut as any walked
-//! statement's are.  A lone `all` statement is its own read, as without the
-//! switch.
+//! statement's are.  A lone `all` statement is its own read.
 //!
 //! # A core nothing starts is read within its budget (unit C4)
 //!
@@ -167,9 +158,8 @@
 //! ([`super::staged`]): each statement next to a whole one by itself, bound
 //! by its whole neighbours, handed on as ids when whole and as a test when
 //! cut; then the core is read once here, as placed when every statement is
-//! whole or handed on.  No core is left to the worklist.  A core of one
-//! statement needs no compiling: its own read is its answer, as without the
-//! switch (a lone label use is given its rows by
+//! whole or handed on.  A core of one statement needs no compiling: its own
+//! read is its answer (a lone label use is given its rows by
 //! [`super::given::give_lone`]).
 //!
 //! # A core says what survives below a statement walked to from its child (unit N2)
@@ -190,9 +180,9 @@
 //!   "too many results" (`Truncation`) warning of a compiled statement that
 //!   kept its own read is still dropped: the compiled read says its own
 //!   (the "at least N" notice).
-//! - The notes the worklist's notifications say when a neighbour empties a
-//!   statement ("matched symbols, but none of them relate to …", "`some …`
-//!   found nothing that relates to …") are said for a compiled core of two
+//! - The notes of a neighbour that empties a statement ("matched symbols,
+//!   but none of them relate to …", "`some …` found nothing that relates to
+//!   …") are said for a compiled core of two
 //!   statements from wave 0 and the read's empty, uncut rows (unit A5b), and
 //!   for a core of any size from the facts the read returns when its root
 //!   kept no row (unit A5c, [`emptiness_note`], which states the reading
@@ -246,8 +236,8 @@ pub struct CompiledFacts {
     pub(crate) staged: HashMap<usize, super::staged::StagedRows>,
     /// How many stage reads the request issued (`Step::Stage`).
     pub(crate) stage_reads: usize,
-    /// The statements of the compiled cores, by identity: final, the
-    /// worklist notifies them of nothing.
+    /// The statements of the compiled cores, by identity: final, given no
+    /// rows from a label after their core's read ([`super::given::give_lone`]).
     finals: HashSet<usize>,
     /// How many compiled reads the request issued.
     reads: usize,
@@ -270,21 +260,16 @@ pub struct CompiledFacts {
     /// count reads ([`TreePlan::decide`]).  The query is placed whole each
     /// time; the tree's own part of it is what the engine decided for that
     /// tree.  `askl explain` prints these and computes none of its own: a
-    /// tree the execution failed before placing has none, and with the
-    /// switch off no tree has one.
+    /// tree the execution failed before placing has none.
     pub placements: Vec<(usize, Placed)>,
     /// The label uses of the cores the compiler takes, by identity: the
     /// rows each was given before its tree was placed (unit C1,
     /// [`super::given::give_before_placement`]).
     pub(crate) given: HashMap<usize, super::given::Given>,
-    /// The lone label uses given their rows before their tree's worklist
-    /// ([`super::given::give_lone`]), by identity: the worklist notifies
-    /// them of nothing from their labels.
-    pub(crate) lone: HashSet<usize>,
     /// The layers each statement with a materialised source made in phase
-    /// M of its tree, by identity (unit C3): what its rows are read from.
-    /// Recorded with the switch off too: the reference evaluator reads a
-    /// statement's layers by it (unit L1).
+    /// M of its tree, by identity (unit C3): what its rows are read from,
+    /// and what the reference evaluator reads a statement's layers by (unit
+    /// L1).
     pub(crate) layers_made: HashMap<usize, Vec<i64>>,
     /// The materialised sources of the cores the compiler takes whose
     /// layers' rows were too many to give (unit C3): the core's read reads
@@ -372,12 +357,6 @@ impl CompiledFacts {
         self.finals.contains(&statement)
     }
 
-    /// Whether `statement` (by identity) is a lone label use given its
-    /// labels' rows without a notification (unit C1).
-    pub fn is_lone(&self, statement: usize) -> bool {
-        self.lone.contains(&statement)
-    }
-
     /// Whether `statement` was given its rows before its tree was placed,
     /// or, for a materialised source, had its layers' rows read then.
     pub fn given_before_placement(&self, statement: usize) -> bool {
@@ -392,8 +371,7 @@ impl CompiledFacts {
     }
 
     /// What a compiled core kept of `statement` (by identity), once its read
-    /// has returned; `None` for every other statement, and always with the
-    /// switch off.
+    /// has returned; `None` for every other statement.
     pub fn kept_of(&self, statement: usize) -> Option<&Kept> {
         self.kept.get(&statement)
     }
@@ -613,7 +591,7 @@ impl TreePlan {
 
 /// THE COUNT READS THAT CHOOSE A COMPILED CORE'S ROOT (units A4d, A4e, E4),
 /// made for top-level statement `tree` after its wave 0, before its plan is
-/// placed, only with the switch on.  WHAT IS COUNTED, AND HOW FAR, IS THE
+/// placed.  WHAT IS COUNTED, AND HOW FAR, IS THE
 /// ESTIMATOR'S ([`Estimator::to_measure`], unit E4) over each core's
 /// alternative roots ([`crate::plan::place::root_choices`]): where they
 /// differ in walks not measured, the cheapest alternative's walks to their
@@ -761,8 +739,7 @@ fn resolved_ids(ctx: &ExecutionContext, statement: usize) -> Option<Vec<SymbolIn
 /// walked to when cut (unit E2), or as the root of a core nothing else
 /// starts (unit C4)
 /// (`reference_answer::layer_cores::every_statement_with_sources_is_taken`).
-/// And a core one read cannot take is read in stages (unit G1a): nothing
-/// leaves a core to the worklist.
+/// And a core one read cannot take is read in stages (unit G1a).
 fn every_source_is_taken(
     plan: &Plan,
     members: &[Value],
@@ -1071,11 +1048,10 @@ pub struct Emptied {
     pub along: Value,
 }
 
-/// THE NOTE OF AN EMPTY CORE (units A5b, A5c): what the worklist says when
-/// a neighbour empties a statement, said for a compiled core, which the
-/// worklist does not notify.  At most one note per core: the line it names
-/// and the notes said on its receiver (one per selector of a "none of
-/// them" receiver, as the worklist says it).
+/// THE NOTE OF AN EMPTY CORE (units A5b, A5c): what is said when a
+/// neighbour empties a statement of a compiled core.  At most one note per
+/// core: the line it names and the notes said on its receiver (one per
+/// selector of a "none of them" receiver).
 ///
 /// THE READING THE NOTES ARE TRUE UNDER (OPEN (A5c)).  "`S` matched symbols,
 /// but none of them [also] relate to `N`", said along the line between `S`
@@ -1089,8 +1065,8 @@ pub struct Emptied {
 /// beyond `P` narrows it, and the core is empty, so `P` keeps no row.  The
 /// alternative reading (OPEN (A5c)): "them" is `S`'s rows as the rest of the
 /// query on `S`'s side narrows them; under it every note said here is true
-/// as well (its rows are a subset), and some of the worklist's notes that
-/// are false under this one are true (`all_tests::non_existent_child_warning`).
+/// as well (its rows are a subset), and some notes that are false under
+/// this one are true (`all_tests::non_existent_child_warning`).
 ///
 /// WHAT IS KNOWN.  Wave 0 (or the own read of a statement without a probe)
 /// says what each statement's words match ([`own_words`]); the read kept no
@@ -1137,8 +1113,8 @@ pub struct Emptied {
 /// On a core of two statements this is A5b's rule: the one line, from the
 /// root `a` (a candidate: its words matched) to the leaf `b`, by (F), on
 /// `b`.  A core with a statement whose words matched nothing says no note:
-/// that statement has its "matched no symbols", the cause, and the worklist
-/// says nothing more (another line can be empty as well: `"main" { type
+/// that statement has its "matched no symbols", the cause, and nothing more
+/// is said (another line can be empty as well: `"main" { type
 /// "a"; has "a" }`, where the second line is empty too, is true but not
 /// said).  A cut read says "at least N" of every
 /// statement and no note: what it did not read may relate.  Where no line
@@ -1161,8 +1137,8 @@ pub(super) fn emptiness_note(
     let facts = facts?;
     let statement = |v: Value| &statements[v - 1];
     // A statement whose words matched nothing is the cause, and says so
-    // ("matched no symbols"); nothing else is said of the core, as the
-    // worklist says nothing more (`an_inherited_emptiness_is_not_reported_again`).
+    // ("matched no symbols"); nothing else is said of the core
+    // (`an_inherited_emptiness_is_not_reported_again`).
     if kept
         .iter()
         .any(|k| own_words(ctx, statement(k.statement)) == OwnWords::Nothing)
@@ -1181,7 +1157,7 @@ pub(super) fn emptiness_note(
             .map(|(c, _)| *c)
     };
     // "`own` matched symbols, but none of them [also] relate to
-    // `neighbour`", once per selector of `own`, as the worklist says it.
+    // `neighbour`", once per selector of `own`.
     let none_relate = |own: Value, neighbour: Value, conjoined: bool| -> Vec<Diagnostic> {
         let receiver = statement(own);
         let command = receiver.command();

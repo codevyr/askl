@@ -34,17 +34,15 @@ fn explain_with(
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
 ) -> String {
-    // The server's default since unit A6: the compiled core.
-    explain_switched(fixture, query, read_cap, timing, true, None)
+    explain_under(fixture, query, read_cap, timing, None)
 }
 
-/// [`explain_with`], with the compiled core (unit A4's switch) on or off.
-fn explain_switched(
+/// [`explain_with`], under the budgets given in place of the defaults.
+fn explain_under(
     fixture: &str,
     query: &str,
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
-    compile_core: bool,
     budgets: Option<crate::plan::Budgets>,
 ) -> String {
     let mut texts = explain_in(
@@ -52,14 +50,13 @@ fn explain_switched(
         query,
         read_cap,
         timing,
-        compile_core,
         budgets,
         &[(Sections::All, Legend::Off)],
     );
     texts.remove(0)
 }
 
-/// [`explain_switched`], one run rendered once per `sections` given, in
+/// [`explain_under`], one run rendered once per `sections` given, in
 /// their order, each with its legend or without.  Every rendering is held to
 /// the legend's law ([`the_legend_holds`]): with its legend, it is the same
 /// text and then the legend of exactly the tokens it printed.
@@ -68,7 +65,6 @@ fn explain_in(
     query: &str,
     read_cap: Option<usize>,
     timing: Option<(Duration, &dyn Fn(&SqlRecord) -> u64)>,
-    compile_core: bool,
     budgets: Option<crate::plan::Budgets>,
     sections: &[(Sections, Legend)],
 ) -> Vec<String> {
@@ -85,7 +81,6 @@ fn explain_in(
                 ctx.probe_cap = cap;
                 ctx.eph.set_read_cap(cap);
             }
-            ctx.compile_core = compile_core;
             if let Some(budgets) = budgets {
                 ctx.budgets = budgets;
             }
@@ -353,18 +348,6 @@ fn a_statement_cut_at_a_small_read_cap() {
     );
 }
 
-/// The worklist's refinement probe, pinned to the worklist (goes with it,
-/// unit A7): the compiled core skips refinement (A4c).
-#[test]
-fn a_probe_that_walks_one_neighbour_and_tests_the_other() {
-    explained_on_worklist(
-        "a_probe_that_walks_one_neighbour_and_tests_the_other",
-        TEST_INPUT_ESCALATION,
-        r#"mod("modx") { some { "lock" } }"#,
-        Some(5),
-    );
-}
-
 /// THE PLACED PLAN (unit A3): three whole statements of a chain; the
 /// smallest is the root, each line a read of its own walking from a whole
 /// statement, the statement beyond read by itself and bound in, fenced.
@@ -403,16 +386,7 @@ fn a_plan_reads_each_operand_before_its_union() {
     );
 }
 
-/// [`explained`] with the compiled core off: the worklist answers every core
-/// (goes with the worklist, unit A7).
-fn explained_on_worklist(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
-    let first = explain_switched(fixture, query, read_cap, None, false, None);
-    let second = explain_switched(fixture, query, read_cap, None, false, None);
-    assert_eq!(first, second, "two runs of `{query}` explain differently");
-    snapshot(name, &first);
-}
-
-/// [`explained`] with the compiled core on (unit A4's switch).
+/// [`explained`], two runs compared, then the snapshot.
 fn explained_compiled(name: &str, fixture: &str, query: &str, read_cap: Option<usize>) {
     explained_compiled_within(name, fixture, query, read_cap, None);
 }
@@ -425,15 +399,15 @@ fn explained_compiled_within(
     read_cap: Option<usize>,
     budgets: Option<crate::plan::Budgets>,
 ) {
-    let first = explain_switched(fixture, query, read_cap, None, true, budgets);
-    let second = explain_switched(fixture, query, read_cap, None, true, budgets);
+    let first = explain_under(fixture, query, read_cap, None, budgets);
+    let second = explain_under(fixture, query, read_cap, None, budgets);
     assert_eq!(first, second, "two runs of `{query}` explain differently");
     snapshot(name, &first);
 }
 
 /// A CORE TOO BIG FOR ONE READ IS READ IN STAGES (unit G1a): under one
-/// test and one level per read, `"main" { func { "b" } }` stops; it is not
-/// left to the worklist: `func` is read by itself, bound by both its whole
+/// test and one level per read, `"main" { func { "b" } }` stops: `func` is
+/// read by itself, bound by both its whole
 /// neighbours (round 1), and the core is then read once.  The corpus's one
 /// stop (63 tests, 32 levels) is staged under the default budgets.
 #[test]
@@ -454,8 +428,7 @@ fn a_core_beyond_the_limits_is_read_in_stages() {
         (r#""main" { func { "b" } }"#.to_string(), Some(tight)),
         (deep, None),
     ] {
-        let text = explain_switched(TEST_INPUT_A, &query, None, None, true, budgets);
-        assert!(!text.contains("worklist why="), "{text}");
+        let text = explain_under(TEST_INPUT_A, &query, None, None, budgets);
         assert!(text.contains("stage=staged"), "{text}");
         assert!(text.contains("step=stage:S1"), "{text}");
     }
@@ -536,7 +509,7 @@ fn a_compiled_core_is_read_from_the_statement_whose_walks_are_smaller() {
     );
 }
 
-/// THE COMPILED CORE (unit A4, switch on): a chain of three whole
+/// THE COMPILED CORE (unit A4): a chain of three whole
 /// statements.  The root's read binds the ids of the two others and tests
 /// them, nested; each statement outward is read from what the read before
 /// it kept of its neighbour.
@@ -643,15 +616,13 @@ fn an_empty_compiled_core_names_the_line_that_emptied_it() {
 /// A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1): a core with a label use
 /// is compiled.  The use's rows are read before its tree is placed, by id
 /// from its label's statement (`step=given`), and the core's read binds
-/// them; the worklist sends the use no notification.  The optional
-/// statement after the core is still the worklist's.
+/// them.  The optional statement after the core is read from it.
 #[test]
 fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
     let query = "quiet @x \"a\";\n\"main\" { #x where func { } }";
-    let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+    let text = explain_under(TEST_INPUT_A, query, None, None, None);
     assert!(text.contains("= read %3 step=given"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
-    assert!(!text.contains("read %3 step=notify"), "{text}");
     explained_compiled(
         "a_core_with_a_label_use_is_compiled_from_the_labels_rows",
         TEST_INPUT_A,
@@ -666,7 +637,7 @@ fn a_core_with_a_label_use_is_compiled_from_the_labels_rows() {
 /// `"e"`, the smaller.  Under a cap of 3 its probe is cut: it is known over
 /// and fused, walked to from `"e"` with its filter conjunction as the test
 /// (unit C2's read), and `"e"` still roots the core.  The answer is the
-/// same either way, and the worklist's.
+/// same either way.
 #[test]
 fn a_core_with_all_is_read_as_any_core() {
     let query = r#"all where func { "e" }"#;
@@ -674,7 +645,7 @@ fn a_core_with_all_is_read_as_any_core() {
         let at = text.find("\nanswer:\n").expect("an answer");
         text[at..].to_string()
     };
-    let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+    let text = explain_under(TEST_INPUT_A, query, None, None, None);
     assert!(text.contains("root=%2 why=cheapest rows=1"), "{text}");
     assert!(
         text.contains(
@@ -685,11 +656,8 @@ fn a_core_with_all_is_read_as_any_core() {
     assert!(text.contains("     ids %1 fenced\n"), "{text}");
     assert!(text.contains("kept %1 how=ids "), "{text}");
     assert!(!text.contains("kept %1 how=walk"), "{text}");
-    let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
-    assert!(!off.contains("= compiled %"), "{off}");
-    assert_eq!(answer(&text), answer(&off), "{text}\n{off}");
 
-    let cut = explain_switched(TEST_INPUT_A, query, Some(3), None, true, None);
+    let cut = explain_under(TEST_INPUT_A, query, Some(3), None, None);
     assert!(
         cut.contains("probe %1 attempt=1 round=0 asked=own : Set<Instance, cut>"),
         "{cut}"
@@ -714,8 +682,7 @@ fn a_core_with_all_is_read_as_any_core() {
 /// `why=budgeted`, its own rows the read's driver, every other statement of
 /// the core fused into that read as a test.  Where `all`'s probe is whole it
 /// is whole as any statement (unit E2) and roots the core by its count.
-/// Nothing falls back to the worklist; with the switch off the worklist
-/// answers it as before.
+/// Nothing falls back.
 #[test]
 fn a_core_nothing_starts_is_read_from_all() {
     for (query, root, other) in [
@@ -723,9 +690,8 @@ fn a_core_nothing_starts_is_read_from_all() {
         (r#"all { some }"#, 1, 2),
         (r#"all where func { some func }"#, 1, 2),
     ] {
-        let text = explain_switched(TEST_INPUT_A, query, Some(3), None, true, None);
+        let text = explain_under(TEST_INPUT_A, query, Some(3), None, None);
         assert!(!text.contains("why=nostart"), "{text}");
-        assert!(!text.contains(" worklist "), "{text}");
         assert!(
             text.contains(&format!("root=%{root} why=budgeted")),
             "{text}"
@@ -740,12 +706,9 @@ fn a_core_nothing_starts_is_read_from_all() {
         );
         assert!(text.contains(&format!("= compiled %{root}")), "{text}");
         assert!(text.contains(&format!("kept %{root} how=own")), "{text}");
-        let whole = explain_switched(TEST_INPUT_A, query, None, None, true, None);
+        let whole = explain_under(TEST_INPUT_A, query, None, None, None);
         assert!(whole.contains("root=%1 why=cheapest"), "{whole}");
         assert!(!whole.contains("why=budgeted"), "{whole}");
-        assert!(!whole.contains(" worklist "), "{whole}");
-        let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
-        assert!(!off.contains("= compiled %"), "{off}");
     }
     explained_compiled(
         "a_core_nothing_starts_is_read_from_all",
@@ -756,7 +719,7 @@ fn a_core_nothing_starts_is_read_from_all() {
 }
 
 /// A lone label use, with words of its own or with none, is given its rows
-/// without a notification; with the switch off the worklist notifies it.
+/// after its tree's cores, read by id from its label (`step=given`).
 #[test]
 fn a_lone_label_use_is_given_its_rows_without_a_notification() {
     for query in [
@@ -764,25 +727,8 @@ fn a_lone_label_use_is_given_its_rows_without_a_notification() {
         r#"@x "e" or "M"; #x where not func"#,
         r#"label("x") "e" or "M"; use("x") where func"#,
     ] {
-        let on = explain_switched(
-            crate::test_util::TEST_INPUT_B,
-            query,
-            None,
-            None,
-            true,
-            None,
-        );
+        let on = explain_under(crate::test_util::TEST_INPUT_B, query, None, None, None);
         assert!(on.contains("= read %2 step=given"), "{on}");
-        assert!(!on.contains("read %2 step=notify"), "{on}");
-        let off = explain_switched(
-            crate::test_util::TEST_INPUT_B,
-            query,
-            None,
-            None,
-            false,
-            None,
-        );
-        assert!(off.contains("read %2 step=notify"), "{off}");
     }
     explained_compiled(
         "a_lone_label_use_is_given_its_rows_without_a_notification",
@@ -794,8 +740,7 @@ fn a_lone_label_use_is_given_its_rows_without_a_notification() {
 
 /// AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS (unit O1b):
 /// after its tree's cores, outward, each read issued `step=after:%n` for the
-/// neighbour it is read from, under `optional statements:`; no optional
-/// statement is notified.  With the switch off the worklist notifies it.
+/// neighbour it is read from, under `optional statements:`.
 #[test]
 fn an_optional_statement_is_read_after_its_core_without_a_notification() {
     for (query, reads) in [
@@ -804,15 +749,11 @@ fn an_optional_statement_is_read_after_its_core_without_a_notification() {
         // Above the core: the inner braces from `"a"`, the outer from them.
         (r#"{ { "a" } }"#, ["%2 step=after:%3", "%1 step=after:%2"]),
     ] {
-        let on = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-        assert!(!on.contains("step=notify"), "{on}");
+        let on = explain_under(TEST_INPUT_A, query, None, None, None);
         assert!(on.contains("optional statements:\n"), "{on}");
         for read in reads {
             assert!(on.contains(&format!("= read {read} ")), "{read}\n{on}");
         }
-        let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
-        assert!(off.contains("step=notify"), "{off}");
-        assert!(!off.contains("step=after"), "{off}");
     }
     explained_compiled(
         "an_optional_statement_is_read_after_its_core_without_a_notification",
@@ -828,7 +769,7 @@ fn an_optional_statement_is_read_after_its_core_without_a_notification() {
 #[test]
 fn a_core_with_a_cut_label_is_compiled_and_cut() {
     let query = r#"@res { "lock" }; mod("modx") { #res where func }"#;
-    let text = explain_switched(TEST_INPUT_ESCALATION, query, Some(3), None, true, None);
+    let text = explain_under(TEST_INPUT_ESCALATION, query, Some(3), None, None);
     assert!(text.contains("= read %4 step=given"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
     assert!(text.contains("kept %4 how=cutlabel"), "{text}");
@@ -843,7 +784,7 @@ fn a_core_with_a_cut_label_is_compiled_and_cut() {
 /// `search`, a `loc` or a `layer { }` and a named neighbour is compiled.  The
 /// layer is made first (`materialise`); its rows are read under the
 /// statement's own words before the tree is placed (`step=given`), then the
-/// core's one read.  Nothing falls back to the worklist.
+/// core's one read.
 #[test]
 fn a_core_with_a_materialised_source_is_compiled_from_its_layers_rows() {
     for (fixture, query) in [
@@ -864,8 +805,7 @@ fn a_core_with_a_materialised_source_is_compiled_from_its_layers_rows() {
             r#""foo" { has layer { ephemeral_instance(symbol_id=4, object_id=1, start=911, end=912, instance_type=1) } }"#,
         ),
     ] {
-        let text = explain_switched(fixture, query, None, None, true, None);
-        assert!(!text.contains("worklist why="), "{text}");
+        let text = explain_under(fixture, query, None, None, None);
         assert!(text.contains("step=given"), "{text}");
         assert!(text.contains("= compiled %"), "{text}");
     }
@@ -884,15 +824,13 @@ fn a_core_with_a_materialised_source_is_compiled_from_its_layers_rows() {
 #[test]
 fn a_core_with_a_large_layer_reads_it_by_its_layer() {
     let query = r#"func("fn_many") { search("zqx") }"#;
-    let text = explain_switched(
+    let text = explain_under(
         crate::test_util::TEST_INPUT_SEARCH,
         query,
         Some(2),
         None,
-        true,
         None,
     );
-    assert!(!text.contains("worklist why="), "{text}");
     assert!(text.contains("= read %2 step=given"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
     assert!(!text.contains("kept %2 how=ids"), "{text}");
@@ -989,7 +927,7 @@ fn the_ir_of_one_statement() {
     ir_of("the_ir_of_one_statement", r#""a""#);
 }
 
-/// A core the worklist answers: its IR says nothing of who answered it.
+/// A core with a label use: its IR says nothing of how it is read.
 #[test]
 fn the_ir_of_a_core_the_worklist_answered() {
     ir_of(
@@ -1040,7 +978,6 @@ fn a_query_that_fails_while_executing() {
         query,
         None,
         None,
-        true,
         None,
         &[
             (Sections::All, Legend::Off),
@@ -1084,12 +1021,11 @@ fn a_query_that_fails_before_its_placement_prints_none() {
 }
 
 /// The compiled facts hold the placement the engine made of each tree it
-/// placed, one per tree, in order; with the compiled core off the engine
-/// places nothing, and they hold none.
+/// placed, one per tree, in order.
 #[test]
 fn the_compiled_facts_hold_one_placement_per_tree_placed() {
     let query = "@x \"a\";\n@y \"b\";\n#x union #y { }";
-    let (_, on) = crate::test_util::run_query_with_executor(TEST_INPUT_A, query, true, None);
+    let (_, on) = crate::test_util::run_query_with_context(TEST_INPUT_A, query, None);
     let trees: Vec<usize> = on.compiled.placements.iter().map(|(t, _)| *t).collect();
     assert_eq!(trees, vec![0, 1, 2]);
     for (tree, placed) in &on.compiled.placements {
@@ -1098,12 +1034,6 @@ fn the_compiled_facts_hold_one_placement_per_tree_placed() {
             "tree {tree} has a core in its placement: {placed:?}"
         );
     }
-    let (_, off) = crate::test_util::run_query_with_executor(TEST_INPUT_A, query, false, None);
-    assert!(
-        off.compiled.placements.is_empty(),
-        "{:?}",
-        off.compiled.placements
-    );
 }
 
 /// (d) A query that could not be run (it does not parse): the IR part is
@@ -1128,7 +1058,6 @@ fn a_query_refused_before_its_ir_is_its_error_alone() {
         "\"a\";\nfunc",
         None,
         None,
-        true,
         None,
         &[
             (Sections::All, Legend::Off),
@@ -1782,8 +1711,8 @@ fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
 /// before the query (the root layers), then each tree in the order written,
 /// answered whole before the next starts (unit C5): its start (its
 /// materialisation, wave 0, the count reads, the placement, the refinement,
-/// the own reads), then its worklist (the compiled reads, the
-/// notifications); then the final values, the reads after every statement,
+/// the own reads), then what finishes it (the compiled reads); then the
+/// final values, the reads after every statement,
 /// and the answer.  Each probe and each read stands under the tree of the
 /// statement it is for.
 #[test]
@@ -1806,11 +1735,10 @@ fn the_execution_is_printed_in_the_order_it_ran() {
         "refinement:" => Some((0, 4)),
         "own reads:" => Some((0, 5)),
         "compiled:" => Some((1, 0)),
-        "notifications:" => Some((1, 1)),
         _ => None,
     };
     let number = |s: &str| s.trim_start_matches('%').parse::<usize>().unwrap();
-    // (rank of the top heading, tree, start 1 or worklist 2), and under it
+    // (rank of the top heading, tree, start 1 or what finishes it 2), and under it
     // the last sub-heading.
     let mut tops: Vec<(usize, usize, usize)> = Vec::new();
     let mut sub: Option<(usize, usize)> = None;
@@ -1876,10 +1804,10 @@ fn the_execution_is_printed_in_the_order_it_ran() {
         .map(|t| t.1)
         .collect();
     assert_eq!(starts.len(), 3, "{text}");
-    // The first tree is finished (its worklist) before the second starts.
+    // The first tree is finished before the second starts.
     assert!(
         tops.contains(&(1, starts[0], 2)),
-        "the first tree has a worklist:\n{text}"
+        "the first tree is finished:\n{text}"
     );
     let mut sorted = tops.clone();
     sorted.sort();
@@ -2127,7 +2055,6 @@ fn the_legend_names_every_printed_token_and_no_other() {
                 query,
                 None,
                 None,
-                true,
                 None,
                 &[(Sections::All, Legend::On), (Sections::Ir, Legend::On)],
             ) {
@@ -2184,7 +2111,6 @@ fn an_explanation_ends_with_its_legend() {
             query,
             Some(5),
             None,
-            true,
             None,
             &[(Sections::All, Legend::On)],
         )
