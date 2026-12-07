@@ -12,7 +12,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"vfs_read\" { some func }"
+    resolved=Some(2) "\"vfs_read\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30]; int8 1001
@@ -53,7 +53,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"vfs_read\" { func }"
+    resolved=Some(2) "\"vfs_read\" { func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,11,30]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10,11,30]
@@ -90,7 +90,7 @@ warnings:
     Note at 19..29 "some func ": "`some func` found nothing that relates to `\"rw_verify_area\"`, so `\"rw_verify_area\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"rw_verify_area\" { some func }"
+    resolved=Some(1) "\"rw_verify_area\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
@@ -121,7 +121,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"rw_verify_area\" { func }"
+    resolved=Some(1) "\"rw_verify_area\" { func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30]

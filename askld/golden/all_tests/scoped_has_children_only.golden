@@ -11,8 +11,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"e\" { has \"M\" }"
-    round=0 resolved=Some(2) "has \"M\" "
+    resolved=Some(1) "\"e\" { has \"M\" }"
+    resolved=Some(2) "has \"M\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200]

@@ -15,7 +15,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\") unhide; { } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\") unhide; { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93,94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,93,94]
@@ -79,7 +79,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\") unhide; { { } } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\") unhide; { { } } }"
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; text 'c'; int8[] ARRAY[93]; int8 1001
@@ -157,7 +157,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { { { } } }"
+    resolved=Some(1) "\"c\" { { { } } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[86,92,93,94,95,96]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[86,92,93,94,95,96]
@@ -220,7 +220,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\""
+    resolved=Some(1) "\"c\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[93]

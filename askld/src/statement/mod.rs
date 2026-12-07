@@ -814,9 +814,9 @@ impl Statement {
     ///   is a pure function of the query text and the pre-tree chain —
     ///   nothing completion-order-dependent feeds it.  A single-selection-
     ///   shard tree parents and tips exactly like the old chained model.
-    /// - **Phase P (probe, concurrent):** cardinality probes + refinement
-    ///   rounds under the tree-complete visibility — see [`probe`] for the
-    ///   full contract.
+    /// - **Phase P (probe, concurrent):** cardinality probes, each statement
+    ///   once on its own words, under the tree-complete visibility — see
+    ///   [`probe`] for the full contract.
     /// - **Phase R (read, concurrent):** every statement's selection +
     ///   neighbourhood queries run via [`Command::compute_selection`] under
     ///   the tree-complete visibility, overlapped with `join_all` and applied
@@ -836,9 +836,9 @@ impl Statement {
     /// one: its layers are not yet made when the earlier tree is answered.
     ///
     /// The compiler decides right after wave 0 of each tree how it reads
-    /// its cores ([`compiled::TreePlan`]); their statements are not refined
-    /// and their own reads are not made, since the compiled read replaces
-    /// both (unit A4c, [`compiled`]).
+    /// its cores ([`compiled::TreePlan`]); their statements' own reads are
+    /// not made, since the compiled read replaces them (unit A4c,
+    /// [`compiled`]).
     async fn run_trees(
         &self,
         ctx: &mut ExecutionContext,
@@ -977,8 +977,6 @@ impl Statement {
                 &ctx.compiled.layered,
             );
             let compiled_here: HashSet<usize> = tree_plan.compiled(all_statements);
-            let not_refined: HashSet<usize> = tree_plan.not_refined(all_statements);
-            probe::refine(ctx, cfg, &statements, &not_refined).await?;
 
             // ---- Phase R: concurrent reads under tree-complete
             // visibility. ----

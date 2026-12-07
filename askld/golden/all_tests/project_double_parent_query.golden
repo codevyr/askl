@@ -17,9 +17,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(9) "all where g\"test.*\" { g\"test.*\" { \"test.b\" } }"
-    round=0 resolved=Some(9) "g\"test.*\" { \"test.b\" }"
-    round=0 resolved=Some(1) "\"test.b\" "
+    resolved=Some(9) "all where g\"test.*\" { g\"test.*\" { \"test.b\" } }"
+    resolved=Some(9) "g\"test.*\" { \"test.b\" }"
+    resolved=Some(1) "\"test.b\" "
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test.%'; int8[] ARRAY[942]; int8 1001
@@ -76,9 +76,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(9) "g\"test.*\" { g\"test.*\" { \"test.b\" } }"
-    round=0 resolved=Some(9) "g\"test.*\" { \"test.b\" }"
-    round=0 resolved=Some(1) "\"test.b\" "
+    resolved=Some(9) "g\"test.*\" { g\"test.*\" { \"test.b\" } }"
+    resolved=Some(9) "g\"test.*\" { \"test.b\" }"
+    resolved=Some(1) "\"test.b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001

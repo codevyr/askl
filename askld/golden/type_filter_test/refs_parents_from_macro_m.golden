@@ -21,7 +21,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"macro_m\" "
+    resolved=Some(1) "\"macro_m\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[101,102,103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[105]; int8 1001

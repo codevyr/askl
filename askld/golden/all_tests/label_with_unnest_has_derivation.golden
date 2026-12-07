@@ -36,7 +36,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "dir(\"/\") { has unnest @all }"
+    resolved=Some(2) "dir(\"/\") { has unnest @all }"
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[500,501]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001

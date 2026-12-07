@@ -13,7 +13,7 @@ warnings:
     PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" { func }"
+    resolved=Some(1) "\"via\" { func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30,140]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,140]
@@ -68,7 +68,7 @@ warnings:
     PassedOver at 8..13 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"via\" { func }"
+    resolved=Some(1) "\"via\" { func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30,140]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30,140]
@@ -126,8 +126,8 @@ warnings:
     PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" { calls field { holds func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" } }"
-    round=0 resolved=Some(1) "\"leaf\" "
+    resolved=Some(1) "\"multi\" { func { \"leaf\" } }"
+    resolved=Some(1) "\"leaf\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[210]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300]; int8 1001
@@ -211,8 +211,8 @@ warnings:
     PassedOver at 10..15 "func ": "`func` passed over 1 slot that `\"multi\"` calls through: `slot_b`; follow it: `\"multi\" { calls field { holds func { \"leaf\" } } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"multi\" { func { \"leaf\" } }"
-    round=0 resolved=Some(1) "\"leaf\" "
+    resolved=Some(1) "\"multi\" { func { \"leaf\" } }"
+    resolved=Some(1) "\"leaf\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[210]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[300]; int8 1001

@@ -11,7 +11,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "\"a\""
+    resolved=Some(3) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,201,301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201,301]
@@ -33,7 +33,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\""
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[301]
@@ -55,7 +55,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\""
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[301]
@@ -76,7 +76,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\""
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[301]
@@ -105,7 +105,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\" { }"
+    resolved=Some(2) "\"a\" { }"
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 1001
@@ -150,7 +150,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\" { }"
+    resolved=Some(2) "\"a\" { }"
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 1001
@@ -196,8 +196,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\" { }"
-    round=0 resolved=Some(2) "\"a\""
+    resolved=Some(2) "\"a\" { }"
+    resolved=Some(2) "\"a\""
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 1001
@@ -236,7 +236,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\""
+    resolved=Some(2) "\"a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[201,301]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[201,301]

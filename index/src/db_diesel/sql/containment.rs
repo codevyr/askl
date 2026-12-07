@@ -15,10 +15,10 @@
 //! | [`containers_of`] | the has-parents family (`select_has_parents`) and the derive of containers (`find_parent_instance_ids`) | row by row: each given id's containers in a `CROSS JOIN LATERAL ( … LIMIT … )`, so the plan cannot be a hash over every container of a type (unit Q1; 340 ms against 11 ms on the starts that chose it, see there) |
 //! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
-//! | [`has_role_cte_body`] | the probe's `HasChildrenOf` / `HasParentsOf` roles and its walk from a neighbour along containment | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
+//! | [`has_role_cte_body`] | the counted walks along containment (`read/count.rs`) | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
 //! | [`has_pairs_from_rows`] | a compiled core's walk along containment (`read/compiled.rs`) | from the columns of the compiled step it starts from, the step's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs, kernel, A4b). Not joined back to `symbol_instances` by id: that join is estimated at its limit and pushed whole reads past the JIT's optimisation threshold (A4d: 1,062 -> 80 ms on one read) |
 //! | [`held_prefix_test`], [`held_hits_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`): the first round per row, the second round and the leaf's stream from rows | the statement's predicate a column of the held row (unaliased tables), not an `EXISTS` per held instance: the `asic_reg` files with `{ some func }` 1,192 -> 776 ms; a held row stops its row's test at the first hit (`mod("amdgpu") { some func }`: 12,861 held instances read for 931 rows) |
-//! | [`held_test`] | the probe's test of candidates against a neighbour (`Index::drive`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
+//! | [`held_test`] | a compiled core's test of candidates against a neighbour along containment (`read/compiled.rs`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
 //! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
@@ -307,13 +307,13 @@ pub(crate) fn has_children_candidates(
     )
 }
 
-/// Containment join tree shared by the probe-role CTE bodies: canonical
+/// Containment join tree of the containment walks: canonical
 /// `symbol_instances`/`symbols`/`symbol_types` is the CONTAINED side, the
 /// `container_*` aliases the containing side (same object, container's
 /// offset range covers the row's, container's type level ≥ the row's).
 /// `seed_container` picks which side the bound ids constrain; the returned
-/// query selects the OTHER side's instances, as `(symbol, id)` (see
-/// `instance_member_sql`).  Emitted only inside a
+/// query selects the OTHER side's instances, as `(symbol, id)`.  Emitted
+/// only inside a
 /// materialised relation (see `Relation`) — as a plain IN-subquery the planner
 /// mis-drives this shape (perf/PROBE_BASELINE.md, S6/S7).
 pub(crate) fn has_role_cte_body(
@@ -426,7 +426,7 @@ pub(crate) fn has_pairs_from_rows(
         .build()
 }
 
-/// The probe's test against a neighbour along containment, as the body of a
+/// The test against a neighbour along containment, as the body of a
 /// relation: the rows of `candidates` (`symbol, id, object_id, dfs_enter,
 /// dfs_exit`) inside the neighbour's extents `extents_name` when the
 /// neighbour is the statement's parent (`parent_side`), around them
@@ -793,7 +793,7 @@ mod agreement {
         assert_eq!(up, holding_seed, "has-parents, {at}");
         compared += 3;
 
-        // The probe's roles.
+        // The containment walks.
         for seed_container in [true, false] {
             let role: Vec<(i64, i64)> = f
                 .rows(with::<(BigInt, BigInt)>(
@@ -850,7 +850,7 @@ mod agreement {
             compared += 1;
         }
 
-        // The probe's test, the neighbour (the seed) on either side.
+        // The test along containment, the neighbour (the seed) on either side.
         for candidates in [all.to_vec(), vec![610, 620, -620, 600, 40, 20]] {
             let candidate_ids = set(candidates.iter().copied());
             for parent_side in [true, false] {

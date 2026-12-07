@@ -12,7 +12,7 @@ layers:
     Root root=1000001 truncated=false L:288324f4e97f
     Root root=1000002 truncated=false L:7745d6c08ea3
 probes:
-    round=0 resolved=Some(2) "\"foo\""
+    resolved=Some(2) "\"foo\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -47,7 +47,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\""
+    resolved=Some(1) "\"foo\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]

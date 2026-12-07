@@ -27,8 +27,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\" or \"c\" { {\"d\" {}}}"
-    round=0 resolved=Some(1) "\"d\" {}"
+    resolved=Some(2) "\"a\" or \"c\" { {\"d\" {}}}"
+    resolved=Some(1) "\"d\" {}"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91,93]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92]; int8 1001

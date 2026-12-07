@@ -15,7 +15,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { func }"
+    resolved=Some(1) "field(\"slot\") { func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,40]
@@ -55,7 +55,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") { refs func }"
+    resolved=Some(1) "type(\"ops\") { refs func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,40]
@@ -89,7 +89,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "holds \"my_read\" "
+    resolved=Some(1) "holds \"my_read\" "
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -128,7 +128,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"my_read\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[20,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001
@@ -187,7 +187,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "refs \"plain\" "
+    resolved=Some(1) "refs \"plain\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,40,60,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,40,60,500,510]
@@ -221,7 +221,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "declares \"lock\" "
+    resolved=Some(1) "declares \"lock\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60,70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60,70]
@@ -258,7 +258,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { }"
+    resolved=Some(1) "macro(\"DEFINE_X\") { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40,60,70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40,60,70]
@@ -310,11 +310,11 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/ops.h\") "
-    round=0 resolved=Some(1) "type(\"ops\") "
-    round=0 resolved=Some(1) "field(\"slot\") "
-    round=0 resolved=Some(1) "\"my_read\" "
-    round=0 resolved=Some(1) "\"plain\""
+    resolved=Some(1) "file(\"/ops.h\") "
+    resolved=Some(1) "type(\"ops\") "
+    resolved=Some(1) "field(\"slot\") "
+    resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"plain\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,40,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,30,40,510]

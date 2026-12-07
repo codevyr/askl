@@ -17,7 +17,7 @@ layers:
     Root root=1000002 truncated=false L:045ac4754a95
     Selection root=1000002 truncated=false L:de751dca4b0c
 probes:
-    round=0 resolved=Some(2) "\"tar\""
+    resolved=Some(2) "\"tar\""
 sql:
     2x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

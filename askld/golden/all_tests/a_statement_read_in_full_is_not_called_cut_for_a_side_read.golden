@@ -19,7 +19,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"lockf\" "
+    resolved=None "\"lockf\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9223372036854775807; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -66,7 +66,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(8) "\"lockf\" "
+    resolved=Some(8) "\"lockf\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 9; int8[] ARRAY[201,202,203,204,205,206,207,208]; int8[] ARRAY[1000001]; int8 9

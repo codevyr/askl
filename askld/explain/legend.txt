@@ -43,13 +43,7 @@ legend:
      key   actual=              on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end
      key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
-     key   asked=               how the probe was asked
-     key   asked=bound          one resolved neighbour by= bound in, one probe per relation through=
-     key   asked=own            its own words, bound by no neighbour
-     key   asked=walk           one neighbour walked=, the others tested= per row
-     key   attempt=             the attempt's number among the statement's attempts
      key   budget=              the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels
-     key   by=                  the neighbour bound in, with its instances
      key   containment=         how many containment edges
      key   count=               how many rows a count read counted for the arm (n+: more than n)
      key   depth=               how many levels down tests nest: a test's level; under budgets:, the most one read may nest; on a stop, how deep a read would nest
@@ -95,7 +89,6 @@ legend:
      key   receiver=            the statement the fact is said on
      key   references=          how many references
      key   root=                the statement the core is read from
-     key   round=               the probe round: 0 is the first wave, later rounds refine
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
      key   source=              where its rows come from
      key   source=all           every row
@@ -123,15 +116,12 @@ legend:
      key   summed=              what they took summed
      key   symbols=             how many symbols
      key   target=              the budget of a walk from a target, in references
-     key   tested=              the neighbours tested per row, with their instances
      key   tests=               how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold
      key   text=                the source as written
-     key   through=             the relations probed through
      key   took=                how long it took
      key   total=               how many rows all rows together may read per arm
      key   unfinished=          how many never finished
      key   visits=              the row types its read visits
-     key   walked=              the neighbour walked, with its instances
      key   why=                 why it is so: one of the words written after why=
      key   why=between          it lies between two statements that are required because they name a start or are written with some
      key   why=budgeted         nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)

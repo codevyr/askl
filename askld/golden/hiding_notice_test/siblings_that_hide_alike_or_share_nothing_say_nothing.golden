@@ -14,8 +14,8 @@ warnings:
     PassedOver at 54..57 "{ }": "`{ }` is empty because `hide(\"d\")` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`unhide { }`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { \"b\" { context hide(\"d\") }; { context hide(\"d\"); { } } }"
-    round=0 resolved=Some(2) "\"b\" { context hide(\"d\") }"
+    resolved=Some(1) "\"c\" { \"b\" { context hide(\"d\") }; { context hide(\"d\"); { } } }"
+    resolved=Some(2) "\"b\" { context hide(\"d\") }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
@@ -100,8 +100,8 @@ warnings:
     PassedOver at 10..31 "{ context hide(\"d\") }": "the braces of `\"b\" { context hide(\"d\") }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { \"b\" { context hide(\"d\") }; func }"
-    round=0 resolved=Some(2) "\"b\" { context hide(\"d\") }"
+    resolved=Some(1) "\"c\" { \"b\" { context hide(\"d\") }; func }"
+    resolved=Some(2) "\"b\" { context hide(\"d\") }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
@@ -173,8 +173,8 @@ warnings:
     PassedOver at 13..34 "{ context hide(\"b\") }": "the braces of `\"c\" { context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) hides what they would find: `test.b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"main\" { \"c\" { context hide(\"b\") }; { { } } }"
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\") }"
+    resolved=Some(2) "\"main\" { \"c\" { context hide(\"b\") }; { { } } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\") }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
@@ -246,8 +246,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { \"b\" { }; { { } } }"
-    round=0 resolved=Some(2) "\"b\" { }"
+    resolved=Some(1) "\"c\" { \"b\" { }; { { } } }"
+    resolved=Some(2) "\"b\" { }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001

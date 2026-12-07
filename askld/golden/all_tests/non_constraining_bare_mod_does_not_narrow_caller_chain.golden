@@ -31,7 +31,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"baz\" "
+    resolved=Some(1) "\"baz\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; int8 1001; int8[] ARRAY[10,30,501,510]; int8[] ARRAY[1000001]; int8 1001
@@ -84,7 +84,7 @@ warnings:
     NoMatch at 21..26 "\"baz\"": "`\"baz\"` matched no symbols" token=Some("baz") suggestions=["func(\"baz\")"] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "\"baz\" "
+    resolved=Some(0) "\"baz\" "
 sql:
     2x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001

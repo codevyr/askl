@@ -12,8 +12,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { forced \"g\" }"
-    round=0 resolved=Some(1) "forced \"g\" "
+    resolved=Some(1) "\"a\" { forced \"g\" }"
+    resolved=Some(1) "forced \"g\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,97]
@@ -41,8 +41,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { \"g\" forced }"
-    round=0 resolved=Some(1) "\"g\" forced "
+    resolved=Some(1) "\"a\" { \"g\" forced }"
+    resolved=Some(1) "\"g\" forced "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,97]
@@ -70,8 +70,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { func forced \"g\" }"
-    round=0 resolved=Some(1) "func forced \"g\" "
+    resolved=Some(1) "\"a\" { func forced \"g\" }"
+    resolved=Some(1) "func forced \"g\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,97]
@@ -102,8 +102,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { forced \"g\" or \"c\" }"
-    round=0 resolved=Some(2) "forced \"g\" or \"c\""
+    resolved=Some(1) "\"a\" { forced \"g\" or \"c\" }"
+    resolved=Some(2) "forced \"g\" or \"c\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,93,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,93,97]

@@ -35,9 +35,9 @@ preparation:
 
 start of %1:
 probes:
-%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%7 = probe %1 : Set<Instance, whole> 1
 %8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=1001 rows=1 : whole
-%9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%9 = probe %3 : Set<Instance, whole> 1
 %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 counts:
 %11 = read %1 step=count cached_read plain #79938617169257aa nolimit

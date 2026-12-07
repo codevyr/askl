@@ -17,8 +17,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/main.go\") { has func { refs \"bar\" } }"
-    round=0 resolved=Some(1) "refs \"bar\" "
+    resolved=Some(1) "file(\"/main.go\") { has func { refs \"bar\" } }"
+    resolved=Some(1) "refs \"bar\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30,510]

@@ -18,11 +18,12 @@ use crate::diagnostic::Diagnostic;
 use crate::execution_context::{statement_key, ExecutionContext};
 use crate::hierarchy::Hierarchy;
 use crate::relationship::Relationship;
-use crate::statement::Statement;
+use crate::statement::{Role, Statement};
 
-/// The rows of a neighbour that a candidate can be tested against: what its
-/// probe resolved without being bound by the statement asked about, or what
-/// it ended as when that is all of what it means.
+/// The rows of a neighbour that a candidate can be tested against: what is
+/// known of it not read through the edge to the statement asked about
+/// (`rows_not_read_through`), or what it ended as when that is all of what
+/// it means.
 fn settled_rows(
     statement: &Rc<Statement>,
     asked_statement: &Rc<Statement>,
@@ -56,15 +57,15 @@ pub(super) async fn unstated_roles(
     // that wrote some, the targets first.  The other end is asked about only
     // when nothing was passed over at the first (`func { calls "hook" }`:
     // `hook` was found, and a function that only names it was not).
-    let targets = (rows_not_read_through(parent, child, ctx), Asked::Child);
-    let sources = (rows_not_read_through(child, parent, ctx), Asked::Parent);
+    let targets = (parent, child, Asked::Child);
+    let sources = (child, parent, Asked::Parent);
     let directions = if parent.command().own_words().is_none() {
         [sources, targets]
     } else {
         [targets, sources]
     };
-    for (from, asked) in directions {
-        let Some(from) = from else {
+    for (end, across, asked) in directions {
+        let Some(from) = rows_to_read_from(end, across, ctx, cfg).await? else {
             continue;
         };
         let said = undecided_from(child, parent, asked_for, from, asked, ctx, cfg).await?;
@@ -75,13 +76,71 @@ pub(super) async fn unstated_roles(
     Ok(vec![])
 }
 
+/// The rows of `statement` to read from when asking about its neighbour
+/// `across`: what [`rows_not_read_through`] knows of it, whole.
+///
+/// A required statement without own words has no wave-0 probe, and a core's
+/// read gives it only rows chosen through every line of its core.  Without a
+/// fact it is read here by itself from its first neighbour that has one (its
+/// parent, then its children in order): the rows its words admit among what
+/// that neighbour's rows relate to, one read under the read cap, cut if it
+/// stops there.  As for an optional statement's read, those rows are bound
+/// by that neighbour alone: a fact across every other edge, and none across
+/// the edge to it.  Which neighbour does not depend on `across`.
+async fn rows_to_read_from(
+    statement: &Rc<Statement>,
+    across: &Rc<Statement>,
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+) -> anyhow::Result<Option<Operand<SymbolInstanceId>>> {
+    if let Some(ids) = rows_not_read_through(statement, across, ctx) {
+        return Ok(Some(Operand::Whole(ids)));
+    }
+    if statement.get_state().role == Role::Optional || statement.command().own_words().is_some() {
+        return Ok(None);
+    }
+    let across = statement_key(across);
+    // (the neighbour, the end the statement is on, the line between them)
+    let mut neighbours: Vec<(Rc<Statement>, Asked, Edge)> = Vec::new();
+    if let Some(above) = statement.parent().and_then(|p| p.upgrade()) {
+        neighbours.push((above, Asked::Child, statement.edge_expr().row_test()));
+    }
+    for below in statement.children() {
+        let edge = below.edge_expr().row_test();
+        neighbours.push((below, Asked::Parent, edge));
+    }
+    for (neighbour, asked, edge) in neighbours {
+        let Some(theirs) = rows_not_read_through(&neighbour, statement, ctx) else {
+            continue;
+        };
+        if statement_key(&neighbour) == across {
+            return Ok(None);
+        }
+        let parts = predicate(statement)
+            .map(|own| vec![own.filter().clone()])
+            .unwrap_or_default();
+        let rows = related(
+            asked,
+            statement,
+            &Operand::Whole(theirs),
+            edge,
+            parts,
+            &ctx.eph,
+            cfg,
+        )
+        .await?;
+        return Ok((!rows.is_empty()).then_some(rows));
+    }
+    Ok(None)
+}
+
 /// [`unstated_roles`] read from one end: `from` are that end's rows, `asked`
 /// the other end.
 async fn undecided_from(
     child: &Rc<Statement>,
     parent: &Rc<Statement>,
     asked_for: &Relationship,
-    from: Set<SymbolInstanceId, Whole>,
+    from: Operand<SymbolInstanceId>,
     asked: Asked,
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -106,7 +165,7 @@ async fn undecided_from(
         BTreeMap::new();
     for row in cfg
         .index
-        .instances_matching(&NodePredicate::new(ids_leaf(from.ids())), &ctx.eph)
+        .instances_matching(&NodePredicate::new(ids_leaf(bound(&from))), &ctx.eph)
         .await?
     {
         let Some(state) = states.iter().find(|s| s.project == row.project) else {
@@ -119,6 +178,7 @@ async fn undecided_from(
             .push((row.instance_id(), row.symbol_type));
     }
 
+    let from_cut = from.is_cut();
     let words = role_words(asked_for);
     let unstated = Edge::references(RefTest::UNSTATED);
     let mut said = Vec::new();
@@ -127,9 +187,11 @@ async fn undecided_from(
             // Nothing in this index states a role, so the word cannot match
             // there whatever the code does.  One row is enough to know the
             // word ran into it.
-            // The rows of a whole set that are in this project: all of them.
-            let from =
-                Operand::as_given(rows.iter().map(|(instance, _)| *instance).collect(), false);
+            // This project's rows of `from`, in its mode.
+            let from = Operand::as_given(
+                rows.iter().map(|(instance, _)| *instance).collect(),
+                from_cut,
+            );
             let mut one = ctx.eph.clone();
             one.set_read_cap(1);
             let instances = related(
@@ -176,8 +238,8 @@ async fn undecided_from(
         if from.is_empty() {
             continue;
         }
-        // As above: this project's rows of a whole set.
-        let from = Operand::as_given(from, false);
+        // As above: this project's rows of `from`, in its mode.
+        let from = Operand::as_given(from, from_cut);
         let instances = related(
             asked,
             asked_statement,
@@ -188,7 +250,8 @@ async fn undecided_from(
             cfg,
         )
         .await?;
-        let cut = instances.is_cut();
+        // Rows read from a cut `from` are true, and some may be missing.
+        let cut = instances.is_cut() || from_cut;
         if instances.is_empty() {
             if cut {
                 // More unstated references than the read's budget: none came

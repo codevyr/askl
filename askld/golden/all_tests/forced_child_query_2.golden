@@ -12,8 +12,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"b\"{forced \"c\"}"
-    round=0 resolved=Some(1) "forced \"c\""
+    resolved=Some(1) "\"b\"{forced \"c\"}"
+    resolved=Some(1) "forced \"c\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[92,93]

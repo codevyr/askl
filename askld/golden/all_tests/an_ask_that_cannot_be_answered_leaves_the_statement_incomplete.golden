@@ -261,8 +261,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"flood\" or \"brook\" { \"knob\" or \"spare\" }"
-    round=0 resolved=None "\"knob\" or \"spare\" "
+    resolved=None "\"flood\" or \"brook\" { \"knob\" or \"spare\" }"
+    resolved=None "\"knob\" or \"spare\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8 9223372036854775807

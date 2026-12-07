@@ -9,7 +9,7 @@ warnings:
     NoMatch at 0..12 "\"__canary__\"": "`\"__canary__\"` matched no symbols" token=Some("__canary__") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"__canary__\""
+    resolved=Some(0) "\"__canary__\""
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8[] ARRAY[]; int8 1001

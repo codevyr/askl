@@ -331,13 +331,7 @@ impl StatementReads<'_> {
         let drive = Drive::own_read(self.filter.clone(), self.limit);
         let rows: Vec<CurrentRow> = self
             .index
-            .cached_load_partitioned(self.eph, Some(self.limit), |vis| {
-                match drive.render(vis) {
-                    Rendered::Rows(q) => q,
-                    // `own_read` makes the index the driver.
-                    Rendered::Ids(_) => unreachable!("the index drives an own read"),
-                }
-            })
+            .cached_load_partitioned(self.eph, Some(self.limit), |vis| drive.render(vis))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
         tracing::info!(

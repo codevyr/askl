@@ -1158,11 +1158,7 @@ fn render(obs: &Observation<'_>, c: &Canon) -> String {
     }
     out.push_str("probes:\n");
     for p in obs.probes {
-        let _ = writeln!(
-            out,
-            "    round={} resolved={:?} {:?}",
-            p.round, p.resolved, p.query_statement
-        );
+        let _ = writeln!(out, "    resolved={:?} {:?}", p.resolved, p.query_statement);
     }
 
     out

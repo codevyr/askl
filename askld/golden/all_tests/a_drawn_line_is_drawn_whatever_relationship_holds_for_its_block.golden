@@ -12,8 +12,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" {  forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" {  forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -41,8 +41,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context refs; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context refs; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -70,8 +70,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context has; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context has; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -99,8 +99,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context holds; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context holds; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -128,8 +128,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context declares; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context declares; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -157,8 +157,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context calls; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context calls; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -186,8 +186,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context writes; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context writes; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -215,8 +215,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context takes; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context takes; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -244,8 +244,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { context reads; forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { context reads; forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -271,8 +271,8 @@ warnings:
     Note at 25..27 "#l": "`#l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" {  #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" {  #l }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001
@@ -308,8 +308,8 @@ warnings:
     Note at 29..31 "#l": "`refs #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { refs #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { refs #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -341,8 +341,8 @@ warnings:
     Note at 28..30 "#l": "`has #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { has #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { has #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -375,8 +375,8 @@ warnings:
     PassedOver at 14..22 "\"other\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"other\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { holds #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { holds #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -411,8 +411,8 @@ warnings:
     PassedOver at 14..22 "\"other\" ": "`declares` related nothing: only a macro declares, and `\"other\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { declares #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { declares #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -446,8 +446,8 @@ warnings:
     Note at 30..32 "#l": "`calls #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { calls #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { calls #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -479,8 +479,8 @@ warnings:
     Note at 31..33 "#l": "`writes #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { writes #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { writes #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -512,8 +512,8 @@ warnings:
     Note at 30..32 "#l": "`takes #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { takes #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { takes #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -545,8 +545,8 @@ warnings:
     Note at 30..32 "#l": "`reads #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "@l \"my_read\""
-    round=0 resolved=Some(1) "\"other\" { reads #l }"
+    resolved=Some(1) "@l \"my_read\""
+    resolved=Some(1) "\"other\" { reads #l }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]
@@ -577,8 +577,8 @@ warnings:
     Note at 10..19 "\"my_read\"": "`\"my_read\"` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"other\" { \"my_read\" }"
+    resolved=Some(1) "\"my_read\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001

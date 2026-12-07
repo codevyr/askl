@@ -11,7 +11,7 @@ layers:
     Root root=1000001 truncated=false L:2cace065077b
     Root root=1000002 truncated=false L:a4df709961f4
 probes:
-    round=0 resolved=Some(1) "\"fn_basic\" "
+    resolved=Some(1) "\"fn_basic\" "
 sql:
     1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[1000001,1000002,L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:2cace065077b,L:a4df709961f4]; int8[] ARRAY[]; int8 1001; int8 1001

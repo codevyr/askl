@@ -7,8 +7,7 @@
 //! the oracle over the layers the run made (unit L1, [`held_to_the_oracle`]).
 
 use super::corpus::Case;
-use super::differential::{oracle_of_runs, oracle_rows, run_with, within, Answer};
-use crate::execution_context::TieOrder;
+use super::differential::{oracle_of_run, oracle_rows, run_with, within, Answer};
 use crate::test_util::{TEST_INPUT_CONTAINMENT, TEST_INPUT_SEARCH, VERB_TEST};
 
 fn case(fixture: &'static str, query: &'static str, read_cap: Option<usize>) -> Case {
@@ -27,16 +26,14 @@ fn run(case: &Case) -> Answer {
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        run_with(index, case, TieOrder::AsWritten, None)
-            .await
-            .unwrap()
+        run_with(index, case, None).await.unwrap()
     })
 }
 
 /// THE ORACLE OVER THE LAYERS THE RUN MADE (unit L1): the answer is the
 /// oracle's where it is whole and within it where it is cut.
 fn held_to_the_oracle(case: &Case, on: &Answer) {
-    let oracle = oracle_of_runs(case, &[&Ok(on.clone())])
+    let oracle = oracle_of_run(case, &Ok(on.clone()))
         .unwrap_or_else(|e| panic!("`{}`: the oracle: {e}", case.query));
     let want = oracle_rows(&oracle);
     assert_eq!(
@@ -158,7 +155,7 @@ fn a_lone_source_statement_keeps_its_answer() {
 /// 1. a statement that makes a layer has a materialised source: it is
 ///    given its layer's rows (units C3, X2);
 /// 2. a statement with no source is one predicate, which the compiled read
-///    reads it by (`StatementPredicate::refinement`).  The one statement
+///    reads it by (`StatementPredicate::one_predicate`).  The one statement
 ///    that was not, the unit `_` written beside a name, cannot be written
 ///    since `_` is no word (unit X1): the unit is only the parser's, given
 ///    to a statement that writes no selector, and never stands beside one.
@@ -230,7 +227,7 @@ fn a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate(
             wordless += usize::from(statement.command().is_unit());
             if sources.is_empty() {
                 assert!(
-                    statement.predicate().refinement().is_some(),
+                    statement.predicate().one_predicate().is_some(),
                     "`{query}`: statement %{} has no source and is not one predicate",
                     at + 1
                 );

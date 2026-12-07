@@ -15,7 +15,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "dir(\"/src/util\") { has file }"
+    resolved=Some(3) "dir(\"/src/util\") { has file }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1030,1031,1032,2020,2030]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1030,1031,1032,2020,2030]

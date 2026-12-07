@@ -41,7 +41,7 @@ layers:
     Root root=1000001 truncated=false L:0e3f48aa49e3
     Root root=1000002 truncated=false L:057a7e427b8b
 probes:
-    round=0 resolved=Some(1) "func(\"h14\") { search(\"zk5\") }"
+    resolved=Some(1) "func(\"h14\") { search(\"zk5\") }"
 sql:
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[129,I:b1d9059dcd]; int8[] ARRAY[1000001,1000002,L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[129,I:b1d9059dcd]; int8[] ARRAY[1000001,1000002,L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[129,I:b1d9059dcd]; int8[] ARRAY[1000001,1000002,L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:057a7e427b8b,L:0e3f48aa49e3]; int8[] ARRAY[L:057a7e427b8b,L:0e3f48aa49e3]
@@ -96,7 +96,7 @@ layers:
     Root root=1000001 truncated=false L:731e82f5b6fb
     Root root=1000002 truncated=false L:81e87d2159e6
 probes:
-    round=0 resolved=Some(1) "file(\"/p1/chain.go\") { search(\"zk5\") }"
+    resolved=Some(1) "file(\"/p1/chain.go\") { search(\"zk5\") }"
 sql:
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[128,I:41cd011d16]; int8[] ARRAY[1000001,1000002,L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[128,I:41cd011d16]; int8[] ARRAY[1000001,1000002,L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[128,I:41cd011d16]; int8[] ARRAY[1000001,1000002,L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:731e82f5b6fb,L:81e87d2159e6]; int8[] ARRAY[L:731e82f5b6fb,L:81e87d2159e6]
@@ -179,7 +179,7 @@ layers:
     Root root=1000001 truncated=false L:087f141a9610
     Root root=1000002 truncated=false L:f237ccf93872
 probes:
-    round=0 resolved=Some(1) "file(\"/p1/chain.go\") { search(\"zk4\") }"
+    resolved=Some(1) "file(\"/p1/chain.go\") { search(\"zk4\") }"
 sql:
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]
@@ -234,7 +234,7 @@ layers:
     Root root=1000001 truncated=false L:087f141a9610
     Root root=1000002 truncated=false L:f237ccf93872
 probes:
-    round=0 resolved=Some(1) "file(\"/p1/chain.go\") { unnest search(\"zk4\") }"
+    resolved=Some(1) "file(\"/p1/chain.go\") { unnest search(\"zk4\") }"
 sql:
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]
@@ -289,7 +289,7 @@ layers:
     Root root=1000001 truncated=false L:087f141a9610
     Root root=1000002 truncated=false L:f237ccf93872
 probes:
-    round=0 resolved=Some(1) "file(\"/p1/chain.go\") { nested search(\"zk4\") }"
+    resolved=Some(1) "file(\"/p1/chain.go\") { nested search(\"zk4\") }"
 sql:
     1x cached/Ephemeral #190bf2d88d687750 "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[128,I:a6924265ff]; int8[] ARRAY[1000001,1000002,L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]; int8[] ARRAY[L:087f141a9610,L:f237ccf93872]

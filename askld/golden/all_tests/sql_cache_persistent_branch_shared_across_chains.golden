@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"fn_basic\""
+    resolved=Some(1) "\"fn_basic\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[110]
@@ -33,7 +33,7 @@ layers:
     Root root=1000001 truncated=false L:b6879047f7e3
     Root root=1000002 truncated=false L:72c060e3d21d
 probes:
-    round=0 resolved=Some(2) "\"fn_basic\""
+    resolved=Some(2) "\"fn_basic\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -71,7 +71,7 @@ layers:
     Root root=1000001 truncated=false L:4e5143276443
     Root root=1000002 truncated=false L:f529c1647f34
 probes:
-    round=0 resolved=Some(2) "\"fn_basic\""
+    resolved=Some(2) "\"fn_basic\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

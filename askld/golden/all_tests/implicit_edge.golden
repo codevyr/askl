@@ -18,7 +18,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"d\" {}"
+    resolved=Some(1) "\"d\" {}"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[86,94,95,96]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[86,94,95,96]

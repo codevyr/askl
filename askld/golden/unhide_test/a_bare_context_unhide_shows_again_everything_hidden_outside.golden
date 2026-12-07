@@ -21,7 +21,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"main\" unhide { context unhide }"
+    resolved=Some(2) "\"main\" unhide { context unhide }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,242,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,201,242,942]
@@ -57,7 +57,7 @@ warnings:
     PassedOver at 44..62 "{ context unhide }": "`{ context unhide }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { context unhide }`) to find it here, or `context unhide(\"b\")` in the braces of `\"c\"` for every statement there" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"d\"); { context unhide } }"
+    resolved=Some(1) "\"c\" { context hide(\"d\"); { context unhide } }"
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; text 'c'; int8[] ARRAY[93]; int8 1001
@@ -121,7 +121,7 @@ warnings:
     PassedOver at 25..66 "{ context hide(\"d\"); { context unhide } }": "`{ context hide(\"d\"); { context unhide } }` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`unhide { context hide(\"d\"); { context unhide } }`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\"); { context hide(\"d\"); { context unhide } } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\"); { context hide(\"d\"); { context unhide } } }"
 sql:
     1x cached/Persistent #1bbdc8b74d277092 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; text 'd'; int8 1001

@@ -11,7 +11,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:6ac2ad5f45de
 probes:
-    round=0 resolved=Some(1) "dir(\"/\") { has file }"
+    resolved=Some(1) "dir(\"/\") { has file }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -64,7 +64,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:6ac2ad5f45de
 probes:
-    round=0 resolved=Some(1) "dir(\"/\") { has file }"
+    resolved=Some(1) "dir(\"/\") { has file }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -117,7 +117,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:9f9d2825ece4
 probes:
-    round=0 resolved=Some(1) "dir(\"/\") { has file }"
+    resolved=Some(1) "dir(\"/\") { has file }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

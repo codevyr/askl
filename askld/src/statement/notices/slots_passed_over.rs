@@ -357,8 +357,9 @@ fn said(
 /// braces would keep, and whether that is only some of them (a read was cut;
 /// every row returned is true).  `None` when it cannot be decided.
 ///
-/// Only a statement in the core narrows.  One that resolved on its own (its probe was not bound by
-/// `statement`) is asked as it stands, and so is one whose survivors below
+/// Only a statement in the core narrows.  One whose rows are a fact not read
+/// through the edge to `statement` (`rows_not_read_through`) is asked as it
+/// stands, and so is one whose survivors below
 /// it a compiled read already found (unit N2, `rows_read_from_below`).  One
 /// that takes its rows from
 /// `statement` has, in what it ended as, only what `statement`'s rows led

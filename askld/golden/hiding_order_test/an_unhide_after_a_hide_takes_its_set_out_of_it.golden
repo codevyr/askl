@@ -14,7 +14,7 @@ warnings:
     PassedOver at 56..59 "{ }": "the braces of `{ }` show nothing because `hide(package(\"test\"))` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\"); { } }"
+    resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\"); { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,93]
@@ -78,7 +78,7 @@ warnings:
     PassedOver at 58..61 "{ }": "`{ }` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`unhide { }`) to find it here, or `context unhide(package(\"test\"))` in the braces of `{ { } }` for every statement there" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\"); { { } } }"
+    resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\"); { { } } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,93]
@@ -157,7 +157,7 @@ warnings:
     PassedOver at 65..68 "{ }": "the braces of `{ }` show nothing because `hide(package(\"test\"))` (line 1) hides what they would find: `test.e`, `test.f`. Write `unhide` in them, as a statement, to find them here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\" or \"d\"); { { } } }"
+    resolved=Some(1) "\"c\" unhide { context hide(package(\"test\")) unhide(\"b\" or \"d\"); { { } } }"
 sql:
     1x cached/Persistent #0ee4a75d932994f3 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[92]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; text 'd'; int8 1001

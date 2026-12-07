@@ -8256,7 +8256,7 @@ fn a_reference_comes_from_the_instance_that_encloses_it() {
 fn a_container_narrows_a_name_written_in_many_places() {
     // `init_module` is one symbol with an instance in each of twelve files.
     // Asked for inside one file it has one answer.  The file used to narrow
-    // the SYMBOL only: the refinement probe returned all twelve instances,
+    // the SYMBOL only: the probe bound by the file returned all twelve instances,
     // capped (5 here), and a capped statement is not narrowed -- so the answer
     // was the file, some `init_module` from elsewhere, no edge between them
     // and "this part of the graph is incomplete".  Kernel:
@@ -12674,19 +12674,10 @@ fn probe_resolves_and_matches_predicate_emission() {
     // stays predicate-driven.  Both paths must produce identical output.
     const QUERY: &str = r#""a" {}"#;
     let (probed, acts) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
-    let wave_0: Vec<_> = acts.iter().filter(|a| a.round == 0).collect();
-    assert_eq!(
-        wave_0.len(),
-        1,
-        "one anchored fusable statement probes alone"
-    );
-    assert_eq!(wave_0[0].resolved, Some(1), "\"a\" is exactly one instance");
     // The `{}` has no predicate of its own and is not probed: it is read
     // once, from its neighbour's rows (unit O1c).
-    assert!(
-        acts.iter().all(|a| a.round == 0),
-        "the optional statement is not refined: {acts:?}"
-    );
+    assert_eq!(acts.len(), 1, "one anchored fusable statement probes alone");
+    assert_eq!(acts[0].resolved, Some(1), "\"a\" is exactly one instance");
 
     let (fallback, acts0) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
     assert!(
@@ -12716,18 +12707,12 @@ fn probe_skips_layer_and_derived_statements() {
     let (_res, acts) = run_query_probe_traced(TEST_INPUT_SEARCH, r#"search("foo")"#, 1000);
     assert!(acts.is_empty(), "search must not probe, got {:?}", acts);
 
-    // …and derive-path statements (`func { }`) never probe in WAVE 0 —
-    // only the anchored child does.  (They may refine in later rounds
-    // once the child resolves.)
+    // …and derive-path statements (`func { }`) never probe: only the
+    // anchored child does.
     let (_res, acts) = run_query_probe_traced(TEST_INPUT_A, r#"func { "a" }"#, 1000);
-    let wave0: Vec<_> = acts.iter().filter(|a| a.round == 0).collect();
-    assert_eq!(wave0.len(), 1, "only the anchored child probes: {:?}", acts);
-    assert_eq!(wave0[0].query_statement.trim(), r#""a""#);
+    assert_eq!(acts.len(), 1, "only the anchored child probes: {:?}", acts);
+    assert_eq!(acts[0].query_statement.trim(), r#""a""#);
 }
-
-// ============================================================================
-// Semi-join refinement rounds (cost-based execution, F3)
-// ============================================================================
 
 // ============================================================================
 // Anchored ⇒ in the core: a name is a constraint, a type word is not
@@ -14201,26 +14186,4 @@ fn the_exclusions_a_statement_inherits_run() {
         })
     });
     assert!(nodes.contains(&SymbolInstanceId::new(91)), "{nodes:?}");
-}
-
-/// The tie order (`ExecutionContext::tie_break`) orders equally ready
-/// items; the answer must not follow it.
-#[test]
-fn reversing_the_tie_order_leaves_an_order_free_answer_alone() {
-    use crate::execution_context::TieOrder;
-    use crate::test_util::run_query_with_tie_order;
-    const QUERY: &str = r#"func { "a" ; "b" }"#;
-    let answer = |order: TieOrder| {
-        let res = run_query_with_tie_order(TEST_INPUT_A, QUERY, order);
-        let mut nodes: Vec<i64> = res.nodes.as_vec().iter().map(|id| (*id).into()).collect();
-        nodes.sort_unstable();
-        let mut edges = format_edges(res.edges);
-        edges.sort();
-        let warnings: Vec<String> = res.warnings.iter().map(|w| format!("{w:?}")).collect();
-        (nodes, edges, warnings)
-    };
-    let as_written = answer(TieOrder::AsWritten);
-    let reversed = answer(TieOrder::Reversed);
-    assert_eq!(as_written, reversed);
-    assert_eq!(as_written.0, vec![91, 92, 942]);
 }

@@ -10,7 +10,7 @@ warnings:
     PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") { holds }"
+    resolved=Some(1) "type(\"ops\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]
@@ -42,7 +42,7 @@ warnings:
     PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") { holds }"
+    resolved=Some(1) "type(\"ops\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]
@@ -74,7 +74,7 @@ warnings:
     PassedOver at 0..8 "\"plain\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"plain\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" { holds func }"
+    resolved=Some(1) "\"plain\" { holds func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]
@@ -106,7 +106,7 @@ warnings:
     PassedOver at 0..8 "\"plain\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"plain\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"plain\" { holds func }"
+    resolved=Some(1) "\"plain\" { holds func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]
@@ -138,8 +138,8 @@ warnings:
     PassedOver at 0..18 "macro(\"DEFINE_Y\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `macro(\"DEFINE_Y\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { holds \"both\" }"
-    round=0 resolved=Some(1) "holds \"both\" "
+    resolved=Some(1) "macro(\"DEFINE_Y\") { holds \"both\" }"
+    resolved=Some(1) "holds \"both\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int4 8; int8 1
@@ -167,8 +167,8 @@ warnings:
     PassedOver at 0..18 "macro(\"DEFINE_Y\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `macro(\"DEFINE_Y\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { holds \"both\" }"
-    round=0 resolved=Some(1) "holds \"both\" "
+    resolved=Some(1) "macro(\"DEFINE_Y\") { holds \"both\" }"
+    resolved=Some(1) "holds \"both\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int4 8; int8 1
@@ -196,7 +196,7 @@ warnings:
     PassedOver at 0..14 "field(\"slot\") ": "`declares` related nothing: only a macro declares, and `field(\"slot\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { declares }"
+    resolved=Some(1) "field(\"slot\") { declares }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]
@@ -228,7 +228,7 @@ warnings:
     PassedOver at 0..14 "field(\"slot\") ": "`declares` related nothing: only a macro declares, and `field(\"slot\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { declares }"
+    resolved=Some(1) "field(\"slot\") { declares }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]
@@ -262,7 +262,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { holds }"
+    resolved=Some(1) "field(\"slot\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30]
@@ -294,7 +294,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_X\") { declares }"
+    resolved=Some(1) "macro(\"DEFINE_X\") { declares }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60,70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60,70]
@@ -326,7 +326,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "holds \"my_read\" "
+    resolved=Some(1) "holds \"my_read\" "
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -357,8 +357,8 @@ warnings:
     Note at 22..29 "\"plain\"": "`holds \"plain\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { holds \"plain\" }"
-    round=0 resolved=Some(1) "holds \"plain\" "
+    resolved=Some(1) "field(\"slot\") { holds \"plain\" }"
+    resolved=Some(1) "holds \"plain\" "
 sql:
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1
@@ -393,7 +393,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "holds \"plain\" "
+    resolved=Some(1) "holds \"plain\" "
 sql:
     1x cached/Persistent #0c4708ab3852b240 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
@@ -426,7 +426,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "declares \"my_read\" "
+    resolved=Some(1) "declares \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]

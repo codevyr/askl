@@ -34,7 +34,9 @@
 //!       Counted are the symbols that `refs`, written in that one
 //!       place, would list and `calls` does not.  They are read from an end
 //!       of the edge whose rows the word had no part in choosing
-//!       (`rows_not_read_through`), under [`RefTest::UNSTATED`]; less what
+//!       (`rows_not_read_through`, or a read of it by itself from a
+//!       neighbour, `unstated_roles::rows_to_read_from`), under
+//!       [`RefTest::UNSTATED`]; less what
 //!       the edge itself finds from the same rows; and kept only if the
 //!       statement's other edges keep them (`Index::which_relate`).  Only
 //!       function, field and data targets: a reference to a type or a
@@ -202,7 +204,7 @@ fn predicate(statement: &Rc<Statement>) -> Option<NodePredicate> {
 /// Whether the edge between `child` and its parent carries a role word and
 /// no `refs` beside it to admit what states nothing: where notice 3
 /// ([`unstated_roles`]) is worked out, empty answer or not, reading the
-/// probe facts of the statements around it (`rows_not_read_through`).
+/// facts of the statements around it (`rows_not_read_through`).
 pub(crate) fn edge_is_narrowed_to_roles(child: &Statement) -> bool {
     child
         .relationship()
@@ -441,21 +443,26 @@ fn role_words(asked: &Relationship) -> RoleWords {
     }
 }
 
-/// The rows a statement has whatever the edge to `across` asks: what its
-/// probe resolved without being bound by that neighbour
-/// (`ProbeFacts::through`).
+/// The rows a statement has whatever the edge to `across` asks, when a read
+/// already made gave them whole: a FACT about the statement that does not
+/// depend on that edge.
 ///
 /// Where to read from when asking what the word on that edge passed over.
-/// What the statement ended as will not do, and neither will rows a probe
-/// read through that edge: both already lack the rows whose only references
-/// the word passed over, and those are the rows being asked about.
+/// What the statement ended as will not do in general: a statement of a
+/// core is read through every line of its core, so it already lacks the
+/// rows whose only references the word passed over, and those are the rows
+/// being asked about.  The facts, in order:
 ///
-/// A WHOLE STAGE of a core read in stages (unit G1a) is the same kind of
-/// fact: its rows are the statement's predicate bound by the neighbours its
-/// stage read was bound by, and through any other edge every row the
-/// statement can have.  A statement of such a core has no refinement probe,
-/// so without them every question about it would be read again, level by
-/// level, from what the asking statement led to.
+/// - its wave-0 probe resolved it, whole and not empty: read on its own
+///   words, bound by no neighbour;
+/// - it is optional and its own read ([`super::optional`]) is whole, not
+///   empty, and `across` is not the neighbour it was read from: those rows
+///   are bound by that neighbour alone;
+/// - a WHOLE STAGE of a core read in stages (unit G1a), not empty, whose
+///   stage read was not bound by `across`: the statement's predicate bound
+///   by the neighbours that read was bound by.
+///
+/// A cut read is not a fact.  Without one, `None`.
 fn rows_not_read_through(
     statement: &Rc<Statement>,
     across: &Rc<Statement>,
@@ -463,12 +470,19 @@ fn rows_not_read_through(
 ) -> Option<Set<SymbolInstanceId, Whole>> {
     let key = statement_key(statement);
     let across = statement_key(across);
-    if let Some(bound_by) = ctx.probes.through(key) {
-        if !bound_by.contains(&across) {
-            if let Some(ids) = ctx.probes.resolved(key).filter(|ids| !ids.is_empty()) {
-                return Some(ids.clone());
-            }
-        }
+    if let Some(ids) = ctx.probes.resolved(key).filter(|ids| !ids.is_empty()) {
+        return Some(ids.clone());
+    }
+    if ctx
+        .compiled
+        .read_from
+        .get(&key)
+        .is_some_and(|&neighbour| neighbour != across)
+    {
+        return statement
+            .get_selection(ctx)
+            .filter(|selection| !selection.is_empty())
+            .and_then(|selection| selection.instance_ids().into_whole());
     }
     let staged = ctx.compiled.staged.get(&key)?;
     let bound_by = staged.bound_by.as_ref()?;

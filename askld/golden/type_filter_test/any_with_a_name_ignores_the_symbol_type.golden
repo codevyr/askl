@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "any(\"macro_m\")"
+    resolved=Some(1) "any(\"macro_m\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[105]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[105]
@@ -30,7 +30,7 @@ warnings:
     NoMatch at 0..15 "func(\"macro_m\")": "`func(\"macro_m\")` matched no symbols" token=Some("macro_m") suggestions=["macro(\"macro_m\")"] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "func(\"macro_m\")"
+    resolved=Some(0) "func(\"macro_m\")"
 sql:
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'macro_m'; int8[] ARRAY[]; int8 1001

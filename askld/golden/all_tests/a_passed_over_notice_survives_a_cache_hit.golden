@@ -10,8 +10,8 @@ warnings:
     PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
-    round=0 resolved=Some(1) "refs \"my_read\" "
+    resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
+    resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -45,8 +45,8 @@ warnings:
     PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
-    round=0 resolved=Some(1) "refs \"my_read\" "
+    resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
+    resolved=Some(1) "refs \"my_read\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -80,7 +80,7 @@ warnings:
     PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") { holds }"
+    resolved=Some(1) "type(\"ops\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]
@@ -112,7 +112,7 @@ warnings:
     PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "type(\"ops\") { holds }"
+    resolved=Some(1) "type(\"ops\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]

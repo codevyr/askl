@@ -25,7 +25,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"f\" {hide(\"asdf\")}"
+    resolved=Some(1) "\"f\" {hide(\"asdf\")}"
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'd'; text 'f'; int8[] ARRAY[96]; int8 1001

@@ -13,7 +13,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\"{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    resolved=Some(1) "\"a\"{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92]
@@ -78,7 +78,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\"{ func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    resolved=Some(1) "\"a\"{ func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func { func }}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92]
@@ -141,7 +141,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((\"a\"))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+    resolved=Some(1) "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((\"a\"))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]
@@ -162,7 +162,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\"))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+    resolved=Some(1) "\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\" or (\"a\"))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
 sql:
     1x cached/Persistent #07a84e0310a2e426 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; text 'a'; int8[] ARRAY[91]; int8 1001
@@ -182,8 +182,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{((((((((((((((((((((((((((((((((\"b\"))))))))))))))))))))))))))))))))}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
-    round=0 resolved=Some(1) "((((((((((((((((((((((((((((((((\"b\"))))))))))))))))))))))))))))))))"
+    resolved=Some(1) "\"a\" {{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{((((((((((((((((((((((((((((((((\"b\"))))))))))))))))))))))))))))))))}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    resolved=Some(1) "((((((((((((((((((((((((((((((((\"b\"))))))))))))))))))))))))))))))))"
 sql:
     32x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

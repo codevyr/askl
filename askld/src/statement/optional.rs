@@ -52,12 +52,9 @@
 //! read toward the optional statements read after it
 //! ([`super::scope_helpers`], `read_later`).  And an optional statement is
 //! not probed: its read binds no probe, and the scopes toward it are not
-//! built.  What still reads a probe of it is a notice: the one about what a
-//! role word could not decide, so a region of optional statements around an
-//! edge narrowed to a role word keeps its refinement rounds
-//! ([`super::compiled::TreePlan::not_refined`]); and the notices about an
-//! empty statement, which fall back to its probe (`notices::rows`) and find
-//! none for an optional statement now.
+//! built.  Its read, when whole, is what the notices take as its rows across
+//! every edge but the one it was read from (`CompiledFacts::read_from`,
+//! `notices::rows_not_read_through`).
 //!
 //! The read is stated for any statement and one neighbour ([`FromNeighbour`]:
 //! where the neighbour stands, the line, the neighbour's rows and whether
@@ -386,7 +383,12 @@ pub(super) async fn read_optional_statements(
         let results = futures::future::join_all(futs).await;
         // Check every result before applying any: no partial state on error.
         let results = results.into_iter().collect::<Result<Vec<_>, _>>()?;
-        for ((statement, _, _), result) in prepared.iter().zip(results) {
+        for ((statement, issuer, _), result) in prepared.iter().zip(results) {
+            if let Step::After(neighbour) = issuer.step {
+                ctx.compiled
+                    .read_from
+                    .insert(statement_key(statement), neighbour);
+            }
             apply(ctx, statement, result);
         }
         at = end;
@@ -459,33 +461,28 @@ mod tests {
         })
     }
 
-    /// AN OPTIONAL STATEMENT'S READ IS THE SAME WITH A PROBE AND WITHOUT ONE
-    /// (unit O1b): read from its neighbour's final rows, it binds no probe
-    /// ids, so its cache key is a function of the neighbour's rows, its
-    /// words, the line, its mode and the layers.  Since unit O1c an optional
-    /// statement is probed only at an edge narrowed to a role word, so the
-    /// edges here are `calls`, on the fixture whose references state roles.
-    /// At a probe cap of 0 the optional statement's probe is cut, so it
-    /// resolves nothing; at the default it resolves.
+    /// AN OPTIONAL STATEMENT'S READ DOES NOT DEPEND ON THE PROBE CAP (unit
+    /// O1b): read from its neighbour's final rows, it binds no probe ids, so
+    /// its cache key is a function of the neighbour's rows, its words, the
+    /// line, its mode and the layers.  It is not probed at any cap.
     #[test]
-    fn an_optional_statement_is_read_the_same_with_a_probe_and_without() {
+    fn an_optional_statement_is_read_the_same_at_any_probe_cap() {
         for (query, top) in [
             (r#""caller" { calls }"#, false),
             (r#"{ calls "hook" }"#, true),
         ] {
             let fixture = TEST_INPUT_REFERENCE_ROLES;
-            let (resolved, with_probe) = optional_read(fixture, query, top, 1000);
-            let (unresolved, without_probe) = optional_read(fixture, query, top, 0);
+            let (probed, at_default) = optional_read(fixture, query, top, 1000);
+            let (probed_at_0, at_0) = optional_read(fixture, query, top, 0);
             assert!(
-                resolved && !unresolved,
-                "premise of `{query}`: a probe resolves the optional statement at the \
-                 default cap only"
+                !probed && !probed_at_0,
+                "`{query}`: the optional statement is not probed"
             );
             assert!(
-                !with_probe.is_empty(),
+                !at_default.is_empty(),
                 "`{query}` reads its optional statement"
             );
-            assert_eq!(with_probe, without_probe, "`{query}`");
+            assert_eq!(at_default, at_0, "`{query}`");
         }
     }
 
@@ -514,11 +511,9 @@ mod tests {
     /// STATEMENT (unit O1c).  `"main" { { } }`: the core `"main"` does not
     /// read what it refers to and holds toward `{ }` before `{ }` is read,
     /// and `{ }` does not read toward `{ { } }`'s child before that one is;
-    /// the optional statements are not refined.  Before the unit the request
-    /// issued 29 statements: the reads of the refinement probes of the two
-    /// optional statements (4) go, and so do the families read toward a
-    /// statement not yet read: what `"main"` and `{ }` each refer to, the
-    /// instances those references end on and what each holds (6).
+    /// the optional statements are not probed.  Nor are the families read
+    /// toward a statement not yet read: what `"main"` and `{ }` each refer
+    /// to, the instances those references end on and what each holds.
     #[test]
     fn an_edge_to_an_optional_statement_is_read_once() {
         let statements = statements_issued(r#""main" { { } }"#);

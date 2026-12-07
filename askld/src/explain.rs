@@ -75,8 +75,7 @@
 //! a root ([`vocab::RootWhy`]), a placed read's stage ([`vocab::Stage`]),
 //! driver ([`vocab::Driver`]) and mode ([`vocab::Mode`]), a walk's kind
 //! ([`vocab::WalkKind`]), why a stop ([`vocab::StopWhy`]), how a compiled
-//! read kept a statement ([`vocab::KeptHow`]), how a probe was asked
-//! ([`vocab::Asked`]), a SQL statement's step ([`vocab::Step`]), path
+//! read kept a statement ([`vocab::KeptHow`]), a SQL statement's step ([`vocab::Step`]), path
 //! ([`vocab::Path`]), cache branch ([`vocab::Branch`]) and cache outcome
 //! ([`vocab::Cache`]), the bare flags ([`vocab::Flag`]) and the keys
 //! ([`vocab::Key`]).  The relationship words (`has`, `refs`, `calls`, …)
@@ -125,9 +124,9 @@
 //!
 //! start of %1:
 //! probes:
-//! %7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+//! %7 = probe %1 : Set<Instance, whole> 1
 //! %8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=6 rows=1 : whole
-//! %9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+//! %9 = probe %3 : Set<Instance, whole> 1
 //! %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 : whole
 //! counts:
 //! %11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit
@@ -270,8 +269,7 @@
 //!   counted to choose a compiled core's root (unit A4d); `placement:` the
 //!   placement the engine made of the tree right after them, as it kept it
 //!   (none for a tree it did not place: the execution failed before it);
-//!   `refinement:` the later probe rounds, each probe followed by its
-//!   reads; `own reads:` its statements' own reads (phase R).
+//!   `own reads:` its statements' own reads (phase R).
 //! - `worklist of %t:` right after the start of the same statement, the
 //!   reads that finish its tree before the next one starts (unit C5):
 //!   `compiled:` each core of two or more statements, each core read in
@@ -310,13 +308,8 @@
 //!
 //! The line formats under those headings:
 //!
-//! - **A probe** (`%n = probe %s attempt=a round=r asked=… : <type>`): the
-//!   statement probed, the attempt's number among that statement's
-//!   attempts, the round (0 is wave 0), how it was asked (`asked=own`, its
-//!   own words; `asked=bound by=%m(k) through=refs,has`: one resolved
-//!   neighbour with k instances bound in, one probe per relation the edge
-//!   accepts; `asked=walk walked=%d(k) tested=%t(k),…`: one neighbour
-//!   walked, the others tested per row), and its outcome as its type:
+//! - **A probe** (`%n = probe %s : <type>`): the statement probed on its
+//!   own words, bound by no neighbour, and its outcome as its type:
 //!   `Set<Instance, whole> N`, resolved to the exact instance set, or
 //!   `Set<Instance, cut>`, capped at the probe cap.
 //! - **A read** (`%n = read %s step=… <path> [<branch>] [hit|miss] #<shape>
@@ -499,7 +492,7 @@ use index::db_diesel::sql_trace::{Issuer, SqlPath, SqlRecord, Step};
 use index::db_diesel::Operand;
 use index::edge::Edge;
 
-use crate::execution_context::{statement_key, Asked, BoundNeighbour, ExecutionContext, RoleKind};
+use crate::execution_context::{statement_key, ExecutionContext};
 use crate::parser::Rule;
 use crate::plan::Ir;
 use crate::span::Span;
@@ -507,9 +500,9 @@ use crate::statement::context::InForce;
 use crate::statement::{ExecutionResult, Role, Statement};
 use crate::verb::{Dimension, Hiding};
 use vocab::{
-    Asked as AskedWord, Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key,
-    Known as KnownWord, Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord,
-    Source as SourceWord, Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
+    Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key, Known as KnownWord,
+    Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
+    Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
 };
 
 /// What is printed of what may differ between two runs of one query.
@@ -1109,7 +1102,7 @@ enum Slot {
     /// Before the query ran (the root layers).
     Preparation,
     /// In a tree's start (`run_trees`), by position: `materialise:`,
-    /// `probes:` (wave 0), `given:`, `counts:`, `refinement:`, `own reads:`.
+    /// `probes:` (wave 0), `given:`, `counts:`, `own reads:`.
     Start(usize, StartPart),
     /// In what finishes a tree (`run_trees`, after its start): `compiled:`,
     /// `given:`, then `optional statements:` (unit O1b).
@@ -1125,7 +1118,6 @@ enum StartPart {
     Probes,
     Given,
     Counts,
-    Refinement,
     Own,
 }
 
@@ -1305,13 +1297,7 @@ impl Execution<'_> {
                     }) => match (tree_of_key(key), step) {
                         (None, _) | (_, Step::Notices | Step::Answer) => Slot::After,
                         (Some(t), Step::Materialise) => Slot::Start(t, StartPart::Materialise),
-                        (Some(t), Step::Probe(at)) => {
-                            if activations.get(at).is_some_and(|a| a.round > 0) {
-                                Slot::Start(t, StartPart::Refinement)
-                            } else {
-                                Slot::Start(t, StartPart::Probes)
-                            }
-                        }
+                        (Some(t), Step::Probe(_)) => Slot::Start(t, StartPart::Probes),
                         (Some(t), Step::Count(_)) => Slot::Start(t, StartPart::Counts),
                         // A label use of a core the compiler takes is given
                         // its rows before the tree is placed; a lone one
@@ -1373,46 +1359,16 @@ impl Execution<'_> {
                 block.push_str("materialise:\n");
                 p.reads(&mut block, materialise);
             }
-            for (round_zero, heading, part) in [
-                (true, "probes:\n", StartPart::Probes),
-                (false, "refinement:\n", StartPart::Refinement),
-            ] {
-                if !round_zero {
-                    // The label uses' rows, the count reads and the
-                    // placement come between wave 0 and the refinement.
-                    let given = in_slot(Slot::Start(tree, StartPart::Given));
-                    if !given.is_empty() {
-                        block.push_str("given:\n");
-                        p.reads(&mut block, given);
-                    }
-                    let counts = in_slot(Slot::Start(tree, StartPart::Counts));
-                    if !counts.is_empty() {
-                        block.push_str("counts:\n");
-                        p.reads(&mut block, counts);
-                    }
-                    if placements.iter().any(|(t, _)| *t == tree) {
-                        let mut text = String::new();
-                        placement(&mut text, &ir.ir, &placed, tree, &finals);
-                        if !text.is_empty() {
-                            block.push_str("placement:\n");
-                            block.push_str(&text);
-                        }
-                    }
-                }
-                let reads = in_slot(Slot::Start(tree, part));
-                let probes: Vec<(usize, &crate::execution_context::ProbeActivation)> = activations
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, a)| {
-                        (a.round == 0) == round_zero && tree_of_key(a.statement) == Some(tree)
-                    })
-                    .collect();
-                if probes.is_empty() && reads.is_empty() {
-                    continue;
-                }
-                block.push_str(heading);
+            let reads = in_slot(Slot::Start(tree, StartPart::Probes));
+            let probes: Vec<(usize, &crate::execution_context::ProbeActivation)> = activations
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| tree_of_key(a.statement) == Some(tree))
+                .collect();
+            if !probes.is_empty() || !reads.is_empty() {
+                block.push_str("probes:\n");
                 for (position, probe) in probes {
-                    probe_line(&mut block, &mut p, position, probe, activations);
+                    probe_line(&mut block, &mut p, position, probe);
                     let of_probe: Vec<&SqlRecord> = reads
                         .iter()
                         .copied()
@@ -1431,6 +1387,26 @@ impl Execution<'_> {
                     })
                     .collect();
                 p.reads(&mut block, unsettled);
+            }
+            // The label uses' rows, the count reads and the placement come
+            // after wave 0.
+            let given = in_slot(Slot::Start(tree, StartPart::Given));
+            if !given.is_empty() {
+                block.push_str("given:\n");
+                p.reads(&mut block, given);
+            }
+            let counts = in_slot(Slot::Start(tree, StartPart::Counts));
+            if !counts.is_empty() {
+                block.push_str("counts:\n");
+                p.reads(&mut block, counts);
+            }
+            if placements.iter().any(|(t, _)| *t == tree) {
+                let mut text = String::new();
+                placement(&mut text, &ir.ir, &placed, tree, &finals);
+                if !text.is_empty() {
+                    block.push_str("placement:\n");
+                    block.push_str(&text);
+                }
             }
             let own = in_slot(Slot::Start(tree, StartPart::Own));
             if !own.is_empty() {
@@ -1664,51 +1640,14 @@ pub(crate) fn estimate_violations(
     violations
 }
 
-/// One probe as a value: the statement probed, its attempt, its round, how
-/// it was asked and its outcome.
+/// One probe as a value: the statement probed, on its own words, and its
+/// outcome.
 fn probe_line(
     out: &mut String,
     p: &mut Printer,
     position: usize,
     probe: &crate::execution_context::ProbeActivation,
-    activations: &[crate::execution_context::ProbeActivation],
 ) {
-    let attempt = activations[..=position]
-        .iter()
-        .filter(|a| a.statement == probe.statement)
-        .count();
-    // A neighbour as a value: its name and how many instances it had.
-    let neighbour = |n: &BoundNeighbour| format!("{}({})", p.name(n.statement), n.rows);
-    let asked = match &probe.asked {
-        Asked::Alone => kv(Key::Asked, AskedWord::Own),
-        Asked::Role {
-            neighbour: n,
-            kinds,
-        } => {
-            let kinds: Vec<&str> = kinds
-                .iter()
-                .map(|k| match k {
-                    RoleKind::References => "refs",
-                    RoleKind::Containment => "has",
-                })
-                .collect();
-            format!(
-                "{} {} {}",
-                kv(Key::Asked, AskedWord::Bound),
-                kv(Key::By, neighbour(n)),
-                kv(Key::Through, kinds.join(","))
-            )
-        }
-        Asked::Walk { driver, tested } => {
-            let tested: Vec<String> = tested.iter().map(neighbour).collect();
-            format!(
-                "{} {} {}",
-                kv(Key::Asked, AskedWord::Walk),
-                kv(Key::Walked, neighbour(driver)),
-                kv(Key::Tested, tested.join(","))
-            )
-        }
-    };
     // Resolved, the exact instance set; capped (at the probe cap,
     // `limits: probe=`), a cut set.
     let outcome = match probe.resolved {
@@ -1717,12 +1656,10 @@ fn probe_line(
     };
     let _ = writeln!(
         out,
-        "%{} = {} {} {} {} {asked} : {outcome}",
+        "%{} = {} {} : {outcome}",
         p.next,
         Op::Probe,
-        p.name(probe.statement),
-        kv(Key::Attempt, attempt),
-        kv(Key::Round, probe.round)
+        p.name(probe.statement)
     );
     p.probe_number.insert(position, p.next);
     p.next += 1;

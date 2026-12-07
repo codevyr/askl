@@ -16,25 +16,6 @@ fn iids(raw: &[i64]) -> Vec<SymbolInstanceId> {
 }
 
 /// A whole set of instances, in the order written.
-/// The probe between neighbours: `driver` walked, `tested` tested.
-fn between(
-    predicate: &NodePredicate,
-    driver: &crate::db_diesel::ProbeNeighbour,
-    tested: &[crate::db_diesel::ProbeNeighbour],
-    cap: usize,
-) -> crate::db_diesel::Drive {
-    crate::db_diesel::Drive::between(
-        predicate.clone(),
-        driver.clone(),
-        tested
-            .iter()
-            .cloned()
-            .map(crate::db_diesel::Test::Exists)
-            .collect(),
-        cap,
-    )
-}
-
 fn whole(raw: &[i64]) -> Set<SymbolInstanceId, Whole> {
     Set::as_given(iids(raw))
 }
@@ -419,7 +400,7 @@ pub(crate) async fn wait_for_postgres(url: &str) -> anyhow::Result<()> {
 
 #[tokio::test(flavor = "current_thread")]
 async fn test_probe_instance_ids() -> anyhow::Result<()> {
-    use crate::db_diesel::{EphContext, Index, ProbeOutcome, ProbeRole};
+    use crate::db_diesel::{EphContext, Index, ProbeOutcome};
 
     let docker = clients::Cli::default();
     let (_node, url) = start_postgres(&docker);
@@ -436,368 +417,27 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
 
     // Selective predicate, below cap: the probe IS the exact result.
     let name_a = NodePredicate::leaf(CompoundNameMixin::new("a"));
-    let outcome = index.probe_instance_ids(&name_a, vec![], 10, &eph).await?;
+    let outcome = index.probe_instance_ids(&name_a, 10, &eph).await?;
     assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91])));
 
     // Unconstrained predicate: exact cap boundary.  11 rows exist.
     let unconstrained = NodePredicate::and(vec![]);
-    let outcome = index
-        .probe_instance_ids(&unconstrained, vec![], 11, &eph)
-        .await?;
+    let outcome = index.probe_instance_ids(&unconstrained, 11, &eph).await?;
     match &outcome {
         ProbeOutcome::Resolved(ids) => assert_eq!(ids.len(), 11, "all 11 instances"),
         other => panic!("expected Resolved at cap=11, got {:?}", other),
     }
-    let outcome = index
-        .probe_instance_ids(&unconstrained, vec![], 10, &eph)
-        .await?;
+    let outcome = index.probe_instance_ids(&unconstrained, 10, &eph).await?;
     assert_eq!(
         outcome,
         ProbeOutcome::Capped,
         "cap=10 must detect an 11th row"
     );
 
-    // RefsParentsOf: enclosing decls of b(92)'s call sites — a(91) and
-    // main(942), plus the file/directory instances whose ranges cover the
-    // sites (the same containment rule the engine's parents query uses).
-    let outcome = index
-        .probe_instance_ids(
-            &unconstrained,
-            vec![ProbeRole::RefsParentsOf(whole(&[92]), RefTest::EVERY)],
-            100,
-            &eph,
-        )
-        .await?;
-    // Instance-level: the directory's instance in this file (1003) encloses
-    // the sites; its other instance (1002) encloses none and is not a
-    // caller, as narrowing agrees (`constrain_by_child`).
-    assert_eq!(
-        outcome,
-        ProbeOutcome::Resolved(whole(&[91, 942, 1001, 1003]))
-    );
-
-    // RefsChildrenOf: callees referenced from within main(942).
-    let outcome = index
-        .probe_instance_ids(
-            &unconstrained,
-            vec![ProbeRole::RefsChildrenOf(whole(&[942]), RefTest::EVERY)],
-            100,
-            &eph,
-        )
-        .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91, 92])));
-
-    // HasParentsOf: containers of a(91) — file 1001 (level 3 >= 2) and
-    // directory 1003 (level 5 >= 2).  Instance-level: the directory's other
-    // instance (1002) holds something else and is not one of them, unlike
-    // under RefsParentsOf above.
-    let outcome = index
-        .probe_instance_ids(
-            &unconstrained,
-            vec![ProbeRole::HasParentsOf(whole(&[91]))],
-            100,
-            &eph,
-        )
-        .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[1001, 1003])));
-
-    // HasChildrenOf: rows contained in file 1001 — the eight function
-    // instances (directory 1003 is excluded by the level rule).
-    let outcome = index
-        .probe_instance_ids(
-            &unconstrained,
-            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
-            100,
-            &eph,
-        )
-        .await?;
-    assert_eq!(
-        outcome,
-        ProbeOutcome::Resolved(whole(&[91, 92, 93, 94, 95, 96, 97, 942]))
-    );
-
-    // Predicate ∧ containment role compose.
-    let outcome = index
-        .probe_instance_ids(
-            &name_a,
-            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
-            100,
-            &eph,
-        )
-        .await?;
-    assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91])));
-
     // Repeat probe: identical result through the cache path.
-    let again = index
-        .probe_instance_ids(
-            &name_a,
-            vec![ProbeRole::HasChildrenOf(whole(&[1001]))],
-            100,
-            &eph,
-        )
-        .await?;
+    let again = index.probe_instance_ids(&name_a, 10, &eph).await?;
     assert_eq!(again, ProbeOutcome::Resolved(whole(&[91])));
 
-    Ok(())
-}
-
-/// "A probe that cannot answer within its budget answers Capped."
-///
-/// A probe exists to say "small, and here it is" or "too big".  Its roles used
-/// to be computed in full before the outer LIMIT could stop anything, so "too
-/// big" was the most expensive answer it had: on the kernel
-/// `{ "task_struct" }` spent 16.5 s enumerating 980,880 (reference, container)
-/// rows to learn that the statement has more than 1000 instances.
-#[tokio::test(flavor = "current_thread")]
-async fn a_probe_role_past_its_budget_is_capped() -> anyhow::Result<()> {
-    use crate::db_diesel::{EphContext, Index, ProbeOutcome, ProbeRole, PROBE_ROLE_ROWS_PER_CAP};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-
-    let mut index = Index::connect(&url).await?;
-    index
-        .load_test_input(Index::TEST_INPUT_HIDDEN_CHILDREN)
-        .await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-
-    // `genmod` (instance 10) contains 42 instances; one of them is `wide`.
-    let wide = NodePredicate::leaf(CompoundNameMixin::new("wide"));
-    let inside_genmod = || vec![ProbeRole::HasChildrenOf(whole(&[10]))];
-    let within = 42usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
-
-    // The role fits the budget: the answer is exact.
-    assert_eq!(
-        index
-            .probe_instance_ids(&wide, inside_genmod(), within, &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[40]))
-    );
-    // It does not: the probe stops there.  One instance matches, and the
-    // answer is still Capped -- the probe did not look far enough to know.
-    assert_eq!(
-        index
-            .probe_instance_ids(&wide, inside_genmod(), within - 1, &eph)
-            .await?,
-        ProbeOutcome::Capped
-    );
-
-    // The same for references: `wide` (instance 40) refers to twelve symbols.
-    let vis_1 = NodePredicate::leaf(CompoundNameMixin::new("vis_1"));
-    let called_by_wide = || vec![ProbeRole::RefsChildrenOf(whole(&[40]), RefTest::EVERY)];
-    let within = 12usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP);
-    assert_eq!(
-        index
-            .probe_instance_ids(&vis_1, called_by_wide(), within, &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[2001]))
-    );
-    if within > 1 {
-        assert_eq!(
-            index
-                .probe_instance_ids(&vis_1, called_by_wide(), within - 1, &eph)
-                .await?,
-            ProbeOutcome::Capped
-        );
-    }
-
-    Ok(())
-}
-
-/// What refers is an instance, too.
-///
-/// `main` has an instance in /a.c (10) and one in /b.c (20); the reference to
-/// `print_version` (30) is written inside 10.  The role "what refers to
-/// these" handed over the SYMBOLS around the references and the probe
-/// returned every instance of each, so the `main` of /b.c came out as a
-/// caller of something it never mentions.  Kernel: one of the 359 instances
-/// of `struct device` holds a `spinlock_t`, so all 359 counted, and
-/// `mod("amdgpu") { { "spinlock_t" } }` had 1,495 candidates where 134 refer.
-#[tokio::test(flavor = "current_thread")]
-async fn a_reference_role_binds_the_instances_that_refer() -> anyhow::Result<()> {
-    use crate::db_diesel::{EphContext, Index, ProbeOutcome, ProbeRole};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-
-    let mut index = Index::connect(&url).await?;
-    index
-        .load_test_input(Index::TEST_INPUT_ONE_NAME_TWO_PROGRAMS)
-        .await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-
-    let main = NodePredicate::leaf(CompoundNameMixin::new("main"));
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &main,
-                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
-                10,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[10])),
-        "the main that calls print_version"
-    );
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &main,
-                vec![ProbeRole::RefsParentsOf(whole(&[40]), RefTest::EVERY)],
-                10,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[20])),
-        "the main that calls helper"
-    );
-
-    // Everything around the reference refers: the function and its file.
-    let anything = NodePredicate::and(vec![]);
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &anything,
-                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
-                10,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[10, 1001]))
-    );
-
-    // What is referred to stays a symbol: both mains reach their callees.
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &anything,
-                vec![ProbeRole::RefsChildrenOf(whole(&[10, 20]), RefTest::EVERY)],
-                10,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[30, 40]))
-    );
-
-    Ok(())
-}
-
-/// What a container holds is instances, not symbols.
-///
-/// `init_module` is one symbol with an instance in each of twelve files.  A
-/// probe for the name inside ONE file has one answer.  The role used to hand
-/// over the SYMBOLS found in the container, and the probe then returned every
-/// instance of each -- so the file narrowed nothing, the probe answered
-/// `Capped`, and on the kernel `file("…/bt-bmc.c") { has func("init_module") }`
-/// (9,714 instances, one in that file) said "incomplete" with no result.
-#[tokio::test(flavor = "current_thread")]
-async fn a_containment_role_binds_the_instances_that_are_contained() -> anyhow::Result<()> {
-    use crate::db_diesel::{EphContext, Index, ProbeOutcome, ProbeRole};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-
-    let mut index = Index::connect(&url).await?;
-    index
-        .load_test_input(Index::TEST_INPUT_ONE_NAME_MANY_FILES)
-        .await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-
-    // The name alone: twelve instances, more than the cap of five.
-    let init_module = NodePredicate::leaf(CompoundNameMixin::new("init_module"));
-    assert_eq!(
-        index
-            .probe_instance_ids(&init_module, vec![], 5, &eph)
-            .await?,
-        ProbeOutcome::Capped
-    );
-    // Inside `/drv_3.c` (instance 103): the one written there.
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &init_module,
-                vec![ProbeRole::HasChildrenOf(whole(&[103]))],
-                5,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[203]))
-    );
-
-    // The mirror.  The module `drivers` has an instance in every file; the
-    // one that holds `probe_3` (instance 303) is the one in `/drv_3.c`.
-    let drivers = NodePredicate::leaf(CompoundNameMixin::new("drivers"));
-    assert_eq!(
-        index.probe_instance_ids(&drivers, vec![], 5, &eph).await?,
-        ProbeOutcome::Capped
-    );
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &drivers,
-                vec![ProbeRole::HasParentsOf(whole(&[303]))],
-                5,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[503]))
-    );
-
-    Ok(())
-}
-
-/// A symbol with several instances is ONE thing referred to: each reference
-/// to it is one role row, not one per instance.  `struct task_struct` has 60
-/// instances on the kernel, and its callers-role counted every reference 60
-/// times -- 312,180 loop iterations for 5,203 references.
-#[tokio::test(flavor = "current_thread")]
-async fn a_reference_is_one_role_row_however_many_instances_its_target_has() -> anyhow::Result<()> {
-    use crate::db_diesel::{EphContext, Index, ProbeOutcome, ProbeRole, PROBE_ROLE_ROWS_PER_CAP};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-
-    let mut index = Index::connect(&url).await?;
-    index.load_test_input(Index::TEST_INPUT_A).await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-
-    // TEST_INPUT_A: three call sites name b(92) -- one in main, two in a --
-    // and each sits in its function, the file and the directory: 9 role rows.
-    // Give `b` many more instances; the role must not grow with them.
-    {
-        use diesel::connection::SimpleConnection;
-        let mut connection = <diesel::PgConnection as diesel::Connection>::establish(&url)?;
-        connection.batch_execute(
-            "INSERT INTO index.symbol_instances \
-                 (id, symbol, object_id, offset_range, instance_type, layer) \
-             SELECT 50000 + i, (SELECT symbol FROM index.symbol_instances WHERE id = 92), 2, \
-                    int4range(100000 + i * 10, 100005 + i * 10), 2, 1000001 \
-             FROM generate_series(1, 40) AS i",
-        )?;
-    }
-    let mut all_b: Vec<i64> = vec![92];
-    all_b.extend(50001..=50040);
-
-    let unconstrained = NodePredicate::and(vec![]);
-    let cap = 9usize.div_ceil(PROBE_ROLE_ROWS_PER_CAP).max(6);
-    let outcome = index
-        .probe_instance_ids(
-            &unconstrained,
-            vec![ProbeRole::RefsParentsOf(whole(&all_b), RefTest::EVERY)],
-            cap,
-            &eph,
-        )
-        .await?;
-    assert_eq!(
-        outcome,
-        ProbeOutcome::Resolved(whole(&[91, 942, 1001, 1003])),
-        "41 instances of the target, {} role rows allowed",
-        cap * PROBE_ROLE_ROWS_PER_CAP
-    );
     Ok(())
 }
 
@@ -1477,190 +1117,6 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// A probe walks from one neighbour and tests the others.
-///
-/// `mod("modx") { { refs "lock" } }`, the middle statement: one function is
-/// inside modx AND calls lock.  Bound in as roles, neither neighbour fits a
-/// cap of one: what encloses a reference to `lock` is eleven rows (ten callers
-/// and the module around one of them) against a budget of ten, and modx holds
-/// ten functions.  Every role had to fit alone, so the probe answered "too
-/// many".  Walking from `lock` reads its ten references (the budget counts
-/// the POINTS walked, before they fan out into what encloses them), and each
-/// declaration reached is tested against modx: one passes.
-#[tokio::test(flavor = "current_thread")]
-async fn a_probe_walks_from_one_neighbour_and_tests_the_others() -> anyhow::Result<()> {
-    use crate::db_diesel::{Index, ProbeNeighbour, ProbeOutcome, ProbeRole};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-    let mut index = Index::connect(&url).await?;
-    index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = NodePredicate::and(vec![]);
-
-    let lock_refs = ProbeNeighbour::child(whole(&[3000]), Edge::EVERY_REFERENCE);
-    let modx_holds = ProbeNeighbour::parent(whole(&[10]), Edge::HAS);
-
-    // Premise: as roles, at a cap of one, each neighbour alone is too many
-    // and so are the two together.
-    for roles in [
-        vec![ProbeRole::RefsParentsOf(whole(&[3000]), RefTest::EVERY)],
-        vec![ProbeRole::HasChildrenOf(whole(&[10]))],
-        vec![
-            ProbeRole::RefsParentsOf(whole(&[3000]), RefTest::EVERY),
-            ProbeRole::HasChildrenOf(whole(&[10])),
-        ],
-    ] {
-        assert_eq!(
-            index.probe_instance_ids(&any, roles, 1, &eph).await?,
-            ProbeOutcome::Capped
-        );
-    }
-
-    // Walk from lock, test against modx.
-    assert_eq!(
-        index
-            .drive(&between(&any, &lock_refs, &[modx_holds.clone()], 1), &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[1001]))
-    );
-
-    // The walk is what is budgeted.  `lock`, `hot` and `t_1` are referred to
-    // 21 times between them, past the budget of ten: "too many", although
-    // one row would pass the test, and never a partial set.
-    let three_targets = ProbeNeighbour::child(whole(&[3000, 3001, 4101]), Edge::EVERY_REFERENCE);
-    assert_eq!(
-        index
-            .drive(
-                &between(&any, &three_targets, &[modx_holds.clone()], 1),
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Capped
-    );
-    // With room for them, the same walk resolves.
-    assert_eq!(
-        index
-            .drive(
-                &between(&any, &three_targets, &[modx_holds.clone()], 3),
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[1001]))
-    );
-
-    // A result past the cap is "too many" as well: modx holds ten functions
-    // and nothing narrows them.
-    assert_eq!(
-        index
-            .drive(&between(&any, &modx_holds, &[], 5), &eph)
-            .await?,
-        ProbeOutcome::Capped
-    );
-    Ok(())
-}
-
-/// Walking from a neighbour and testing against it are one relation.
-///
-/// Each neighbour has two spellings in a probe: it is enumerated when it
-/// drives, and tested row by row when another one drives.  If the two
-/// disagreed, the answer would depend on which neighbour happened to be the
-/// smaller.  For every pair here, either order gives the rows both
-/// enumerations share.
-#[tokio::test(flavor = "current_thread")]
-async fn walking_from_a_neighbour_and_testing_against_it_agree() -> anyhow::Result<()> {
-    use crate::db_diesel::{Index, ProbeNeighbour, ProbeOutcome};
-
-    let docker = clients::Cli::default();
-    let (_node, url) = start_postgres(&docker);
-    wait_for_postgres(&url).await?;
-    let mut index = Index::connect(&url).await?;
-    index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
-    let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = NodePredicate::and(vec![]);
-
-    let neighbours = [
-        (
-            "what refers to lock",
-            ProbeNeighbour::child(whole(&[3000]), Edge::EVERY_REFERENCE),
-        ),
-        (
-            "what holds in_1",
-            ProbeNeighbour::child(whole(&[1001]), Edge::HAS),
-        ),
-        (
-            "what refers to or holds in_1",
-            ProbeNeighbour::child(whole(&[1001]), Edge::ALL),
-        ),
-        (
-            "what modx holds",
-            ProbeNeighbour::parent(whole(&[10]), Edge::HAS),
-        ),
-        (
-            "what modx refers to",
-            ProbeNeighbour::parent(whole(&[10]), Edge::EVERY_REFERENCE),
-        ),
-        (
-            "what modx holds or refers to",
-            ProbeNeighbour::parent(whole(&[10]), Edge::ALL),
-        ),
-        (
-            "what hub and in_1 refer to",
-            ProbeNeighbour::parent(whole(&[4001, 1001]), Edge::EVERY_REFERENCE),
-        ),
-        (
-            "what refers to t_1",
-            ProbeNeighbour::child(whole(&[4101]), Edge::EVERY_REFERENCE),
-        ),
-    ];
-
-    let mut alone: Vec<Vec<i64>> = Vec::new();
-    for (what, neighbour) in &neighbours {
-        match index
-            .drive(&between(&any, neighbour, &[], 1000), &eph)
-            .await?
-        {
-            ProbeOutcome::Resolved(ids) => {
-                alone.push(ids.iter().map(SymbolInstanceId::get).collect())
-            }
-            ProbeOutcome::Capped => panic!("premise: {what} fits"),
-        }
-    }
-    assert_eq!(
-        alone[0],
-        vec![10, 1001, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009]
-    );
-    assert_eq!(alone[1], vec![10], "modx is the one thing around in_1");
-    assert_eq!(alone[3], (1001..=1010).collect::<Vec<i64>>());
-    assert_eq!(alone[4], vec![3000], "modx refers to lock through in_1");
-    assert_eq!(alone[7], vec![4001, 4002, 5001, 5002, 6001]);
-
-    let mut some_shared = 0;
-    for (i, (what_i, a)) in neighbours.iter().enumerate() {
-        for (j, (what_j, b)) in neighbours.iter().enumerate() {
-            if i == j {
-                continue;
-            }
-            let shared: Vec<i64> = alone[i]
-                .iter()
-                .copied()
-                .filter(|id| alone[j].contains(id))
-                .collect();
-            some_shared += shared.len();
-            assert_eq!(
-                index
-                    .drive(&between(&any, a, std::slice::from_ref(b), 1000), &eph)
-                    .await?,
-                ProbeOutcome::Resolved(whole(&shared)),
-                "walking from {what_i}, tested against {what_j}"
-            );
-        }
-    }
-    assert!(some_shared > 0, "premise: some pair shares a row");
-    Ok(())
-}
-
 /// A derive within what a probe found reads only that.
 ///
 /// `lock` has ten callers and `modx` holds ten functions; at a read cap of
@@ -2257,9 +1713,7 @@ async fn one_token_read_in_two_declarations_is_an_edge_from_each_and_one_occurre
 /// `plain` in the ordinary way; `DEFINE_X` DECLARES lock and names `plain`.
 #[tokio::test(flavor = "current_thread")]
 async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow::Result<()> {
-    use crate::db_diesel::{
-        AskSide, EphContext, FamilyDemands, Index, ProbeNeighbour, ProbeOutcome, ProbeRole,
-    };
+    use crate::db_diesel::{AskSide, EphContext, FamilyDemands, Index};
 
     let docker = clients::Cli::default();
     let (_node, url) = start_postgres(&docker);
@@ -2357,57 +1811,6 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     let mut parents: Vec<i64> = parents.into_iter().map(Into::into).collect();
     parents.sort_unstable();
     assert_eq!(parents, vec![20], "who refers to my_read");
-
-    // The probe's roles.
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &any,
-                vec![ProbeRole::RefsParentsOf(whole(&[30]), RefTest::EVERY)],
-                100,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[20]))
-    );
-    assert_eq!(
-        index
-            .probe_instance_ids(
-                &any,
-                vec![ProbeRole::RefsChildrenOf(whole(&[10]), RefTest::EVERY)],
-                100,
-                &eph
-            )
-            .await?,
-        ProbeOutcome::Resolved(whole(&[40]))
-    );
-
-    // The probe that walks from one neighbour and tests another: what refers
-    // to my_read (walked) and is held by the file (tested) ...
-    let walk_my_read = ProbeNeighbour::child(whole(&[30]), Edge::EVERY_REFERENCE);
-    let in_file = ProbeNeighbour::parent(whole(&[510]), Edge::HAS);
-    assert_eq!(
-        index
-            .drive(&between(&any, &walk_my_read, &[in_file.clone()], 100), &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[20]))
-    );
-    // ... and with the reference as the TEST: what the file holds (walked)
-    // that refers to my_read, and what it holds that ops refers to.
-    let refers_to_my_read = ProbeNeighbour::child(whole(&[30]), Edge::EVERY_REFERENCE);
-    assert_eq!(
-        index
-            .drive(&between(&any, &in_file, &[refers_to_my_read], 100), &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[20]))
-    );
-    let ops_refers = ProbeNeighbour::parent(whole(&[10]), Edge::EVERY_REFERENCE);
-    assert_eq!(
-        index
-            .drive(&between(&any, &in_file, &[ops_refers], 100), &eph)
-            .await?,
-        ProbeOutcome::Resolved(whole(&[40]))
-    );
 
     // The ask: of ops and slot, which refers to my_read; of my_read and
     // plain, which ops refers to.
@@ -2971,9 +2374,7 @@ fn assert_the_sql_test_agrees_with_admits(url: &str) -> anyhow::Result<()> {
 /// WRITE|TAKE) and to `plain` saying nothing; `slot` HOLDS `my_read`.
 #[tokio::test(flavor = "current_thread")]
 async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<()> {
-    use crate::db_diesel::{
-        EphContext, FamilyDemand, Index, ProbeOutcome, ProbeRole, SymbolInstanceIdMixin,
-    };
+    use crate::db_diesel::{EphContext, FamilyDemand, Index, SymbolInstanceIdMixin};
     use crate::roles::{Relation, Roles};
     use crate::symbols::SymbolInstanceId;
 
@@ -3000,11 +2401,6 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
     let takes = RefTest::stating(Roles::TAKE).unwrap();
     let holds = RefTest::relation(Relation::Holds);
     let declares = RefTest::relation(Relation::Declares);
-    let sorted = |mut v: Vec<i64>| {
-        v.sort_unstable();
-        v
-    };
-
     // The two families of a statement, read for one test.
     let read = |instance: i64, test: RefTest| {
         let (index, eph) = (&index, &eph);
@@ -3148,54 +2544,16 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         assert!(!cut);
     }
 
-    // The probe's roles.
-    for (role, expected) in [
-        (
-            ProbeRole::RefsChildrenOf(whole(&[CALLER]), calls),
-            vec![HOOK],
-        ),
-        (
-            ProbeRole::RefsChildrenOf(whole(&[CALLER]), RefTest::ORDINARY),
-            vec![HOOK, PLAIN],
-        ),
-        (ProbeRole::RefsChildrenOf(whole(&[CALLER]), holds), vec![]),
-        (
-            ProbeRole::RefsChildrenOf(whole(&[SLOT]), holds),
-            vec![MY_READ],
-        ),
-        (
-            ProbeRole::RefsParentsOf(whole(&[MY_READ]), holds),
-            vec![SLOT],
-        ),
-        (
-            ProbeRole::RefsParentsOf(whole(&[MY_READ]), RefTest::ORDINARY),
-            vec![],
-        ),
-        (ProbeRole::RefsParentsOf(whole(&[PLAIN]), calls), vec![]),
-        (
-            ProbeRole::RefsParentsOf(whole(&[HOOK]), calls),
-            vec![CALLER],
-        ),
-    ] {
-        assert_eq!(
-            index
-                .probe_instance_ids(&any, vec![role.clone()], 100, &eph)
-                .await?,
-            ProbeOutcome::Resolved(whole(&sorted(expected))),
-            "{role:?}"
-        );
-    }
     Ok(())
 }
 
-/// The probe that walks from one neighbour and tests another, and the ask,
-/// under a test: each reads the references the edge to that neighbour admits.
+/// The ask under a test: it reads the references the edge admits.
 ///
 /// The fixture: `slot` (in `ops`, in the file) HOLDS `my_read` and names
 /// `plain`; `DEFINE_X` DECLARES `lock` and names `plain`.
 #[tokio::test(flavor = "current_thread")]
-async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<()> {
-    use crate::db_diesel::{AskSide, EphContext, Index, ProbeNeighbour, ProbeOutcome};
+async fn an_ask_reads_under_the_edges_test() -> anyhow::Result<()> {
+    use crate::db_diesel::{AskSide, EphContext, Index};
     use crate::roles::Relation;
 
     let docker = clients::Cli::default();
@@ -3207,9 +2565,7 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
         .await?;
     assert_the_sql_test_agrees_with_admits(&url)?;
     let eph = EphContext::rooted(index.load_root_layers().await?);
-    let any = NodePredicate::and(vec![]);
     // Instances.
-    const FILE: i64 = 510;
     const OPS: i64 = 10;
     const SLOT: i64 = 20;
     const MY_READ: i64 = 30;
@@ -3220,60 +2576,6 @@ async fn a_walk_a_test_and_an_ask_read_under_the_edges_test() -> anyhow::Result<
     let holds = Edge::references(RefTest::relation(Relation::Holds));
     let declares = Edge::references(RefTest::relation(Relation::Declares));
     let ordinary = Edge::references(RefTest::ORDINARY);
-    let in_file = ProbeNeighbour::parent(whole(&[FILE]), Edge::HAS);
-
-    // Walking from a child: what refers to it, by the edge's test, among
-    // what the file holds.
-    for (target, edge, expected) in [
-        (MY_READ, holds, vec![SLOT]),
-        (MY_READ, ordinary, vec![]),
-        (MY_READ, declares, vec![]),
-        (PLAIN, ordinary, vec![OPS, SLOT, DEFINE_X]),
-        (PLAIN, holds, vec![]),
-        (LOCK, declares, vec![DEFINE_X]),
-    ] {
-        let walked = ProbeNeighbour::child(whole(&[target]), edge);
-        assert_eq!(
-            index
-                .drive(&between(&any, &walked, &[in_file.clone()], 100), &eph)
-                .await?,
-            ProbeOutcome::Resolved(whole(&expected)),
-            "walking from {target} along {edge:?}"
-        );
-        // Testing against the same neighbour is the same relation.
-        assert_eq!(
-            index
-                .drive(&between(&any, &in_file, &[walked], 100), &eph)
-                .await?,
-            ProbeOutcome::Resolved(whole(&expected)),
-            "testing against {target} along {edge:?}"
-        );
-    }
-    // Walking from a parent: what it refers to, by the edge's test.
-    for (source, edge, expected) in [
-        (SLOT, holds, vec![MY_READ]),
-        (SLOT, ordinary, vec![PLAIN]),
-        (OPS, holds, vec![]),
-        (DEFINE_X, declares, vec![LOCK]),
-        (DEFINE_X, ordinary, vec![PLAIN]),
-        (DEFINE_X, holds, vec![]),
-    ] {
-        let walked = ProbeNeighbour::parent(whole(&[source]), edge);
-        assert_eq!(
-            index
-                .drive(&between(&any, &walked, &[in_file.clone()], 100), &eph)
-                .await?,
-            ProbeOutcome::Resolved(whole(&expected)),
-            "walking from {source} along {edge:?}"
-        );
-        assert_eq!(
-            index
-                .drive(&between(&any, &in_file, &[walked], 100), &eph)
-                .await?,
-            ProbeOutcome::Resolved(whole(&expected)),
-            "testing against {source} along {edge:?}"
-        );
-    }
 
     // The ask, read from the children's side (fewer children) and from the
     // parents' (fewer parents).

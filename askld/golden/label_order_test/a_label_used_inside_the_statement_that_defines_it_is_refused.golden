@@ -1,0 +1,66 @@
+# golden answers of label_order_test::a_label_used_inside_the_statement_that_defines_it_is_refused; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact label_order_test::a_label_used_inside_the_statement_that_defines_it_is_refused ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    func { "a" { @c func } ; #c }
+error:
+     --> 1:26
+      |
+    1 | func { "a" { @c func } ; #c }
+      |                          ^^
+      |
+      = label `c` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    func { "a" { @c } ; "b" { #c } }
+error:
+     --> 1:27
+      |
+    1 | func { "a" { @c } ; "b" { #c } }
+      |                           ^^
+      |
+      = label `c` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    "main" { "a" @c ; "b" { #c } }
+error:
+     --> 1:25
+      |
+    1 | "main" { "a" @c ; "b" { #c } }
+      |                         ^^
+      |
+      = label `c` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 4
+funnel: roots=all
+query:
+    @c "a" { #c }
+error:
+     --> 1:10
+      |
+    1 | @c "a" { #c }
+      |          ^^
+      |
+      = label `c` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

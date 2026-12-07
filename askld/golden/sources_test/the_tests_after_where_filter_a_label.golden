@@ -12,7 +12,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "@x \"e\" or \"M\""
+    resolved=Some(3) "@x \"e\" or \"M\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200,201]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200,201]
@@ -38,7 +38,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "@x \"e\" or \"M\""
+    resolved=Some(3) "@x \"e\" or \"M\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200,201]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200,201]
@@ -64,7 +64,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "@x \"e\" or \"M\""
+    resolved=Some(3) "@x \"e\" or \"M\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200,201]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200,201]
@@ -90,7 +90,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "@x \"e\" or \"M\""
+    resolved=Some(3) "@x \"e\" or \"M\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200,201]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200,201]
@@ -116,7 +116,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "@x \"e\" or \"M\""
+    resolved=Some(3) "@x \"e\" or \"M\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95,200,201]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,200,201]

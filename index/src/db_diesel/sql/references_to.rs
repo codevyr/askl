@@ -15,16 +15,10 @@
 //! |---|---|---|
 //! | [`build_parents_query`] | the parents family (`select_parents`) and the derive of parents (`find_parent_instance_ids`) | the target as an index condition ([`Hint::Index`]): it drives `symbol_refs_to_symbol_idx` from the source symbols, 933 ms to 10 ms when introduced.  The family binds the symbols of the rows it holds ([`Targets::Symbols`]), so the planner sees a hot target: the references to `kfree` from the 829 declarations of `bt-bmc.c` 140 ms to 2 ms, `mod("amdgpu") { "u32" }` 142 to 2 ms.  The derive of parents holds ids only and names them ([`Targets::Instances`]): bound, its typed reads planned worse (`dir { "kfree" }` 7 to 55 ms, `data { "mutex" }` 114 to 614 ms; the underestimate there lets a `LIMIT` stop early) |
 //! | [`refs_parents_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances that refer to the children | the target as a JOIN of the instances (`si.symbol = sr.to_symbol`), not the semi-join; a pre-filter that reads no test; no measured reason recorded |
-//! | [`role_body`] | the probe's `RefsParentsOf` role | the instances named ([`Targets::Instances`]): bound symbols measured no better (`{ "inode" }` 28 to 47 ms); a semi-join, not a join (a symbol with sixty instances is one thing referred to: `struct task_struct`); MATERIALIZED: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
-//! | [`walk_points`], [`walk_referring`] | the probe's walk from a child neighbour (`Index::drive`) | the instances named, as in the role (bound: 214 ms either way for `mod("amdgpu") { { "spinlock_t" } }`, whose time is the candidates and the lateral test); the budget is on the references read, before they fan out into the declarations around them (`spinlock_t`: 5,001 references, 21,044 pairs) |
+//! | [`walk_points`] | the count of a walk from a target (`read/count.rs`) | the instances named; the budget is on the references read, before they fan out into the declarations around them (`spinlock_t`: 5,001 references, 21,044 pairs) |
 //! | [`walk_points_paired`], [`walk_referring_paired`] | a compiled core's walk from a target (`read/compiled.rs`) | the walk's text with the symbol each reference names kept beside the declaration it sits in; the declarations read whether or not the points were all read (a cut walk keeps a lower bound, decision 12) |
 //! | [`smaller_side_test`] | a compiled core's test of candidates against a statement whose rows are known | the references counted first, bounded at the per-row probes, and the side with fewer rows visited: per-row probes 0.55 s against 3 ms for the references (`mod("amdgpu")` against 820 kept functions), the references 49 ms against 5 ms for the probes (`u32`) (kernel, A4b) |
-//! | [`lateral_test`] | the probe's test of candidates against a child neighbour | per candidate and symbol, `LATERAL (… LIMIT 1)`: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), and a lateral over the base tables took 6.5 s for a question this shape answers in 0.1 s |
 //! | [`ask_points`], [`ask_answer`] | `which_relate`, read from the children | the target as a semi-join on a relation of the statement (`… IN (SELECT DISTINCT symbol FROM ask_children)`), no instance table; 167,488 references to the 129 symbols between `mod("amdgpu")` and `spinlock_t` in 70 ms |
-//!
-//! The admission test of the role and of the walk, the `(symbols.id,
-//! symbol_instances.id)` pair (76 s with the ids apart), is the probe's
-//! (`read/probe.rs`, `instance_member_sql`): containment admits by it too.
 //!
 //! The agreement test (`tests` below) runs every variant on one fixture and
 //! checks that they answer the same declarations wherever their domains
@@ -125,41 +119,10 @@ pub(crate) fn refs_parents_of_expr(
         .build()
 }
 
-/// The probe's `RefsParentsOf` role as the body of a relation: the
-/// instances that enclose a reference to any of `seed`'s symbols, as
-/// `(symbol, id)` (`refs_role_cte_body` in `read/probe.rs` says why it is a
-/// relation of its own).
-pub(crate) fn role_body(
-    seed: &InstanceSet,
-    test: RefTest,
-    vis: &EphVisibility,
-) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-    let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
-    // The referenced symbols are a semi-join, not a join: a symbol with
-    // sixty instances is still one thing referred to, and joining its
-    // instances repeated every reference sixty times (`struct
-    // task_struct`).  `build_parents_query` binds the same way, for the
-    // same reason.
-    Box::new(
-        builder
-            .sql(format!(
-                "SELECT pd.symbol AS symbol, pd.id AS id FROM index.symbol_refs sr {} WHERE ",
-                enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
-            ))
-            .eph_visibility("sr.layer", vis)
-            .sql(" AND ")
-            .eph_visibility("pd.layer", vis)
-            .sql(" AND ")
-            .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
-            .sql(and_passes("sr", test))
-            .build(),
-    )
-}
-
-/// The first step of the probe's walk from a child neighbour: the
-/// references to the symbols of `seed` that `test` admits, as points
-/// `(object_id, dfs_enter, relation, nesting_level)`.  The walk's budget is
-/// on these rows (see `ProbeNeighbour::walk`).
+/// The first step of a walk from a target: the references to the symbols of
+/// `seed` that `test` admits, as points `(object_id, dfs_enter, relation,
+/// nesting_level)`.  A walk's budget is on these rows (the counted walk,
+/// `read/count.rs`).
 pub(crate) fn walk_points(
     seed: &InstanceSet,
     test: RefTest,
@@ -175,27 +138,6 @@ pub(crate) fn walk_points(
         .sql(" AND ")
         .targets_symbols_of("sr", "si", seed.into(), vis, Hint::Index)
         .sql(and_passes("sr", test))
-        .build()
-}
-
-/// The second step of the walk: the declarations around the `points` of
-/// [`walk_points`], as `(symbol, id)`, read only when the points were read
-/// whole.
-pub(crate) fn walk_referring(
-    points: &Relation,
-    vis: &EphVisibility,
-) -> EphSqlFragment<diesel::sql_types::BigInt> {
-    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-        .sql(format!(
-            "SELECT pd.symbol AS symbol, pd.id AS id FROM {points} pt {around} WHERE ",
-            points = points.name(),
-            around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
-        ))
-        .eph_visibility("pd.layer", vis)
-        .sql(format!(
-            " AND {}",
-            points.complete_sql().expect("the walk is bounded")
-        ))
         .build()
 }
 
@@ -225,8 +167,8 @@ pub(crate) fn walk_points_paired(
 /// The second step of a compiled core's walk from a target: the
 /// declarations around the `points` of [`walk_points_paired`], as
 /// `(near_symbol, symbol, id)`, read WHETHER OR NOT the points were read
-/// whole.  A cut walk keeps what it reached (decision 12: a lower bound),
-/// where the probe's [`walk_referring`] drops it; and the symbol the
+/// whole.  A cut walk keeps what it reached (decision 12: a lower bound);
+/// and the symbol the
 /// reference names stays with the declaration it sits in, so the core keeps
 /// the seed's rows from the pairs that survive instead of testing them back.
 pub(crate) fn walk_referring_paired(
@@ -247,7 +189,7 @@ pub(crate) fn walk_referring_paired(
 /// A compiled core's test of `candidates` against a statement whose rows are
 /// known (`extents_name`, its extents): the candidates whose INSTANCE
 /// encloses a reference to one of its symbols, as `{prefix}_refs (id)`, read
-/// from THE SMALLER SIDE (unit A4b).  The probe's [`lateral_test`] makes one
+/// from THE SMALLER SIDE (unit A4b).  A lateral test makes one
 /// probe per candidate and symbol; reading the references to the symbols and
 /// joining them to the candidates on their object visits each such reference
 /// once.  Which is fewer depends on the data: the per-row probes took 0.55 s
@@ -265,8 +207,8 @@ pub(crate) fn walk_referring_paired(
 /// the rule is "fewer rows visited", not a measured ratio, which would be a
 /// number to keep true.  And only this arm has two sides here: the test the
 /// other way ("a reference inside the neighbour names the candidate's
-/// symbol", [`super::references_in::lateral_test`]) is the probe's, not
-/// measured slow on the kernel queries of A4b.
+/// symbol", [`super::references_in::lateral_test`]) is one lateral probe
+/// per candidate, not measured slow on the kernel queries of A4b.
 pub(crate) fn smaller_side_test(
     prefix: &str,
     candidates: &RelationName,
@@ -350,34 +292,6 @@ fn smaller_side_arms(
             ))
             .build(),
     )
-}
-
-/// The probe's test against a child neighbour, as the body of a relation:
-/// the rows of `candidates` (`symbol, id, object_id, dfs_enter, dfs_exit`)
-/// whose INSTANCE encloses a reference to one of the symbols of
-/// `extents_name` (the neighbour's extents), as `id`.
-pub(crate) fn lateral_test(
-    candidates: &RelationName,
-    extents_name: &RelationName,
-    test: RefTest,
-    vis: &EphVisibility,
-) -> EphSqlFragment<diesel::sql_types::BigInt> {
-    // The candidate INSTANCE encloses a reference to one of the
-    // neighbour's symbols: asked per candidate and symbol, which is
-    // one probe of the references' unique index.
-    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-        .sql(format!(
-            "SELECT c.id AS id FROM {candidates} c \
-             CROSS JOIN (SELECT DISTINCT symbol FROM {extents_name}) n \
-             CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr WHERE "
-        ))
-        .eph_visibility("sr.layer", vis)
-        .sql(format!(
-            " AND sr.to_symbol = n.symbol AND {}{} LIMIT 1) hit",
-            sits_in("sr", "c"),
-            and_passes("sr", test)
-        ))
-        .build()
 }
 
 /// `which_relate`'s bounded read from the children: the references `test`
@@ -656,48 +570,6 @@ mod agreement {
             .map(|(sr, pd)| (pd.id, sr.to_symbol))
             .collect();
 
-        // The probe's role.
-        let role: Vec<(i64, i64)> = f
-            .rows(with::<(BigInt, BigInt)>(
-                vec![Relation::new("role", role_body(&seed_set, test, &vis))],
-                "SELECT symbol, id FROM role",
-            ))
-            .await;
-        assert_eq!(set(role.iter().map(|r| r.1)), declarations, "role, {at}");
-        assert!(
-            role.iter().all(|(s, id)| symbol_of.get(id) == Some(s)),
-            "role names each declaration with its symbol, {at}"
-        );
-        compared += 1;
-
-        // The walk from a child: points, then the declarations around them.
-        let points = Relation::new("points", walk_points(&seed_set, test, &vis)).bounded(100_000);
-        let around = Relation::new("around", walk_referring(&points, &vis));
-        let walked: Vec<i64> = f
-            .rows(with::<BigInt>(
-                vec![points, around],
-                "SELECT id FROM around",
-            ))
-            .await;
-        assert_eq!(set(walked), declarations, "walk, {at}");
-        compared += 1;
-
-        // The lateral test, against every candidate and against a few.
-        for candidates in [all.to_vec(), vec![610, 600, 20, 10, 60, 620, -620, 510]] {
-            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
-            let ext = extents("ext", &seed_set, &vis);
-            let hit = Relation::new("hit", lateral_test(cands.name(), ext.name(), test, &vis));
-            let tested: Vec<i64> = f
-                .rows(with::<BigInt>(vec![cands, ext, hit], "SELECT id FROM hit"))
-                .await;
-            let expected: BTreeSet<i64> = declarations
-                .intersection(&set(candidates.iter().copied()))
-                .copied()
-                .collect();
-            assert_eq!(set(tested), expected, "lateral test, {at}");
-            compared += 1;
-        }
-
         // A compiled core's walk from a target: the same declarations, each
         // with the symbol its reference names.
         let points =
@@ -717,7 +589,7 @@ mod agreement {
         compared += 1;
 
         // A compiled core's test from the smaller side: either arm, and the
-        // rule, give the lateral test's rows.
+        // rule, give the declarations among the candidates.
         for candidates in [all.to_vec(), vec![610, 600, 20, 10, 60, 620, -620, 510]] {
             let expected: BTreeSet<i64> = declarations
                 .intersection(&set(candidates.iter().copied()))

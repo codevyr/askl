@@ -9,8 +9,8 @@ warnings:
     NoMatch at 7..20 "\"nonexistent\"": "`\"nonexistent\"` matched no symbols" token=Some("nonexistent") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"nonexistent\" "
-    round=0 resolved=None "\"b\" "
+    resolved=Some(0) "\"nonexistent\" "
+    resolved=None "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -61,8 +61,8 @@ warnings:
     NoMatch at 7..20 "\"nonexistent\"": "`\"nonexistent\"` matched no symbols" token=Some("nonexistent") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"nonexistent\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(0) "\"nonexistent\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -117,8 +117,8 @@ warnings:
     NoMatch at 7..20 "\"nonexistent\"": "`\"nonexistent\"` matched no symbols" token=Some("nonexistent") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"nonexistent\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(0) "\"nonexistent\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -173,8 +173,8 @@ warnings:
     NoMatch at 7..20 "\"nonexistent\"": "`\"nonexistent\"` matched no symbols" token=Some("nonexistent") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"nonexistent\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(0) "\"nonexistent\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

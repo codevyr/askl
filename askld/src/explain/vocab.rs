@@ -390,15 +390,6 @@ tokens! {
 }
 
 tokens! {
-    /// How a probe was asked (`asked=`).
-    Asked (At::After(Key::Asked)) {
-        Own => "own", "its own words, bound by no neighbour";
-        Bound => "bound", "one resolved neighbour by= bound in, one probe per relation through=";
-        Walk => "walk", "one neighbour walked=, the others tested= per row";
-    }
-}
-
-tokens! {
     /// The step a SQL statement was issued in (`step=`).
     Step (At::After(Key::Step)) {
         Materialise => "materialise", "making the statement's ephemeral layers";
@@ -488,13 +479,6 @@ tokens! {
         Target => "target", "the budget of a walk from a target, in references";
         Extent => "extent", "the budget of an extent walk, in rows";
         All => "all", "the budget of a core nothing names a start of: the most rows its driver and each walk from it read";
-        Attempt => "attempt", "the attempt's number among the statement's attempts";
-        Round => "round", "the probe round: 0 is the first wave, later rounds refine";
-        Asked => "asked", "how the probe was asked";
-        By => "by", "the neighbour bound in, with its instances";
-        Through => "through", "the relations probed through";
-        Walked => "walked", "the neighbour walked, with its instances";
-        Tested => "tested", "the neighbours tested per row, with their instances";
         Step => "step", "the step it was issued in";
         Limit => "limit", "the limit its rows are compared with: as many rows as the limit means it was cut";
         Took => "took", "how long it took";
@@ -575,7 +559,6 @@ pub fn every_token() -> BTreeSet<Token> {
         of(Mode::ALL, Mode::token),
         of(StopWhy::ALL, StopWhy::token),
         of(KeptHow::ALL, KeptHow::token),
-        of(Asked::ALL, Asked::token),
         of(Known::ALL, Known::token),
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
@@ -628,7 +611,6 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
             "kept how",
             of(KeptHow::ALL, KeptHow::word, KeptHow::meaning),
         ),
-        ("asked", of(Asked::ALL, Asked::word, Asked::meaning)),
         ("known", of(Known::ALL, Known::word, Known::meaning)),
         ("step", of(Step::ALL, Step::word, Step::meaning)),
         ("flag", of(Flag::ALL, Flag::word, Flag::meaning)),

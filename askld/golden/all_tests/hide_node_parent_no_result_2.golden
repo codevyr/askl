@@ -26,8 +26,8 @@ warnings:
     NoMatch at 12..15 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=["func(\"a\")"] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "hide(\"a\") \"a\" { context hide(\"a\") }"
-    round=0 resolved=Some(1) "\"f\" {hide(\"asdf\")}"
+    resolved=Some(0) "hide(\"a\") \"a\" { context hide(\"a\") }"
+    resolved=Some(1) "\"f\" {hide(\"asdf\")}"
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; text 'a'; int8[] ARRAY[]; int8 1001

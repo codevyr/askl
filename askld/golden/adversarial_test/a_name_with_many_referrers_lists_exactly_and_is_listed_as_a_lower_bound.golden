@@ -16,7 +16,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"NULL\" { }"
+    resolved=Some(2) "\"NULL\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[150,151,160,170]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[150,151,160,170]
@@ -80,7 +80,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 9 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"NULL\" "
+    resolved=Some(2) "\"NULL\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 9; int8[] ARRAY[150,151]; int8[] ARRAY[1000001,1000002]; int8 9
