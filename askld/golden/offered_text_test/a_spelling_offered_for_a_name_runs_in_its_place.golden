@@ -9,7 +9,7 @@ warnings:
     NoMatch at 9..12 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "not func \"a\""
+    resolved=Some(0) "not func \"a\""
 sql:
     1x cached/Persistent #22bfb2436a4a8086 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'a'; int8[] ARRAY[]; int8 1001
@@ -42,7 +42,7 @@ warnings:
     NoMatch at 5..8 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "data \"a\""
+    resolved=Some(0) "data \"a\""
 sql:
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; text 'a'; int8[] ARRAY[]; int8 1001
@@ -75,7 +75,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" or \"zzz\""
+    resolved=Some(1) "\"a\" or \"zzz\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]

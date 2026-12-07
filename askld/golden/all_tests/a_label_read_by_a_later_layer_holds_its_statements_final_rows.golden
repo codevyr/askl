@@ -14,8 +14,8 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:3be8361566ec
 probes:
-    round=0 resolved=Some(1) "\"guard\" { @x \"lockf\" }"
-    round=0 resolved=Some(8) "@x \"lockf\" "
+    resolved=Some(1) "\"guard\" { @x \"lockf\" }"
+    resolved=Some(8) "@x \"lockf\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -67,8 +67,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"guard\" { @x \"lockf\" }"
-    round=0 resolved=Some(8) "@x \"lockf\" "
+    resolved=Some(1) "\"guard\" { @x \"lockf\" }"
+    resolved=Some(8) "@x \"lockf\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201]; int8 1001

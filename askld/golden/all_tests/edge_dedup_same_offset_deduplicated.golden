@@ -13,8 +13,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"d\" {\"f\"}"
-    round=0 resolved=Some(2) "\"f\""
+    resolved=Some(1) "\"d\" {\"f\"}"
+    resolved=Some(2) "\"f\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[94]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[86,96]; int8 1001

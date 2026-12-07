@@ -9,9 +9,9 @@ warnings:
     Note at 12..18 "\"slot\"": "`has \"slot\"` matched symbols, but none of them also relate to `\"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"ops\" { has \"slot\" { context has; \"my_read\" } }"
-    round=0 resolved=Some(1) "has \"slot\" { context has; \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"ops\" { has \"slot\" { context has; \"my_read\" } }"
+    resolved=Some(1) "has \"slot\" { context has; \"my_read\" }"
+    resolved=Some(1) "\"my_read\" "
 sql:
     2x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -43,9 +43,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"ops\" { has \"slot\" { context has; holds \"my_read\" } }"
-    round=0 resolved=Some(1) "has \"slot\" { context has; holds \"my_read\" }"
-    round=0 resolved=Some(1) "holds \"my_read\" "
+    resolved=Some(1) "\"ops\" { has \"slot\" { context has; holds \"my_read\" } }"
+    resolved=Some(1) "has \"slot\" { context has; holds \"my_read\" }"
+    resolved=Some(1) "holds \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30,40,60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30,40,60]
@@ -91,9 +91,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"ops\" { has \"slot\" { \"my_read\" } }"
-    round=0 resolved=Some(1) "has \"slot\" { \"my_read\" }"
-    round=0 resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"ops\" { has \"slot\" { \"my_read\" } }"
+    resolved=Some(1) "has \"slot\" { \"my_read\" }"
+    resolved=Some(1) "\"my_read\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8 1001
@@ -144,8 +144,7 @@ warnings:
     PassedOver at 15..27 "\"caller\" { }": "`calls` passed over 1 symbol that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"caller\" { }"
-    round=1 resolved=Some(1) "{ }"
+    resolved=Some(1) "\"caller\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20]
@@ -167,8 +166,6 @@ sql:
         binds: 
     1x cached/Plain #2256038a6240a390 "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int4[] ARRAY[1,8,6]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Plain #3dda27178154fbc8 "WITH probe_role_0 AS MATERIALIZED (SELECT sr.to_symbol AS sy"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #a938617adc80a1df "WITH referenced AS MATERIALIZED (SELECT \"index\".\"symbol_refs"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"

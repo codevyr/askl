@@ -35,9 +35,9 @@ preparation:
 
 start of %1:
 probes:
-%7 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%7 = probe %1 : Set<Instance, whole> 1
 %8 = read %1 step=probe:%7 cached_read plain #dca488b56bf01fed limit=6 rows=1 : whole
-%9 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%9 = probe %3 : Set<Instance, whole> 1
 %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 : whole
 counts:
 %11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit
@@ -112,9 +112,6 @@ legend:
      key   actual=              on a placed read, how many rows of the statement its kept= counts the executed read kept after the rest of its read narrowed them: at most what it kept itself, so it contradicts kept= only by exceeding its upper end
      key   all=                 the budget of a core nothing names a start of: the most rows its driver and each walk from it read
      key   along=               the condition it was read along
-     key   asked=               how the probe was asked
-     key   asked=own            its own words, bound by no neighbour
-     key   attempt=             the attempt's number among the statement's attempts
      key   budget=              the budget it is held to: an arm's in the rows it visits, a stop's in tests or levels
      key   containment=         how many containment edges
      key   count=               how many rows a count read counted for the arm (n+: more than n)
@@ -144,7 +141,6 @@ legend:
      key   read=                the read cap: the most rows a read returns; a read that reaches it is cut
      key   references=          how many references
      key   root=                the statement the core is read from
-     key   round=               the probe round: 0 is the first wave, later rounds refine
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
      key   step=                the step it was issued in
      key   step=answer          the edges and the containment drawn between the answer's rows

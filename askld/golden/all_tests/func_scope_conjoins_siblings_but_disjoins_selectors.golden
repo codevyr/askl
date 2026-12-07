@@ -9,8 +9,8 @@ warnings:
     Note at 13..16 "\"e\"": "`\"e\"` matched symbols, but none of them relate to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "\"b\" "
-    round=0 resolved=None "\"e\" "
+    resolved=None "\"b\" "
+    resolved=None "\"e\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -54,7 +54,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"b\" or \"e\" "
+    resolved=None "\"b\" or \"e\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[92,95]; int8[] ARRAY[1000001]; int8 1001
@@ -91,8 +91,8 @@ warnings:
     Note at 7..10 "\"b\"": "`\"b\"` matched symbols, but none of them relate to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"b\" "
-    round=0 resolved=Some(1) "\"e\" "
+    resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"e\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -144,7 +144,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"b\" or \"e\" "
+    resolved=Some(2) "\"b\" or \"e\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[92,95]; int8[] ARRAY[1000001]; int8 1001
@@ -181,8 +181,8 @@ warnings:
     Note at 7..10 "\"b\"": "`\"b\"` matched symbols, but none of them relate to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"b\" "
-    round=0 resolved=Some(1) "\"e\" "
+    resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"e\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -234,7 +234,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"b\" or \"e\" "
+    resolved=Some(2) "\"b\" or \"e\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[92,95]; int8[] ARRAY[1000001]; int8 1001

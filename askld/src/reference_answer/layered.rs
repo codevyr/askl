@@ -6,9 +6,8 @@
 //! held to the oracle: a whole answer equal to it, a cut one within it.
 
 use super::corpus::Case;
-use super::differential::{oracle_of_runs, oracle_rows, run_with, within, Answer, Rows};
+use super::differential::{oracle_of_run, oracle_rows, run_with, within, Answer, Rows};
 use super::ReferenceAnswer;
-use crate::execution_context::TieOrder;
 use crate::test_util::{TEST_INPUT_CONTAINMENT, TEST_INPUT_SEARCH, VERB_TEST};
 
 fn case(fixture: &'static str, query: &'static str, read_cap: Option<usize>) -> Case {
@@ -27,8 +26,8 @@ fn runs(case: &Case) -> (ReferenceAnswer, Answer) {
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        let on = run_with(index, case, TieOrder::AsWritten, None).await;
-        let oracle = oracle_of_runs(case, &[&on])
+        let on = run_with(index, case, None).await;
+        let oracle = oracle_of_run(case, &on)
             .unwrap_or_else(|e| panic!("`{}`: the oracle: {e}", case.query));
         (oracle, on.unwrap())
     })

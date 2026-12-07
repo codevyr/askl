@@ -14,7 +14,7 @@
 //! be told from its test; plus the thirty adversarial cases at the read cap
 //! their tests use and uncapped.  The engine runs here outside the funnels
 //! (no golden file is read or written), at the funnel's read cap or probe
-//! cap, in the default tie order.
+//! cap.
 //!
 //! A disagreement is a finding.  One that is the engine's is pinned in
 //! [`KNOWN`] with the reason; the test fails on any other, and on a pin that
@@ -24,25 +24,17 @@ use super::corpus::{Case, ADVERSARIAL, CORPUS};
 use super::{made_layers, reference_answer, reference_answer_layered, MadeLayers, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
-use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
+use crate::execution_context::ExecutionContext;
 use crate::statement::ExecutionResult;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
 /// A disagreement that is the engine's, not the oracle's: the query, its
-/// read cap, the tie order it shows under (`None`: every order the suite
-/// was run under), and why.
+/// read cap, and why.
 struct Known {
     query: &'static str,
     read_cap: Option<usize>,
-    tie_order: Option<TieOrder>,
     why: &'static str,
-}
-
-impl Known {
-    fn applies(&self) -> bool {
-        self.tie_order.is_none_or(|order| order == tie_order())
-    }
 }
 
 const KNOWN: &[Known] = &[];
@@ -62,19 +54,6 @@ enum Outcome {
     Differs(String),
 }
 
-/// The order the engine takes equally ready statements in: the suite's
-/// `ASKL_TIE_ORDER` (`as-written`, `reverse`, `shuffle:<seed>`), the
-/// engine's default when unset.  The pins in [`KNOWN`] hold for the
-/// default; under another order the report shows what the order changes.
-fn tie_order() -> TieOrder {
-    match std::env::var("ASKL_TIE_ORDER").as_deref() {
-        Err(_) | Ok("") => TieOrder::default(),
-        Ok(name) => name
-            .parse()
-            .unwrap_or_else(|e| panic!("ASKL_TIE_ORDER: {e}")),
-    }
-}
-
 async fn engine_answer(
     index: index::db_diesel::Index,
     query: &str,
@@ -91,7 +70,6 @@ async fn engine_answer(
     if let Some(cap) = case.probe_cap {
         ctx.probe_cap = cap;
     }
-    ctx.tie_break = TieBreak::new(tie_order());
     let res = ast.execute(&mut ctx, &cfg).await?;
     Ok((res, made_layers(&ast, &ctx)))
 }
@@ -243,7 +221,7 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
         if let Some(detail) = detail {
             let pin = KNOWN
                 .iter()
-                .position(|k| k.applies() && k.query == case.query && k.read_cap == case.read_cap);
+                .position(|k| k.query == case.query && k.read_cap == case.read_cap);
             let _ = writeln!(
                 report,
                 "{} [{}] {} read_cap={:?} probe_cap={:?} ({}){}\n{detail}",
@@ -269,7 +247,7 @@ fn the_oracle_agrees_with_the_engine_wherever_the_engine_is_whole() {
     let stale: Vec<&str> = KNOWN
         .iter()
         .zip(&pinned_seen)
-        .filter(|(k, seen)| k.applies() && !**seen)
+        .filter(|(_, seen)| !**seen)
         .map(|(k, _)| k.query)
         .collect();
     assert!(

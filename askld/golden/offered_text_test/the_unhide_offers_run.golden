@@ -10,8 +10,8 @@ warnings:
     PassedOver at 25..29 "\"b\" ": "`\"b\"` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`\"b\" unhide`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\"); \"b\" }"
-    round=0 resolved=Some(0) "\"b\" "
+    resolved=Some(1) "\"c\" { context hide(\"b\"); \"b\" }"
+    resolved=Some(0) "\"b\" "
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; text 'b'; int8[] ARRAY[92]; int8 1
@@ -53,8 +53,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\"); \"b\" unhide }"
-    round=0 resolved=Some(2) "\"b\" unhide "
+    resolved=Some(1) "\"c\" { context hide(\"b\"); \"b\" unhide }"
+    resolved=Some(2) "\"b\" unhide "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001
@@ -92,8 +92,8 @@ warnings:
     PassedOver at 25..29 "\"b\" ": "`\"b\"` is empty because `hide(\"b\")` (line 1) hides what it would find: `test.b`. Write `unhide` on it (`\"b\" unhide`) to find it here, or `context unhide(\"b\")` in the braces of `\"c\"` for every statement there" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { \"b\" }"
-    round=0 resolved=Some(0) "\"b\" "
+    resolved=Some(1) "\"c\" { \"b\" }"
+    resolved=Some(0) "\"b\" "
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'b'; text 'b'; int8[] ARRAY[92]; int8 1
@@ -133,8 +133,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context unhide(\"b\"); \"b\" }"
-    round=0 resolved=Some(2) "\"b\" "
+    resolved=Some(1) "\"c\" { context unhide(\"b\"); \"b\" }"
+    resolved=Some(2) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92]; int8 1001

@@ -11,7 +11,7 @@ warnings:
     PassedOver at 14..35 "{ context hide(\"b\") }": "the braces of `\"a\" hide(\"b\") { context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) hides what they would find: `b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" hide(\"b\") { context hide(\"b\") }"
+    resolved=Some(1) "\"a\" hide(\"b\") { context hide(\"b\") }"
 sql:
     1x cached/Persistent #0ce86430b753f4bd "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'b'; text 'a'; int8[] ARRAY[91]; int8 1001
@@ -57,7 +57,7 @@ warnings:
     PassedOver at 4..44 "{ context hide(\"b\"); context hide(\"b\") }": "the braces of `\"a\" { context hide(\"b\"); context hide(\"b\") }` show nothing because `hide(\"b\")` (line 1) and `hide(\"b\")` (line 1) hide what they would find: `b`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { context hide(\"b\"); context hide(\"b\") }"
+    resolved=Some(1) "\"a\" { context hide(\"b\"); context hide(\"b\") }"
 sql:
     1x cached/Persistent #1bbdc8b74d277092 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'b'; text 'b'; int8 1001
@@ -105,8 +105,8 @@ warnings:
     PassedOver at 0..14 "\"a\" hide(\"b\") ": "`hide(\"b\")` on `\"a\"` hides nothing `\"a\"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `\"a\"` and write `context hide(\"b\")` on a line of them" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" hide(\"b\") { \"c\" }"
-    round=0 resolved=Some(1) "\"c\" "
+    resolved=Some(1) "\"a\" hide(\"b\") { \"c\" }"
+    resolved=Some(1) "\"c\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -141,8 +141,8 @@ warnings:
     Note at 25..28 "\"c\"": "`\"c\"` matched symbols, but none of them relate to `\"a\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" { context hide(\"b\"); \"c\" }"
-    round=0 resolved=Some(1) "\"c\" "
+    resolved=Some(1) "\"a\" { context hide(\"b\"); \"c\" }"
+    resolved=Some(1) "\"c\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

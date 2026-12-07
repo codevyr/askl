@@ -10,7 +10,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "g\"sort.*\""
+    resolved=Some(2) "g\"sort.*\""
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'sort.%'; int8[] ARRAY[95,96]; int8 1001
@@ -31,7 +31,7 @@ warnings:
     NoMatch at 0..8 "g\"ort.*\"": "`g\"ort.*\"` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "g\"ort.*\""
+    resolved=Some(0) "g\"ort.*\""
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'ort.%'; int8[] ARRAY[]; int8 1001

@@ -65,7 +65,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(11) "all"
+    resolved=Some(11) "all"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,93,94,95,96,97,942,1001,1002,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,93,94,95,96,97,942,1001,1002,1003]
@@ -106,7 +106,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(8) "all where func"
+    resolved=Some(8) "all where func"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,93,94,95,96,97,942]

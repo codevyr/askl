@@ -1,5 +1,5 @@
 use crate::cfg::EdgeList;
-use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
+use crate::execution_context::ExecutionContext;
 use crate::statement::ExecutionResult;
 use crate::test_support::{postgres_test_image, postgres_url, wait_for_postgres};
 use crate::{cfg::ControlFlowGraph, parser::parse};
@@ -248,11 +248,6 @@ struct Knobs {
     edge_cap: Option<usize>,
     /// Cardinality-probe cap alone.
     probe_cap: Option<usize>,
-    /// The order equally ready items are taken in; unset, the suite's
-    /// ([`suite_tie_order`]).  Left out of the golden `funnel:` line: a
-    /// query whose golden answer differs under another tie order is what
-    /// the setting is there to find.
-    tie_order: Option<TieOrder>,
     /// Not checked against a golden answer: a run a test makes for its own
     /// assertions beside the query's recorded run.
     unrecorded: bool,
@@ -265,20 +260,6 @@ struct Knobs {
     /// in stages on a tiny fixture.  A run with them is not checked against
     /// its golden answer.
     tests_and_depth: Option<(usize, usize)>,
-}
-
-/// The tie order the suite runs under: `ASKL_TIE_ORDER` (`as-written`,
-/// `reverse`, `shuffle:<seed>`), the engine's default when unset.  Read
-/// here, in test support, never by the engine.
-fn suite_tie_order() -> TieOrder {
-    static ORDER: LazyLock<TieOrder> =
-        LazyLock::new(|| match std::env::var("ASKL_TIE_ORDER").as_deref() {
-            Err(_) | Ok("") => TieOrder::default(),
-            Ok(name) => name
-                .parse()
-                .unwrap_or_else(|e| panic!("ASKL_TIE_ORDER: {e}")),
-        });
-    *ORDER
 }
 
 impl Knobs {
@@ -297,7 +278,6 @@ impl Knobs {
         if let Some(cap) = self.probe_cap {
             ctx.probe_cap = cap;
         }
-        ctx.tie_break = TieBreak::new(self.tie_order.unwrap_or_else(suite_tie_order));
         if let Some((target, extent)) = self.walk_budgets {
             ctx.budgets.target_walk = target;
             ctx.budgets.extent_walk = extent;
@@ -712,43 +692,4 @@ pub async fn run_query_sql_traced_with_read_cap(
     };
     let (res, _ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
     Ok((res?, trace))
-}
-
-/// Run under an explicit tie order (whatever `ASKL_TIE_ORDER` says).
-pub fn run_query_with_tie_order(
-    askl_input: &str,
-    askl_query: &str,
-    tie_order: TieOrder,
-) -> ExecutionResult {
-    let knobs = Knobs {
-        tie_order: Some(tie_order),
-        ..Knobs::default()
-    };
-    run_on_fixture(askl_input, askl_query, knobs).0
-}
-
-/// Like [`run_query_with_tie_order`], but a refusal is returned, not a panic.
-pub fn run_query_err_with_tie_order(
-    askl_input: &str,
-    askl_query: &str,
-    tie_order: TieOrder,
-) -> Result<ExecutionResult> {
-    let knobs = Knobs {
-        tie_order: Some(tie_order),
-        ..Knobs::default()
-    };
-    let mut rt = Runtime::new().unwrap();
-    let local = task::LocalSet::new();
-    local.block_on(&mut rt, async {
-        let index = get_shared_index(askl_input).await;
-        let (res, _ctx) = execute_in_funnel(
-            index,
-            None,
-            askl_query,
-            knobs,
-            index::db_diesel::sql_trace::SqlTrace::new(),
-        )
-        .await;
-        res
-    })
 }

@@ -18,7 +18,7 @@ warnings:
     LeftOut at 15..18 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `data_macro_only`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "func(\"func_a\") { }"
+    resolved=Some(1) "func(\"func_a\") { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[103,105,106]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,105,106]
@@ -57,8 +57,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func(\"func_a\") { \"data_macro_only\" }"
-    round=0 resolved=Some(1) "\"data_macro_only\" "
+    resolved=Some(1) "func(\"func_a\") { \"data_macro_only\" }"
+    resolved=Some(1) "\"data_macro_only\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]; int8 1001
@@ -95,8 +95,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "func(\"func_a\") { g\"data_macro_*\" }"
-    round=0 resolved=Some(1) "g\"data_macro_*\" "
+    resolved=Some(1) "func(\"func_a\") { g\"data_macro_*\" }"
+    resolved=Some(1) "g\"data_macro_*\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]; int8 1001

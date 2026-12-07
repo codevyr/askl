@@ -12,7 +12,7 @@ use super::corpus::{Case, ADVERSARIAL};
 use super::{made_layers, reference_answer, reference_answer_layered, MadeLayers, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
-use crate::execution_context::{ExecutionContext, TieBreak, TieOrder};
+use crate::execution_context::ExecutionContext;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -37,19 +37,14 @@ pub(super) struct Answer {
     pub(super) layers: MadeLayers,
 }
 
-async fn run(
-    index: index::db_diesel::Index,
-    case: &Case,
-    order: TieOrder,
-) -> anyhow::Result<Answer> {
-    run_with(index, case, order, None).await
+async fn run(index: index::db_diesel::Index, case: &Case) -> anyhow::Result<Answer> {
+    run_with(index, case, None).await
 }
 
 /// [`run`] with the walk budgets given (unit A5's small-budget run).
 pub(super) async fn run_with(
     index: index::db_diesel::Index,
     case: &Case,
-    order: TieOrder,
     budgets: Option<crate::plan::Budgets>,
 ) -> anyhow::Result<Answer> {
     let roots = index.load_root_layers().await?;
@@ -63,7 +58,6 @@ pub(super) async fn run_with(
     if let Some(cap) = case.probe_cap {
         ctx.probe_cap = cap;
     }
-    ctx.tie_break = TieBreak::new(order);
     if let Some(budgets) = budgets {
         ctx.budgets = budgets;
     }
@@ -92,37 +86,24 @@ pub(super) async fn run_with(
     })
 }
 
-/// The oracle's answer of a case given the runs of it: the plain oracle
-/// when it answers; otherwise, for a query that makes layers, the oracle
-/// over the layers the first run made (unit L1), provided every run made
-/// the same ones (a materialisation is the same under every tie order;
-/// when it is not, that is said, not compared).
-pub(super) fn oracle_of_runs(
+/// The oracle's answer of a case given a run of it: the plain oracle when
+/// it answers; otherwise, for a query that makes layers, the oracle over the
+/// layers the run made (unit L1).
+pub(super) fn oracle_of_run(
     case: &Case,
-    runs: &[&anyhow::Result<Answer>],
+    run: &anyhow::Result<Answer>,
 ) -> Result<ReferenceAnswer, String> {
     let plain = match reference_answer(case.fixture, case.query) {
         Ok(a) => return Ok(a),
         Err(e) => e.to_string(),
     };
-    let Some(Ok(first)) = runs.first() else {
+    let Ok(run) = run else {
         return Err(plain);
     };
-    if first.layers.is_empty() {
+    if run.layers.is_empty() {
         return Err(plain);
     }
-    if let Some(other) = runs.iter().find_map(|r| {
-        r.as_ref()
-            .ok()
-            .filter(|r| r.layers != first.layers)
-            .map(|r| &r.layers)
-    }) {
-        return Err(format!(
-            "the runs made different layers: {:?} and {other:?}",
-            first.layers
-        ));
-    }
-    reference_answer_layered(case.fixture, case.query, &first.layers).map_err(|e| e.to_string())
+    reference_answer_layered(case.fixture, case.query, &run.layers).map_err(|e| e.to_string())
 }
 
 /// The oracle's rows of the drawn statements, by span (two statements of
@@ -196,7 +177,7 @@ fn adversarial_case_17_compiled_keeps_to_the_oracle() {
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        let new = run(index, case, TieOrder::AsWritten).await.unwrap();
+        let new = run(index, case).await.unwrap();
         assert_eq!(new.compiled, 1, "{new:?}");
         assert_eq!(
             within(&new.rows, &oracle, !new.cut),
@@ -229,12 +210,8 @@ fn a_root_moved_to_its_smaller_walk_answers_the_same() {
             extent_walk: 12,
             ..crate::plan::Budgets::default()
         };
-        let moved = run_with(index().await, &case, TieOrder::AsWritten, Some(small))
-            .await
-            .unwrap();
-        let stayed = run(index().await, &case, TieOrder::AsWritten)
-            .await
-            .unwrap();
+        let moved = run_with(index().await, &case, Some(small)).await.unwrap();
+        let stayed = run(index().await, &case).await.unwrap();
         assert_eq!(moved.compiled, 1, "{moved:?}");
         assert_eq!(stayed.compiled, 1, "{stayed:?}");
         assert!(!moved.cut && !stayed.cut, "{moved:?} {stayed:?}");

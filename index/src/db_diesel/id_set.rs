@@ -13,14 +13,12 @@
 //! does not convert:
 //!
 //! ```compile_fail
-//! use index::db_diesel::{Cut, ProbeNeighbour, Set};
-//! use index::edge::Edge;
+//! use index::db_diesel::{Cut, Operand, Set};
 //! use index::symbols::SymbolInstanceId;
 //!
 //! let cut: Set<SymbolInstanceId, Cut> = Set::as_given(vec![SymbolInstanceId::new(1)]);
-//! // A probe walks from a neighbour's ids and tests against them: they
-//! // must be all of the neighbour.
-//! let _ = ProbeNeighbour::parent(cut, Edge::HAS);
+//! // A whole operand is all of its statement: a cut set is not one.
+//! let _ = Operand::Whole(cut);
 //! ```
 //!
 //! Where the engine binds a cut set today, it says so by calling

@@ -1,0 +1,24 @@
+# golden answers of label_order_test::a_label_cycle_inside_one_statement_is_not_executable_yet; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact label_order_test::a_label_cycle_inside_one_statement_is_not_executable_yet ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    
+            quiet @a "a"; quiet @b "b";
+            "root" {
+                label("left") use("right") union #a;
+                label("right") use("left") union #b
+            }
+        
+error:
+     --> 4:27
+      |
+    4 |             label("left") use("right") union #a;
+      |                           ^----------^
+      |
+      = label `right` is defined in this same statement: a label used inside the statement that defines it is not executable yet; define it in an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

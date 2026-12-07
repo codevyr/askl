@@ -14,7 +14,6 @@ use super::corpus::Case;
 use super::differential::{oracle_rows, run_with, within, Answer, Rows};
 use super::reference_answer;
 use crate::diagnostic::DiagnosticKind;
-use crate::execution_context::TieOrder;
 use crate::plan::Budgets;
 use crate::test_util::{TEST_INPUT_A, TEST_INPUT_ESCALATION};
 
@@ -46,12 +45,8 @@ fn runs(case: &Case, budgets: Option<Budgets>) -> (Answer, Answer, Rows) {
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = || crate::test_util::get_shared_index(case.fixture);
-        let staged = run_with(index().await, case, TieOrder::AsWritten, budgets)
-            .await
-            .unwrap();
-        let one_read = run_with(index().await, case, TieOrder::AsWritten, None)
-            .await
-            .unwrap();
+        let staged = run_with(index().await, case, budgets).await.unwrap();
+        let one_read = run_with(index().await, case, None).await.unwrap();
         (staged, one_read, oracle)
     })
 }
@@ -162,9 +157,7 @@ fn a_run_of_nine_unnamed_levels_is_read_in_stages_as_one_read_answers() {
         let local = tokio::task::LocalSet::new();
         let at_sixteen = local.block_on(&rt, async {
             let index = crate::test_util::get_shared_index(fixture).await;
-            run_with(index, &case, TieOrder::AsWritten, Some(sixteen))
-                .await
-                .unwrap()
+            run_with(index, &case, Some(sixteen)).await.unwrap()
         });
         assert_eq!(at_sixteen.staged, 0, "one read at D = 16: {at_sixteen:?}");
         for (what, a) in [
@@ -323,7 +316,7 @@ fn a_whole_empty_stage_ends_the_core_with_the_one_read_note() {
 #[test]
 fn every_core_is_compiled_even_when_every_core_is_staged() {
     use super::corpus::{ADVERSARIAL, CORPUS};
-    use super::differential::{makes_a_layer, oracle_of_runs};
+    use super::differential::{makes_a_layer, oracle_of_run};
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     let mut findings = Vec::new();
@@ -331,11 +324,11 @@ fn every_core_is_compiled_even_when_every_core_is_staged() {
     local.block_on(&rt, async {
         for case in CORPUS.iter().chain(ADVERSARIAL.iter()) {
             let index = crate::test_util::get_shared_index(case.fixture).await;
-            let run = run_with(index.clone(), case, TieOrder::AsWritten, Some(tight())).await;
+            let run = run_with(index.clone(), case, Some(tight())).await;
             let answer = match run {
                 Ok(answer) => answer,
                 Err(e) => {
-                    let one_read = run_with(index, case, TieOrder::AsWritten, None).await;
+                    let one_read = run_with(index, case, None).await;
                     if one_read.as_ref().err().map(|o| o.to_string()) != Some(e.to_string()) {
                         findings.push(format!("{}: refused only when staged: {e}", case.query));
                     }
@@ -354,7 +347,7 @@ fn every_core_is_compiled_even_when_every_core_is_staged() {
                 crate::parser::parse(case.query).is_ok_and(|ast| makes_a_layer(&ast));
             let oracle = match plain {
                 Ok(o) => Some(o),
-                Err(_) if makes_layers => oracle_of_runs(case, &[&Ok(answer.clone())]).ok(),
+                Err(_) if makes_layers => oracle_of_run(case, &Ok(answer.clone())).ok(),
                 Err(_) => None,
             };
             if let Some(oracle) = oracle {

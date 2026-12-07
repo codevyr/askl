@@ -1,6 +1,5 @@
-//! THE NOTICES OF A COMPILED CORE (unit A4c): a compiled core pays neither
-//! the refinement probes nor the own reads of its statements (phase R), and
-//! what those reads said is said from wave 0
+//! THE NOTICES OF A COMPILED CORE (unit A4c): a compiled core does not pay
+//! the own reads of its statements (phase R), and what those reads said is said from wave 0
 //! (`statement::compiled::own_words_matched`, `Command::own_read_notices`).
 //! Every notice kind a user sees is pinned here on a query with a compiled
 //! core:
@@ -126,9 +125,10 @@ fn a_listing_below_a_compiled_core_says_what_it_left_out() {
     );
 }
 
-/// What a role word passed over (notice 3) is read from what a probe
-/// resolved an end of the edge to without the word: a core with such an
-/// edge keeps its refinement probes (`TreePlan::not_refined`).
+/// What a role word passed over (notice 3) is read from rows of an end of
+/// the edge that the word did not choose: here the middle, which has no own
+/// words and is read by itself from `"user_of_m"`
+/// (`notices::unstated_roles`, `rows_to_read_from`).
 #[test]
 fn what_a_role_word_passed_over_is_the_same() {
     assert_eq!(
@@ -364,7 +364,7 @@ fn staged(
 /// kept by the statements below the listing.  A statement there that a
 /// whole stage read without the edge being asked about has every row it
 /// can have through it already (`notices::rows_not_read_through`), as a
-/// statement a refinement probe resolved has: the question is one read
+/// statement its probe resolved has: the question is one read
 /// against them, not a read of every level below from what the slot holds.
 /// The staged chain says what the one read says.
 #[test]

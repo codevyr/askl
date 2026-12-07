@@ -12,8 +12,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced(calls) \"my_read\" }"
-    round=0 resolved=Some(1) "forced(calls) \"my_read\" "
+    resolved=Some(1) "\"other\" { forced(calls) \"my_read\" }"
+    resolved=Some(1) "forced(calls) \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -41,8 +41,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced(calls) \"my_read\" }"
-    round=0 resolved=Some(1) "forced(calls) \"my_read\" "
+    resolved=Some(1) "\"other\" { forced(calls) \"my_read\" }"
+    resolved=Some(1) "forced(calls) \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -70,8 +70,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced(refs) \"my_read\" }"
-    round=0 resolved=Some(1) "forced(refs) \"my_read\" "
+    resolved=Some(1) "\"other\" { forced(refs) \"my_read\" }"
+    resolved=Some(1) "forced(refs) \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -99,8 +99,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced(writes and calls) \"my_read\" }"
-    round=0 resolved=Some(1) "forced(writes and calls) \"my_read\" "
+    resolved=Some(1) "\"other\" { forced(writes and calls) \"my_read\" }"
+    resolved=Some(1) "forced(writes and calls) \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -128,8 +128,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced(writes and calls) \"my_read\" }"
-    round=0 resolved=Some(1) "forced(writes and calls) \"my_read\" "
+    resolved=Some(1) "\"other\" { forced(writes and calls) \"my_read\" }"
+    resolved=Some(1) "forced(writes and calls) \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -157,8 +157,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]
@@ -186,8 +186,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"other\" { forced \"my_read\" }"
-    round=0 resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "\"other\" { forced \"my_read\" }"
+    resolved=Some(1) "forced \"my_read\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[20,60]

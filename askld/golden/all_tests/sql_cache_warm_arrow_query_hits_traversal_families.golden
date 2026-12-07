@@ -16,8 +16,8 @@ layers:
     Root root=1000001 truncated=false L:edaa9f6a1023
     Root root=1000002 truncated=false L:862a5417b8d9
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"foo.bar\" }"
-    round=0 resolved=Some(2) "\"foo.bar\" "
+    resolved=Some(1) "\"foo\" { \"foo.bar\" }"
+    resolved=Some(2) "\"foo.bar\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -85,8 +85,8 @@ layers:
     Root root=1000001 truncated=false L:edaa9f6a1023
     Root root=1000002 truncated=false L:862a5417b8d9
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"foo.bar\" }"
-    round=0 resolved=Some(2) "\"foo.bar\" "
+    resolved=Some(1) "\"foo\" { \"foo.bar\" }"
+    resolved=Some(2) "\"foo.bar\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

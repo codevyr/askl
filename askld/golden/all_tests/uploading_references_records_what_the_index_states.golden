@@ -10,8 +10,7 @@ warnings:
     PassedOver at 0..18 "{ calls \"target\" }": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "calls \"target\" "
-    round=1 resolved=Some(0) "{ calls \"target\" }"
+    resolved=Some(1) "calls \"target\" "
 sql:
     1x cached/Persistent #1d093194705b009b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8 2
@@ -35,8 +34,6 @@ sql:
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[]; int8 1001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
-    1x cached/Plain #491d2f49bcd699a0 "WITH probe_role_0 AS MATERIALIZED (SELECT pd.symbol AS symbo"
-        binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; text 'target'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
@@ -54,8 +51,7 @@ warnings:
     PassedOver at 0..18 "{ calls \"target\" }": "`calls` passed over 1 symbol that names `\"target\"` without stating a role: `old_user`. Whether it calls `\"target\"` is not known; `refs \"target\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "calls \"target\" "
-    round=1 resolved=Some(1) "{ calls \"target\" }"
+    resolved=Some(1) "calls \"target\" "
 sql:
     1x cached/Persistent #1d093194705b009b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8 1001
@@ -83,8 +79,6 @@ sql:
         binds: 
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[4294967299]; int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int4 1
-    1x cached/Plain #491d2f49bcd699a0 "WITH probe_role_0 AS MATERIALIZED (SELECT pd.symbol AS symbo"
-        binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[1]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8 1001
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; int8[] ARRAY[3,1000002]; text 'target'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"

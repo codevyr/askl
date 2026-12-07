@@ -11,7 +11,7 @@ layers:
     Root root=1000001 truncated=false L:9879bfa4ebba
     Root root=1000002 truncated=false L:1e606e5d2725
 probes:
-    round=0 resolved=Some(1) "macro(\"COEXT_ATTR\") { search(\"nosuchtext\") }"
+    resolved=Some(1) "macro(\"COEXT_ATTR\") { search(\"nosuchtext\") }"
 sql:
     1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[1000001,1000002,L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:1e606e5d2725,L:9879bfa4ebba]; int8[] ARRAY[]; int8 1001; int8 1001

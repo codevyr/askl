@@ -658,10 +658,7 @@ fn a_core_with_all_is_read_as_any_core() {
     assert!(!text.contains("kept %1 how=walk"), "{text}");
 
     let cut = explain_under(TEST_INPUT_A, query, Some(3), None, None);
-    assert!(
-        cut.contains("probe %1 attempt=1 round=0 asked=own : Set<Instance, cut>"),
-        "{cut}"
-    );
+    assert!(cut.contains("probe %1 : Set<Instance, cut>"), "{cut}");
     assert!(cut.contains("root=%2 why=cheapest rows=1"), "{cut}");
     assert!(!cut.contains("= read %1 driver="), "{cut}");
     assert!(cut.contains("     test %1 depth=1\n"), "{cut}");
@@ -1154,8 +1151,8 @@ fn the_ir_part_knows_nothing_of_the_run() {
     // core's, the probes', the reads', the answer's), and the keys that
     // carry only a run's facts.
     use crate::explain::vocab::{
-        Asked, Branch, Cache, Driver, Flag, KeptHow, Key, Mode, Op, Path, RootWhy, Stage, Step,
-        StopWhy, WalkKind,
+        Branch, Cache, Driver, Flag, KeptHow, Key, Mode, Op, Path, RootWhy, Stage, Step, StopWhy,
+        WalkKind,
     };
     let mut run_words: Vec<&str> = vec!["unread", "ms", "counted", "cap", "placement"];
     run_words.extend(Mode::ALL.iter().map(|t| t.word()));
@@ -1177,7 +1174,6 @@ fn the_ir_part_knows_nothing_of_the_run() {
             .map(|t| t.word())
             .filter(|w| *w != "own"),
     );
-    run_words.extend(Asked::ALL.iter().map(|t| t.word()).filter(|w| *w != "own"));
     run_words.extend(Step::ALL.iter().map(|t| t.word()).filter(|w| *w != "own"));
     run_words.extend(Path::ALL.iter().map(|t| t.word()));
     run_words.extend(Branch::ALL.iter().map(|t| t.word()));
@@ -1230,13 +1226,6 @@ fn the_ir_part_knows_nothing_of_the_run() {
             Key::Probe,
             Key::Target,
             Key::Extent,
-            Key::Attempt,
-            Key::Round,
-            Key::Asked,
-            Key::By,
-            Key::Through,
-            Key::Walked,
-            Key::Tested,
             Key::Step,
             Key::Limit,
             Key::Took,
@@ -1710,8 +1699,8 @@ fn trees_of(ir: &str) -> std::collections::HashMap<usize, usize> {
 /// The execution is printed in the order the engine ran it: the reads
 /// before the query (the root layers), then each tree in the order written,
 /// answered whole before the next starts (unit C5): its start (its
-/// materialisation, wave 0, the count reads, the placement, the refinement,
-/// the own reads), then what finishes it (the compiled reads); then the
+/// materialisation, wave 0, the count reads, the placement, the own
+/// reads), then what finishes it (the compiled reads); then the
 /// final values, the reads after every statement,
 /// and the answer.  Each probe and each read stands under the tree of the
 /// statement it is for.
@@ -1732,8 +1721,7 @@ fn the_execution_is_printed_in_the_order_it_ran() {
         "probes:" => Some((0, 1)),
         "counts:" => Some((0, 2)),
         "placement:" => Some((0, 3)),
-        "refinement:" => Some((0, 4)),
-        "own reads:" => Some((0, 5)),
+        "own reads:" => Some((0, 4)),
         "compiled:" => Some((1, 0)),
         _ => None,
     };

@@ -13,7 +13,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { refs }"
+    resolved=Some(1) "macro(\"DEFINE_Y\") { refs }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90]
@@ -46,7 +46,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { declares }"
+    resolved=Some(1) "macro(\"DEFINE_Y\") { declares }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90]
@@ -79,7 +79,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { }"
+    resolved=Some(1) "macro(\"DEFINE_Y\") { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90]
@@ -127,7 +127,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "refs \"both\" "
+    resolved=Some(1) "refs \"both\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90,500,510]
@@ -162,7 +162,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "declares \"both\" "
+    resolved=Some(1) "declares \"both\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,90]
@@ -194,7 +194,7 @@ warnings:
     PassedOver at 0..18 "macro(\"DEFINE_Y\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `macro(\"DEFINE_Y\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "macro(\"DEFINE_Y\") { holds }"
+    resolved=Some(1) "macro(\"DEFINE_Y\") { holds }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]

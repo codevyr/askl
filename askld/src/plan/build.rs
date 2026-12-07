@@ -36,7 +36,7 @@ use super::{
     StatementOp, Value, Words,
 };
 use crate::command::LabeledStatements;
-use crate::execution_context::{statement_key, Asked, ExecutionContext};
+use crate::execution_context::{statement_key, ExecutionContext};
 use crate::execution_state::DependencyRole;
 use crate::parser::Rule;
 use crate::statement::hidden::hidden_set;
@@ -233,7 +233,7 @@ fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
 }
 
 /// What the execution found that the placement reads: for each statement,
-/// its wave-0 probe on its own words (round 0, bound by no neighbour: the
+/// its wave-0 probe on its own words (bound by no neighbour: the
 /// instruction "by itself"), exact when it resolved, more than the probe
 /// cap when it capped; for each label operand, the value its provider was
 /// left with, exact when whole, more than what it kept when cut; for each
@@ -249,9 +249,6 @@ pub(crate) fn counts_of(
 ) -> Counts {
     let mut counts = Counts::default();
     for probe in ctx.probes.activations() {
-        if probe.round != 0 || probe.asked != Asked::Alone {
-            continue;
-        }
         let Some(&value) = numbers.get(&probe.statement) else {
             continue;
         };

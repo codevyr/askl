@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\""
+    resolved=Some(1) "\"c\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[93]
@@ -36,7 +36,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\") unhide(\"b\"); { } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\") unhide(\"b\"); { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93,94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,93,94]
@@ -93,7 +93,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" { context hide(\"b\"); context unhide(\"b\"); { } }"
+    resolved=Some(1) "\"c\" { context hide(\"b\"); context unhide(\"b\"); { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[92,93,94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[92,93,94]
@@ -144,7 +144,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"c\" hide(\"c\") unhide(\"c\")"
+    resolved=Some(1) "\"c\" hide(\"c\") unhide(\"c\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[93]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[93]

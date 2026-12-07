@@ -25,7 +25,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:2ef08d1429bd
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") { func }"
+    resolved=Some(1) "mod(\"testmodule\") { func }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -102,7 +102,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:b098751153aa
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") { func }"
+    resolved=Some(1) "mod(\"testmodule\") { func }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -181,7 +181,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:2ef08d1429bd
 probes:
-    round=0 resolved=Some(1) "\"bar\" "
+    resolved=Some(1) "\"bar\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]
@@ -264,7 +264,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:b098751153aa
 probes:
-    round=0 resolved=Some(1) "\"bar\" "
+    resolved=Some(1) "\"bar\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[2]

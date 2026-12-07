@@ -16,7 +16,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"foo.bar\" or data }"
+    resolved=Some(1) "\"foo\" { \"foo.bar\" or data }"
 sql:
     1x cached/Persistent #02533b28896d3fee "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 6; int8 1001
@@ -56,7 +56,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { project(\"no_such_project\") or data }"
+    resolved=Some(1) "\"foo\" { project(\"no_such_project\") or data }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,97]
@@ -100,7 +100,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\" { data or func }"
+    resolved=Some(1) "\"foo\" { data or func }"
 sql:
     1x cached/Persistent #1331a7c7f6bd8c69 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 6; int4 1; int8[] ARRAY[92,97]; int8 1001
@@ -140,7 +140,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { \"a\" or data }"
+    resolved=Some(1) "\"main\" { \"a\" or data }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,942]
@@ -180,7 +180,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8 1001

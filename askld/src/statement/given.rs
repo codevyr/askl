@@ -162,7 +162,7 @@ fn taken(ir: &Ir, v: crate::plan::Value, statement: &Statement) -> Option<Taken>
         .collect();
     if sources.is_empty() {
         return (!statement.command().has_layer_spec()
-            && statement.predicate().refinement().is_some())
+            && statement.predicate().one_predicate().is_some())
         .then_some(Taken::Words);
     }
     if sources.contains(&Source::All) {
@@ -425,7 +425,7 @@ async fn layer_rows(
     let outcome = issued_for(
         issuer,
         cfg.index
-            .probe_instance_ids(&predicate, Vec::new(), ctx.probe_cap, &ctx.eph),
+            .probe_instance_ids(&predicate, ctx.probe_cap, &ctx.eph),
     )
     .await
     .map_err(|e| failed_to_read(statement, "a layer's rows", e))?;

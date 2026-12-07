@@ -7,10 +7,10 @@
 //! |---|---|
 //! | [`StatementPredicate::filter_parts`] | the derive, left-out and by-id reads, which conjoin the terms with leaves of their own |
 //! | [`StatementPredicate::conjunction`] | the layer populate and a selector's own read |
-//! | [`StatementPredicate::probe`] | the cardinality probe of the first round |
+//! | [`StatementPredicate::probe`] | the cardinality probe, on the statement's own words |
 //! | [`StatementPredicate::scope_condition`] | the neighbours' scopes while the statement is not computed |
 //! | [`StatementPredicate::fused`] | the one read the emitting selectors share |
-//! | [`StatementPredicate::refinement`] | a refinement round's probe |
+//! | [`StatementPredicate::one_predicate`] | a compiled read, which reads a statement with no source by it |
 //!
 //! And the notices have methods of their own, named for what they are for
 //! rather than borrowed from a read: [`StatementPredicate::for_notice`],
@@ -187,11 +187,12 @@ impl StatementPredicate {
         self.fused.as_ref()
     }
 
-    /// What a refinement round probes: the fused predicate, else the scope
+    /// The statement as one predicate: the fused predicate, else the scope
     /// condition, else -- for a statement that names nothing -- the filter
     /// conjunction (the empty `AND` when there is none: such a statement
-    /// admits everything and is probed with exactly that).
-    pub fn refinement(&self) -> Option<&NodePredicate> {
+    /// admits everything).  What a compiled read reads a statement with no
+    /// source by.
+    pub fn one_predicate(&self) -> Option<&NodePredicate> {
         self.probe
             .as_ref()
             .or(self.scope_condition.as_ref())
@@ -200,9 +201,9 @@ impl StatementPredicate {
 
     /// What the statement itself asks for, as a notice about what an edge
     /// passed over names it (`notices/`).  The same rule as
-    /// [`Self::refinement`] today, which is where the notices took it from;
-    /// it has its own name because what a notice describes and what a probe
-    /// reads are two questions, free to part.
+    /// [`Self::one_predicate`] today; it has its own name because what a
+    /// notice describes and what a read reads are two questions, free to
+    /// part.
     pub fn for_notice(&self) -> Option<&NodePredicate> {
         self.probe
             .as_ref()

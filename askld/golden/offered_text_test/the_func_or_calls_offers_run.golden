@@ -26,8 +26,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls func \"a\" }"
-    round=0 resolved=Some(1) "calls func \"a\" "
+    resolved=Some(1) "\"main\" { calls func \"a\" }"
+    resolved=Some(1) "calls func \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -63,9 +63,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; calls \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; calls \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -125,8 +125,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls func \"a\" }"
-    round=0 resolved=Some(1) "calls func \"a\" "
+    resolved=Some(1) "\"main\" { calls func \"a\" }"
+    resolved=Some(1) "calls func \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -162,9 +162,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; calls \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; calls \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -223,8 +223,8 @@ warnings:
     Note at 18..21 "\"a\"": "`has func \"a\"` matched symbols, but none of them relate to `\"main\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has func \"a\" }"
-    round=0 resolved=Some(1) "has func \"a\" "
+    resolved=Some(1) "\"main\" { has func \"a\" }"
+    resolved=Some(1) "has func \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -251,9 +251,9 @@ warnings:
     Note at 23..26 "\"a\"": "`has \"a\"` matched symbols, but none of them relate to `\"main\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; has \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; has \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -302,8 +302,8 @@ warnings:
     Note at 18..21 "\"a\"": "`has func \"a\"` matched symbols, but none of them relate to `\"main\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has func \"a\" }"
-    round=0 resolved=Some(1) "has func \"a\" "
+    resolved=Some(1) "\"main\" { has func \"a\" }"
+    resolved=Some(1) "has func \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -330,9 +330,9 @@ warnings:
     Note at 23..26 "\"a\"": "`has \"a\"` matched symbols, but none of them relate to `\"main\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; has \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; has \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -384,8 +384,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs func \"a\" }"
-    round=0 resolved=Some(1) "refs func \"a\" "
+    resolved=Some(1) "\"main\" { refs func \"a\" }"
+    resolved=Some(1) "refs func \"a\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,942]
@@ -421,9 +421,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; refs \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; refs \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8 1001
@@ -485,8 +485,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs func \"a\" }"
-    round=0 resolved=Some(1) "refs func \"a\" "
+    resolved=Some(1) "\"main\" { refs func \"a\" }"
+    resolved=Some(1) "refs func \"a\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,942]
@@ -522,9 +522,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; refs \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; refs \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8 1001
@@ -584,8 +584,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds func \"a\" }"
-    round=0 resolved=Some(1) "holds func \"a\" "
+    resolved=Some(1) "\"main\" { holds func \"a\" }"
+    resolved=Some(1) "holds func \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -615,9 +615,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; holds \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; holds \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -671,8 +671,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds func \"a\" }"
-    round=0 resolved=Some(1) "holds func \"a\" "
+    resolved=Some(1) "\"main\" { holds func \"a\" }"
+    resolved=Some(1) "holds func \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -702,9 +702,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; holds \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; holds \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -758,8 +758,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares func \"a\" }"
-    round=0 resolved=Some(1) "declares func \"a\" "
+    resolved=Some(1) "\"main\" { declares func \"a\" }"
+    resolved=Some(1) "declares func \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -789,9 +789,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; declares \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; declares \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -845,8 +845,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares func \"a\" }"
-    round=0 resolved=Some(1) "declares func \"a\" "
+    resolved=Some(1) "\"main\" { declares func \"a\" }"
+    resolved=Some(1) "declares func \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -876,9 +876,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; declares \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; declares \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -932,8 +932,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes func \"a\" }"
-    round=0 resolved=Some(1) "writes func \"a\" "
+    resolved=Some(1) "\"main\" { writes func \"a\" }"
+    resolved=Some(1) "writes func \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -969,9 +969,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; writes \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; writes \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1031,8 +1031,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes func \"a\" }"
-    round=0 resolved=Some(1) "writes func \"a\" "
+    resolved=Some(1) "\"main\" { writes func \"a\" }"
+    resolved=Some(1) "writes func \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1068,9 +1068,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; writes \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; writes \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1130,8 +1130,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes func \"a\" }"
-    round=0 resolved=Some(1) "takes func \"a\" "
+    resolved=Some(1) "\"main\" { takes func \"a\" }"
+    resolved=Some(1) "takes func \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1167,9 +1167,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; takes \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; takes \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1229,8 +1229,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes func \"a\" }"
-    round=0 resolved=Some(1) "takes func \"a\" "
+    resolved=Some(1) "\"main\" { takes func \"a\" }"
+    resolved=Some(1) "takes func \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1266,9 +1266,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; takes \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; takes \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1328,8 +1328,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads func \"a\" }"
-    round=0 resolved=Some(1) "reads func \"a\" "
+    resolved=Some(1) "\"main\" { reads func \"a\" }"
+    resolved=Some(1) "reads func \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1365,9 +1365,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; reads \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; reads \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1427,8 +1427,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads func \"a\" }"
-    round=0 resolved=Some(1) "reads func \"a\" "
+    resolved=Some(1) "\"main\" { reads func \"a\" }"
+    resolved=Some(1) "reads func \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1464,9 +1464,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { func \"a\"; reads \"a\" }"
-    round=0 resolved=Some(1) "func \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { func \"a\"; reads \"a\" }"
+    resolved=Some(1) "func \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1525,8 +1525,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls data \"a\" }"
-    round=0 resolved=Some(0) "calls data \"a\" "
+    resolved=Some(1) "\"main\" { calls data \"a\" }"
+    resolved=Some(0) "calls data \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1570,9 +1570,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; calls \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1647,8 +1647,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls data \"a\" }"
-    round=0 resolved=Some(0) "calls data \"a\" "
+    resolved=Some(1) "\"main\" { calls data \"a\" }"
+    resolved=Some(0) "calls data \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1692,9 +1692,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; calls \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1769,8 +1769,8 @@ warnings:
     NoMatch at 18..21 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has data \"a\" }"
-    round=0 resolved=Some(0) "has data \"a\" "
+    resolved=Some(1) "\"main\" { has data \"a\" }"
+    resolved=Some(0) "has data \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -1813,9 +1813,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; has \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1880,8 +1880,8 @@ warnings:
     NoMatch at 18..21 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has data \"a\" }"
-    round=0 resolved=Some(0) "has data \"a\" "
+    resolved=Some(1) "\"main\" { has data \"a\" }"
+    resolved=Some(0) "has data \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -1924,9 +1924,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; has \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -1991,8 +1991,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs data \"a\" }"
-    round=0 resolved=Some(0) "refs data \"a\" "
+    resolved=Some(1) "\"main\" { refs data \"a\" }"
+    resolved=Some(0) "refs data \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2035,9 +2035,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; refs \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2110,8 +2110,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs data \"a\" }"
-    round=0 resolved=Some(0) "refs data \"a\" "
+    resolved=Some(1) "\"main\" { refs data \"a\" }"
+    resolved=Some(0) "refs data \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2154,9 +2154,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; refs \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2230,8 +2230,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds data \"a\" }"
-    round=0 resolved=Some(0) "holds data \"a\" "
+    resolved=Some(1) "\"main\" { holds data \"a\" }"
+    resolved=Some(0) "holds data \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -2277,9 +2277,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; holds \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2349,8 +2349,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds data \"a\" }"
-    round=0 resolved=Some(0) "holds data \"a\" "
+    resolved=Some(1) "\"main\" { holds data \"a\" }"
+    resolved=Some(0) "holds data \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -2396,9 +2396,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; holds \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2468,8 +2468,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares data \"a\" }"
-    round=0 resolved=Some(0) "declares data \"a\" "
+    resolved=Some(1) "\"main\" { declares data \"a\" }"
+    resolved=Some(0) "declares data \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2515,9 +2515,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; declares \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2587,8 +2587,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares data \"a\" }"
-    round=0 resolved=Some(0) "declares data \"a\" "
+    resolved=Some(1) "\"main\" { declares data \"a\" }"
+    resolved=Some(0) "declares data \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2634,9 +2634,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; declares \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2705,8 +2705,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes data \"a\" }"
-    round=0 resolved=Some(0) "writes data \"a\" "
+    resolved=Some(1) "\"main\" { writes data \"a\" }"
+    resolved=Some(0) "writes data \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2750,9 +2750,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; writes \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2827,8 +2827,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes data \"a\" }"
-    round=0 resolved=Some(0) "writes data \"a\" "
+    resolved=Some(1) "\"main\" { writes data \"a\" }"
+    resolved=Some(0) "writes data \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2872,9 +2872,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; writes \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2949,8 +2949,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes data \"a\" }"
-    round=0 resolved=Some(0) "takes data \"a\" "
+    resolved=Some(1) "\"main\" { takes data \"a\" }"
+    resolved=Some(0) "takes data \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -2994,9 +2994,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; takes \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3071,8 +3071,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes data \"a\" }"
-    round=0 resolved=Some(0) "takes data \"a\" "
+    resolved=Some(1) "\"main\" { takes data \"a\" }"
+    resolved=Some(0) "takes data \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3116,9 +3116,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; takes \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3193,8 +3193,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads data \"a\" }"
-    round=0 resolved=Some(0) "reads data \"a\" "
+    resolved=Some(1) "\"main\" { reads data \"a\" }"
+    resolved=Some(0) "reads data \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3238,9 +3238,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; reads \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3315,8 +3315,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads data \"a\" }"
-    round=0 resolved=Some(0) "reads data \"a\" "
+    resolved=Some(1) "\"main\" { reads data \"a\" }"
+    resolved=Some(0) "reads data \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3360,9 +3360,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { data \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "data \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { data \"a\"; reads \"a\" }"
+    resolved=Some(0) "data \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3437,8 +3437,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls field \"a\" }"
-    round=0 resolved=Some(0) "calls field \"a\" "
+    resolved=Some(1) "\"main\" { calls field \"a\" }"
+    resolved=Some(0) "calls field \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3482,9 +3482,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; calls \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3559,8 +3559,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls field \"a\" }"
-    round=0 resolved=Some(0) "calls field \"a\" "
+    resolved=Some(1) "\"main\" { calls field \"a\" }"
+    resolved=Some(0) "calls field \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3604,9 +3604,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; calls \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3681,8 +3681,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has field \"a\" }"
-    round=0 resolved=Some(0) "has field \"a\" "
+    resolved=Some(1) "\"main\" { has field \"a\" }"
+    resolved=Some(0) "has field \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -3725,9 +3725,9 @@ warnings:
     NoMatch at 15..18 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; has \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3792,8 +3792,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has field \"a\" }"
-    round=0 resolved=Some(0) "has field \"a\" "
+    resolved=Some(1) "\"main\" { has field \"a\" }"
+    resolved=Some(0) "has field \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -3836,9 +3836,9 @@ warnings:
     NoMatch at 15..18 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; has \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3903,8 +3903,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs field \"a\" }"
-    round=0 resolved=Some(0) "refs field \"a\" "
+    resolved=Some(1) "\"main\" { refs field \"a\" }"
+    resolved=Some(0) "refs field \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -3947,9 +3947,9 @@ warnings:
     NoMatch at 15..18 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; refs \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4022,8 +4022,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs field \"a\" }"
-    round=0 resolved=Some(0) "refs field \"a\" "
+    resolved=Some(1) "\"main\" { refs field \"a\" }"
+    resolved=Some(0) "refs field \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4066,9 +4066,9 @@ warnings:
     NoMatch at 15..18 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; refs \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4142,8 +4142,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds field \"a\" }"
-    round=0 resolved=Some(0) "holds field \"a\" "
+    resolved=Some(1) "\"main\" { holds field \"a\" }"
+    resolved=Some(0) "holds field \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -4189,9 +4189,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; holds \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4261,8 +4261,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds field \"a\" }"
-    round=0 resolved=Some(0) "holds field \"a\" "
+    resolved=Some(1) "\"main\" { holds field \"a\" }"
+    resolved=Some(0) "holds field \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -4308,9 +4308,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; holds \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4380,8 +4380,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares field \"a\" }"
-    round=0 resolved=Some(0) "declares field \"a\" "
+    resolved=Some(1) "\"main\" { declares field \"a\" }"
+    resolved=Some(0) "declares field \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4427,9 +4427,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; declares \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4499,8 +4499,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares field \"a\" }"
-    round=0 resolved=Some(0) "declares field \"a\" "
+    resolved=Some(1) "\"main\" { declares field \"a\" }"
+    resolved=Some(0) "declares field \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4546,9 +4546,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; declares \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4617,8 +4617,8 @@ warnings:
     NoMatch at 22..25 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes field \"a\" }"
-    round=0 resolved=Some(0) "writes field \"a\" "
+    resolved=Some(1) "\"main\" { writes field \"a\" }"
+    resolved=Some(0) "writes field \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4662,9 +4662,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; writes \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4739,8 +4739,8 @@ warnings:
     NoMatch at 22..25 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes field \"a\" }"
-    round=0 resolved=Some(0) "writes field \"a\" "
+    resolved=Some(1) "\"main\" { writes field \"a\" }"
+    resolved=Some(0) "writes field \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4784,9 +4784,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; writes \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4861,8 +4861,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes field \"a\" }"
-    round=0 resolved=Some(0) "takes field \"a\" "
+    resolved=Some(1) "\"main\" { takes field \"a\" }"
+    resolved=Some(0) "takes field \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4906,9 +4906,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; takes \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -4983,8 +4983,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes field \"a\" }"
-    round=0 resolved=Some(0) "takes field \"a\" "
+    resolved=Some(1) "\"main\" { takes field \"a\" }"
+    resolved=Some(0) "takes field \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5028,9 +5028,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; takes \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5105,8 +5105,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads field \"a\" }"
-    round=0 resolved=Some(0) "reads field \"a\" "
+    resolved=Some(1) "\"main\" { reads field \"a\" }"
+    resolved=Some(0) "reads field \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5150,9 +5150,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; reads \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5227,8 +5227,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads field \"a\" }"
-    round=0 resolved=Some(0) "reads field \"a\" "
+    resolved=Some(1) "\"main\" { reads field \"a\" }"
+    resolved=Some(0) "reads field \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5272,9 +5272,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { field \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "field \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { field \"a\"; reads \"a\" }"
+    resolved=Some(0) "field \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5349,8 +5349,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls type \"a\" }"
-    round=0 resolved=Some(0) "calls type \"a\" "
+    resolved=Some(1) "\"main\" { calls type \"a\" }"
+    resolved=Some(0) "calls type \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5394,9 +5394,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; calls \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5471,8 +5471,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { calls type \"a\" }"
-    round=0 resolved=Some(0) "calls type \"a\" "
+    resolved=Some(1) "\"main\" { calls type \"a\" }"
+    resolved=Some(0) "calls type \"a\" "
 sql:
     1x cached/Persistent #8edd12b4976cc681 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5516,9 +5516,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; calls \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "calls \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; calls \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "calls \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5593,8 +5593,8 @@ warnings:
     NoMatch at 18..21 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has type \"a\" }"
-    round=0 resolved=Some(0) "has type \"a\" "
+    resolved=Some(1) "\"main\" { has type \"a\" }"
+    resolved=Some(0) "has type \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -5637,9 +5637,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; has \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5704,8 +5704,8 @@ warnings:
     NoMatch at 18..21 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { has type \"a\" }"
-    round=0 resolved=Some(0) "has type \"a\" "
+    resolved=Some(1) "\"main\" { has type \"a\" }"
+    resolved=Some(0) "has type \"a\" "
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -5748,9 +5748,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; has \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "has \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; has \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "has \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5815,8 +5815,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs type \"a\" }"
-    round=0 resolved=Some(0) "refs type \"a\" "
+    resolved=Some(1) "\"main\" { refs type \"a\" }"
+    resolved=Some(0) "refs type \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5859,9 +5859,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; refs \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5934,8 +5934,8 @@ warnings:
     NoMatch at 19..22 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { refs type \"a\" }"
-    round=0 resolved=Some(0) "refs type \"a\" "
+    resolved=Some(1) "\"main\" { refs type \"a\" }"
+    resolved=Some(0) "refs type \"a\" "
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -5978,9 +5978,9 @@ warnings:
     NoMatch at 14..17 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; refs \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "refs \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; refs \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "refs \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6054,8 +6054,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds type \"a\" }"
-    round=0 resolved=Some(0) "holds type \"a\" "
+    resolved=Some(1) "\"main\" { holds type \"a\" }"
+    resolved=Some(0) "holds type \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -6101,9 +6101,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; holds \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6173,8 +6173,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { holds type \"a\" }"
-    round=0 resolved=Some(0) "holds type \"a\" "
+    resolved=Some(1) "\"main\" { holds type \"a\" }"
+    resolved=Some(0) "holds type \"a\" "
 sql:
     1x cached/Persistent #af49c353d13e1a87 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int4 8; int8 1
@@ -6220,9 +6220,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; holds \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "holds \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; holds \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "holds \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6292,8 +6292,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares type \"a\" }"
-    round=0 resolved=Some(0) "declares type \"a\" "
+    resolved=Some(1) "\"main\" { declares type \"a\" }"
+    resolved=Some(0) "declares type \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6339,9 +6339,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; declares \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6411,8 +6411,8 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { declares type \"a\" }"
-    round=0 resolved=Some(0) "declares type \"a\" "
+    resolved=Some(1) "\"main\" { declares type \"a\" }"
+    resolved=Some(0) "declares type \"a\" "
 sql:
     1x cached/Persistent #a682886f0138a579 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6458,9 +6458,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "`declares` related nothing: only a macro declares, and `\"main\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; declares \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "declares \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; declares \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "declares \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6529,8 +6529,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes type \"a\" }"
-    round=0 resolved=Some(0) "writes type \"a\" "
+    resolved=Some(1) "\"main\" { writes type \"a\" }"
+    resolved=Some(0) "writes type \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6574,9 +6574,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; writes \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6651,8 +6651,8 @@ warnings:
     NoMatch at 21..24 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { writes type \"a\" }"
-    round=0 resolved=Some(0) "writes type \"a\" "
+    resolved=Some(1) "\"main\" { writes type \"a\" }"
+    resolved=Some(0) "writes type \"a\" "
 sql:
     1x cached/Persistent #59b95ab0238349ec "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6696,9 +6696,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; writes \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "writes \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; writes \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "writes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6773,8 +6773,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes type \"a\" }"
-    round=0 resolved=Some(0) "takes type \"a\" "
+    resolved=Some(1) "\"main\" { takes type \"a\" }"
+    resolved=Some(0) "takes type \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6818,9 +6818,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; takes \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6895,8 +6895,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { takes type \"a\" }"
-    round=0 resolved=Some(0) "takes type \"a\" "
+    resolved=Some(1) "\"main\" { takes type \"a\" }"
+    resolved=Some(0) "takes type \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -6940,9 +6940,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `takes` cannot match there. `refs` in place of `takes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; takes \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "takes \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; takes \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "takes \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -7017,8 +7017,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads type \"a\" }"
-    round=0 resolved=Some(0) "reads type \"a\" "
+    resolved=Some(1) "\"main\" { reads type \"a\" }"
+    resolved=Some(0) "reads type \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -7062,9 +7062,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; reads \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -7139,8 +7139,8 @@ warnings:
     NoMatch at 20..23 "\"a\"": "`\"a\"` matched no symbols" token=Some("a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { reads type \"a\" }"
-    round=0 resolved=Some(0) "reads type \"a\" "
+    resolved=Some(1) "\"main\" { reads type \"a\" }"
+    resolved=Some(0) "reads type \"a\" "
 sql:
     1x cached/Persistent #690044a21e19361f "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -7184,9 +7184,9 @@ warnings:
     PassedOver at 0..7 "\"main\" ": "the `test_project` index states no roles; `reads` cannot match there. `refs` in place of `reads` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"main\" { type \"a\"; reads \"a\" }"
-    round=0 resolved=Some(0) "type \"a\""
-    round=0 resolved=Some(1) "reads \"a\" "
+    resolved=Some(1) "\"main\" { type \"a\"; reads \"a\" }"
+    resolved=Some(0) "type \"a\""
+    resolved=Some(1) "reads \"a\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

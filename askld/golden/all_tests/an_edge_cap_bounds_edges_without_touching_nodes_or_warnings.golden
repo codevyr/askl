@@ -21,8 +21,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hub\""
-    round=0 resolved=Some(4) "g\"t_*\""
+    resolved=Some(1) "\"hub\""
+    resolved=Some(4) "g\"t_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[4001,4101,4102,4103,4104]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[4001,4101,4102,4103,4104]
@@ -56,8 +56,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hub\""
-    round=0 resolved=Some(4) "g\"t_*\""
+    resolved=Some(1) "\"hub\""
+    resolved=Some(4) "g\"t_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[4001,4101,4102,4103,4104]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[4001,4101,4102,4103,4104]
@@ -85,8 +85,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(10) "g\"in_*\" { \"lock\" }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(10) "g\"in_*\" { \"lock\" }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -126,8 +126,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(10) "g\"in_*\" { \"lock\" }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(10) "g\"in_*\" { \"lock\" }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001

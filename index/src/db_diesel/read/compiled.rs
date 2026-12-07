@@ -40,7 +40,7 @@
 //! The inward pass is the nested test of `7-ir.md` §3; the pass back out is
 //! "the rest read top-down from the survivors".  WHY PAIRS, AND WHY ONE READ
 //! (A4b, measured on the kernel): A4 tested a statement's candidates back
-//! against the survivors beyond it with the probe's test, made for a small
+//! against the survivors beyond it with a per-row test, made for a small
 //! resolved neighbour; against a large walked set that test crossed every
 //! distinct far symbol with every candidate (`mod("amdgpu") { some func }`:
 //! 21.6 million index probes, 16.9 s).  The walk had already found which
@@ -51,7 +51,7 @@
 //! some func { "kfree" } }`: 0.77 s in three reads, 0.40 s in one).
 //!
 //! A line to a statement read whole by itself (its ids given) has no walk
-//! and no pairs: it is a test both ways, [`relates`]: the probe's tests,
+//! and no pairs: it is a test both ways, [`relates`]: the per-row tests,
 //! except that "encloses a reference to one of these symbols" is read from
 //! the smaller side ([`references_to::smaller_side_test`]).
 //!
@@ -257,7 +257,7 @@
 //! Left to the planner, and why: a walk's own drive from a step into a
 //! table (`pd.id IN (SELECT id FROM core_…)`, the containment joins of
 //! `has_pairs_from_rows`), which reads by index from the rows it has; and
-//! the interval joins between two steps (the probe's `held_test`, the
+//! the interval joins between two steps (`held_test`, the
 //! smaller side's join to the candidates, `outermost`), which test a range,
 //! not a membership, and so have no hashed spelling.  The `NOT IN` of the
 //! marks and the `IN` under the tested `CASE` were never pulled up.
@@ -627,9 +627,9 @@ struct Inward {
 }
 
 /// The compiled test "relates to `seed` along `edge`" of the rows of
-/// `candidates`, as relations and a condition on `c`: the probe's tests
-/// (`relates_test`), except the arm "encloses a reference to one of the
-/// seed's symbols", read from the smaller side.  `parent_side`: the seed is
+/// `candidates`, as relations and a condition on `c`: the per-row tests
+/// (`held_test`, `references_in::lateral_test`), and the arm "encloses a
+/// reference to one of the seed's symbols" read from the smaller side.  `parent_side`: the seed is
 /// the candidates' parent.
 fn relates(
     seed: &InstanceSet,
@@ -1801,7 +1801,7 @@ mod tests {
                o.id AS id FROM core_1_candidates c JOIN index.symbol_instances o \
                ON o.object_id = c.object_id AND ",
             // Inward: the middle's candidates against `b`, which is their
-            // parent: the probe's tests.
+            // parent: the per-row tests.
             "core_7_test_extents AS MATERIALIZED (",
             "core_7_test_has AS MATERIALIZED (",
             "core_7_test_refs AS MATERIALIZED (SELECT d.symbol AS symbol ",

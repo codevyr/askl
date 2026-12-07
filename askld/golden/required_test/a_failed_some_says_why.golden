@@ -9,7 +9,7 @@ warnings:
     Note at 6..16 "some func ": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"g\" { some func }"
+    resolved=Some(1) "\"g\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -40,7 +40,7 @@ warnings:
     Note at 6..16 "some func ": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"g\" { some func }"
+    resolved=Some(1) "\"g\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -71,7 +71,7 @@ warnings:
     Note at 6..11 "some ": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"g\" { some }"
+    resolved=Some(1) "\"g\" { some }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -98,7 +98,7 @@ warnings:
     Note at 6..11 "some ": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"g\" { some }"
+    resolved=Some(1) "\"g\" { some }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -125,7 +125,7 @@ warnings:
     Note at 11..25 "some has func ": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"caller\" { some has func }"
+    resolved=Some(1) "\"caller\" { some has func }"
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -150,7 +150,7 @@ warnings:
     Note at 11..25 "some has func ": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"caller\" { some has func }"
+    resolved=Some(1) "\"caller\" { some has func }"
 sql:
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -181,7 +181,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"d\" { some func }"
+    resolved=Some(1) "\"d\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[94]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95,96]; int8 1001
@@ -218,7 +218,7 @@ warnings:
     NoMatch at 0..8 "\"nosuch\"": "`\"nosuch\"` matched no symbols" token=Some("nosuch") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"nosuch\" { some func }"
+    resolved=Some(0) "\"nosuch\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -269,7 +269,7 @@ warnings:
     Note at 13..23 "some func ": "`some func` found nothing that relates to `\"g\" or \"e\"`, so `\"g\" or \"e\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(2) "\"g\" or \"e\" { some func }"
+    resolved=Some(2) "\"g\" or \"e\" { some func }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

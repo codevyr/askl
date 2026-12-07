@@ -12,7 +12,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"a\" @l"
+    resolved=Some(2) "\"a\" @l"
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[91,201]; int8 1001

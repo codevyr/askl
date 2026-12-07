@@ -15,11 +15,8 @@
 //!    (`Counts::own`) and, for a core whose direction is in doubt, from the
 //!    count reads made right after it ([`count_walks`], unit A4d:
 //!    `Counts::walks`, which choose the core's root), and the cores of the
-//!    tree are decided ([`TreePlan`], unit A4c).  Their statements are not
-//!    refined (the compiled read resolves them), except in a core with an
-//!    edge narrowed to a role word, whose notice reads those probes
-//!    ([`TreePlan::not_refined`]); and their own reads (phase R) are not
-//!    made: what those said that a user sees, "matched no symbols", is said
+//!    tree are decided ([`TreePlan`], unit A4c).  Their own reads (phase
+//!    R) are not made: what those said that a user sees, "matched no symbols", is said
 //!    from wave 0 ([`own_words_matched`], `Command::own_read_notices`).  A
 //!    statement with no wave-0 probe keeps its own read.
 //! 2. For each core of two or more statements (every one: a core too big
@@ -103,7 +100,7 @@
 //! A statement that reads the source `all` is placed as any statement
 //! (`plan::place`): whole when its own read (its wave-0 probe) came back
 //! whole, and then bound by its ids; cut, it is fused, and the core's read
-//! walks to it from its neighbour, its filter conjunction (its refinement
+//! walks to it from its neighbour, its filter conjunction (its one
 //! predicate: `all` adds no test of its own) the test of the rows that walk
 //! reaches.  Its rows are then what the read kept of it, cut as any walked
 //! statement's are.  A lone `all` statement is its own read.
@@ -200,11 +197,8 @@
 //!   budget).  Alternative: a second read per statement whose walk was cut,
 //!   walking again from the kept rows; not done, since a cut walk already
 //!   marks the whole core cut.
-//! - OPEN (A4): a statement placed `Read` (whole by itself) is bound by the
-//!   ids its probe resolved: wave 0's, its own words (unit A4c: it is no
-//!   longer refined, unless its core keeps the refinement rounds for the
-//!   role notice; then a later round's, narrowed by resolved neighbours, a
-//!   superset of its reduced rows).
+//! - A statement placed `Read` (whole by itself) is bound by the ids its
+//!   probe resolved on its own words.
 //! - The text of the "at least N" notice ([`at_least`]): the design gives
 //!   "at least N" and nothing more.  A cut statement that kept no row says
 //!   "none found in … within the read's limit; there may be some" (the
@@ -285,6 +279,11 @@ pub struct CompiledFacts {
     /// [`Below`]): what the notice of a slot passed over takes in place of
     /// walking down the statements below ([`crate::statement::notices`]).
     pub(crate) below: HashMap<usize, Below>,
+    /// The neighbour each optional statement was read from, both by
+    /// identity ([`super::optional`]): its rows are bound by that neighbour
+    /// alone, so through any other edge they are every row it can have
+    /// (what the notices read, `notices::rows_not_read_through`).
+    pub(crate) read_from: HashMap<usize, usize>,
 }
 
 /// What a compiled read found below a statement it walked to from its child
@@ -461,7 +460,7 @@ impl Plan {
 /// once per tree, right after wave 0 of the tree's probes (unit A4c): the
 /// plan reads wave 0 alone ([`crate::plan::build::counts_of`]), so the
 /// decision is the same one later, and what the compiled read replaces
-/// (the refinement rounds, phase R) is not paid for these statements.
+/// (phase R) is not paid for these statements.
 pub(super) struct TreePlan {
     pub(super) plan: Plan,
     tree: usize,
@@ -515,77 +514,6 @@ impl TreePlan {
             .flat_map(|c| c.statements.iter())
             .map(|&v| statement_key(&statements[v - 1]))
             .collect()
-    }
-
-    /// The statements (by identity) of the compiled cores whose refinement
-    /// probes nothing needs: every compiled core but one with an edge
-    /// narrowed to a role word at one of its statements
-    /// ([`super::notices::edge_is_narrowed_to_roles`]).  Notice 3 (what a
-    /// role word passed over) is worked out at such an edge whether or not
-    /// the answer is empty, from what a probe resolved its ends to without
-    /// being bound by the edge (`ProbeFacts::through`), and of the rows of
-    /// the other statements around it; the compiled read keeps only rows
-    /// chosen through every edge, so for such a core the refinement rounds
-    /// are kept, as without unit A4c.  OPEN (A4c): the alternative is that
-    /// the compiled read returns, per statement, the rows its walk reached
-    /// before the reduction (its candidates), which the notice could read
-    /// from instead.
-    ///
-    /// NOR DO THE OPTIONAL STATEMENTS' (unit O1c): each is read once from
-    /// its neighbour's final rows ([`super::optional`]), which binds no probe,
-    /// and the family toward it is read by its own read, not by a scope
-    /// bound by its probe ([`super::scope_helpers`]).  The same exception
-    /// holds for them, by the region of optional statements around a core
-    /// (those joined by lines between optional statements): one with an edge
-    /// narrowed to a role word at one of its statements keeps its refinement
-    /// rounds, all of it, since notice 3 reads the probes of the edge's ends
-    /// and of their neighbours, and a probe there is bound by the region's
-    /// probes nearer the core.
-    pub(super) fn not_refined(&self, statements: &[Rc<Statement>]) -> HashSet<usize> {
-        let at_role_edge = |s: &Rc<Statement>| {
-            super::notices::edge_is_narrowed_to_roles(s)
-                || s.children()
-                    .any(|child| super::notices::edge_is_narrowed_to_roles(&child))
-        };
-        let cores = self
-            .cores
-            .iter()
-            .filter(|c| {
-                !c.statements
-                    .iter()
-                    .any(|&v| at_role_edge(&statements[v - 1]))
-            })
-            .flat_map(|c| c.statements.iter())
-            .map(|&v| statement_key(&statements[v - 1]));
-        // The optional statements of this tree, by the topmost statement of
-        // their region (a region of a tree has one).
-        let optional = |s: &Rc<Statement>| s.get_state().role == Role::Optional;
-        let region_of = |s: &Rc<Statement>| {
-            let mut top = s.clone();
-            while let Some(parent) = top.parent().and_then(|p| p.upgrade()) {
-                if !optional(&parent) {
-                    break;
-                }
-                top = parent;
-            }
-            statement_key(&top)
-        };
-        let regions: Vec<(usize, &Rc<Statement>)> = statements
-            .iter()
-            .enumerate()
-            .filter(|(i, s)| self.plan.ir.tree_of(i + 1) == Some(self.tree) && optional(s))
-            .map(|(_, s)| (region_of(s), s))
-            .collect();
-        let refined: HashSet<usize> = regions
-            .iter()
-            .filter(|(_, s)| at_role_edge(s))
-            .map(|(region, _)| *region)
-            .collect();
-        let optionals = regions
-            .iter()
-            .filter(|(region, _)| !refined.contains(region))
-            .map(|(_, s)| statement_key(s));
-        cores.chain(optionals).collect()
     }
 }
 
@@ -956,7 +884,7 @@ impl Nodes<'_> {
         } else {
             statement
                 .predicate()
-                .refinement()
+                .one_predicate()
                 .expect("a statement with no source is one predicate (`a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`)")
                 .clone()
         };
@@ -991,9 +919,7 @@ pub(super) fn own_words_matched(ctx: &ExecutionContext, statement: &Rc<Statement
     ctx.probes
         .activations()
         .iter()
-        .find(|a| {
-            a.statement == key && a.round == 0 && a.asked == crate::execution_context::Asked::Alone
-        })
+        .find(|a| a.statement == key)
         .map(|a| a.resolved != Some(0))
 }
 
@@ -1087,9 +1013,7 @@ pub struct Emptied {
 ///   tested) from a statement whole on its side that has `p` as its only
 ///   line beyond.
 /// - All of this holds of a given statement only when its ids are its
-///   words' rows (a probe of wave 0); a later round's probe (in a core whose
-///   role words keep the refinement rounds) gave rows a neighbour narrowed,
-///   and such a statement is neither whole on its side nor an end of (N).
+///   words' rows (its probe, or label rows given whole).
 /// - A walked `v` has `cand(v)` = the rows of `v`'s words that relate to
 ///   `cand(p)`.
 ///
@@ -1176,17 +1100,12 @@ pub(super) fn emptiness_note(
             .collect()
     };
     // Whether a statement's candidates are the rows of its words: walked
-    // to or read by its own rows, or given by a probe of its own words
-    // (wave 0).  A probe of a later round (a core whose role words keep the
-    // refinement rounds) gave rows narrowed by a neighbour, a subset.
+    // to or read by its own rows, or given by its probe, on its own words.
     let by_own_words = |node: &CoreNode| {
         let key = statement_key(statement(node.tag));
         node.given.is_none()
             || ctx.compiled.given.get(&key).is_some_and(|g| !g.cut)
-            || ctx
-                .probes
-                .through(statement_key(statement(node.tag)))
-                .is_some_and(|through| through.is_empty())
+            || ctx.probes.resolved(key).is_some()
     };
     // The lines in the read's order, each with whether its near end is
     // whole on its side.

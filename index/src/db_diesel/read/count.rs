@@ -26,7 +26,7 @@
 //! `budget` rows.  A seed that ran past its bound did not see all the
 //! statement's rows, so its walk is not all there either and the count is a
 //! lower bound ([`BoundedCount::MoreThan`] of what was walked).  The walks
-//! are the probe's (`ProbeNeighbour::walk`): references to the seed's
+//! are the walks' (`references_in::role_body`, `references_to::walk_points`, `has_role_cte_body`): references to the seed's
 //! symbols, references inside the seed's extents, instances its extents
 //! hold; their bodies come from the relation modules (`sql/`), so the text
 //! of a walk is written once.

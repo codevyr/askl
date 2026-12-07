@@ -15,10 +15,10 @@
 //! | [`build_children_query`] | the children family (`select_children`) and the derive of children (`find_child_instance_ids`) | no measured reason recorded for the builder itself |
 //! | [`children_in_scope`] | the scope of a children read: the referenced symbol has an instance in the scope | `+ 0` ([`Hint::FilterOnly`]): the plan starts from the parents; `{ "device" }` 12.9 s to 25 ms, `macro { "task_struct" }` 89 ms to 8 ms.  The scope's instances are named ([`super::relation::Targets::Instances`]): its callers hold ids only (a neighbour's or a probe's); bound symbols measured faster in the family read (2026-12-01, kernel: 56 statements 2.2 s to 1.1 s, none slower) but slower in the derive (`file("…/bt-bmc.c") { }` 3 to 13 ms) and for an empty scope (5 to 43 ms) |
 //! | [`refs_children_of_expr`] | scope resolution (`resolve_filter_to_ids`): the instances the parents refer to | the target as a JOIN of its instances (`si.symbol = sr.to_symbol`); a pre-filter that reads no test; no measured reason recorded |
-//! | [`role_body`] | the probe's `RefsChildrenOf` role, and its walk from a parent neighbour | MATERIALIZED, as every role: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
+//! | [`role_body`] | the counted walk from a parent (`read/count.rs`) | MATERIALIZED: as an IN-subquery one probe inside `mod("amdgpu") { macro { func } }` took 11,153 ms to return 0 rows |
 //! | [`walk_referred_pairs`] | a compiled core's extent walk (`read/compiled.rs`) | the role's text with the seed instance kept: the core keeps a statement's rows from the pairs that survive, where testing the module's 931 instances back against 23,231 walked symbols took 21.6 million probes and 16.9 s (`mod("amdgpu") { some func }`, kernel, A4b) |
 //! | [`prefix_pairs_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`), the references arm of the first round | each row's first `k + 1` references as pairs, their symbols tested afterwards once each: `mod("amdgpu") { some mod }` 621 -> 335 ms against testing each reference as it streams (326,689 lookups) |
-//! | [`lateral_test`] | the probe's test of candidates against a parent neighbour | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
+//! | [`lateral_test`] | a compiled core's test of candidates against a parent whose rows are known (`read/compiled.rs`) | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
 //! | [`ask_inside`], [`ask_answer`] | `which_relate`, read from the parents | the references inside the parents, from `(from_object, dfs_enter)`; the 823,002 inside `mod("amdgpu")` in 212 ms |
 //! | [`find_edges_relations`], [`EdgesBetween`] | the reference edges among an answer (`find_edges_between`) | the candidates MATERIALIZED (~141K rows scanned to ~2.7K, ~1000x on the empty-eph case); at most two targets per symbol (a module with 931 instances made an 865,830-row self-join, 3.4M buffer hits for 191 edges) |
 //! | [`occurrences_page_sql`], [`occurrences_count_sql`] | fetch-more: the references out of one symbol, a page and a capped count | the source instances walked in id order, each one's references by a LATERAL: 3 ms for the worst hub node against 2.9 s for the `DISTINCT ON` form |
@@ -372,10 +372,10 @@ impl QueryFragment<Pg> for EdgesBetween {
     }
 }
 
-/// The probe's `RefsChildrenOf` role as the body of a relation, and its walk
-/// from a parent neighbour: the symbols referred to from within `seed`, as
-/// `symbol` (`refs_role_cte_body` in `read/probe.rs` says why it is a
-/// relation of its own).
+/// What a walk from a parent reads, as the body of a relation: the symbols
+/// referred to from within `seed`, as `symbol`.  A relation of its own,
+/// MATERIALIZED: as an IN-subquery the planner gets no length for the bound
+/// array and proves emptiness the slow way.
 pub(crate) fn role_body(
     seed: &InstanceSet,
     test: RefTest,
@@ -467,7 +467,7 @@ pub(crate) fn prefix_pairs_from_rows(
         .build()
 }
 
-/// The probe's test against a parent neighbour, as the body of a relation:
+/// The test against a parent whose rows are known, as the body of a relation:
 /// the symbols of `candidates` that a reference inside `extents_name` (the
 /// neighbour's extents) names, as `symbol`.
 pub(crate) fn lateral_test(
@@ -785,7 +785,7 @@ mod agreement {
             .collect();
         let named = set(rows.iter().map(|r| r.2));
 
-        // The probe's role, and the walk from a parent, which is the role.
+        // The walk from a parent.
         let role: Vec<i64> = f
             .rows(with::<BigInt>(
                 vec![Relation::new("role", role_body(&seed_set, test, &vis))],

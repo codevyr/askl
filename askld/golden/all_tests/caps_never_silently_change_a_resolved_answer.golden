@@ -15,7 +15,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"hot\" "
+    resolved=None "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 9223372036854775807; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -59,7 +59,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 2 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 2; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 2
@@ -98,7 +98,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 3; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 3
@@ -141,7 +141,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 4; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 4
@@ -184,7 +184,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 6; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 6
@@ -227,7 +227,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 1001
@@ -270,7 +270,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"hot\" "
+    resolved=None "\"hot\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 9223372036854775807; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -337,7 +337,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"lock\" "
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 9223372036854775807; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -381,7 +381,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 2 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 2; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 2
@@ -424,7 +424,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 3 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 3; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 3
@@ -470,7 +470,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 4 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 4; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 4
@@ -522,7 +522,7 @@ warnings:
     Truncation at 0..5 "func ": "at least 6 in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 6; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 6
@@ -585,7 +585,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1001; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 1001
@@ -652,7 +652,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"lock\" "
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 9223372036854775807; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8 9223372036854775807
@@ -723,7 +723,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"lock\" "
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -768,7 +768,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 2 in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,3000]
@@ -812,7 +812,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 3 in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,2001,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,2001,3000]
@@ -859,7 +859,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 4 in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,2001,2002,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,2001,2002,3000]
@@ -912,7 +912,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 6 in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,2001,2002,2003,2004,3000]
@@ -979,7 +979,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -1050,7 +1050,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"lock\" "
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -1107,7 +1107,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"modx\") { has func }"
+    resolved=None "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1141,7 +1141,7 @@ warnings:
     Truncation at 14..23 "has func ": "at least 2 in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { has func }"
+    resolved=Some(1) "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1004,1008]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1004,1008]
@@ -1175,7 +1175,7 @@ warnings:
     Truncation at 14..23 "has func ": "at least 3 in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { has func }"
+    resolved=Some(1) "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1004,1007,1008]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1004,1007,1008]
@@ -1211,7 +1211,7 @@ warnings:
     Truncation at 14..23 "has func ": "at least 4 in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { has func }"
+    resolved=Some(1) "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1004,1007,1008,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1004,1007,1008,1010]
@@ -1251,7 +1251,7 @@ warnings:
     Truncation at 14..23 "has func ": "at least 6 in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { has func }"
+    resolved=Some(1) "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1004,1005,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1004,1005,1007,1008,1009,1010]
@@ -1298,7 +1298,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { has func }"
+    resolved=Some(1) "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1347,7 +1347,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"modx\") { has func }"
+    resolved=None "mod(\"modx\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1385,7 +1385,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1408,7 +1408,7 @@ warnings:
     Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002]
@@ -1432,7 +1432,7 @@ warnings:
     Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003]
@@ -1457,7 +1457,7 @@ warnings:
     Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003,1004]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003,1004]
@@ -1484,7 +1484,7 @@ warnings:
     Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003,1004,1005,1006]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003,1004,1005,1006]
@@ -1514,7 +1514,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(10) "g\"in_*\""
+    resolved=Some(10) "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1544,7 +1544,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "g\"in_*\""
+    resolved=None "g\"in_*\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1001,1002,1003,1004,1005,1006,1007,1008,1009,1010]
@@ -1572,8 +1572,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=None "\"lock\" "
+    resolved=None "mod(\"modx\") { { \"lock\" } }"
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -1627,8 +1627,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 2
@@ -1688,8 +1688,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 3
@@ -1749,8 +1749,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 4
@@ -1810,8 +1810,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 6
@@ -1871,8 +1871,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
+    resolved=Some(1) "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -1932,8 +1932,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"modx\") { { \"lock\" } }"
-    round=0 resolved=None "\"lock\" "
+    resolved=None "mod(\"modx\") { { \"lock\" } }"
+    resolved=None "\"lock\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807

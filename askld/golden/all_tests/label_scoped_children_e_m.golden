@@ -16,8 +16,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "@res \"e\" { \"M\" { @found } }"
-    round=0 resolved=Some(2) "\"M\" { @found }"
+    resolved=Some(1) "@res \"e\" { \"M\" { @found } }"
+    resolved=Some(2) "\"M\" { @found }"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[200]; int8 1001

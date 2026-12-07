@@ -11,7 +11,6 @@
 use super::corpus::Case;
 use super::differential::{oracle_rows, run_with, within, Answer};
 use super::reference_answer;
-use crate::execution_context::TieOrder;
 use crate::test_util::{TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_ESCALATION, TEST_INPUT_ROLE_WORDS};
 
 fn case(
@@ -36,9 +35,7 @@ fn runs(case: &Case) -> (Answer, super::differential::Rows) {
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        let on = run_with(index, case, TieOrder::AsWritten, None)
-            .await
-            .unwrap();
+        let on = run_with(index, case, None).await.unwrap();
         (on, oracle)
     })
 }
@@ -123,9 +120,7 @@ fn on_within(case: &Case, budgets: crate::plan::Budgets) -> (Answer, super::diff
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        let on = run_with(index, case, TieOrder::AsWritten, Some(budgets))
-            .await
-            .unwrap();
+        let on = run_with(index, case, Some(budgets)).await.unwrap();
         (on, oracle)
     })
 }

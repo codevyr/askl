@@ -99,8 +99,8 @@ pub struct StagedRows {
     /// The neighbours its last stage read was bound by, by the engine's
     /// identity for them (`statement_key`): its rows were READ THROUGH the
     /// edges to these, and through any other edge they are every row the
-    /// statement can have there, as a probe's are through the neighbours it
-    /// was not bound by (`ProbeFacts::through`).  `None` when no stage read
+    /// statement can have there (`notices::rows_not_read_through`).  `None`
+    /// when no stage read
     /// gave the rows (handed on unread, or emptied by a stage that ended
     /// the core).
     pub bound_by: Option<Vec<usize>>,

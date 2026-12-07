@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "any(\"macro_m\")"
+    resolved=Some(1) "any(\"macro_m\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[105]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[105]
@@ -30,7 +30,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"macro_m\""
+    resolved=Some(1) "\"macro_m\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[105]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[105]
@@ -51,7 +51,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "any(\"func_a\")"
+    resolved=Some(1) "any(\"func_a\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]
@@ -72,7 +72,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"func_a\""
+    resolved=Some(1) "\"func_a\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]
@@ -93,7 +93,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "any(\"data_macro_only\")"
+    resolved=Some(1) "any(\"data_macro_only\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[107]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]
@@ -114,7 +114,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"data_macro_only\""
+    resolved=Some(1) "\"data_macro_only\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[107]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]

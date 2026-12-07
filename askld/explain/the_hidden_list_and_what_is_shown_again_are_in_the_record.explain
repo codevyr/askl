@@ -45,7 +45,7 @@ preparation:
 
 start of %2:
 probes:
-%6 = probe %2 attempt=1 round=0 asked=own : Set<Instance, whole> 2
+%6 = probe %2 : Set<Instance, whole> 2
 %7 = read %2 step=probe:%6 cached_read plain #ae555f65db1549f2 limit=1001 rows=2 : whole
 placement:
 core %2 root=%2 why=cheapest rows=2

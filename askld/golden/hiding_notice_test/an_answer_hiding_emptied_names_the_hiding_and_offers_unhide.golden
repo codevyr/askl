@@ -10,7 +10,7 @@ warnings:
     PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"d\""
+    resolved=Some(0) "\"d\""
 sql:
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
@@ -32,7 +32,7 @@ warnings:
     PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"d\""
+    resolved=Some(0) "\"d\""
 sql:
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
@@ -54,7 +54,7 @@ warnings:
     PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"d\""
+    resolved=Some(0) "\"d\""
 sql:
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001
@@ -75,7 +75,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"d\" unhide"
+    resolved=Some(1) "\"d\" unhide"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[94]
@@ -97,7 +97,7 @@ warnings:
     PassedOver at 31..34 "\"d\"": "`\"d\"` is empty because `hide(package(\"test\"))` (line 1) hides what it would find: `test.d`. Write `unhide` on it (`\"d\" unhide`) to find it here" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"d\""
+    resolved=Some(0) "\"d\""
 sql:
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'd'; int8 1001

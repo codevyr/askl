@@ -11,7 +11,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(3) "any(g\"data_*\")"
+    resolved=Some(3) "any(g\"data_*\")"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[106,107,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[106,107,109]

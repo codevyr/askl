@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "g\"sort.*\" and \"IsSorted\""
+    resolved=Some(1) "g\"sort.*\" and \"IsSorted\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[95]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[95]
@@ -30,7 +30,7 @@ warnings:
     NoMatch at 0..27 "g\"nomatch.*\" and \"IsSorted\"": "`g\"nomatch.*\" and \"IsSorted\"` matched no symbols" token=Some("IsSorted") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "g\"nomatch.*\" and \"IsSorted\""
+    resolved=Some(0) "g\"nomatch.*\" and \"IsSorted\""
 sql:
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'IsSorted'; int8 1

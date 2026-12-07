@@ -11,8 +11,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/drv_3.c\") { has \"init_module\" }"
-    round=0 resolved=None "has \"init_module\" "
+    resolved=Some(1) "file(\"/drv_3.c\") { has \"init_module\" }"
+    resolved=None "has \"init_module\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,203]
@@ -45,8 +45,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"/drv_3.c\") { \"init_module\" }"
-    round=0 resolved=None "\"init_module\" "
+    resolved=Some(1) "file(\"/drv_3.c\") { \"init_module\" }"
+    resolved=None "\"init_module\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 6
@@ -83,8 +83,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "mod(\"drivers\") { has \"probe_3\" }"
-    round=0 resolved=Some(1) "has \"probe_3\" "
+    resolved=None "mod(\"drivers\") { has \"probe_3\" }"
+    resolved=Some(1) "has \"probe_3\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,503]

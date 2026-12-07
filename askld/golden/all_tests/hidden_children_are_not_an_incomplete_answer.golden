@@ -13,7 +13,7 @@ warnings:
     LeftOut at 6..9 "{ }": "`{ }` leaves out 12 folded (macro-generated) symbols: `hid_1`, `hid_10`, `hid_11` and 9 more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"GEN\" { }"
+    resolved=Some(1) "\"GEN\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30]
@@ -54,7 +54,7 @@ warnings:
     LeftOut at 6..9 "{ }": "`{ }` leaves out at least 4 folded (macro-generated) symbols: `hid_1`, `hid_2`, `hid_3` and more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"GEN\" { }"
+    resolved=Some(1) "\"GEN\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20,30]
@@ -94,7 +94,7 @@ warnings:
     LeftOut at 7..10 "{ }": "`{ }` leaves out 12 folded (macro-generated) symbols: `g_1`, `g_10`, `g_11` and 9 more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"host\" { }"
+    resolved=Some(1) "\"host\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[50,60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[50,60]
@@ -134,7 +134,7 @@ warnings:
     LeftOut at 7..10 "{ }": "`{ }` leaves out at least 4 folded (macro-generated) symbols: `g_1`, `g_2`, `g_3` and more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"host\" { }"
+    resolved=Some(1) "\"host\" { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[50,60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[50,60]
@@ -184,7 +184,7 @@ warnings:
     Truncation at 8..15 "unnest ": "at least 4 in `unnest`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"GEN\" { unnest }"
+    resolved=Some(1) "\"GEN\" { unnest }"
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 4

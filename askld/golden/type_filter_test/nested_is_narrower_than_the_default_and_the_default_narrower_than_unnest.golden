@@ -13,7 +13,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"file_x\") { nested }"
+    resolved=Some(1) "file(\"file_x\") { nested }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104]
@@ -63,7 +63,7 @@ warnings:
     LeftOut at 15..18 "{ }": "`{ }` leaves out 2 folded (macro-generated) symbols: `data_macro_only`, `gen_g`. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"file_x\") { }"
+    resolved=Some(1) "file(\"file_x\") { }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104,105,106,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104,105,106,109]
@@ -122,7 +122,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "file(\"file_x\") { unnest }"
+    resolved=Some(1) "file(\"file_x\") { unnest }"
 sql:
     1x cached/Persistent #0edaabb79fd00fa4 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1001

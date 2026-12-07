@@ -9,7 +9,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\""
+    resolved=Some(1) "\"foo\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]
@@ -30,7 +30,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"foo\""
+    resolved=Some(1) "\"foo\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91]
@@ -51,7 +51,7 @@ warnings:
     NoMatch at 0..5 "\"foo\"": "`\"foo\"` matched no symbols" token=Some("foo") suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(0) "\"foo\""
+    resolved=Some(0) "\"foo\""
 sql:
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000002]; int8[] ARRAY[1000002]; int8[] ARRAY[1000002]; text 'foo'; int8[] ARRAY[]; int8 1001

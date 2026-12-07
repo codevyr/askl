@@ -19,7 +19,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "dir(\"/src\") { refs dir }"
+    resolved=Some(2) "dir(\"/src\") { refs dir }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1010,1011,1030,1031,1032,1040,1041]

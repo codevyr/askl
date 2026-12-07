@@ -9,8 +9,8 @@ warnings:
     Note at 12..15 "\"b\"": "`\"b\"` matched symbols, but none of them relate to `func(\"d\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "func(\"d\") { \"b\" }"
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(1) "func(\"d\") { \"b\" }"
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -39,8 +39,8 @@ warnings:
     Note at 12..15 "\"b\"": "`\"b\"` matched symbols, but none of them relate to `func(\"d\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=None "func(\"d\") { \"b\" }"
-    round=0 resolved=None "\"b\" "
+    resolved=None "func(\"d\") { \"b\" }"
+    resolved=None "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

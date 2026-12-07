@@ -28,7 +28,7 @@ preparation:
 
 start of %1:
 probes:
-%6 = probe %1 attempt=1 round=0 asked=own : Set<Instance, whole> 1
+%6 = probe %1 : Set<Instance, whole> 1
 %7 = read %1 step=probe:%6 cached_read plain #dca488b56bf01fed limit=3 rows=1 : whole
 given:
 %8 = read %2 step=given cached_read plain #4b391ba8b15204e2 limit=3 rows=3 unordered : cut

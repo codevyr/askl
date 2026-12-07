@@ -264,8 +264,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
-    round=0 resolved=None "\"knob\" or \"spare\" "
+    resolved=None "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
+    resolved=None "\"knob\" or \"spare\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8 9223372036854775807
@@ -557,8 +557,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
-    round=0 resolved=Some(2) "\"knob\" or \"spare\" "
+    resolved=Some(2) "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
+    resolved=Some(2) "\"knob\" or \"spare\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,110]
@@ -850,8 +850,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(2) "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
-    round=0 resolved=Some(2) "\"knob\" or \"spare\" "
+    resolved=Some(2) "\"flood\" or \"quiet\" { \"knob\" or \"spare\" }"
+    resolved=Some(2) "\"knob\" or \"spare\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,110]

@@ -13,9 +13,9 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"testmodule\" "
-    round=0 resolved=Some(1) "file(\"/main.go\") "
-    round=0 resolved=Some(1) "\"testmodule.foo\""
+    resolved=Some(1) "\"testmodule\" "
+    resolved=Some(1) "file(\"/main.go\") "
+    resolved=Some(1) "\"testmodule.foo\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,510]

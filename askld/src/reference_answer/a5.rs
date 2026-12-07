@@ -1,45 +1,35 @@
 //! THE CORPUS MEASUREMENTS OF THE ENGINE AGAINST THE ORACLE (the report of
 //! unit A5, `docs/consortium-query-algebra/A5-executor-report.md`, and the
-//! runs of the units after it).  Ignored: it runs every corpus query four
-//! times.  Nothing here asserts; it writes one JSON line per query:
+//! runs of the units after it).  Ignored: it runs every corpus query.
+//! Nothing here asserts; it writes one JSON line per query:
 //!
 //!     ( cd askl && devenv shell -- env ASKL_A5_OUT=/path/a5.jsonl \
 //!         cargo test -p askld --lib reference_answer::a5 -- --ignored --nocapture ) </dev/null
 //!
-//! Each query runs under the tie orders of [`ORDERS`] (they order the
-//! refinement probes' equally ready neighbours), and each run is held to the
+//! Each query runs once, and the run is held to the
 //! oracle's answer, where it has one, by the rule of A5: a whole answer is
 //! the oracle's (`whole-equal`), a cut one lies within it (`cut-within`),
 //! anything else is `outside`, with the differences; a run with a core of
 //! two or more statements that was not compiled is `outside` too.  A query
-//! that makes layers is held to the oracle over the layers its runs made
-//! (unit L1, [`oracle_of_runs`]).  `ASKL_A5_BUDGETS=<target>,<extent>` runs
+//! that makes layers is held to the oracle over the layers its run made
+//! (unit L1, [`oracle_of_run`]).  `ASKL_A5_BUDGETS=<target>,<extent>` runs
 //! every query under those walk budgets instead of the defaults (the
 //! small-budget run of the report); `ASKL_A5_BUDGETS=<target>,<extent>,<tests>,<depth>`
 //! sets K and D too (an empty field keeps its default): at tests = 1 and
 //! depth = 1 every core of two or more statements whose one read nests or
 //! binds anything is read in stages (unit G1a).  `ASKL_A5_READ_CAP=<n>` runs
 //! every query at read cap (and probe cap) `n` instead of its own, which
-//! cuts stages.  Each line also carries the as-written run's rows (`rows`),
+//! cuts stages.  Each line also carries the run's rows (`rows`),
 //! notices and how many of its cores were read in stages (`staged`), so two
 //! runs of the harness can be compared query by query.
 
 use super::corpus::{Case, ADVERSARIAL, CORPUS};
-use super::differential::{case_line, oracle_of_runs, oracle_rows, run_with, within, Answer};
+use super::differential::{case_line, oracle_of_run, oracle_rows, run_with, within, Answer};
 use super::ReferenceAnswer;
-use crate::execution_context::TieOrder;
 use crate::plan::Budgets;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::io::Write as _;
-
-/// The tie orders every query runs under, the as-written one first.
-const ORDERS: [(TieOrder, &str); 4] = [
-    (TieOrder::AsWritten, "as-written"),
-    (TieOrder::Reversed, "reversed"),
-    (TieOrder::Shuffled(1), "shuffle:1"),
-    (TieOrder::Shuffled(2), "shuffle:2"),
-];
 
 fn budgets() -> Option<Budgets> {
     let spec = std::env::var("ASKL_A5_BUDGETS").ok()?;
@@ -94,14 +84,6 @@ fn class_of(
     }
 }
 
-fn same(x: &anyhow::Result<Answer>, y: &anyhow::Result<Answer>) -> bool {
-    match (x, y) {
-        (Ok(x), Ok(y)) => x.rows == y.rows && x.cut == y.cut,
-        (Err(x), Err(y)) => x.to_string() == y.to_string(),
-        _ => false,
-    }
-}
-
 #[test]
 #[ignore = "the corpus measurements: slow, asserts nothing, writes ASKL_A5_OUT"]
 fn the_engine_measured_against_the_oracle() {
@@ -132,22 +114,13 @@ fn the_engine_measured_against_the_oracle() {
                 indexes.insert(case.fixture, index);
             }
             let index = indexes[case.fixture].clone();
-            let mut runs = Vec::new();
-            for (order, _) in ORDERS {
-                runs.push(run_with(index.clone(), case, order, budgets).await);
-            }
-            // The oracle reads the layers the runs made, when the query
+            let run = run_with(index.clone(), case, budgets).await;
+            // The oracle reads the layers the run made, when the query
             // makes any (unit L1).
-            let oracle = oracle_of_runs(case, &runs.iter().collect::<Vec<_>>());
-            let mut classes = serde_json::Map::new();
-            for ((_, name), run) in ORDERS.iter().zip(&runs) {
-                let (c, details) = class_of(&oracle, run);
-                classes.insert(name.to_string(), json!({ "class": c, "details": details }));
-                if *name == "as-written" {
-                    *counts.entry(c.to_string()).or_default() += 1;
-                }
-            }
-            let first = runs[0].as_ref().ok();
+            let oracle = oracle_of_run(case, &run);
+            let (class, details) = class_of(&oracle, &run);
+            *counts.entry(class.to_string()).or_default() += 1;
+            let first = run.as_ref().ok();
             let line = json!({
                 "case": case_line(case),
                 "test": case.test,
@@ -157,22 +130,21 @@ fn the_engine_measured_against_the_oracle() {
                 "probe_cap": case.probe_cap,
                 "oracle": oracle.as_ref().err().map(|e| e.to_string()),
                 "layered": first.is_some_and(|r| !r.layers.is_empty()),
-                "classes": classes,
-                "orders_agree": runs.iter().all(|r| same(r, &runs[0])),
+                "class": class,
+                "details": details,
                 "cut": first.map(|r| r.cut),
-                "orders_cut": runs.iter().map(|r| r.as_ref().ok().map(|r| r.cut)).collect::<Vec<_>>(),
                 "compiled": first.map(|r| r.compiled),
                 "cores": first.map(|r| r.cores),
                 "staged": first.map(|r| r.staged),
                 "rows": first.map(|r| r.rows.iter().map(|(span, rows)| json!([span.0, span.1, rows])).collect::<Vec<_>>()),
                 "notices": first.map(|r| r.notices.clone()),
-                "error": runs[0].as_ref().err().map(|e| e.to_string()),
+                "error": run.as_ref().err().map(|e| e.to_string()),
             });
             writeln!(out, "{line}").unwrap();
         }
     });
     println!(
-        "A5: {} queries, budgets {budgets:?}, as-written classes {counts:#?}; lines in {out_path}",
+        "A5: {} queries, budgets {budgets:?}, classes {counts:#?}; lines in {out_path}",
         cases.len()
     );
 }

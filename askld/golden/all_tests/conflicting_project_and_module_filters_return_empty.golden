@@ -9,7 +9,7 @@ warnings:
     NoMatch at 25..34 "\"other.a\"": "`\"other.a\"` matched no symbols" token=Some("other.a") suggestions=[] name_exists=true
 layers:
 probes:
-    round=0 resolved=Some(0) "project(\"other_project\") \"other.a\""
+    resolved=Some(0) "project(\"other_project\") \"other.a\""
 sql:
     1x cached/Persistent #22ee65cef3f5619a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'other_project'; int8 1

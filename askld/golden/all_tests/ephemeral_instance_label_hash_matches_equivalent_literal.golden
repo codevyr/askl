@@ -42,7 +42,7 @@ layers:
     Root root=1000001 truncated=false L:a34504c17a3a
     Root root=1000002 truncated=false L:feed851e5728
 probes:
-    round=0 resolved=Some(1) "@target \"foo\""
+    resolved=Some(1) "@target \"foo\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

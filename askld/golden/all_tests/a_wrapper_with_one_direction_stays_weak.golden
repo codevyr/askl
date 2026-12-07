@@ -36,8 +36,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"a\" "
-    round=0 resolved=None "\"b\" "
+    resolved=None "\"a\" "
+    resolved=None "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int8 1001
@@ -123,8 +123,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int8 1001
@@ -216,8 +216,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[942]; int8 1001
@@ -291,8 +291,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=None "\"a\" "
-    round=0 resolved=None "\"b\" "
+    resolved=None "\"a\" "
+    resolved=None "\"b\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8 1001; int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8 1001
@@ -360,8 +360,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8 1001; int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8 1001
@@ -435,8 +435,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "\"a\" "
-    round=0 resolved=Some(1) "\"b\" "
+    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"b\" "
 sql:
     1x cached/Persistent #04b66d7f203c45aa "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8 1001; int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8 1001

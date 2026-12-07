@@ -15,8 +15,8 @@ layers:
     Root root=1000001 truncated=false L:39e34cc408be
     Root root=1000002 truncated=false L:0bff656e2317
 probes:
-    round=0 resolved=Some(1) "\"foo\" { \"sort.IsSorted\" }"
-    round=0 resolved=Some(2) "\"sort.IsSorted\" "
+    resolved=Some(1) "\"foo\" { \"sort.IsSorted\" }"
+    resolved=Some(2) "\"sort.IsSorted\" "
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

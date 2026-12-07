@@ -3,49 +3,9 @@
 
 use super::*;
 
-/// The REFS probe roles as CTE BODIES.  `probe_instance_ids` wraps each in a
-/// bounded relation and tests its rows against it (see `ProbeRole::admits`).
-///
-/// A reference has two ends of different kinds.  Its SOURCE is the instance
-/// that encloses it; its TARGET is a symbol, because a reference names a
-/// symbol and not one of its instances.  So:
-///
-/// * `parents = true` -> the INSTANCES that enclose a call site of any of the
-///   given child instances' symbols, as `(symbol, id)`;
-/// * `false` -> the SYMBOLS called from within any of the given parent
-///   instances (every instance of each is then admitted).
-///
-/// Both match what narrowing keeps (`constrain_by_parent` /
-/// `constrain_by_child`), so a probe-resolved set is exactly what those would
-/// leave and never drops a row they would have kept.
-///
-/// MATERIALIZED for the same reason the containment roles are, and after the
-/// same failure.  `si.id = ANY($ids)` tells the planner nothing about how long
-/// the array is, so on a large bound set it picks a plan that proves emptiness
-/// the slow way.  Measured on the kernel: one such probe inside
-/// `mod("amdgpu") { macro { func } }` took **11,153 ms to return 0 rows**,
-/// while the other three roles in the same concurrent wave finished in 21, 87
-/// and 146 ms -- so that single probe was the whole query.  `perf/
-/// PROBE_BASELINE.md` records the identical collapse for the HAS roles, 10,559
-/// ms as an IN-subquery against 0.5 ms as a CTE; it only ever measured REFS
-/// roles with a handful of ids (S4, callers-of one function, 0.9 ms), which is
-/// why this shape looked safe.
-fn refs_role_cte_body(
-    seed: &InstanceSet,
-    parents: bool,
-    test: RefTest,
-    vis: &EphVisibility,
-) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-    if parents {
-        references_to::role_body(seed, test, vis)
-    } else {
-        references_in::role_body(seed, test, vis)
-    }
-}
-
 impl Index {
     /// Capped cardinality probe: fetch up to `cap + 1` instance ids
-    /// matching `filter ∧ roles` and classify the result.
+    /// matching `filter` and classify the result.
     ///
     /// This is the dynamic-cost primitive of probe-driven execution: it is
     /// an id-fetch, NOT a `COUNT(*)` — a probe that comes back at or under
@@ -54,13 +14,7 @@ impl Index {
     /// capped probe cost at most cap+1 id rows.
     ///
     /// Runs in Combined visibility through the SQL cache, mirroring
-    /// [`Index::resolve_filter_to_ids`]: role subqueries consult
-    /// chain-visible rows, so the persistent/eph partition union would not
-    /// equal the legacy result.  Every role, REFS and HAS alike, is emitted
-    /// as a MATERIALIZED CTE: as an IN-subquery the planner drives the probe
-    /// from the outer side, and an EMPTY answer then has no early exit —
-    /// 11 s to return nothing on linux (see `has_role_cte_body` and
-    /// perf/PROBE_BASELINE.md, S14 vs S15).
+    /// [`Index::resolve_filter_to_ids`].
     ///
     /// The Resolved id set is complete, so despite the `LIMIT` the outcome
     /// is deterministic: the LIMIT only ever bites in the Capped case,
@@ -68,13 +22,10 @@ impl Index {
     pub async fn probe_instance_ids(
         &self,
         filter: &NodePredicate,
-        roles: Vec<ProbeRole>,
         cap: usize,
         eph: &EphContext,
     ) -> Result<ProbeOutcome> {
-        use super::relation::PROBE_OVERFLOW;
-
-        let _span = tracing::info_span!("probe_instance_ids", cap, roles = roles.len()).entered();
+        let _span = tracing::info_span!("probe_instance_ids", cap).entered();
         let t0 = std::time::Instant::now();
 
         let vis = EphVisibility::combined(eph);
@@ -83,38 +34,12 @@ impl Index {
             query = query.filter(expr);
         }
 
-        // Each role is one bounded relation, and the probe's rows are those
-        // the role admits: by symbol for a reference role, by instance for a
-        // containment one (see `ProbeRole`).
-        let role_budget = (cap.max(1) * PROBE_ROLE_ROWS_PER_CAP) as i64;
-        let mut relations: Vec<Relation> = Vec::new();
-        for role in roles {
-            let relation =
-                Relation::new(format!("probe_role_{}", relations.len()), role.body(&vis))
-                    .bounded(role_budget);
-            query = query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                &role.admits(relation.name()),
-            ));
-            relations.push(relation);
-        }
-
-        // A role that overflowed its budget is not all there, so nothing read
-        // through it is an answer: skip the outer query for such a probe.
-        // The overflow row the statement appends is what reports it.
-        for complete in relations.iter().filter_map(Relation::complete_sql) {
-            query = query.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
-        }
-
         let limit = ReadLimit::one_more_than(cap);
         let rows: std::sync::Arc<Vec<i64>> = self
-            .cached_load_limited(
-                limit,
-                With::new(relations, query.limit(limit.get()))
-                    .or_overflow_row(format!("{PROBE_OVERFLOW}::bigint")),
-            )
+            .cached_load_limited(limit, query.limit(limit.get()))
             .await?;
 
-        let outcome = if limit.is_cut(rows.len()) || rows.contains(&PROBE_OVERFLOW) {
+        let outcome = if limit.is_cut(rows.len()) {
             ProbeOutcome::Capped
         } else {
             ProbeOutcome::Resolved(Set::canonical(SymbolInstanceId::all(rows.iter().copied())))
@@ -262,35 +187,8 @@ impl Index {
     }
 }
 
-/// The outer query's membership test for a role that hands over instances:
-/// the containment roles, and "what refers to these".
-///
-/// WHAT A CONTAINER HOLDS IS INSTANCES, AND WHAT REFERS IS AN INSTANCE.  The
-/// second is the same mistake found later: one of the 359 instances of
-/// `struct device` holds a `spinlock_t`, the role handed over the symbol, and
-/// all 359 came out as referring to it.
-///
-/// Containment is related per instance (the child instance the has-edge
-/// names), so the probe does too.  Matching the symbol instead kept every instance of
-/// each symbol found in the container, and one name can have thousands: on the
-/// kernel `init_module` has 9,714, one per driver, so
-/// `file("…/bt-bmc.c") { has func("init_module") }` probed to "too many" with
-/// the file bound, and the statement stayed capped with no result.
-///
-/// Spelled as a pair with the symbol on purpose.  The instance id alone is the
-/// same set, and plans badly: as `symbol_instances.id IN (SELECT id …)` the
-/// planner crossed the role with the name's symbols before looking at an
-/// instance (140 ms for `schedule` in a 9,900-instance header, against 21 ms),
-/// and with a separate `symbols.id IN (…)` beside it one probe took 76 s.  The
-/// pair keeps the plan the symbol-only test had -- role, then symbols by
-/// primary key -- and lets the instance id filter the instances it reaches.
-/// Measured on the kernel, eight container/predicate shapes, warm.
-pub(super) fn instance_member_sql(role: &RelationName) -> String {
-    role.holds("(symbols.id, symbol_instances.id)", "symbol, id")
-}
-
-/// The last step of a walk ([`Index::drive`]): the candidates that pass every
-/// test.  Raw SQL over the statement's relations; one id column.
+/// The outer query of an ask ([`ask_statement`]): raw SQL over the
+/// statement's relations; one id column.
 pub(super) struct ProbeSurvivors {
     pub(super) sql: String,
 }
@@ -314,71 +212,17 @@ impl diesel::query_builder::QueryFragment<Pg> for ProbeSurvivors {
     }
 }
 
-/// A semi-join constraint a probe binds a resolved neighbour's instance
-/// ids into (see [`Index::probe_instance_ids`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProbeRole {
-    /// Probe rows' SYMBOLS must be referred to from within these instances.
-    /// What a reference names is a symbol, so this role matches at SYMBOL
-    /// level, as narrowing does: every instance of a symbol referred to is
-    /// kept.  The references are those the test admits, here and below.
-    RefsChildrenOf(Set<SymbolInstanceId, Whole>, RefTest),
-    /// Probe rows must enclose a reference to one of these instances'
-    /// symbols.  What refers is the instance around the reference, so this
-    /// role matches at INSTANCE level (see `instance_member_sql`).
-    RefsParentsOf(Set<SymbolInstanceId, Whole>, RefTest),
-    /// Probe rows must be contained in these instances.  Containment is
-    /// between instances, so the HAS roles match at INSTANCE level too.
-    HasChildrenOf(Set<SymbolInstanceId, Whole>),
-    /// Probe rows must contain these instances.
-    HasParentsOf(Set<SymbolInstanceId, Whole>),
-}
-
-impl ProbeRole {
-    /// The role as the body of a relation: what the bound instances lead to.
-    fn body(
-        &self,
-        vis: &EphVisibility,
-    ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-        let ids = |ids: &Set<SymbolInstanceId, Whole>| InstanceSet::Ids(ids.ids().to_vec());
-        match self {
-            ProbeRole::RefsChildrenOf(seed, test) => {
-                refs_role_cte_body(&ids(seed), false, *test, vis)
-            }
-            ProbeRole::RefsParentsOf(seed, test) => {
-                refs_role_cte_body(&ids(seed), true, *test, vis)
-            }
-            ProbeRole::HasChildrenOf(seed) => has_role_cte_body(&ids(seed), true, vis),
-            ProbeRole::HasParentsOf(seed) => has_role_cte_body(&ids(seed), false, vis),
-        }
-    }
-
-    /// The test a probe row passes to be admitted by the role's relation: by
-    /// symbol for what is referred to, by instance for everything else.
-    fn admits(&self, relation: &RelationName) -> String {
-        match self {
-            ProbeRole::RefsChildrenOf(..) => relation.holds("symbols.id", "symbol"),
-            ProbeRole::RefsParentsOf(..)
-            | ProbeRole::HasChildrenOf(_)
-            | ProbeRole::HasParentsOf(_) => instance_member_sql(relation),
-        }
-    }
-}
-
-/// How many role rows a probe may read per row of its cap.
+/// How many reference rows a bounded read may read per row of its cap.
 ///
-/// A probe resolves a statement to at most `cap` instances, and it gets there
-/// through its roles: every (reference, container) pair of the neighbours it
-/// is refined by.  A role costs what it reads, so it reads at most
-/// `cap * PROBE_ROLE_ROWS_PER_CAP` rows; past that the probe answers
-/// `Capped` without looking further (see `Relation::bounded`).
+/// The derive of children through references (`find_child_instance_ids`)
+/// reads the references first, at most `cap * PROBE_ROLE_ROWS_PER_CAP`
+/// rows; past that it says "capped" without looking further (see
+/// `Relation::bounded`).
 ///
 /// Ten, measured on the kernel at the default cap of 1000: reading 10,001
-/// role rows takes 40-300 ms for the hottest names there are (`device`,
-/// `inode`, `NULL`, `u32`, `task_struct`), against 17 s to 60 s+ for reading
-/// them all.  A reference sits in about three containers, so the budget is a
-/// neighbour with some 3,000 references: beyond that it is too hot to refine
-/// by, and the statement is derived under the read cap instead.
+/// reference rows takes 40-300 ms for the hottest names there are
+/// (`device`, `inode`, `NULL`, `u32`, `task_struct`), against 17 s to 60 s+
+/// for reading them all.
 pub const PROBE_ROLE_ROWS_PER_CAP: usize = 10;
 
 /// Whose rows [`Index::which_relate`] names.
@@ -428,9 +272,9 @@ enum AskStep {
 
 /// `WITH <the two statements' rows, the references read> <the rows wanted>`.
 ///
-/// The spellings follow what planned well for the probe (see
-/// `ProbeNeighbour`): each side's rows in a materialised relation of their
-/// own, the one bounded read driven from an index (`to_symbol`, or
+/// The spellings are those that planned well on the kernel
+/// (`perf/PROBE_BASELINE.md`, "Walk and test"): each side's rows in a
+/// materialised relation of their own, the one bounded read driven from an index (`to_symbol`, or
 /// `(from_object, dfs_enter)`), and a plain join after it.
 fn ask_statement(
     parents: &[SymbolInstanceId],
@@ -513,8 +357,7 @@ pub enum ProbeOutcome {
     /// At most `cap` rows exist; these are ALL of them (sorted, deduped) —
     /// the probe result IS the statement's exact current-instance set.
     Resolved(Set<SymbolInstanceId, Whole>),
-    /// More than `cap` rows exist, or a role ran past its budget before the
-    /// probe could tell; the fetched sample was discarded.
+    /// More than `cap` rows exist; the fetched sample was discarded.
     Capped,
 }
 
@@ -546,34 +389,14 @@ mod tests {
         }]);
         let vis = EphVisibility::combined(&eph);
         let seed = InstanceSet::Ids(SymbolInstanceId::all([1, 2]));
-        let candidates = Relation::new(
-            "probe_candidates",
-            EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-                .sql("SELECT 1")
-                .build(),
-        );
-        let candidates = candidates.name().clone();
-
         let reads = |test: RefTest| -> Vec<(&'static str, String)> {
-            let role = |parents: bool| {
-                with(
-                    vec![Relation::new(
-                        "role",
-                        refs_role_cte_body(&seed, parents, test, &vis),
-                    )],
-                    "SELECT 1".to_string(),
-                )
-            };
-            let walk = |neighbour: ProbeNeighbour| {
-                let mut kinds = neighbour.walk(Fence::Rows(10), &vis);
-                assert_eq!(kinds.len(), 1);
-                let (relations, admits) = kinds.remove(0);
-                with(relations, admits)
-            };
-            let tested = |neighbour: ProbeNeighbour| {
-                let (relations, test) = neighbour.test(0, &candidates, &vis);
-                with(relations, test)
-            };
+            let referred = with(
+                vec![Relation::new(
+                    "role",
+                    references_in::role_body(&seed, test, &vis),
+                )],
+                "SELECT 1".to_string(),
+            );
             let ask = |step: AskStep| {
                 text(&ask_statement(
                     &SymbolInstanceId::all([1]),
@@ -585,7 +408,6 @@ mod tests {
                     &vis,
                 ))
             };
-            let edge = Edge::references(test);
             vec![
                 (
                     "the parents family and the derive of parents",
@@ -599,36 +421,7 @@ mod tests {
                     "the children family and the derive of children",
                     text(&build_children_query(&seed, test, &vis)),
                 ),
-                ("the role of what is referred to", role(false)),
-                ("the role of what refers", role(true)),
-                (
-                    "the walk from a parent",
-                    walk(ProbeNeighbour::parent(
-                        Set::as_given(SymbolInstanceId::all([1, 2])),
-                        edge,
-                    )),
-                ),
-                (
-                    "the walk from a child",
-                    walk(ProbeNeighbour::child(
-                        Set::as_given(SymbolInstanceId::all([1, 2])),
-                        edge,
-                    )),
-                ),
-                (
-                    "the test against a parent",
-                    tested(ProbeNeighbour::parent(
-                        Set::as_given(SymbolInstanceId::all([1, 2])),
-                        edge,
-                    )),
-                ),
-                (
-                    "the test against a child",
-                    tested(ProbeNeighbour::child(
-                        Set::as_given(SymbolInstanceId::all([1, 2])),
-                        edge,
-                    )),
-                ),
+                ("what is referred to from within", referred),
                 (
                     "the ask from the children",
                     ask(AskStep::ReferencesToChildren),

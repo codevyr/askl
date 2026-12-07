@@ -23,7 +23,7 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") { has func }"
+    resolved=Some(1) "mod(\"testmodule\") { has func }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,30,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,30,40]
@@ -69,7 +69,7 @@ warnings:
 layers:
     Root root=1000001 truncated=false L:6ea639b738f0
 probes:
-    round=0 resolved=Some(1) "mod(\"testmodule\") { has func }"
+    resolved=Some(1) "mod(\"testmodule\") { has func }"
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]

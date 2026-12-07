@@ -20,8 +20,8 @@ answer:
 warnings:
 layers:
 probes:
-    round=0 resolved=Some(1) "label(\"foo\") \"a\""
-    round=0 resolved=Some(1) "quiet @d \"d\""
+    resolved=Some(1) "label(\"foo\") \"a\""
+    resolved=Some(1) "quiet @d \"d\""
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,94,95,96]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92,94,95,96]

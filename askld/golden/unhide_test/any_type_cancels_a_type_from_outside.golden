@@ -15,7 +15,7 @@ warnings:
     LeftOut at 25..28 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"file_x\" { context func; { } }"
+    resolved=Some(1) "\"file_x\" { context func; { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104]
@@ -88,7 +88,7 @@ warnings:
     LeftOut at 25..46 "{ context any(type) }": "`{ context any(type) }` leaves out 2 folded (macro-generated) symbols: `data_macro_only`, `gen_g`. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"file_x\" { context func; { context any(type) } }"
+    resolved=Some(1) "\"file_x\" { context func; { context any(type) } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104,105,106,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104,105,106,109]
@@ -163,7 +163,7 @@ warnings:
     LeftOut at 16..19 "{ }": "`{ }` leaves out 2 folded (macro-generated) symbols: `data_macro_only`, `gen_g`. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"file_x\" { func { } }"
+    resolved=Some(1) "\"file_x\" { func { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104,105,106,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104,105,106,109]
@@ -238,7 +238,7 @@ warnings:
     LeftOut at 35..38 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"file_x\" { context func; any(type) { } }"
+    resolved=Some(1) "\"file_x\" { context func; any(type) { } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104,105,106,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104,105,106,109]
@@ -313,7 +313,7 @@ warnings:
     LeftOut at 13..18 "func ": "`func` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    round=0 resolved=Some(1) "\"file_x\" { { func } }"
+    resolved=Some(1) "\"file_x\" { { func } }"
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[102,103,104,105,106,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[102,103,104,105,106,109]
