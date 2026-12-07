@@ -308,7 +308,7 @@ fn the_notes_of_a_larger_core_are_said() {
         (
             r#"func { "b" ; "e" }"#,
             r#"`func` matched symbols, but none of them also relate to `"e"`"#,
-            r#"`"e"` matched symbols, but none of them relate to `func`"#,
+            r#"`"b"` matched symbols, but none of them relate to `func`"#,
         ),
     ] {
         let (only_off, only_on) = differs(TEST_INPUT_A, q, None);

@@ -12,69 +12,29 @@
 //! How one core is placed (`2-algebra.md` §5: "root the core at its
 //! smallest whole statement and plan outward"):
 //!
-//! - THE ROOT is the statement with the smallest exact count of those read
-//!   whole by themselves (their wave-0 probe resolved).  With none whole, it
-//!   is the statement whose words or sources name a start with the smallest
-//!   count (an exact count before "more than"; a lower "more than" before a
-//!   higher; an uncounted one last).  TIES GO TO THE STATEMENT WRITTEN
-//!   FIRST (the lower number): the choice reads no hash order.  With
-//!   nothing that names a start, the root is a budgeted driver
-//!   ([`RootWhy::Budgeted`], unit C4, below).
-//!   OPEN (A3): with no whole statement and more than two statements, "the
-//!   smaller extent drives" (`7-ir.md` §10.3) is read as the smallest count
-//!   of a statement's own rows; the alternative, the smallest walk of its
-//!   lines by the count read, needs counts per line that nothing makes yet.
-//! - WITH THE COUNT READS (unit A4d; made only with the switch of A4 on, so
-//!   `Counts::walks` is empty without it and the root is the one above):
-//!   when two or more statements of a core were read whole and the read
-//!   would walk differently from each ([`doubts`]), the walks each would
-//!   make from statements read whole ([`Placer::walks_from`]) are counted,
-//!   and THE ROOT IS THE FIRST CANDIDATE, IN THE ORDER ABOVE, WHOSE WALKS
-//!   ALL FIT THEIR BUDGETS ([`Fit`]); when none does, the first, as above.
-//!   This is a rule of `place_reads` by `7-ir.md` §4's sentence: it exists
-//!   to keep the read exact (a walk past its budget makes the core a lower
-//!   bound, decision 12).
-//!   Measured on the kernel (A4d, warm, third run): `dir("/linux/mm") {
-//!   some func { "kfree" } }` was read from `"kfree"` (4 instances; its
-//!   references past the 30,000 budget: the read cut, every statement "at
-//!   least", 429 ms); the directory's walks take 102,833 and 13,931 of
-//!   500,000, so it is read from the directory: whole, 185 ms.
-//! - AND THE SMALLER WALK (unit A4e): of the candidates whose walks all
-//!   fit, A LATER CANDIDATE TAKES THE ROOT FROM THE ROOT SO FAR WHEN ITS
-//!   LARGEST WALK TAKES LESS THAN A QUARTER ([`SMALLER_BY`]) OF THE SHARE OF
-//!   ITS BUDGET THAT THE ROOT SO FAR'S LARGEST WALK TAKES OF ITS OWN
-//!   ([`root_of_counted`]); candidates are taken in the order above, so a
-//!   near tie stays with it.  The measure is the share, not the rows: the
-//!   budgets (30,000 references from a target, 500,000 rows of an extent)
-//!   are what one walk may cost, so a share is a walk's cost against what
-//!   it may cost.  Measured on the kernel and kubernetes (A4e, warm, third
-//!   of three `EXPLAIN (ANALYZE, BUFFERS)`, JIT taken out), the two cores of
-//!   the perf sets whose candidates all fit: `"Run" { func { "Errorf" } }`
-//!   from `"Errorf"` (18,252 of 30,000) 303 ms, 367,148 buffers; from
-//!   `"Run"` (3,370 and 163 of 500,000) 27 ms, 26,858 buffers, the same 249
-//!   rows: moved.  `file("/linux/kernel/sched/core.c") { has func {
-//!   "schedule" } }` from the file (920 of 500,000) 0.6 ms, 313 buffers;
-//!   from `"schedule"` (556 and 44 of 30,000 and 500,000: FEWER rows, ten
-//!   times the share) 19 ms, 19,286 buffers: stays.  The count of rows
-//!   would have moved the second; the share does not.
-//!   WHY THIS IS `place_reads`'s, AND NOT A SQL VARIANT'S, though it only
-//!   makes an exact read faster: `7-ir.md` §4 puts in a relation's SQL
-//!   variant what makes one relation's read faster, and choosing the root is
-//!   no relation's: it decides which statement every read of the core
-//!   walks from.  The root has always been chosen here by size
-//!   (`2-algebra.md` §5, "root the core at its smallest whole statement";
-//!   `7-ir.md` §10.3, "the smaller extent drives"), which is a choice for
-//!   speed already; A4e only measures "smallest" by the walks the read
-//!   would make, the alternative A3's OPEN above names, where A3 measured
-//!   a statement's own rows.  It stays a pure function of the IR, the
-//!   bounded counts and the budgets, and moves the root only between reads
-//!   that are both exact.  The engine counts a later candidate only as far
-//!   as it must to beat the root so far ([`bound_to_beat`]).
-//!   OPEN (A4e): the factor 4 is a guard against noise chosen from two
-//!   cores (share ratios 10 the other way and 90 this way); alternatives: 2
-//!   (moves on smaller differences, larger counts), 8 (fewer moves); the
-//!   rows walked (refuted above); the sum of the shares of a candidate's
-//!   walks rather than the largest (the same choice on both cores).
+//! - THE ROOT: OF ALTERNATIVE DRIVERS, THE CHEAPEST DRIVES (unit E4,
+//!   `17-estimator.md` §2; the owner, `DECISIONS.md` §4e: "we pick the
+//!   cheapest set first").  Every statement the core can be read from (its
+//!   rows bound by ids: whole, or handed on by a stage; or its words or
+//!   sources naming a start) is an alternative, and each is the list of the
+//!   asks of the read rooted there ([`Placer::root_asks`]: its own rows and
+//!   every walk from a statement bound by ids to one that is not).  The
+//!   estimator's [`Estimator::cheapest`] chooses by work (rows over the
+//!   budget they are read under, summed): a range certainly below another
+//!   wins, else points (measured, else the clamped guess, else unknown, the
+//!   largest), A TIE TO THE LOWER NUMBER.  The same function chooses the
+//!   neighbour a stage is walked from ([`Placer::stage_read`]) and the
+//!   centre of a ring ([`Placer::ring`]).  An estimate only orders: every
+//!   read still reports whole or cut by its own limit and fences.  WHICH
+//!   COUNTS ARE MADE before choosing is the estimator's too
+//!   ([`Estimator::to_measure`], asked by the engine's count reads over
+//!   [`root_choices`]): where the alternatives differ in walks not measured,
+//!   so that the choice may decide whether the read is whole (A4d: the
+//!   kernel's `dir("/linux/mm") { some func { "kfree" } }`, whose guesses
+//!   pick `"kfree"`, 4 of 30,000, where its references run past their
+//!   budget; counted, the directory's 102,833 and 13,931 of 500,000 win,
+//!   whole, 185 ms against 429 ms cut).  With nothing that names a start,
+//!   the root is a budgeted driver ([`RootWhy::Budgeted`], unit C4, below).
 //! - FROM THE ROOT OUTWARD, line by line (lines in number order): a line
 //!   from a statement read whole is a read of its own, walking from that
 //!   statement's ids; the statement at the other end is read by itself when
@@ -210,15 +170,15 @@ pub struct Placed {
 /// 1. every statement of the core not yet whole or handed on that is next
 ///    to a WHOLE statement (its rows known exactly: its probe resolved, its
 ///    source gave them, or an earlier stage was whole) is read by itself,
-///    bound by ALL its whole neighbours, walked to from the smallest of them
-///    ([`Stage::Staged`]); a statement read before and cut is read again
+///    bound by ALL its whole neighbours, walked to from the one whose walk
+///    is cheapest (unit E4) ([`Stage::Staged`]); a statement read before and cut is read again
 ///    only when a neighbour beyond those it was read from has become whole
 ///    (it is not read twice on the same inputs);
 /// 2. A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b, `14-to-d1-plan.md`
 ///    §3.1 step 4): when there is none, and a statement was read and cut,
 ///    the statements around one of them are read with it as ONE read, a
-///    RING ([`Ring`], [`Round::Ring`]): the cut statement with the fewest
-///    rows kept (then the first written), the pending statements within
+///    RING ([`Ring`], [`Round::Ring`]): around the cut statement whose ring
+///    is the cheapest read (unit E4; then the first written), the pending statements within
 ///    distance k of it, and the whole statements bounding them, their ids
 ///    bound; k = 1, 2, …, the next ring only once a smaller one was read and
 ///    found cut, and only while the ring's own placement keeps it within
@@ -314,41 +274,20 @@ pub struct CorePlan {
 /// Why a core's root is the statement it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RootWhy {
-    /// The smallest statement read whole by itself, with its count.
-    SmallestWhole(u64),
-    /// Chosen with the count reads (unit A4d): the smallest statement read
-    /// whole whose walks fit their budgets (`fits`), or, when no candidate's
-    /// do, the smallest statement read whole as without them; its own
-    /// count, and its counted walk that takes the largest share of its
-    /// budget, with that budget (`None`: none of its walks was counted).
-    Counted {
-        own: u64,
-        fits: bool,
-        largest: Option<(Count, u64)>,
-    },
-    /// Chosen with the count reads (unit A4e): a candidate after `over`,
-    /// the first whose walks fit, whose walks all fit too and whose largest
-    /// walk takes less than [`SMALLER_BY`]-th of the share of its budget
-    /// that `over`'s takes; its own count, its counted walk that takes the
-    /// largest share of its budget and `over`'s, each with that budget
-    /// (`None`: it walks nothing).
-    SmallerWalks {
-        own: u64,
-        largest: Option<(Count, u64)>,
-        over: Value,
-        over_largest: Option<(Count, u64)>,
-    },
-    /// No statement was read whole: the smallest side that names a start,
-    /// with its count when one was made.
-    NoneWhole(Option<Count>),
+    /// OF ALTERNATIVE DRIVERS, THE CHEAPEST DRIVES (unit E4): the read
+    /// rooted here works the least of every statement the core can be read
+    /// from ([`Estimator::cheapest`] over [`Placer::root_asks`]), a tie to
+    /// the lower number; its own count, when one was made.
+    Cheapest(Option<Count>),
+    /// As [`Self::Cheapest`], but nothing is known of any alternative's
+    /// work (every own read cut or not counted): no estimate ordered them,
+    /// the lower number decided alone.
+    First,
     /// Nothing in the core names where to start (unit C4): the statement
     /// the estimator finds smallest drives the core (unit E3), its own rows
     /// read to [`Budgets::all_rows`] and every walk from them bounded by it
     /// too; its count when one was made.
     Budgeted(Option<Count>),
-    /// None was read whole, and a stage handed this one on cut (unit G1a):
-    /// the smallest of those, by the rows it kept.
-    Cutstaged(Count),
 }
 
 /// Where one instruction went.
@@ -638,185 +577,40 @@ impl Stop {
     }
 }
 
-/// One walk a core's read would make from a statement read whole, along one
-/// of its lines through one relation (unit A4d): what a count read counts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct CoreWalk {
-    /// The line (condition) walked.
-    pub line: Value,
-    pub walk: Walk,
-    /// The statement read whole it starts from: the count's seed.
-    pub from: Value,
-    /// The statement it walks to.
-    pub to: Value,
-    pub kind: WalkKind,
-    pub budget: u64,
-}
-
-/// A core whose direction is in doubt after wave 0 (unit A4d): two or more
-/// of its statements were read whole, and the read would walk differently
-/// from each.  Each candidate root, in the order the root is chosen without
-/// counts, with the walks its read would make.
+/// THE ALTERNATIVE ROOTS OF THE CORES OF `ir` (unit E4), given what was
+/// counted: per core, every statement it can be read from, in number
+/// order, with the asks of the read rooted there ([`Placer::root_asks`]).
+/// What the engine's count reads ask [`Estimator::to_measure`] of, and what
+/// the placement asks [`Estimator::cheapest`] of: one list for both.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Doubt {
+pub struct RootChoice {
     pub tree: usize,
     pub statements: Vec<Value>,
-    pub candidates: Vec<(Value, Vec<CoreWalk>)>,
+    pub alternatives: Vec<(Value, Vec<Ask>)>,
 }
 
-/// Whether a walk fits its budget, as its count says, for choosing a root
-/// (unit A4d).  Ordered: within its budget, past it, not counted (or not
-/// counted far enough to say).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Fit {
-    Fits,
-    Past,
-    Unknown,
-}
-
-impl Fit {
-    /// The estimator's verdict on the walk's work ([`estimate::walk_work`],
-    /// unit E1).
-    pub(crate) fn of(count: Option<Count>, budget: u64) -> Fit {
-        match estimate::walk_work(count, budget).fits() {
-            Some(true) => Fit::Fits,
-            Some(false) => Fit::Past,
-            None => Fit::Unknown,
-        }
-    }
-}
-
-/// How many times smaller the share of its budget a later candidate's
-/// largest walk must take than the root so far's, to take the root from it
-/// (unit A4e): a near tie stays with the order of A3.
-pub(crate) const SMALLER_BY: u64 = 4;
-
-/// The rows of a counted walk: an exact count, or what "more than" says.
-fn rows(c: Count) -> u64 {
-    c.rank().0
-}
-
-/// Whether a candidate whose largest walk is `largest` takes the root from
-/// one whose largest walk is `over` (unit A4e): its share of its budget
-/// times [`SMALLER_BY`] is less than `over`'s share of its own.  A
-/// candidate that walks nothing (`None`) takes it from one that walks
-/// something; nothing takes it from one that walks nothing.
-fn smaller_walks(largest: Option<(Count, u64)>, over: Option<(Count, u64)>) -> bool {
-    let Some(over) = over else {
-        return false;
-    };
-    let Some(largest) = largest else {
-        return rows(over.0) > 0;
-    };
-    u128::from(rows(largest.0)) * u128::from(over.1) * u128::from(SMALLER_BY)
-        < u128::from(rows(over.0)) * u128::from(largest.1)
-}
-
-/// How far a walk with budget `budget` of a candidate after the root so far
-/// needs to be counted (unit A4e): the largest count with which it could
-/// still take the root from one whose largest walk is `over`
-/// ([`smaller_walks`]); a count past it cannot.  `None` when no count can
-/// (the root so far walks nothing).  At most a quarter of `budget`, as the
-/// root so far fits its own.
-pub(crate) fn bound_to_beat(over: (Count, u64), budget: u64) -> Option<u64> {
-    let beyond = u128::from(rows(over.0)) * u128::from(budget);
-    if beyond == 0 || over.1 == 0 {
-        return None;
-    }
-    let bound = (beyond - 1) / (u128::from(over.1) * u128::from(SMALLER_BY));
-    Some(u64::try_from(bound).unwrap_or(u64::MAX).min(budget))
-}
-
-/// THE ROOT BY THE COUNT READS (units A4d and A4e), of candidates in the
-/// order A3 chooses among them, each with its walks and a lookup of what
-/// was counted: the position of the first candidate whose walks all fit
-/// their budgets, then, candidate by candidate after it, of any whose walks
-/// all fit and are smaller ([`smaller_walks`]) than the root so far; `None`
-/// when no candidate's walks all fit.  Shared by the placement and by the
-/// engine's count reads, which count a later candidate only as far as it
-/// must to beat the root so far ([`bound_to_beat`]).
-pub(crate) fn root_of_counted(
-    candidates: &[(Value, Vec<CoreWalk>)],
-    counted: impl Fn(&CoreWalk) -> Option<Count>,
-) -> Option<(usize, Option<usize>)> {
-    let fits = |ws: &[CoreWalk]| {
-        ws.iter()
-            .all(|w| Fit::of(counted(w), w.budget) == Fit::Fits)
-    };
-    let largest = |ws: &[CoreWalk]| largest_walk(ws, &counted);
-    let first = candidates.iter().position(|(_, ws)| fits(ws))?;
-    let mut root = first;
-    for (at, (_, ws)) in candidates.iter().enumerate().skip(first + 1) {
-        if fits(ws) && smaller_walks(largest(ws), largest(&candidates[root].1)) {
-            root = at;
-        }
-    }
-    Some((first, (root != first).then_some(root)))
-}
-
-/// The counted walk of `walks` that takes the largest share of its budget.
-pub(crate) fn largest_walk(
-    walks: &[CoreWalk],
-    counted: impl Fn(&CoreWalk) -> Option<Count>,
-) -> Option<(Count, u64)> {
-    walks
-        .iter()
-        .filter_map(|w| counted(w).map(|c| (c, w.budget)))
-        .reduce(larger_share)
-}
-
-/// The larger of two counted walks by the share of its budget it takes
-/// (for the explanation of a root): `(count, budget)`.
-fn larger_share(a: (Count, u64), b: (Count, u64)) -> (Count, u64) {
-    let rows = |c: Count| c.rank().0;
-    if u128::from(rows(b.0)) * u128::from(a.1) > u128::from(rows(a.0)) * u128::from(b.1) {
-        b
-    } else {
-        a
-    }
-}
-
-/// The cores of `ir` whose direction is in doubt (unit A4d), given wave 0
-/// (`counts.own`): what the count reads are made for.  A core is in doubt
-/// when two or more of its statements were read whole (each could be the
-/// root, the others bound by id) and the walks its read would make are not
-/// the same from each.  A core with one such statement has its direction
-/// fixed: it is read from it, and nothing is counted.
-pub fn doubts(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Vec<Doubt> {
+pub fn root_choices(ir: &Ir, counts: &Counts, budgets: &Budgets) -> Vec<RootChoice> {
     let placed = place_reads(ir, counts, budgets);
     let placer = Placer::new(ir, counts, budgets);
-    let mut out = Vec::new();
-    for core in &placed.cores {
-        let lines: Vec<(Value, ConditionOp)> = core
-            .conditions
-            .iter()
-            .filter_map(|&c| match ir.get(c) {
-                Some(super::Op::Condition(op)) => Some((c, *op)),
-                _ => None,
-            })
-            .collect();
-        let candidates: Vec<(Value, Vec<CoreWalk>)> = placer
-            .candidates(&core.statements)
-            .into_iter()
-            .map(|c| (c, placer.walks_from(c, &lines)))
-            .collect();
-        if candidates.len() < 2 {
-            continue;
-        }
-        let set = |walks: &[CoreWalk]| -> BTreeSet<(Value, Walk)> {
-            walks.iter().map(|w| (w.line, w.walk)).collect()
-        };
-        let first = set(&candidates[0].1);
-        if candidates.iter().all(|(_, w)| set(w) == first) {
-            continue;
-        }
-        out.push(Doubt {
-            tree: core.tree,
-            statements: core.statements.clone(),
-            candidates,
-        });
-    }
-    out
+    placed
+        .cores
+        .iter()
+        .map(|core| {
+            let lines: Vec<(Value, ConditionOp)> = core
+                .conditions
+                .iter()
+                .filter_map(|&c| match ir.get(c) {
+                    Some(super::Op::Condition(op)) => Some((c, *op)),
+                    _ => None,
+                })
+                .collect();
+            RootChoice {
+                tree: core.tree,
+                statements: core.statements.clone(),
+                alternatives: placer.root_alternatives(&core.statements, &lines),
+            }
+        })
+        .collect()
 }
 
 /// Where a statement's rows are, once placed.
@@ -1136,46 +930,23 @@ impl Placer<'_> {
         }
     }
 
-    /// The root of a core, and why.
+    /// The root of a core, and why: OF ALTERNATIVE DRIVERS, THE CHEAPEST
+    /// DRIVES (unit E4).  Every statement the core can be read from (bound
+    /// by ids, or naming a start) is an alternative, the asks of the read
+    /// rooted there ([`Self::root_asks`]); the estimator's
+    /// [`Estimator::cheapest`] chooses, a tie to the lower number.  With no
+    /// such statement, the budgeted driver of unit C4.
     fn root(&self, members: &[Value], lines: &[(Value, ConditionOp)]) -> (Value, RootWhy) {
-        if let Some(chosen) = self.root_by_walks(members, lines) {
-            return chosen;
-        }
-        let smallest_whole = members
-            .iter()
-            .filter_map(|&v| {
-                self.est
-                    .of(Ask::Own(v))
-                    .kept
-                    .measured_value()
-                    .map(|n| (n, v))
-            })
-            .min();
-        if let Some((n, v)) = smallest_whole {
-            return (v, RootWhy::SmallestWhole(n));
-        }
-        // A core read in stages whose statements a stage handed on cut and
-        // none of which is whole (unit G1a): the smallest of those.
-        let smallest_handed = members
-            .iter()
-            .copied()
-            .filter(|&v| self.handed(v))
-            .filter_map(|v| self.count(v).map(|c| (c.rank(), v)))
-            .min();
-        if let Some((_, v)) = smallest_handed {
-            let count = self.count(v).expect("counted");
-            return (v, RootWhy::Cutstaged(count));
-        }
-        let smallest_side = members
-            .iter()
-            .copied()
-            .filter(|&v| self.anchored(self.statement(v)))
-            .min_by_key(|&v| {
-                let count = self.count(v);
-                (count.is_none(), count.map(Count::rank), v)
-            });
-        if let Some(v) = smallest_side {
-            return (v, RootWhy::NoneWhole(self.count(v)));
+        let alternatives = self.root_alternatives(members, lines);
+        let asks: Vec<&[Ask]> = alternatives.iter().map(|(_, a)| a.as_slice()).collect();
+        if let Some(at) = self.est.cheapest(&asks) {
+            let v = alternatives[at].0;
+            let why = if asks.iter().all(|a| self.est.total(a).unknown()) {
+                RootWhy::First
+            } else {
+                RootWhy::Cheapest(self.count(v))
+            };
+            return (v, why);
         }
         // A CORE NOTHING STARTS IS READ WITHIN ITS BUDGET (unit C4): its
         // driver is the statement whose own read the estimator finds
@@ -1187,6 +958,7 @@ impl Placer<'_> {
         // `all`; `all where file { some func }`: `all where file`).  A core
         // with no statement that reads `all` is refused by the parser (a
         // tree that starts from nothing, `statement::anchor`).
+        // U7 removes this: the 10,000-row budget is chosen by shape ("no start").
         let asks: Vec<Ask> = members.iter().map(|&v| Ask::Budgeted(v)).collect();
         let v = match self.est.smallest(&asks) {
             Some(Ask::Budgeted(v)) => v,
@@ -1195,32 +967,40 @@ impl Placer<'_> {
         (v, RootWhy::Budgeted(self.count(v)))
     }
 
-    /// The statements a core can be read from by their ids, in the order the
-    /// root is chosen among them without the count reads: the smallest exact
-    /// own count first, ties to the statement written first.
-    fn candidates(&self, members: &[Value]) -> Vec<Value> {
-        let mut whole: Vec<(u64, Value)> = members
+    /// The statements a core can be read from, in number order, each with
+    /// the asks of the read rooted there: bound by ids (whole, or handed on
+    /// by a stage), or naming a start.
+    fn root_alternatives(
+        &self,
+        members: &[Value],
+        lines: &[(Value, ConditionOp)],
+    ) -> Vec<(Value, Vec<Ask>)> {
+        members
             .iter()
-            .filter(|&&v| self.whole(v))
-            .filter_map(|&v| {
-                self.est
-                    .of(Ask::Own(v))
-                    .kept
-                    .measured_value()
-                    .map(|n| (n, v))
-            })
-            .collect();
-        whole.sort();
-        whole.into_iter().map(|(_, v)| v).collect()
+            .copied()
+            .filter(|&v| self.bound_by_ids(v) || self.anchored(self.statement(v)))
+            .map(|v| (v, self.root_asks(v, lines)))
+            .collect()
     }
 
-    /// The walks a core's read makes from statements read whole when it is
-    /// read from `root`: outward from the root, breadth-first, lines in
+    /// THE ASKS OF A CORE'S READ ROOTED AT `root` (unit E4): its own rows,
+    /// then every walk it makes from a statement bound by ids to one that is
+    /// not ([`Self::walks_from`]).  A line between two statements bound by
+    /// ids is no ask: what it keeps is bounded by both ends (law 2), and it
+    /// is in every alternative one way or the other.
+    pub(crate) fn root_asks(&self, root: Value, lines: &[(Value, ConditionOp)]) -> Vec<Ask> {
+        std::iter::once(Ask::Own(root))
+            .chain(self.walks_from(root, lines))
+            .collect()
+    }
+
+    /// The walks a core's read makes from statements bound by ids when it
+    /// is read from `root`: outward from the root, breadth-first, lines in
     /// number order (the order of `statement::compiled::outward`), each line
-    /// from a statement read whole to one that is not, one walk per relation
-    /// its edge reads.  The only walks a count can be made of before the
-    /// read: their seeds are ids in hand.
-    pub(crate) fn walks_from(&self, root: Value, lines: &[(Value, ConditionOp)]) -> Vec<CoreWalk> {
+    /// from a statement bound by ids to one that is not, one walk per
+    /// relation its edge reads.  The only walks a count can be made of
+    /// before the read: their seeds are ids in hand.
+    fn walks_from(&self, root: Value, lines: &[(Value, ConditionOp)]) -> Vec<Ask> {
         let mut walks = Vec::new();
         let mut order = vec![root];
         let mut seen: BTreeSet<Value> = BTreeSet::from([root]);
@@ -1239,15 +1019,12 @@ impl Placer<'_> {
                     continue;
                 }
                 order.push(y);
-                if self.whole(x) && !self.whole(y) {
+                if self.bound_by_ids(x) && !self.bound_by_ids(y) {
                     for arm in self.arms(*value, line, from) {
-                        walks.push(CoreWalk {
+                        walks.push(Ask::Walk {
+                            from: x,
                             line: *value,
                             walk: arm.walk,
-                            from: x,
-                            to: y,
-                            kind: arm.kind,
-                            budget: arm.budget,
                         });
                     }
                 }
@@ -1255,76 +1032,6 @@ impl Placer<'_> {
             at += 1;
         }
         walks
-    }
-
-    /// The root by the count reads (units A4d and A4e), when any walk of
-    /// the core's candidates was counted ([`root_of_counted`]): the first
-    /// candidate (in the order without counts: smallest own count, then
-    /// written first) whose walks all fit their budgets ([`Fit`]), or a
-    /// later one whose walks fit and are smaller by [`SMALLER_BY`]; when
-    /// none fits, the first candidate, as without counts.  `None` when
-    /// nothing of the core was counted (always with the switch off): the
-    /// root is then A3's.
-    fn root_by_walks(
-        &self,
-        members: &[Value],
-        lines: &[(Value, ConditionOp)],
-    ) -> Option<(Value, RootWhy)> {
-        let candidates = self.candidates(members);
-        let walks: Vec<(Value, Vec<CoreWalk>)> = candidates
-            .iter()
-            .map(|&c| (c, self.walks_from(c, lines)))
-            .collect();
-        let counted = |w: &CoreWalk| self.counts.walks.get(&(w.line, w.walk)).copied();
-        if !walks
-            .iter()
-            .flat_map(|(_, w)| w.iter())
-            .any(|w| counted(w).is_some())
-        {
-            return None;
-        }
-        let own = |root: Value| match self.count(root) {
-            Some(Count::Exact(n)) => n,
-            _ => unreachable!("a candidate is read whole"),
-        };
-        let why = match root_of_counted(&walks, counted) {
-            None => {
-                let (root, ws) = &walks[0];
-                (
-                    *root,
-                    RootWhy::Counted {
-                        own: own(*root),
-                        fits: false,
-                        largest: largest_walk(ws, counted),
-                    },
-                )
-            }
-            Some((first, None)) => {
-                let (root, ws) = &walks[first];
-                (
-                    *root,
-                    RootWhy::Counted {
-                        own: own(*root),
-                        fits: true,
-                        largest: largest_walk(ws, counted),
-                    },
-                )
-            }
-            Some((first, Some(moved))) => {
-                let (root, ws) = &walks[moved];
-                let (over, over_ws) = &walks[first];
-                (
-                    *root,
-                    RootWhy::SmallerWalks {
-                        own: own(*root),
-                        largest: largest_walk(ws, counted),
-                        over: *over,
-                        over_largest: largest_walk(over_ws, counted),
-                    },
-                )
-            }
-        };
-        Some(why)
     }
 
     /// A statement's own read: from its sources when it has any that name
@@ -1717,17 +1424,13 @@ impl Placer<'_> {
         }]))
     }
 
-    /// The stage read of `v` bound by `by` (its whole neighbours, or those
-    /// handed on): walked to from the smallest of them (by its count, then
-    /// its number), the others bound as ids.  A read from a statement handed
-    /// on is cut: its input is a lower bound.
-    fn stage_read(&self, v: Value, by: &[Value], lines: &[(Value, ConditionOp)]) -> Read {
-        let from = by
-            .iter()
-            .copied()
-            .min_by_key(|&w| (self.count(w).map(Count::rank), w))
-            .expect("a stage is bound by a neighbour");
-        let (value, line, end) = lines
+    /// The line between neighbours `from` and `v`, and the end `from` is at.
+    fn line_between(
+        lines: &[(Value, ConditionOp)],
+        from: Value,
+        v: Value,
+    ) -> (Value, ConditionOp, End) {
+        lines
             .iter()
             .find_map(|(c, l)| {
                 if l.parent == from && l.child == v {
@@ -1738,7 +1441,35 @@ impl Placer<'_> {
                     None
                 }
             })
-            .expect("a neighbour is joined by a line");
+            .expect("a neighbour is joined by a line")
+    }
+
+    /// The stage read of `v` bound by `by` (its whole neighbours, or those
+    /// handed on, in number order): walked to from the one whose walk the
+    /// estimator finds cheapest (unit E4, [`Estimator::cheapest`]; a tie to
+    /// the lower number), the others bound as ids.  A read from a statement
+    /// handed on is cut: its input is a lower bound.
+    fn stage_read(&self, v: Value, by: &[Value], lines: &[(Value, ConditionOp)]) -> Read {
+        let walks: Vec<Vec<Ask>> = by
+            .iter()
+            .map(|&w| {
+                let (value, line, end) = Self::line_between(lines, w, v);
+                self.arms(value, &line, end)
+                    .iter()
+                    .map(|a| Ask::Walk {
+                        from: w,
+                        line: value,
+                        walk: a.walk,
+                    })
+                    .collect()
+            })
+            .collect();
+        let asks: Vec<&[Ask]> = walks.iter().map(Vec::as_slice).collect();
+        let from = by[self
+            .est
+            .cheapest(&asks)
+            .expect("a stage is bound by a neighbour")];
+        let (value, line, end) = Self::line_between(lines, from, v);
         let arms = self.arms(value, &line, end);
         let mode = if by.iter().any(|&w| self.handed(w)) {
             ReadMode::Cut
@@ -1769,9 +1500,9 @@ impl Placer<'_> {
     /// [`StagedCore`]), when one can make its answer whole: nothing of the
     /// core handed on, a statement read and cut, and none cut with only
     /// whole neighbours.  Around the cut statement a ring was read around
-    /// already (the one found cut), else the one with the fewest rows kept
-    /// (then the first written); the smallest k whose ring holds a statement
-    /// the last ring around it did not.  `None` when there is no such ring,
+    /// already (the one found cut), else the one whose ring is the cheapest
+    /// read (unit E4; then the first written); the smallest k whose ring
+    /// holds a statement the last ring around it did not.  `None` when there is no such ring,
     /// or when its placement is past the limits of one read (a larger one
     /// is too).
     fn ring(
@@ -1803,15 +1534,36 @@ impl Placer<'_> {
         {
             return None;
         }
-        let (around, tried) = cut
+        // A ring read and found cut grows (the law's growth); else, of the
+        // rings around each cut statement, the cheapest (unit E4,
+        // [`Estimator::cheapest`] over each ring's read; a tie to the lower
+        // number), of those within the limits of one read.
+        if let Some(&(around, tried)) = cut.iter().find(|(_, ring)| ring.is_some()) {
+            return self
+                .ring_around(tree, lines, pending, around, tried)
+                .map(|(ring, _)| ring);
+        }
+        let rings: Vec<(Ring, Vec<Ask>)> = cut
             .iter()
-            .find(|(_, ring)| ring.is_some())
-            .or_else(|| {
-                cut.iter()
-                    .min_by_key(|(v, _)| (self.count(*v).map(Count::rank), *v))
-            })
-            .copied()
-            .expect("a cut statement");
+            .filter_map(|&(around, tried)| self.ring_around(tree, lines, pending, around, tried))
+            .collect();
+        let asks: Vec<&[Ask]> = rings.iter().map(|(_, a)| a.as_slice()).collect();
+        let at = self.est.cheapest(&asks)?;
+        rings.into_iter().nth(at).map(|(ring, _)| ring)
+    }
+
+    /// The next ring around cut statement `around` (`tried`: the pending
+    /// statements of the largest ring read around it), and the asks of its
+    /// read ([`Self::root_asks`] of its placement's root); `None` when no
+    /// larger ring is left or its placement is past the limits of one read.
+    fn ring_around(
+        &self,
+        tree: usize,
+        lines: &[(Value, ConditionOp)],
+        pending: &[Value],
+        around: Value,
+        tried: Option<&BTreeSet<Value>>,
+    ) -> Option<(Ring, Vec<Ask>)> {
         // The pending statements by their distance from it, reached through
         // pending statements.
         let is_pending = |v: Value| pending.contains(&v);
@@ -1868,6 +1620,7 @@ impl Placer<'_> {
         }
         let placed = sub.cores.pop().expect("the ring is placed");
         let (root, why) = (placed.root, placed.why);
+        let asks = sub.root_asks(root, &ring_lines);
         let mode = if sub.reads.iter().any(|r| r.mode == ReadMode::Cut) {
             ReadMode::Cut
         } else if sub.reads.iter().all(|r| r.mode == ReadMode::Whole) {
@@ -1934,16 +1687,19 @@ impl Placer<'_> {
             mode,
             said: Some(said),
         };
-        Some(Ring {
-            around,
-            k,
-            statements,
-            bound,
-            lines: ring_lines.iter().map(|(c, _)| *c).collect(),
-            root,
-            why,
-            read,
-        })
+        Some((
+            Ring {
+                around,
+                k,
+                statements,
+                bound,
+                lines: ring_lines.iter().map(|(c, _)| *c).collect(),
+                root,
+                why,
+                read,
+            },
+            asks,
+        ))
     }
 
     /// K and D, read by read.

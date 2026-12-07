@@ -135,30 +135,26 @@ fn the_budgets_bound_the_count_read() {
     assert_eq!(counts[1].fits(budgets.extent_walk), Some(true));
 }
 
-/// THE BOUNDED COUNT OF A LATER CANDIDATE (unit A4e): a walk counted only
-/// to the bound [`crate::plan::place::bound_to_beat`] gives against the
-/// root so far says "more than" where its whole count could not beat that
-/// root, and is exact where it could, as the rule decides on whole counts.
-/// The references to `b` are three: against a root whose largest walk is 12
-/// of 30,000 they are counted to 2 (three would be exactly a quarter, not
-/// less); against 13 of 30,000, to 3, and they beat it.
+/// THE BOUNDED COUNT OF A LATER ALTERNATIVE (units A4e, E4): a walk counted
+/// only to the bound [`crate::plan::estimate::Estimator::to_measure`] names
+/// (the most rows with which it could still be cheaper) says "more than"
+/// where its whole count could not win, and is exact where it could.  The
+/// references to `b` are three: counted to 2 they say more than 2; to 3,
+/// exactly 3.
 #[test]
-fn a_later_candidate_counted_to_its_bound_says_whether_it_beats() {
-    use crate::plan::place::bound_to_beat;
-    let side = |best: (Count, u64)| {
+fn a_later_alternative_counted_to_its_bound_says_whether_it_wins() {
+    let side = |bound: u64| {
         SideCount::new(
             named("b"),
             CountedWalk::ReferencesTo(every()),
-            bound_to_beat(best, 30_000).expect("a root that walks something"),
+            bound,
             500_000,
         )
     };
-    let twelve = (Count::Exact(12), 30_000);
-    let thirteen = (Count::Exact(13), 30_000);
-    assert_eq!(side(twelve).budget(), 2);
-    assert_eq!(side(thirteen).budget(), 3);
+    assert_eq!(side(2).budget(), 2);
+    assert_eq!(side(3).budget(), 3);
     assert_eq!(
-        count(vec![side(twelve), side(thirteen)]),
+        count(vec![side(2), side(3)]),
         vec![BoundedCount::MoreThan(2), BoundedCount::Exact(3)]
     );
 }

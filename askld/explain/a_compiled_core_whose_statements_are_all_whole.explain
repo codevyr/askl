@@ -41,7 +41,7 @@ probes:
 %11 = probe %3 attempt=1 round=0 asked=own : Set<Instance, whole> 1
 %12 = read %3 step=probe:%11 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 placement:
-core %1 %2 %3 root=%1 why=smallest rows=1
+core %1 %2 %3 root=%1 why=cheapest rows=1
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R3 = read %4 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 : runtime

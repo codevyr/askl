@@ -45,7 +45,7 @@ counts:
 %14 = read %1 step=count cached_read plain #ca5cc3310392dacb nolimit
 %15 = read %3 step=count cached_read plain #5d8bca298ed4524d nolimit
 placement:
-core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
+core %1 %2 %3 root=%1 why=cheapest rows=1
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R2 = read %3 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 R3 = read %4 driver=walk from=%1 work=1/500000,10/500000 kept=? known=measured,unknown actual=1 : whole

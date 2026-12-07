@@ -85,13 +85,10 @@ legend:
      key   known=guess          only a guess: no upper end and no lower end above zero; never checked
      key   known=measured       exactly: counted, or read whole
      key   known=unknown        nothing is known of it
-     key   largest=             its counted walk that takes the largest share of its budget: count/budget
      key   limit=               the limit its rows are compared with: as many rows as the limit means it was cut
      key   line=                the line of the query it is written on, as numbered under query:
      key   lines=               the conditions that join the statements of the core
      key   neighbour=           the statement the fact names
-     key   over=                the statement written before it that it was chosen over
-     key   overlargest=         the largest walk of the statement over=: count/budget
      key   per=                 how many rows one row may read per arm
      key   probe=               the probe cap: a probe resolves at most this many instances
      key   read=                the read cap: the most rows a read returns; a read that reaches it is cut
@@ -139,17 +136,12 @@ legend:
      key   why=                 why it is so: one of the words written after why=
      key   why=between          it lies between two statements that are required because they name a start or are written with some
      key   why=budgeted         nothing names where to start: the statement with a test of its own, else the one that reads the source all, drives the core; its rows and each walk from them are read to the budget all= (rows=count/budget)
-     key   why=cutstaged        none was read whole: the smallest a cut stage of the core handed on (rows=: the rows it kept, n+)
+     key   why=cheapest         of every statement the core can be read from, the one whose read works the least (rows over the budget they are read under, summed; a range certainly below another first, else measured, else guessed, unknown the largest), a tie to the lower number; rows=: its own count
      key   why=depth            one of its reads would nest its tests deeper than the budget a read may nest
-     key   why=first            none was read whole or counted: the first that names a start
-     key   why=fits             the smallest whole statement whose walks fit their budgets
-     key   why=nowhole          none was read whole: the smallest that names a start
-     key   why=smaller          its walks fit their budgets and its largest takes less than a quarter of the share of its budget that the one over= takes
-     key   why=smallest         the smallest statement read whole
+     key   why=first            nothing is known of the work of any statement the core can be read from: the first written that names a start
      key   why=some             written with some: required, whatever it names
      key   why=start            it names where to start: a name, a glob, or a source that is not all
      key   why=tests            one of its reads would hold more tests than the budget a read may hold
-     key   why=unfit            the smallest whole statement; no candidate's walks fit their budgets
      key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order, the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
      word  cached_read          a read through the result cache

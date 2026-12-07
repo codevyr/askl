@@ -675,7 +675,7 @@ fn a_core_with_all_is_read_as_any_core() {
         text[at..].to_string()
     };
     let text = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-    assert!(text.contains("root=%2 why=smallest rows=1"), "{text}");
+    assert!(text.contains("root=%2 why=cheapest rows=1"), "{text}");
     assert!(
         text.contains(
             "= read %1 driver=own work=8/500000 kept=8 known=measured,measured actual=1 : whole\n"
@@ -694,7 +694,7 @@ fn a_core_with_all_is_read_as_any_core() {
         cut.contains("probe %1 attempt=1 round=0 asked=own : Set<Instance, cut>"),
         "{cut}"
     );
-    assert!(cut.contains("root=%2 why=smallest rows=1"), "{cut}");
+    assert!(cut.contains("root=%2 why=cheapest rows=1"), "{cut}");
     assert!(!cut.contains("= read %1 driver="), "{cut}");
     assert!(cut.contains("     test %1 depth=1\n"), "{cut}");
     assert!(cut.contains("kept %1 how=walk along=%4 from=%2"), "{cut}");
@@ -741,7 +741,7 @@ fn a_core_nothing_starts_is_read_from_all() {
         assert!(text.contains(&format!("= compiled %{root}")), "{text}");
         assert!(text.contains(&format!("kept %{root} how=own")), "{text}");
         let whole = explain_switched(TEST_INPUT_A, query, None, None, true, None);
-        assert!(whole.contains("root=%1 why=smallest"), "{whole}");
+        assert!(whole.contains("root=%1 why=cheapest"), "{whole}");
         assert!(!whole.contains("why=budgeted"), "{whole}");
         assert!(!whole.contains(" worklist "), "{whole}");
         let off = explain_switched(TEST_INPUT_A, query, None, None, false, None);
@@ -1284,9 +1284,6 @@ fn the_ir_part_knows_nothing_of_the_run() {
         [
             Key::Root,
             Key::Rows,
-            Key::Largest,
-            Key::Over,
-            Key::Overlargest,
             Key::Stage,
             Key::Driver,
             Key::Kind,
@@ -1728,7 +1725,7 @@ fn the_line_parser_refuses_prose() {
         "start of %1:",
         "limits: read=1000 probe=1000 edge=0",
         "%9 = read %1 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 took=0.412ms : whole",
-        "core %1 %2 root=%1 why=fits rows=150 largest=5000+/500000",
+        "core %1 %2 root=%1 why=cheapest rows=150",
         "R3 = read %5 driver=walk from=%3 work=10/30000,0/12 kept=? known=measured,guess actual=1 : whole",
         "R2 = read %4 driver=walk from=%1 work=~8/500000,30001../30000 kept=..9 known=guess,bound actual=5 : runtime",
     ] {

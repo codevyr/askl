@@ -133,7 +133,7 @@
 //! %11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit
 //! …
 //! placement:
-//! core %1 %2 %3 root=%1 why=fits rows=1 largest=10/500000
+//! core %1 %2 %3 root=%1 why=cheapest rows=1
 //! R1 = read %1 driver=own : whole
 //! R2 = read %3 driver=own : whole
 //! R3 = read %4 driver=walk from=%1 : whole
@@ -350,16 +350,11 @@
 //!   for it ([`SqlRecord::took_us`], milliseconds to the microsecond; a
 //!   cache hit is near zero; `took=?` for one whose future never finished).
 //! - **The placement**: one line per core placed, `core <statements>
-//!   root=%r why=… …`, its root and why: `why=smallest rows=N`, the smallest
-//!   whole statement; `why=fits rows=N largest=C/B`, the smallest whole
-//!   statement whose walks fit their budgets, with its largest walk counted
-//!   against its budget; `why=unfit`, the smallest whole statement when no
-//!   candidate's walks fit; `why=smaller rows=N largest=C/B over=%o
-//!   overlargest=C/B`, the one whose largest walk takes less than
-//!   1/[`crate::plan::place::SMALLER_BY`] of the share of its budget that
-//!   `%o`'s takes (`none`: it walks nothing); `why=nowhole rows=C`, none
-//!   whole, the smallest that names a start; `why=first`, none whole or
-//!   counted, the first that names a start; `why=budgeted [rows=C/B]`,
+//!   root=%r why=… …`, its root and why: `why=cheapest [rows=C]`, of
+//!   every statement the core can be read from, the one whose read the
+//!   estimator finds cheapest by work (unit E4), with its own count;
+//!   `why=first`, nothing known of any alternative's work, so the first
+//!   written that names a start; `why=budgeted [rows=C/B]`,
 //!   nothing names a start, so the statement with a test of its own (else
 //!   the one that reads `all`) drives the core, its rows and each walk from
 //!   them read to the budget `all=` B of the `budgets:` line (unit C4).  Then the reads of the tree, in the order they can run,
@@ -377,8 +372,8 @@
 //!   E6; none for a read `driver=kept`, which it is not asked of):
 //!   `work=` per arm of a walk (one for an own read), in order, the rows it
 //!   reads over the budget they are a share of (`3533/500000`: exact, the
-//!   estimator's own rational, and the budget it is held to in sight, as
-//!   `largest=` prints a count); `kept=`, the rows it keeps of the
+//!   estimator's own rational, and the budget it is held to in sight);
+//!   `kept=`, the rows it keeps of the
 //!   statement it reads (a walk: the one it reaches; the union of its
 //!   arms); `known=`, how the two are known, in that order (`measured`,
 //!   `bound`, `atleast`, `guess`, `unknown`); and `actual=`, how many rows of that
@@ -444,7 +439,7 @@
 //!      field role                 its role, required or optional, and for a required statement …
 //!      role  required             it must have rows for its parent to keep a row: …
 //!      key   why=                 why it is so: one of the words written after why=
-//!      key   why=fits             the smallest whole statement whose walks fit their budgets
+//!      key   why=cheapest         of every statement the core can be read from, the one whose read works the least …
 //!      word  cached_read          a read through the result cache
 //!      mode  whole                it holds every row it asks for
 //! ```
@@ -460,13 +455,13 @@
 //! The group says where the token stands on a line ([`vocab::Group`]): `op`
 //! the operation, `field` the first word of a statement's record line,
 //! `role` the word after `role`, `entry` the first word of a context entry,
-//! `key` a key (`why=`) and each word written after it (`why=fits`, under
+//! `key` a key (`why=`) and each word written after it (`why=cheapest`, under
 //! its key), `word` a bare word (a flag, a read's path, cache branch and
-//! cache outcome; also a flag written after a key, `largest=none`), `mode` the
+//! cache outcome; also a flag written after a key), `mode` the
 //! mode in a type.  The entries are sorted by group, in that order, then by
 //! token.  The group and the token hold no space, so a line splits into
 //! group, token and meaning at its first two runs of spaces; a token is
-//! looked up by its group and its text (`key why=fits`, `op core`).  A line
+//! looked up by its group and its text (`key why=cheapest`, `op core`).  A line
 //! that is `legend:` at the margin is the legend's heading and nothing
 //! else: every other section's prose is indented or numbered.  The line
 //! grammar above leaves the legend to its own (`explain_test::legend_line`).
@@ -1863,53 +1858,19 @@ fn placement(
 ) {
     use crate::plan::place::{Placement, RootWhy};
 
-    let largest_atom = |largest: Option<(crate::plan::Count, u64)>| {
-        // Lazily: a token handed out is a token printed.
-        largest.map_or_else(
-            || Flag::None.word().to_string(),
-            |(count, budget)| format!("{}/{budget}", count.atom()),
-        )
-    };
     for core in placed.cores.iter().filter(|c| c.tree == tree) {
         let root = |r: usize, why: RootWord| {
             format!("{} {}", kv(Key::Root, format!("%{r}")), kv(Key::Why, why))
         };
         let r = core.root;
         let reason = match core.why {
-            RootWhy::SmallestWhole(n) => {
-                format!("{} {}", root(r, RootWord::Smallest), kv(Key::Rows, n))
-            }
-            RootWhy::Counted { own, fits, largest } => {
-                let why = if fits {
-                    RootWord::Fits
-                } else {
-                    RootWord::Unfit
-                };
-                let mut text = format!("{} {}", root(r, why), kv(Key::Rows, own));
-                if largest.is_some() {
-                    let _ = write!(text, " {}", kv(Key::Largest, largest_atom(largest)));
-                }
-                text
-            }
-            RootWhy::SmallerWalks {
-                own,
-                largest,
-                over,
-                over_largest,
-            } => format!(
-                "{} {} {} {} {}",
-                root(r, RootWord::Smaller),
-                kv(Key::Rows, own),
-                kv(Key::Largest, largest_atom(largest)),
-                kv(Key::Over, format!("%{over}")),
-                kv(Key::Overlargest, largest_atom(over_largest))
-            ),
-            RootWhy::NoneWhole(Some(count)) => format!(
+            RootWhy::Cheapest(Some(count)) => format!(
                 "{} {}",
-                root(r, RootWord::Nowhole),
+                root(r, RootWord::Cheapest),
                 kv(Key::Rows, count.atom())
             ),
-            RootWhy::NoneWhole(None) => root(r, RootWord::First),
+            RootWhy::Cheapest(None) => root(r, RootWord::Cheapest),
+            RootWhy::First => root(r, RootWord::First),
             RootWhy::Budgeted(Some(count)) => format!(
                 "{} {}",
                 root(r, RootWord::Budgeted),
@@ -1919,11 +1880,6 @@ fn placement(
                 )
             ),
             RootWhy::Budgeted(None) => root(r, RootWord::Budgeted),
-            RootWhy::Cutstaged(count) => format!(
-                "{} {}",
-                root(r, RootWord::Cutstaged),
-                kv(Key::Rows, count.atom())
-            ),
         };
         let _ = writeln!(out, "{} {} {reason}", Op::Core, numbered(&core.statements));
     }

@@ -323,7 +323,7 @@ fn a_fan_with_one_empty_line_names_that_child() {
 /// A FAN whose lines each pass alone but not together (`"main"` calls `"a"`
 /// and `"b"`, `"d"` calls `"e"` and `"f"`): read from the parent, the first
 /// child is named against the parent as the other child narrows it; read
-/// from a child (`func { "b" ; "e" }`, from `"b"`), the core is a chain and
+/// from a child (`func { "b" ; "e" }`, from `"e"`), the core is a chain and
 /// its far leaf is named.
 #[test]
 fn a_fan_whose_lines_pass_alone_but_not_together_names_a_child() {
@@ -342,13 +342,15 @@ fn a_fan_whose_lines_pass_alone_but_not_together_names_a_child() {
     check(
         r#"func { "b" ; "e" }"#,
         None,
-        r#""b""#,
-        r#"`"e"` matched symbols, but none of them relate to `func`"#,
+        // Unit E4: read from `"e"`, whose walks are counted cheaper than
+        // `"b"`'s (A4e's factor 4 kept `"b"`), so `"b"` is the one named.
+        r#""e""#,
+        r#"`"b"` matched symbols, but none of them relate to `func`"#,
         Truth {
             cut_to_receiver: r#"func { "b" ; "e" }"#,
-            neighbours_side: r#"func { "b" }"#,
+            neighbours_side: r#"func { "e" }"#,
             neighbour: "func",
-            receiver_alone: r#""e""#,
+            receiver_alone: r#""b""#,
         },
     );
 }
