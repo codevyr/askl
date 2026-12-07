@@ -69,8 +69,7 @@ use crate::statement::{Role, Statement};
 /// promised.  Checking a cut sample would walk the statements below from a
 /// truncated set of rows, at a read of the read cap per level (on the
 /// kernel about 130 ms a level), and its verdict would still be about that
-/// subset only.  With the switch off (`ExecutionContext::compile_core`) the
-/// worklist checks a cut sample as before.
+/// subset only.
 ///
 /// A called field that holds nothing is not counted: there is nothing to
 /// follow.  Neither is a field the parent only names: a reference that
@@ -187,7 +186,7 @@ pub(super) async fn slots_passed_over(
     let held_cut = held.is_cut();
     // A CUT SAMPLE IS NOT CHECKED FURTHER (unit N3): neither against what
     // the edge finds by itself nor down the statements below.
-    if held_cut && ctx.compile_core && checks_below(child) {
+    if held_cut && checks_below(child) {
         return unchecked(child, parent, &slots, &slot_rows, &held, &own, ctx, cfg).await;
     }
     // Less what the edge finds from the parent itself.

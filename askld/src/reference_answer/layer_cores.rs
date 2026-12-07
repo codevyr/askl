@@ -1,13 +1,10 @@
-//! A MATERIALISED SOURCE GIVES ITS LAYER'S ROWS (unit C3).  With the switch
-//! of unit A4 on, a statement whose sources are materialised (`search(…)`,
+//! A MATERIALISED SOURCE GIVES ITS LAYER'S ROWS (unit C3).  A statement whose sources are materialised (`search(…)`,
 //! `loc(…)`, `layer { … }`) takes its rows from the layer its tree made in
 //! phase M, read under its own words before the tree is placed, and a core
 //! holding it is compiled.
 //!
-//! Each query here is run with the switch on and off: the two answers are
-//! the same rows, cut or whole alike, and with the switch on no core falls
-//! back to the worklist.  Each is also held to the oracle over the layers
-//! the runs made (unit L1, [`held_to_the_oracle`]).
+//! Each query here is run, its cores are all compiled, and it is held to
+//! the oracle over the layers the run made (unit L1, [`held_to_the_oracle`]).
 
 use super::corpus::Case;
 use super::differential::{oracle_of_runs, oracle_rows, run_with, within, Answer};
@@ -24,29 +21,22 @@ fn case(fixture: &'static str, query: &'static str, read_cap: Option<usize>) -> 
     }
 }
 
-/// The query run with the switch on and off.
-fn runs(case: &Case) -> (Answer, Answer) {
+/// The query run.
+fn run(case: &Case) -> Answer {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
-        let index = || crate::test_util::get_shared_index(case.fixture);
-        let off = run_with(index().await, case, TieOrder::AsWritten, false, None)
+        let index = crate::test_util::get_shared_index(case.fixture).await;
+        run_with(index, case, TieOrder::AsWritten, None)
             .await
-            .unwrap();
-        let on = run_with(index().await, case, TieOrder::AsWritten, true, None)
-            .await
-            .unwrap();
-        (on, off)
+            .unwrap()
     })
 }
 
-/// THE ORACLE OVER THE LAYERS THE RUNS MADE (unit L1): the compiled answer
-/// is the oracle's where it is whole and within it where it is cut; the
-/// worklist's is the oracle's where it is whole.  (Under a cut the worklist
-/// can keep a row on no full match: `agreement.rs`'s pin of
-/// `search("foo") { "fn_basic" }` at read cap 2.)
-fn held_to_the_oracle(case: &Case, on: &Answer, off: &Answer) {
-    let oracle = oracle_of_runs(case, &[&Ok(on.clone()), &Ok(off.clone())])
+/// THE ORACLE OVER THE LAYERS THE RUN MADE (unit L1): the answer is the
+/// oracle's where it is whole and within it where it is cut.
+fn held_to_the_oracle(case: &Case, on: &Answer) {
+    let oracle = oracle_of_runs(case, &[&Ok(on.clone())])
         .unwrap_or_else(|e| panic!("`{}`: the oracle: {e}", case.query));
     let want = oracle_rows(&oracle);
     assert_eq!(
@@ -55,41 +45,26 @@ fn held_to_the_oracle(case: &Case, on: &Answer, off: &Answer) {
         "`{}`: compiled {on:?}",
         case.query
     );
-    if !off.cut {
-        assert_eq!(
-            within(&off.rows, &want, true),
-            None,
-            "`{}`: worklist {off:?}",
-            case.query
-        );
-    }
 }
 
-/// The compiled answer is the worklist's: the same rows, cut alike; `cores`
-/// cores were compiled and none fell back.  Both are held to the oracle.
-fn same_as_the_worklist(case: &Case, cores: usize) -> (Answer, Answer) {
-    let (on, off) = runs(case);
-    held_to_the_oracle(case, &on, &off);
+/// The query run: `cores` cores were compiled, and every core of two or
+/// more statements; held to the oracle.
+fn compiled_and_held(case: &Case, cores: usize) -> Answer {
+    let on = run(case);
+    held_to_the_oracle(case, &on);
     assert_eq!(
         on.compiled, on.cores,
         "`{}`: a core was not compiled: {on:?}",
         case.query
     );
     assert_eq!(on.compiled, cores, "`{}`: {on:?}", case.query);
-    assert_eq!(on.cut, off.cut, "`{}`: on {on:?} off {off:?}", case.query);
-    assert_eq!(
-        within(&on.rows, &off.rows, true),
-        None,
-        "`{}`: on {on:?} off {off:?}",
-        case.query
-    );
-    (on, off)
+    on
 }
 
 /// A core with a `search` and a named neighbour, from either side, two
 /// searches in one core, and a search whose matches nothing holds.
 #[test]
-fn a_core_with_a_search_is_compiled_and_answers_as_the_worklist() {
+fn a_core_with_a_search_is_compiled_and_answers_as_the_oracle() {
     for query in [
         r#"func("fn_basic") { search("foo") }"#,
         r#"func("fn_many") { search("zqx") }"#,
@@ -101,15 +76,15 @@ fn a_core_with_a_search_is_compiled_and_answers_as_the_worklist() {
         r#"func("fn_many") { search("nosuchtext") }"#,
         r#"func("fn_basic") { search("foo") where project("search_proj_1") }"#,
     ] {
-        same_as_the_worklist(&case(TEST_INPUT_SEARCH, query, None), 1);
+        compiled_and_held(&case(TEST_INPUT_SEARCH, query, None), 1);
     }
 }
 
 /// A search layer larger than what a probe reads (the read cap, here 2) is
-/// not bound as ids: the core reads it by its layer.  The answer is the
-/// worklist's, cut alike.
+/// not bound as ids: the core reads it by its layer.  Every row shown is a
+/// row of the whole answer (the run without a cap).
 #[test]
-fn a_core_with_a_large_search_layer_answers_as_the_worklist() {
+fn a_core_with_a_large_search_layer_answers_as_the_oracle() {
     for query in [
         r#"func("fn_basic") { search("foo") }"#,
         r#"search("foo") { "fn_basic" }"#,
@@ -120,17 +95,8 @@ fn a_core_with_a_large_search_layer_answers_as_the_worklist() {
         r#"func(g"fn_m*") { search("zqx") }"#,
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
-        let (on, off) = runs(&case);
-        held_to_the_oracle(&case, &on, &off);
-        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
-        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
-        // Where both are whole they are the same; where the worklist is
-        // cut, every compiled row is one of the rows a whole answer has
-        // (the run without a cap).
-        if !on.cut && !off.cut {
-            assert_eq!(on.rows, off.rows, "`{query}`: on {on:?} off {off:?}");
-        }
-        let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
+        let on = compiled_and_held(&case, 1);
+        let whole = run(&self::case(TEST_INPUT_SEARCH, query, None));
         assert_eq!(
             within(&on.rows, &whole.rows, !on.cut),
             None,
@@ -141,19 +107,19 @@ fn a_core_with_a_large_search_layer_answers_as_the_worklist() {
 
 /// A core with a `loc` and a neighbour.
 #[test]
-fn a_core_with_a_loc_is_compiled_and_answers_as_the_worklist() {
+fn a_core_with_a_loc_is_compiled_and_answers_as_the_oracle() {
     for query in [
         r#""wrap_loc_target" { loc("main.c", 1) }"#,
         r#""/main.c" { has loc("main.c", 2) }"#,
         r#""foo" { loc("main.c", 2) }"#,
     ] {
-        same_as_the_worklist(&case(VERB_TEST, query, None), 1);
+        compiled_and_held(&case(VERB_TEST, query, None), 1);
     }
 }
 
 /// A core with a `layer { }` literal and a neighbour.
 #[test]
-fn a_core_with_a_layer_literal_is_compiled_and_answers_as_the_worklist() {
+fn a_core_with_a_layer_literal_is_compiled_and_answers_as_the_oracle() {
     for (fixture, query) in [
         (
             VERB_TEST,
@@ -168,11 +134,11 @@ fn a_core_with_a_layer_literal_is_compiled_and_answers_as_the_worklist() {
             r#"mod("testmodule") { layer { ephemeral_instance(symbol_id=2, object_id=1, start=50, end=250, instance_type=1) } }"#,
         ),
     ] {
-        same_as_the_worklist(&case(fixture, query, None), 1);
+        compiled_and_held(&case(fixture, query, None), 1);
     }
 }
 
-/// A lone source statement is no core: its answer is the worklist's.
+/// A lone source statement is no core: its own read is its answer.
 #[test]
 fn a_lone_source_statement_keeps_its_answer() {
     for (fixture, query) in [
@@ -181,7 +147,7 @@ fn a_lone_source_statement_keeps_its_answer() {
         (TEST_INPUT_SEARCH, r#"{ search("zqx") }"#),
         (VERB_TEST, r#"loc("main.c", 1)"#),
     ] {
-        same_as_the_worklist(&case(fixture, query, None), 0);
+        compiled_and_held(&case(fixture, query, None), 0);
     }
 }
 
@@ -278,10 +244,9 @@ fn a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate(
 /// A UNION OF SOURCES GIVES THE UNION OF THEIR ROWS (unit X2): a statement
 /// that joins a label use and a materialised source under one `union` is
 /// given both operands' rows, each read by its own kind's read, and its core
-/// is compiled.  Where both answers are whole they are the worklist's: the
-/// same rows and the same notices.
+/// is compiled, and its whole answer is the oracle's.
 #[test]
-fn a_union_of_a_label_and_a_layer_is_compiled_and_answers_as_the_worklist() {
+fn a_union_of_a_label_and_a_layer_is_compiled_and_answers_as_the_oracle() {
     for (fixture, query) in [
         // Both operands give rows the parent holds.
         (
@@ -318,17 +283,15 @@ fn a_union_of_a_label_and_a_layer_is_compiled_and_answers_as_the_worklist() {
         ),
     ] {
         let case = case(fixture, query, None);
-        let (on, off) = same_as_the_worklist(&case, 1);
+        let on = compiled_and_held(&case, 1);
         assert!(!on.cut, "`{query}`: {on:?}");
-        assert_eq!(on.notices, off.notices, "`{query}`");
     }
 }
 
 /// A union whose layer is larger than what a probe reads (the read cap, 2)
 /// binds no ids: the statement's predicate in the core's read is its words
 /// and "in these layers or one of these label rows".  Every row shown is a
-/// row of the whole answer (the run without a cap); where both are whole
-/// they are the worklist's.
+/// row of the whole answer (the run without a cap).
 #[test]
 fn a_union_with_a_large_layer_reads_the_layer_or_the_labels_rows() {
     for query in [
@@ -338,19 +301,13 @@ fn a_union_with_a_large_layer_reads_the_layer_or_the_labels_rows() {
         r#"quiet @x "fn_host"; search("zqx") union #x { "gen_out" }"#,
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
-        let (on, off) = runs(&case);
-        held_to_the_oracle(&case, &on, &off);
-        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
-        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
-        let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
+        let on = compiled_and_held(&case, 1);
+        let whole = run(&self::case(TEST_INPUT_SEARCH, query, None));
         assert_eq!(
             within(&on.rows, &whole.rows, !on.cut),
             None,
             "`{query}`: on {on:?} uncapped {whole:?}"
         );
-        if !on.cut && !off.cut {
-            assert_eq!(on.rows, off.rows, "`{query}`: on {on:?} off {off:?}");
-        }
         assert!(!on.rows.values().all(|r| r.is_empty()), "`{query}`: {on:?}");
     }
 }
@@ -367,10 +324,7 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
         r#"quiet @x func(g"fn_*"); func("fn_many") { search("zqx") union #x }"#,
     ] {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
-        let (on, off) = runs(&case);
-        held_to_the_oracle(&case, &on, &off);
-        assert_eq!(on.compiled, on.cores, "`{query}`: {on:?}");
-        assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
+        let on = compiled_and_held(&case, 1);
         assert!(on.cut, "`{query}`: {on:?}");
         assert!(
             on.notices
@@ -378,7 +332,7 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
                 .any(|n| n.contains("at least") || n.contains("none found")),
             "`{query}`: {on:?}"
         );
-        let whole = runs(&self::case(TEST_INPUT_SEARCH, query, None)).1;
+        let whole = run(&self::case(TEST_INPUT_SEARCH, query, None));
         assert_eq!(
             within(&on.rows, &whole.rows, false),
             None,
@@ -389,7 +343,7 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
 
 /// A UNION WITH `all` IS `all` (unit X2): the statement reads `all`, walked
 /// to from its neighbour with its words as the test (unit C2), and its core
-/// is compiled.  Its answer is the worklist's.
+/// is compiled.  Its whole answer is the oracle's.
 #[test]
 fn a_union_with_all_is_all() {
     for query in [
@@ -399,15 +353,8 @@ fn a_union_with_all_is_all() {
         r#"quiet @x "h14"; all union #x union search("zk4") { "h14" }"#,
     ] {
         let case = case(TEST_INPUT_SEARCH, query, None);
-        let (on, off) = same_as_the_worklist(&case, 1);
-        // The worklist says "`all union #x` matched symbols, but none of
-        // them also relate to `"h14"`" beside the rows that relate (its
-        // notification of the label use finds none of the label's rows
-        // related); the compiled read says nothing it does not.
-        assert!(
-            on.notices.is_subset(&off.notices),
-            "`{query}`: on {on:?} off {off:?}"
-        );
+        let on = compiled_and_held(&case, 1);
+        assert!(!on.cut, "`{query}`: {on:?}");
     }
 }
 
@@ -437,7 +384,7 @@ fn rows_at(answer: &Answer, start: usize) -> std::collections::BTreeSet<i64> {
 #[test]
 fn all_sees_the_ephemeral_rows_its_union_operands_hold() {
     let leak = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
-    let on = |fixture: &'static str, query: &'static str| runs(&case(fixture, query, None)).0;
+    let on = |fixture: &'static str, query: &'static str| run(&case(fixture, query, None));
     let layer = r#"layer { ephemeral_instance(symbol_id=1, object_id=1, start=905, end=919, instance_type=1) }"#;
     let label = format!("quiet @x {layer}; ");
     let start = label.len();
@@ -475,7 +422,7 @@ fn all_sees_the_ephemeral_rows_its_union_operands_hold() {
 }
 
 /// A lone statement that is such a union is no core: its own read and its
-/// label give its rows, as without the switch.
+/// label give its rows ([`crate::statement::given::give_lone`]).
 #[test]
 fn a_lone_union_of_two_kinds_keeps_its_answer() {
     for query in [
@@ -483,9 +430,7 @@ fn a_lone_union_of_two_kinds_keeps_its_answer() {
         r#"quiet @x "h14"; (search("zk4") union #x) where func"#,
         r#"quiet @x "h14"; all union #x"#,
     ] {
-        let case = case(TEST_INPUT_SEARCH, query, None);
-        let (on, off) = same_as_the_worklist(&case, 0);
-        assert_eq!(on.notices, off.notices, "`{query}`");
+        compiled_and_held(&case(TEST_INPUT_SEARCH, query, None), 0);
     }
 }
 

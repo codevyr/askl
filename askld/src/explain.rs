@@ -269,23 +269,18 @@
 //!   tree is placed (unit C1); `counts:` the walks
 //!   counted to choose a compiled core's root (unit A4d); `placement:` the
 //!   placement the engine made of the tree right after them, as it kept it
-//!   (none for a tree it did not place: the execution failed before it, or
-//!   the compiled core is switched off, `ASKL_COMPILE_CORE=off` until unit
-//!   A7); `refinement:` the later probe rounds, each probe followed by its
+//!   (none for a tree it did not place: the execution failed before it);
+//!   `refinement:` the later probe rounds, each probe followed by its
 //!   reads; `own reads:` its statements' own reads (phase R).
-//! - `worklist of %t:` right after the start of the same statement, what
-//!   its worklist did (`run_tree_worklist`) to finish its tree before the
-//!   next one starts (unit C5): `compiled:` each core the compiled core took (the default since unit
-//!   A6), each core read in stages first with its rounds (unit G1a), its
-//!   compiled read and what it kept, then that read's statements; `given:` the rows of
-//!   its lone label uses (a label use in no core of two statements), read
-//!   by id from their labels (unit C1); `notifications:` the
-//!   reads made when a neighbour's selection changed (with the compiled
-//!   core on, none: every core is compiled); `optional
-//!   statements:` last, the reads of the tree's optional statements, each
-//!   from the final rows of its neighbour toward its core, outward from the
-//!   cores (unit O1b; with the compiled core off the worklist notifies
-//!   them).
+//! - `worklist of %t:` right after the start of the same statement, the
+//!   reads that finish its tree before the next one starts (unit C5):
+//!   `compiled:` each core of two or more statements, each core read in
+//!   stages first with its rounds (unit G1a), its compiled read and what it
+//!   kept, then that read's statements; `given:` the rows of its lone label
+//!   uses (a label use in no core of two statements), read by id from their
+//!   labels (unit C1); `optional statements:` last, the reads of the tree's
+//!   optional statements, each from the final rows of its neighbour toward
+//!   its core, outward from the cores (unit O1b).
 //! - `results:` each statement's value, `value %s symbols=N :
 //!   Set<Instance, whole|cut> N`, the instances it selected in the end (cut:
 //!   a limit cut something out of it) and how many symbols; a statement the
@@ -330,8 +325,7 @@
 //!   count of a walk), `given` (a label use's rows, read from its labels'
 //!   rows by id), `own` (its own read, phase R), `compiled:%c` (the
 //!   read of a compiled core, issued for its root), `rows:%c` (what that
-//!   read kept of the statement, read back with its families),
-//!   `notify:%m` (a notification from `%m` changing its selection) or
+//!   read kept of the statement, read back with its families) or
 //!   `after:%m` (an optional statement read from the final rows of `%m`, its
 //!   neighbour toward its core);
 //!   `step=notices` and `step=answer` with no statement; neither for one
@@ -1117,8 +1111,8 @@ enum Slot {
     /// In a tree's start (`run_trees`), by position: `materialise:`,
     /// `probes:` (wave 0), `given:`, `counts:`, `refinement:`, `own reads:`.
     Start(usize, StartPart),
-    /// In a tree's worklist (`run_tree_worklist`): `compiled:`, `given:`,
-    /// `notifications:`, then `optional statements:` (unit O1b).
+    /// In what finishes a tree (`run_trees`, after its start): `compiled:`,
+    /// `given:`, then `optional statements:` (unit O1b).
     Worklist(usize, WorklistPart),
     /// After every statement: the notices, the answer, and anything that
     /// was issued for no statement once the query started.
@@ -1139,7 +1133,6 @@ enum StartPart {
 enum WorklistPart {
     Compiled,
     Given,
-    Notifications,
     Optional,
 }
 
@@ -1174,7 +1167,7 @@ impl<'r> Printer<'r> {
 
     /// The step a statement was issued in, as the value of `step=`: its
     /// token, and `:%n` when the step names a value (a probe, a compiled
-    /// read, the statement that notified).
+    /// read, the neighbour an optional statement is read from).
     fn step_atom(&self, step: Step) -> String {
         let named = |word: StepWord, n: Option<&usize>| match n {
             Some(n) => format!("{word}:%{n}"),
@@ -1188,7 +1181,6 @@ impl<'r> Printer<'r> {
             Step::Given => StepWord::Given.word().to_string(),
             Step::Compiled(k) => named(StepWord::Compiled, self.compiled_number.get(&k)),
             Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
-            Step::Notify(from) => named(StepWord::Notify, self.number.get(&from)),
             Step::After(from) => named(StepWord::After, self.number.get(&from)),
             Step::Stage(k) => format!("{}:S{}", StepWord::Stage.word(), k + 1),
             Step::Notices => StepWord::Notices.word().to_string(),
@@ -1250,7 +1242,7 @@ impl<'r> Printer<'r> {
 
 impl Execution<'_> {
     /// The execution block, after the IR part `ir`: in the order the engine
-    /// ran (the preparation; each tree's start; each tree's worklist; the
+    /// ran (the preparation; each tree's start; what finishes each tree; the
     /// final values; what was read after every statement), then the answer
     /// or the error, then the time.
     fn render(&self, out: &mut String, ir: &IrPart, style: Style) {
@@ -1323,7 +1315,7 @@ impl Execution<'_> {
                         (Some(t), Step::Count(_)) => Slot::Start(t, StartPart::Counts),
                         // A label use of a core the compiler takes is given
                         // its rows before the tree is placed; a lone one
-                        // before the worklist (unit C1).
+                        // after the tree's cores (unit C1).
                         (Some(t), Step::Given) if ctx.compiled.given_before_placement(key) => {
                             Slot::Start(t, StartPart::Given)
                         }
@@ -1331,9 +1323,6 @@ impl Execution<'_> {
                         (Some(t), Step::Read) => Slot::Start(t, StartPart::Own),
                         (Some(t), Step::Compiled(_) | Step::CompiledRows(_) | Step::Stage(_)) => {
                             Slot::Worklist(t, WorklistPart::Compiled)
-                        }
-                        (Some(t), Step::Notify(_)) => {
-                            Slot::Worklist(t, WorklistPart::Notifications)
                         }
                         (Some(t), Step::After(_)) => Slot::Worklist(t, WorklistPart::Optional),
                     },
@@ -1374,7 +1363,7 @@ impl Execution<'_> {
         // printed against (unit E6, [`final_rows`]).
         let finals = final_rows(&ir.statements, ctx);
 
-        // Each tree, in the order written: its start, then its worklist,
+        // Each tree, in the order written: its start, then what finishes it,
         // since the engine answers one tree whole before the next starts.
         let facts = &ctx.compiled;
         for (tree, top) in tops.iter().enumerate() {
@@ -1505,11 +1494,6 @@ impl Execution<'_> {
             if !given.is_empty() {
                 block.push_str("given:\n");
                 p.reads(&mut block, given);
-            }
-            let notified = in_slot(Slot::Worklist(tree, WorklistPart::Notifications));
-            if !notified.is_empty() {
-                block.push_str("notifications:\n");
-                p.reads(&mut block, notified);
             }
             // The optional statements, read last, outward from the cores,
             // each from its neighbour's final rows (unit O1b).

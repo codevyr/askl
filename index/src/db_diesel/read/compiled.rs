@@ -179,7 +179,7 @@
 //! Measured through the engine (kernel, dev, `askld:a4f`, warm third run,
 //! the read's time in the SQL trace; the request's time against `askld:a4e`
 //! in brackets, unit A4f's notes): `mod("amdgpu") { some func }` 63 ms
-//! (request 0.86 -> 0.33 s; the worklist 0.38 s): 923 module rows, whole,
+//! (request 0.86 -> 0.33 s): 923 module rows, whole,
 //! where the walk said "at least 923" (round 1 leaves one row of 18,872
 //! references undecided, round 2 decides it); `dir("/linux/mm") { some func
 //! }` 18 ms (0.27 -> 0.12 s); the files under `amd/include/asic_reg/` with

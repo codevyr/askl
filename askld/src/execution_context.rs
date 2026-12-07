@@ -31,20 +31,6 @@ impl SelectorRegistry {
         self.0.contains_key(id)
     }
 
-    pub fn for_each_selector<'a, S, F>(&self, selectors: S, mut f: F)
-    where
-        S: 'a + Iterator<Item = &'a dyn Selector>,
-        F: FnMut(&dyn Selector, &SelectorState),
-    {
-        for selector in selectors {
-            let entry = self
-                .0
-                .get(&selector.id())
-                .expect("Selector should have been added");
-            f(selector, entry);
-        }
-    }
-
     /// The selections contributing to one statement, in selector order,
     /// borrowed rather than cloned.
     ///
@@ -151,10 +137,8 @@ pub enum RoleKind {
     Containment,
 }
 
-/// How the executor orders items that are equally ready: statements the
-/// worklist could take next with the same priority, the dependents one
-/// statement notifies, the resolved neighbours of a probe with the same row
-/// count.  Nothing proves the answer independent of this order, so it is a
+/// How the executor orders items that are equally ready: the resolved
+/// neighbours of a probe with the same row count.  Nothing proves the answer independent of this order, so it is a
 /// setting of the execution rather than an accident of `Vec` positions: a
 /// test can run the same query under another order and compare.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -262,28 +246,12 @@ pub struct ExecutionContext {
     /// The order equally ready items are taken in (see [`TieOrder`]); the
     /// default is the order they are held in.
     pub tie_break: TieBreak,
-    /// The statements the worklist took, in the order it took them, each by
-    /// the start of its command's span: what a test compares to see that a
-    /// tie order reached the worklist.
-    pub worklist_taken: Vec<usize>,
     /// The budgets the plan is placed under ([`crate::plan::Budgets`]): the
     /// defaults unless a caller sets them.  Read by `askl explain`; nothing
     /// in the execution reads them yet (unit A4 will).
     pub budgets: crate::plan::Budgets,
-    /// THE SWITCH OF UNIT A4, ON by default since unit A6: with it on, every
-    /// core of two or more statements whose form the compiler takes is answered
-    /// by `compile_core` (nested tests from the plan's root,
-    /// [`crate::statement::compiled`]) instead of the worklist's notifications;
-    /// the worklist still derives the optional statements from what the
-    /// compiled core kept.  With it off nothing of that code runs and the
-    /// worklist answers every core.  Set by the server from `--compile-core
-    /// on|off` / `ASKL_COMPILE_CORE=on|off`; the off value goes away with the
-    /// worklist (unit A7).
-    pub compile_core: bool,
     /// What the compiled cores read and kept, and what the stages of a core
-    /// too big for one read found: for `askl explain` and the tests.  Empty
-    /// with the switch off, but for the layers each statement made, which
-    /// the reference evaluator reads under either executor (unit L1).
+    /// too big for one read found: for `askl explain` and the tests.
     pub compiled: crate::statement::compiled::CompiledFacts,
     /// The IR the execution started from, as [`crate::plan::build::of_query`]
     /// built it from the parse: for `askl explain`, which prints it as the
@@ -310,9 +278,7 @@ impl ExecutionContext {
             probe_cap: DEFAULT_PROBE_CAP,
             probes: ProbeFacts::default(),
             tie_break: TieBreak::new(TieOrder::default()),
-            worklist_taken: Vec::new(),
             budgets: crate::plan::Budgets::default(),
-            compile_core: true,
             compiled: Default::default(),
             ir: None,
         }

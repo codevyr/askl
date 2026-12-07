@@ -1,15 +1,8 @@
 //! THE REFERENCE EVALUATOR (roadmap unit A2): the answer the algebra defines
 //! for a query, computed in Rust, uncapped, over a fixture.  It is the
-//! oracle of the new executor's differential test (unit A4).
-//!
-//! # Why it exists
-//!
-//! The worklist cannot be the reference: its answer depends on the order it
-//! takes equally ready statements in (`4-review-compiler.md`, finding 1;
-//! `N4-tie-order-report.md`), and the new executor is meant to differ from
-//! it (lower bounds where a read is cut).  The rule of A5 needs an answer
-//! that is neither: "the seeds disagree: the new answer equals the oracle;
-//! the worklist is cut or warns: every new row is in the oracle's answer".
+//! oracle the engine is held to (`agreement.rs`, the rule of A5): where the
+//! engine's answer is whole, its rows are the oracle's; where it is cut,
+//! every row it draws is one of the oracle's.
 //!
 //! # What it computes
 //!
@@ -107,8 +100,8 @@
 //!
 //! A `#[cfg(test)]` module of `askld`: it is test support only (it needs a
 //! fixture database and the test harness that starts it), it reads the
-//! parsed query, which is `askld`'s, and A4's differential test is an
-//! `askld` test that calls it as `crate::reference_answer`.  Nothing of it
+//! parsed query, which is `askld`'s, and the tests that hold the engine to
+//! it are `askld` tests that call it as `crate::reference_answer`.  Nothing of it
 //! is compiled into the server.
 //!
 //! # Readings the design text does not settle
@@ -253,8 +246,7 @@ impl MadeLayers {
 }
 
 /// The layers the execution of `root` under `ctx` made, per statement
-/// (the engine records them by statement identity in phase M of each tree,
-/// under either executor).
+/// (the engine records them by statement identity in phase M of each tree).
 pub(crate) fn made_layers(
     root: &crate::statement::Statement,
     ctx: &crate::execution_context::ExecutionContext,

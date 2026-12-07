@@ -176,7 +176,7 @@ fn a_cut_label_in_an_intersection_is_fused_into_the_other_read() {
 /// (both_1..10, ten of them, more than the cap), at least one, and the
 /// answer says it is incomplete.  kfree and mutex_lock are drawn.
 ///
-/// Needs A6 (the new executor, flag flipped).
+/// Needs A6.
 #[test]
 #[ignore = "needs A6: two cut children are tested from the smaller side's walk, not intersected"]
 fn two_cut_children_give_a_lower_bound_of_true_rows() {

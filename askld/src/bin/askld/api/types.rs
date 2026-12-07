@@ -19,10 +19,6 @@ pub struct AsklData {
     /// The SQL trace log (`ASKL_SQL_TRACE_LOG`), decided at start-up;
     /// `None` is off and costs nothing per request (`sql_trace_log.rs`).
     pub sql_trace_log: Option<crate::sql_trace_log::SqlTraceLog>,
-    /// Answer cores with the compiled core (`ExecutionContext::compile_core`).
-    /// On by default since unit A6; `ASKL_COMPILE_CORE=off` turns it off
-    /// until unit A7.
-    pub compile_core: bool,
 }
 
 fn symbolid_as_string<S>(x: &SymbolId, s: S) -> Result<S::Ok, S::Error>

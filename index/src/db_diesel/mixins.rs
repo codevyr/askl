@@ -2159,7 +2159,7 @@ pub struct SymbolInstanceIdMixin {
 impl SymbolInstanceIdMixin {
     pub fn new(ids: &[SymbolInstanceId]) -> Self {
         // Canonical binds (sorted, deduped): id lists arrive in selection
-        // order from the worklist paths, which varies run to run — and the
+        // order, which varies run to run — and the
         // SQL cache keys on rendered binds, so a non-canonical list turns
         // every re-read into a cache miss.  IN-list order is semantically
         // irrelevant; canonicalising here covers every caller.

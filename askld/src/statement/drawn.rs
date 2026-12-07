@@ -5,8 +5,8 @@
 //! The first two are the parent-child relation of the engine: law 8
 //! ([`super::core`]) sorts them into [`super::Role::Required`] and
 //! [`super::Role::Optional`] (an *echo*, `{ }`, is an optional statement that can only
-//! show what its neighbour found), and the notifications of the worklist
-//! narrow or seed one end from the other.  A statement written with
+//! show what its neighbour found), and the core's read narrows one end by
+//! the other.  A statement written with
 //! `forced` (decisions 15 and 16) is none of these:
 //!
 //! - **It is selected by itself**, as a top-level statement would be: its

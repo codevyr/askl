@@ -270,9 +270,8 @@ impl Index {
 /// `struct device` holds a `spinlock_t`, the role handed over the symbol, and
 /// all 359 came out as referring to it.
 ///
-/// The worklist narrows containment per
-/// instance (`constrain_by_parent`: the child instance the has-edge names), so
-/// the probe does too.  Matching the symbol instead kept every instance of
+/// Containment is related per instance (the child instance the has-edge
+/// names), so the probe does too.  Matching the symbol instead kept every instance of
 /// each symbol found in the container, and one name can have thousands: on the
 /// kernel `init_module` has 9,714, one per driver, so
 /// `file("…/bt-bmc.c") { has func("init_module") }` probed to "too many" with

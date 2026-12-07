@@ -34,9 +34,8 @@
 //! within its budget; a rule that only makes a correct plan faster belongs
 //! in that relation's SQL variant, proved by `EXPLAIN ANALYZE`.**
 //!
-//! The compiled core (`compile_core`, unit A4; on by default since A6)
-//! reads a core from the placed plan; with its switch off the worklist
-//! answers every core and nothing reads the plan.  `askl explain`
+//! The compiled core (unit A4, `crate::statement::compiled`) reads a core
+//! from the placed plan.  `askl explain`
 //! prints it (`crate::explain`), placed with the probes the execution made.
 
 pub mod budgets;

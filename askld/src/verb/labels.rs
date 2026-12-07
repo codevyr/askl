@@ -1,8 +1,6 @@
 use crate::verb::Args;
 use crate::{
-    execution_context::{selector_state_with, SelectorRegistry},
     execution_state::{DependencyKind, DependencyRole},
-    parser::Rule,
     span::Span,
 };
 use anyhow::{bail, Result};
@@ -14,10 +12,7 @@ use std::sync::Arc;
 
 use crate::{cfg::ControlFlowGraph, execution_context::ExecutionContext, statement::Statement};
 
-use super::{
-    optional_notifier_blocks, ConstraintAction, Labeler, NotificationContext, Selector, Verb,
-    VerbClass,
-};
+use super::{Labeler, Selector, Verb, VerbClass};
 
 #[derive(Debug)]
 pub(super) struct LabelVerb {
@@ -186,97 +181,6 @@ impl Selector for UserVerb {
             selection.mark_cut();
         }
         Ok(Some(selection))
-    }
-
-    /// The selection below is the label's rows, not listed out of the
-    /// parent, so no optional statement left anything out.
-    async fn left_out_of_parent(
-        &self,
-        _ctx: &mut ExecutionContext,
-        _index: &Index,
-        _predicate: &crate::statement::StatementPredicate,
-        _parent: &Statement,
-        _notif_ctx: &NotificationContext,
-    ) -> Result<Option<crate::verb::LeftOut>> {
-        Ok(None)
-    }
-
-    /// A label use takes its rows from the label, never from its parent.
-    async fn derive_from_parent(
-        &self,
-        _ctx: &mut ExecutionContext,
-        _index: &Index,
-        _predicate: &crate::statement::StatementPredicate,
-        _parent: &Statement,
-        _notif_ctx: &NotificationContext,
-        _parent_scope: ScopeContext,
-        _children_scope: ScopeContext,
-        _demands: FamilyDemands,
-        _bound: ReadBound,
-    ) -> Result<Option<Selection>> {
-        bail!("Cannot derive a label use from its parent")
-    }
-
-    fn try_constrain_notification(
-        &self,
-        registry: &mut SelectorRegistry,
-        dependency: &Selection,
-        notif_ctx: &NotificationContext,
-        notifier: &Statement,
-        _own: &Span,
-        asked: Option<&index::db_diesel::Related>,
-    ) -> Result<ConstraintAction, pest::error::Error<Rule>> {
-        // The rule for optional statements holds here as well: an optional provider
-        // or parent may seed this selector, but must not narrow one that has
-        // already resolved.
-        let has_selection = selector_state_with(registry, self, |state| state.selection.is_some());
-        if optional_notifier_blocks(notifier.get_state().role, has_selection) {
-            return Ok(ConstraintAction::Skip);
-        }
-
-        let mut changed = false;
-        let mut warnings = vec![];
-        let span = Span::from_pest(self.span(), notifier.command().span().input());
-        let constrained = selector_state_with(registry, self, |state| {
-            if state.selection.is_some() {
-                // A statement that becomes a subset here says so, as it
-                // does on the default path.  And what the index said about
-                // the rows the lists leave open decides them, as it does
-                // there: a label's rows carry the families of the label's
-                // own statement, not of this one's neighbours, so without
-                // the answer every row was dropped as unproven and the use
-                // was called cut, which also kept it from narrowing its
-                // parent (`quiet @k "g"; "main" { #k }` kept main).
-                (changed, warnings) = state.constrain_saying_cut(
-                    dependency,
-                    &notif_ctx.role,
-                    notif_ctx.rel_type,
-                    span,
-                    notif_ctx.receiver_is_echo,
-                    asked,
-                );
-                true
-            } else {
-                false
-            }
-        });
-
-        if constrained {
-            return Ok(ConstraintAction::Constrained(changed, warnings));
-        }
-
-        // A label use is given its label's rows before anything else
-        // notifies it: the label is an earlier statement's, at its fixpoint
-        // (`Statement::run_tree_worklist`).  So a use with no rows here has a
-        // label that has none, and a parent or a child cannot give it any
-        // (`derive_from_parent` refuses): it stays as it is.  (This used to
-        // be refused as a "circular dependency", which it was only when the
-        // label was defined in the same statement -- refused before anything
-        // runs now -- and otherwise only when the order said so.)
-        if notif_ctx.role == DependencyRole::Child {
-            return Ok(ConstraintAction::Skip);
-        }
-        Ok(ConstraintAction::Derive)
     }
 
     fn get_label(&self) -> Option<String> {

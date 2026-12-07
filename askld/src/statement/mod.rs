@@ -1,7 +1,7 @@
 use crate::cfg::{ControlFlowGraph, EdgeList, HasEdge, HasEdgeList, NodeList, SymbolNodeId};
 use crate::command::{Command, ComputeResult, LabeledStatements};
 use crate::diagnostic::{Diagnostic, DiagnosticKind};
-use crate::execution_context::{statement_key, ExecutionContext, TieBreak};
+use crate::execution_context::{statement_key, ExecutionContext};
 use crate::execution_state::{
     DependencyRole, ExecutionState, StatementDependency, StatementDependent,
 };
@@ -12,8 +12,8 @@ use crate::parser::Rule;
 use crate::relationship::Relationship;
 use crate::scope::{Scope, StatementIter};
 use crate::verb::{
-    name_filter, optional_notifier_blocks, typed_selector_text, typed_selectors_for,
-    word_a_bare_name_cannot_replace, LabelResolutions, NotificationContext,
+    name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
+    LabelResolutions,
 };
 use anyhow::Result;
 use index::db_diesel::{
@@ -87,10 +87,6 @@ impl ExecutionResult {
             edges_truncated,
         }
     }
-}
-
-pub struct PropagationResult {
-    pub changed: bool,
 }
 
 /// Statement-level enrichment of the `NoMatch` warnings that carry a typed
@@ -349,14 +345,12 @@ impl TypedStatement {
 /// Whether an edge to `neighbour` means someone will read this statement's
 /// ROWS as if they were the whole answer.
 ///
-/// One law decides it, and [`Statement::notify`] fences the same sentence:
-/// **truncated rows may only travel where they cannot narrow an independent
-/// selection.**  An [`is_echo`] neighbour has none — it derives from us
-/// (`derive_from_parent`) or re-displays what we found, so a bound on our rows
-/// simply bounds the echo too, and our own truncation warning already says so.
-/// Any other neighbour computes a selection of its own, which `constrain_*`
-/// then retains against our rows, silently pruning neighbours of the rows we
-/// never fetched.
+/// One law decides it: **truncated rows may only travel where they cannot
+/// narrow an independent selection.**  An [`is_echo`] neighbour has none — it
+/// re-displays what we found, so a bound on our rows simply bounds the echo
+/// too, and our own truncation warning already says so.  Any other neighbour
+/// has rows of its own, which our rows, read as the whole answer, would
+/// silently prune of the neighbours of the rows we never fetched.
 ///
 /// `PreSeedSibling` carries no data at all.  `PreSeedLabel` always counts,
 /// echo or not: `run_trees` reads the selection for `@label` resolution,
@@ -772,44 +766,6 @@ impl Statement {
         Some(Rc::new(merged))
     }
 
-    /// Count total selected nodes across all selectors, without cloning.
-    /// Returns None if no selector has a selection.
-    fn selection_node_count(&self, ctx: &ExecutionContext) -> Option<usize> {
-        let mut total: Option<usize> = None;
-        ctx.registry
-            .for_each_selector(self.command().selectors(), |selector, state| {
-                if let Some(sel) = selector.get_selection(state) {
-                    *total.get_or_insert(0) += sel.nodes.len();
-                } else {
-                    total = None;
-                }
-            });
-        total
-    }
-
-    pub fn has_selection(&self, ctx: &ExecutionContext) -> bool {
-        self.selection_node_count(ctx).is_some()
-    }
-
-    /// Whether any selector's selection stopped at the result budget's LIMIT,
-    /// without cloning (`get_selection` builds a merged copy).  `Selection::
-    /// extend` ORs the flag, so asking per selector matches what the merged
-    /// selection would say.  Read by the budget fence in [`Statement::notify`].
-    fn selection_is_budget_bounded(&self, ctx: &ExecutionContext) -> bool {
-        let mut bounded = false;
-        ctx.registry
-            .for_each_selector(self.command().selectors(), |selector, state| {
-                if let Some(sel) = selector.get_selection(state) {
-                    bounded |= sel.budget_bounded;
-                }
-            });
-        bounded
-    }
-
-    pub fn propagation_priority(&self, ctx: &ExecutionContext) -> usize {
-        self.selection_node_count(ctx).unwrap_or(usize::MAX)
-    }
-
     /// Check if this statement's selectors have been computed (added to registry).
     pub(crate) fn is_computed(&self, ctx: &ExecutionContext) -> bool {
         self.command()
@@ -818,10 +774,9 @@ impl Statement {
     }
 
     /// EACH TOP-LEVEL STATEMENT IS ANSWERED WHOLE BEFORE THE NEXT STARTS
-    /// (unit C5), trees in source order: phases M, P and R, then its core
-    /// and its optional statements (the compiled core, then
-    /// [`Self::run_tree_worklist`], then, with the switch of A4 on, the
-    /// optional statements from their neighbours' final rows, [`optional`]),
+    /// (unit C5), trees in source order: phases M, P and R, then its cores
+    /// ([`compiled`]), its lone label uses ([`given::give_lone`]) and its
+    /// optional statements from their neighbours' final rows ([`optional`]),
     /// all inside one iteration.  ONE
     /// materialisation per tree: nesting no longer sequences; `;` is the
     /// only time axis.
@@ -871,9 +826,8 @@ impl Statement {
     ///   composes because each side's Phase R sees the other's layer).
     ///
     /// Trees run sequentially, so cross-tree `@label` deps and layer chaining
-    /// always see prior trees answered whole — this subsumes the old
-    /// PreSeedSibling pre-drains (the edges still exist for the notification
-    /// pass and the budget gate).  A `@label` always references a statement
+    /// always see prior trees answered whole (the `PreSeedSibling` edges
+    /// exist for the budget gate).  A `@label` always references a statement
     /// from an EARLIER tree (enforced at parse time by
     /// `build_dependency_graph`'s ordering rule), which has been answered by
     /// the time the referencing tree starts — so a layer's `@label` and a
@@ -881,11 +835,10 @@ impl Statement {
     /// mid-phase one.  Nothing of a later tree is visible to an earlier
     /// one: its layers are not yet made when the earlier tree is answered.
     ///
-    /// With the switch of unit A4 on, the compiler decides right after wave
-    /// 0 of each tree which of its cores it takes ([`compiled::TreePlan`]);
-    /// their statements are not refined and their own reads are not made,
-    /// since the compiled read replaces both (unit A4c, [`compiled`]).  Off,
-    /// nothing of it runs and the worklist answers every core.
+    /// The compiler decides right after wave 0 of each tree how it reads
+    /// its cores ([`compiled::TreePlan`]); their statements are not refined
+    /// and their own reads are not made, since the compiled read replaces
+    /// both (unit A4c, [`compiled`]).
     async fn run_trees(
         &self,
         ctx: &mut ExecutionContext,
@@ -972,8 +925,7 @@ impl Statement {
             // The layers each statement made, for the read that gives a
             // materialised source its layers' rows in a compiled core (unit
             // C3, [`given`]), and for the reference evaluator, which reads a
-            // statement's layers' rows by them under either executor (unit
-            // L1).
+            // statement's layers' rows by them (unit L1).
             for m in staged
                 .iter()
                 .filter(|m| m.statement.command().has_layer_spec())
@@ -1000,8 +952,8 @@ impl Statement {
             let statements: Vec<Rc<Statement>> =
                 staged.iter().map(|s| s.statement.clone()).collect();
             probe::wave_zero(ctx, cfg, &statements).await?;
-            // The switch of unit A4: which cores of this tree the compiler
-            // takes, decided from wave 0, which is all the plan reads.
+            // Which cores of this tree the compiler reads and how, decided
+            // from wave 0, which is all the plan reads.
             // Its root chosen with the count reads where the direction of a
             // core is in doubt (unit A4d, [`compiled::count_walks`]).
             // A label use in a core the compiler takes is given its labels'
@@ -1010,30 +962,22 @@ impl Statement {
             // materialised source has its layers' rows read there too (unit
             // C3): given the same way when few, read by the core's read by
             // its layers when many.
-            let tree_plan = if ctx.compile_core {
-                given::give_before_placement(ctx, cfg, all_statements, self, position).await?;
-                compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
-                let plan = compiled::Plan::of(all_statements, self, ctx);
-                // Kept for `askl explain`, which prints the placement made.
-                ctx.compiled
-                    .placements
-                    .push((position, plan.placed.clone()));
-                Some(compiled::TreePlan::decide(
-                    plan,
-                    all_statements,
-                    position,
-                    &ctx.compiled.given,
-                    &ctx.compiled.layered,
-                ))
-            } else {
-                None
-            };
-            let compiled_here: HashSet<usize> = tree_plan
-                .as_ref()
-                .map_or_else(HashSet::new, |t| t.compiled(all_statements));
-            let not_refined: HashSet<usize> = tree_plan
-                .as_ref()
-                .map_or_else(HashSet::new, |t| t.not_refined(all_statements));
+            given::give_before_placement(ctx, cfg, all_statements, self, position).await?;
+            compiled::count_walks(ctx, cfg, all_statements, self, position).await?;
+            let plan = compiled::Plan::of(all_statements, self, ctx);
+            // Kept for `askl explain`, which prints the placement made.
+            ctx.compiled
+                .placements
+                .push((position, plan.placed.clone()));
+            let tree_plan = compiled::TreePlan::decide(
+                plan,
+                all_statements,
+                position,
+                &ctx.compiled.given,
+                &ctx.compiled.layered,
+            );
+            let compiled_here: HashSet<usize> = tree_plan.compiled(all_statements);
+            let not_refined: HashSet<usize> = tree_plan.not_refined(all_statements);
             probe::refine(ctx, cfg, &statements, &not_refined).await?;
 
             // ---- Phase R: concurrent reads under tree-complete
@@ -1121,38 +1065,23 @@ impl Statement {
             // ---- The core and the optional statements: the tree is
             // answered whole here, before the next one starts, so a later
             // tree's labels (its layers' `@x`, its uses `#x`) read the final
-            // rows.  With the switch of unit A4 on, the cores the compiler
-            // takes are read first ([`compiled::compile_tree`]); the worklist
-            // then sends their statements nothing. ----
-            // A lone label use is then given its rows (unit C1), where a
-            // notification from its label used to give them.
-            if let Some(tree_plan) = &tree_plan {
-                compiled::compile_tree(ctx, cfg, all_statements, self, tree_plan).await?;
-                given::give_lone(ctx, cfg, &tree).await?;
-            }
-            // Keep the order of `all_statements`, which seeds the worklist.
-            let members: HashSet<*const Statement> = tree.iter().map(Rc::as_ptr).collect();
-            let tree: Vec<Rc<Statement>> = all_statements
-                .iter()
-                .filter(|s| members.contains(&Rc::as_ptr(s)))
-                .cloned()
-                .collect();
-            self.run_tree_worklist(ctx, cfg, &tree, &members).await?;
+            // rows.  Its cores are read first ([`compiled::compile_tree`]);
+            // a label use in no core is then given its labels' rows
+            // ([`given::give_lone`]). ----
+            compiled::compile_tree(ctx, cfg, all_statements, self, &tree_plan).await?;
+            given::give_lone(ctx, cfg, &tree).await?;
             // AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS
-            // (unit O1b): last, once every core of the tree is final (the
-            // compiled ones, and those the worklist answered), outward, as
-            // placed; the worklist notified none of them.
-            if let Some(tree_plan) = &tree_plan {
-                optional::read_optional_statements(
-                    ctx,
-                    cfg,
-                    all_statements,
-                    &tree_plan.plan.ir,
-                    &tree_plan.plan.placed,
-                    position,
-                )
-                .await?;
-            }
+            // (unit O1b): last, once every core of the tree is final,
+            // outward, as placed.
+            optional::read_optional_statements(
+                ctx,
+                cfg,
+                all_statements,
+                &tree_plan.plan.ir,
+                &tree_plan.plan.placed,
+                position,
+            )
+            .await?;
         }
         Ok(())
     }
@@ -1192,12 +1121,9 @@ impl Statement {
         //
         // Execution order no longer depends on these: trees run
         // sequentially and each tree's layers land as ONE materialisation, so
-        // ordering is structural.  The edges survive for their two
-        // remaining readers — the notification pass (`notify`
-        // short-circuits every `PreSeed*` edge explicitly) and the
-        // budget gate in `stage_read` (`PreSeedSibling` is the one
-        // dependent role with no data flow, so it does NOT clear the
-        // budget).
+        // ordering is structural.  Their reader is the budget gate in
+        // `stage_read` (`PreSeedSibling` is the one dependent role with no
+        // data flow, so it does NOT clear the budget).
         //
         // Construction: each top-level statement links to the most
         // recent layer-creating top-level statement before it — O(N)
@@ -1238,135 +1164,6 @@ impl Statement {
         for (s, role) in statements.iter().zip(roles) {
             s.get_state_mut().role = role;
         }
-    }
-
-    /// One tree's worklist, run as the last step of its tree
-    /// ([`Self::run_trees`]).  `members` are the tree's statements: a
-    /// dependent outside it is a label use of a later tree, which takes the
-    /// label's rows when its own tree starts.
-    ///
-    /// A label is used only by later top-level statements (the label order,
-    /// `parse::refuse_out_of_order`), and nothing else crosses a `;`: a
-    /// tree's statements notify only each other and the label uses of later
-    /// trees.  So each tree reaches its fixpoint before the next starts, and
-    /// a label use is given its label's final rows FIRST, before its parent
-    /// or its children notify it.  With one worklist over every tree, that
-    /// was a matter of which equally ready statement was taken first: taken
-    /// the other way round, a parent reached the use before its label had
-    /// spoken and the query was refused as a "circular dependency" (N4, A4;
-    /// `quiet @x "a"; "main" { #x }`).
-    async fn run_tree_worklist(
-        &self,
-        ctx: &mut ExecutionContext,
-        cfg: &ControlFlowGraph,
-        statements: &[Rc<Statement>],
-        members: &HashSet<*const Statement>,
-    ) -> Result<(), pest::error::Error<Rule>> {
-        let mut worklist = Worklist::new();
-
-        // Every label use of this tree takes its label's rows first: each
-        // label's statement is in an earlier tree, at its fixpoint.  One
-        // given its rows already (the switch of A4 on, unit C1) is not
-        // notified: a compiled core's statement is final, and a lone use has
-        // its rows.
-        for stmt in statements {
-            let key = statement_key(stmt);
-            if ctx.compiled.is_final(key) || ctx.compiled.is_lone(key) {
-                continue;
-            }
-            let providers: Vec<Rc<Statement>> = stmt
-                .get_state()
-                .dependencies
-                .iter()
-                .filter(|d| d.dependency_role == DependencyRole::User)
-                .map(|d| d.dependency.clone())
-                .collect();
-            for provider in providers {
-                let entries: Vec<StatementDependent> = provider
-                    .get_state()
-                    .dependents
-                    .iter()
-                    .filter(|d| {
-                        d.dependency_role == DependencyRole::User && Rc::ptr_eq(&d.statement, stmt)
-                    })
-                    .cloned()
-                    .collect();
-                for entry in entries {
-                    let issuer = Issuer {
-                        statement: Some(statement_key(stmt)),
-                        step: Step::Notify(statement_key(&provider)),
-                    };
-                    issued_for(issuer, provider.notify(ctx, cfg, &entry)).await?;
-                }
-            }
-        }
-
-        // Seed: every statement that already has a selection after root initialization.
-        for stmt in statements {
-            if stmt.has_selection(ctx) {
-                worklist.schedule(stmt.clone());
-            }
-        }
-
-        while let Some(current_statement) = worklist.pop_next(ctx) {
-            ctx.worklist_taken
-                .push(current_statement.command().span().start());
-            // Filtering is NOT re-applied: a command's filters are part of
-            // the predicate its rows were selected with, so re-running them
-            // Rust-side would be a no-op over rows that already satisfy them.
-
-            // No selection → nothing to propagate.
-            if !current_statement.has_selection(ctx) {
-                continue;
-            }
-
-            let stmt_label: String = current_statement
-                .command()
-                .selectors()
-                .map(|s| s.name().to_string())
-                .collect::<Vec<_>>()
-                .join(", ");
-            let _statement_iteration: tracing::span::EnteredSpan =
-                tracing::info_span!("statement_iteration", stmt = %stmt_label).entered();
-
-            // Yield to the runtime so tokio::time::timeout can fire if the
-            // query has exceeded its deadline.
-            tokio::task::yield_now().await;
-
-            // Notify dependents; reschedule those whose selection changed.
-            // They are all ready at once; the tie order says in which order.
-            let mut dependents = current_statement.get_state().dependents.clone();
-            ctx.tie_break.arrange(&mut dependents);
-            for dependent in dependents {
-                // A label use of a later tree: it takes the label's rows when
-                // its tree starts, once these are final.
-                if !members.contains(&Rc::as_ptr(&dependent.statement)) {
-                    continue;
-                }
-                // A statement of a compiled core is final (unit A4's switch;
-                // never with it off): nothing narrows or derives it.
-                if ctx.compiled.is_final(statement_key(&dependent.statement)) {
-                    continue;
-                }
-                // An optional statement is read once its tree's cores are
-                // final, from its neighbour's final rows (unit O1b, with the
-                // switch on): the worklist notifies it of nothing.
-                if ctx.compile_core && dependent.statement.get_state().role == Role::Optional {
-                    continue;
-                }
-                let issuer = Issuer {
-                    statement: Some(statement_key(&dependent.statement)),
-                    step: Step::Notify(statement_key(&current_statement)),
-                };
-                let result =
-                    issued_for(issuer, current_statement.notify(ctx, cfg, &dependent)).await?;
-                if result.changed {
-                    worklist.schedule(dependent.statement.clone());
-                }
-            }
-        }
-
-        Ok(())
     }
 
     async fn compute_nodes(
@@ -1801,245 +1598,6 @@ impl Statement {
             edges_truncated,
         ))
     }
-
-    /// Notify the dependent statement's execution state about change in the
-    /// state of a dependency.
-    ///
-    /// When children notify their parent (role=Parent) they **conjoin**: the
-    /// parent is constrained once per participating child, against that
-    /// child's own selection, so it retains only nodes that have evidence
-    /// with EVERY one of them.  `X { A ; B }` means *has evidence with A and
-    /// with B*; the disjunction is spelled `X { A B }`, several selectors in
-    /// one command.  An empty participant therefore empties the parent, just
-    /// as a lone empty child does today.
-    ///
-    /// No deferral: each conjunct is an independently sound upper bound and
-    /// `retain` is monotone and idempotent, so children may constrain in any
-    /// order, as they resolve, and re-constraining by an already-applied
-    /// sibling is a no-op.  The worklist reschedules the parent on every
-    /// child's change, which is what makes the fixpoint the full conjunction.
-    pub async fn notify(
-        &self,
-        ctx: &mut ExecutionContext,
-        cfg: &ControlFlowGraph,
-        dependent: &StatementDependent,
-    ) -> Result<PropagationResult, pest::error::Error<Rule>> {
-        let _update_dependency: tracing::span::EnteredSpan =
-            tracing::debug_span!("notify").entered();
-
-        // PreSeed edges carry no selection data — they exist only to
-        // express "compute me after this dep's selection has applied."
-        // Ordering is guaranteed by sequential tree execution (labels
-        // reference earlier trees only); by the time `run_tree_worklist` is
-        // calling `notify`, the receiver's `compute_selected` has
-        // already run with the right `eph` and resolved labels.
-        // Nothing to propagate.
-        if dependent.dependency_role.is_pre_seed() {
-            return Ok(PropagationResult { changed: false });
-        }
-
-        // The budget law, fenced where both ends of the edge are visible:
-        // **truncated rows may only travel where they cannot narrow an
-        // independent selection.**  [`edge_consumes_rows`] establishes it by
-        // clearing the result budget for every edge that carries rows; this
-        // assert catches a change that lets one slip through.
-        //
-        // Two ways an edge is safe.  The receiver is an echo — it has no
-        // selection of its own to lose, it derives from us.  Or the rule for
-        // optional statements already blocks this notification, which is how a
-        // truncated flag travels BACK from an echo we just fed: the echo is an
-        // optional statement by construction, so it may seed a receiver that
-        // has nothing but may never narrow one that has resolved.  That second
-        // arm asks [`optional_notifier_blocks`] rather than restating it — a
-        // fence that disagreed with the rule it guards would be worse than
-        // none.
-        //
-        // It cannot live in `constrain_selection`, where the rows are actually
-        // retained against: that sees a bare `Selection` and has no way to
-        // tell an echo from a statement with an independent selection to lose.
-        debug_assert!(
-            !self.selection_is_budget_bounded(ctx)
-                || is_echo(&dependent.statement)
-                || optional_notifier_blocks(
-                    self.get_state().role,
-                    dependent.statement.has_selection(ctx)
-                ),
-            "a budget_bounded (truncated) selection reached a data-originating \
-             dependent: composition would treat the rows that fit the LIMIT as \
-             the whole answer"
-        );
-
-        if dependent.dependency_role == DependencyRole::Parent {
-            // A child takes part iff it has selectors and is not a display-only
-            // optional unit — the membership test is unchanged; only what we do
-            // with the members is.  Collect the participants' selections up
-            // front so the immutable `ctx` read is over before the mutable
-            // `notify_from_selection` calls begin.  These are `Rc` HANDLES, not
-            // owned copies -- they alias the children's live registry entries.
-            // What keeps the snapshot honest is `Rc::make_mut` in
-            // `constrain_by_*`: a constrain that fires while these are held
-            // copies first, so no participant observes a mid-loop narrowing.
-            // Mutating a selection through any path that is not copy-on-write
-            // would break the conjunction fixpoint here.  Each carries its own
-            // role, because an optional participant may seed the
-            // parent but may not narrow it (`optional_notifier_blocks`).  And
-            // each its own relationship: a child's word says how THAT child is
-            // reached, so siblings with different words are each tested on
-            // their own line (`"a" { calls "b"; has "c" }`).
-            let selections: Vec<(crate::span::Span, Role, Edge, Rc<Selection>)> = dependent
-                .statement
-                .children()
-                .filter(|child| child.command().has_selectors() && !is_echo(child))
-                .filter_map(|child| {
-                    let text = child.command().query_statement_span().clone();
-                    let role = child.get_state().role;
-                    let edge = child.edge_expr().row_test();
-                    child.get_selection(ctx).map(|sel| (text, role, edge, sel))
-                })
-                .collect();
-
-            // Nothing to conjoin yet — an unresolved participant simply has
-            // not spoken.  It will notify when it resolves, and its conjunct
-            // will narrow the parent then.
-            if selections.is_empty() {
-                return Ok(PropagationResult { changed: false });
-            }
-
-            let mode = dependent.statement.listing_mode();
-            let parent_scope = build_parent_scope(&dependent.statement, ctx);
-            let demands = build_family_demands(&dependent.statement);
-            // The children scope stays the UNION of the participants' ids.
-            // It bounds the neighbourhood PREFETCH, not the semantics: the
-            // gate is the per-child constrain below.  Intersecting it would
-            // drop the edges to the siblings the parent is displayed with.
-            //
-            // A participant that is cut is bound by the rows it has: the
-            // scope says it holds only part of its side either way.
-            let scope_ids =
-                index::db_diesel::canonical_ids(selections.iter().flat_map(|(_, _, _, sel)| {
-                    match sel.instance_ids() {
-                        Operand::Whole(rows) => rows.into_ids(),
-                        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
-                    }
-                }));
-            // Only the participants are in it; a sibling that has not
-            // spoken yet is not, so the families read here speak for these
-            // ids and no further.
-            let children_scope = ScopeContext::Scope {
-                ids: scope_ids,
-                filter: None,
-                whole_side: false,
-            };
-            // Only the second budget gate applies here; the children scope
-            // above is a `Scope`, so the budget goes.
-            let bound = ReadBound::of(
-                &ctx.eph,
-                !either_side_scoped(&parent_scope, &children_scope),
-            );
-
-            // What a probe found for the parent, if one resolved it: a
-            // derive stays within it (see `NotificationContext::within`).
-            let within: Option<Set<SymbolInstanceId, Whole>> = ctx
-                .probes
-                .resolved(statement_key(&dependent.statement))
-                .cloned();
-
-            // One constrain per participant.  The FIRST call may find the
-            // parent without a selection and derive it from that child
-            // alone; every later call sees a selection and constrains it, so
-            // the fixpoint is the intersection — and derivation runs at most
-            // once, with no extra SQL for the conjunction.
-            let mut changed = false;
-            for (child_text, child_role, rel_type, selection) in &selections {
-                let res = dependent
-                    .statement
-                    .command()
-                    .notify_from_selection(
-                        dependent.statement.predicate(),
-                        ctx,
-                        &cfg.index,
-                        selection,
-                        child_text,
-                        *child_role,
-                        DependencyRole::Parent,
-                        *rel_type,
-                        mode,
-                        dependent.statement.get_state().role == Role::Optional,
-                        parent_scope.clone(),
-                        children_scope.clone(),
-                        demands,
-                        bound,
-                        within.as_ref(),
-                    )
-                    .await?;
-
-                changed |= res.changed;
-                dependent
-                    .statement
-                    .get_state_mut()
-                    .warnings
-                    .extend(res.warnings);
-            }
-            return Ok(PropagationResult { changed });
-        }
-
-        // Original flow for Child and User roles.
-        // Resolve rel_type at the single call site instead of duplicating
-        // the role-based match in each accept_notification implementation.
-        let rel_type = match &dependent.dependency_role {
-            DependencyRole::Child => dependent.statement.edge_expr().row_test(),
-            DependencyRole::Parent | DependencyRole::User => self.edge_expr().row_test(),
-            // Unreachable: PreSeed* notifications are short-circuited at
-            // the top of `notify`.  Use the notifier's rel_type as a
-            // defensive default rather than panic.
-            DependencyRole::PreSeedSibling | DependencyRole::PreSeedLabel(_) => {
-                self.edge_expr().row_test()
-            }
-        };
-        let notif_ctx = NotificationContext {
-            role: dependent.dependency_role.clone(),
-            rel_type,
-            mode: dependent.statement.listing_mode(),
-            receiver_is_echo: is_echo(&dependent.statement),
-            receiver_is_some: matches!(dependent.statement.kind(), ChildKind::Some),
-            receiver_lists: dependent.statement.get_state().role == Role::Optional,
-            within: ctx
-                .probes
-                .resolved(statement_key(&dependent.statement))
-                .cloned(),
-        };
-        let parent_scope = build_parent_scope(&dependent.statement, ctx);
-        let children_scope = build_children_scope(&dependent.statement, ctx);
-        let demands = build_family_demands(&dependent.statement);
-        // Only the second budget gate applies to a notification's read.
-        let bound = ReadBound::of(
-            &ctx.eph,
-            !either_side_scoped(&parent_scope, &children_scope),
-        );
-        let res = dependent
-            .statement
-            .command()
-            .accept_notification(
-                dependent.statement.predicate(),
-                ctx,
-                &cfg.index,
-                self,
-                notif_ctx,
-                parent_scope,
-                children_scope,
-                demands,
-                bound,
-            )
-            .await?;
-
-        let changed = res.changed;
-        dependent
-            .statement
-            .get_state_mut()
-            .warnings
-            .extend(res.warnings);
-        Ok(PropagationResult { changed })
-    }
 }
 
 /// One reference the answer draws as an edge: its two ends, where it is
@@ -2174,40 +1732,6 @@ fn core_records(statements: &[Rc<Statement>]) -> Vec<core::CoreRecord> {
         .collect()
 }
 
-struct Worklist(Vec<Rc<Statement>>);
-
-impl Worklist {
-    fn new() -> Self {
-        Worklist(Vec::new())
-    }
-
-    /// Add a statement to the worklist if not already present.
-    fn schedule(&mut self, stmt: Rc<Statement>) {
-        if !self.0.iter().any(|s| Rc::ptr_eq(s, &stmt)) {
-            self.0.push(stmt);
-        }
-    }
-
-    /// Remove and return the statement with the lowest propagation_priority;
-    /// among equals, the one the execution's tie order picks.
-    fn pop_next(&mut self, ctx: &mut ExecutionContext) -> Option<Rc<Statement>> {
-        let priorities: Vec<usize> = self.0.iter().map(|s| s.propagation_priority(ctx)).collect();
-        let idx = choose_ready(&priorities, &mut ctx.tie_break)?;
-        Some(self.0.swap_remove(idx))
-    }
-}
-
-/// The position of the item to take next: one of the lowest `priorities`,
-/// chosen among equals by `tie`, in the order they are held.  Under the
-/// default tie order this is the first of them, as `min_by_key` takes.
-fn choose_ready(priorities: &[usize], tie: &mut TieBreak) -> Option<usize> {
-    let least = *priorities.iter().min()?;
-    let tied: Vec<usize> = (0..priorities.len())
-        .filter(|&i| priorities[i] == least)
-        .collect();
-    Some(tied[tie.pick(tied.len())])
-}
-
 /// Canonicalize resolved symbol ids for label resolution: sorted, deduped.
 ///
 /// Selection nodes are per-INSTANCE and arrive in raw, unordered SQL result
@@ -2247,40 +1771,5 @@ impl Hierarchy for Statement {
                 .statements()
                 .filter(|child| !matches!(child.kind, ChildKind::Drawn(_))),
         )
-    }
-}
-
-#[cfg(test)]
-mod worklist_tests {
-    use super::choose_ready;
-    use crate::execution_context::{TieBreak, TieOrder};
-
-    #[test]
-    fn the_worklist_takes_the_least_selected_and_the_seed_breaks_ties() {
-        // Positions 1, 3 and 4 are equally ready.
-        let priorities = [3, 1, 2, 1, 1];
-        let take = |order: TieOrder| choose_ready(&priorities, &mut TieBreak::new(order));
-        assert_eq!(
-            take(TieOrder::AsWritten),
-            Some(1),
-            "today's order: the first"
-        );
-        assert_eq!(take(TieOrder::Reversed), Some(4), "the last");
-        let shuffled: std::collections::BTreeSet<_> = (0..32)
-            .map(|seed| take(TieOrder::Shuffled(seed)).unwrap())
-            .collect();
-        assert_eq!(
-            shuffled,
-            [1, 3, 4].into(),
-            "only tied items, each for some seed"
-        );
-        assert_eq!(
-            choose_ready(&[], &mut TieBreak::new(TieOrder::Reversed)),
-            None
-        );
-        assert_eq!(
-            choose_ready(&[5], &mut TieBreak::new(TieOrder::Reversed)),
-            Some(0)
-        );
     }
 }

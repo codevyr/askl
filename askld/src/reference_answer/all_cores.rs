@@ -1,14 +1,12 @@
-//! `all` IS A SOURCE LIKE ANY OTHER (unit E2, after unit C2).  With the
-//! switch of unit A4 on, a core with the source `all` is compiled.  Where
+//! `all` IS A SOURCE LIKE ANY OTHER (unit E2, after unit C2).  A core with
+//! the source `all` is compiled.  Where
 //! `all`'s own read is whole it is handed on as ids, as any whole
 //! statement; where it is cut, `all` is walked to, its statement's rows the
 //! rows a walk from its neighbour reaches, tested in SQL by the statement's
-//! filter conjunction.  The worklist read `all` by itself, cut at the read
-//! cap, and narrowed it in Rust, so it could lose rows that relate.
+//! filter conjunction.
 //!
-//! Each query here runs with the switch on and off and is held to the
-//! oracle: where the answer is whole the compiled answer equals the oracle's
-//! (and the worklist's, where the worklist is whole too).
+//! Each query here is held to the oracle: where the answer is whole it
+//! equals the oracle's; where it is cut, every row is the oracle's.
 
 use super::corpus::Case;
 use super::differential::{oracle_rows, run_with, within, Answer};
@@ -31,26 +29,22 @@ fn case(
     }
 }
 
-/// The query run with the switch on and off, and the oracle's rows.
-fn runs(case: &Case) -> (Answer, Answer, super::differential::Rows) {
+/// The query run, and the oracle's rows.
+fn runs(case: &Case) -> (Answer, super::differential::Rows) {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
-        let index = || crate::test_util::get_shared_index(case.fixture);
-        let on = run_with(index().await, case, TieOrder::AsWritten, true, None)
+        let index = crate::test_util::get_shared_index(case.fixture).await;
+        let on = run_with(index, case, TieOrder::AsWritten, None)
             .await
             .unwrap();
-        let off = run_with(index().await, case, TieOrder::AsWritten, false, None)
-            .await
-            .unwrap();
-        (on, off, oracle)
+        (on, oracle)
     })
 }
 
-/// A core with `all` and a start elsewhere is compiled, and the switch-on
-/// answer is the oracle's, whole.  The worklist answers these whole too, so
-/// the two agree.
+/// A core with `all` and a start elsewhere is compiled, and the answer is
+/// the oracle's, whole.
 #[test]
 fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
     for (fixture, query) in [
@@ -79,7 +73,7 @@ fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
         ),
     ] {
         let case = case(fixture, query, None, None);
-        let (on, off, oracle) = runs(&case);
+        let (on, oracle) = runs(&case);
         assert_eq!(
             on.compiled, on.cores,
             "`{query}`: a core with `all` was not compiled: {on:?}"
@@ -91,23 +85,19 @@ fn a_core_with_all_is_compiled_and_answers_as_the_oracle() {
             None,
             "`{query}`: on {on:?} oracle {oracle:?}"
         );
-        if !off.cut {
-            assert_eq!(on.rows, off.rows, "`{query}`: on {on:?} off {off:?}");
-        }
     }
 }
 
-/// THE WORKLIST'S CUT READ OF `all` LOSES ROWS THAT RELATE.  `all where
-/// func` matches 21 functions here, ten of which call `"lock"`.  With the
-/// read cap at 12 and the probe cap at 3, the worklist reads `all where
-/// func` by itself, cut at 12 of the 21, and keeps the callers among those;
-/// the compiled core walks from `"lock"` to its ten callers, within the cap,
-/// and returns them all, whole.  With the read cap at 3 the walk itself is
+/// A WALK TO `all` KEEPS EVERY ROW THAT RELATES.  `all where func` matches
+/// 21 functions here, ten of which call `"lock"`.  With the read cap at 12
+/// and the probe cap at 3, `all where func` read by itself would be cut at
+/// 12 of the 21; the compiled core walks from `"lock"` to its ten callers,
+/// within the cap, and returns them all, whole.  With the read cap at 3 the walk itself is
 /// cut: the answer is a lower bound, "at least N", every row the oracle's.
 #[test]
 fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     let query = r#"all where func { "lock" }"#;
-    let (on, off, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(12), Some(3)));
+    let (on, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(12), Some(3)));
     assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
     assert!(!on.cut, "`{query}`: the walk from `lock` is whole: {on:?}");
     assert_eq!(
@@ -115,12 +105,7 @@ fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
         None,
         "`{query}`: on {on:?} oracle {oracle:?}"
     );
-    // The premise: the worklist's cut read of `all` lost callers.
-    assert!(off.cut, "{off:?}");
-    assert_eq!(within(&off.rows, &oracle, false), None, "{off:?}");
-    assert_ne!(off.rows, oracle, "{off:?}");
-
-    let (on, _off, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(3), Some(3)));
+    let (on, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(3), Some(3)));
     assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
     assert!(on.cut, "`{query}`: the walk past the cap is cut: {on:?}");
     assert!(on.notices.iter().any(|n| n.contains("at least")), "{on:?}");
@@ -131,14 +116,14 @@ fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     );
 }
 
-/// The query run with the switch on under `budgets`, and the oracle's rows.
+/// The query run under `budgets`, and the oracle's rows.
 fn on_within(case: &Case, budgets: crate::plan::Budgets) -> (Answer, super::differential::Rows) {
     let rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&rt, async {
         let oracle = oracle_rows(&reference_answer(case.fixture, case.query).unwrap());
         let index = crate::test_util::get_shared_index(case.fixture).await;
-        let on = run_with(index, case, TieOrder::AsWritten, true, Some(budgets))
+        let on = run_with(index, case, TieOrder::AsWritten, Some(budgets))
             .await
             .unwrap();
         (on, oracle)
@@ -162,7 +147,7 @@ fn a_core_only_all_could_start_is_read_from_all() {
         (TEST_INPUT_B, r#"all where func { some macro }"#),
     ] {
         let case = case(fixture, query, None, None);
-        let (on, off, oracle) = runs(&case);
+        let (on, oracle) = runs(&case);
         assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(!on.cut, "`{query}`: {on:?}");
@@ -172,7 +157,6 @@ fn a_core_only_all_could_start_is_read_from_all() {
             None,
             "`{query}`: on {on:?} oracle {oracle:?}"
         );
-        assert_eq!(off.compiled, 0, "`{query}`: {off:?}");
     }
 }
 

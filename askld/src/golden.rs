@@ -106,7 +106,7 @@ fn mode() -> Mode {
 }
 
 /// `askld/golden`, or the directory `ASKL_GOLDEN_DIR` names (test support:
-/// unit A5 records the suite under the compiled core's switch into a copy).
+/// a run recorded into a copy, to be compared with the repository's).
 fn golden_dir() -> PathBuf {
     match std::env::var_os("ASKL_GOLDEN_DIR") {
         Some(dir) => PathBuf::from(dir),

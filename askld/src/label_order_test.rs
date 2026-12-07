@@ -8,7 +8,7 @@
 //! - a use whose label a later statement defines is refused;
 //! - a use inside the top-level statement that defines its label is refused
 //!   as "not executable yet" (the user, 2026-12-02: it is no rule of the
-//!   language, the new executor may run it later), and the refusal does not
+//!   language, the compiled core may run it later), and the refusal does not
 //!   depend on the order the engine happens to take statements in;
 //! - a use of an earlier statement's label always runs, whatever that order,
 //!   and is never told its label takes part in a cycle.
@@ -99,7 +99,7 @@ fn a_label_used_inside_the_statement_that_defines_it_is_refused_in_every_order()
 }
 
 /// A label cycle inside one statement is the same case, and the label the
-/// refusal names no longer depends on which use is notified first (N4, A7).
+/// refusal names does not depend on the tie order.
 #[test]
 fn a_label_cycle_inside_one_statement_names_the_same_label_in_every_order() {
     let query = r#"

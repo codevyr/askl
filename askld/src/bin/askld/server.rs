@@ -180,14 +180,7 @@ pub async fn run(serve_args: ServeArgs) -> std::io::Result<()> {
         sql_trace_log: serve_args
             .sql_trace_log
             .then(crate::sql_trace_log::SqlTraceLog::stderr),
-        compile_core: serve_args.compile_core,
     });
-    if !askl_data.compile_core {
-        warn!(
-            "ASKL_COMPILE_CORE is off: cores are answered by the worklist \
-             (the off value goes away with the worklist, unit A7)"
-        );
-    }
     if askl_data.sql_trace_log.is_some() {
         warn!("ASKL_SQL_TRACE_LOG is on: every statement and its bind values go to the log");
     }

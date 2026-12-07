@@ -408,7 +408,6 @@ tokens! {
         Given => "given", "the rows its source gives it before its tree is placed: its labels' rows that pass its own words, read by id, without a notification; or its layers' rows that pass its own words, to the probe cap";
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
-        Notify => "notify", "a notification from the statement it names (notify:%n), which changed its selection";
         After => "after", "an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final";
         Stage => "stage", "the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read";
         Notices => "notices", "the warnings and notices said once every statement ran";

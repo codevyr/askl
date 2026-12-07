@@ -1,11 +1,11 @@
 use crate::statement::Role;
 use crate::test_util::{
     format_edges, get_shared_db_url, get_shared_index, run_query, run_query_err,
-    run_query_probe_traced, run_query_probe_traced_with_executor, run_query_traced,
-    run_query_with_budget, run_query_with_edge_cap, run_query_with_read_cap, TEST_INPUT_A,
-    TEST_INPUT_B, TEST_INPUT_CONTAINMENT, TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN,
-    TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC, TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH,
-    TEST_INPUT_STRUCT_FIELDS, TEST_INPUT_TREE_BROWSER, VERB_TEST,
+    run_query_probe_traced, run_query_traced, run_query_with_budget, run_query_with_edge_cap,
+    run_query_with_read_cap, TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_CONTAINMENT,
+    TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC,
+    TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH, TEST_INPUT_STRUCT_FIELDS,
+    TEST_INPUT_TREE_BROWSER, VERB_TEST,
 };
 use index::db_diesel::{FamilyDemands, ReadBound};
 use index::symbols::{SymbolId, SymbolInstanceId};
@@ -1404,24 +1404,14 @@ fn non_existent_child_warning() {
 
     assert_eq!(res.nodes.as_vec(), vec![]);
     let warnings: Vec<String> = res.warnings.iter().map(|w| w.to_string()).collect();
-    if crate::test_util::suite_compile_core() {
-        // The compiled core (unit A5c), read from the outer "a": the walk
-        // from it reaches b, the inner "a" is tested against b and none of
-        // its rows relate (b calls nothing), so the inner "a" is named
-        // against the middle as the outer "a" narrows it.
-        assert_eq!(
-            warnings,
-            vec![r#"`"a"` matched symbols, but none of them relate to `{"a"}`"#]
-        );
-    } else {
-        // The worklist: a's callees (b) do not call a.  The middle
-        // statement is where the query goes empty; the outer "a" only
-        // inherits it.
-        assert_eq!(
-            warnings,
-            vec![r#"`{"a"}` matched symbols, but none of them also relate to `"a"`"#]
-        );
-    }
+    // Read from the outer "a" (unit A5c): the walk from it reaches b, the
+    // inner "a" is tested against b and none of its rows relate (b calls
+    // nothing), so the inner "a" is named against the middle as the outer
+    // "a" narrows it.
+    assert_eq!(
+        warnings,
+        vec![r#"`"a"` matched symbols, but none of them relate to `{"a"}`"#]
+    );
 }
 
 // ============================================================================
@@ -1502,60 +1492,6 @@ fn root_statements_still_get_their_reference_edges() {
         vec!["20-30"],
         "foo calls bar and both are roots, so the edge must survive without \
          either statement's parents family"
-    );
-}
-
-#[test]
-fn a_capped_attempt_escalates_to_a_composition_that_bounds_it() {
-    // "Find all spinlocks in kernel module x", in miniature.  The fixture's
-    // `modx` contains ten functions; `lock` has ten callers; exactly one
-    // function is both.  At cap 5 neither neighbour bounds the middle
-    // statement on its own, and the composition of the two does.
-    //
-    // Derivation is ONE method retried with a strictly more restrictive
-    // composition, so the sequence is the whole point:
-    //   r0  its own predicate            -> capped (22 instances)
-    //   r1  the tightest neighbour alone -> capped (lock has 11)
-    //   r2  that neighbour AND the other -> 1, resolved
-    //
-    // Composing at r1 would have been wasted work on every query where one
-    // neighbour is enough; not composing at r2 leaves this one unbounded.
-    const QUERY: &str = r#"mod("modx") { some { "lock" } }"#;
-    // The worklist's refinement rounds, pinned to the worklist (goes with
-    // it, unit A7); the compiled core skips them (A4c) and is checked below.
-    let (res, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, QUERY, 5, false);
-
-    let middle: Vec<_> = acts
-        .iter()
-        .filter(|a| a.query_statement.trim() == r#"some { "lock" }"#)
-        .collect();
-    assert!(
-        middle.iter().any(|a| a.round == 1 && a.resolved.is_none()),
-        "premise: one neighbour alone must NOT bound it, or this proves \
-         nothing about composing: {acts:?}"
-    );
-    assert_eq!(
-        middle.last().map(|a| a.resolved),
-        Some(Some(1)),
-        "composing both neighbours bounds it to the single function that is \
-         inside modx AND calls lock: {acts:?}"
-    );
-
-    let mut nodes: Vec<i64> = res.nodes.as_vec().iter().map(|i| (*i).into()).collect();
-    nodes.sort();
-    assert_eq!(
-        nodes,
-        vec![10, 1001, 3000],
-        "the module, the one function inside it that calls lock, and lock"
-    );
-
-    // The compiled core (the default since unit A6) answers the same.
-    let (res, _) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 5);
-    let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(ids, vec![10, 1001, 3000], "the compiled core");
-    assert!(
-        said.is_empty(),
-        "the compiled core: nothing was cut, got {said:?}"
     );
 }
 
@@ -1718,31 +1654,14 @@ fn asking_keeps_a_row_the_cut_lists_never_reached() {
 fn an_ask_that_cannot_be_answered_leaves_the_statement_incomplete() {
     // `brook` makes 1,700 references, none of them to `knob`, and `knob` is
     // referred to 1,951 times.  At a cap of eight an ask may read 1,600
-    // references, so neither side of "does brook refer to knob" can be read.
-    // The engine does not know, and says what it said before there was an
-    // ask: the statement is a subset.
+    // references.  The compiled core walks the pairs within its budget, and
+    // the answer is whole: flood and knob.
     let query = r#""flood" or "brook" { "knob" or "spare" }"#;
     let fixture = crate::test_util::TEST_INPUT_MANY_OCCURRENCES_FEW_PAIRS;
     let (_, truth) = incomplete_and_ids(&run_query_with_read_cap(fixture, query, 0));
     assert_eq!(truth, vec![10, 110], "premise: flood and knob");
 
-    // The worklist's ask, pinned to the worklist (goes with it, unit A7).
-    let (worklist, _) = crate::test_util::run_query_with_executor(fixture, query, false, Some(8));
-    let (said, ids) = incomplete_and_ids(&worklist);
-    assert_eq!(ids, truth, "nothing unrelated is shown");
-    // The two names are one expression of one statement, read once and
-    // narrowed once, so it is said once, of the expression (two names side
-    // by side were two selectors, and it was said once per name); nothing
-    // is said of the variables, whose question could be answered.
-    assert!(
-        !said.is_empty() && said.iter().all(|w| w.contains(r#"`"flood" or "brook"`"#)),
-        "the functions could not be accounted for, and only they: {:?}",
-        said
-    );
-
-    // The compiled core (the default since unit A6) walks the pairs within
-    // its walk budget and answers whole at the same cap (A5, class (b)).
-    let (compiled, _) = crate::test_util::run_query_with_executor(fixture, query, true, Some(8));
+    let (compiled, _) = crate::test_util::run_query_with_context(fixture, query, Some(8));
     let (said, ids) = incomplete_and_ids(&compiled);
     assert_eq!(ids, truth, "the compiled core: flood and knob");
     assert!(said.is_empty(), "the compiled core is whole: {said:?}");
@@ -1812,98 +1731,6 @@ fn a_cut_statement_is_a_subset_of_the_answer() {
 }
 
 #[test]
-fn a_probe_walks_from_one_neighbour_and_tests_the_other() {
-    // `mod("modx") { { refs "lock" } }`: what modx holds or refers to, and
-    // which refers to lock.  One function, `in_1`.
-    //
-    // At a cap of one a role may read ten rows.  As roles neither neighbour
-    // fits: what encloses a reference to `lock` is eleven rows, and modx holds
-    // ten functions, more than the cap.  Every role had to fit alone, so
-    // composing the two answered "too many" as well, and the statement was
-    // left cut.  Walking from `lock` reads its ten references, and each
-    // declaration reached is tested against modx.
-    const QUERY: &str = r#"mod("modx") { { refs "lock" } }"#;
-    // The worklist's refinement probe, pinned to the worklist (goes with it,
-    // unit A7); the compiled core skips it (A4c) and is checked below.
-    let (res, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, QUERY, 1, false);
-    let middle: Vec<_> = acts
-        .iter()
-        .filter(|a| a.query_statement.trim() == r#"{ refs "lock" }"#)
-        .collect();
-    assert!(
-        middle.iter().any(|a| a.round == 1 && a.resolved.is_none()),
-        "premise: one neighbour alone does not bound it: {acts:?}"
-    );
-    assert_eq!(
-        middle.last().map(|a| a.resolved),
-        Some(Some(1)),
-        "walking from one neighbour and testing the other bounds it: {acts:?}"
-    );
-
-    let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(ids, vec![10, 1001, 3000], "modx, in_1 and lock");
-    assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-
-    // The compiled core (the default since unit A6) answers the same.
-    let (res, _) = run_query_probe_traced(TEST_INPUT_ESCALATION, QUERY, 1);
-    let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(ids, vec![10, 1001, 3000], "the compiled core");
-    assert!(
-        said.is_empty(),
-        "the compiled core: nothing was cut, got {said:?}"
-    );
-}
-
-#[test]
-fn a_statement_the_probe_resolved_is_derived_within_what_the_probe_found() {
-    // `mod("modx") { { "lock" } }`: the middle statement has no predicate of
-    // its own.  The probe resolves it between its two neighbours to the one
-    // function that is inside modx AND calls lock.  A statement like that
-    // never read its own probe result: it was derived again from whichever
-    // neighbour spoke first, under the row limit -- here from `lock`, whose
-    // ten callers do not fit a cap of five -- so the answer was a cut sample
-    // of one side although the probe already held the exact set.
-    let query = r#"mod("modx") { { "lock" } }"#;
-    // The worklist's refinement round, pinned to the worklist (goes with it,
-    // unit A7); the compiled core skips it (A4c).  The answers below are
-    // asserted under both executors.
-    let (_, acts) = run_query_probe_traced_with_executor(TEST_INPUT_ESCALATION, query, 5, false);
-    assert_eq!(
-        acts.iter()
-            .filter(|a| a.query_statement.trim() == r#"{ "lock" }"#)
-            .last()
-            .map(|a| a.resolved),
-        Some(Some(1)),
-        "premise: the probe resolves the middle to one instance: {acts:?}"
-    );
-
-    let filtered = r#"context project("test_project"); mod("modx") { { "lock" } }"#;
-    for worklist in [true, false] {
-        let run = |q: &str| {
-            if worklist {
-                crate::test_util::run_query_with_executor(TEST_INPUT_ESCALATION, q, false, Some(5))
-                    .0
-            } else {
-                run_query_with_read_cap(TEST_INPUT_ESCALATION, q, 5)
-            }
-        };
-        let (said, ids) = incomplete_and_ids(&run(query));
-        assert_eq!(
-            ids,
-            vec![10, 1001, 3000],
-            "modx, in_1 and lock (worklist: {worklist})"
-        );
-        assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-
-        // With a filter in force the middle was probed before this change,
-        // and resolved -- and was still derived from `lock` alone and cut.
-        let (said, ids) = incomplete_and_ids(&run(filtered));
-        assert_eq!(ids, vec![10, 1001, 3000], "worklist: {worklist}");
-        assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-    }
-}
-
-#[test]
 fn an_echo_follows_its_cut_parent_down() {
     // Four functions; two of them call `lock`, the other two call `hot`.
     // `X { { } ; "lock" }` keeps the two, and the echo lists what THEY refer
@@ -1957,8 +1784,8 @@ fn a_capped_derive_is_flagged_and_said() {
     // applies the safety LIMIT but returned bare ids, so a derivation built
     // from a truncated id-fetch produced a selection that was neither flagged
     // (M3 would let it constrain) nor warned (the Phase-R warning sites ran
-    // before it existed).  `{ "lock" }`: the wrapper derives lock's callers —
-    // ten of them — via `notify_from_selection`.
+    // before it existed).  `{ "lock" }`: the wrapper is read from lock's
+    // callers, ten of them.
     //
     // At read_cap = 3 the derive read caps at four of ten, so the answer shows
     // lock plus four callers; the flag must be carried and the warning said.
@@ -2132,38 +1959,11 @@ fn a_cut_statement_shows_only_what_its_neighbour_confirms() {
         complete.nodes.as_vec()
     );
 
-    // At read_cap = 2 the search read stops at three of its hits.  The two
-    // halves of the old rule ("a capped selection neither narrows nor is
-    // narrowed") part ways here.
-    //
-    //  * The cut search does not narrow `fn_basic`: it holds some of its
-    //    hits, so it cannot show that none contains it.  `fn_basic` stays.
-    //  * The cut search IS narrowed by `fn_basic`, which was read in full:
-    //    a hit that does not contain it is no part of the answer whichever
-    //    hits were read.  The three used to be kept, and shown.
-    //
-    // And nothing claims "none of them relate": only some were looked at.
-    // That is the worklist's reading (the switch off).
+    // At read_cap = 2 the compiled core (unit C3) reads the search's layer
+    // by its layers inside its one read, from `fn_basic`: nothing is cut,
+    // and the answer is the uncapped one, empty.
     let query = r#"search("foo") { "fn_basic" }"#;
-    let (capped, _) =
-        crate::test_util::run_query_with_executor(TEST_INPUT_SEARCH, query, false, Some(2));
-    let (said, ids) = incomplete_and_ids(&capped);
-    assert_eq!(ids, vec![110], "fn_basic alone; no search hit is confirmed");
-    assert_eq!(said.len(), 1, "the search says it was cut: {:?}", said);
-    assert!(
-        !capped
-            .warnings
-            .iter()
-            .any(|w| w.message.contains("none of them")),
-        "a cut statement cannot say none of its rows relate: {:?}",
-        capped.warnings
-    );
-
-    // The compiled core (unit C3) reads the search's layer by its layers
-    // inside its one read, from `fn_basic`: nothing is cut, and the answer
-    // is the uncapped one, empty.
-    let (compiled, _) =
-        crate::test_util::run_query_with_executor(TEST_INPUT_SEARCH, query, true, Some(2));
+    let (compiled, _) = crate::test_util::run_query_with_context(TEST_INPUT_SEARCH, query, Some(2));
     assert!(
         compiled.nodes.as_vec().is_empty(),
         "the compiled answer is the uncapped one: {:?}",
@@ -5911,27 +5711,17 @@ fn a_label_read_by_a_later_layer_holds_its_statements_final_rows() {
         used
     };
     let fixture = crate::test_util::TEST_INPUT_NAME_IN_MANY_STRUCTS;
-    // The default executor (checked against the golden answer), then the
-    // worklist: the order of the statements is not the executor's.
-    let runs = [
-        (run_query(fixture, QUERY), run_query(fixture, USE)),
-        (
-            crate::test_util::run_query_with_executor(fixture, QUERY, false, None).0,
-            crate::test_util::run_query_with_executor(fixture, USE, false, None).0,
-        ),
-    ];
-    for (layered, used) in &runs {
-        assert_eq!(
-            made(layered),
-            vec![11],
-            "the layer is seeded by the label's final rows (S1.lockf only)"
-        );
-        assert_eq!(
-            symbols(used),
-            vec![11, 30],
-            "a plain use gets the same rows"
-        );
-    }
+    let (layered, used) = (run_query(fixture, QUERY), run_query(fixture, USE));
+    assert_eq!(
+        made(&layered),
+        vec![11],
+        "the layer is seeded by the label's final rows (S1.lockf only)"
+    );
+    assert_eq!(
+        symbols(&used),
+        vec![11, 30],
+        "a plain use gets the same rows"
+    );
 }
 
 /// `symbol_id` is a union type, and the argument's TYPE picks the arm: an
@@ -12891,21 +12681,11 @@ fn probe_resolves_and_matches_predicate_emission() {
         "one anchored fusable statement probes alone"
     );
     assert_eq!(wave_0[0].resolved, Some(1), "\"a\" is exactly one instance");
-    // The `{}` has no predicate of its own, so the worklist probes it only
-    // once a neighbour resolved, with that neighbour bound in.  The compiled
-    // core does not probe it: it is read once, from its neighbour's rows
-    // (unit O1c).
-    let (_, worklist) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, false);
+    // The `{}` has no predicate of its own and is not probed: it is read
+    // once, from its neighbour's rows (unit O1c).
     assert!(
-        worklist
-            .iter()
-            .any(|a| a.round == 1 && a.resolved.is_some()),
-        "the worklist probes the optional statement with \"a\" bound in: {worklist:?}"
-    );
-    let (_, compiled) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, true);
-    assert!(
-        compiled.iter().all(|a| a.round == 0),
-        "the compiled core does not refine the optional statement: {compiled:?}"
+        acts.iter().all(|a| a.round == 0),
+        "the optional statement is not refined: {acts:?}"
     );
 
     let (fallback, acts0) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
@@ -12949,106 +12729,14 @@ fn probe_skips_layer_and_derived_statements() {
 // Semi-join refinement rounds (cost-based execution, F3)
 // ============================================================================
 
-#[test]
-fn refinement_resolves_capped_statement() {
-    // cap=5: `all` (11 instances) caps in wave 0; `"b"` resolves.  Round 1
-    // re-probes the outer statement under the child's refs+has role
-    // branches (the `{ }` default relationship counts either edge kind)
-    // and unions the branch results: the INSTANCES around the calls of b (a,
-    // main, the file, and the directory's instance in that file -- not the
-    // directory's other instance, which encloses no call) plus b's containers.
-    const QUERY: &str = r#"all { "b" }"#;
-    // The worklist's refinement rounds, pinned to the worklist (goes with
-    // it, unit A7): the compiled core walks to `all` and skips them (unit
-    // C2).  The answers are compared under the default executor below.
-    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 5, false);
-
-    let outer: Vec<_> = acts
-        .iter()
-        .filter(|a| a.query_statement.starts_with("all"))
-        .collect();
-    assert_eq!(outer.len(), 2, "wave-0 cap + one refinement: {:?}", acts);
-    assert_eq!(outer[0].resolved, None, "wave 0 must cap at 5");
-    assert_eq!(outer[0].round, 0);
-    assert_eq!(
-        outer[1].resolved,
-        Some(4),
-        "what encloses a call of b: a, main, the file, and the dir instance in it"
-    );
-    assert_eq!(outer[1].round, 1);
-    let child = acts
-        .iter()
-        .find(|a| a.query_statement.trim() == r#""b""#)
-        .expect("child must probe in wave 0");
-    assert_eq!(child.resolved, Some(1));
-
-    // Identical output whether the statement resolves in wave 0 (cap
-    // 1000), via refinement (cap 4), or never (cap 0, predicate path).
-    let (wave0, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
-    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
-    assert_eq!(refined.nodes.as_vec(), wave0.nodes.as_vec());
-    assert_eq!(refined.nodes.as_vec(), unprobed.nodes.as_vec());
-    assert_eq!(
-        format_edges(refined.edges),
-        format_edges(unprobed.edges),
-        "edges must match the unprobed path"
-    );
-}
-
-#[test]
-fn refinement_cascades_through_unanchored_middle() {
-    // The worst-case shape in miniature: a broad anchored container, an
-    // unanchored pure-constraint middle, a selective leaf.  cap=4:
-    //   wave 0: `all` caps; `"g"` resolves.
-    //   round 1: the middle `func { }` — never wave-0 probed (unanchored,
-    //            and its inherited bare type selector is not even a
-    //            selector) — re-probes its filter conjunction under the
-    //            leaf's refs/has role branches and resolves to f.
-    //   round 2: the outer re-probes under the middle's roles and resolves.
-    // The middle's resolved ids also feed the outer's children scope in
-    // place of the bare `func` condition the index would otherwise have
-    // to materialise in full.
-    const QUERY: &str = r#"all { func { "g" } }"#;
-    // The worklist's refinement rounds, pinned to the worklist (goes with
-    // it, unit A7): the compiled core walks to `all` and skips them (unit
-    // C2).  The answers are compared under the default executor below.
-    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 4, false);
-
-    assert_eq!(acts.len(), 4, "no wasted probes: {:?}", acts);
-    let middle = acts
-        .iter()
-        .find(|a| a.query_statement.starts_with("func"))
-        .expect("middle statement must refine");
-    assert_eq!(middle.round, 1);
-    assert_eq!(middle.resolved, Some(1), "callers of g = f alone");
-    let outer_refined = acts
-        .iter()
-        .find(|a| a.query_statement.starts_with("all") && a.round == 2)
-        .expect("outer must resolve in round 2, after the middle");
-    assert_eq!(
-        outer_refined.resolved,
-        Some(3),
-        "what encloses a call of f (d, file, dir) ∪ f's containers"
-    );
-
-    // Identical across probe regimes.
-    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
-    assert_eq!(refined.nodes.as_vec(), unprobed.nodes.as_vec());
-    assert_eq!(format_edges(refined.edges), format_edges(unprobed.edges));
-    assert!(
-        refined.nodes.as_vec().contains(&SymbolInstanceId::new(96)),
-        "f (caller of g) must be in the result"
-    );
-}
-
 // ============================================================================
 // Anchored ⇒ in the core: a name is a constraint, a type word is not
 // ============================================================================
 
 #[test]
 fn a_named_type_word_constrains_its_scope_probed_or_not() {
-    // A statement anchored by a name constrains its scope, and the probe that
-    // resolves it agrees with the worklist.  (Written before L3 also as
+    // A statement anchored by a name constrains its scope, probed or not.
+    // (Written before L3 also as
     // `filter("exact_name", "d")`, a name filter whose command had no selector
     // of its own and came out anchored AND an optional statement; that word is
     // gone, decision 6.)
@@ -13081,15 +12769,6 @@ fn type_filter_alone_stays_non_constraining() {
     // regardless, exactly as bare `func` leaves a caller chain alone.
     const QUERY: &str = r#"macro { "e" }"#;
     let (res, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 1000);
-    // The worklist's refinement: the compiled core reads an optional
-    // statement once, from its neighbour's rows, and does not probe it (unit
-    // O1c).
-    let (_, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 1000, false);
-    let outer = acts
-        .iter()
-        .find(|a| a.query_statement.starts_with("macro"))
-        .expect("the type-filter statement refines under the child's role");
-    assert_eq!(outer.resolved, Some(0), "no macro calls e: {:?}", acts);
     assert_eq!(
         res.nodes.as_vec(),
         vec![SymbolInstanceId::new(95)],
@@ -13207,87 +12886,6 @@ fn an_empty_sibling_empties_the_parent() {
 }
 
 #[test]
-fn refinement_starts_with_one_participant_of_the_conjunction() {
-    // Cost side of the conjunction.  Both children are resolved, but the
-    // first attempt composes only the TIGHTEST one, and it succeeds — so no
-    // wider composition is tried and the refined set is a superset (5) that
-    // the worklist narrows to the 3 containers.
-    //
-    // Composing both would resolve to exactly 3 and leave the worklist
-    // nothing to do, and `a_capped_attempt_escalates_to_a_composition_that_
-    // bounds_it` shows that happening. It is not done here because it is not
-    // needed here: on the corpus, composing unconditionally took
-    // `mod("amdgpu") { func { "drm_dev_enter" } }` from 400 ms to 2.7 s.
-    // Composition is for when one neighbour is not enough.
-    const QUERY: &str = r#"all { "b" ; "e" }"#;
-    // The worklist's refinement rounds, pinned to the worklist (goes with
-    // it, unit A7): the compiled core walks to `all` and skips them (unit
-    // C2).  The answers are compared under the default executor below.
-    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 6, false);
-
-    for name in [r#""b""#, r#""e""#] {
-        let child = acts
-            .iter()
-            .find(|a| a.query_statement.trim() == name)
-            .unwrap_or_else(|| panic!("{name} must probe in wave 0: {acts:?}"));
-        assert_eq!(child.resolved, Some(1), "{name} is exactly one instance");
-    }
-    let outer: Vec<_> = acts
-        .iter()
-        .filter(|a| a.query_statement.starts_with("all"))
-        .collect();
-    assert_eq!(outer.len(), 2, "wave-0 cap + one refinement: {acts:?}");
-    assert_eq!(outer[0].resolved, None, "all's 11 instances cap at 6");
-    assert_eq!(
-        outer[1].resolved,
-        Some(4),
-        "the tightest child alone — a superset of the conjunction, which the \
-         worklist narrows to the 2 containers: {acts:?}",
-    );
-
-    // The refined regime must still answer like the unprobed one.
-    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
-    assert_eq!(refined.nodes.as_vec(), unprobed.nodes.as_vec());
-    assert_eq!(format_edges(refined.edges), format_edges(unprobed.edges));
-}
-
-#[test]
-fn refinement_binds_a_participant_with_an_unresolved_sibling() {
-    // Under the union a partial merge was unusable — an unresolved sibling
-    // could only add ids, so binding what had resolved so far
-    // under-approximated and deleted answers.  A conjunction has no such
-    // obligation: every conjunct is an independently sound upper bound, so
-    // one resolved participant binds even while its sibling is still
-    // capped.  Here `some` (11 instances) caps at 6, `"g"` resolves, and
-    // the outer refines off `"g"` alone to g's 4 callers/containers.
-    const QUERY: &str = r#"all { some ; "g" }"#;
-    // The worklist's refinement rounds, pinned to the worklist (goes with
-    // it, unit A7): the compiled core walks to `all` and skips them (unit
-    // C2).  The answers are compared under the default executor below.
-    let (refined, acts) = run_query_probe_traced_with_executor(TEST_INPUT_A, QUERY, 6, false);
-    assert!(
-        acts.iter()
-            .filter(|a| a.query_statement.trim() == "some")
-            .all(|a| a.resolved.is_none()),
-        "the inner bare `some` must stay capped: {acts:?}",
-    );
-    let outer: Vec<_> = acts
-        .iter()
-        .filter(|a| a.query_statement.starts_with("all {"))
-        .collect();
-    assert_eq!(
-        outer.last().and_then(|a| a.resolved),
-        Some(3),
-        "the outer binds the one resolved participant rather than waiting \
-         for its sibling: {acts:?}",
-    );
-
-    let (unprobed, _) = run_query_probe_traced(TEST_INPUT_A, QUERY, 0);
-    assert_eq!(refined.nodes.as_vec(), unprobed.nodes.as_vec());
-    assert_eq!(format_edges(refined.edges), format_edges(unprobed.edges));
-}
-
-#[test]
 fn func_scope_conjoins_siblings_but_disjoins_selectors() {
     // The same discriminator in the shape a user actually writes: a type
     // selector as the parent rather than `all`.
@@ -13327,8 +12925,7 @@ fn func_scope_conjoins_siblings_but_disjoins_selectors() {
 // constraining statements along two routes sharing nothing but itself
 // (statement/core.rs).  TEST_INPUT_A: main(942) -> {a(91), b(92)},
 // a -> b, d(94) -> {e(95), f(96)}, f -> g(97).  Every result test runs at
-// probe caps 0 / 5 / 1000, so the worklist and the refinement planner must
-// agree.
+// probe caps 0 / 5 / 1000: the answer must not depend on the probes.
 
 fn roles_of(query: &str) -> std::collections::HashMap<String, Role> {
     let root = crate::parser::parse(query).unwrap();
@@ -13414,37 +13011,18 @@ fn siblings_with_no_common_caller_are_reported_once_by_name() {
     // child and the other empties it.
     for cap in [0, 5, 1000] {
         let notes = notes_at(r#"func { "b" ; "e" }"#, cap);
-        if crate::test_util::suite_compile_core() {
-            // The compiled core reads the core from "e" (unit E4: its
-            // walks are counted cheaper): the walk reaches `func` (d), whose
-            // test against "b" empties it; "b" is named against `func` as
-            // "e" narrows it.  At probe cap 0 neither child is whole and
-            // nothing is known of either's work: from "b", the first
-            // written, and "e" is named.
-            let named = if cap == 0 { r#""e""# } else { r#""b""# };
-            assert_eq!(
-                notes,
-                vec![format!(
-                    "`{named}` matched symbols, but none of them relate to `func`"
-                )],
-                "cap {cap}"
-            );
-            continue;
-        }
-        // The worklist: one note, on `func`, naming either child.
-        assert_eq!(notes.len(), 1, "cap {cap}: {notes:?}");
-        let note = &notes[0];
-        assert!(
-            note.starts_with("`func` matched symbols, but none of them also relate to "),
-            "{note}"
-        );
-        assert!(
-            note.contains(r#"`"b"`"#) || note.contains(r#"`"e"`"#),
-            "{note}"
-        );
-        assert!(
-            !note.contains("Line 1:") && !note.contains("children"),
-            "{note}"
+        // The compiled core reads the core from "e" (unit E4: its walks are
+        // counted cheaper): the walk reaches `func` (d), whose test against
+        // "b" empties it; "b" is named against `func` as "e" narrows it.  At
+        // probe cap 0 neither child is whole and nothing is known of
+        // either's work: from "b", the first written, and "e" is named.
+        let named = if cap == 0 { r#""e""# } else { r#""b""# };
+        assert_eq!(
+            notes,
+            vec![format!(
+                "`{named}` matched symbols, but none of them relate to `func`"
+            )],
+            "cap {cap}"
         );
     }
 }
@@ -13452,7 +13030,7 @@ fn siblings_with_no_common_caller_are_reported_once_by_name() {
 #[test]
 fn a_parent_that_empties_its_child_is_reported_once_by_name() {
     // a calls b, not e: the two resolve independently and empty each other.
-    // Whichever notifies first is the origin; the echo back is inherited.
+    // One note names both.
     for cap in [0, 5, 1000] {
         let notes = notes_at(r#""a" { "e" }"#, cap);
         assert_eq!(notes.len(), 1, "cap {cap}: {notes:?}");
@@ -14049,11 +13627,9 @@ fn an_edge_cap_bounds_edges_without_touching_nodes_or_warnings() {
 
 #[test]
 fn a_capped_provider_is_flagged_through_the_label_path() {
-    // The label path is the one notification route that does not go through
-    // `notify_from_selection`: `#res` receives the provider\'s selection via
-    // `derive_from_provider` (a clone) and constrains through `labels.rs`\'s
-    // own `try_constrain_notification` override.  This is a black-box pin on
-    // that route: a capped provider must mirror the same short answer and the
+    // `#res`, a lone label use, receives the provider\'s selection via
+    // `derive_from_provider` (a clone, `given::give_lone`).  This is a
+    // black-box pin on that route: a capped provider must mirror the same short answer and the
     // incompleteness warning must be beside it; uncapped must mirror the full
     // answer silently.  (Scope, honestly: a mutant that scrubs `capped` on
     // the clone is currently observation-EQUIVALENT here, because every
@@ -14627,30 +14203,24 @@ fn the_exclusions_a_statement_inherits_run() {
     assert!(nodes.contains(&SymbolInstanceId::new(91)), "{nodes:?}");
 }
 
-/// The worklist takes equally ready statements in an order the execution's
-/// tie order decides (`ExecutionContext::tie_break`).  `"a"` and `"b"`
-/// resolve to one row each and are taken in another order when the tie
-/// order is reversed; the answer must not follow.
+/// The tie order (`ExecutionContext::tie_break`) orders equally ready
+/// items; the answer must not follow it.
 #[test]
 fn reversing_the_tie_order_leaves_an_order_free_answer_alone() {
     use crate::execution_context::TieOrder;
     use crate::test_util::run_query_with_tie_order;
     const QUERY: &str = r#"func { "a" ; "b" }"#;
     let answer = |order: TieOrder| {
-        let (res, taken) = run_query_with_tie_order(TEST_INPUT_A, QUERY, order);
+        let res = run_query_with_tie_order(TEST_INPUT_A, QUERY, order);
         let mut nodes: Vec<i64> = res.nodes.as_vec().iter().map(|id| (*id).into()).collect();
         nodes.sort_unstable();
         let mut edges = format_edges(res.edges);
         edges.sort();
         let warnings: Vec<String> = res.warnings.iter().map(|w| format!("{w:?}")).collect();
-        ((nodes, edges, warnings), taken)
+        (nodes, edges, warnings)
     };
-    let (as_written, taken_as_written) = answer(TieOrder::AsWritten);
-    let (reversed, taken_reversed) = answer(TieOrder::Reversed);
-    assert_ne!(
-        taken_as_written, taken_reversed,
-        "the reversed tie order takes the tied statements in another order"
-    );
+    let as_written = answer(TieOrder::AsWritten);
+    let reversed = answer(TieOrder::Reversed);
     assert_eq!(as_written, reversed);
     assert_eq!(as_written.0, vec![91, 92, 942]);
 }

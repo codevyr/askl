@@ -23,8 +23,8 @@ pub enum ScopeContext {
         /// rows (`ids`) or by its predicate (`filter`).  A family read to its
         /// end against such a scope is then silent about a row only if the
         /// row relates to none of them.  False when some neighbour is left
-        /// out (a bare child that will be derived later, or a scope made of
-        /// the participants of one notification): the family then speaks
+        /// out (a bare child that will be derived later, or a cut
+        /// neighbour's rows): the family then speaks
         /// only for the rows in `ids`.
         whole_side: bool,
     },
@@ -1012,7 +1012,7 @@ impl Index {
         //
         // `capped` says this statement's OWN rows were cut, and nothing more:
         // the selection is then a subset of what the statement means, so it
-        // must not narrow a neighbour (see `SelectorState::constrain_selection`).
+        // must not narrow a neighbour.
         // It uses the bound actually applied, so it fires for the safety cap
         // (composed reads) and for the budget (bare reads) alike.
         //

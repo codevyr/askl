@@ -1,7 +1,6 @@
 //! A CORE TOO BIG FOR ONE READ IS READ IN STAGES FROM ITS WHOLE STATEMENTS
 //! (unit G1a; `14-to-d1-plan.md` §3.1; `DECISIONS.md` §4d: "the engine
-//! splits the core as if with labels, plus a pass back"), with the switch of
-//! unit A4 on.
+//! splits the core as if with labels, plus a pass back").
 //!
 //! A core whose one read the plan stops at (more than K tests or D levels,
 //! `plan::place::Stop`) is read statement by statement from what is

@@ -1,5 +1,4 @@
-//! A SOURCE GIVES ITS STATEMENT'S ROWS (units C1 and C3), with the switch
-//! of unit A4 on.  `13-a7-plan.md` §2(b); `7-ir.md` §10.  Two sources, one
+//! A SOURCE GIVES ITS STATEMENT'S ROWS (units C1 and C3).  `13-a7-plan.md` §2(b); `7-ir.md` §10.  Two sources, one
 //! law, two reads:
 //!
 //! - A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1).
@@ -11,8 +10,8 @@
 //! `union`) is GIVEN its rows: its labels' statements, in earlier top-level
 //! statements, are answered whole before its tree starts (unit C5), and the
 //! use's rows are theirs, filtered by the use's own words, in SQL.  That is
-//! the read [`crate::verb::Selector::derive_from_provider`] makes, made here
-//! without a notification, issued as [`Step::Given`].  Two places:
+//! the read [`crate::verb::Selector::derive_from_provider`] makes, issued as
+//! [`Step::Given`].  Two places:
 //!
 //! - **In a core the compiler takes** ([`give_before_placement`]): right
 //!   after wave 0, before the tree is placed, as the plan's `stage=before`
@@ -32,10 +31,11 @@
 //!   exact wherever it is anchored; that reads another tree's statement
 //!   inside this one and is not done here.  OPEN (C1).
 //! - **A lone label use** (a core of one, or a statement drawn by itself;
-//!   [`give_lone`]): after the tree's compiled cores, before its worklist,
-//!   with the scopes and family demands a notification's read has, so its
-//!   rows and families are what the notification gave.  Its worklist then
-//!   sends it no notification from its labels.
+//!   [`give_lone`]): after the tree's compiled cores, with the scopes and
+//!   family demands of its own read, so its rows come with its families.  A
+//!   lone statement that joins label uses and other sources under `union`
+//!   has its other sources' rows from its own read (phase R) and its label
+//!   uses' rows from here.
 //!
 //! # A materialised source (unit C3)
 //!
@@ -62,8 +62,7 @@
 //! that a user sees, "matched no symbols", is said from this read, and the
 //! layer's own notice (a `search` cut at its `limit`) from phase M, as
 //! before.  A layer is the source as it was materialised: a `search` cut at
-//! its `limit` gives the rows its layer holds, whole for the core, as the
-//! worklist reads it.
+//! its `limit` gives the rows its layer holds, whole for the core.
 //!
 //! # A union of the two (unit X2)
 //!
@@ -234,8 +233,7 @@ fn in_cores_taken(
 /// give, [`super::compiled::CompiledFacts::layered`]):
 ///
 /// - a label use (unit C1): its labels' rows filtered by its own words
-///   ([`find_symbol_by_instance_id`], the read a notification derives it
-///   with), its rows only.  With no words of its own it is its labels' rows
+///   ([`find_symbol_by_instance_id`]), its rows only.  With no words of its own it is its labels' rows
 ///   and nothing is read.
 /// - a materialised source (unit C3, [`give_layer`]): its layers' rows that
 ///   pass its words, to the probe cap.
@@ -283,8 +281,7 @@ fn labels_rows(ctx: &ExecutionContext, statement: &Statement) -> (Vec<SymbolInst
 }
 
 /// The label rows `ids` (cut when `cut`) that pass `statement`'s own words,
-/// read by id ([`find_symbol_by_instance_id`], the read a notification
-/// derives a label use with), its rows only; with no words of its own they
+/// read by id ([`find_symbol_by_instance_id`]), its rows only; with no words of its own they
 /// are its rows and nothing is read.
 async fn labels_rows_under_words(
     ctx: &ExecutionContext,
@@ -506,12 +503,13 @@ async fn give_union(
 }
 
 /// THE LONE LABEL USES OF A TREE (`statements`, its members), given their
-/// rows after its compiled cores and before its worklist: every statement
-/// that uses labels only and is in no compiled core (every core of two or
-/// more statements is compiled, in one read or in stages, unit G1a).  Each of its label uses derives from its label's
-/// statement as a notification would have it derive (the same read, with
-/// the same scopes, family demands and bound, made at the same point), and
-/// says a cut as the notification says it.
+/// rows after its compiled cores: every statement that uses a label and is
+/// in no compiled core (every core of two or more statements is compiled,
+/// in one read or in stages, unit G1a), whether it uses labels only or joins
+/// them with other sources under `union`.  Each of its label uses is read
+/// from its label's statement ([`crate::verb::Selector::derive_from_provider`],
+/// with the scopes, family demands and bound of the statement's own read),
+/// and says a cut where its label is cut.
 pub(super) async fn give_lone(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
@@ -519,7 +517,8 @@ pub(super) async fn give_lone(
 ) -> Result<(), pest::error::Error<Rule>> {
     for statement in statements {
         let key = statement_key(statement);
-        if !uses_labels_only(statement) || ctx.compiled.is_final(key) {
+        let providers = providers(statement);
+        if providers.is_empty() || ctx.compiled.is_final(key) {
             continue;
         }
         let parent_scope = build_parent_scope(statement, ctx);
@@ -531,7 +530,7 @@ pub(super) async fn give_lone(
         );
         let command = statement.command();
         let mut cut_said = false;
-        for provider in providers(statement) {
+        for provider in providers {
             if !provider.command().has_selectors() || provider.get_selection(ctx).is_none() {
                 continue;
             }
@@ -581,7 +580,6 @@ pub(super) async fn give_lone(
                 });
             }
         }
-        ctx.compiled.lone.insert(key);
     }
     Ok(())
 }

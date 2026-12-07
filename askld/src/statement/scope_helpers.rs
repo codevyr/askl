@@ -78,10 +78,8 @@ fn all_descendants_optional(stmt: &Statement) -> bool {
 /// A CUT NEIGHBOUR'S ROWS ARE PART OF ITS SIDE.  They are some of the rows
 /// the neighbour means, so a family read against them is silent about the
 /// rest, and the scope says so (`whole_side: false`): the family then speaks
-/// for the ids bound and no further.  The ids are still bound.  This is what
-/// `Statement::notify` already does on the child-to-parent edge, whose scope
-/// is the participants of one notification, cut or not, with `whole_side:
-/// false`.  Both scope builders ask this one question.
+/// for the ids bound and no further.  The ids are still bound.  Both scope
+/// builders ask this one question.
 fn rows_are_whole_side(neighbour: &Selection) -> bool {
     !neighbour.cut()
 }
@@ -98,7 +96,7 @@ fn bound_rows(neighbour: &Selection) -> Vec<SymbolInstanceId> {
 }
 
 /// AN EDGE TO AN OPTIONAL STATEMENT IS READ ONCE, BY THE OPTIONAL STATEMENT
-/// (unit O1c), with the switch [`ExecutionContext::compile_core`] on.
+/// (unit O1c).
 ///
 /// An optional statement is read last, from its neighbour's final rows
 /// ([`super::optional`]), and its read holds its family toward that
@@ -116,12 +114,8 @@ fn bound_rows(neighbour: &Selection) -> Vec<SymbolInstanceId> {
 /// nodes.  So the side is `Absent`, as one with no statement on it: neither
 /// its references nor its containment are read (a `Deferred` side still
 /// reads its containment).
-///
-/// With the switch off the worklist derives every optional statement and
-/// reads both ends, as before.
 fn read_later(neighbour: &Statement, ctx: &ExecutionContext) -> bool {
-    ctx.compile_core
-        && neighbour.get_state().role == Role::Optional
+    neighbour.get_state().role == Role::Optional
         && (!neighbour.is_computed(ctx) || neighbour.get_selection(ctx).is_none())
 }
 
@@ -137,7 +131,7 @@ pub(super) fn build_parent_scope(statement: &Statement, ctx: &ExecutionContext) 
         Some(parent) if read_later(&parent, ctx) => ScopeContext::Absent,
         Some(parent) => {
             // What a compiled core kept of the parent, before it is installed
-            // as the parent's selection (unit A4c; never with the switch off).
+            // as the parent's selection (unit A4c).
             if let Some(kept) = ctx.compiled.kept_of(statement_key(&parent)) {
                 return ScopeContext::Scope {
                     ids: kept.ids.clone(),
@@ -241,7 +235,7 @@ pub(super) fn build_children_scope(statement: &Statement, ctx: &ExecutionContext
         }
         any_read_now = true;
         // What a compiled core kept of the child, before it is installed as
-        // the child's selection (unit A4c; never with the switch off).
+        // the child's selection (unit A4c).
         if let Some(kept) = ctx.compiled.kept_of(statement_key(&child)) {
             // An empty one still forces the Scope branch, as an empty
             // probe-resolved set does: it means "this child has no row".
@@ -349,8 +343,8 @@ pub(super) fn build_family_demands(statement: &Statement) -> FamilyDemands {
     };
     let mut children_rel: Option<Edge> = None;
     // The one mode every child lists under, if they are all echoes.  An echo
-    // lists exactly what its mode admits (`derive_from_parent` reads under
-    // the same filter), so the family it reads need hold nothing else.  A
+    // lists exactly what its mode admits (its read, `super::optional`, is
+    // made under the same filter), so the family it reads need hold nothing else.  A
     // child with a predicate of its own is found behind a fold and needs the
     // whole family as evidence; so does `unnest`, which has no filter.
     let mut listing: Option<Option<TraversalMode>> = None;
@@ -418,11 +412,7 @@ mod tests {
     ///
     /// Not a `run_query*` funnel: the scopes are asked of the statement tree
     /// and the context the funnels do not hand back.
-    fn settled_scopes(
-        leaf: &str,
-        read_cap: usize,
-        compile_core: bool,
-    ) -> (bool, bool, ScopeContext, ScopeContext) {
+    fn settled_scopes(leaf: &str, read_cap: usize) -> (bool, bool, ScopeContext, ScopeContext) {
         let middle_text = format!("func {{ {leaf} }}");
         let query = format!("mod(\"modx\") {{ {middle_text} }}");
         let mut rt = tokio::runtime::Runtime::new().unwrap();
@@ -434,7 +424,6 @@ mod tests {
             let mut ctx = ExecutionContext::new(roots);
             ctx.probe_cap = read_cap;
             ctx.eph.set_read_cap(read_cap);
-            ctx.compile_core = compile_core;
             ast.execute(&mut ctx, &cfg).await.unwrap();
             let middle = find(&ast, &middle_text).expect("func");
             let leaf = find(&ast, leaf).expect("leaf");
@@ -448,40 +437,12 @@ mod tests {
         })
     }
 
-    /// A CUT NEIGHBOUR'S IDS ARE BOUND AS PART OF ITS SIDE.  They are some of
-    /// the rows the neighbour means, so a family read against them is silent
-    /// about the rest; the scope says so (`whole_side: false`), on the parent
-    /// side and on the children side alike.  A whole neighbour's ids are its
-    /// side.
-    ///
-    /// At a cap of 3, `func` (what modx holds or refers to) and `g"in_*"` (ten
-    /// functions) are both cut.  Uncapped, `func { g"lo*" }` settles whole and
-    /// not empty (`in_1` calls `lock`), so both are bound by their rows.
-    ///
-    /// Pinned to the worklist, whose cut reads it needs (goes with the
-    /// worklist, unit A7); the compiled core is checked in the next test.
-    #[test]
-    fn a_cut_neighbour_is_bound_as_part_of_its_side() {
-        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3, false);
-        assert!(
-            middle_cut && leaf_cut,
-            "premise: both are cut at a cap of 3"
-        );
-        assert_eq!(whole_side(&children), Some(false), "a cut child");
-        assert_eq!(whole_side(&parent), Some(false), "a cut parent");
-
-        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"lo*""#, 0, false);
-        assert!(!middle_cut && !leaf_cut, "premise: nothing is cut uncapped");
-        assert_eq!(whole_side(&children), Some(true), "a whole child");
-        assert_eq!(whole_side(&parent), Some(true), "a whole parent");
-    }
-
-    /// The compiled core (the default since unit A6) reads the same core at
-    /// a cap of 3 within its walk budget: neither statement is cut, and each
-    /// is bound by what the compiled read kept, its whole side.
+    /// The compiled core reads `mod("modx") { func { g"in_*" } }` at a cap of
+    /// 3 within its walk budget: neither statement is cut, and each is bound
+    /// by what the compiled read kept, its whole side.
     #[test]
     fn a_compiled_core_binds_its_neighbours_whole_at_a_small_cap() {
-        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3, true);
+        let (middle_cut, leaf_cut, children, parent) = settled_scopes(r#"g"in_*""#, 3);
         assert!(!middle_cut && !leaf_cut, "neither is cut");
         assert_eq!(whole_side(&children), Some(true), "a whole child");
         assert_eq!(whole_side(&parent), Some(true), "a whole parent");
