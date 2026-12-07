@@ -11,10 +11,18 @@
 //!
 //! - SEEDS: the core's whole statements: those whose wave-0 probe resolved,
 //!   and those a source gave their rows (units C1, C3, X2).
-//! - A ROUND reads every statement next to a whole one by itself, bound by
+//! - A ROUND reads a statement next to a whole one by itself, bound by
 //!   all its whole neighbours: one compiled read of the sub-core {the
 //!   statement, those neighbours} ([`Nodes`] with that sub-core's lines,
-//!   rooted at the one whose walk is cheapest, unit E4), the round's reads concurrently.
+//!   rooted at the one whose walk is cheapest, unit E4).  READS ARE MADE
+//!   CHEAPEST FIRST (unit E5): of the statements that could be read, the
+//!   round reads the one whose read the estimator finds cheapest, and
+//!   beside it, concurrently, those that cannot be wasted (every neighbour
+//!   whole: `plan::place::Placer::cheapest_first`).
+//! - WHAT A READ WALKED IS FED BACK (unit E5, law 5 "fresh"): each bounded
+//!   step from the whole statement a stage or ring is driven from is the
+//!   count of that walk ([`walked_counts`]), as a count read would have
+//!   found it, so the next round is placed from it.
 //! - WHOLE (no walk past its budget, its rows within the read cap): the
 //!   statement becomes whole, its rows handed on as ids exactly as unit C1
 //!   hands on a label's ([`StagedHow::Whole`], bound by [`Nodes::given`],
@@ -81,8 +89,8 @@ use super::compiled::{
 };
 use super::*;
 use crate::plan::place::{CorePlan, Driver, Read as PlacedRead, Ring, RootWhy, Round, Stop};
-use crate::plan::{ConditionOp, Value};
-use index::db_diesel::{CoreNode, CoreRead, CoreRows, WalkBudgets};
+use crate::plan::{Arm, ConditionOp, Count, End, Value, Walk};
+use index::db_diesel::{CoreNode, CoreRead, CoreRows, CoreWalked, WalkBudgets, WalkedArm};
 use std::collections::BTreeSet;
 
 /// At most this many stage reads per statement of a core read in stages
@@ -458,6 +466,9 @@ async fn read_round(
         let statement = &statements[p.statement - 1];
         let rows = result.map_err(|e| failed(statement, "read a stage of a core", e))?;
         record_below(ctx, statements, &p.read, &rows, p.cut_by_input);
+        if p.from.contains(&p.root) {
+            feed_walked(ctx, statements, p.root, &p.lines, &rows.walked);
+        }
         if one_read
             && covers_the_core(&p, core, &all_lines)
             && !p.cut_by_input
@@ -604,6 +615,7 @@ async fn read_ring(
         budgets,
     };
     let cut_by_input = nodes.cut_by_input(&members);
+    let root_whole = nodes.given(ring.root).is_some();
     // The whole neighbours of each pending statement, in the whole core.
     let whole_neighbours: Vec<BTreeSet<Value>> = ring
         .statements
@@ -634,6 +646,9 @@ async fn read_ring(
         .await
         .map_err(|e| failed(&statements[ring.around - 1], "read a ring of a core", e))?;
     record_below(ctx, statements, &read, &rows, cut_by_input);
+    if root_whole {
+        feed_walked(ctx, statements, ring.root, &lines, &rows.walked);
+    }
 
     let whole =
         !cut_by_input && rows.kept.iter().all(|k| !k.cut) && rows.kept.len() == members.len();
@@ -725,4 +740,150 @@ fn covers_the_core(p: &Prepared, core: &CorePlan, all_lines: &[(Value, Condition
             .statements
             .iter()
             .all(|&v| v == p.statement || p.bound_by.contains(&v))
+}
+
+/// WHAT A FINISHED READ WALKED, FED BACK (unit E5, `17-estimator.md` law 5
+/// "fresh"): each count [`walked_counts`] finds in it is kept as the count
+/// of its walk, by the identity of the child statement of the line, as a
+/// count read keeps one (`compiled::count_walks`), unless one as informative
+/// is known already (exact over a lower end, a higher lower end over a
+/// lower one).
+fn feed_walked(
+    ctx: &mut ExecutionContext,
+    statements: &[Rc<Statement>],
+    root: Value,
+    lines: &[(Value, ConditionOp)],
+    walked: &[CoreWalked],
+) {
+    for ((child, walk), count) in walked_counts(root, lines, walked) {
+        let at = (statement_key(&statements[child - 1]), walk);
+        let better = match (ctx.compiled.walk_counts.get(&at), count) {
+            (None, _) => true,
+            (Some(Count::MoreThan(_)), Count::Exact(_)) => true,
+            (Some(Count::MoreThan(m)), Count::MoreThan(n)) => n > *m,
+            (Some(Count::Exact(_)), _) => false,
+        };
+        if better {
+            ctx.compiled.walk_counts.insert(at, count);
+        }
+    }
+}
+
+/// THE WALKS A READ DRIVEN FROM `root` MEASURED, from what its bounded
+/// steps walked (unit E8): each step from `root`'s rows along a line of
+/// `lines` to its neighbour is the count of that walk (the line by its
+/// child statement, the walk by the end it starts from and its relation),
+/// exact when the step did not stop, more than its budget when it did.  The
+/// same quantity a count read of the walk finds (`index` `count_side`; unit
+/// E8's check holds them equal).  Only the steps from `root` are walks from
+/// a set in hand; `root` must be a whole statement, its ids given.
+fn walked_counts(
+    root: Value,
+    lines: &[(Value, ConditionOp)],
+    walked: &[CoreWalked],
+) -> Vec<((Value, Walk), Count)> {
+    walked
+        .iter()
+        .filter(|w| w.from == root && w.tag != root)
+        .filter_map(|w| {
+            let (_, line) = lines.iter().find(|(_, l)| {
+                (l.parent == root && l.child == w.tag) || (l.child == root && l.parent == w.tag)
+            })?;
+            let end = if line.parent == root {
+                End::Parent
+            } else {
+                End::Child
+            };
+            let arm = match (w.arm, end) {
+                (WalkedArm::Referred, End::Parent) | (WalkedArm::Referring, End::Child) => {
+                    Arm::References
+                }
+                (WalkedArm::Contained, _) => Arm::Containment,
+                _ => return None,
+            };
+            let child = if end == End::Parent { w.tag } else { root };
+            let count = if w.stopped() {
+                Count::MoreThan(w.budget)
+            } else {
+                Count::Exact(w.rows)
+            };
+            Some(((child, Walk { from: end, arm }), count))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use index::edge::Edge;
+
+    fn walked(tag: usize, from: usize, arm: WalkedArm, rows: u64, budget: u64) -> CoreWalked {
+        CoreWalked {
+            tag,
+            from,
+            arm,
+            rows,
+            budget,
+        }
+    }
+
+    /// `"a" { %2 { "b" } }`, %2 read from "b" (3) up its line (5), and
+    /// from "a" (1) down its line (4): each step from the root is the count
+    /// of its walk, by the child of the line and the end walked from; a
+    /// step that stopped is more than its budget; steps from elsewhere (the
+    /// root's own rows, a step beyond the first statement) are not walks
+    /// from a set in hand.
+    #[test]
+    fn what_a_read_walked_from_its_root_is_the_count_of_the_walk() {
+        let lines = [
+            (
+                4,
+                ConditionOp {
+                    parent: 1,
+                    child: 2,
+                    edge: Edge::ALL,
+                },
+            ),
+            (
+                5,
+                ConditionOp {
+                    parent: 2,
+                    child: 3,
+                    edge: Edge::ALL,
+                },
+            ),
+        ];
+        let up = [
+            walked(3, 3, WalkedArm::Own, 1, 500_000),
+            walked(2, 3, WalkedArm::Referring, 5_133, 30_000),
+            walked(2, 3, WalkedArm::Contained, 4, 500_000),
+            walked(1, 2, WalkedArm::Referring, 30_001, 30_000),
+        ];
+        let from_c = |arm| Walk {
+            from: End::Child,
+            arm,
+        };
+        assert_eq!(
+            walked_counts(3, &lines, &up),
+            vec![
+                ((3, from_c(Arm::References)), Count::Exact(5_133)),
+                ((3, from_c(Arm::Containment)), Count::Exact(4)),
+            ]
+        );
+        let down = [
+            walked(2, 1, WalkedArm::Referred, 500_001, 500_000),
+            walked(2, 1, WalkedArm::Contained, 98, 500_000),
+        ];
+        let from_p = |arm| Walk {
+            from: End::Parent,
+            arm,
+        };
+        assert_eq!(
+            walked_counts(1, &lines, &down),
+            vec![
+                ((2, from_p(Arm::References)), Count::MoreThan(500_000)),
+                ((2, from_p(Arm::Containment)), Count::Exact(98)),
+            ]
+        );
+    }
 }

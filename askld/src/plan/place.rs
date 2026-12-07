@@ -173,7 +173,10 @@ pub struct Placed {
 ///    bound by ALL its whole neighbours, walked to from the one whose walk
 ///    is cheapest (unit E4) ([`Stage::Staged`]); a statement read before and cut is read again
 ///    only when a neighbour beyond those it was read from has become whole
-///    (it is not read twice on the same inputs);
+///    (it is not read twice on the same inputs).  OF THESE, A ROUND READS
+///    THE CHEAPEST, AND BESIDE IT ONLY THOSE THAT CANNOT BE WASTED (unit
+///    E5, [`Placer::cheapest_first`]: a statement whose every neighbour is
+///    whole); the others wait for the round placed from what it found;
 /// 2. A CUT STAGE IS READ WITH ITS NEIGHBOURS (unit G1b, `14-to-d1-plan.md`
 ///    §3.1 step 4): when there is none, and a statement was read and cut,
 ///    the statements around one of them are read with it as ONE read, a
@@ -210,7 +213,9 @@ pub struct StagedCore {
 /// The next round of a core read in stages ([`StagedCore`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Round {
-    /// Read these statements, each by itself (`Read::of`), concurrently.
+    /// Read these statements, each by itself (`Read::of`), concurrently:
+    /// the cheapest of a round and those that cannot be wasted (unit E5),
+    /// or every read from statements handed on.
     Read(Vec<Read>),
     /// Nothing can be read from a whole statement: hand these on cut.
     Hand(Vec<Value>),
@@ -1401,13 +1406,13 @@ impl Placer<'_> {
             _ => None,
         };
         // 1. Next to a whole statement, bound by all of them; not read
-        // again on the same inputs.
+        // again on the same inputs.  Of these, the cheapest, and beside it
+        // those that cannot be wasted (unit E5).
         let mut reads = Vec::new();
+        let mut settled = Vec::new();
         for &v in &pending {
-            let whole: Vec<Value> = neighbours(v)
-                .into_iter()
-                .filter(|&w| self.whole(w))
-                .collect();
+            let near = neighbours(v);
+            let whole: Vec<Value> = near.iter().copied().filter(|&w| self.whole(w)).collect();
             if whole.is_empty() {
                 continue;
             }
@@ -1417,9 +1422,10 @@ impl Placer<'_> {
                 }
             }
             reads.push(self.stage_read(v, &whole, lines));
+            settled.push(whole.len() == near.len());
         }
         if !reads.is_empty() {
-            return Some(Round::Read(reads));
+            return Some(Round::Read(self.cheapest_first(reads, &settled, lines)));
         }
         // 2. A cut stage is read with its neighbours (unit G1b).
         if let Some(ring) = self.ring(tree, members, lines, &pending) {
@@ -1435,7 +1441,10 @@ impl Placer<'_> {
         if !cut.is_empty() {
             return Some(Round::Hand(cut));
         }
-        // 4. Read from the statements handed on, the only ones known.
+        // 4. Read from the statements handed on, the only ones known.  All
+        // of them at once: none can be wasted (unit E5), as each is cut by
+        // its input, handed on next, and never read again, whatever the
+        // others return.
         for &v in &pending {
             let handed: Vec<Value> = neighbours(v)
                 .into_iter()
@@ -1467,6 +1476,51 @@ impl Placer<'_> {
             said: Some(self.est.said(&[ask], root)),
             compared,
         }]))
+    }
+
+    /// READS ARE MADE CHEAPEST FIRST; ONLY CERTAIN READS RUN TOGETHER (unit
+    /// E5, `17-estimator.md` §2 "the loop"): of the stage reads the law
+    /// allows now (`reads`, in statement order), the one the estimator finds
+    /// cheapest ([`Estimator::cheapest`] over each read's walks from its
+    /// driver; a tie to the lower number), and beside it every one that
+    /// CANNOT BE WASTED (`settled`): a statement whose every neighbour is
+    /// whole is read bound by all of them, so no later read can change what
+    /// it is read from (it is never read again, rule 17) and its result is
+    /// used whatever the others return.  Every other read waits for the
+    /// next round, which is placed again from what this one found (law 5):
+    /// one may then be bound by more whole neighbours, walked from a
+    /// cheaper one, or not needed at all.
+    fn cheapest_first(
+        &self,
+        reads: Vec<Read>,
+        settled: &[bool],
+        lines: &[(Value, ConditionOp)],
+    ) -> Vec<Read> {
+        let walks: Vec<Vec<Ask>> = reads
+            .iter()
+            .map(|read| match &read.driver {
+                Driver::Walk { from, arms } => {
+                    let (value, _, _) = Self::line_between(lines, *from, read.of);
+                    arms.iter()
+                        .map(|a| Ask::Walk {
+                            from: *from,
+                            line: value,
+                            walk: a.walk,
+                        })
+                        .collect()
+                }
+                _ => vec![Ask::Own(read.of)],
+            })
+            .collect();
+        let asks: Vec<&[Ask]> = walks.iter().map(Vec::as_slice).collect();
+        let cheapest = self.est.cheapest(&asks);
+        reads
+            .into_iter()
+            .zip(settled)
+            .enumerate()
+            .filter(|&(at, (_, &settled))| settled || Some(at) == cheapest)
+            .map(|(_, (read, _))| read)
+            .collect()
     }
 
     /// The line between neighbours `from` and `v`, and the end `from` is at.

@@ -2015,6 +2015,143 @@ fn the_pass_back_is_rooted_where_it_works_the_least() {
     );
 }
 
+// ---- reads are made cheapest first (unit E5) ----------------------------
+
+/// `"a" { %2 { %3 { "b" } } }`: two unnamed levels between two names.
+fn chain_of_four() -> Ir {
+    ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, st(Some(2), Role::Required, false)),
+        (4, named(Some(3), "\"b\"")),
+        (5, line(1, 2, Edge::ALL)),
+        (6, line(2, 3, Edge::ALL)),
+        (7, line(3, 4, Edge::ALL)),
+    ])
+}
+
+fn reads_of(placed: &Placed) -> Vec<(Value, Value)> {
+    let Some(place::Round::Read(reads)) = round_of(placed) else {
+        panic!("a round of reads: {placed:#?}");
+    };
+    reads
+        .iter()
+        .map(|r| match r.driver {
+            Driver::Walk { from, .. } => (r.of, from),
+            _ => (r.of, r.of),
+        })
+        .collect()
+}
+
+/// A CHAIN WITH A HUB AT ONE END READS THE HUB SIDE LAST, OR NOT AT ALL:
+/// of the two statements next to a whole one, only the cheaper is read
+/// (from "a", two extent walks of 2 rows, against the references to "b"'s
+/// 55 rows); once it is whole, the statement left is next to two whole
+/// ones and is walked to from the cheaper of them, "b" bound as ids: no
+/// read ever walks from "b" alone.
+#[test]
+fn a_chain_with_a_hub_at_one_end_reads_the_hub_side_last_or_not_at_all() {
+    let ir = chain_of_four();
+    let mut c = counts(&[(1, exact(2)), (4, exact(55))]);
+    assert_eq!(reads_of(&place_reads(&ir, &c, &tightest())), vec![(2, 1)]);
+    c.own.insert(2, exact(7));
+    c.stages.insert(2, StageCount::Whole);
+    let placed = place_reads(&ir, &c, &tightest());
+    assert_eq!(reads_of(&placed), vec![(3, 2)]);
+    let Some(place::Round::Read(reads)) = round_of(&placed) else {
+        unreachable!()
+    };
+    assert_eq!(
+        reads[0].bound,
+        vec![Bound {
+            value: 4,
+            fenced: true
+        }]
+    );
+}
+
+/// THE ORDER IS A FUNCTION OF THE ESTIMATES AND THE FACTS: the end whose
+/// walk is guessed cheaper is read first, whichever it is; what a finished
+/// read walked, fed back as the count of its walk, outweighs a guess (the
+/// walk from "b" measured at 5,133 references: from "a" again, however many
+/// rows "a" has); a tie goes to the lower number.
+#[test]
+fn the_order_is_a_function_of_the_estimates_and_the_facts() {
+    let ir = chain_of_four();
+    // "a" 500 rows: 1,000 of 500,000 against 2 of 30,000 and 2 of 500,000.
+    let c = counts(&[(1, exact(500)), (4, exact(2))]);
+    assert_eq!(reads_of(&place_reads(&ir, &c, &tightest())), vec![(3, 4)]);
+    let mut fed = c.clone();
+    fed.walks.insert((7, FROM_C_REFS), exact(5_133));
+    fed.walks.insert((7, FROM_C_HAS), exact(4));
+    assert_eq!(reads_of(&place_reads(&ir, &fed, &tightest())), vec![(2, 1)]);
+    // A tie: "a" { %2 { %3 } ; %4 { %5 } }, both read from "a" by the same
+    // walks: the lower number.
+    let ir = crate::plan::tests::ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, st(Some(2), Role::Required, false)),
+        (4, st(Some(1), Role::Required, false)),
+        (5, st(Some(4), Role::Required, false)),
+        (6, line(1, 2, Edge::ALL)),
+        (7, line(2, 3, Edge::ALL)),
+        (8, line(1, 4, Edge::ALL)),
+        (9, line(4, 5, Edge::ALL)),
+    ]);
+    let c = counts(&[(1, exact(3))]);
+    assert_eq!(reads_of(&place_reads(&ir, &c, &tightest())), vec![(2, 1)]);
+}
+
+/// A READ THAT CANNOT BE WASTED RUNS BESIDE THE CHEAPEST: a statement whose
+/// every neighbour is whole is read bound by all of them, and no later read
+/// can change what it is bound by, so its result is used whatever the
+/// others return.  `"a" { %2 { "b" } ; %4 { %5 } }`: %2 is such a statement;
+/// %4 is not (%5 is pending).  When %4 is the cheapest, %2 runs beside it;
+/// when %2 is, %4 waits.  Two such statements both run.
+#[test]
+fn a_read_that_cannot_be_wasted_runs_beside_the_cheapest() {
+    let ir = ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, named(Some(2), "\"b\"")),
+        (4, st(Some(1), Role::Required, false)),
+        (5, st(Some(4), Role::Required, false)),
+        (6, line(1, 2, Edge::ALL)),
+        (7, line(2, 3, Edge::ALL)),
+        (8, line(1, 4, Edge::ALL)),
+        (9, line(4, 5, Edge::ALL)),
+    ]);
+    // %2's walk from "a" known past its budget: %2 is read from "b" (900
+    // rows), dearer than %4 from "a" (2 rows), the cheapest.
+    let mut c = counts(&[(1, exact(2)), (3, exact(900))]);
+    c.walks.insert((6, FROM_P_REFS), Count::MoreThan(500_000));
+    assert_eq!(
+        reads_of(&place_reads(&ir, &c, &tightest())),
+        vec![(2, 3), (4, 1)]
+    );
+    // %2 the cheapest (from "a", as cheap as %4: the lower number): %4
+    // waits.
+    let c = counts(&[(1, exact(2)), (3, exact(1))]);
+    assert_eq!(reads_of(&place_reads(&ir, &c, &tightest())), vec![(2, 1)]);
+    // "a" { %2 { "b" } ; %4 { "c" } }: both cannot be wasted.
+    let ir = crate::plan::tests::ir(vec![
+        (1, named(None, "\"a\"")),
+        (2, st(Some(1), Role::Required, false)),
+        (3, named(Some(2), "\"b\"")),
+        (4, st(Some(1), Role::Required, false)),
+        (5, named(Some(4), "\"c\"")),
+        (6, line(1, 2, Edge::ALL)),
+        (7, line(2, 3, Edge::ALL)),
+        (8, line(1, 4, Edge::ALL)),
+        (9, line(4, 5, Edge::ALL)),
+    ]);
+    let c = counts(&[(1, exact(2)), (3, exact(1)), (5, exact(1))]);
+    assert_eq!(
+        reads_of(&place_reads(&ir, &c, &tightest())),
+        vec![(2, 1), (4, 1)]
+    );
+}
+
 // ---- a cut stage is read with its neighbours (unit G1b) ----------------
 
 /// `"a" { %2 { %3 } }`, %2 and %3 naming nothing: the leaf is unnamed.

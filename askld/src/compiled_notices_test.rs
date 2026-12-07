@@ -367,6 +367,14 @@ fn staged(
 /// statement its probe resolved has: the question is one read
 /// against them, not a read of every level below from what the slot holds.
 /// The staged chain says what the one read says.
+///
+/// READS ARE MADE CHEAPEST FIRST (unit E5): the chain is now read down
+/// from `"top"` (two extent walks from one row, against the references to
+/// `"bottom"`), so every stage below `"top"` was read bound by the
+/// statement above it, through the line the notice asks about: none of
+/// them is a fact for it, and the notice looks as the one read does (33
+/// reads, as many as the one read's; 23 when the chain was read from both
+/// ends at once and the lower half came up from `"bottom"`).
 #[test]
 fn a_staged_chain_looks_for_its_notices_in_what_its_stages_read() {
     let (said, nodes, stagings, trace) =
@@ -376,7 +384,7 @@ fn a_staged_chain_looks_for_its_notices_in_what_its_stages_read() {
     let (one_read, one_read_nodes, _, _) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, None, None);
     assert_eq!(one_read, said);
     assert_eq!(one_read_nodes, nodes);
-    assert_eq!(notice_reads(&trace), 23);
+    assert_eq!(notice_reads(&trace), 33);
 }
 
 /// A STAGE THAT WAS THE CORE'S READ IS NOT READ AGAIN: the last pending
@@ -689,7 +697,8 @@ fn a_whole_sample_is_checked_as_before() {
     assert_eq!(notice_reads(&one_read), 33);
     let (said, _, _, staged_trace) = staged(TEST_INPUT_SLOT_CHAIN, SLOT_CHAIN, Some((1, 1)), None);
     assert_eq!(said, vec![SLOT_CHAIN_SAYS.to_string()]);
-    assert_eq!(notice_reads(&staged_trace), 23);
+    // Read down from `"top"` (unit E5): as many as the one read.
+    assert_eq!(notice_reads(&staged_trace), 33);
 }
 
 /// THE PRICE OF THE RULE, PINNED ON PURPOSE (unit N3; the owner, 2026-12-05:
