@@ -1,5 +1,5 @@
-# golden answers of listing_exclusion_test::a_not_over_a_test_the_listing_cannot_read_excludes_no_more_than_written; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_not_over_a_test_the_listing_cannot_read_excludes_no_more_than_written ) </dev/null
+# golden answers of listing_exclusion_test::a_not_over_a_test_the_optional_statement_cannot_read_excludes_no_more_than_written; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_not_over_a_test_the_optional_statement_cannot_read_excludes_no_more_than_written ) </dev/null
 === query 1
 funnel: roots=all
 query:

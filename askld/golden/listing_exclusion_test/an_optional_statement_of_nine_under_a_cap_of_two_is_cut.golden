@@ -1,5 +1,5 @@
-# golden answers of listing_exclusion_test::a_listing_of_nine_under_a_cap_of_two_is_cut; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_listing_of_nine_under_a_cap_of_two_is_cut ) </dev/null
+# golden answers of listing_exclusion_test::an_optional_statement_of_nine_under_a_cap_of_two_is_cut; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::an_optional_statement_of_nine_under_a_cap_of_two_is_cut ) </dev/null
 === query 1
 funnel: roots=all read_cap=2
 query:

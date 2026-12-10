@@ -226,23 +226,9 @@ That last row is a caution, measured: `leaf_name = 'zzz'` is a selective indexed
 predicate and short-circuits before the role matters. It does **not** exercise
 the no-early-exit case. The pathological empty is an UNSELECTIVE outer side
 disjoint from the role — S14 — and it costs more than the non-empty S20, which
-is the whole point.
+is the whole point. `queries.txt` carries the two amdgpu queries for `run.py`.
 
-### Regression watch
-
-`perf/probe_guard.py` asserts this from askld's own `probe completed` lines, per
-probe, against the deployed server: no probe over 2000 ms, and the slowest
-`rows=0` probe no more than 5x the slowest non-empty one. It refuses a false
-green — a warm SQL cache serves every probe in ~0 ms, so if everything it sees
-is under 5 ms it exits 2 and tells you to `docker compose restart askld`. On a
-cold askld after `0d2b713`: 27 probes, worst 272 ms, the probe that was 11,153 ms
-now 157 ms. `queries.txt` carries the two amdgpu queries for `run.py`.
-
-The guard is end-to-end on purpose. S4 was correct SQL measured with the wrong
-input size; a hand-copied shape can drift (S1–S13 did). The engine's own log
-line cannot.
-
-## Walk and test (`Index::drive`, formerly `probe_between`)
+## Walk and test
 
 A statement between two resolved neighbours used to bind each as a role and
 intersect them, so each role had to fit the budget alone.  It now walks from

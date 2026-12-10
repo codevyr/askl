@@ -1,5 +1,5 @@
-# golden answers of listing_exclusion_test::a_capped_listing_spends_its_cap_on_rows_that_survive; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_capped_listing_spends_its_cap_on_rows_that_survive ) </dev/null
+# golden answers of listing_exclusion_test::a_capped_optional_statement_spends_its_cap_on_rows_that_survive; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_exclusion_test::a_capped_optional_statement_spends_its_cap_on_rows_that_survive ) </dev/null
 === query 1
 funnel: roots=all read_cap=2
 query:

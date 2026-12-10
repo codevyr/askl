@@ -133,7 +133,7 @@ fn a_marker_on_a_named_statement_changes_nothing() {
 /// And on an optional statement the markers keep choosing what is shown: one
 /// level with `nested`, the folded ones too with `unnest`.
 #[test]
-fn on_a_listing_the_markers_choose_what_is_shown() {
+fn on_an_optional_statement_the_markers_choose_what_is_shown() {
     let nested = ids(r#"nested { "data_d" }"#);
     assert!(nested.contains(&103), "func_a: {nested:?}");
     assert!(

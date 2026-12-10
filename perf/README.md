@@ -151,18 +151,24 @@ What it compares, and what it cannot tell:
   never as a difference, and fails the comparison: nothing shows its
   answer is the same.
 - **Capped answers.**  The rule: a stable query whose kept answers differ
-  and carry `incomplete: true` in **both** runs is reported as `CAPPED,
-  differs` and does not fail the comparison (`-v` prints its diff).
-  `incomplete` is the server's own flag (`askld/src/bin/askld/api/types.rs`,
+  and are cut by a limit in **both** runs is reported as `CAPPED, differs`
+  and does not fail the comparison (`-v` prints its diff).  An answer is
+  cut when it carries `incomplete: true` or a non-empty `edges_truncated`
+  (either one in either run).  `incomplete` is the
+  server's own flag (`askld/src/bin/askld/api/types.rs`,
   `Graph::incomplete`, set together with the "too many results in ...: this
   part of the graph is incomplete" warning): a limit cut a read while the
   answer was computed, and cut reads are unordered by decision, so another
   server start may keep other rows (p1-plain against p2-plain: `{ "printk"
-  }`, `{ { "kfree" } }`, each stable within its run).  The other flags are
-  not this: `truncated` means every symbol was found and the first are
-  shown, `edges_truncated` and a node's `instances_truncated` mean a
-  listing is paged in a fixed order (assembly caps); a difference under
-  them, or a capped answer in one run only, is still DIFFERENT.
+  }`, `{ { "kfree" } }`, each stable within its run).  `edges_truncated` (a
+  node's edges are paged) carries no warning, but what the node shows comes
+  from a read cut the same way: in `mod("amdgpu") { { "spinlock_t" } }` the
+  paged node shows the about 10,000 occurrences its cut read returned, 7,886
+  of one edge in one run and 7,770 in the other
+  (`remote-0.5.0-rc3-after-deploy` against `remote-0.5.0-rc4-after-deploy`,
+  no warning in either).  `truncated` alone is not this: every symbol was
+  found and the first are shown.  A difference under it, or a cut answer in
+  one run only, is still DIFFERENT.
 - **The index.**  Two runs of different index uploads are different data:
   `compare` refuses (exit 2) runs whose root layer hashes differ, or a run
   that does not know its root layer (its psql read failed), naming both,
@@ -319,7 +325,7 @@ and runs `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` three times on each read
 with its binds (`PREPARE` with the logged types, `EXECUTE` with the logged
 values), keeping the third plan.  A read shape is the hash of its SQL text,
 as `askld/src/golden.rs` names it; the label beside it (`parents read`,
-`probe roles`, ...) is a guess from the text, for the reader only.  Facts
+`instance ids`, ...) is a guess from the text, for the reader only.  Facts
 per (anchor, shape), the union over the shape's statements in the request
 (at most 5 distinct bind sets per shape are explained, the first by their
 text, so the choice does not depend on the order statements were issued in):
@@ -476,7 +482,7 @@ on the fixtures through `pg_prepared_statements` on 2026-11-29):
   and closed, and a statement executed once is always planned with its
   values, whatever `plan_cache_mode` says.  These are most of the reads:
   parents, containers, contained, children (`referenced`), the
-  containment candidates, probes, asks, fetch more.
+  containment candidates, asks, fetch more.
 - The server's two pools set `plan_cache_mode = force_custom_plan` when
   they open a session (`POOL_PLAN_CACHE_MODE`, `setup_pool_session` in
   `index/src/db_diesel/index_impl.rs`), so the cached ones are planned with
@@ -637,7 +643,6 @@ by the server, as for any query with a `search`.
 
 ## The older files here
 
-`run.py`, `queries.txt`, `probe_guard.py`, `poison_check.py`,
-`probe_baseline.sql`, `BUDGET_GATE.md`, `PROBE_BASELINE.md` are earlier,
-separate tools (cold latency harness, probe guard, budget notes) and are
-not part of these checks.
+`run.py`, `queries.txt`, `poison_check.py`, `probe_baseline.sql`,
+`BUDGET_GATE.md`, `PROBE_BASELINE.md` are earlier, separate tools (cold
+latency harness, budget notes) and are not part of these checks.

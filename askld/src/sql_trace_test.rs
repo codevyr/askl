@@ -163,7 +163,7 @@ fn listing_reads(records: &[SqlRecord]) -> Vec<&SqlRecord> {
 }
 
 #[tokio::test]
-async fn a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain() {
+async fn an_optional_statements_read_under_a_chain_shares_its_persistent_half_with_another_chain() {
     // A derive under an optional statement: `{ func }` read as what the module contains,
     // and a bare `{ }` read as the containers of, and the references to, `bar`.
     // Two chains that differ (one ephemeral instance of the root directory in

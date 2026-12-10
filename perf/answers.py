@@ -24,8 +24,9 @@ status 0 with the error as its body.
 answers (nodes, edges, containment, objects, warnings, cut flags).  Lists
 are compared as multisets: their order is not compared.  A query that did
 not answer 200 in a run is FAILED; a stable query whose answers differ and
-are cut by a limit (`incomplete`) in both runs is "CAPPED, differs" (the
-cut reads keep whichever rows the plan reached first).  Then, per run,
+are cut by a limit in both runs (`incomplete` or `edges_truncated`, in
+either run either one) is "CAPPED, differs" (the cut reads keep whichever
+rows the plan reached first).  Then, per run,
 what it was recorded on, the totals of first and third runs, the first runs
 above `--cold-threshold` and above half of the server's timeout, the
 failed queries, and every warm time above 0.5 s and above 1 s.  Exit
@@ -392,10 +393,15 @@ def sent_prefix(q) -> str:
 
 
 def capped(answer) -> bool:
-    """A limit cut the answer while it was computed (`incomplete`, the
-    server's own flag, set with its "too many results" warning): the cut
-    reads are unordered, so another start may keep other rows."""
-    return isinstance(answer, dict) and answer.get("incomplete") is True
+    """A limit cut a read of the answer: while it was computed
+    (`incomplete`, the server's own flag, set with its "too many results"
+    warning), or under a node whose edges are paged (`edges_truncated` not
+    empty: the occurrences it shows are those a cut read returned).  The cut
+    reads are unordered, so another start may keep other rows.  `truncated`
+    alone is not this: every symbol was found and the first are shown."""
+    if not isinstance(answer, dict):
+        return False
+    return answer.get("incomplete") is True or bool(answer.get("edges_truncated"))
 
 
 def failed(q: dict) -> bool:

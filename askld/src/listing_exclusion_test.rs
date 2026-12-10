@@ -71,7 +71,7 @@ fn check_answers(fixture: &str, cases: &[(&str, &[i64])]) {
 /// channel that dropped the name, it left out every child before the
 /// limit, and the re-read could not bring them back.
 #[test]
-fn a_not_over_a_test_the_listing_cannot_read_excludes_no_more_than_written() {
+fn a_not_over_a_test_the_optional_statement_cannot_read_excludes_no_more_than_written() {
     check_answers(
         TEST_INPUT_MODULES,
         &[
@@ -115,7 +115,7 @@ fn a_not_over_a_package_glob_or_project_excludes_no_more_than_written() {
 /// three rows, and `app.main` refers to nine functions: the read is cut, and
 /// the answer says it is incomplete.
 #[test]
-fn a_listing_of_nine_under_a_cap_of_two_is_cut() {
+fn an_optional_statement_of_nine_under_a_cap_of_two_is_cut() {
     let res = run_query_with_read_cap(TEST_INPUT_EXCLUSIONS, r#""app.main" { }"#, 2);
     assert!(says_incomplete(&res), "{:?}", messages(&res));
     assert_eq!(instances(&res).len(), 1 + 3, "{:?}", instances(&res));
@@ -129,7 +129,7 @@ fn a_listing_of_nine_under_a_cap_of_two_is_cut() {
 /// come first, and the answer showed fewer children than the cap although more
 /// survive.  Still cut, and said to be: more than the cap survive.
 #[test]
-fn a_capped_listing_spends_its_cap_on_rows_that_survive() {
+fn a_capped_optional_statement_spends_its_cap_on_rows_that_survive() {
     let mut wrong = Vec::new();
     for (query, want) in [
         (
@@ -169,7 +169,7 @@ fn a_capped_listing_spends_its_cap_on_rows_that_survive() {
 /// (the read whose `referenced` step is bounded), not only of the by-id re-read
 /// after it: the package, the project and the hidden set alike.
 #[tokio::test]
-async fn the_exclusion_is_in_the_listings_reference_read() {
+async fn the_exclusion_is_in_the_optional_statements_reference_read() {
     for (query, said) in [
         (
             r#""app.main" { context hide(package("fmt")); func }"#,

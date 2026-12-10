@@ -110,7 +110,7 @@ fn the_hiding_notices_are_the_same() {
 /// An optional statement below a compiled core is read from what the core
 /// kept, and says what it left out (the folded notice).
 #[test]
-fn a_listing_below_a_compiled_core_says_what_it_left_out() {
+fn an_optional_statement_below_a_compiled_core_says_what_it_left_out() {
     let said = compiled_says(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#"mod("genmod") { "GEN" { } }"#,

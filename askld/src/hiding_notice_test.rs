@@ -179,7 +179,7 @@ fn of_several_hidings_the_ones_that_hid_it_are_named() {
 
 /// An optional statement that hiding emptied says so too.
 #[test]
-fn a_listing_hiding_emptied_says_so() {
+fn an_optional_statement_hiding_emptied_says_so() {
     let q = r#""c" { context hide("b"); { } }"#;
     assert_eq!(ids(TEST_INPUT_MODULES, q), vec![93]);
     says(

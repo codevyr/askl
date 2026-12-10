@@ -1,5 +1,5 @@
-# golden answers of type_filter_test::a_listing_says_what_it_left_out; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact type_filter_test::a_listing_says_what_it_left_out ) </dev/null
+# golden answers of type_filter_test::an_optional_statement_says_what_it_left_out; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact type_filter_test::an_optional_statement_says_what_it_left_out ) </dev/null
 === query 1
 funnel: roots=all
 query:

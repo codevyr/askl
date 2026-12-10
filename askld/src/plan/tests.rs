@@ -877,7 +877,7 @@ fn the_budgets_are_the_ones_given() {
 /// An optional statement is read after its core, from what the core kept of its
 /// parent; it is never fused and never a condition.
 #[test]
-fn a_listing_is_read_after_its_core_from_its_parent() {
+fn an_optional_statement_is_read_after_its_core_from_its_parent() {
     let chain = ir(vec![
         (1, named(None, "\"a\"")),
         (2, st(Some(1), Role::Optional, false)),

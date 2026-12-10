@@ -188,14 +188,59 @@ class Compare(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertIn("DIFFERENT", text)
 
-    def test_an_assembly_cap_is_not_a_capped_read(self):
-        # `truncated` (the symbols were all found, the first are shown) and
-        # `edges_truncated` (a node's edge listing is paged) are ordered:
-        # a difference under them is a difference.
-        a = {"nodes": [{"id": "1"}], "edges": [], "truncated": True, "edges_truncated": ["1"]}
-        b = {"nodes": [{"id": "2"}], "edges": [], "truncated": True, "edges_truncated": ["2"]}
+    def test_an_answer_with_paged_edges_is_capped(self):
+        # `edges_truncated` (a node's edges are paged) carries no warning,
+        # but what the node shows comes from a read cut unordered.  Taken from
+        # `mod("amdgpu") { { "spinlock_t" } }`, runs
+        # remote-0.5.0-rc3-after-deploy and remote-0.5.0-rc4-after-deploy:
+        # the paged node's occurrences are those its cut read returned.
+        def answer(count):
+            return {"nodes": [{"id": "210458715678"}, {"id": "210454149852"}],
+                    "edges": [{"from": "210458715678", "to": "210454149852",
+                               "kinds": ["reads"], "occurrence_count": count}],
+                    "warnings": [], "truncated": True, "total_symbols": 131,
+                    "edges_truncated": ["210458715678"]}
+        write_run(self.tmp, "a", [([0.1] * 3, answer(7886), 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, answer(7770), 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 0, text)
+        self.assertIn("CAPPED, differs", text)
+        self.assertNotIn("DIFFERENT", text)
+
+    def test_each_way_of_being_cut_counts_in_either_run(self):
+        cuts = {"incomplete": {"incomplete": True},
+                "edges_truncated": {"edges_truncated": ["1"]}}
+        for x, cut_a in cuts.items():
+            for y, cut_b in cuts.items():
+                with self.subTest(a=x, b=y):
+                    tmp = self.tmp / f"{x}-{y}"
+                    write_run(tmp, "a", [([0.1] * 3, {"nodes": [{"id": "1"}], **cut_a}, 200)])
+                    write_run(tmp, "b", [([0.1] * 3, {"nodes": [{"id": "2"}], **cut_b}, 200)])
+                    code, text = self.compare("a", "b", runs_dir=str(tmp))
+                    self.assertEqual(code, 0, text)
+                    self.assertIn("1 capped (differs)", text)
+
+    def test_an_answer_that_is_not_cut_is_not_capped(self):
+        for flags in ({"truncated": False}, {"edges_truncated": []}, {"incomplete": False}):
+            with self.subTest(flags=flags):
+                self.assertFalse(answers.capped({"nodes": [], **flags}))
+
+    def test_only_the_first_symbols_shown_is_not_a_capped_read(self):
+        # `truncated` alone: every symbol was found and the first are shown,
+        # in order; a difference under it is a difference.
+        a = {"nodes": [{"id": "1"}], "edges": [], "truncated": True}
+        b = {"nodes": [{"id": "2"}], "edges": [], "truncated": True}
         write_run(self.tmp, "a", [([0.1] * 3, a, 200)])
         write_run(self.tmp, "b", [([0.1] * 3, b, 200)])
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 1, text)
+        self.assertIn("DIFFERENT", text)
+
+    def test_paged_edges_in_one_run_only_still_fails(self):
+        cut = {"nodes": [{"id": "1"}], "edges": [], "edges_truncated": ["1"]}
+        whole = {"nodes": [{"id": "2"}], "edges": [], "edges_truncated": []}
+        write_run(self.tmp, "a", [([0.1] * 3, cut, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, whole, 200)])
         code, text = self.compare("a", "b")
         self.assertEqual(code, 1, text)
         self.assertIn("DIFFERENT", text)

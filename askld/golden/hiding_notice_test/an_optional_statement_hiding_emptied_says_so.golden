@@ -1,5 +1,5 @@
-# golden answers of hiding_notice_test::a_listing_hiding_emptied_says_so; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact hiding_notice_test::a_listing_hiding_emptied_says_so ) </dev/null
+# golden answers of hiding_notice_test::an_optional_statement_hiding_emptied_says_so; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact hiding_notice_test::an_optional_statement_hiding_emptied_says_so ) </dev/null
 === query 1
 funnel: roots=all
 query:

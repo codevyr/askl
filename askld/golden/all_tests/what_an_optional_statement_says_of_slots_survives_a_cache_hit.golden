@@ -1,5 +1,5 @@
-# golden answers of all_tests::what_a_listing_says_of_slots_survives_a_cache_hit; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::what_a_listing_says_of_slots_survives_a_cache_hit ) </dev/null
+# golden answers of all_tests::what_an_optional_statement_says_of_slots_survives_a_cache_hit; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact all_tests::what_an_optional_statement_says_of_slots_survives_a_cache_hit ) </dev/null
 === query 1
 funnel: roots=all
 query:

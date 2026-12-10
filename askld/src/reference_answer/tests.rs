@@ -198,7 +198,7 @@ fn a_declaration_and_definitions_of_one_symbol_are_rows_of_their_own() {
 /// optional statement lists from the rows the one above it ended with (OPEN
 /// (A2)).
 #[test]
-fn listings_list_from_their_neighbours_rows() {
+fn optional_statements_list_from_their_neighbours_rows() {
     let a = adversarial(r#""vfs_read" { }"#);
     expect(
         &a,
@@ -251,7 +251,7 @@ fn a_label_use_stands_for_its_statements_rows() {
 /// A statement that names nothing leaves folded symbols out, unless it says
 /// `unnest`; one that names a folded symbol finds it.
 #[test]
-fn a_listing_leaves_folded_symbols_out_unless_it_says_unnest() {
+fn an_optional_statement_leaves_folded_symbols_out_unless_it_says_unnest() {
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""host" { }"#);
     expect(&a, &[(r#""host" { }"#, &[50]), ("{ }", &[60])]);
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""host" { unnest }"#);

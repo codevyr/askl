@@ -18,10 +18,10 @@ from test_plans_gate import head, line, logger_line, statement
 TEXT = 'context project("linux"); macro { "task_struct" }'
 
 # Three statements of one request as the server logs them: a parents read
-# (cut), a probe of the roles, a cache hit; and another request's block.
+# (cut), a probe, a cache hit; and another request's block.
 PARENTS = ('SELECT "index"."symbol_refs"."id" FROM "index"."symbol_refs" INNER JOIN '
            '"index"."symbol_instances" AS "parent_decls" ON true LIMIT $1')
-PROBE = "WITH probe_role AS (SELECT 1) SELECT 1 LIMIT $1"
+PROBE = 'SELECT "index"."symbol_instances"."id" FROM "index"."symbol_instances" LIMIT $1'
 OWN = 'SELECT "index"."symbols"."id" FROM "index"."symbols" LIMIT $1'
 
 
@@ -74,7 +74,7 @@ class StatementsByTime(unittest.TestCase):
         rows = timings.by_time(self.block())
         self.assertEqual([r["seq"] for r in rows], [1, 2, 0])
         self.assertEqual(rows[0]["label"], "parents read")
-        self.assertEqual(rows[1]["label"], "probe roles")
+        self.assertEqual(rows[1]["label"], "instance ids")
         self.assertEqual(rows[0]["shape"], ap.sha16(PARENTS))
 
     def test_the_report_prints_time_rows_cut_cache_shape_and_label(self):

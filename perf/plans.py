@@ -614,8 +614,7 @@ def shape_label(stmt: dict) -> str:
     if path == "fetch_more":
         return "fetch more"
     head = sql[:80]
-    for prefix, label in (("WITH probe_role", "probe roles"), ("WITH probe_walk", "probe walk"),
-                          ("WITH ask_", "which-relate ask"), ("WITH candidates", "candidates read"),
+    for prefix, label in (("WITH ask_", "which-relate ask"), ("WITH candidates", "candidates read"),
                           ("WITH referenced", "children read (referenced)")):
         if head.startswith(prefix):
             return label

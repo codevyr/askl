@@ -16,9 +16,8 @@
 //! decided language changed what a case asks, the doc comment says so.
 //!
 //! A case whose unit has not landed is ignored with the unit it needs.  The
-//! two cases that need nothing new (26 and 30) run today, and cases 21 and
-//! 22 since unit L4.  Case 17 needs nothing new either, and fails today; it
-//! is ignored with what fails.
+//! three cases that need nothing new (17, 26 and 30) run, and so do cases
+//! 21 and 22 (unit L4) and case 2 (unit A6).
 //!
 //! Case 17 was written in the November spelling (its claim is about today's
 //! engine); unit L1c, which put the relationship word on the child, rewrote
@@ -176,9 +175,8 @@ fn a_cut_label_in_an_intersection_is_fused_into_the_other_read() {
 /// (both_1..10, ten of them, more than the cap), at least one, and the
 /// answer says it is incomplete.  kfree and mutex_lock are drawn.
 ///
-/// Needs A6.
+/// Landed with A6.
 #[test]
-#[ignore = "needs A6: two cut children are tested from the smaller side's walk, not intersected"]
 fn two_cut_children_give_a_lower_bound_of_true_rows() {
     let res = run_capped(r#"func { "kfree" ; "mutex_lock" }"#);
     let drawn = symbols(&res);
@@ -550,15 +548,11 @@ fn has_and_not_refs_leaves_out_exported_and_recursive_functions() {
 ///
 /// /mm holds twelve functions and kfree has 24 referrers, both over a cap
 /// of 8; the only chain is m1 -> m2 -> m3 -> kfree, and each middle level
-/// fits once it is scoped from both sides.  Re-reading the cut statements
-/// scoped by their resolved neighbours, as many rounds as the depth, gives
-/// the EXACT answer: /mm, m1, m2, m3, kfree, and nothing says incomplete.
+/// fits once it is scoped from both sides.  Each cut statement scoped by
+/// its resolved neighbours gives the EXACT answer: /mm, m1, m2, m3, kfree, and nothing says incomplete.
 ///
-/// Needs no unit of the roadmap (the case is in none of A0's lists).  It
-/// FAILS TODAY at this cap; uncapped, and at a cap of 12 (where /mm's
-/// functions fit), today's answer is exact.
+/// Needs no unit: it holds today.
 #[test]
-#[ignore = "fails today: at a cap of 8 the answer holds 19 symbols and three `too many results` warnings; vfs_write, both_1..8 and mm_f1..5 among them lie on no chain; exact uncapped and at a cap of 12"]
 fn a_chain_of_three_cut_levels_is_resolved_by_scoping_from_both_sides() {
     let res = run_capped(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
     assert_eq!(symbols(&res), vec![KFREE, M1, M2, M3, MM]);
@@ -601,7 +595,7 @@ fn a_no_subtree_is_resolved_before_its_antijoin() {
 /// Needs A10.
 #[test]
 #[ignore = "needs A10: an optional statement runs over the survivors of `no`, after it"]
-fn a_listing_beside_no_lists_only_the_survivors() {
+fn an_optional_statement_beside_no_lists_only_the_survivors() {
     let res = run_capped(r#"func("vfs_read") { no "kfree" ; data }"#);
     assert_eq!(symbols(&res), vec![VFS_READ, RET, F_POS]);
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
@@ -625,7 +619,7 @@ fn a_listing_beside_no_lists_only_the_survivors() {
 /// Needs A10 (the refusal of an optional statement inside `no`).
 #[test]
 #[ignore = "needs A10: an optional statement inside `no` is refused"]
-fn a_listing_inside_no_is_refused() {
+fn an_optional_statement_inside_no_is_refused() {
     let said = refusal(r#""vfs_read" { no func { data } }"#);
     assert!(said.contains("some data"), "{said}");
 }

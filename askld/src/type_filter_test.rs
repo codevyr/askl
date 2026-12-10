@@ -698,7 +698,7 @@ fn left_out(input: &str, query: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_listing_says_what_it_left_out() {
+fn an_optional_statement_says_what_it_left_out() {
     // "An optional statement that passes over a folded symbol says so."
     //
     // `func_a { }` lists macro_m and data_d and not data_macro_only.  Nothing
@@ -733,7 +733,7 @@ fn a_listing_says_what_it_left_out() {
 }
 
 #[test]
-fn a_listing_that_left_nothing_out_says_nothing() {
+fn an_optional_statement_that_left_nothing_out_says_nothing() {
     // `unnest` lists the folded symbols, so nothing is left out.
     for query in [
         r#"func("func_a") { unnest }"#,

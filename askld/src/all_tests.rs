@@ -7501,7 +7501,7 @@ fn slots_said(q: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_listing_says_which_slots_its_parent_calls_through() {
+fn an_optional_statement_says_which_slots_its_parent_calls_through() {
     // `calls` IS LITERAL: a call through `ops->slot(...)` is a call of the
     // slot, a field.  AN OPTIONAL STATEMENT THAT LEAVES OUT A SLOT ITS PARENT
     // CALLS THROUGH, AND WOULD LIST WHAT THE SLOT HOLDS, SAYS SO.
@@ -7657,7 +7657,7 @@ fn a_listing_says_which_slots_its_parent_calls_through() {
 }
 
 #[test]
-fn a_listing_says_nothing_of_slots_it_did_not_pass_over() {
+fn an_optional_statement_says_nothing_of_slots_it_did_not_pass_over() {
     for q in [
         // Nothing was left out: the slot is listed.
         r#""via" { }"#,
@@ -7694,7 +7694,7 @@ fn a_listing_says_nothing_of_slots_it_did_not_pass_over() {
 }
 
 #[test]
-fn a_listing_counts_no_slot_it_could_not_read_to_the_end() {
+fn an_optional_statement_counts_no_slot_it_could_not_read_to_the_end() {
     // `multi` and `via` relate to two functions between them.  Limited to
     // one row that answer is cut, and says it is incomplete: which slots it
     // lacks is not known.
@@ -7734,7 +7734,7 @@ fn a_listing_counts_no_slot_it_could_not_read_to_the_end() {
 }
 
 #[test]
-fn what_a_listing_says_of_slots_survives_a_cache_hit() {
+fn what_an_optional_statement_says_of_slots_survives_a_cache_hit() {
     let mut rt = tokio::runtime::Runtime::new().unwrap();
     let local = tokio::task::LocalSet::new();
     local.block_on(&mut rt, async {
@@ -11144,7 +11144,7 @@ fn sql_cache_persistent_branch_shared_across_chains() {
     // limitations — and a read under the outer-parent bound is not
     // partitioned at all (`Traversal::outer_parent`).
     // An optional statement's read does share (`sql_trace_test`,
-    // `a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain`).
+    // `an_optional_statements_read_under_a_chain_shares_its_persistent_half_with_another_chain`).
     use crate::test_util::run_query_traced_on;
     const BARE: &str = r#""fn_basic""#;
     const Q_A: &str = concat!(
@@ -12377,7 +12377,7 @@ fn finalize_project_clears_ram_cache() {
 }
 
 #[test]
-fn a_listing_under_a_chain_reads_the_chain_rows() {
+fn an_optional_statement_under_a_chain_reads_the_chain_rows() {
     // An optional statement's read is partitioned: its persistent half is keyed
     // without the chain, so the layered run below finds the bare run's half in
     // the cache, and only its ephemeral half reads the chain.  Runs both

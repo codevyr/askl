@@ -1,5 +1,5 @@
-# golden answers of listing_mode_test::on_a_listing_the_markers_choose_what_is_shown; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_mode_test::on_a_listing_the_markers_choose_what_is_shown ) </dev/null
+# golden answers of listing_mode_test::on_an_optional_statement_the_markers_choose_what_is_shown; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact listing_mode_test::on_an_optional_statement_the_markers_choose_what_is_shown ) </dev/null
 === query 1
 funnel: roots=all
 query:

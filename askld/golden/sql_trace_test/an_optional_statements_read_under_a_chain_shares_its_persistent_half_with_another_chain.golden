@@ -1,5 +1,5 @@
-# golden answers of sql_trace_test::a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain; re-record:
-# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact sql_trace_test::a_listing_read_under_a_chain_shares_its_persistent_half_with_another_chain ) </dev/null
+# golden answers of sql_trace_test::an_optional_statements_read_under_a_chain_shares_its_persistent_half_with_another_chain; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact sql_trace_test::an_optional_statements_read_under_a_chain_shares_its_persistent_half_with_another_chain ) </dev/null
 === query 1
 funnel: roots=all
 query:
