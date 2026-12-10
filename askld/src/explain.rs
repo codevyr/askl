@@ -1604,7 +1604,7 @@ fn walked_arms(
     read: &crate::plan::place::Read,
     walked: &[index::db_diesel::CoreWalked],
 ) -> Vec<(
-    Option<crate::plan::Arm>,
+    Option<crate::plan::Walk>,
     Option<crate::plan::estimate::Walked>,
 )> {
     use crate::plan::place::Driver;
@@ -1632,7 +1632,7 @@ fn walked_arms(
                     (End::Child, Arm::References) => WalkedArm::Referring,
                     (_, Arm::Containment) => WalkedArm::Contained,
                 };
-                (Some(a.walk.arm), find(said.keeps, *from, arm))
+                (Some(a.walk), find(said.keeps, *from, arm))
             })
             .collect(),
         Driver::Own => vec![(None, find(read.of, read.of, WalkedArm::Own))],
@@ -1692,7 +1692,7 @@ pub(crate) fn estimate_violations(
             }
         }
         // What the read walked against its work, and, along containment
-        // only, against what it kept (unit E8).
+        // from the parent only, against what it kept (unit E8, law 3).
         let arms = walked_arms(read, walked);
         let per_arm: Vec<Option<crate::plan::estimate::Walked>> =
             arms.iter().map(|(_, w)| *w).collect();
@@ -1707,7 +1707,7 @@ pub(crate) fn estimate_violations(
                 per_arm[at].map(|w| w.atom()).unwrap_or_default()
             ));
         }
-        let along: Vec<(crate::plan::Arm, Option<crate::plan::estimate::Walked>)> = arms
+        let along: Vec<(crate::plan::Walk, Option<crate::plan::estimate::Walked>)> = arms
             .iter()
             .filter_map(|(arm, w)| arm.map(|a| (a, *w)))
             .collect();

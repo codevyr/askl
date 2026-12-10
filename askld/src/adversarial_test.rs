@@ -885,3 +885,76 @@ fn a_name_with_many_referrers_lists_exactly_and_is_listed_as_a_lower_bound() {
     assert!(symbols(&res).contains(&NULL));
     assert!(says_incomplete(&res), "{:?}", messages(&res));
 }
+
+// A CONTAINER IS ONE THING IN MANY PLACES (`DECISIONS.md` §4g, unit U1).
+// The conditions in a statement's braces hold of one thing; a row of a
+// directory or a module (instance type `Containment`) is one place of it.
+// So two conditions met in two files of one container keep the container,
+// with every place of it.  The fixture's `/law` section, and /drivers.
+
+/// The instances an answer draws, sorted, each once.
+fn rows(res: &ExecutionResult) -> Vec<i64> {
+    let mut ids = instances(res);
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// `lwmod` is a C module over lw_read.c and lw_two_b.c: lw_check is in one
+/// file, lw_b in the other.  The module holds both: kept, both its places.
+#[test]
+fn a_module_over_two_files_holds_what_each_file_holds() {
+    let res = run(r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#);
+    assert_eq!(rows(&res), vec![30030, 30060, 320162, 320164]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// `/law/core` holds lw_read.c (lw_check) and lw_two_a.c (lw_a).
+#[test]
+fn a_directory_over_two_files_holds_what_each_file_holds() {
+    let res = run(r#"dir("/law/core") { has func("lw_check") ; has func("lw_a") }"#);
+    assert_eq!(rows(&res), vec![30030, 30050, 310262, 310263]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// A Go package is a module over the files of its directory: go_alpha in
+/// a.go, go_beta in b.go.  The package holds both, and so does its
+/// directory.
+#[test]
+fn a_go_package_over_two_files_holds_what_each_file_holds() {
+    let res = run(r#"mod("gopkg") { has func("go_alpha") ; has func("go_beta") }"#);
+    assert_eq!(rows(&res), vec![30210, 30220, 320265, 320266]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"dir("/law/gopkg") { has func("go_alpha") ; has func("go_beta") }"#);
+    assert_eq!(rows(&res), vec![30210, 30220, 310465, 310466]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// Case 11b (`18-lens-language.md` §2): `dir("/drivers") { "__weak" ;
+/// "NULL" }`.  __weak is referred to from hv_common.c, NULL from probes.c:
+/// /drivers refers to both, so it is kept with all twelve of its places.  A
+/// module refers from two files the same way.
+#[test]
+fn a_directory_refers_from_two_of_its_files() {
+    let res = run(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
+    let mut want = vec![150, 151, 220, 900003, 900011];
+    want.extend(900101..=900110);
+    assert_eq!(rows(&res), want);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"mod("lwmod") { "lw_deep" ; "lw_b" }"#);
+    assert_eq!(rows(&res), vec![30040, 30060, 320162, 320164]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// A directory walked to from its child (case 17's chain at the cap, where
+/// /mm is not read whole by itself): the thing kept is /mm, so both its
+/// places are rows, not only the one over chain.c where m1 is.
+#[test]
+fn a_container_walked_to_from_its_child_is_all_its_places() {
+    let res = run_capped(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
+    let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 910000).collect();
+    assert_eq!(places, vec![910007, 910008]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}

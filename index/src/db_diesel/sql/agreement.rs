@@ -189,15 +189,17 @@ pub(super) fn with<ST>(relations: Vec<Relation>, sql: &str) -> With<Raw<ST>> {
     With::new(relations, Raw::new(sql))
 }
 
-/// A relation of the instances of `set`, under `vis`, as the probe's and the
-/// ask's steps project them: `(id, symbol, object_id, dfs_enter, dfs_exit,
+/// A relation of the instances of `set`, under `vis`, with the columns of a
+/// compiled core's step: `(id, symbol, thing, object_id, dfs_enter, dfs_exit,
 /// nesting_level)`.
 pub(super) fn extents(name: &str, set: &InstanceSet, vis: &EphVisibility) -> Relation {
     Relation::new(
         name.to_string(),
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .sql("SELECT x.id AS id, x.symbol AS symbol, ")
+            .thing("x")
             .sql(
-                "SELECT x.id AS id, x.symbol AS symbol, x.object_id AS object_id, \
+                " AS thing, x.object_id AS object_id, \
                         x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
                         x.nesting_level AS nesting_level \
                  FROM index.symbol_instances x WHERE ",

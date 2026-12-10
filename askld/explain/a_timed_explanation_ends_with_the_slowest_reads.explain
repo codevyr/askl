@@ -63,7 +63,7 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %1 step=compiled:%14 cached_read plain #4a303bc8902c7737 nolimit took=152.944ms
+%15 = read %1 step=compiled:%14 cached_read plain #ed48803cddd619de nolimit took=145.208ms
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 took=62.427ms : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 took=221.740ms : whole
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 took=166.677ms : whole
@@ -92,7 +92,7 @@ warnings:
      none
 
 time:
-     request took=880.412ms statements=21 summed=3098.761ms
+     request took=880.412ms statements=21 summed=3091.025ms
 slowest:
      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %22 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64

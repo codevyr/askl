@@ -64,7 +64,7 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      ids %3 fenced
      alternative %1 work=~1/500000,~1/500000
      alternative %3 work=~1/30000,~1/500000
-%11 = read %2 step=stage:S1 cached_read plain #7fbd19b5f04fd8e6 nolimit
+%11 = read %2 step=stage:S1 cached_read plain #4fb451c9cd705bc8 nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1
 %12 = compiled %1

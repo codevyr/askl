@@ -8284,22 +8284,35 @@ fn a_container_narrows_a_name_written_in_many_places() {
     assert_eq!(ids, vec![103, 203]);
 
     // The mirror: the module `drivers` has an instance in every file, and
-    // one of them holds `probe_3`.
+    // one of them holds `probe_3`.  The module is one thing in its twelve
+    // places (`DECISIONS.md` §4g), so every place is a row of it: under a
+    // cap that holds them the answer is probe_3 and all twelve.
+    let res = run_query(
+        TEST_INPUT_ONE_NAME_MANY_FILES,
+        r#"mod("drivers") { has "probe_3" }"#,
+    );
+    let (said, ids) = incomplete_and_ids(&res);
+    assert!(said.is_empty(), "{said:?}");
+    let mut want = vec![303];
+    want.extend(501..=512);
+    assert_eq!(ids, want, "probe_3 and every place of the module");
+
+    // At a cap of 5 the child still bounds the module, to one thing, whose
+    // twelve places are past the cap: the module is cut, and what it shows
+    // is places of it.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"mod("drivers") { has "probe_3" }"#,
         5,
     );
     let (said, ids) = incomplete_and_ids(&res);
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("`mod(\"drivers\")`"), "{said:?}");
+    assert!(ids.contains(&303), "{ids:?}");
+    let places: Vec<i64> = ids.iter().copied().filter(|i| *i != 303).collect();
     assert!(
-        said.is_empty(),
-        "the child bounds the module, got {:?}",
-        said
-    );
-    assert_eq!(
-        ids,
-        vec![303, 503],
-        "probe_3 and the module instance over it"
+        places.len() > 5 && places.iter().all(|i| (501..=512).contains(i)),
+        "places of the module, past the cap: {places:?}"
     );
 }
 

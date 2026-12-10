@@ -166,7 +166,8 @@ pub(crate) fn walk_points_paired(
 
 /// The second step of a compiled core's walk from a target: the
 /// declarations around the `points` of [`walk_points_paired`], as
-/// `(near_symbol, symbol, id)`, read WHETHER OR NOT the points were read
+/// `(near_symbol, symbol, id, thing)` (the declaration's thing,
+/// `EphSqlBuilder::thing`), read WHETHER OR NOT the points were read
 /// whole.  A cut walk keeps what it reached (decision 12: a lower bound);
 /// and the symbol the
 /// reference names stays with the declaration it sits in, so the core keeps
@@ -176,9 +177,10 @@ pub(crate) fn walk_referring_paired(
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql("SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id, ")
+        .thing("pd")
         .sql(format!(
-            "SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id \
-             FROM {points} pt {around} WHERE ",
+            " AS thing FROM {points} pt {around} WHERE ",
             points = points.name(),
             around = enclosing_join(RefRow::projected("pt"), "index.symbol_instances", "pd")
         ))
@@ -188,7 +190,8 @@ pub(crate) fn walk_referring_paired(
 
 /// A compiled core's test of `candidates` against a statement whose rows are
 /// known (`extents_name`, its extents): the candidates whose INSTANCE
-/// encloses a reference to one of its symbols, as `{prefix}_refs (id)`, read
+/// encloses a reference to one of its symbols, as `{prefix}_refs (id,
+/// symbol, thing)` (the caller keys them by their thing), read
 /// from THE SMALLER SIDE (unit A4b).  A lateral test makes one
 /// probe per candidate and symbol; reading the references to the symbols and
 /// joining them to the candidates on their object visits each such reference
@@ -257,9 +260,9 @@ pub(crate) fn smaller_side_test(
     vec![probes, visits, refs]
 }
 
-/// The two arms of [`smaller_side_test`], as `{prefix}_refs (id)`: the
-/// references read from the symbols where `fewer_references` holds, the
-/// per-row probes where it does not.
+/// The two arms of [`smaller_side_test`], as `{prefix}_refs (id, symbol,
+/// thing)`: the references read from the symbols where `fewer_references`
+/// holds, the per-row probes where it does not.
 fn smaller_side_arms(
     prefix: &str,
     candidates: &RelationName,
@@ -272,14 +275,16 @@ fn smaller_side_arms(
         format!("{prefix}_refs"),
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
             .sql(format!(
-                "(SELECT c.id AS id FROM (SELECT DISTINCT symbol FROM {extents_name}) n \
+                "(SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
+                   FROM (SELECT DISTINCT symbol FROM {extents_name}) n \
                    JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol \
                    JOIN {candidates} c ON {} WHERE ",
                 sits_in("sr", "c")
             ))
             .eph_visibility("sr.layer", vis)
             .sql(format!(
-                "{} AND {fewer_references}) UNION ALL (SELECT c.id AS id FROM {candidates} c \
+                "{} AND {fewer_references}) UNION ALL (SELECT c.id AS id, c.symbol AS symbol, \
+                   c.thing AS thing FROM {candidates} c \
                    CROSS JOIN (SELECT DISTINCT symbol FROM {extents_name}) n \
                    CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_refs sr WHERE ",
                 and_passes("sr", test)

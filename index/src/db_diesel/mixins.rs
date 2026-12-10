@@ -434,6 +434,9 @@ enum EphSqlPart {
     BindInstanceIds(Vec<SymbolInstanceId>),
     /// Symbols, bound as the integers they are.
     BindSymbolIds(Vec<SymbolId>),
+    /// An instance type, bound as the integer it is: a type constant is a
+    /// parameter, never a number in the text.
+    BindInstanceType(i32),
 }
 
 /// SQL builder that allows interleaving `push_sql` with one or more
@@ -463,6 +466,11 @@ pub(crate) struct EphSqlFragment<ST> {
 pub(crate) struct EphSqlBuilder<ST> {
     parts: Vec<EphSqlPart>,
     _marker: PhantomData<ST>,
+}
+
+/// [`EphSqlBuilder::thing`] of `instance` alone, as a part to splice.
+pub(crate) fn thing_of(instance: &str) -> EphSqlFragment<BigInt> {
+    EphSqlFragment::<BigInt>::builder().thing(instance).build()
 }
 
 impl<ST> EphSqlFragment<ST> {
@@ -519,6 +527,23 @@ impl<ST> EphSqlBuilder<ST> {
         self.parts.push(EphSqlPart::BindLayerIds(layers));
         self.parts.push(EphSqlPart::Sql(")".to_string()));
         self
+    }
+
+    /// The instance type `ty`, bound as one `Integer` parameter.
+    pub(crate) fn instance_type(mut self, ty: crate::symbols::InstanceType) -> Self {
+        self.parts.push(EphSqlPart::BindInstanceType(ty as i32));
+        self
+    }
+
+    /// THE THING of the instance row `instance` (an alias of
+    /// `symbol_instances`), with its symbol the key of one thing (`DECISIONS.md` §4g): a row of type
+    /// `Containment` is one place of its container, whose thing is 0 (the
+    /// container is its symbol); every other row is its own thing, its id.
+    /// Instance ids are never 0.
+    pub(crate) fn thing(self, instance: &str) -> Self {
+        self.sql(format!("CASE WHEN {instance}.instance_type = "))
+            .instance_type(crate::symbols::InstanceType::Containment)
+            .sql(format!(" THEN 0 ELSE {instance}.id END"))
     }
 
     /// `column` is the id of an instance in `set`: by array for ids already
@@ -877,6 +902,9 @@ impl<ST: 'static + Send> QueryFragment<Pg> for EphSqlFragment<ST> {
                 }
                 EphSqlPart::BindSymbolIds(arr) => {
                     pass.push_bind_param::<diesel::sql_types::Array<BigInt>, _>(arr)?;
+                }
+                EphSqlPart::BindInstanceType(ty) => {
+                    pass.push_bind_param::<diesel::sql_types::Integer, _>(ty)?;
                 }
             }
         }

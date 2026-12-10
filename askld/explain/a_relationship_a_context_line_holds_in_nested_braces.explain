@@ -55,7 +55,7 @@ core %1 %2 root=%1
 %10 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=ids along=%4 from=%1 : Set<Instance, whole> 1
-%11 = read %1 step=compiled:%10 cached_read plain #5b4d1ed75df1494e nolimit
+%11 = read %1 step=compiled:%10 cached_read plain #3233b5bf9c808fe4 nolimit
 %12 = read %1 step=rows:%10 cached_read persistent #365d54287384cf2e limit=1001 rows=1 : whole
 %13 = read %1 step=rows:%10 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 %14 = read %1 step=rows:%10 cached_read plain #455f43fc0dc60017 nolimit

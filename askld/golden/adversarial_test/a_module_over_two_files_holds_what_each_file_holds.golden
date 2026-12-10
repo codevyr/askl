@@ -1,0 +1,50 @@
+# golden answers of adversarial_test::a_module_over_two_files_holds_what_each_file_holds; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::a_module_over_two_files_holds_what_each_file_holds ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    mod("lwmod") { has func("lw_check") ; has func("lw_b") }
+answer:
+    edge 3201/320162 -> 3003/30030 at file 62 110..115
+    edge 3201/320164 -> 3006/30060 at file 64 110..115
+    has 3201/320162 > 3003/30030
+    has 3201/320164 > 3006/30060
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [15..36 "has func(\"lw_check\") " sym_lim=None list_lim=None]
+    node 30060 of 3006 "lw_b" path=lw_b type=1 scope=Some(1) leaf="lw_b" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[300,400) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [38..55 "has func(\"lw_b\") " sym_lim=None list_lim=None]
+    node 320162 of 3201 "lwmod" path=lwmod type=3 scope=None leaf="lwmod" folded=false layer=1000001 | itype=5 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=1 dfs=2048..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "mod(\"lwmod\") " sym_lim=None list_lim=None]
+    node 320164 of 3201 "lwmod" path=lwmod type=3 scope=None leaf="lwmod" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=1 dfs=2048..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "mod(\"lwmod\") " sym_lim=None list_lim=None]
+    stated 3201 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 3201 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(2) "mod(\"lwmod\") { has func(\"lw_check\") ; has func(\"lw_b\") }"
+    resolved=Some(1) "has func(\"lw_check\") "
+    resolved=Some(1) "has func(\"lw_b\") "
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[30030,30060,320162,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30030,30060,320162,320164]
+    1x cached/Persistent #4ef2decde04c65a1 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[30030,30060,320162,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[320162,320164]; int8 1001; int8[] ARRAY[30030]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[320162,320164]; int8 1001; int8[] ARRAY[30060]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[320162,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30030,30060]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30030]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8 1001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[320162,320164]; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_b'; int8 1001
+    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_check'; int8 1001
+    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 3; text 'lwmod'; int8 1001
+    1x cached/Plain #f6451435dcdd3c5e "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30030]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[320162,320164]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]

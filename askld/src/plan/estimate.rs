@@ -31,16 +31,18 @@
 //!    and a statement's own measurement is not widened by it.  Where two
 //!    reads tie on what is known of them, the one no larger by its words is
 //!    the smaller ([`Estimator::smallest`]).
-//! 3. KEPT ≤ WALKED, where the SQL shows it: a walk along containment keeps
-//!    at most the pairs it walked (the compiled read's walk,
-//!    `containment::has_pairs_from_rows`, reads no pair the count's
-//!    `has_role_cte_body` does not, and keeps distinct instances of them).
-//!    NOT for the reference arms: a plain reference belongs to every
-//!    declaration around it (`attribution::belongs_to`, `relation = 0`), so
-//!    a walk from a target keeps more declarations than it walked
-//!    references; an extent walk keeps every instance of each symbol
-//!    referred to, more instances than references.  Their counts give
-//!    `kept` no `hi`.
+//! 3. KEPT ≤ WALKED, where the SQL shows it: a walk along containment FROM
+//!    THE PARENT keeps at most the pairs it walked (the compiled read's
+//!    walk, `containment::has_pairs_from_rows`, reads no pair the count's
+//!    `has_role_cte_body` does not, and keeps distinct held instances of
+//!    them).  NOT from the child: a parent is kept by its thing, every place
+//!    of a container (`DECISIONS.md` §4g), so one pair walked to a
+//!    directory keeps all its places.  NOT for the reference arms: a plain
+//!    reference belongs to every declaration around it
+//!    (`attribution::belongs_to`, `relation = 0`), so a walk from a target
+//!    keeps more declarations than it walked references; an extent walk
+//!    keeps every instance of each symbol referred to, more instances than
+//!    references.  Their counts give `kept` no `hi`.
 //! 4. UNKNOWN IS LARGEST: with no `hi` and no guess a size compares above
 //!    every other ([`Point`]); ties go to the lower statement number.
 //! 6. PURE: an estimate is a function of the facts and the budgets.
@@ -59,9 +61,9 @@
 //! of its bounded steps walked ([`Walked`]), in the unit of the budgets and
 //! the bounded counts; `askl explain` prints it beside the work said, and
 //! the same debug check refuses a measured work a step's rows contradict
-//! ([`Said::work_contradicted_by`]) and, on a read along containment only,
-//! a statement that kept more rows than its arms walked (law 3,
-//! [`kept_past_walked`]).  Recorded only: no placement reads it.
+//! ([`Said::work_contradicted_by`]) and, on a read along containment from
+//! the parent only, a statement that kept more rows than its arms walked
+//! (law 3, [`kept_past_walked`]).  Recorded only: no placement reads it.
 //!
 //! OF ALTERNATIVE DRIVERS, THE CHEAPEST DRIVES (unit E4): where one result
 //! can be read from more than one end (a core's root, the neighbour a stage
@@ -398,12 +400,14 @@ impl Said {
 
 /// LAW 3, CHECKED (unit E8): whether `actual`, the rows a read kept of the
 /// statement it reaches, exceeds what its arms walked, for a read whose
-/// arms are all along containment (each kept row is reached by a walked
-/// pair; not for the reference arms, module doc).  `arms` is each arm's
-/// relation and what it walked; `false` (no contradiction) when an arm is
-/// not along containment or reports nothing.
-pub fn kept_past_walked(actual: u64, arms: &[(Arm, Option<Walked>)]) -> bool {
-    if arms.is_empty() || arms.iter().any(|(arm, _)| *arm != Arm::Containment) {
+/// arms are all along containment from the parent (each kept row is a held
+/// instance reached by a walked pair; not from the child, where a parent
+/// keeps every place of its thing, nor for the reference arms, module doc).
+/// `arms` is each arm's walk and what it walked; `false` (no contradiction)
+/// when an arm is not such a walk or reports nothing.
+pub fn kept_past_walked(actual: u64, arms: &[(Walk, Option<Walked>)]) -> bool {
+    let held = |walk: &Walk| walk.from == End::Parent && walk.arm == Arm::Containment;
+    if arms.is_empty() || !arms.iter().all(|(walk, _)| held(walk)) {
         return false;
     }
     let walked: Option<u64> = arms
@@ -598,8 +602,8 @@ impl<'a> Estimator<'a> {
     ///   adds what the counts of other statements say ([`Self::own_rows`]);
     ///   with neither, nothing is known.
     /// - A walk counted: its work is the count (exact: measured; past its
-    ///   bound: at least the bound plus one); along containment, what it
-    ///   keeps is at most what it walked (law 3).
+    ///   bound: at least the bound plus one); along containment from the
+    ///   parent, what it keeps is at most what it walked (law 3).
     /// - A walk not counted: nothing known; its work is guessed at the
     ///   rows of its seed, an equal fan-out per seed row, so that no
     ///   constant enters a comparison of two guesses.
@@ -611,8 +615,8 @@ impl<'a> Estimator<'a> {
                 let budget = walk_budget(walk, self.budgets);
                 let count = self.facts.walks.get(&(line, walk)).copied();
                 let rows = rows_of(count);
-                let kept = match (count, walk.arm) {
-                    (Some(Count::Exact(n)), Arm::Containment) => Size::between(0, n),
+                let kept = match (count, walk.from, walk.arm) {
+                    (Some(Count::Exact(n)), End::Parent, Arm::Containment) => Size::between(0, n),
                     _ => Size::at_least(0),
                 };
                 let seed = self.seed(from);
@@ -1231,8 +1235,8 @@ mod tests {
     }
 
     /// A bounded count within its budget is measured work; along
-    /// containment it bounds what the read keeps (law 3); along the
-    /// references it does not.
+    /// containment from the parent it bounds what the read keeps (law 3);
+    /// from the child, and along the references, it does not.
     #[test]
     fn a_count_within_its_budget_is_measured_work() {
         let f = facts(
@@ -1254,7 +1258,11 @@ mod tests {
         let held = est.of(walk(10, HELD));
         assert_eq!(held.work, Size::measured(share(900, b.extent_walk)));
         assert_eq!(held.kept, Size::between(0, 900));
-        assert_eq!(est.of(walk(11, HOLDING)).kept, Size::between(0, 12));
+        assert_eq!(
+            est.of(walk(11, HOLDING)).kept.hi(),
+            None,
+            "a parent keeps every place of its thing"
+        );
         let target = est.of(walk(12, TARGET));
         assert_eq!(target.work, Size::measured(share(18_252, b.target_walk)));
         assert_eq!(target.kept.hi(), None, "a reference has many owners");
@@ -1265,7 +1273,7 @@ mod tests {
         // is bounded within the cap.
         assert!(est.within_budget(&[walk(10, HELD), walk(12, TARGET)]));
         assert_eq!(est.over(&[walk(10, HELD), walk(12, TARGET)]), None);
-        assert!(est.certified(&[walk(11, HOLDING)]));
+        assert!(!est.certified(&[walk(11, HOLDING)]));
         assert!(est.certified(&[walk(10, HELD)]));
         let small = Estimator::new(&NO_WORDS, &f, &b, Some(899));
         assert!(!small.certified(&[walk(10, HELD)]));
@@ -2046,7 +2054,8 @@ mod tests {
 
     /// What is said of a read: its one ask's estimate, or of a walk's arms
     /// each one's work and the union of what they keep (at least any arm's,
-    /// at most their sum when every arm has an upper end).
+    /// at most their sum when every arm has an upper end: only containment
+    /// from the parent has one).
     #[test]
     fn a_walks_arms_keep_their_union() {
         let b = budgets();
@@ -2077,9 +2086,13 @@ mod tests {
         assert_eq!(mixed.kept, Size::at_least(0));
         assert_eq!(mixed.work.len(), 2);
         assert_eq!(mixed.work_provenance(), Provenance::Measured);
-        // Two containment arms: at most their sum.
-        let held = est.said(&[walk(11, HELD), walk(11, HOLDING)], 2);
-        assert_eq!(held.kept, Size::between(0, 5));
+        // Containment from the parent: at most what it walked.
+        let held = est.said(&[walk(11, HELD)], 2);
+        assert_eq!(held.kept, Size::between(0, 2));
+        // From the child, a parent keeps every place of its thing: no upper
+        // end, and none for a union with it.
+        let both = est.said(&[walk(11, HELD), walk(11, HOLDING)], 2);
+        assert_eq!(both.kept, Size::at_least(0));
         // Uncounted: its work a guess.
         let blind = est.said(&[walk(12, HELD)], 2);
         assert_eq!(blind.work_provenance(), Provenance::Guess);
@@ -2159,7 +2172,7 @@ mod tests {
     /// most the pairs its arms walked; a reference arm, or an arm that
     /// reports nothing, leaves it unchecked.
     #[test]
-    fn kept_past_walked_is_checked_along_containment_only() {
+    fn kept_past_walked_is_checked_along_containment_from_the_parent_only() {
         let walked = |rows: u64| {
             Some(Walked {
                 rows,
@@ -2167,13 +2180,20 @@ mod tests {
                 stopped: false,
             })
         };
-        assert!(!kept_past_walked(3, &[(Arm::Containment, walked(3))]));
-        assert!(kept_past_walked(4, &[(Arm::Containment, walked(3))]));
+        let referred = Walk {
+            from: End::Parent,
+            arm: Arm::References,
+        };
+        assert!(!kept_past_walked(3, &[(HELD, walked(3))]));
+        assert!(kept_past_walked(4, &[(HELD, walked(3))]));
         assert!(!kept_past_walked(
             4,
-            &[(Arm::Containment, walked(3)), (Arm::References, walked(0))]
+            &[(HELD, walked(3)), (referred, walked(0))]
         ));
-        assert!(!kept_past_walked(4, &[(Arm::Containment, None)]));
+        assert!(!kept_past_walked(4, &[(HELD, None)]));
         assert!(!kept_past_walked(4, &[]));
+        // A parent walked to from its child keeps every place of its
+        // thing: one pair to a directory, all its places.
+        assert!(!kept_past_walked(1_524, &[(HOLDING, walked(1))]));
     }
 }

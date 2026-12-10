@@ -51,7 +51,7 @@ use diesel::query_builder::QueryFragment;
 
 use super::fragments::contains;
 use super::mixins::{
-    EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
+    thing_of, EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
     CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
     CONTAINER_INSTANCE_ALIAS, CONTAINER_SYMBOL_ALIAS, CONTAINER_TYPE_ALIAS,
 };
@@ -384,9 +384,11 @@ pub(crate) fn has_role_cte_body(
 /// A compiled core's walk along containment (units A4b, A4d,
 /// `read/compiled.rs`), FROM THE ROWS OF ONE OF ITS OWN STEPS: `rows` is a
 /// relation of the same statement with the columns every compiled step has
-/// (`id`, `object_id`, `dfs_enter`, `dfs_exit`), and each pair keeps the
-/// step's row, as `(near, symbol, id)`: `near` the step's instance, `(symbol,
-/// id)` the instance on the other side, one row per pair as in the role
+/// (`symbol`, `id`, `thing`, `object_id`, `dfs_enter`, `dfs_exit`), and each
+/// pair keeps both sides, as `(near, near_symbol, near_thing, symbol, id,
+/// thing)`: the step's row (its instance, its symbol and its thing) and the
+/// instance on the other side with its symbol and thing
+/// ([`EphSqlBuilder::thing`]); one row per pair as in the role
 /// ([`has_role_cte_body`]), so the walk's budget counts what the role counts.
 /// `rows_container`: the step's rows are the containing side.
 ///
@@ -404,6 +406,8 @@ pub(crate) fn has_role_cte_body(
 /// from the directory 260 -> 185 ms).  The step's rows passed their layer
 /// conditions in their own step; the instance and symbol walked to name
 /// theirs here.
+///
+/// [`EphSqlBuilder::thing`]: super::mixins::EphSqlBuilder::thing
 pub(crate) fn has_pairs_from_rows(
     rows: &RelationName,
     rows_container: bool,
@@ -415,8 +419,13 @@ pub(crate) fn has_pairs_from_rows(
         contains("o", "c")
     };
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(
+            "SELECT c.id AS near, c.symbol AS near_symbol, c.thing AS near_thing, \
+             o.symbol AS symbol, o.id AS id, ",
+        )
+        .thing("o")
         .sql(format!(
-            "SELECT c.id AS near, o.symbol AS symbol, o.id AS id FROM {rows} c \
+            " AS thing FROM {rows} c \
              JOIN index.symbol_instances o ON o.object_id = c.object_id AND {held} \
              JOIN index.symbols os ON os.id = o.symbol WHERE "
         ))
@@ -427,10 +436,11 @@ pub(crate) fn has_pairs_from_rows(
 }
 
 /// The test against a neighbour along containment, as the body of a
-/// relation: the rows of `candidates` (`symbol, id, object_id, dfs_enter,
-/// dfs_exit`) inside the neighbour's extents `extents_name` when the
-/// neighbour is the statement's parent (`parent_side`), around them
-/// otherwise, as `id`.
+/// relation: the rows of `candidates` (`symbol, id, thing, object_id,
+/// dfs_enter, dfs_exit`) inside the neighbour's extents `extents_name` when
+/// the neighbour is the statement's parent (`parent_side`), around them
+/// otherwise, as `(id, symbol, thing)`: the caller keys the rows by what
+/// the test is about, an instance or a thing.
 pub(crate) fn held_test(
     candidates: &RelationName,
     extents_name: &RelationName,
@@ -441,7 +451,8 @@ pub(crate) fn held_test(
     let (outer, inner) = if parent_side { ("n", "c") } else { ("c", "n") };
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
-            "SELECT c.id AS id FROM {candidates} c JOIN {extents_name} n \
+            "SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
+               FROM {candidates} c JOIN {extents_name} n \
                ON n.object_id = c.object_id \
               AND {held}",
             held = contains(outer, inner)
@@ -516,11 +527,12 @@ pub(crate) fn held_prefix_test(
 
 /// A compiled core's walk along containment from the rows `rows` (a step
 /// with the columns every compiled step has), each held instance with its
-/// `hit` (as in [`held_prefix_test`]): `(near, symbol, id, object_id,
-/// dfs_enter, dfs_exit, nesting_level, hit)`, one row per pair, so a budget
-/// counts what [`has_pairs_from_rows`] counts.  No `LIMIT`: the caller bounds
-/// it (unit A4f: the second round of the per-row test, to what the first
-/// round left of the budget; the leaf stream, to the extent budget).
+/// thing and its `hit` (as in [`held_prefix_test`]): `(near, symbol, id,
+/// object_id, dfs_enter, dfs_exit, nesting_level, thing, hit)`, one row per
+/// pair, so a budget counts what [`has_pairs_from_rows`] counts.  No
+/// `LIMIT`: the caller bounds it (unit A4f: the second round of the per-row
+/// test, to what the first round left of the budget; the leaf stream, to
+/// the extent budget).
 pub(crate) fn held_hits_from_rows(
     rows: &RelationName,
     hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
@@ -533,6 +545,8 @@ pub(crate) fn held_hits_from_rows(
              symbol_instances.dfs_exit AS dfs_exit, \
              symbol_instances.nesting_level AS nesting_level, ",
         )
+        .part(thing_of("symbol_instances"))
+        .sql(" AS thing, ")
         .part(hit)
         .sql(format!(" AS hit FROM {rows} c, "))
         .part(held_by_c(vis))

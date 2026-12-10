@@ -58,7 +58,7 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
-%9 = read %2 step=stage:S1 cached_read plain #20ae3f2e8e820b54 nolimit
+%9 = read %2 step=stage:S1 cached_read plain #2652d6c800fd0d77 nolimit
      kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 2
 round 2:
 S2 = read %2 stage=ring driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 walked=2/500000,0/500000 : runtime
@@ -66,7 +66,7 @@ S2 = read %2 stage=ring driver=walk from=%1 work=~1/500000,~1/500000 kept=? know
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
      test %3 depth=2
-%10 = read %2 step=stage:S2 cached_read plain #b149da83bc2f276d nolimit
+%10 = read %2 step=stage:S2 cached_read plain #51827402cd0b8131 nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=walk along=%5 from=%2 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1

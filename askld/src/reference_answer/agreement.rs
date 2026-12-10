@@ -44,24 +44,10 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The engine units remove these: U1 keys a parent by its thing, U3 has
-/// a has line reach the child's symbol, U4 does the same for optional
-/// statements and label uses.
+/// The engine units remove these: U3 has a has line reach the child's
+/// symbol, U4 does the same for optional statements and label uses.
 #[rustfmt::skip]
 pub(super) const KNOWN: &[Known] = &[
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/mm") { has func { func { func { "kfree" } } } }"#, read_cap: Some(8), unit: "U1", why: "/mm is one thing: both its places" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/mm") { has func { func { func { "kfree" } } } }"#, read_cap: None, unit: "U1", why: "/mm is one thing: both its places" },
-    Known { fixture: test_util::TEST_INPUT_ONE_NAME_MANY_FILES, query: r#"mod("drivers") { has "probe_3" }"#, read_cap: Some(5), unit: "U1", why: "the module is one thing: all its places" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#, read_cap: None, unit: "U1", why: "a module over two files holds both" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_check") ; has func("lw_a") }"#, read_cap: None, unit: "U1", why: "a directory over two files holds both" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("gopkg") { has func("go_alpha") ; has func("go_beta") }"#, read_cap: None, unit: "U1", why: "a Go package over two files holds both" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/gopkg") { has func("go_alpha") ; has func("go_beta") }"#, read_cap: None, unit: "U1", why: "a directory over two files holds both" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { "lw_deep" ; "lw_b" }"#, read_cap: None, unit: "U1", why: "a module refers from two files" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_read") { "lw_check" } }"#, read_cap: None, unit: "U1", why: "the directory is one thing: both its places" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/mm") { has func("kfree") ; has func("m1") }"#, read_cap: None, unit: "U1", why: "case 11a: a directory over two files holds both" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { "__weak" ; "NULL" }"#, read_cap: None, unit: "U1", why: "case 11b: a directory refers from two files" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some has data }"#, read_cap: None, unit: "U1", why: "the tested root is one thing: all its places" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some refs data }"#, read_cap: None, unit: "U1", why: "the tested root is one thing: all its places" },
     Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some }"#, read_cap: None, unit: "U3", why: "the leaf reaches the symbol: every hyperv_cleanup row" },
     Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some func }"#, read_cap: None, unit: "U3", why: "the leaf reaches the symbol: every hyperv_cleanup row" },
     Known { fixture: test_util::TEST_INPUT_ONE_NAME_MANY_FILES, query: r#"file("/drv_3.c") { has "init_module" }"#, read_cap: Some(5), unit: "U3", why: "has reaches the symbol: every declaration" },
