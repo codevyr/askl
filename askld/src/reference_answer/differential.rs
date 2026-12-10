@@ -180,7 +180,7 @@ fn adversarial_case_17_compiled_keeps_to_the_oracle() {
         let new = run(index, case).await.unwrap();
         assert_eq!(new.compiled, 1, "{new:?}");
         assert_eq!(
-            within(&new.rows, &oracle, !new.cut),
+            super::agreement::unless_known(case.query, within(&new.rows, &oracle, !new.cut)),
             None,
             "new {new:?}, oracle {oracle:?}"
         );

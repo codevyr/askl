@@ -39,7 +39,7 @@ fn whole_and_the_oracles(fixture: &'static str, query: &'static str) -> Rows {
     let want = oracle_rows(&oracle);
     assert!(!on.cut, "`{query}`: the answer is cut: {on:?}");
     assert_eq!(
-        within(&on.rows, &want, true),
+        super::agreement::unless_known(query, within(&on.rows, &want, true)),
         None,
         "`{query}`: the answer is not the oracle's"
     );

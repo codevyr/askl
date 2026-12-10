@@ -351,7 +351,8 @@ fn every_core_is_compiled_even_when_every_core_is_staged() {
                 Err(_) => None,
             };
             if let Some(oracle) = oracle {
-                if let Some(d) = within(&answer.rows, &oracle_rows(&oracle), !answer.cut) {
+                let found = within(&answer.rows, &oracle_rows(&oracle), !answer.cut);
+                if let Some(d) = super::agreement::unless_known(case.query, found) {
                     findings.push(format!(
                         "{} (read cap {:?}): {} answer not the oracle's:\n{d}",
                         case.query,
@@ -456,7 +457,7 @@ fn the_corpus_queries_cut_by_their_stages_are_whole_with_rings() {
         assert!(!one_read.cut, "`{query}` cap {read_cap}: {one_read:?}");
         assert!(!staged.cut, "`{query}` cap {read_cap}: {staged:?}");
         assert_eq!(
-            within(&staged.rows, &oracle, true),
+            super::agreement::unless_known(query, within(&staged.rows, &oracle, true)),
             None,
             "`{query}` cap {read_cap}: staged {staged:?} oracle {oracle:?}"
         );

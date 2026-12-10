@@ -39,9 +39,9 @@ fn expect(a: &ReferenceAnswer, want: &[(&str, &[i64])]) {
 
 /// The middle statements lie between two names and are in the core.  Each
 /// is unanchored alone (/mm holds twelve functions, kfree has 24
-/// referrers); the reduction keeps the one chain m1 -> m2 -> m3 -> kfree,
-/// and of /mm only the instance over chain.c (910008): the one over slab.c
-/// (910007) contains kfree, but no `has func` row that starts a chain.
+/// referrers); the reduction keeps the one chain m1 -> m2 -> m3 -> kfree.
+/// /mm is one thing in two places, over slab.c (910007) and over chain.c
+/// (910008): the thing holds m1, so both its rows are kept.
 #[test]
 fn the_middle_of_a_chain_between_two_names_is_reduced_from_both_ends() {
     let a = adversarial(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
@@ -50,7 +50,7 @@ fn the_middle_of_a_chain_between_two_names_is_reduced_from_both_ends() {
     expect(
         &a,
         &[
-            (r#"dir("/mm")"#, &[910008]),
+            (r#"dir("/mm")"#, &[910007, 910008]),
             ("has func", &[5010]),
             ("func", &[5020]),
             ("func", &[5030]),
@@ -162,13 +162,13 @@ fn a_relationship_word_with_or_admits_either_line() {
     );
 }
 
-/// A symbol with a declaration and a definition: a parent row is an
-/// instance, so the declaration in fs.h, which refers to nothing, is not
-/// kept; a child is reached by its symbol, so both instances of vfs_read
-/// are kept under ksys_read.  Case 26: of six DRV_NAME definitions only the
-/// one that refers to both macros.
+/// A declaration and a definition are two things of one symbol: the
+/// declaration in fs.h refers to nothing, so it is not kept; a child is
+/// reached by its symbol, so both rows of vfs_read are kept under
+/// ksys_read.  Case 26: of six DRV_NAME definitions only the one that refers
+/// to both macros.
 #[test]
-fn a_declaration_and_definitions_of_one_symbol_are_rows_of_their_own() {
+fn a_declaration_and_a_definition_are_two_things_of_one_symbol() {
     let a = adversarial(r#""vfs_read" { "rw_verify_area" }"#);
     expect(
         &a,
@@ -280,4 +280,327 @@ fn a_form_outside_its_scope_is_not_supported() {
         let why = not_supported(q);
         assert!(why.contains(says), "{q}: {why}");
     }
+}
+
+// ---------------------------------------------------------------- the law
+//
+// `DECISIONS.md` §4g: the conditions in a statement's braces hold of one
+// thing; statements connect through symbols.  A container row (instance
+// type 5) is one place of its container; every other row is its own thing.
+// The fixture's files under /law are described where they are inserted.
+
+/// The rows of every `/drivers` place: hv_common.c, probes.c, the ten
+/// driver files.
+fn drivers() -> Vec<i64> {
+    let mut rows = vec![900003, 900011];
+    rows.extend((101..=110).map(|o| 900000 + o));
+    rows
+}
+
+/// A header declares F and F's definition elsewhere refers to g: the
+/// header holds F, and F refers to g, so it is kept.
+#[test]
+fn a_header_that_declares_a_function_whose_definition_refers_is_kept() {
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has func("lw_read")"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// The same with two definitions, one in a file of its own directory:
+/// the header holds lw_two, and one definition refers to lw_a.
+#[test]
+fn a_header_over_a_function_with_two_definitions_is_kept() {
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has func("lw_two")"#, &[30020]),
+            (r#""lw_a""#, &[30050]),
+        ],
+    );
+}
+
+/// Two definitions, each refers to one of the two names: no one thing meets
+/// both lines, so nothing is kept.
+#[test]
+fn two_definitions_that_each_meet_one_line_keep_nothing() {
+    let a = adversarial(r#"func("lw_two") { "lw_a" ; "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("lw_two")"#, &[]),
+            (r#""lw_a""#, &[]),
+            (r#""lw_b""#, &[]),
+        ],
+    );
+}
+
+/// The definition of lw_two inside /law/drv does not refer to lw_a; the one
+/// in /law/core does.  The directory holds the symbol, and the symbol
+/// refers to lw_a, so it is kept.
+#[test]
+fn a_directory_over_one_definition_is_kept_when_another_definition_refers() {
+    let a = adversarial(r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/drv")"#, &[310364]),
+            (r#"has func("lw_two")"#, &[30020]),
+            (r#""lw_a""#, &[30050]),
+        ],
+    );
+}
+
+/// A module over two files in two directories holds a function of each:
+/// both places are one thing, so it is kept, with both its rows.
+#[test]
+fn a_module_over_two_files_holds_a_function_of_each() {
+    let a = adversarial(r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#);
+    expect(
+        &a,
+        &[
+            (r#"mod("lwmod")"#, &[320162, 320164]),
+            (r#"has func("lw_check")"#, &[30030]),
+            (r#"has func("lw_b")"#, &[30060]),
+        ],
+    );
+}
+
+/// The same for a directory over two files.
+#[test]
+fn a_directory_over_two_files_holds_a_function_of_each() {
+    let a = adversarial(r#"dir("/law/core") { has func("lw_check") ; has func("lw_a") }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/core")"#, &[310262, 310263]),
+            (r#"has func("lw_check")"#, &[30030]),
+            (r#"has func("lw_a")"#, &[30050]),
+        ],
+    );
+}
+
+/// The same for a Go package and its directory, over two files.
+#[test]
+fn a_go_package_over_two_files_holds_a_function_of_each() {
+    let a = adversarial(r#"mod("gopkg") { has func("go_alpha") ; has func("go_beta") }"#);
+    expect(
+        &a,
+        &[
+            (r#"mod("gopkg")"#, &[320265, 320266]),
+            (r#"has func("go_alpha")"#, &[30210]),
+            (r#"has func("go_beta")"#, &[30220]),
+        ],
+    );
+    let a = adversarial(r#"dir("/law/gopkg") { has func("go_alpha") ; has func("go_beta") }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/gopkg")"#, &[310465, 310466]),
+            (r#"has func("go_alpha")"#, &[30210]),
+            (r#"has func("go_beta")"#, &[30220]),
+        ],
+    );
+}
+
+/// A module refers to two names from two of its files: kept.
+#[test]
+fn a_module_that_refers_to_two_names_from_two_files_is_kept() {
+    let a = adversarial(r#"mod("lwmod") { "lw_deep" ; "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"mod("lwmod")"#, &[320162, 320164]),
+            (r#""lw_deep""#, &[30040]),
+            (r#""lw_b""#, &[30060]),
+        ],
+    );
+}
+
+/// LW_NAME is one symbol with three definitions; only the one in lw_two_a.c
+/// names LW_T.  Every file that holds a definition of LW_NAME is kept: the
+/// index merges the name, and the law takes the symbol as it is.
+#[test]
+fn every_file_that_holds_a_merged_macro_name_is_kept() {
+    let a = adversarial(r#"file { has macro("LW_NAME") { "LW_T" } }"#);
+    expect(
+        &a,
+        &[
+            ("file", &[10062, 10063, 10064]),
+            (r#"has macro("LW_NAME")"#, &[30101]),
+            (r#""LW_T""#, &[30110]),
+        ],
+    );
+}
+
+// The case table of `18-lens-language.md` §2, column Dir (rows 11a and 11b
+// kept).  Each row on the fixture's own names.
+
+/// Row 1: fs.h declares vfs_read, whose definition refers to
+/// rw_verify_area.
+#[test]
+fn case_1_a_header_declaration_is_kept_through_the_definition() {
+    let a = adversarial(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/include/fs.h")"#, &[10002]),
+            (r#"has func("vfs_read")"#, &[10]),
+            (r#""rw_verify_area""#, &[30]),
+        ],
+    );
+}
+
+/// Row 2: the weak and the x86 definition each refer to one name.
+#[test]
+fn case_2_two_definitions_do_not_meet_two_lines_together() {
+    let a = adversarial(r#"func("hyperv_cleanup") { "hv_set_msr" ; "__weak" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("hyperv_cleanup")"#, &[]),
+            (r#""hv_set_msr""#, &[]),
+            (r#""__weak""#, &[]),
+        ],
+    );
+}
+
+/// Row 3: hyperv.h declares hyperv_cleanup, defined twice; the x86
+/// definition calls hv_set_msr.
+#[test]
+fn case_3_a_header_over_a_function_defined_twice_is_kept() {
+    let a =
+        adversarial(r#"file("/include/hyperv.h") { has func("hyperv_cleanup") { "hv_set_msr" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/include/hyperv.h")"#, &[10005]),
+            (r#"has func("hyperv_cleanup")"#, &[201]),
+            (r#""hv_set_msr""#, &[210]),
+        ],
+    );
+}
+
+/// Row 4: two definitions, one refers to both names: that one is kept.
+#[test]
+fn case_4_the_definition_that_meets_both_lines_is_kept() {
+    let a = adversarial(r#"func("lw_both") { "lw_a" ; "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("lw_both")"#, &[30070]),
+            (r#""lw_a""#, &[30050]),
+            (r#""lw_b""#, &[30060]),
+        ],
+    );
+}
+
+/// Row 6: a macro with two definitions, each naming one: empty.
+#[test]
+fn case_6_two_macro_definitions_do_not_meet_two_lines_together() {
+    let a = adversarial(r#"macro("NULL") { "__null_zero" ; "__null_cast" }"#);
+    expect(
+        &a,
+        &[
+            (r#"macro("NULL")"#, &[]),
+            (r#""__null_zero""#, &[]),
+            (r#""__null_cast""#, &[]),
+        ],
+    );
+}
+
+/// Row 7: the directory of the header that declares lw_read is kept.
+#[test]
+fn case_7_the_directory_of_the_declaration_is_kept() {
+    let a = adversarial(r#"dir("/law/inc") { has func("lw_read") { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/inc")"#, &[310161]),
+            (r#"has func("lw_read")"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// Row 7r: the directory of the definition is kept, with both its places.
+#[test]
+fn case_7r_the_directory_of_the_definition_is_kept() {
+    let a = adversarial(r#"dir("/law/core") { has func("lw_read") { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/core")"#, &[310262, 310263]),
+            (r#"has func("lw_read")"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// Row 8: /drivers holds the weak hyperv_cleanup, which does not call
+/// hv_set_msr; the x86 definition outside /drivers does.  Kept.
+#[test]
+fn case_8_a_directory_over_the_other_definition_is_kept() {
+    let a = adversarial(r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/drivers")"#, &drivers()),
+            (r#"has func("hyperv_cleanup")"#, &[201]),
+            (r#""hv_set_msr""#, &[210]),
+        ],
+    );
+}
+
+/// Row 9: a chain of two references below the declaration.
+#[test]
+fn case_9_a_chain_below_a_header_declaration_is_kept() {
+    let a = adversarial(
+        r#"file("/law/inc/lw.h") { has func("lw_read") { func("lw_check") { "lw_deep" } } }"#,
+    );
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has func("lw_read")"#, &[30010]),
+            (r#"func("lw_check")"#, &[30030]),
+            (r#""lw_deep""#, &[30040]),
+        ],
+    );
+}
+
+/// Row 11a: /mm holds kfree in slab.c and m1 in chain.c.
+#[test]
+fn case_11a_a_directory_holds_two_functions_of_two_files() {
+    let a = adversarial(r#"dir("/mm") { has func("kfree") ; has func("m1") }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/mm")"#, &[910007, 910008]),
+            (r#"has func("kfree")"#, &[130]),
+            (r#"has func("m1")"#, &[5010]),
+        ],
+    );
+}
+
+/// Row 11b: /drivers refers to __weak from hv_common.c and to NULL from
+/// probes.c.
+#[test]
+fn case_11b_a_directory_refers_to_two_names_from_two_files() {
+    let a = adversarial(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/drivers")"#, &drivers()),
+            (r#""__weak""#, &[220]),
+            (r#""NULL""#, &[150, 151]),
+        ],
+    );
 }

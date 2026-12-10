@@ -58,6 +58,23 @@ pub(crate) struct Inst {
     pub(crate) level: i32,
     #[diesel(sql_type = BigInt)]
     pub(crate) layer: i64,
+    /// `instance_type`: a container row (`InstanceType::Containment`) is
+    /// one place of its container.
+    #[diesel(sql_type = Integer)]
+    pub(crate) kind: i32,
+}
+
+impl Inst {
+    /// The thing this row is a place of: its symbol, and 0 for a container
+    /// row (every row of a container is one thing) or its own id otherwise.
+    /// Instance ids are never 0.
+    pub(crate) fn thing(&self) -> (i64, i64) {
+        if self.kind == index::symbols::InstanceType::Containment as i32 {
+            (self.symbol, 0)
+        } else {
+            (self.symbol, self.id)
+        }
+    }
 }
 
 /// One row of the reference table: a point in its object's depth-first
@@ -113,7 +130,8 @@ impl FixtureData {
         .expect("load the layers' symbols");
         let instances: Vec<Inst> = diesel::sql_query(
             "SELECT si.id, si.symbol, si.object_id AS object, si.dfs_enter AS enter, \
-                    si.dfs_exit AS exit, si.nesting_level AS level, si.layer \
+                    si.dfs_exit AS exit, si.nesting_level AS level, si.layer, \
+                    si.instance_type AS kind \
              FROM index.symbol_instances si WHERE si.layer = ANY($1) ORDER BY si.id",
         )
         .bind::<Array<BigInt>, _>(layers)
@@ -160,7 +178,7 @@ fn load_from(url: &str) -> FixtureData {
     .expect("load the symbols");
     let instances: Vec<Inst> = diesel::sql_query(format!(
         "SELECT id, symbol, object_id AS object, dfs_enter AS enter, dfs_exit AS exit, \
-                nesting_level AS level, layer \
+                nesting_level AS level, layer, instance_type AS kind \
          FROM index.symbol_instances WHERE layer IN ({VISIBLE}) ORDER BY id"
     ))
     .load(conn)

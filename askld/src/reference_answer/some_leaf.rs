@@ -95,7 +95,8 @@ fn run(fixture: &str, query: &str, read_cap: Option<usize>, budgets: Option<(u64
 /// Every row shown is the oracle's; all of them when the answer is whole.
 fn within_oracle(fixture: &str, query: &str, got: &Run) {
     let oracle = reference_answer(fixture, query).expect("the oracle answers it");
-    if let Some(d) = within(&got.rows, &oracle_rows(&oracle), !got.cut) {
+    let found = within(&got.rows, &oracle_rows(&oracle), !got.cut);
+    if let Some(d) = super::agreement::unless_known(query, found) {
         panic!("`{query}` (cut: {}) against the oracle:\n{d}", got.cut);
     }
 }

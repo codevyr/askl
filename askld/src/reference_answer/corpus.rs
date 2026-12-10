@@ -21,6 +21,8 @@
 //! Kept although no test of the suite runs them: ten queries, labelled with
 //! their module only (`all_tests`).
 //!
+//! [`LAW`] is the queries of the oracle's tests of the law (`tests.rs`).
+//!
 //! [`ADVERSARIAL`] is the thirty adversarial cases (`adversarial_test.rs`),
 //! each at the read cap of its tests (8) and uncapped, whether its unit has
 //! landed or not: the ones the parser still refuses are not supported.
@@ -1371,6 +1373,33 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { unhide("d") { } }"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { unhide("d") } }"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { context unhide("d") } }"#, read_cap: None, probe_cap: None },
+];
+
+/// The queries of the oracle's tests of the law (`tests.rs`, `DECISIONS.md`
+/// §4g), on the adversarial fixture, uncapped.
+#[rustfmt::skip]
+pub(crate) const LAW: &[Case] = &[
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("lw_two") { "lw_a" ; "lw_b" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_check") ; has func("lw_a") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("gopkg") { has func("go_alpha") ; has func("go_beta") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/gopkg") { has func("go_alpha") ; has func("go_beta") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { "lw_deep" ; "lw_b" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("hyperv_cleanup") { "hv_set_msr" ; "__weak" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/hyperv.h") { has func("hyperv_cleanup") { "hv_set_msr" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"func("lw_both") { "lw_a" ; "lw_b" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"macro("NULL") { "__null_zero" ; "__null_cast" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/inc") { has func("lw_read") { "lw_check" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_read") { "lw_check" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { func("lw_check") { "lw_deep" } } }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/mm") { has func("kfree") ; has func("m1") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { "__weak" ; "NULL" }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The corpus must not hold the query of a test that has to be the first to

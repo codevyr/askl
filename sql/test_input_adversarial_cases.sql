@@ -16,10 +16,14 @@
 --   `ucx`   states roles (CALL 1, WRITE 2, TAKE 4, and references that state
 --           nothing) and has a `declares` relation row: the adversary's
 --           fixture R and the carried relationship cases.
+--   Under /law, in `linux`: declarations and definitions in different
+--           files, containers over several files, a macro name defined in
+--           several files.  Described where it is inserted, at the end.
 --
--- Symbol types: function 1, file 2, directory 4, type 5, data 6, macro 7,
--- field 8.  Instance types: definition 1, declaration 2, containment 5 (a
--- directory over a file), source 6 (a file over itself).
+-- Symbol types: function 1, file 2, module 3, directory 4, type 5, data 6,
+-- macro 7, field 8.  Instance types: definition 1, declaration 2,
+-- containment 5 (a directory or a module over a file), source 6 (a file
+-- over itself).
 --
 -- Every file has a file symbol, id 10000 + its object id, instance id the
 -- same.  A code symbol's instance id is its symbol id times ten (plus one,
@@ -464,6 +468,107 @@ VALUES (2202, 54, int4range(110, 112), 4),   -- x28 -> w28   TAKE
        (2204, 54, int4range(130, 132), 0),   -- x28 -> u28   nothing stated
        (2205, 54, int4range(310, 312), 4),   -- w28 -> w28b  TAKE
        (2206, 54, int4range(320, 322), 1);   -- w28 -> w28c  CALL
+
+-- ================================================================ /law
+-- One thing per row, one thing per container (`DECISIONS.md` §4g): a
+-- container's rows (instance type 5) are the places of one thing.  The
+-- files lie under /law, in the `linux` project and its root layer (a layer
+-- of its own would change the layer list every recorded query binds).
+-- Every name is new, so no other query of this fixture sees them.
+ALTER TABLE symbols          ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE symbol_instances ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE symbol_refs      ALTER COLUMN layer SET DEFAULT 1000001;
+ALTER TABLE objects          ALTER COLUMN layer SET DEFAULT 1000001;
+
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (61, 1, 'inc/lw.h',         '/law/inc/lw.h',         'cc', 'l61'),
+       (62, 1, 'core/lw_read.c',   '/law/core/lw_read.c',   'cc', 'l62'),
+       (63, 1, 'core/lw_two_a.c',  '/law/core/lw_two_a.c',  'cc', 'l63'),
+       (64, 1, 'drv/lw_two_b.c',   '/law/drv/lw_two_b.c',   'cc', 'l64'),
+       (65, 1, 'gopkg/a.go',       '/law/gopkg/a.go',       'go', 'l65'),
+       (66, 1, 'gopkg/b.go',       '/law/gopkg/b.go',       'go', 'l66');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+SELECT 10000 + id, filesystem_path, 1, 2, NULL FROM objects WHERE id BETWEEN 61 AND 66;
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 10000 + id, 10000 + id, id, int4range(0, 100000), 6 FROM objects WHERE id BETWEEN 61 AND 66;
+
+-- Directories and modules: one row per file they hold, instance id the
+-- symbol id times 100 plus the object.
+--   /law/inc   3101  over lw.h
+--   /law/core  3102  over lw_read.c and lw_two_a.c
+--   /law/drv   3103  over lw_two_b.c
+--   /law/gopkg 3104  over a.go and b.go
+--   lwmod      3201  a C module over lw_read.c and lw_two_b.c (two dirs)
+--   gopkg      3202  a Go package over a.go and b.go (with its dir)
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (3101, '/law/inc',   1, 4, NULL),
+       (3102, '/law/core',  1, 4, NULL),
+       (3103, '/law/drv',   1, 4, NULL),
+       (3104, '/law/gopkg', 1, 4, NULL),
+       (3201, 'lwmod',      1, 3, NULL),
+       (3202, 'gopkg',      1, 3, NULL);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (310161, 3101, 61, int4range(0, 100000), 5),
+       (310262, 3102, 62, int4range(0, 100000), 5),
+       (310263, 3102, 63, int4range(0, 100000), 5),
+       (310364, 3103, 64, int4range(0, 100000), 5),
+       (310465, 3104, 65, int4range(0, 100000), 5),
+       (310466, 3104, 66, int4range(0, 100000), 5),
+       (320162, 3201, 62, int4range(0, 100000), 5),
+       (320164, 3201, 64, int4range(0, 100000), 5),
+       (320265, 3202, 65, int4range(0, 100000), 5),
+       (320266, 3202, 66, int4range(0, 100000), 5);
+
+-- /law/inc/lw.h (61)          declares lw_read (30011) and lw_two (30021);
+--                             defines the macro LW_T 3011 (30110)
+-- /law/core/lw_read.c (62)    lw_read 3001 (30010) -> lw_check 3003 (30030)
+--                             -> lw_deep 3004 (30040)
+-- /law/core/lw_two_a.c (63)   lw_two 3002 (30020) -> lw_a 3005 (30050);
+--                             lw_both 3007 (30070) -> lw_a and lw_b
+-- /law/drv/lw_two_b.c (64)    lw_two (30022) -> lw_b 3006 (30060);
+--                             lw_both (30071) refers to nothing
+-- The macro LW_NAME 3010: one symbol, defined in lw_read.c (30100),
+-- lw_two_a.c (30101, the one that names LW_T) and lw_two_b.c (30102).
+-- /law/gopkg/a.go (65)        go_alpha 3021 (30210)
+-- /law/gopkg/b.go (66)        go_beta 3022 (30220)
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (3001, 'lw_read',  1, 1, 1),
+       (3002, 'lw_two',   1, 1, 1),
+       (3003, 'lw_check', 1, 1, 1),
+       (3004, 'lw_deep',  1, 1, 1),
+       (3005, 'lw_a',     1, 1, 1),
+       (3006, 'lw_b',     1, 1, 1),
+       (3007, 'lw_both',  1, 1, 1),
+       (3010, 'LW_NAME',  1, 7, 1),
+       (3011, 'LW_T',     1, 7, 1),
+       (3021, 'go_alpha', 1, 1, 1),
+       (3022, 'go_beta',  1, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (30011, 3001, 61, int4range(100, 130), 2),   -- lw_read, declared
+       (30021, 3002, 61, int4range(200, 230), 2),   -- lw_two, declared
+       (30110, 3011, 61, int4range(300, 310), 1),   -- LW_T
+       (30010, 3001, 62, int4range(100, 300), 1),   -- lw_read
+       (30030, 3003, 62, int4range(400, 500), 1),   -- lw_check
+       (30040, 3004, 62, int4range(600, 700), 1),   -- lw_deep
+       (30100, 3010, 62, int4range(800, 820), 1),   -- LW_NAME
+       (30020, 3002, 63, int4range(100, 200), 1),   -- lw_two
+       (30050, 3005, 63, int4range(300, 400), 1),   -- lw_a
+       (30070, 3007, 63, int4range(500, 600), 1),   -- lw_both
+       (30101, 3010, 63, int4range(800, 820), 1),   -- LW_NAME
+       (30022, 3002, 64, int4range(100, 200), 1),   -- lw_two
+       (30060, 3006, 64, int4range(300, 400), 1),   -- lw_b
+       (30071, 3007, 64, int4range(500, 600), 1),   -- lw_both
+       (30102, 3010, 64, int4range(800, 820), 1),   -- LW_NAME
+       (30210, 3021, 65, int4range(100, 200), 1),   -- go_alpha
+       (30220, 3022, 66, int4range(100, 200), 1);   -- go_beta
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (3003, 62, int4range(110, 115)),   -- lw_read -> lw_check
+       (3004, 62, int4range(410, 415)),   -- lw_check -> lw_deep
+       (3005, 63, int4range(110, 115)),   -- lw_two of lw_two_a.c -> lw_a
+       (3005, 63, int4range(510, 515)),   -- lw_both of lw_two_a.c -> lw_a
+       (3006, 63, int4range(520, 525)),   -- ... and lw_b
+       (3011, 63, int4range(805, 808)),   -- LW_NAME of lw_two_a.c -> LW_T
+       (3006, 64, int4range(110, 115));   -- lw_two of lw_two_b.c -> lw_b
 
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;
