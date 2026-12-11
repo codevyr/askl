@@ -94,10 +94,10 @@ sql:
         binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942,5001,5011,5100,5101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #accbf55cebd739da "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
-    1x cached/Persistent #acf7ffb9c9ad4f42 "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8 10001
-    1x cached/Persistent #c24dc3674c0576e0 "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8 10001
+    1x cached/Persistent #ae2db2f55801328b "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
+    1x cached/Persistent #d4f3b6ffb39dcfde "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,93,94,95,97,942,5001,5011,5100,5101]; int8 12
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
@@ -200,10 +200,10 @@ sql:
         binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942,5001,5011,5100,5101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #accbf55cebd739da "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
-    1x cached/Persistent #acf7ffb9c9ad4f42 "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8 10001
-    1x cached/Persistent #c24dc3674c0576e0 "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8 10001
+    1x cached/Persistent #ae2db2f55801328b "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
+    1x cached/Persistent #d4f3b6ffb39dcfde "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[86,91,92,93,94,95,96,97,942]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,93,94,95,97,942,5001,5011,5100,5101]; int8 12
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"

@@ -1,5 +1,34 @@
 //! Derive reads: a statement's instances read from its neighbour's, as
 //! the children of given parents or the parents of given children.
+//!
+//! A LINE PAIRS A PARENT THING WITH A CHILD SYMBOL (`DECISIONS.md` §4g), in
+//! a derive as in a compiled core (`compiled.rs`), and a derive KEEPS the
+//! rows that witness its line (the oracle's point 7, unit W2):
+//!
+//! - the children of given parents: the given rows are their things, a
+//!   container row standing for every place of its container ([`drivers`],
+//!   read through its symbol when the derive reads, W1's point 4: not kept,
+//!   not counted against the row budget); what those hold or refer to is
+//!   read as symbols.  A child without braces ([`ChildKeeps::Witnesses`])
+//!   keeps the instances held and every row of a symbol referred to; a
+//!   child with braces ([`ChildKeeps::Symbols`]) every row of each symbol it
+//!   matched, so that the lines below it start from every thing of them
+//!   ([`has_children_derive`]; the references name symbols already);
+//! - the parents of given children: the rows that hold some visible
+//!   instance of the children's SYMBOLS, or enclose a reference to one: the
+//!   rows whose own interval witnesses the line, of a container the places
+//!   that do, never every place ([`has_parents_derive`]; the references
+//!   name symbols already, and the read keeps the rows around them).
+//!
+//! A CUT DERIVE IS A LOWER BOUND.  Every step reads true rows: a place of a
+//! given container is one of its places, a held or referred symbol is held
+//! or referred to by a place of a given thing, an instance of a child's
+//! symbol is one, a container found holds it.  A step bounded at its budget
+//! (the places of the given containers, the walk, the instances of the
+//! children's symbols, the containers found, the rows) only leaves rows
+//! out, and says so (the mark row), as does the cap ([`kept_to_cap`]); a row
+//! kept is related to a given row's thing, so to a true row of the
+//! neighbour when the neighbour is cut.
 
 use super::*;
 
@@ -31,7 +60,7 @@ fn derive_sources(from: &Operand<SymbolInstanceId>) -> Vec<SymbolInstanceId> {
 type DerivedRow = (i64, i64, i64, i64, i64, i64);
 
 /// The outer query of [`kept_to_cap`]: [`DerivedRow`]s.
-struct KeptOut {
+pub(crate) struct KeptOut {
     sql: String,
 }
 
@@ -122,6 +151,344 @@ fn kept_to_cap(
         .or_overflow_row("0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint")
 }
 
+/// What an optional child keeps of the symbols its parent's things reach
+/// (the oracle's point 7, `DECISIONS.md` §4g).  What it matches is the same
+/// either way; only the rows kept differ, so a derive read for its names
+/// alone (what a statement left out) may take either.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChildKeeps {
+    /// A statement without braces: the instances its parent's things hold,
+    /// and every row of a symbol they refer to.
+    Witnesses,
+    /// A statement with braces: every row of each symbol it matched, so
+    /// that the lines in its braces start from every thing of them.
+    Symbols,
+}
+
+/// A step read to `limit` rows ([`Relation::bounded`] at one less, so the
+/// step reads `limit` rows and says it ran past its budget when it read
+/// them all, as a read cut at `limit` is: [`ReadLimit::is_cut`]); unbounded
+/// when the limit is.
+fn read_to(relation: Relation, limit: ReadLimit) -> Relation {
+    if limit == ReadLimit::UNLIMITED {
+        relation
+    } else {
+        relation.bounded(limit.get() - 1)
+    }
+}
+
+/// THE ROWS A DERIVE FROM PARENTS IS DRIVEN FROM (unit W2; W1's point 4: a
+/// given container row stands for its whole container), as the relation
+/// `drivers` of one column, `id`: the given rows that are their own things,
+/// and every visible place (row of type `Containment`, a bind) of each
+/// container among them, read through its symbol by `symbol_instances
+/// (symbol, instance_type, layer)` in a fenced `LATERAL`.  The two arms are
+/// disjoint (`UNION ALL`), so the budget's `LIMIT` stops the read: the
+/// places of the 1,001 largest containers of linux, 67,079, take 52 ms read
+/// whole on dev (warm), 8 ms stopped at the budget (10,001); with `UNION`
+/// the dedup read them all first (57 ms).  The places are read when the derive reads, not
+/// kept and not counted against the row budget; bounded by `budget` (the
+/// kept-rows budget: a place holds at least its file's own row, so a walk
+/// from more places than that is past its budget anyway), past it the
+/// derive is cut (the mark row of [`kept_to_cap`]).
+///
+/// One member of a partitioned read, the given row (`g`, the same
+/// condition in both arms): a given row is the driver itself, or the key
+/// to its container's places, which are restated by the walk under its own
+/// member (so `p` is in subquery position).  So a place read through a
+/// given row on the chain is the ephemeral half's, and a place on the chain
+/// of a given root container is the arm of the walk's own row.
+pub(crate) fn drivers(
+    sources: &[SymbolInstanceId],
+    budget: ReadLimit,
+    vis: &EphVisibility,
+) -> Relation {
+    let given = vis.pred("g.layer");
+    let containment = || {
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .instance_type(crate::symbols::InstanceType::Containment)
+            .build()
+    };
+    let ids = || InstanceSet::Ids(sources.to_vec()).holds("g.id");
+    let body = relation::Spliced::new()
+        .sql("(SELECT g.id AS id FROM index.symbol_instances g WHERE ")
+        .part(ids())
+        .sql(" AND g.instance_type <> ")
+        .part(containment())
+        .sql(" AND ")
+        .part(given.clone())
+        .sql(
+            ") UNION ALL (SELECT p.id AS id FROM (SELECT DISTINCT g.symbol FROM \
+             index.symbol_instances g WHERE ",
+        )
+        .part(ids())
+        .sql(" AND g.instance_type = ")
+        .part(containment())
+        .sql(" AND ")
+        .part(given)
+        .sql(
+            ") g CROSS JOIN LATERAL (SELECT p.id FROM index.symbol_instances p \
+             WHERE p.symbol = g.symbol AND p.instance_type = ",
+        )
+        .part(containment())
+        .sql(" AND ")
+        .part(
+            EphSqlFragment::<diesel::sql_types::Bool>::builder()
+                .eph_visibility("p.layer", vis)
+                .build(),
+        )
+        .sql(" OFFSET 0) p)");
+    read_to(Relation::new("drivers", body), budget)
+}
+
+/// THE ROWS OF AN OPTIONAL CHILD ALONG CONTAINMENT (unit W2): what the
+/// places of the given things hold ([`drivers`], then the walk of the
+/// has-children read, `build_has_children_query`, under the listing and the
+/// statement's own predicate on the held row's symbol), kept to the read
+/// cap ([`kept_to_cap`]):
+///
+/// - [`ChildKeeps::Witnesses`]: the held instances, one row per (place,
+///   held instance) pair read to the kept-rows budget;
+/// - [`ChildKeeps::Symbols`]: the held SYMBOLS (the walk, `held`, read to
+///   the kept-rows budget), then every visible row of each by
+///   `symbol_instances (symbol, instance_type, layer)` in a fenced
+///   `LATERAL`, within `within` when a probe resolved the statement, read to
+///   the kept-rows budget (`init_module`: 9,714 rows, one symbol).
+///
+/// Partitioned: the given row, the walk's four tables and (with braces) the
+/// row read are the members.  Each step only drops rows when bounded.
+pub(crate) fn has_children_derive(
+    sources: &[SymbolInstanceId],
+    listing: &Traversal,
+    filter: &NodePredicate,
+    within: Option<&InstanceSet>,
+    keeps: ChildKeeps,
+    cap: SymbolCap,
+    vis: &EphVisibility,
+) -> With<KeptOut> {
+    let drivers = drivers(sources, cap.rows(), vis);
+    let mut walk = build_has_children_query(&InstanceSet::Of(drivers.name().clone()), vis);
+    if let Some(expr) = listing.compose_has_children(vis) {
+        walk = walk.filter(expr);
+    }
+    // M4: restrict the held symbols to the receiver's own predicate
+    // (separate channel; see FilterLeaf).
+    if let Some(expr) = filter.compose_derive_has_children(vis) {
+        walk = walk.filter(expr);
+    }
+    match keeps {
+        ChildKeeps::Witnesses => {
+            if let Some(within) = within {
+                walk = walk.filter(within.holds("contained_instances.id"));
+            }
+            let rows = walk
+                .select(derived_columns(
+                    "contained_symbols.id",
+                    "contained_instances.id",
+                    [
+                        "symbols.layer",
+                        "symbol_instances.layer",
+                        "contained_symbols.layer",
+                        "contained_instances.layer",
+                    ],
+                ))
+                .limit(cap.rows().get());
+            kept_to_cap(vec![drivers], rows, cap)
+        }
+        ChildKeeps::Symbols => {
+            let held = read_to(
+                Relation::new(
+                    "held",
+                    walk.select(diesel::dsl::sql::<(
+                        diesel::sql_types::BigInt,
+                        diesel::sql_types::BigInt,
+                    )>(
+                        "contained_symbols.id AS symbol, contained_symbols.layer AS symbol_layer",
+                    )),
+                ),
+                cap.rows(),
+            );
+            let mut rows = relation::Spliced::new()
+                .sql(format!(
+                    "SELECT h.symbol AS symbol, x.id AS id, h.symbol_layer AS l1, \
+                     x.layer AS l2, h.symbol_layer AS l3, x.layer AS l4 \
+                     FROM (SELECT DISTINCT symbol, symbol_layer FROM {}) h CROSS JOIN LATERAL \
+                     (SELECT x.id, x.layer FROM index.symbol_instances x \
+                     WHERE x.symbol = h.symbol AND ",
+                    held.name()
+                ))
+                .part(vis.pred("x.layer"));
+            if let Some(within) = within {
+                rows = rows.sql(" AND ").part(within.holds("x.id"));
+            }
+            let rows = rows.sql(format!(" OFFSET 0) x LIMIT {}", cap.rows().get()));
+            kept_to_cap(vec![drivers, held], rows, cap)
+        }
+    }
+}
+
+/// THE ROWS OF AN OPTIONAL CHILD ALONG REFERENCES: the symbols the places
+/// of the given things refer to ([`drivers`], unit W2: a kept container
+/// stands for its whole container), then every visible row of each, kept to
+/// the read cap ([`kept_to_cap`]).  A reference names a symbol, so a child
+/// keeps every row of a symbol referred to, with braces or without.
+///
+/// A REFERENCE IS READ ONCE, however many instances its target has.  What
+/// comes out of this read is instances, and its limit counts them: the
+/// references are read first, one row each (the `referenced` step, the
+/// query the children family reads), then the instances of the symbols
+/// they name, kept to the read cap.  It used to be one join, a row per
+/// reference AND per instance of its target, with the limit on those rows:
+/// `file("…/bt-bmc.c") { }` refers 331 times to symbols with 812 instances
+/// between them, 2,373 rows against a limit of 1,001, so a complete answer
+/// was cut and called incomplete.
+///
+/// This is a probe's question, "which instances do these parents refer
+/// to", asked with this statement's filters, and it is bounded the way a
+/// probe role is: the references read have a budget (`read_cap ×
+/// PROBE_ROLE_ROWS_PER_CAP`), and a read that ran past it says "capped"
+/// without looking further.  Combined visibility (`vis`) for the same
+/// reason as there: the steps consult chain-visible rows (the second reads
+/// instances the references do not join, and a listing's outer-parent
+/// bound consults instances too, [`Traversal::outer_parent`]).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn refs_children_derive(
+    sources: &[SymbolInstanceId],
+    test: RefTest,
+    traversal: &ChildTraversal,
+    filter: &NodePredicate,
+    within: Option<&InstanceSet>,
+    cap: SymbolCap,
+    read_cap: usize,
+    vis: &EphVisibility,
+) -> Result<With<KeptOut>> {
+    let drivers = drivers(sources, cap.rows(), vis);
+    let mut references = build_children_query(&InstanceSet::Of(drivers.name().clone()), test, vis);
+    if let Some(expr) = traversal.compose_children(vis)? {
+        references = references.filter(expr);
+    }
+    // M4: restrict the derived (ref) children to the receiver's own
+    // predicate (canonical `symbols` is the child here).
+    if let Some(expr) = filter.compose_derive_child(vis) {
+        references = references.filter(expr);
+    }
+    // Both steps stay within what the probe found: the references read are
+    // those naming one of its symbols, so a parent that refers to
+    // everything does not spend the budget on the rest.
+    if let Some(within) = within {
+        references = references.filter(children_in_scope(within, vis));
+    }
+    let referenced = Relation::new(
+        "referenced",
+        references.select(crate::schema_diesel::symbol_refs::to_symbol),
+    );
+    let referenced = match read_cap {
+        0 => referenced,
+        cap => referenced.bounded((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
+    };
+    let mut instances =
+        build_current_id_query(vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+            &referenced.name().holds("symbols.id", "to_symbol"),
+        ));
+    if let Some(complete) = referenced.complete_sql() {
+        instances = instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
+    }
+    if let Some(within) = within {
+        instances = instances.filter(within.holds("symbol_instances.id"));
+    }
+    // The instances kept to the read cap (unit U2): those of at most
+    // `cap + 1` symbols, within the kept-rows budget.
+    let instances = instances
+        .select(derived_columns(
+            "symbols.id",
+            "symbol_instances.id",
+            [
+                "symbols.layer",
+                "symbol_instances.layer",
+                "symbols.layer",
+                "symbol_instances.layer",
+            ],
+        ))
+        .limit(cap.rows().get());
+    Ok(kept_to_cap(vec![drivers, referenced], instances, cap))
+}
+
+/// THE ROWS OF AN OPTIONAL PARENT ALONG CONTAINMENT (unit W2): the rows
+/// that hold some visible instance of the SYMBOLS of `children` (not only
+/// of the children's rows), kept to the read cap.  A row found holds one in
+/// its own interval, so it witnesses the line: of a container, the places
+/// that hold one, never every place.  Two steps before the containers:
+///
+/// - `child_symbols`: the children's symbols, by their ids (the given row a
+///   member: a chain row of a persistent symbol is the arm it drives);
+/// - `child_instances`: every visible instance of those symbols, by
+///   `symbol_instances (symbol, instance_type, layer)` in a fenced
+///   `LATERAL`, read to the kept-rows budget (`init_module`: 9,714);
+///
+/// then their containers, row by row ([`containers_of_rows`]), under the
+/// listing and the statement's predicate on the container, read to the
+/// kept-rows budget as the read was before.
+pub(crate) fn has_parents_derive(
+    children: &[SymbolInstanceId],
+    listing: &Traversal,
+    filter: &NodePredicate,
+    within: Option<&InstanceSet>,
+    cap: SymbolCap,
+    vis: &EphVisibility,
+) -> With<KeptOut> {
+    let symbols = Relation::new(
+        "child_symbols",
+        relation::Spliced::new()
+            .sql("SELECT DISTINCT y.symbol AS symbol FROM index.symbol_instances y WHERE ")
+            .part(InstanceSet::Ids(children.to_vec()).holds("y.id"))
+            .sql(" AND ")
+            .part(vis.pred("y.layer")),
+    );
+    let instances = read_to(
+        Relation::new(
+            "child_instances",
+            relation::Spliced::new()
+                .sql(format!(
+                    "SELECT x.id AS id, x.symbol AS symbol, x.object_id AS object_id, \
+                     x.dfs_enter AS dfs_enter, x.nesting_level AS nesting_level, \
+                     x.layer AS layer FROM {} d CROSS JOIN LATERAL \
+                     (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND ",
+                    symbols.name()
+                ))
+                .part(vis.pred("x.layer"))
+                .sql(" OFFSET 0) x"),
+        ),
+        cap.rows(),
+    );
+    let mut q = containers_of_rows(
+        instances.name(),
+        derived_columns(
+            "container_symbols.id",
+            "container_instances.id",
+            [
+                "symbols.layer",
+                "symbol_instances.layer",
+                "container_symbols.layer",
+                "container_instances.layer",
+            ],
+        ),
+        cap.rows(),
+        vis,
+    );
+    if let Some(expr) = listing.compose_has_parents(vis) {
+        q = q.filter(expr);
+    }
+    // M4: restrict the derived containers to the receiver's own predicate
+    // (`container_symbols` alias).
+    if let Some(expr) = filter.compose_derive_has_parents(vis) {
+        q = q.filter(expr);
+    }
+    if let Some(within) = within {
+        q = q.filter(within.holds("container_instances.id"));
+    }
+    kept_to_cap(vec![symbols, instances], q, cap)
+}
+
 /// The instances a derive kept ([`kept_to_cap`]'s rows, both halves of a
 /// partitioned read merged) and whether they are cut: a mark row, or more
 /// symbols than the cap or more rows than the budget among them (each half
@@ -165,7 +532,11 @@ impl Index {
     /// whole side, under the limit.
     ///
     /// `edge` is the edge being derived along: containment if it accepts it,
-    /// and the references that pass its test.  `traversal` is how the read walks
+    /// and the references that pass its test.  A given row is its thing: a
+    /// container row stands for every place of its container ([`drivers`]).
+    /// `keeps` is what the derived statement keeps of the symbols it
+    /// reaches ([`ChildKeeps`]; references name symbols, so every row of a
+    /// symbol referred to either way).  `traversal` is how the read walks
     /// from the parents (what an optional statement shows, or what it left
     /// out), with the outer-parent bound of its references read; `filter` is
     /// the derived statement's own predicate, on the children.
@@ -178,6 +549,7 @@ impl Index {
         edge: Edge,
         traversal: &ChildTraversal,
         filter: &NodePredicate,
+        keeps: ChildKeeps,
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
     ) -> Result<Operand<SymbolInstanceId>> {
@@ -212,61 +584,24 @@ impl Index {
             let t0 = std::time::Instant::now();
             // The partitioned reads take the traversal without the
             // outer-parent bound (`ChildTraversal`): it is not a test on the
-            // rows they join.
+            // rows they join.  The places of the given things hold the
+            // children; what the statement keeps of them is `keeps` (unit
+            // W2), kept to the read cap (unit U2).
             let listing = traversal.traversal();
-            let has_children_filtered =
-                listing.constrains_has_children() || filter.constrains_derive_has_children();
-            // The rows of the children kept to the read cap (unit U2): the
-            // rows of at most `cap + 1` symbols, within the kept-rows budget.
-            let columns = || {
-                derived_columns(
-                    "contained_symbols.id",
-                    "contained_instances.id",
-                    [
-                        "symbols.layer",
-                        "symbol_instances.layer",
-                        "contained_symbols.layer",
-                        "contained_instances.layer",
-                    ],
-                )
-            };
-            let results: Vec<DerivedRow> = if has_children_filtered {
-                self.cached_load_partitioned(eph, None, |vis| {
-                    let mut q =
-                        build_has_children_query(&InstanceSet::Ids(source_ids.clone()), vis);
-                    if let Some(expr) = listing.compose_has_children(vis) {
-                        q = q.filter(expr);
-                    }
-                    // M4: restrict the derived children to the receiver's
-                    // own predicate (separate channel; see FilterLeaf).
-                    if let Some(expr) = filter.compose_derive_has_children(vis) {
-                        q = q.filter(expr);
-                    }
-                    if let Some(within) = &within {
-                        q = q.filter(within.holds("contained_instances.id"));
-                    }
-                    kept_to_cap(Vec::new(), q.select(columns()).limit(cap.rows().get()), cap)
-                })
-                .await
-                .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
-            } else {
-                // Fast path: CTE-materialised source set (planner-hint fix).
-                self.cached_load_partitioned(eph, None, |vis| {
-                    let candidates = has_children_candidates(source_ids.clone(), vis);
-                    let mut children =
-                        build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis);
-                    if let Some(within) = &within {
-                        children = children.filter(within.holds("contained_instances.id"));
-                    }
-                    kept_to_cap(
-                        vec![candidates],
-                        children.select(columns()).limit(cap.rows().get()),
+            let results: Vec<DerivedRow> = self
+                .cached_load_partitioned(eph, None, |vis| {
+                    has_children_derive(
+                        &source_ids,
+                        listing,
+                        filter,
+                        within.as_ref(),
+                        keeps,
                         cap,
+                        vis,
                     )
                 })
                 .await
-                .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?
-            };
+                .map_err(|e| anyhow::anyhow!("Failed to find has-child instance IDs: {}", e))?;
             tracing::info!(
                 elapsed_ms = t0.elapsed().as_millis() as u64,
                 result_rows = results.len(),
@@ -286,80 +621,21 @@ impl Index {
             .entered();
             let t0 = std::time::Instant::now();
 
-            // A REFERENCE IS READ ONCE, however many instances its target
-            // has.  What comes out of this read is instances, and its limit
-            // counts them: the references are read first, one row each (the
-            // `referenced` step, the query the children family reads), then
-            // the instances of the symbols they name, kept to the read cap.
-            //
-            // It used to be one join, a row per reference AND per instance of
-            // its target, with the limit on those rows.  `file("…/bt-bmc.c")
-            // { }` refers 331 times to symbols with 812 instances between
-            // them: 2,373 rows against a limit of 1,001, so a complete answer
-            // was cut and called incomplete -- and which children survived
-            // the cut was up to the plan.
-            //
-            // This is a probe's question, "which instances do these parents
-            // refer to", asked with this statement's filters, and it is
-            // bounded the way a probe role is: the references read have a
-            // budget, and a read that ran past it says "capped" without
-            // looking further.  Combined visibility for the same reason as
-            // there: the two steps consult chain-visible rows (the second
-            // reads instances the references do not join, and a listing's
-            // outer-parent bound consults instances too,
-            // [`Traversal::outer_parent`]).
+            // What the places of the given things refer to, every row of
+            // each symbol named ([`refs_children_derive`]).
             let vis = EphVisibility::combined(eph);
-            let mut references =
-                build_children_query(&InstanceSet::Ids(source_ids.clone()), test, &vis);
-            if let Some(expr) = traversal.compose_children(&vis)? {
-                references = references.filter(expr);
-            }
-            // M4: restrict the derived (ref) children to the receiver's own
-            // predicate (canonical `symbols` is the child here).
-            if let Some(expr) = filter.compose_derive_child(&vis) {
-                references = references.filter(expr);
-            }
-            // Both steps stay within what the probe found: the references
-            // read are those naming one of its symbols, so a parent that
-            // refers to everything does not spend the budget on the rest.
-            if let Some(within) = &within {
-                references = references.filter(children_in_scope(within, &vis));
-            }
-            let referenced = Relation::new(
-                "referenced",
-                references.select(crate::schema_diesel::symbol_refs::to_symbol),
-            );
-            let referenced = match eph.read_cap() {
-                0 => referenced,
-                cap => referenced.bounded((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
-            };
-            let mut instances =
-                build_current_id_query(&vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                    &referenced.name().holds("symbols.id", "to_symbol"),
-                ));
-            if let Some(complete) = referenced.complete_sql() {
-                instances =
-                    instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
-            }
-            if let Some(within) = &within {
-                instances = instances.filter(within.holds("symbol_instances.id"));
-            }
-            // The instances kept to the read cap (unit U2): those of at most
-            // `cap + 1` symbols, within the kept-rows budget.
-            let instances = instances
-                .select(derived_columns(
-                    "symbols.id",
-                    "symbol_instances.id",
-                    [
-                        "symbols.layer",
-                        "symbol_instances.layer",
-                        "symbols.layer",
-                        "symbol_instances.layer",
-                    ],
-                ))
-                .limit(cap.rows().get());
+            let read = refs_children_derive(
+                &source_ids,
+                test,
+                traversal,
+                filter,
+                within.as_ref(),
+                cap,
+                eph.read_cap(),
+                &vis,
+            )?;
             let results: std::sync::Arc<Vec<DerivedRow>> = self
-                .cached_load(kept_to_cap(vec![referenced], instances, cap))
+                .cached_load(read)
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-child instance IDs: {}", e))?;
             let (ids, cut) = derived_ids(&results, cap, eph_ids, "find_child_instance_ids (refs)")?;
@@ -377,7 +653,11 @@ impl Index {
     }
 
     /// Query parent instance IDs directly from DB given child instance IDs;
-    /// `traversal` and `filter` as in [`Self::find_child_instance_ids`].
+    /// `traversal` and `filter` as in [`Self::find_child_instance_ids`].  A
+    /// given row stands for its symbol: the parents are the rows that hold
+    /// or refer to some instance of the children's symbols, each row one
+    /// that witnesses the line ([`has_parents_derive`]; a reference names a
+    /// symbol, and the rows around it are kept).
     pub async fn find_parent_instance_ids(
         &self,
         children: &Operand<SymbolInstanceId>,
@@ -469,35 +749,12 @@ impl Index {
             )
             .entered();
             let t0 = std::time::Instant::now();
-            // The containers kept to the read cap (unit U2): those of at most
-            // `cap + 1` symbols, within the kept-rows budget (each row's lateral
-            // and the read bounded by it).
+            // The rows that hold some instance of the children's SYMBOLS
+            // (unit W2), kept to the read cap (unit U2): of a container, the
+            // places that hold one.
             let results: Vec<DerivedRow> = self
                 .cached_load_partitioned(eph, None, |vis| {
-                    let mut q = containers_of(source_ids.clone(), cap.rows(), vis).columns(
-                        derived_columns(
-                            "container_symbols.id",
-                            "container_instances.id",
-                            [
-                                "symbols.layer",
-                                "symbol_instances.layer",
-                                "container_symbols.layer",
-                                "container_instances.layer",
-                            ],
-                        ),
-                    );
-                    if let Some(expr) = traversal.compose_has_parents(vis) {
-                        q = q.filter(expr);
-                    }
-                    // M4: restrict the derived containers to the receiver's own
-                    // predicate (`container_symbols` alias).
-                    if let Some(expr) = filter.compose_derive_has_parents(vis) {
-                        q = q.filter(expr);
-                    }
-                    if let Some(within) = &within {
-                        q = q.filter(within.holds("container_instances.id"));
-                    }
-                    kept_to_cap(Vec::new(), q, cap)
+                    has_parents_derive(&source_ids, traversal, filter, within.as_ref(), cap, vis)
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;

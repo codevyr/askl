@@ -29,18 +29,18 @@ sql:
         binds: int8[] ARRAY[94,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8 1001
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94,95,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[94,95,1001,1003]
-    1x cached/Persistent #26850004d6c4206e "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001; int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #587e96564848be1f "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 1
     1x cached/Persistent #6cddac1afda04e6a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8 1001
-    1x cached/Persistent #7a8451f9fc5a6629 "WITH derived AS MATERIALIZED (SELECT containers.* FROM index"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001; int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[94,95,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #a2dc3cd9fe4b1feb "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001; int8 10001
+    1x cached/Persistent #b6b58d7d1dabdf0a "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001; int8 10001
     1x cached/Persistent #b92803e553bfb47f "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[95]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'a'; int8 10001
     1x cached/Persistent #e96d0545724e5c07 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

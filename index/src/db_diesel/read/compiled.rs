@@ -110,8 +110,9 @@
 //!   the leaf of the symbols held or referred to.
 //!
 //! What is not keyed by symbol here: drawing (the answer's has-edges need
-//! the held instance, unit U5), the optional statements (unit W2) and
-//! label uses (unit U4b), which are not read by this module.
+//! the held instance, unit U5) and label uses (unit U4b).  The optional
+//! statements are not read by this module: their derives follow the same
+//! law and keep their witness rows in `read/derive.rs` (unit W2).
 //!
 //! # WHAT A STATEMENT KEEPS (unit W1; `DECISIONS.md` §4g, 2026-12-11)
 //!

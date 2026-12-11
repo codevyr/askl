@@ -645,3 +645,150 @@ async fn a_heavy_reference_on_the_chain_is_probed_per_object() -> anyhow::Result
     edges_agree(&f, &f.chained, &seed, "a heavy reference on the chain").await;
     Ok(())
 }
+
+/// A container in two places, one of them on the chain (unit W2): the
+/// directory `/` (symbol 50) holds `/ops.h` at the roots (500) and, in the
+/// ephemeral layer, `/b.c` too (-590).
+fn a_chain_place_of_a_container() -> String {
+    format!(
+        "SET search_path TO index, public;
+         INSERT INTO symbol_instances
+             (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+         VALUES (-590, 50, 2, int4range(0, 2000), 5, {EPH_LAYER}, 0, 1000, 30000);"
+    )
+}
+
+/// THE HALVES OF A DERIVE ARE ITS COMBINED READ (unit W2).  The derive of
+/// an optional statement pairs a parent thing with a child symbol: the
+/// children are read from every place of the given things (`drivers`),
+/// as their held instances or every row of each held symbol
+/// (`has_children_derive`), the parents from every instance of the
+/// children's symbols (`has_parents_derive`).  A derive is a projection
+/// (the rows of a symbol, the places of a thing), so its halves may share a
+/// row (a row reached through a root row and through a chain row); merged,
+/// as `cached_load_partitioned` merges them, they are the Combined read,
+/// under every traversal.  And the cases the plan named, each the
+/// ephemeral half's alone: a layer that adds an instance of a held symbol
+/// (`plain`, -41, held by `caller` through 660); a layer that adds a place
+/// of a container driver (-590 of `/`, given 500: what /b.c holds); a
+/// driver on the chain whose container has a place at the roots (given
+/// -590: what 500 holds, /ops.h's rows).
+#[tokio::test(flavor = "current_thread")]
+async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
+    use super::super::read::{has_children_derive, has_parents_derive, ChildKeeps};
+    use crate::db_diesel::{NodePredicate, SymbolCap};
+    type Row = (i64, i64, i64, i64, i64, i64);
+    let docker = testcontainers::clients::Cli::default();
+    let (_node, url) = database(&docker).await?;
+    let f = Fixture::load(&url).await?;
+    {
+        use diesel::connection::SimpleConnection;
+        let mut connection = diesel::pg::PgConnection::establish(&url)?;
+        connection.batch_execute(&single_member_rows())?;
+        connection.batch_execute(&a_chain_place_of_a_container())?;
+    }
+    let any = NodePredicate::and(vec![]);
+    let cap = SymbolCap::of_limit(ReadLimit::UNLIMITED);
+    let traversals = [
+        ("everything", Traversal::default()),
+        (
+            "listed",
+            Traversal::default()
+                .direct_only(TraversalMode::Unfolded)
+                .innermost_only(TraversalMode::Unfolded),
+        ),
+        (
+            "listed nested",
+            Traversal::default()
+                .direct_only(TraversalMode::Nested)
+                .innermost_only(TraversalMode::Nested),
+        ),
+        ("complement", Traversal::default().folded_only()),
+    ];
+    let keys = |rows: Vec<Row>| -> BTreeSet<(i64, i64)> {
+        rows.into_iter()
+            .map(|r| (r.0, r.1))
+            .filter(|k| *k != (0, 0))
+            .collect()
+    };
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    enum Read {
+        Held,
+        Symbols,
+        Parents,
+    }
+    let mut seeds = seeds();
+    seeds.extend([vec![500], vec![-590], vec![500, -590], vec![500, 610]]);
+    let mut named: BTreeMap<&str, (bool, bool)> = BTreeMap::new();
+    let mut read = 0;
+    for (context, eph) in f.contexts() {
+        for seed in &seeds {
+            let ids = iids(seed);
+            for (name, traversal) in &traversals {
+                for which in [Read::Held, Read::Symbols, Read::Parents] {
+                    let at = format!("{which:?}, {name}, {context}, {seed:?}");
+                    let build = |vis: &EphVisibility| match which {
+                        Read::Held => has_children_derive(
+                            &ids,
+                            traversal,
+                            &any,
+                            None,
+                            ChildKeeps::Witnesses,
+                            cap,
+                            vis,
+                        ),
+                        Read::Symbols => has_children_derive(
+                            &ids,
+                            traversal,
+                            &any,
+                            None,
+                            ChildKeeps::Symbols,
+                            cap,
+                            vis,
+                        ),
+                        Read::Parents => has_parents_derive(&ids, traversal, &any, None, cap, vis),
+                    };
+                    let combined = keys(f.rows(build(&EphVisibility::combined(eph))).await);
+                    let persistent = keys(f.rows(build(&EphVisibility::root_only(eph))).await);
+                    let ephemeral = keys(
+                        f.rows(Index::ephemeral_half(eph, None, &build).expect("members"))
+                            .await,
+                    );
+                    let merged: BTreeSet<(i64, i64)> =
+                        persistent.union(&ephemeral).copied().collect();
+                    assert_eq!(merged, combined, "the halves merged, {at}");
+                    read += combined.len();
+                    if context != "chained" || *name != "everything" {
+                        continue;
+                    }
+                    let mut note = |case: &'static str, row: (i64, i64)| {
+                        named.insert(case, (ephemeral.contains(&row), persistent.contains(&row)));
+                    };
+                    match (which, seed.as_slice()) {
+                        (Read::Symbols, [610]) => note("an instance of a held symbol", (4, -41)),
+                        (Read::Held, [500]) => {
+                            note("a chain place of a given container", (61, 610))
+                        }
+                        (Read::Held, [-590]) => {
+                            note("a root place of a given chain place", (1, 10))
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    assert!(read > 300, "the test read too little: {read}");
+    for case in [
+        "an instance of a held symbol",
+        "a chain place of a given container",
+        "a root place of a given chain place",
+    ] {
+        assert_eq!(
+            named.get(case),
+            Some(&(true, false)),
+            "{case}: the ephemeral half's, not the persistent half's"
+        );
+    }
+    Ok(())
+}

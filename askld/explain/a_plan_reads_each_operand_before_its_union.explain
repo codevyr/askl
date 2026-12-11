@@ -72,13 +72,13 @@ R6 = read %4 stage=after driver=kept from=%3 : runtime
 
 reads of %3:
 optional statements:
-%14 = read %4 step=after:%3 cached_read persistent #396b76830552e792 nolimit
-%15 = read %4 step=after:%3 cached_read persistent #53c40093e2807e78 nolimit
-%16 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%17 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%14 = read %4 step=after:%3 cached_read persistent #3cb7a2ecb16a88ed nolimit
+%15 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%16 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%17 = read %4 step=after:%3 cached_read persistent #bfdfd12405670b25 nolimit
 %18 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%19 = read %4 step=after:%3 cached_read plain #241cc50bc8cb59e8 nolimit
-%20 = read %4 step=after:%3 cached_read plain #619822122dc0dad5 nolimit
+%19 = read %4 step=after:%3 cached_read plain #6d9dafcb37d88327 nolimit
+%20 = read %4 step=after:%3 cached_read plain #714d6e23d6eef0be nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

@@ -12,7 +12,8 @@
 //!
 //! | Variant | For | Hint, and why |
 //! |---|---|---|
-//! | [`containers_of`] | the has-parents family (`select_has_parents`) and the derive of containers (`find_parent_instance_ids`) | row by row: each given id's containers in a `CROSS JOIN LATERAL ( … LIMIT … )`, so the plan cannot be a hash over every container of a type (unit Q1; 340 ms against 11 ms on the starts that chose it, see there) |
+//! | [`containers_of`] | the has-parents family (`select_has_parents`) | row by row: each given id's containers in a `CROSS JOIN LATERAL ( … LIMIT … )`, so the plan cannot be a hash over every container of a type (unit Q1; 340 ms against 11 ms on the starts that chose it, see there) |
+//! | [`containers_of_rows`] | the derive of containers (`find_parent_instance_ids`, `read/derive.rs`): the containers of every instance of the children's symbols (unit W2) | [`containers_of`]'s lateral, the given rows a step of the same statement read by `symbol_instances (symbol, instance_type, layer)`, not joined back by id |
 //! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the counted walks along containment (`read/count.rs`) | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
@@ -22,7 +23,7 @@
 //! | [`symbols_held_test`] | a compiled core's test of children against a parent read whole, keyed by the child's symbol (unit U3) | per distinct symbol, its instances joined to the parent's extents, `LIMIT 1` |
 //! | [`held_test`] | a compiled core's test of parents against a child along containment (`read/compiled.rs`), the child's symbols' instances as its extents (unit U3); the places of a kept container that witness a line (unit W1) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`held_by_test`] | a compiled core's leaf reached by `has`: the rows its parent's kept rows hold (unit W1) | the join of [`held_test`] the other way round |
-//! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
+//! | [`ask_answer`] | `which_relate`'s containment step, a parent place against a child by its symbol (unit W2) | parents: [`instances_of_symbols`] then [`held_test`]; children: [`symbols_held_test`] |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
 //! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
 //!
@@ -141,8 +142,47 @@ pub(crate) fn containers_of(
             container_instances_layer,
         ],
         tests: Vec::new(),
-        given: InstanceSet::Ids(source_ids).holds("symbol_instances.id"),
-        given_layer,
+        outer: "index.symbol_instances".to_string(),
+        given: Some((
+            InstanceSet::Ids(source_ids).holds("symbol_instances.id"),
+            given_layer,
+        )),
+        limit: limit.get(),
+    }
+}
+
+/// THE CONTAINERS OF THE ROWS OF A STEP (unit W2, after U4a's draft):
+/// [`containers_of`], row by row as there, selecting `columns` (the narrow
+/// rows of a step's body, not loaded as [`HasParentsRowSqlType`]), with the
+/// rows of `rows` (a relation of the same statement with the columns `id`,
+/// `symbol`, `object_id`, `dfs_enter`, `nesting_level` and `layer`) as the
+/// given instances in place of `symbol_instances` read by id.  The rows
+/// passed their layer conditions in their own step (where the instance is a
+/// member), so the outer level names no table and no layer: it is the step
+/// itself, under the name the lateral reads it by.  The derive of
+/// containers reads the containers of every instance of its children's
+/// symbols this way (`read/derive.rs`, `has_parents_derive`): not joined
+/// back to `symbol_instances` by id, whose join the planner cannot estimate
+/// from a step's rows.
+pub(crate) fn containers_of_rows(
+    rows: &RelationName,
+    columns: impl QueryFragment<Pg> + Send + 'static,
+    limit: ReadLimit,
+    vis: &EphVisibility,
+) -> ContainersOf {
+    let symbols_layer = vis.pred("symbols.layer");
+    let container_symbols_layer = vis.pred("container_symbols.layer");
+    let container_instances_layer = vis.pred("container_instances.layer");
+    ContainersOf {
+        columns: vec![Box::new(columns)],
+        inner_layers: vec![
+            symbols_layer,
+            container_symbols_layer,
+            container_instances_layer,
+        ],
+        tests: Vec::new(),
+        outer: format!("{rows} AS symbol_instances"),
+        given: None,
         limit: limit.get(),
     }
 }
@@ -156,22 +196,19 @@ pub(crate) struct ContainersOf {
     inner_layers: Vec<EphSqlFragment<diesel::sql_types::Bool>>,
     /// The read's tests, on the container (and the given row).
     tests: Vec<Box<dyn QueryFragment<Pg> + Send>>,
-    /// The given instances, by id.
-    given: EphSqlFragment<diesel::sql_types::Bool>,
-    given_layer: EphSqlFragment<diesel::sql_types::Bool>,
+    /// What the given rows are read from, as `symbol_instances`.
+    outer: String,
+    /// The given instances, by id, and their layers; `None` when `outer` is
+    /// a step's rows ([`containers_of_rows`]).
+    given: Option<(
+        EphSqlFragment<diesel::sql_types::Bool>,
+        EphSqlFragment<diesel::sql_types::Bool>,
+    )>,
     /// The read's limit, and each row's.
     limit: i64,
 }
 
 impl ContainersOf {
-    /// Select `columns` in place of the four rows (over the same tables):
-    /// the narrow rows a derive kept to the read cap reads (unit U2).  The
-    /// read is then a step's body, not loaded as [`HasParentsRowSqlType`].
-    pub(crate) fn columns(mut self, columns: impl QueryFragment<Pg> + Send + 'static) -> Self {
-        self.columns = vec![Box::new(columns)];
-        self
-    }
-
     /// Keep only the rows `test` holds for; a test over the container
     /// (`container_symbols`, `container_instances`) and the given instance
     /// (`symbol_instances`), applied inside each row's lateral, before its
@@ -196,7 +233,10 @@ impl QueryFragment<Pg> for ContainersOf {
         &'b self,
         mut out: diesel::query_builder::AstPass<'_, 'b, Pg>,
     ) -> diesel::QueryResult<()> {
-        out.push_sql("SELECT containers.* FROM index.symbol_instances CROSS JOIN LATERAL (SELECT ");
+        out.push_sql(&format!(
+            "SELECT containers.* FROM {} CROSS JOIN LATERAL (SELECT ",
+            self.outer
+        ));
         for (i, column) in self.columns.iter().enumerate() {
             if i > 0 {
                 out.push_sql(", ");
@@ -222,10 +262,13 @@ impl QueryFragment<Pg> for ContainersOf {
         }
         out.push_sql(" LIMIT ");
         out.push_bind_param::<diesel::sql_types::BigInt, _>(&self.limit)?;
-        out.push_sql(") AS containers WHERE ");
-        self.given.walk_ast(out.reborrow())?;
-        out.push_sql(" AND ");
-        self.given_layer.walk_ast(out.reborrow())?;
+        out.push_sql(") AS containers");
+        if let Some((given, given_layer)) = &self.given {
+            out.push_sql(" WHERE ");
+            given.walk_ast(out.reborrow())?;
+            out.push_sql(" AND ");
+            given_layer.walk_ast(out.reborrow())?;
+        }
         out.push_sql(" LIMIT ");
         out.push_bind_param::<diesel::sql_types::BigInt, _>(&self.limit)?;
         Ok(())
@@ -636,16 +679,47 @@ pub(crate) fn held_count_from_rows(
         .build()
 }
 
-/// `which_relate`'s containment step: the parents (`ask_parents`) that hold
-/// a child (`ask_children`), or the children a parent holds.
-pub(crate) fn ask_answer(want: AskSide) -> String {
-    // A child inside a parent: containment between two instances.
-    let held = format!("p.object_id = t.object_id AND {}", contains("p", "t"));
-    let wanted = match want {
-        AskSide::Parents => "p.id",
-        AskSide::Children => "t.id",
-    };
-    format!("SELECT DISTINCT {wanted} FROM ask_parents p JOIN ask_children t ON {held}")
+/// `which_relate`'s containment step (unit W2: a line pairs a parent THING
+/// with a child SYMBOL): the rows of `parents` (the places of the parents'
+/// things, columns `id`, `symbol`, `thing`, `object_id`, `dfs_enter`,
+/// `dfs_exit`) that hold some visible instance of a symbol of `children`;
+/// or the rows of `children` (`id`, `symbol`) of whose symbol some visible
+/// instance lies in one of them.  The relations the answer reads, then the
+/// answer.  The caller keys the parents by their thing.
+///
+/// - Parents: every instance of the children's symbols
+///   ([`instances_of_symbols`]), then the places around one of them
+///   ([`held_test`]).
+/// - Children: per distinct child symbol, whether one of its instances lies
+///   in a place ([`symbols_held_test`], stopping at the first), and the
+///   children of those symbols.
+///
+/// Both read whole, as a compiled core's test against a statement read
+/// whole does: the ask is bounded by the rows it is asked about, and a
+/// symbol brings all its instances (`init_module`: 9,714).
+pub(crate) fn ask_answer(
+    want: AskSide,
+    parents: &RelationName,
+    children: &RelationName,
+    vis: &EphVisibility,
+) -> (Vec<Relation>, String) {
+    match want {
+        AskSide::Parents => {
+            let instances = Relation::new("ask_instances", instances_of_symbols(children, vis));
+            let held = Relation::new("ask_held", held_test(parents, instances.name()));
+            let sql = format!("SELECT DISTINCT h.id FROM {} h", held.name());
+            (vec![instances, held], sql)
+        }
+        AskSide::Children => {
+            let held = Relation::new("ask_held", symbols_held_test(children, parents, vis));
+            let sql = format!(
+                "SELECT DISTINCT t.id FROM {children} t WHERE t.symbol IN \
+                 (SELECT symbol FROM {})",
+                held.name()
+            );
+            (vec![held], sql)
+        }
+    }
 }
 
 /// The page of `Index::find_symbol_contained`: the instances inside the
@@ -991,16 +1065,38 @@ mod agreement {
         // The ask: the seed as the children, against every parent and a few.
         for parents in [all.to_vec(), vec![600, 610, 510]] {
             let parent_ids = set(parents.iter().copied());
+            // (parent, held instance of a seed symbol): by the child's
+            // SYMBOL (unit W2).
+            let seed_symbols: BTreeSet<i64> = seed
+                .iter()
+                .filter_map(|c| symbol_of.get(c).copied())
+                .collect();
+            let between: Vec<(i64, i64)> = pairs
+                .iter()
+                .copied()
+                .filter(|(p, x)| {
+                    parent_ids.contains(p)
+                        && symbol_of.get(x).is_some_and(|s| seed_symbols.contains(s))
+                })
+                .collect();
             for want in [AskSide::Parents, AskSide::Children] {
-                let relations = vec![
-                    extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis),
-                    extents("ask_children", &seed_set, &vis),
-                ];
-                let asked: Vec<i64> = f.rows(with::<BigInt>(relations, &ask_answer(want))).await;
-                let between = holding_seed.iter().filter(|(c, _)| parent_ids.contains(c));
+                let parents_rel = extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis);
+                let children_rel = extents("ask_children", &seed_set, &vis);
+                let (steps, answer) =
+                    ask_answer(want, parents_rel.name(), children_rel.name(), &vis);
+                let mut relations = vec![parents_rel, children_rel];
+                relations.extend(steps);
+                let asked: Vec<i64> = f.rows(with::<BigInt>(relations, &answer)).await;
                 let expected = match want {
-                    AskSide::Parents => set(between.map(|p| p.0)),
-                    AskSide::Children => set(between.map(|p| p.1)),
+                    AskSide::Parents => set(between.iter().map(|p| p.0)),
+                    AskSide::Children => {
+                        let held: BTreeSet<i64> =
+                            between.iter().map(|(_, x)| symbol_of[x]).collect();
+                        set(seed
+                            .iter()
+                            .copied()
+                            .filter(|c| symbol_of.get(c).is_some_and(|s| held.contains(s))))
+                    }
                 };
                 assert_eq!(set(asked), expected, "ask {want:?}, {at}");
                 compared += 1;

@@ -68,8 +68,22 @@ use crate::plan::{Ir, Placed, Value};
 use crate::span::Span;
 use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
-use index::db_diesel::Index;
 use index::db_diesel::Traversal;
+use index::db_diesel::{ChildKeeps, Index};
+
+/// WHAT AN OPTIONAL CHILD KEEPS (the oracle's point 7, unit W2): with
+/// braces (a statement in them that is not a `context` line, in the
+/// engine's parent relation), every row of each symbol it matched, so that
+/// the lines in its braces start from every thing of them; without, the
+/// rows its parent's line reaches (the instances held, every row of a
+/// symbol referred to).
+pub(crate) fn child_keeps(statement: &Statement) -> ChildKeeps {
+    if statement.children().any(|c| !c.is_context_line()) {
+        ChildKeeps::Symbols
+    } else {
+        ChildKeeps::Witnesses
+    }
+}
 
 /// Where the neighbour a statement is read from stands to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -204,7 +218,15 @@ pub(crate) async fn read(
                     .outer_parent(from.ids()),
             };
             index
-                .find_child_instance_ids(&from.rows, from.edge, &traversal, test, None, eph)
+                .find_child_instance_ids(
+                    &from.rows,
+                    from.edge,
+                    &traversal,
+                    test,
+                    child_keeps(statement),
+                    None,
+                    eph,
+                )
                 .await
         }
         Neighbour::Child => {
@@ -268,6 +290,7 @@ pub(crate) async fn read(
                         from.edge,
                         &folded.outer_parent(from.ids()),
                         test,
+                        child_keeps(statement),
                         None,
                         eph,
                     )

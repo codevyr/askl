@@ -64,8 +64,8 @@ core %1 %2 root=%1
 optional statements:
 %17 = read %3 step=after:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=2 : whole
 %18 = read %3 step=after:%2 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%19 = read %3 step=after:%2 cached_read plain #2d31a9b31d1bc985 nolimit
-%20 = read %3 step=after:%2 cached_read plain #7183dafd2e6aae62 nolimit
+%19 = read %3 step=after:%2 cached_read plain #923012a01d1153b7 nolimit
+%20 = read %3 step=after:%2 cached_read plain #e1bd6c24d28d3ef1 nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

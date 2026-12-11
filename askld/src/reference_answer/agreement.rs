@@ -28,7 +28,6 @@ use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::ExecutionContext;
 use crate::statement::ExecutionResult;
-use crate::test_util;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
@@ -44,15 +43,12 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The engine units remove these: W2 has the optional statements derive by
-/// symbol and from a kept container's whole thing (unit W1 made a
-/// statement keep the rows that witness its lines, which cleared `{
-/// "test.f" }`: its optional parent keeps the places that refer).
+/// The engine units removed these: W2 had the optional statements derive by
+/// symbol and from a kept container's whole thing, and keep the rows that
+/// witness their lines (unit W1 had done it for the compiled core, which
+/// cleared `{ "test.f" }`).  None is left.
 #[rustfmt::skip]
-pub(super) const KNOWN: &[Known] = &[
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, unit: "W2", why: "an optional parent derived from the child's rows, not its symbol: one file of LW_NAME, not every file that holds it" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func }"#, read_cap: None, unit: "W2", why: "an optional child derived from the module's kept place, not from its whole thing" },
-];
+pub(super) const KNOWN: &[Known] = &[];
 
 /// `detail`, a disagreement another test found between the engine and the
 /// oracle on `query`, unless `query` is in [`KNOWN`] (at any read cap).

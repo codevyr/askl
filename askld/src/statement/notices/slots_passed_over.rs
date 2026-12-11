@@ -7,8 +7,8 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, MatchedInstance, NodePredicate, Operand,
-    ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
+    AskSide, ChildKeeps, CompositeFilter, DefaultSymbolTypeMixin, MatchedInstance, NodePredicate,
+    Operand, ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
 };
 use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
@@ -138,6 +138,7 @@ pub(super) async fn slots_passed_over(
             Edge::references(call),
             &Traversal::default().into(),
             &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
+            ChildKeeps::Witnesses,
             None,
             &ctx.eph,
         )

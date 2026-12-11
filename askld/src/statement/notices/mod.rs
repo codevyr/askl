@@ -399,7 +399,15 @@ async fn related(
                 false => Traversal::default().into(),
             };
             cfg.index
-                .find_child_instance_ids(from, edge, &traversal, &filter, None, eph)
+                .find_child_instance_ids(
+                    from,
+                    edge,
+                    &traversal,
+                    &filter,
+                    super::optional::child_keeps(asked_statement),
+                    None,
+                    eph,
+                )
                 .await
         }
         Asked::Parent => {

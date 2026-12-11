@@ -200,7 +200,7 @@ async fn the_exclusion_is_in_the_optional_statements_reference_read() {
             .records()
             .into_iter()
             .map(|r| r.sql)
-            .filter(|sql| sql.starts_with("WITH referenced AS"))
+            .filter(|sql| sql.starts_with("WITH drivers AS") && sql.contains(", referenced AS"))
             .collect();
         assert!(!reads.is_empty(), "`{query}` has a reference read");
         assert!(

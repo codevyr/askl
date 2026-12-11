@@ -40,7 +40,8 @@ use super::selection::{
     Within,
 };
 use super::sql::containment::{
-    build_has_children_query, containers_of, has_children_candidates, has_role_cte_body,
+    build_has_children_query, containers_of, containers_of_rows, has_children_candidates,
+    has_role_cte_body,
 };
 use super::sql::references_in::{
     build_children_query, children_in_scope, find_edges_relations, refs_children_of_expr,
@@ -77,6 +78,9 @@ pub use assembly::*;
 pub use compiled::*;
 pub use connect::*;
 pub use count::*;
+pub use derive::ChildKeeps;
+#[cfg(test)]
+pub(crate) use derive::{has_children_derive, has_parents_derive};
 pub use drive::*;
 pub use layers::*;
 pub use lookup::*;

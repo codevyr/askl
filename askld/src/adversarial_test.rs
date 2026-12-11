@@ -1163,3 +1163,124 @@ fn a_tested_leaf_streams_the_held_instances() {
     assert_eq!(rows(&res), vec![10061, 30011, 30021]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 }
+
+// AN OPTIONAL STATEMENT FOLLOWS THE LAW AND KEEPS WITNESS ROWS (`DECISIONS.md`
+// §4g, unit W2).  An optional statement is read from its neighbour's rows by
+// a derive, and the derive pairs a parent THING with a child SYMBOL, as a
+// line of the compiled core does: an optional child is read from every
+// place of its parent's things, an optional parent from every instance of
+// its child's symbols.  What it keeps is the oracle's point 7: an optional
+// parent the rows whose own interval holds or refers to a child's symbol;
+// an optional child without braces the instances held and every row of a
+// symbol referred to; one with braces every row of the symbols it matched.
+
+/// An optional child of a file that declares functions defined elsewhere,
+/// without braces: lw.h holds the declarations of lw_read and lw_two and
+/// the macro LW_T, and keeps those held rows; with braces, every row of the
+/// two functions (their definitions included), so that the lines below
+/// start from every thing of them: lw_read's definition calls lw_check,
+/// lw_two's two definitions lw_a and lw_b.
+#[test]
+fn an_optional_child_keeps_what_its_line_reaches() {
+    let res = run(r#"file("/law/inc/lw.h") { has }"#);
+    assert_eq!(rows(&res), vec![10061, 30011, 30021, 30110]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"file("/law/inc/lw.h") { has func { } }"#);
+    assert_eq!(
+        rows(&res),
+        vec![10061, 30010, 30011, 30020, 30021, 30022, 30030, 30050, 30060]
+    );
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// An optional parent of a merged name: LW_NAME is one symbol defined in
+/// three files, and only its definition in lw_two_a.c names LW_T (the one
+/// row the macro keeps).  Every file that holds a definition of it is a
+/// parent, each with its own row.
+#[test]
+fn an_optional_parent_holds_some_instance_of_the_childs_symbol() {
+    let res = run(r#"file { has macro("LW_NAME") { "LW_T" } }"#);
+    assert_eq!(rows(&res), vec![10062, 10063, 10064, 30101, 30110]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// An optional parent reached from a declaration: only lw_two's definition
+/// in lw_two_b.c refers to lw_b, but lw.h holds the declaration of lw_two
+/// and lw_two_a.c its other definition, so both hold the symbol.  Each
+/// directory and the module keeps the place that holds an instance of it,
+/// not its other places (310262 over lw_read.c, 320162 over lw_read.c).
+#[test]
+fn an_optional_parent_is_reached_from_every_thing_of_the_symbol() {
+    let res = run(r#"{ has func("lw_two") { "lw_b" } }"#);
+    assert_eq!(
+        rows(&res),
+        vec![10061, 10063, 10064, 30022, 30060, 310161, 310263, 310364, 320164]
+    );
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// A module or a directory as an optional parent is one thing in many
+/// places, and it keeps the place that witnesses the line: /law/core holds
+/// lw_check in one of its two files, lwmod lw_b in one of its two.
+#[test]
+fn an_optional_container_parent_keeps_the_witnessing_place() {
+    let res = run(r#"dir { has func("lw_check") }"#);
+    assert_eq!(rows(&res), vec![30030, 310262]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"mod { has func("lw_b") }"#);
+    assert_eq!(rows(&res), vec![30060, 320164]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"{ has func("lw_read") }"#);
+    assert_eq!(
+        rows(&res),
+        vec![10061, 10062, 30010, 30011, 310161, 310262, 320162]
+    );
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// An optional child of a container kept by one place is read from the
+/// whole container: lwmod keeps the place over lw_read.c (it holds
+/// lw_check), and `has func` lists the functions of both its files.
+#[test]
+fn an_optional_child_of_a_container_is_read_from_every_place() {
+    let res = run(r#"mod("lwmod") { has func("lw_check") ; has func }"#);
+    assert_eq!(
+        rows(&res),
+        vec![30010, 30022, 30030, 30040, 30060, 30071, 320162]
+    );
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// The cap counts symbols on a derive too (unit U2): c1.c holds one
+/// declaration of init_module, a symbol with ten rows, more than the read
+/// cap of eight.  With braces the optional child keeps all ten; it is one
+/// symbol, so it is whole.
+#[test]
+fn an_optional_child_of_a_symbol_with_many_rows_is_whole_in_symbols() {
+    let res = run_capped(r#"file("/drivers/char/c1.c") { has func { } }"#);
+    let mut want = vec![10101];
+    want.extend(80101..=80110);
+    assert_eq!(rows(&res), want);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Past the cap in symbols an optional parent is cut and says so; every
+/// row it lists is a true row: ten files each declare init_module.
+#[test]
+fn an_optional_parent_past_the_cap_is_a_lower_bound() {
+    let res = run_capped(r#"file { has func("init_module") }"#);
+    let files: Vec<i64> = rows(&res).into_iter().filter(|i| *i < 80000).collect();
+    assert!(files.len() >= 9, "{files:?}");
+    assert!(
+        files.iter().all(|f| (10101..=10110).contains(f)),
+        "{files:?}"
+    );
+    assert!(
+        says(&res, "at least 9 symbols in `file`"),
+        "{:?}",
+        messages(&res)
+    );
+}

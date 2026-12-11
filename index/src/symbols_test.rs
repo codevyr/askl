@@ -786,6 +786,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &any,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -802,6 +803,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &any,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -820,6 +822,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &any,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -834,6 +837,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &any,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -850,6 +854,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &solo,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -1054,6 +1059,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
             Edge::ALL,
             &Traversal::default().into(),
             &identity,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -1179,6 +1185,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
             Edge::HAS,
             &Traversal::default().into(),
             &identity,
+            crate::db_diesel::ChildKeeps::Witnesses,
             Some(&whole(&[1001, 1002])),
             &eph,
         )
@@ -1194,6 +1201,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &identity,
+            crate::db_diesel::ChildKeeps::Witnesses,
             Some(&whole(&[3000, 2001])),
             &eph,
         )
@@ -1870,6 +1878,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             Edge::EVERY_REFERENCE,
             &Traversal::default().into(),
             &any,
+            crate::db_diesel::ChildKeeps::Witnesses,
             None,
             &eph,
         )
@@ -2589,6 +2598,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
                 edge,
                 &Traversal::default().into(),
                 &any,
+                crate::db_diesel::ChildKeeps::Witnesses,
                 None,
                 &eph,
             )

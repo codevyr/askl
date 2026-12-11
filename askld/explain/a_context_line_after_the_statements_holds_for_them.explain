@@ -45,11 +45,11 @@ reads of %1:
 optional statements:
 %8 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
 %9 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%10 = read %2 step=after:%1 cached_read persistent #a5f162315af70c16 nolimit
+%10 = read %2 step=after:%1 cached_read persistent #9f62332ff7d81752 nolimit
 %11 = read %2 step=after:%1 cached_read persistent #a78b5a0e1a5cf2d0 limit=2 rows=1 : whole
-%12 = read %2 step=after:%1 cached_read persistent #c9f45fc40437f8fd nolimit
-%13 = read %2 step=after:%1 cached_read plain #13c79d331bfa1b95 nolimit
-%14 = read %2 step=after:%1 cached_read plain #d2ca26e5d819fbed nolimit
+%12 = read %2 step=after:%1 cached_read persistent #dde0fbb04d10fb64 nolimit
+%13 = read %2 step=after:%1 cached_read plain #4fbd38fe6378d4c6 nolimit
+%14 = read %2 step=after:%1 cached_read plain #823d355efcb92187 nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
