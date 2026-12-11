@@ -60,6 +60,8 @@ mod listing_exclusion_test;
 #[cfg(test)]
 mod listing_mode_test;
 #[cfg(test)]
+mod mark_note_test;
+#[cfg(test)]
 mod nothing_carries_test;
 #[cfg(test)]
 mod offered_text_test;

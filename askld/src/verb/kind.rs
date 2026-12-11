@@ -156,6 +156,22 @@ pub(crate) fn never_matches(predicate: &CompositeFilter) -> Option<String> {
     Some(reason(predicate).unwrap_or_else(|| "its parts exclude each other".to_string()))
 }
 
+/// Whether every row `predicate` can be true of is a symbol of one of
+/// `types`: each conjunction of what it fixes of a row fixes the symbol's
+/// type to some of them.  `false` when that is not certain (a disjunct that
+/// fixes no type, or a region too large to tell).
+pub(crate) fn only_of_types(predicate: &CompositeFilter, types: &[i32]) -> bool {
+    let Some(region) = region(predicate) else {
+        return false;
+    };
+    !region.is_empty()
+        && region.iter().all(|conjunction| {
+            conjunction.iter().any(|fixed| {
+                matches!(fixed, Fixed::SymbolType(ts) if ts.iter().all(|t| types.contains(t)))
+            })
+        })
+}
+
 /// The reason two leaves of `predicate` exclude each other, by the column
 /// they both fix.
 fn reason(predicate: &CompositeFilter) -> Option<String> {

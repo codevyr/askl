@@ -1195,6 +1195,7 @@ impl<'r> Printer<'r> {
             Step::Given => StepWord::Given.word().to_string(),
             Step::Compiled(k) => named(StepWord::Compiled, self.compiled_number.get(&k)),
             Step::CompiledRows(k) => named(StepWord::Rows, self.compiled_number.get(&k)),
+            Step::Marked(k) => named(StepWord::Marked, self.compiled_number.get(&k)),
             Step::After(from) => named(StepWord::After, self.number.get(&from)),
             Step::Stage(k) => format!("{}:S{}", StepWord::Stage.word(), k + 1),
             Step::Notices => StepWord::Notices.word().to_string(),
@@ -1334,9 +1335,13 @@ impl Execution<'_> {
                         }
                         (Some(t), Step::Given) => Slot::Reads(t, ReadsPart::Given),
                         (Some(t), Step::Read) => Slot::Start(t, StartPart::Own),
-                        (Some(t), Step::Compiled(_) | Step::CompiledRows(_) | Step::Stage(_)) => {
-                            Slot::Reads(t, ReadsPart::Compiled)
-                        }
+                        (
+                            Some(t),
+                            Step::Compiled(_)
+                            | Step::CompiledRows(_)
+                            | Step::Marked(_)
+                            | Step::Stage(_),
+                        ) => Slot::Reads(t, ReadsPart::Compiled),
                         (Some(t), Step::After(_)) => Slot::Reads(t, ReadsPart::Optional),
                     },
                     Some(Issuer {
@@ -1473,7 +1478,9 @@ impl Execution<'_> {
                         .iter()
                         .copied()
                         .filter(|r| match r.issuer.map(|i| i.step) {
-                            Some(Step::Compiled(k) | Step::CompiledRows(k)) => k == core.read,
+                            Some(Step::Compiled(k) | Step::CompiledRows(k) | Step::Marked(k)) => {
+                                k == core.read
+                            }
                             _ => false,
                         })
                         .collect();
@@ -1485,7 +1492,7 @@ impl Execution<'_> {
                     .iter()
                     .copied()
                     .filter(|r| match r.issuer.map(|i| i.step) {
-                        Some(Step::Compiled(k) | Step::CompiledRows(k)) => {
+                        Some(Step::Compiled(k) | Step::CompiledRows(k) | Step::Marked(k)) => {
                             !p.compiled_number.contains_key(&k)
                         }
                         Some(Step::Stage(k)) => !staged_shown.contains(&k),

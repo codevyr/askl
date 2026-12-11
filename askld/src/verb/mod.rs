@@ -222,7 +222,7 @@ pub(crate) use self::generic::{
 pub use self::generic::{GenericSelector, NameSelector, UnitVerb};
 pub use self::hiding::Hiding;
 pub use self::kind::Kind;
-pub(crate) use self::kind::{never_matches, two_of_a_kind, WrittenTerm};
+pub(crate) use self::kind::{never_matches, only_of_types, two_of_a_kind, WrittenTerm};
 pub(crate) use self::source::{union_meets_where, where_needs_a_source, where_takes_tests};
 
 use self::generic::{build_generic_verb, ForcedWord};
@@ -795,6 +795,20 @@ pub(crate) fn none_of_them_relate(
             neighbour.as_str().trim(),
         ),
     )
+}
+
+/// The sentence a [`none_of_them_relate`] note gains when the core it is
+/// said of has a match with `symbol` written on the statement `marked`
+/// (unit M4; `DECISIONS.md` §4h, the owner's text of 2026-12-11): "`own`
+/// matched symbols, but none of them relate to `neighbour`. Another
+/// instance of the same symbol does: write `<marked> symbol`.", the
+/// statement's text as the note prints a statement.  Said only after the
+/// engine has read that match (`statement::compiled`).
+pub(crate) fn another_instance_does(note: &mut Diagnostic, marked: &Span) {
+    note.message.push_str(&format!(
+        ". Another instance of the same symbol does: write `{} symbol`.",
+        marked.as_str().trim()
+    ));
 }
 
 /// The note of a `some` statement that finds nothing (roadmap unit L4b): "`own`

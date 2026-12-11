@@ -404,6 +404,11 @@ pub struct CompiledCore {
     pub fact_rows: usize,
     /// The line an empty core's note names, and its ends ([`emptiness_note`]).
     pub emptied: Option<Emptied>,
+    /// The checks of the mark the note names (unit M4, [`mark_that_matches`]),
+    /// in the order made: each statement checked, and whether the core
+    /// matched with `symbol` written on it.  Empty unless the core said
+    /// "none of them relate".
+    pub marks: Vec<(Value, bool)>,
     /// How many rows each bounded step of its read walked (unit E8,
     /// [`index::db_diesel::CoreWalked`]).
     pub walked: Vec<index::db_diesel::CoreWalked>,
@@ -1204,6 +1209,98 @@ pub(super) fn emptiness_note(
     None
 }
 
+/// How many checks an empty core's note makes of the mark it may name (unit
+/// M4): at most this many extra reads per empty core, each bounded by the
+/// core's own budgets.
+pub(crate) const MOST_MARK_CHECKS: usize = 3;
+
+/// THE STATEMENTS AN EMPTY CORE'S NOTE MAY NAME THE MARK OF (unit M4), in
+/// the order they are checked: the note's neighbour, then the statement it
+/// is said on, then the core's other statements in the order written;
+/// each only when `symbol` can change it: not marked already, and not a
+/// container (a statement whose every row is a module or a directory: one
+/// thing by nature, `DECISIONS.md` §4h, so the mark changes nothing on it);
+/// at most [`MOST_MARK_CHECKS`] of them.
+fn mark_candidates(
+    statements: &[Rc<Statement>],
+    core: &crate::plan::place::CorePlan,
+    read: &CoreRead,
+    emptied: Emptied,
+) -> Vec<Value> {
+    fn find(node: &CoreNode, tag: Value) -> Option<&CoreNode> {
+        if node.tag == tag {
+            return Some(node);
+        }
+        node.beyond.iter().find_map(|line| find(&line.node, tag))
+    }
+    const CONTAINERS: [i32; 2] = [
+        index::symbols::SymbolType::Module as i32,
+        index::symbols::SymbolType::Directory as i32,
+    ];
+    let mut written: Vec<Value> = core.statements.clone();
+    written.sort_unstable();
+    let mut order: Vec<Value> = vec![emptied.neighbour, emptied.receiver];
+    for v in written {
+        if !order.contains(&v) {
+            order.push(v);
+        }
+    }
+    order
+        .into_iter()
+        .filter(|&v| {
+            !statements[v - 1].stands_for_symbols()
+                && find(&read.root, v).is_some_and(|node| {
+                    !crate::verb::only_of_types(node.predicate.filter(), &CONTAINERS)
+                })
+        })
+        .take(MOST_MARK_CHECKS)
+        .collect()
+}
+
+/// THE MARK AN EMPTY CORE'S NOTE NAMES (unit M4; `DECISIONS.md` §4h, "the
+/// notice names the mark only when the answer is empty"): the first of
+/// [`mark_candidates`] with which the core has a full match, CHECKED BY
+/// READING: the core's own read with that statement standing for symbols
+/// ([`CoreRead::with_symbol`]), asked for one survivor of its root
+/// ([`index::db_diesel::Index::core_has_match`]), under the core's budgets.
+/// A read that stops at a budget without a match proves nothing, and the
+/// next candidate is checked; none matching, `None`, and the note says
+/// nothing more.  Each check is recorded in `marks`.
+///
+/// Called only for a core that kept no row and said "none of them relate":
+/// a core that keeps a row reads nothing more.  (A query whose other
+/// statements draw rows can still have such a core: `@a … ; #a { … }`.)
+#[allow(clippy::too_many_arguments)]
+async fn mark_that_matches(
+    ctx: &ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statements: &[Rc<Statement>],
+    core: &crate::plan::place::CorePlan,
+    read: &CoreRead,
+    emptied: Emptied,
+    number: usize,
+    marks: &mut Vec<(Value, bool)>,
+) -> Result<Option<Value>, pest::error::Error<Rule>> {
+    for v in mark_candidates(statements, core, read, emptied) {
+        let statement = &statements[v - 1];
+        let issuer = Issuer {
+            statement: Some(statement_key(statement)),
+            step: Step::Marked(number),
+        };
+        let found = issued_for(
+            issuer,
+            cfg.index.core_has_match(&read.with_symbol(v), &ctx.eph),
+        )
+        .await
+        .map_err(|e| failed(statement, "check a compiled core with `symbol`", e))?;
+        marks.push((v, found));
+        if found {
+            return Ok(Some(v));
+        }
+    }
+    Ok(None)
+}
+
 /// The "at least N" notice of a statement a cut walk left a lower bound of,
 /// N the SYMBOLS it shows (unit U2: the read cap counts symbols, each with
 /// every row the statement has of it).  OPEN (A4): the design gives the
@@ -1440,6 +1537,26 @@ async fn compile_core(
             Some(note) => note,
             None => emptiness_note(ctx, statements, &lines, &read, core_facts.as_ref(), &kept),
         };
+        // The mark it names, checked by reading (unit M4).
+        let mut marks: Vec<(Value, bool)> = Vec::new();
+        let note = match note {
+            Some((emptied, mut notes))
+                if own_words(ctx, &statements[emptied.receiver - 1]) == OwnWords::Matched =>
+            {
+                let marked = mark_that_matches(
+                    ctx, cfg, statements, core, &read, emptied, number, &mut marks,
+                )
+                .await?;
+                if let Some(v) = marked {
+                    let span = statements[v - 1].command().query_statement_span();
+                    for note in &mut notes {
+                        crate::verb::another_instance_does(note, span);
+                    }
+                }
+                Some((emptied, notes))
+            }
+            note => note,
+        };
 
         // Each statement's rows, read back by id with their families, are
         // its selection.  The scopes bind each compiled neighbour by what the
@@ -1537,6 +1654,7 @@ async fn compile_core(
             kept,
             fact_rows,
             emptied,
+            marks,
             walked,
         });
     }

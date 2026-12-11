@@ -49,20 +49,22 @@ core %1 %2 root=%1
      kept %2 how=ids along=%3 from=%1 : Set<Instance, whole> 0
      emptied %3 receiver=%2 neighbour=%1
 %10 = read %1 step=compiled:%9 cached_read plain #545e339228b495ec nolimit
-%11 = read %1 step=rows:%9 cached_read persistent #d81ad39cda666a98 limit=1001 rows=0 : whole
-%12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
-%13 = read %2 step=rows:%9 cached_read persistent #8edd12b4976cc681 limit=1001 rows=0 : whole
-%14 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
+%11 = read %1 step=marked:%9 cached_read plain #2da0a3e120f77268 nolimit
+%12 = read %1 step=rows:%9 cached_read persistent #d81ad39cda666a98 limit=1001 rows=0 : whole
+%13 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
+%14 = read %2 step=marked:%9 cached_read plain #c999fc3b5db2bf3a nolimit
+%15 = read %2 step=rows:%9 cached_read persistent #8edd12b4976cc681 limit=1001 rows=0 : whole
+%16 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=1 rows=0 : whole
 
 results:
 value %1 symbols=0 : Set<Instance, whole> 0
 value %2 symbols=0 : Set<Instance, whole> 0
 
 after the statements:
-%15 = read step=notices cached_read persistent #587e96564848be1f nolimit
-%16 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%17 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
-%18 = read step=notices cached_read plain #e96f72f316bed9e4 nolimit
+%17 = read step=notices cached_read persistent #587e96564848be1f nolimit
+%18 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%19 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
+%20 = read step=notices cached_read plain #e96f72f316bed9e4 nolimit
 
 answer:
      totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0

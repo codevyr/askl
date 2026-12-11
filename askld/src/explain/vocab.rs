@@ -400,6 +400,7 @@ tokens! {
         Given => "given", "the rows its source gives it: its labels' rows that pass its own words, read by id, before its tree is placed (a label use in no core of two statements: after its tree's cores); or its layers' rows that pass its own words, to the probe cap";
         Compiled => "compiled", "the compiled read it names (compiled:%n), issued for its root";
         Rows => "rows", "what the compiled read it names (rows:%n) kept of the statement, read back with its families";
+        Marked => "marked", "whether the empty core of the compiled read it names (marked:%n) has a match with `symbol` written on the statement: the check of its note's last sentence";
         After => "after", "an optional statement read from the final rows of the statement it names (after:%n), its neighbour toward its core, once its tree's cores are final";
         Stage => "stage", "the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read";
         Notices => "notices", "the warnings and notices said once every statement ran";

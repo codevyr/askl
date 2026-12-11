@@ -517,6 +517,30 @@ pub fn run_query_with_budget(askl_input: &str, askl_query: &str, cap: usize) -> 
 
 /// Run with, when given, a read cap, and hand back the context the query
 /// ran in; not checked against a golden answer (`Knobs::unrecorded`).
+/// Like [`run_query_with_context`] at the default caps, with the SQL the
+/// query issued: what each statement was issued for, and its text.
+pub fn run_query_with_records(
+    askl_input: &str,
+    askl_query: &str,
+) -> (
+    ExecutionResult,
+    ExecutionContext,
+    Vec<index::db_diesel::sql_trace::SqlRecord>,
+) {
+    let knobs = Knobs {
+        unrecorded: true,
+        ..Knobs::default()
+    };
+    let mut rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let index = get_shared_index(askl_input).await;
+        let trace = index::db_diesel::sql_trace::SqlTrace::new();
+        let (res, ctx) = execute_in_funnel(index, None, askl_query, knobs, trace.clone()).await;
+        (res.unwrap(), ctx.unwrap(), trace.records())
+    })
+}
+
 pub fn run_query_with_context(
     askl_input: &str,
     askl_query: &str,

@@ -2560,6 +2560,64 @@ impl CoreRead {
             .or_overflow_row(format!("0::bigint, {}::bigint", relation::PROBE_OVERFLOW))
     }
 
+    /// The same read with the statement tagged `tag` standing for symbols
+    /// ([`CoreNode::by_symbol`]): the core as it would be read with `symbol`
+    /// written on that statement (`DECISIONS.md` §4h).  Every other node,
+    /// its rows given or walked, its lines and their tests, is unchanged.
+    pub fn with_symbol(&self, tag: usize) -> CoreRead {
+        fn mark(node: &mut CoreNode, tag: usize) {
+            if node.tag == tag {
+                node.by_symbol = true;
+            }
+            for line in &mut node.beyond {
+                mark(&mut line.node, tag);
+            }
+        }
+        let mut read = self.clone();
+        mark(&mut read.root, tag);
+        read
+    }
+
+    /// WHETHER THE CORE HAS A FULL MATCH (unit M4), as SQL under `vis`: the
+    /// read's own candidates and inward pass ([`Steps::inward`]), the same
+    /// steps, budgets and layer conditions as [`Self::render`], and of the
+    /// root's survivors one row (`LIMIT 1`).  A survivor of the root lies on
+    /// a full match of the core, whether or not a walk was cut (each walk
+    /// only drops pairs: the argument above), so a row is a match; no row
+    /// proves nothing when a step stopped at its budget, and the read does
+    /// not ask which: either way the caller says nothing.  Neither the pass
+    /// back out, nor the facts, nor the counts of the steps are read.
+    fn render_match(&self, vis: &EphVisibility, limit: ReadLimit) -> With<CoreOut> {
+        let mut steps = Steps {
+            vis,
+            budgets: self.budgets,
+            cap: SymbolCap::of_limit(limit),
+            relations: Vec::new(),
+            next: 0,
+            marks: Vec::new(),
+            facts: Vec::new(),
+            root: self.root.tag,
+            below: Vec::new(),
+            walked: Vec::new(),
+        };
+        let (candidates, given) = steps.own_candidates(&self.root);
+        let root = steps.inward(&self.root, candidates, given);
+        let sql = format!(
+            "SELECT {}::bigint AS statement, c.id AS id FROM {} c LIMIT 1",
+            root.tag, root.survivors
+        );
+        With::new(steps.relations, CoreOut { sql })
+    }
+
+    /// [`Self::render_match`] with its binds (`diesel::debug_query`).
+    pub fn debug_match_sql(&self, eph: &EphContext) -> String {
+        let vis = EphVisibility::combined(eph);
+        format!(
+            "{}",
+            diesel::debug_query::<Pg, _>(&self.render_match(&vis, ReadLimit::of(eph)))
+        )
+    }
+
     /// The read's SQL under `eph`'s combined visibility with its binds
     /// (`diesel::debug_query`): what the plan corpus explains on dev.
     pub fn debug_sql(&self, eph: &EphContext) -> String {
@@ -2734,6 +2792,19 @@ impl Index {
             self.cached_load(read.render(&vis, limit)).await?;
         Ok(CoreRows::of(read, &rows))
     }
+
+    /// Whether the core of `read` has a full match ([`CoreRead::render_match`]):
+    /// one bounded read, under the request's combined visibility.  `false`
+    /// when it has none or when a step stopped at its budget before one was
+    /// found.
+    pub async fn core_has_match(&self, read: &CoreRead, eph: &EphContext) -> Result<bool> {
+        let _span = tracing::info_span!("core_has_match").entered();
+        let vis = EphVisibility::combined(eph);
+        let rows: std::sync::Arc<Vec<(i64, i64)>> = self
+            .cached_load(read.render_match(&vis, ReadLimit::of(eph)))
+            .await?;
+        Ok(!rows.is_empty())
+    }
 }
 
 #[cfg(test)]
@@ -2789,6 +2860,56 @@ mod tests {
     /// cap; one output, tagged by statement.  Nothing is guarded by a
     /// completeness test, every bounded step reports its overflow, and no
     /// order is paid.
+    /// THE CHECK OF A MARK (unit M4): the read with one statement standing
+    /// for symbols, its own steps to the root's survivors and one row of
+    /// them.  Only the named statement is marked; the pass back out, the
+    /// facts and the counts are not read; every step is bounded as in the
+    /// read, and reads under the request's layers.
+    #[test]
+    fn the_check_of_a_mark_is_the_inward_pass_with_one_statement_marked() {
+        let eph = eph();
+        let vis = EphVisibility::combined(&eph);
+        let read = CoreRead {
+            root: node(
+                1,
+                named("a"),
+                vec![CoreLine {
+                    tested: None,
+                    edge: Edge::EVERY_REFERENCE,
+                    beyond_is_child: true,
+                    node: node(2, named("b"), vec![]),
+                }],
+            ),
+            budgets: BUDGETS,
+        };
+        let marked = read.with_symbol(2);
+        assert!(!marked.root.by_symbol);
+        assert!(marked.root.beyond[0].node.by_symbol);
+        assert!(!read.root.beyond[0].node.by_symbol, "the read is unchanged");
+
+        let sql = text(&marked.render_match(&vis, ReadLimit::one_more_than(8)));
+        let full = text(&marked.render(&vis, ReadLimit::one_more_than(8)));
+        // The same steps as the read, as far as the root's survivors.
+        let steps = sql.split(" SELECT 1::bigint AS statement").next().unwrap();
+        assert!(
+            full.starts_with(steps.trim_end()),
+            "the check's steps are the read's own:\n{sql}\n{full}"
+        );
+        assert!(
+            sql.contains("SELECT 1::bigint AS statement, c.id AS id FROM core_")
+                && sql.contains("_survivors c LIMIT 1"),
+            "one survivor of the root: {sql}"
+        );
+        assert!(sql.contains(" LIMIT 500001) "), "bounded: {sql}");
+        assert!(
+            sql.contains("0::bigint AS thing"),
+            "the marked statement: {sql}"
+        );
+        assert!(!sql.contains("kept_symbols"), "no pass back out: {sql}");
+        assert!(!sql.contains("count(*)"), "no counts: {sql}");
+        assert!(sql.contains("424242"), "the request's layers: {sql}");
+    }
+
     #[test]
     fn a_core_is_one_read_that_keeps_the_pairs_of_its_walks() {
         let eph = eph();

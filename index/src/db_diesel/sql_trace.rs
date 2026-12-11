@@ -126,6 +126,10 @@ pub enum Step {
     /// the rest of the engine consumes of them (unit A4c): the position of
     /// that compiled read.
     CompiledRows(usize),
+    /// Whether an empty compiled core would match with `symbol` written on
+    /// the statement (unit M4, `CoreRead::with_symbol`): the position of
+    /// that core's compiled read.
+    Marked(usize),
     /// A count of a walk from the statement, made to choose a compiled
     /// core's root (unit A4d): its position among the request's counts.
     Count(usize),
