@@ -223,10 +223,10 @@ fn optional_statements_list_from_their_neighbours_rows() {
     assert_eq!(a.of("func").instances, referrers);
 }
 
-/// A label use stands for the rows its statement ended with; a `quiet`
-/// statement is computed and not drawn.
+/// A label use stands for its label's symbols; a `quiet` statement is
+/// computed and not drawn.
 #[test]
-fn a_label_use_stands_for_its_statements_rows() {
+fn a_label_use_stands_for_its_labels_symbols() {
     let a = adversarial(r#"quiet @k "kfree"; "vfs_write" { #k }"#);
     expect(
         &a,
@@ -246,6 +246,84 @@ fn a_label_use_stands_for_its_statements_rows() {
             (r#""vfs_read""#, &[]),
             ("#k", &[]),
         ],
+    );
+}
+
+/// A LABEL USE STANDS FOR ITS LABEL'S SYMBOLS (`DECISIONS.md` §4g, "A"):
+/// its braces are judged on any one thing of those symbols, as for a
+/// statement that names them, whatever rows the label's statement kept.
+///
+/// - hyperv_cleanup: the label keeps the x86 definition (201), which calls
+///   hv_set_msr; the use's `"__weak"` is met by the weak default (200).  The
+///   one statement with both conditions stays empty (case 2).
+/// - lw_two: the label keeps the definition in lw_two_a.c (30020); the one
+///   in lw_two_b.c (30022) refers to lw_b.
+/// - lwmod: the label keeps the place that holds lw_check (lw_read.c); the
+///   use keeps the place that holds lw_b (lw_two_b.c).
+/// - lw.h holds the declaration of lw_read (30011), which the label keeps;
+///   the use reaches what the definition (30010) calls.
+#[test]
+fn a_label_use_is_judged_on_any_thing_of_its_labels_symbols() {
+    let a = adversarial(r#"@a func("hyperv_cleanup") { "hv_set_msr" } ; #a { "__weak" }"#);
+    expect(
+        &a,
+        &[
+            (r#"@a func("hyperv_cleanup")"#, &[201]),
+            (r#""hv_set_msr""#, &[210]),
+            ("#a", &[200]),
+            (r#""__weak""#, &[220]),
+        ],
+    );
+    let a = adversarial(r#"@t func("lw_two") { "lw_a" } ; #t { "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"@t func("lw_two")"#, &[30020]),
+            (r#""lw_a""#, &[30050]),
+            ("#t", &[30022]),
+            (r#""lw_b""#, &[30060]),
+        ],
+    );
+    let a = adversarial(r#"@m mod("lwmod") { has func("lw_check") } ; #m { has func("lw_b") }"#);
+    expect(
+        &a,
+        &[
+            (r#"@m mod("lwmod")"#, &[320162]),
+            (r#"has func("lw_check")"#, &[30030]),
+            ("#m", &[320164]),
+            (r#"has func("lw_b")"#, &[30060]),
+        ],
+    );
+    let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r { "lw_check" }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has @r func("lw_read")"#, &[30011]),
+            ("#r", &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// A label use with braces that nothing narrows keeps every visible row of
+/// its symbols (point 7), not the rows its label's statement kept; with a
+/// filter of its own, the rows of those symbols that pass it.
+#[test]
+fn a_label_use_keeps_every_row_of_its_symbols_when_nothing_narrows_it() {
+    let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r { }"#);
+    assert_eq!(a.of(r#"has @r func("lw_read")"#).instances, set(&[30011]));
+    assert_eq!(a.of("#r { }").instances, set(&[30010, 30011]));
+    let a = adversarial(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i"#);
+    assert_eq!(
+        a.of(r#"has @i func("init_module")"#).instances,
+        set(&[80101])
+    );
+    assert_eq!(a.of("#i").instances.len(), 10);
+    let a = adversarial(r#"@x "lw_read" or "LW_NAME" ; #x where macro"#);
+    assert_eq!(
+        a.of("#x where macro").instances,
+        set(&[30100, 30101, 30102])
     );
 }
 

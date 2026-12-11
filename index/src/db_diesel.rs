@@ -24,13 +24,13 @@ pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
     FilterLeaf, Fixed, FullNameGlobMixin, GlobNameMixin, GlobPiece, InstanceLayerMixin,
-    LeafNameMixin, NodePredicate, PackageDescendantLeaf, ProjectFilterMixin, SymbolInstanceIdMixin,
-    SymbolTypeMixin, TraversalMode, INSTANCE_TYPE_BUILD, INSTANCE_TYPE_CONTAINMENT,
-    INSTANCE_TYPE_DECLARATION, INSTANCE_TYPE_DEFINITION, INSTANCE_TYPE_DOCUMENTATION,
-    INSTANCE_TYPE_EXPANSION, INSTANCE_TYPE_FILE, INSTANCE_TYPE_HEADER, INSTANCE_TYPE_SENTINEL,
-    INSTANCE_TYPE_SOURCE, SYMBOL_TYPE_CONTENT, SYMBOL_TYPE_DATA, SYMBOL_TYPE_DIRECTORY,
-    SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE, SYMBOL_TYPE_FUNCTION, SYMBOL_TYPE_MACRO,
-    SYMBOL_TYPE_MODULE, SYMBOL_TYPE_TYPE,
+    LeafNameMixin, NodePredicate, PackageDescendantLeaf, ProjectFilterMixin, SymbolIdMixin,
+    SymbolInstanceIdMixin, SymbolTypeMixin, TraversalMode, INSTANCE_TYPE_BUILD,
+    INSTANCE_TYPE_CONTAINMENT, INSTANCE_TYPE_DECLARATION, INSTANCE_TYPE_DEFINITION,
+    INSTANCE_TYPE_DOCUMENTATION, INSTANCE_TYPE_EXPANSION, INSTANCE_TYPE_FILE, INSTANCE_TYPE_HEADER,
+    INSTANCE_TYPE_SENTINEL, INSTANCE_TYPE_SOURCE, SYMBOL_TYPE_CONTENT, SYMBOL_TYPE_DATA,
+    SYMBOL_TYPE_DIRECTORY, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FILE, SYMBOL_TYPE_FUNCTION,
+    SYMBOL_TYPE_MACRO, SYMBOL_TYPE_MODULE, SYMBOL_TYPE_TYPE,
 };
 pub use read::{
     eph_pool_manager_config, layer_shard_hash, purge_eph_cache, selection_shard_hash,

@@ -843,16 +843,20 @@ fn an_optional_statement_is_read_from_its_neighbours_final_rows() {
     );
 }
 
-/// A CUT LABEL (`"lock"` has ten callers, the read cap is three) is bound
-/// into the core's read by the rows it has, and every statement of the core
-/// is then a lower bound, "at least N".
+/// A CUT LABEL (`"lock"` has ten callers, the read cap is three) gives the
+/// symbols it has (unit U4b): their rows are four, past the probe cap of
+/// three, so the core's read reads them by those symbols, walked to as the
+/// statement's predicate (within the cap they would be bound by id, as a
+/// test: `how=cutlabel`).  Either way every statement of the core is then a
+/// lower bound, "at least N".
 #[test]
 fn a_core_with_a_cut_label_is_compiled_and_cut() {
     let query = r#"@res { "lock" }; mod("modx") { #res where func }"#;
     let text = explain_under(TEST_INPUT_ESCALATION, query, Some(3), None, None);
     assert!(text.contains("= read %4 step=given"), "{text}");
+    assert!(text.contains("rows=4 unordered : cut"), "{text}");
     assert!(text.contains("= compiled %"), "{text}");
-    assert!(text.contains("kept %4 how=cutlabel"), "{text}");
+    assert!(text.contains("kept %4 how=walk"), "{text}");
     assert!(
         text.contains("kept %3 how=") && text.contains(": Set<Instance, cut>"),
         "{text}"

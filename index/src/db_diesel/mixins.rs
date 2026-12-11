@@ -2208,6 +2208,73 @@ impl FilterLeaf for SymbolInstanceIdMixin {
     }
 }
 
+/// THE SYMBOLS A LABEL USE STANDS FOR (`DECISIONS.md` §4g, "A"; unit U4b):
+/// the row's symbol is one of these.  The engine writes it, never a
+/// statement's words: a label's value is the symbols its statements ended
+/// with, and a use of it selects the rows of those symbols its own words
+/// admit, as a statement that names them would.  It narrows the symbol a
+/// read selects (or fetches, on the derive channels) and nothing else: the
+/// read's own visibility condition on every layered table stays.
+#[derive(Debug, Clone)]
+pub struct SymbolIdMixin {
+    symbol_ids: Vec<SymbolId>,
+}
+
+impl SymbolIdMixin {
+    pub fn new(ids: &[SymbolId]) -> Self {
+        // Canonical binds (sorted, deduped): the SQL cache keys on them.
+        Self {
+            symbol_ids: crate::db_diesel::canonical_ids(ids.iter().copied()),
+        }
+    }
+}
+
+impl FilterLeaf for SymbolIdMixin {
+    fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
+        Some(Box::new(
+            index_schema::symbols::dsl::id.eq_any(self.symbol_ids.clone()),
+        ))
+    }
+
+    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
+        Some(Box::new(
+            index_schema::symbols::dsl::id.eq_any(self.symbol_ids.clone()),
+        ))
+    }
+    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
+        Some(Box::new(
+            PARENT_SYMBOLS_ALIAS
+                .field(index_schema::symbols::dsl::id)
+                .eq_any(self.symbol_ids.clone()),
+        ))
+    }
+    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
+        Some(Box::new(
+            CONTAINED_SYMBOL_ALIAS
+                .field(index_schema::symbols::dsl::id)
+                .eq_any(self.symbol_ids.clone()),
+        ))
+    }
+    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
+        Some(Box::new(
+            CONTAINER_SYMBOL_ALIAS
+                .field(index_schema::symbols::dsl::id)
+                .eq_any(self.symbol_ids.clone()),
+        ))
+    }
+    fn constrains_derive_has_children(&self) -> bool {
+        true
+    }
+
+    fn hash_into(&self, h: &mut Sha256) {
+        h.update(b"SymbolId");
+        h.update((self.symbol_ids.len() as u32).to_le_bytes());
+        for id in &self.symbol_ids {
+            h.update(id.0.to_le_bytes());
+        }
+    }
+}
+
 /// THE ROWS OF A MATERIALISED SOURCE'S LAYER (unit C3): the instance is in
 /// one of these ephemeral layers, the ones a `search(…)`, `loc(…)` or
 /// `layer { … }` statement made in phase M.  The engine writes it, never a

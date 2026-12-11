@@ -6,7 +6,7 @@ use crate::{
 use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{CompositeFilter, EphContext, Index, Operand, ScopeContext, Selection};
-use index::db_diesel::{FamilyDemands, ReadBound};
+use index::db_diesel::{FamilyDemands, NodePredicate, ReadBound, SymbolIdMixin};
 use std::fmt::Display;
 use std::sync::Arc;
 
@@ -130,18 +130,19 @@ impl Selector for UserVerb {
         Ok(None)
     }
 
-    /// The label's rows, as its statement holds them, filtered by this
-    /// statement's tests.
+    /// The rows of the label's SYMBOLS that pass this statement's tests.
     ///
-    /// THE TESTS AFTER `where` FILTER THE SOURCE (`DECISIONS.md` §1).  A
-    /// label use took its label's rows as they were and never read its own
-    /// statement's filters, so a test beside a label was silently ignored:
-    /// `@x "vfs_read" or "READ_ONCE"; #x func` returned the macro too
-    /// (`6-selections.md` §2).  Every other source reads its statement's
-    /// filter, carried terms included (`search` in its populate and its layer
-    /// read, `all` in its own read); a label use now does too, by its
-    /// label's ids, with the test in SQL.  With no filter the label's rows
-    /// are taken as they are, as before.
+    /// A LABEL USE STANDS FOR ITS LABEL'S SYMBOLS (`DECISIONS.md` §4g, "A";
+    /// unit U4b): the symbols the label's statement ended with, whatever
+    /// rows of them it kept, and the use reads every visible row of them
+    /// its own words admit, as a statement that names them reads, with its
+    /// scopes, family demands and bound: the read cap (in symbols) and the
+    /// row budget bound it as any statement's own read.
+    ///
+    /// THE TESTS AFTER `where` FILTER THE SOURCE (`DECISIONS.md` §1): the
+    /// statement's filter, carried terms and hidden set included, is in the
+    /// same SQL.  A cut label gives the symbols it has, and what comes of
+    /// it is cut.
     async fn derive_from_provider(
         &self,
         ctx: &mut ExecutionContext,
@@ -156,26 +157,24 @@ impl Selector for UserVerb {
         let Some(rows) = provider.get_selection(&ctx) else {
             return Ok(None);
         };
-        if predicate.filter_parts().is_empty() {
-            return Ok(Some((*rows).clone()));
-        }
-        // A cut label is filtered by the rows it has, and what comes of it
-        // is cut.
-        let ids = match rows.instance_ids() {
-            Operand::Whole(ids) => ids.ids().to_vec(),
+        let symbols = match rows.symbol_ids() {
+            Operand::Whole(ids) => ids.into_ids(),
             Operand::Cut(ids) => ids.legacy_cut_ids().to_vec(),
         };
-        let mut selection = super::find_symbol_by_instance_id(
-            index,
-            predicate,
-            &ids,
-            parent_scope,
-            children_scope,
-            demands,
-            bound,
-            &ctx.eph,
-        )
-        .await?;
+        let mut parts: Vec<CompositeFilter> = predicate.filter_parts().to_vec();
+        parts.push(CompositeFilter::leaf(SymbolIdMixin::new(&symbols)));
+        let filter = NodePredicate::and(parts);
+        let mut selection = index
+            .find_symbol(
+                &filter,
+                parent_scope,
+                children_scope,
+                demands,
+                bound,
+                &ctx.eph,
+            )
+            .await?
+            .into_inner();
         selection.budget_bounded |= rows.budget_bounded;
         if rows.cut() {
             selection.mark_cut();

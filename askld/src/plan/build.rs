@@ -43,7 +43,6 @@ use crate::statement::hidden::hidden_set;
 use crate::statement::role::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
 use crate::verb::Verb;
-use index::db_diesel::Operand;
 
 /// A statement's words as `askl explain` prints them: up to its braces,
 /// with `{ … }` for braces that hold statements.
@@ -235,14 +234,13 @@ fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
 /// What the execution found that the placement reads: for each statement,
 /// its wave-0 probe on its own words (bound by no neighbour: the
 /// instruction "by itself"), exact when it resolved, more than the probe
-/// cap when it capped; for each label operand, the value its provider was
-/// left with, exact when whole, more than what it kept when cut; for each
+/// cap when it capped; for each label operand, what its statement was
+/// given (unit U4b); for each
 /// label use given its labels' rows before its tree was placed (unit C1),
 /// or a materialised source given its layers' rows (unit C3), those rows,
 /// counted the same way, and a layer too large to give, more than the probe
 /// cap; and the walks the count reads counted (unit A4d).
 pub(crate) fn counts_of(
-    statements: &[Rc<Statement>],
     numbers: &HashMap<usize, Value>,
     ir: &Ir,
     ctx: &ExecutionContext,
@@ -258,37 +256,45 @@ pub(crate) fn counts_of(
         };
         counts.own.insert(value, count);
     }
+    // A label operand is read with its statement (unit U4b: a label use
+    // stands for its label's symbols, and its rows are every row of them
+    // its words admit, read before its tree is placed): the count of what
+    // that read gave its statement, below.  A use not given its rows (a
+    // lone one, read after its tree's cores) is not counted: its label's
+    // kept rows are not its rows.
+    let key_of: HashMap<Value, usize> = numbers.iter().map(|(&k, &v)| (v, k)).collect();
     for instruction in ir.instructions() {
         let Op::Operand(OperandOp {
+            statement,
             source: Source::Label {
-                provider: Some(provider),
+                provider: Some(_), ..
             },
             ..
         }) = &instruction.op
         else {
             continue;
         };
-        // A provider not computed yet is in the tree being probed or a later
-        // one (the plan of each tree is placed right after its wave 0, unit
-        // A4c): its count is for a later tree's
-        // core, placed once it has run.
-        let provider = &statements[provider - 1];
-        if !provider.is_computed(ctx) {
-            continue;
-        }
-        let Some(selection) = provider.get_selection(ctx) else {
+        let Some(key) = key_of.get(statement) else {
             continue;
         };
-        let count = match selection.instance_ids() {
-            Operand::Whole(ids) => Count::Exact(ids.len() as u64),
-            Operand::Cut(ids) => Count::MoreThan(ids.len() as u64),
+        let count = if let Some(given) = ctx.compiled.given.get(key) {
+            let n = given.ids.len() as u64;
+            if given.cut {
+                Count::MoreThan(n)
+            } else {
+                Count::Exact(n)
+            }
+        } else if ctx.compiled.layered.contains_key(key) {
+            Count::MoreThan(ctx.probe_cap as u64)
+        } else {
+            continue;
         };
         counts.own.insert(instruction.value, count);
     }
-    // A label use given its labels' rows before its tree was placed (unit
-    // C1, `statement::given`): those rows are its own, read by themselves,
-    // exact when no label was cut, more than what it was given when one
-    // was.
+    // A label use given its labels' symbols' rows before its tree was
+    // placed (units C1, U4b, `statement::given`): those rows are its own,
+    // read by themselves, exact when no label was cut, more than what it
+    // was given when one was.
     for (key, given) in ctx.compiled.given.iter() {
         let Some(&value) = numbers.get(key) else {
             continue;

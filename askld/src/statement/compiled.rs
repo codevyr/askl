@@ -85,13 +85,16 @@
 //! 30,000 of them; read from the directory (unit A4d) it walks the
 //! directory's extents, within their budget, and is whole.
 //!
-//! # A label use is given its label's rows (unit C1)
+//! # A label use is given its label's symbols' rows (units C1, U4b)
 //!
-//! A statement whose sources are label uses only is given its labels' rows,
-//! filtered by its own words, right after wave 0 and before the tree is
-//! placed ([`super::given`]): the plan counts them (whole: exact; a cut
-//! label: more than what it gave) and the core's read binds them as the
-//! statement's ids, as it binds a statement the placement reads by itself.
+//! A statement whose sources are label uses only stands for its labels'
+//! SYMBOLS: it is given every row of them that passes its own words, right
+//! after wave 0 and before the tree is placed ([`super::given`]), to the
+//! probe cap: within it the plan counts them (whole: exact; a cut label:
+//! more than what it gave) and the core's read binds them as the
+//! statement's ids, as it binds a statement the placement reads by itself;
+//! past it the statement's predicate in the core's read is its words AND
+//! "a row of one of these symbols", as a layer too large to give is read.
 //! A cut label's rows are bound the same way, as a test of the statement's
 //! rows, and every statement of the core is then cut ("at least N",
 //! [`CompiledStatement::cut_label`]).
@@ -456,7 +459,7 @@ impl Plan {
     ) -> Self {
         let root_key = root as *const Statement as usize;
         let (ir, numbers) = crate::plan::build::of_statements_under(statements, root_key);
-        let counts = crate::plan::build::counts_of(statements, &numbers, &ir, ctx);
+        let counts = crate::plan::build::counts_of(&numbers, &ir, ctx);
         let placed = crate::plan::place_reads(&ir, &counts, &ctx.budgets);
         Plan { ir, placed, counts }
     }

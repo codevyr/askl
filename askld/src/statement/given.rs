@@ -4,36 +4,45 @@
 //! - A LABEL USE IS GIVEN ITS LABEL'S ROWS (unit C1).
 //! - A MATERIALISED SOURCE GIVES ITS LAYER'S ROWS (unit C3).
 //!
-//! # A label use (unit C1)
+//! # A label use (units C1, U4b)
 //!
 //! A statement whose sources are all label uses (`#x`, `use("x")`, joined by
 //! `union`) is GIVEN its rows: its labels' statements, in earlier top-level
-//! statements, are answered whole before its tree starts (unit C5), and the
-//! use's rows are theirs, filtered by the use's own words, in SQL.  That is
-//! the read [`crate::verb::Selector::derive_from_provider`] makes, issued as
-//! [`Step::Given`].  Two places:
+//! statements, are answered before its tree starts (unit C5).  A LABEL USE
+//! STANDS FOR ITS LABEL'S SYMBOLS (`DECISIONS.md` §4g, "A"; unit U4b): the
+//! label's value is the symbols its statements ended with
+//! ([`labels_symbols`]), and the use's rows are every visible row of those
+//! symbols that passes the use's own words, in SQL ([`SymbolIdMixin`]), as
+//! for a statement that names them, whatever rows the label's statement
+//! kept.  Its braces are then judged on any one thing of them.  Two places:
 //!
 //! - **In a core the compiler takes** ([`give_before_placement`]): right
 //!   after wave 0, before the tree is placed, as the plan's `stage=before`
-//!   operand read.  Its rows are counted for the plan
-//!   ([`crate::plan::build::counts_of`]) and bound into the core's read as
-//!   the statement's ids, as a statement the placement reads by itself is
-//!   (`compiled::Nodes::given`).  The read keeps the rows only (no
-//!   neighbour families): the core's read-back reads the families of what
-//!   the core kept.
+//!   operand read, read as a materialised source's layer is (below), the
+//!   test "a row of one of these symbols" in place of "in one of these
+//!   layers": within the probe cap its rows are given, counted exact and
+//!   bound into the core's read as the statement's ids
+//!   (`compiled::Nodes::given`); past it nothing is bound, and the
+//!   statement's predicate in the core's read is its words AND that test
+//!   ([`Layered`]), counted "more than the probe cap".
 //!
 //!   A CUT LABEL (its statement's answer was cut, a lower bound) gives the
-//!   rows it has.  They are bound into the core's read as a test (the
-//!   statement's rows must be among them), and every statement of the core
-//!   is then cut, "at least N": a missing row of the label may hold matches
-//!   the read did not see.  `7-ir.md` §10.4 would fuse the label's own
-//!   definition into the core's read as the test, which makes the read
-//!   exact wherever it is anchored; that reads another tree's statement
-//!   inside this one and is not done here.  OPEN (C1).
+//!   symbols it has: a lower bound of the label's symbols.  Within the probe
+//!   cap their rows are bound into the core's read as a test (the
+//!   statement's rows must be among them); past it they are the test of the
+//!   predicate; either way every statement of the core is then cut, "at
+//!   least N": a missing symbol of the label may hold matches the read did
+//!   not see.  `7-ir.md` §10.4 would fuse the label's own definition into
+//!   the core's read as the test, which makes the read exact wherever it is
+//!   anchored; that reads another tree's statement inside this one and is
+//!   not done here.  OPEN (C1).
 //! - **A lone label use** (a core of one, or a statement drawn by itself;
-//!   [`give_lone`]): after the tree's compiled cores, with the scopes and
-//!   family demands of its own read, so its rows come with its families.  A
-//!   lone statement that joins label uses and other sources under `union`
+//!   [`give_lone`]): after the tree's compiled cores, by
+//!   [`crate::verb::Selector::derive_from_provider`]: the statement's own
+//!   read of its words AND "a row of one of these symbols", with its scopes,
+//!   family demands and bound, so its rows come with its families and the
+//!   read cap (in symbols) and the row budget bound it as any statement's.
+//!   A lone statement that joins label uses and other sources under `union`
 //!   has its other sources' rows from its own read (phase R) and its label
 //!   uses' rows from here.
 //!
@@ -67,11 +76,11 @@
 //! # A union of the two (unit X2)
 //!
 //! A statement that joins label uses and materialised sources under one
-//! `union` is given THE UNION OF THEIR ROWS ([`give_union`]): each operand
-//! read by its own kind's read, the layers to the probe cap, the labels by
-//! id under its words.  Within the cap it is given the union of the ids (cut
-//! when a label is); past it its predicate in the core's read is its words
-//! AND (in these layers OR one of these label rows).  A union with `all` is
+//! `union` is given THE UNION OF THEIR ROWS ([`give_union`]): its words AND
+//! (in these layers OR a row of one of these labels' symbols), read to the
+//! probe cap as either source alone is.  Within the cap it is given the ids
+//! (cut when a label is); past it that is its predicate in the core's read.
+//! A union with `all` is
 //! `all`, and nothing is read for it here (its probe is its own read, unit
 //! E2).
 //!
@@ -82,27 +91,29 @@
 use super::*;
 use crate::execution_context::selector_state_with;
 use crate::plan::{Ir, Op, Source};
-use index::db_diesel::{FamilyDemand, InstanceLayerMixin, NodePredicate, SymbolInstanceIdMixin};
+use index::db_diesel::{InstanceLayerMixin, NodePredicate, SymbolIdMixin};
 
-/// What a label use was given before its tree was placed.
+/// What a source gave its statement before its tree was placed, within
+/// the probe cap.
 #[derive(Debug, Clone)]
 pub struct Given {
-    /// Its rows: its labels' rows that pass its own words.
+    /// Its rows: its source's rows (a layer's, or every row of its labels'
+    /// symbols) that pass its own words.
     pub ids: Vec<SymbolInstanceId>,
     /// A label it reads was cut, or the read was: a lower bound.
     pub cut: bool,
 }
 
-/// A materialised source's rows too many to give (past the probe cap, unit
-/// C3): the core's read reads them by their layers.
+/// A source's rows too many to give (past the probe cap, units C3, U4b):
+/// the core's read reads them by their layers or their labels' symbols.
 #[derive(Debug, Clone)]
 pub struct Layered {
     /// The statement's rows in the core's read: its filter conjunction and
-    /// "in one of the layers its tree made for it" (for a union with label
-    /// uses, unit X2: "or one of the labels' rows").
+    /// "in one of the layers its tree made for it" or "a row of one of its
+    /// labels' symbols" (for a union, unit X2, either).
     pub predicate: NodePredicate,
-    /// A label of the union was cut (unit X2): its missing rows may hold
-    /// matches the read did not see, so every statement of the core is cut.
+    /// A label it reads was cut: its missing symbols may hold matches the
+    /// read did not see, so every statement of the core is cut.
     pub cut: bool,
 }
 
@@ -232,9 +243,8 @@ fn in_cores_taken(
 /// [`super::compiled::CompiledFacts::given`] (and, for a layer too large to
 /// give, [`super::compiled::CompiledFacts::layered`]):
 ///
-/// - a label use (unit C1): its labels' rows filtered by its own words
-///   ([`find_symbol_by_instance_id`]), its rows only.  With no words of its own it is its labels' rows
-///   and nothing is read.
+/// - a label use (units C1, U4b, [`give_labels`]): every row of its labels'
+///   symbols that passes its words, to the probe cap.
 /// - a materialised source (unit C3, [`give_layer`]): its layers' rows that
 ///   pass its words, to the probe cap.
 pub(super) async fn give_before_placement(
@@ -249,83 +259,107 @@ pub(super) async fn give_before_placement(
         match how {
             Taken::Materialised => give_layer(ctx, cfg, statement).await?,
             Taken::Union => give_union(ctx, cfg, statement).await?,
-            _ => {
-                let (ids, cut) = labels_rows(ctx, statement);
-                let given = labels_rows_under_words(ctx, cfg, statement, ids, cut).await?;
-                ctx.compiled.given.insert(statement_key(statement), given);
-            }
+            _ => give_labels(ctx, cfg, statement).await?,
         }
     }
     Ok(())
 }
 
-/// The rows the labels `statement` uses hold, each label's statement read
-/// whole or cut (a cut one gives the rows it has, and the union is cut),
-/// with no word of the use applied.
-fn labels_rows(ctx: &ExecutionContext, statement: &Statement) -> (Vec<SymbolInstanceId>, bool) {
-    let mut ids: Vec<SymbolInstanceId> = Vec::new();
+/// The symbols the labels `statement` uses stand for (`DECISIONS.md` §4g,
+/// "A"; unit U4b): the symbols each label's statement ended with, its kept
+/// rows' symbols, and whether one of those statements was cut (then they
+/// are a lower bound: a missing row of it may be of another symbol).
+pub(crate) fn labels_symbols(
+    ctx: &ExecutionContext,
+    statement: &Statement,
+) -> (Vec<index::symbols::SymbolId>, bool) {
+    let mut ids = Vec::new();
     let mut cut = false;
     for provider in providers(statement) {
         let Some(rows) = provider.get_selection(ctx) else {
             continue;
         };
-        match rows.instance_ids() {
-            Operand::Whole(rows) => ids.extend(rows.into_ids()),
-            Operand::Cut(rows) => {
+        match rows.symbol_ids() {
+            Operand::Whole(symbols) => ids.extend(symbols.into_ids()),
+            Operand::Cut(symbols) => {
                 cut = true;
-                ids.extend(rows.legacy_cut_ids().iter().copied());
+                ids.extend(symbols.legacy_cut_ids().iter().copied());
             }
         }
     }
     (index::db_diesel::canonical_ids(ids), cut)
 }
 
-/// The label rows `ids` (cut when `cut`) that pass `statement`'s own words,
-/// read by id ([`find_symbol_by_instance_id`]), its rows only; with no words of its own they
-/// are its rows and nothing is read.
-async fn labels_rows_under_words(
+/// A LABEL USE STANDS FOR ITS LABEL'S SYMBOLS (unit U4b): its rows are the
+/// visible rows of those symbols that pass its own words, read as a
+/// materialised source's are ([`source_rows`]), the test "a row of one of
+/// these symbols" ([`SymbolIdMixin`]) in place of "in one of these layers":
+/// within the probe cap they are given as ids, counted exact; past it its
+/// predicate in the core's read is its words AND that test ([`Layered`]),
+/// so the core's one read reads them as its root's own rows (bounded by the
+/// root budget) or as the test of the rows a walk reaches.  A cut label
+/// makes it cut either way.
+async fn give_labels(
+    ctx: &mut ExecutionContext,
+    cfg: &ControlFlowGraph,
+    statement: &Rc<Statement>,
+) -> Result<(), pest::error::Error<Rule>> {
+    let key = statement_key(statement);
+    let (symbols, cut) = labels_symbols(ctx, statement);
+    if symbols.is_empty() {
+        ctx.compiled.given.insert(
+            key,
+            Given {
+                ids: Vec::new(),
+                cut,
+            },
+        );
+        return Ok(());
+    }
+    let leaf = index::db_diesel::CompositeFilter::leaf(SymbolIdMixin::new(&symbols));
+    let rows = source_rows(ctx, cfg, statement, leaf, "a label's rows").await?;
+    give(ctx, key, rows, cut);
+    Ok(())
+}
+
+/// The rows of `statement` whose source test is `source` (its layers, its
+/// labels' symbols, or either) that pass its filter conjunction, to the
+/// probe cap (the bounded read a wave-0 probe makes of a statement's own
+/// words), issued as [`Step::Given`].
+async fn source_rows(
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
     statement: &Rc<Statement>,
-    ids: Vec<SymbolInstanceId>,
-    cut: bool,
-) -> Result<Given, pest::error::Error<Rule>> {
-    if statement.predicate().filter_parts().is_empty() {
-        return Ok(Given { ids, cut });
-    }
-    let none = FamilyDemand {
-        refs: None,
-        has: false,
-        listing: None,
-    };
+    source: index::db_diesel::CompositeFilter,
+    what: &str,
+) -> Result<SourceRows, pest::error::Error<Rule>> {
+    let mut parts = statement.predicate().filter_parts().to_vec();
+    parts.push(source);
+    let predicate = NodePredicate::and(parts);
     let issuer = Issuer {
         statement: Some(statement_key(statement)),
         step: Step::Given,
     };
-    let rows = issued_for(
+    let outcome = issued_for(
         issuer,
-        crate::verb::find_symbol_by_instance_id(
-            &cfg.index,
-            statement.predicate(),
-            &ids,
-            ScopeContext::Absent,
-            ScopeContext::Absent,
-            FamilyDemands {
-                parent: none,
-                children: none,
-            },
-            ReadBound::of(&ctx.eph, false),
-            &ctx.eph,
-        ),
+        cfg.index
+            .probe_instance_ids(&predicate, ctx.probe_cap, &ctx.eph),
     )
     .await
-    .map_err(|e| failed_to_read(statement, "a label's rows", e))?;
-    let cut = cut || rows.cut();
-    let ids = match rows.instance_ids() {
-        Operand::Whole(rows) => rows.into_ids(),
-        Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
-    };
-    Ok(Given { ids, cut })
+    .map_err(|e| failed_to_read(statement, what, e))?;
+    Ok(match outcome {
+        index::db_diesel::ProbeOutcome::Resolved(ids) => SourceRows::Few(ids.into_ids()),
+        index::db_diesel::ProbeOutcome::Capped => SourceRows::Many(predicate),
+    })
+}
+
+/// What [`source_rows`] found.
+enum SourceRows {
+    /// Within the probe cap: its rows, whole.
+    Few(Vec<SymbolInstanceId>),
+    /// Past it: the predicate the core's read reads them by, the
+    /// statement's words and its source test.
+    Many(NodePredicate),
 }
 
 fn failed_to_read(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
@@ -351,154 +385,100 @@ async fn give_layer(
     statement: &Rc<Statement>,
 ) -> Result<(), pest::error::Error<Rule>> {
     let key = statement_key(statement);
-    match layer_rows(ctx, cfg, statement).await? {
-        LayerRows::None => {
-            ctx.compiled.given.insert(
-                key,
-                Given {
-                    ids: Vec::new(),
-                    cut: false,
-                },
-            );
-        }
-        LayerRows::Few(ids) => {
-            ctx.compiled.layer_matched.insert(key, !ids.is_empty());
-            ctx.compiled.given.insert(key, Given { ids, cut: false });
-        }
-        LayerRows::Many { words, layers } => {
-            ctx.compiled.layer_matched.insert(key, true);
-            let mut parts = words;
-            parts.push(layers);
-            ctx.compiled.layered.insert(
-                key,
-                Layered {
-                    predicate: NodePredicate::and(parts),
-                    cut: false,
-                },
-            );
-        }
-    }
+    let Some(layers) = layers_leaf(ctx, statement) else {
+        ctx.compiled.given.insert(
+            key,
+            Given {
+                ids: Vec::new(),
+                cut: false,
+            },
+        );
+        return Ok(());
+    };
+    let rows = source_rows(ctx, cfg, statement, layers, "a layer's rows").await?;
+    ctx.compiled.layer_matched.insert(key, matched(&rows));
+    give(ctx, key, rows, false);
     Ok(())
 }
 
-/// What the read of a materialised source's layers found.
-enum LayerRows {
-    /// Its tree made it no layer (no project is visible).
-    None,
-    /// Within the probe cap: its rows, whole.
-    Few(Vec<SymbolInstanceId>),
-    /// Past the probe cap: the statement's words (its filter terms) and the
-    /// test "in one of its layers", for the core's read to read them by.
-    Many {
-        words: Vec<index::db_diesel::CompositeFilter>,
-        layers: index::db_diesel::CompositeFilter,
-    },
+/// What a source's rows read to the probe cap give its statement: within
+/// the cap, its ids; past it, the predicate the core's read reads them by
+/// ([`Layered`]).  `cut`: a label it reads was cut.  A layer's read says
+/// whether the layer's rows matched its words.
+fn give(ctx: &mut ExecutionContext, key: usize, rows: SourceRows, cut: bool) {
+    match rows {
+        SourceRows::Few(ids) => {
+            ctx.compiled.given.insert(key, Given { ids, cut });
+        }
+        SourceRows::Many(predicate) => {
+            ctx.compiled.layered.insert(key, Layered { predicate, cut });
+        }
+    }
 }
 
-/// The read of the layers its tree made for `statement` in phase M, under
-/// its filter conjunction, to the probe cap (unit C3), issued as
-/// [`Step::Given`].
-async fn layer_rows(
+/// The test "in one of the layers its tree made for `statement` in phase
+/// M" (unit C3), when it made any (none when no project is visible).
+fn layers_leaf(
     ctx: &ExecutionContext,
-    cfg: &ControlFlowGraph,
     statement: &Rc<Statement>,
-) -> Result<LayerRows, pest::error::Error<Rule>> {
-    let key = statement_key(statement);
+) -> Option<index::db_diesel::CompositeFilter> {
     let layers = ctx
         .compiled
         .layers_made
-        .get(&key)
+        .get(&statement_key(statement))
         .cloned()
         .unwrap_or_default();
-    if layers.is_empty() {
-        return Ok(LayerRows::None);
+    (!layers.is_empty())
+        .then(|| index::db_diesel::CompositeFilter::leaf(InstanceLayerMixin::new(&layers)))
+}
+
+/// Whether a layer's rows matched its statement's words, for the notice its
+/// own read would have given (unit C3).
+fn matched(rows: &SourceRows) -> bool {
+    match rows {
+        SourceRows::Few(ids) => !ids.is_empty(),
+        SourceRows::Many(_) => true,
     }
-    let words = statement.predicate().filter_parts().to_vec();
-    let layers = index::db_diesel::CompositeFilter::leaf(InstanceLayerMixin::new(&layers));
-    let mut parts = words.clone();
-    parts.push(layers.clone());
-    let predicate = NodePredicate::and(parts);
-    let issuer = Issuer {
-        statement: Some(key),
-        step: Step::Given,
-    };
-    let outcome = issued_for(
-        issuer,
-        cfg.index
-            .probe_instance_ids(&predicate, ctx.probe_cap, &ctx.eph),
-    )
-    .await
-    .map_err(|e| failed_to_read(statement, "a layer's rows", e))?;
-    Ok(match outcome {
-        index::db_diesel::ProbeOutcome::Resolved(ids) => LayerRows::Few(ids.into_ids()),
-        index::db_diesel::ProbeOutcome::Capped => LayerRows::Many { words, layers },
-    })
 }
 
 /// A UNION OF SOURCES GIVES THE UNION OF THEIR ROWS (unit X2): a statement
-/// that joins label uses and materialised sources under one `union` reads
-/// each operand by its own kind's read, the layers first ([`layer_rows`],
-/// to the probe cap), then the labels' rows under its words
-/// ([`labels_rows_under_words`]):
-///
-/// - the layers within the probe cap: it is given the union of both ids,
-///   counted exact; a cut label makes it cut, as a cut label use is (its
-///   known rows bound as a test, every statement of the core "at least N");
-/// - the layers past it: nothing is bound, and its predicate in the core's
-///   read is its words AND (in one of these layers OR one of the labels'
-///   rows) ([`Layered`]; the labels' rows unfiltered, since the words are
-///   in the predicate), counted "more than the probe cap"; a cut label makes
-///   every statement of the core cut.
+/// that joins label uses and materialised sources under one `union` is
+/// given the rows that pass its words and are in one of its layers OR of
+/// one of its labels' symbols (unit U4b), read to the probe cap as either
+/// source alone is ([`source_rows`]): within it, the ids, counted exact;
+/// past it, that predicate in the core's read ([`Layered`]), counted "more
+/// than the probe cap".  A cut label makes every statement of the core cut.
 ///
 /// What its own read would have said "matched no symbols" of (its
-/// materialised operands, [`Command::own_read_notices`]) is said from the
-/// layers' read, as for a materialised source alone (unit C3).
+/// materialised operands, [`Command::own_read_notices`]) is said from a
+/// read of the layers alone, as for a materialised source alone (unit C3).
 async fn give_union(
     ctx: &mut ExecutionContext,
     cfg: &ControlFlowGraph,
     statement: &Rc<Statement>,
 ) -> Result<(), pest::error::Error<Rule>> {
     let key = statement_key(statement);
-    let (labels, cut) = labels_rows(ctx, statement);
-    match layer_rows(ctx, cfg, statement).await? {
-        LayerRows::Many { words, layers } => {
-            ctx.compiled.layer_matched.insert(key, true);
-            let mut parts = words;
-            parts.push(if labels.is_empty() {
-                layers
-            } else {
-                index::db_diesel::CompositeFilter::or(vec![
-                    layers,
-                    index::db_diesel::CompositeFilter::leaf(SymbolInstanceIdMixin::new(&labels)),
-                ])
-            });
-            ctx.compiled.layered.insert(
-                key,
-                Layered {
-                    predicate: NodePredicate::and(parts),
-                    cut,
-                },
-            );
+    let (symbols, cut) = labels_symbols(ctx, statement);
+    let layers = layers_leaf(ctx, statement);
+    let layer_rows = match &layers {
+        Some(layers) => {
+            let rows = source_rows(ctx, cfg, statement, layers.clone(), "a layer's rows").await?;
+            ctx.compiled.layer_matched.insert(key, matched(&rows));
+            Some(rows)
         }
-        few => {
-            let mut ids = match few {
-                LayerRows::Few(ids) => {
-                    ctx.compiled.layer_matched.insert(key, !ids.is_empty());
-                    ids
-                }
-                _ => Vec::new(),
-            };
-            let given = labels_rows_under_words(ctx, cfg, statement, labels, cut).await?;
-            ids.extend(given.ids);
-            ctx.compiled.given.insert(
-                key,
-                Given {
-                    ids: index::db_diesel::canonical_ids(ids),
-                    cut: given.cut,
-                },
-            );
-        }
-    }
+        None => None,
+    };
+    let rows = if symbols.is_empty() {
+        layer_rows
+    } else {
+        let labels = index::db_diesel::CompositeFilter::leaf(SymbolIdMixin::new(&symbols));
+        let source = match layers {
+            Some(layers) => index::db_diesel::CompositeFilter::or(vec![layers, labels]),
+            None => labels,
+        };
+        Some(source_rows(ctx, cfg, statement, source, "a union's rows").await?)
+    };
+    give(ctx, key, rows.unwrap_or(SourceRows::Few(Vec::new())), cut);
     Ok(())
 }
 
