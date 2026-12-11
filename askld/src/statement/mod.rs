@@ -45,6 +45,7 @@ pub(crate) mod predicate;
 pub(crate) mod probe;
 pub(crate) mod role;
 mod scope_helpers;
+pub mod shown;
 pub(crate) mod staged;
 
 pub use self::context::BlockContext;
@@ -53,6 +54,7 @@ pub use self::drawn::ChildKind;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub(crate) use self::parse::{is_context_line, CONTEXT_BEGINS_ITS_LINE};
 pub use self::predicate::StatementPredicate;
+pub use self::shown::Shown;
 
 use self::scope_helpers::{
     build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
@@ -69,6 +71,11 @@ pub struct ExecutionResult {
     /// (assembly capping) — an invitation to fetch the rest per node, never
     /// an incompleteness warning.
     pub edges_truncated: Vec<SymbolId>,
+    /// The symbols of `nodes` the answer shows under the per-statement
+    /// symbol cap ([`Shown`]): decided once, before the edge reads, which
+    /// read among the shown symbols' instances only.  `nodes` holds every
+    /// symbol the statements kept; what is shipped is `nodes` among these.
+    pub shown: Shown,
 }
 
 impl ExecutionResult {
@@ -78,6 +85,7 @@ impl ExecutionResult {
         has_edges: HasEdgeList,
         warnings: Vec<Diagnostic>,
         edges_truncated: Vec<SymbolId>,
+        shown: Shown,
     ) -> ExecutionResult {
         ExecutionResult {
             nodes,
@@ -85,6 +93,7 @@ impl ExecutionResult {
             has_edges,
             warnings,
             edges_truncated,
+            shown,
         }
     }
 }
@@ -1269,7 +1278,13 @@ impl Statement {
     /// 2. **Explicit child edges**: from scoped children in Selection, and,
     /// 3. **explicit parent edges**: from scoped parents, statement by
     ///    statement (a statement's children, then its parents).
-    /// 4. **Implicit edges**: discovered via DB query between all selected instances.
+    /// 4. **Implicit edges**: discovered via DB query between all of
+    ///    `shown_nodes`.
+    ///
+    /// `shown_nodes` is the instances of the symbols the answer shows
+    /// ([`Shown`]), not every instance of the answer: edges are read among
+    /// the shown nodes, and the per-node `edge_cap` counts references to
+    /// shown nodes only.
     ///
     /// Deduplication key: (from_instance_id, to_symbol_id, occurrence); the
     /// first source to draw a key decides its edge.
@@ -1284,7 +1299,7 @@ impl Statement {
     async fn collect_ref_edges(
         statements: &[Rc<Statement>],
         ctx: &ExecutionContext,
-        all_nodes: &HashSet<SymbolInstanceId>,
+        shown_nodes: &HashSet<SymbolInstanceId>,
         index: &index::db_diesel::Index,
     ) -> (EdgeList, Vec<SymbolId>, Vec<Diagnostic>) {
         let _span = tracing::debug_span!("collect_ref_edges").entered();
@@ -1301,8 +1316,8 @@ impl Statement {
             .filter_map(|statement| statement.get_selection(ctx))
             .collect();
         let in_answer = |from: i64, to: i64| {
-            all_nodes.contains(&SymbolInstanceId::new(from))
-                && all_nodes.contains(&SymbolInstanceId::new(to))
+            shown_nodes.contains(&SymbolInstanceId::new(from))
+                && shown_nodes.contains(&SymbolInstanceId::new(to))
         };
 
         // 1. Drawn lines, from the parent of each forced statement that is
@@ -1340,7 +1355,7 @@ impl Statement {
         for sel in &selections {
             for node in &sel.nodes {
                 let inst_id = SymbolInstanceId::new(node.symbol_instance.id);
-                if all_nodes.contains(&inst_id) {
+                if shown_nodes.contains(&inst_id) {
                     instance_to_node.insert(
                         node.symbol_instance.id,
                         (SymbolId::new(node.symbol.id), inst_id),
@@ -1349,17 +1364,17 @@ impl Statement {
             }
         }
 
-        // Canonical order: all_nodes is a HashSet with random iteration
+        // Canonical order: shown_nodes is a HashSet with random iteration
         // order, and these ids become rendered binds in the SQL-cache key
         // for find_edges_between.
-        let all_ids = index::db_diesel::canonical_ids(all_nodes.iter().copied());
+        let shown_ids = index::db_diesel::canonical_ids(shown_nodes.iter().copied());
         // E1/F2: `truncated_instances` names the source instances whose
         // out-edge list hit the per-node cap.  Mapped to SYMBOLS below (the
         // client's fetch-more request is symbol-keyed) and surfaced on the
         // response as `edges_truncated`.
         let mut edges_truncated: Vec<SymbolId> = Vec::new();
         let mut edge_warnings: Vec<Diagnostic> = Vec::new();
-        match index.find_edges_between(&all_ids, &ctx.eph).await {
+        match index.find_edges_between(&shown_ids, &ctx.eph).await {
             Err(err) => {
                 // An edge-discovery failure used to be swallowed silently,
                 // rendering a graph with zero implicit edges and no hint why.
@@ -1386,7 +1401,8 @@ impl Statement {
         (all_references, edges_truncated, edge_warnings)
     }
 
-    /// Containment edges among the answer's nodes.
+    /// Containment edges among the answer's nodes: `shown_nodes`, the
+    /// instances of the symbols it shows ([`Shown`]).
     ///
     /// Asks the index for the containments BETWEEN result nodes rather than
     /// reading each statement's `has_parents`/`has_children` families and
@@ -1404,26 +1420,26 @@ impl Statement {
     /// gives the same graph.
     async fn collect_has_edges(
         ctx: &ExecutionContext,
-        all_nodes: &HashSet<SymbolInstanceId>,
+        shown_nodes: &HashSet<SymbolInstanceId>,
         index: &index::db_diesel::Index,
     ) -> anyhow::Result<HasEdgeList> {
         let _span = tracing::debug_span!("collect_has_edges").entered();
 
-        // Canonical order: `all_nodes` is a HashSet with random iteration
+        // Canonical order: `shown_nodes` is a HashSet with random iteration
         // order, and these ids become rendered binds in the SQL-cache key.
-        let all_ids = index::db_diesel::canonical_ids(all_nodes.iter().copied());
+        let shown_ids = index::db_diesel::canonical_ids(shown_nodes.iter().copied());
         // Propagated, not swallowed: this call is where a layer-isolation
         // breach bails, and returning an empty list there would hand back a
         // plausible answer that merely has no containment in it.
-        let pairs = index.find_has_edges_between(&all_ids, &ctx.eph).await?;
+        let pairs = index.find_has_edges_between(&shown_ids, &ctx.eph).await?;
 
-        // How many of the answer's nodes each candidate container holds.
+        // How many of the shown nodes each candidate container holds.
         // This is the tie-break: see the fold below.
         let mut children_of: HashMap<i64, usize> = HashMap::new();
         for pair in &pairs {
             let parent_id = SymbolInstanceId::new(pair.parent_instance);
             let child_id = SymbolInstanceId::new(pair.child_instance);
-            if all_nodes.contains(&parent_id) && all_nodes.contains(&child_id) {
+            if shown_nodes.contains(&parent_id) && shown_nodes.contains(&child_id) {
                 *children_of.entry(pair.parent_instance).or_insert(0) += 1;
             }
         }
@@ -1439,7 +1455,7 @@ impl Statement {
             // what makes it CORRECT. They are deliberately not the same
             // mechanism — a graph must never name a node the answer does not
             // contain, and that must not depend on a query staying right.
-            if !all_nodes.contains(&parent_id) || !all_nodes.contains(&child_id) {
+            if !shown_nodes.contains(&parent_id) || !shown_nodes.contains(&child_id) {
                 continue;
             }
             let parent_span = range_bounds_to_offsets(&pair.parent_offset_range)
@@ -1453,7 +1469,7 @@ impl Statement {
             };
             // Rank a container by how much it constrains this child:
             //   1. byte extent — a tighter range admits less;
-            //   2. how many of the answer's nodes it holds — with equal
+            //   2. how many of the shown nodes it holds — with equal
             //      extent, the container holding fewer of them pins the child
             //      down more (and is itself held by the roomier ones);
             //   3. instance id, purely so the result is reproducible.
@@ -1560,8 +1576,19 @@ impl Statement {
             }
         }
 
-        let all_nodes = HashSet::<SymbolInstanceId>::from_iter(
-            node_map.keys().map(|id| SymbolInstanceId::new(*id)),
+        // What the answer shows, decided once, here: at most the symbol cap
+        // of each statement ([`Shown`]).  The edges are read among the
+        // instances of the shown symbols only, and the response assembly
+        // ships the same symbols.  An edge with a hidden end was never
+        // shipped, so reading among the shown instances loses no edge; it
+        // keeps a source's window of `edge_cap` references from filling with
+        // references to symbols that are not shown.
+        let shown = Shown::of(node_map.values(), ctx.symbol_cap);
+        let shown_nodes = HashSet::<SymbolInstanceId>::from_iter(
+            node_map
+                .values()
+                .filter(|node| shown.contains(node.symbol.id))
+                .map(|node| SymbolInstanceId::new(node.symbol_instance.id)),
         );
 
         let for_answer = Issuer {
@@ -1570,13 +1597,13 @@ impl Statement {
         };
         let (ref_edges, edges_truncated, edge_warnings) = issued_for(
             for_answer,
-            Self::collect_ref_edges(&statements, ctx, &all_nodes, &cfg.index),
+            Self::collect_ref_edges(&statements, ctx, &shown_nodes, &cfg.index),
         )
         .await;
         warnings.extend(edge_warnings);
         let has_edges = issued_for(
             for_answer,
-            Self::collect_has_edges(ctx, &all_nodes, &cfg.index),
+            Self::collect_has_edges(ctx, &shown_nodes, &cfg.index),
         )
         .await
         .map_err(|e| {
@@ -1594,6 +1621,7 @@ impl Statement {
             has_edges,
             warnings,
             edges_truncated,
+            shown,
         ))
     }
 }

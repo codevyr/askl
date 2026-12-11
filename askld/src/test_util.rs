@@ -246,6 +246,9 @@ struct Knobs {
     read_cap: Option<usize>,
     /// Per-node out-edge cap.
     edge_cap: Option<usize>,
+    /// Per-statement symbol cap (`ExecutionContext::symbol_cap`): what the
+    /// answer shows, and so which instances its edges are read among.
+    symbols: Option<usize>,
     /// Cardinality-probe cap alone.
     probe_cap: Option<usize>,
     /// Not checked against a golden answer: a run a test makes for its own
@@ -275,6 +278,9 @@ impl Knobs {
         if let Some(cap) = self.edge_cap {
             ctx.eph.set_edge_cap(cap);
         }
+        if let Some(cap) = self.symbols {
+            ctx.symbol_cap = cap;
+        }
         if let Some(cap) = self.probe_cap {
             ctx.probe_cap = cap;
         }
@@ -297,6 +303,7 @@ impl Knobs {
             ("budget", self.budget),
             ("read_cap", self.read_cap),
             ("edge_cap", self.edge_cap),
+            ("symbols", self.symbols),
             ("probe_cap", self.probe_cap),
         ] {
             if let Some(v) = value {
@@ -590,6 +597,41 @@ pub fn run_query_with_edge_cap(
 ) -> ExecutionResult {
     let knobs = Knobs {
         edge_cap: Some(edge_cap),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
+}
+
+/// Run with a per-statement symbol cap and a per-node out-edge cap, as a
+/// request does (`?limit=` and `?listing=`): the answer shows at most
+/// `symbols` symbols of each statement ([`crate::statement::Shown`]) and its
+/// edges are read among them.  `0` turns either off.
+pub fn run_query_with_caps(
+    askl_input: &str,
+    askl_query: &str,
+    symbols: usize,
+    edge_cap: usize,
+) -> ExecutionResult {
+    let knobs = Knobs {
+        symbols: Some(symbols),
+        edge_cap: Some(edge_cap),
+        ..Knobs::default()
+    };
+    run_on_fixture(askl_input, askl_query, knobs).0
+}
+
+/// [`run_query_with_caps`], not checked against a golden answer
+/// (`Knobs::unrecorded`): for a sweep over many caps.
+pub fn run_query_with_caps_unrecorded(
+    askl_input: &str,
+    askl_query: &str,
+    symbols: usize,
+    edge_cap: usize,
+) -> ExecutionResult {
+    let knobs = Knobs {
+        symbols: Some(symbols),
+        edge_cap: Some(edge_cap),
+        unrecorded: true,
         ..Knobs::default()
     };
     run_on_fixture(askl_input, askl_query, knobs).0

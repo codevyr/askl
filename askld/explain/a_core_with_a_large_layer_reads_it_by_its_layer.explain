@@ -20,7 +20,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=2 keeps=20 probe=2 edge=0
+limits: read=2 keeps=20 probe=2 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -75,6 +75,6 @@ after the statements:
 %26 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=22 symbols=2 references=0 edges=0 containment=21
+     totals instances=22 symbols=2 shown=2 references=0 edges=0 containment=21
 warnings:
      Truncation line 1 `search("zqx")`: at least 1 symbol in `search("zqx")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

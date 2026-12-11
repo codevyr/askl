@@ -28,7 +28,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=2 keeps=20 probe=2 edge=0
+limits: read=2 keeps=20 probe=2 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=1 depth=1
 
 preparation:
@@ -98,6 +98,6 @@ after the statements:
 %28 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=4 symbols=2 references=2 edges=2 containment=0
+     totals instances=4 symbols=2 shown=2 references=2 edges=2 containment=0
 warnings:
      none

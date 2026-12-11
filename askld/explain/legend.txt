@@ -5,7 +5,7 @@ legend:
      op    condition            the link by which a statement is reached from its parent (in=) when both are statements of one core, as a read of its own
      op    context              a `context` line: numbered among the statements, no instruction of the IR; what it holds shows in the records of the statements it holds for
      op    core                 a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)
-     op    edgecapped           how many symbols have more out-edges than the edge cap
+     op    edgecapped           how many shown symbols have more out-edges to shown symbols than the edge cap
      op    emptied              the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names
      op    ids                  a statement read whole whose ids are bound into the read above without driving it
      op    kept                 what the compiled read kept of a statement, and how the statement was read
@@ -18,7 +18,7 @@ legend:
      op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
      op    stop                 a statement the placement cannot read, and why
      op    test                 an instruction fused into the read above as a test, nested depth= levels down
-     op    totals               the size of the engine's answer, before the request's symbol cap and listing cap are applied
+     op    totals               the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap
      op    unplaced             the instructions the placement left unplaced because their core stopped
      op    value                a statement's value: the instances it selected in the end
      field context              the record of its block: what the context lines of the blocks around it hold for it
@@ -92,6 +92,7 @@ legend:
      key   references=          how many references
      key   root=                the statement the core is read from
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
+     key   shown=               how many of the answer's symbols it shows under the symbol cap
      key   source=              where its rows come from
      key   source=all           every row
      key   source=label         the value of the statement that defines the label
@@ -116,7 +117,7 @@ legend:
      key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families
      key   step=stage           the stage read it names (stage:Sk): the statement read by itself, a stage of a core too big for one read
      key   summed=              what they took summed
-     key   symbols=             how many symbols
+     key   symbols=             how many symbols; under limits:, the symbol cap per statement: the answer shows at most this many symbols of each statement and reads its edges among them (0: none)
      key   target=              the budget of a walk from a target, in references
      key   tests=               how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold
      key   text=                the source as written

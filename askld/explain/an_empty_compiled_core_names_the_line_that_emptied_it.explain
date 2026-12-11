@@ -26,7 +26,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=1000 keeps=10000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -84,6 +84,6 @@ value %2 symbols=0 : Set<Instance, whole> 0
 value %3 symbols=0 : Set<Instance, whole> 0
 
 answer:
-     totals instances=0 symbols=0 references=0 edges=0 containment=0
+     totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0
 warnings:
      Note line 1 `"a"`: `"a"` matched symbols, but none of them also relate to `"e"`

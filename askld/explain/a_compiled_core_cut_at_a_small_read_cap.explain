@@ -19,7 +19,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=2 keeps=20 probe=2 edge=0
+limits: read=2 keeps=20 probe=2 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -64,6 +64,6 @@ after the statements:
 %18 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=4 symbols=4 references=0 edges=0 containment=3
+     totals instances=4 symbols=4 shown=4 references=0 edges=0 containment=3
 warnings:
      Truncation line 1 `g"in_*"`: at least 3 symbols in `g"in_*"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

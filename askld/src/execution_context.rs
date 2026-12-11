@@ -125,6 +125,12 @@ pub struct ExecutionContext {
     /// IR part.  `None` until the execution starts, and for a query refused
     /// before its IR.
     pub ir: Option<crate::plan::Ir>,
+    /// The per-statement symbol cap: the answer shows at most this many
+    /// symbols of each statement, unless the statement's `limits(symbols=…)`
+    /// says otherwise ([`crate::statement::Shown`]), and its edges are read
+    /// among the shown symbols only.  0 = every symbol, the default; the
+    /// server sets it per request (`?limit=`, else `--max-result-symbols`).
+    pub symbol_cap: usize,
 }
 
 /// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
@@ -147,6 +153,7 @@ impl ExecutionContext {
             budgets: crate::plan::Budgets::default(),
             compiled: Default::default(),
             ir: None,
+            symbol_cap: 0,
         }
     }
 }

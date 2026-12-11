@@ -1,0 +1,41 @@
+# golden answers of edges_among_shown_test::a_window_filled_by_hidden_symbols_no_longer_hides_a_shown_edge; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact edges_among_shown_test::a_window_filled_by_hidden_symbols_no_longer_hides_a_shown_edge ) </dev/null
+=== query 1
+funnel: roots=all edge_cap=2 symbols=1
+query:
+    "hub"; "t_3"; g"t_*"
+answer:
+    edge 5/4001 -> 501/4101 at file 4 10..15
+    edge 5/4001 -> 503/4103 at file 4 30..35
+    node 4001 of 5 "hub" path=hub type=1 scope=Some(1) leaf="hub" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[0,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"hub\"" sym_lim=None list_lim=None]
+    node 4101 of 501 "t_1" path=t_1 type=5 scope=Some(1) leaf="t_1" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1010,1015) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..20 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4102 of 502 "t_2" path=t_2 type=5 scope=Some(1) leaf="t_2" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1020,1025) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..20 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4103 of 503 "t_3" path=t_3 type=5 scope=Some(1) leaf="t_3" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1030,1035) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"t_3\"" sym_lim=None list_lim=None] [14..20 "g\"t_*\"" sym_lim=None list_lim=None]
+    node 4104 of 504 "t_4" path=t_4 type=5 scope=Some(1) leaf="t_4" folded=false layer=1000001 | itype=1 obj=4 "/hub.c" range=[1040,1045) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..20 "g\"t_*\"" sym_lim=None list_lim=None]
+    stated 5 -> 501: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 5 -> 503: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(1) "\"hub\""
+    resolved=Some(1) "\"t_3\""
+    resolved=Some(4) "g\"t_*\""
+sql:
+    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4001,4101,4103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[4001,4101,4103]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hub'; int8[] ARRAY[4001]; int8 1001
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 't_3'; int8[] ARRAY[4103]; int8 1001
+    1x cached/Persistent #ae74a61206d6b573 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 't\_%'; int8[] ARRAY[4101,4102,4103,4104]; int8 1001
+    1x cached/Persistent #bfcaf53e69af61ff "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4001,4101,4103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 't\_%'; int8 1001
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hub'; int8 1001
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 't_3'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

@@ -116,7 +116,7 @@
 //! core %1 %2 %3 lines=%4,%5
 //!
 //! == execution ==
-//! limits: read=5 keeps=50 probe=5 edge=0
+//! limits: read=5 keeps=50 probe=5 edge=0 symbols=0
 //! budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 //!
 //! preparation:
@@ -163,7 +163,7 @@
 //! %29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 //!
 //! answer:
-//!      totals instances=3 symbols=3 references=2 edges=2 containment=1
+//!      totals instances=3 symbols=3 shown=3 references=2 edges=2 containment=1
 //! warnings:
 //!      none
 //! ```
@@ -253,8 +253,10 @@
 //! line) prints none.
 //!
 //! - `limits:` the request's `read=` cap (a read cut at it is `cut`),
-//!   `probe=` cap (a probe resolves at most this many instances) and
-//!   per-node `edge=` cap (`0`: none).
+//!   `probe=` cap (a probe resolves at most this many instances),
+//!   per-node `edge=` cap (`0`: none) and per-statement `symbols=` cap (the
+//!   answer shows at most this many symbols of each statement, and its edges
+//!   are read among them; `0`: none).
 //! - `budgets:` the budgets the plan is placed under
 //!   ([`crate::plan::Budgets`]): a walk from a `target=` in references, an
 //!   `extent=` walk in rows, `tests=` K tests and `depth=` D levels in one
@@ -287,12 +289,14 @@
 //!   `step=notices` (the warnings and notices said once every statement
 //!   ran) and `step=answer` (the edges and the containment drawn between
 //!   the answer's rows).
-//! - `answer:` the engine's answer, `totals instances= symbols= references=
-//!   edges= containment=` (the references drawn as that many edges), before
-//!   the request's per-statement symbol cap and listing cap are applied
-//!   (they are applied when the response is assembled, which
-//!   `format=explain` does not do), and `edgecapped symbols=N` when symbols
-//!   had more out-edges than the edge cap; `warnings:` its warnings in the
+//! - `answer:` the engine's answer, `totals instances= symbols= shown=
+//!   references= edges= containment=`: its instances and symbols before the
+//!   request's per-statement symbol cap, how many of the symbols it shows
+//!   under that cap, and the references (drawn as that many edges) and the
+//!   containment read among the shown symbols; the listing cap is applied
+//!   when the response is assembled, which `format=explain` does not do.
+//!   `edgecapped symbols=N` when shown symbols had more out-edges to shown
+//!   symbols than the edge cap; `warnings:` its warnings in the
 //!   order they are shown, each with its kind, line and words, as prose.  A
 //!   query that failed while executing ends with `error:` and the message
 //!   instead; what ran before the failure is printed above it.
@@ -1261,14 +1265,15 @@ impl Execution<'_> {
         out.push_str("== execution ==\n");
         let _ = writeln!(
             out,
-            "limits: {} {} {} {}",
+            "limits: {} {} {} {} {}",
             kv(Key::Read, ctx.eph.read_cap()),
             kv(
                 Key::Keeps,
                 ctx.eph.read_cap() * index::db_diesel::KEPT_ROWS_PER_CAP
             ),
             kv(Key::Probe, ctx.probe_cap),
-            kv(Key::Edge, ctx.eph.edge_cap())
+            kv(Key::Edge, ctx.eph.edge_cap()),
+            kv(Key::Symbols, ctx.symbol_cap)
         );
         let budgets = &ctx.budgets;
         let _ = writeln!(
@@ -2412,10 +2417,11 @@ fn answer(out: &mut String, res: &ExecutionResult) {
     out.push_str("\nanswer:\n");
     let _ = writeln!(
         out,
-        "{INDENT}{} {} {} {} {} {}",
+        "{INDENT}{} {} {} {} {} {} {}",
         Op::Totals,
         kv(Key::Instances, res.nodes.0.len()),
         kv(Key::Symbols, symbols.len()),
+        kv(Key::Shown, res.shown.symbols().len()),
         kv(Key::References, res.edges.0.len()),
         kv(Key::Edges, pairs.len()),
         kv(Key::Containment, res.has_edges.0.len()),

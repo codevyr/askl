@@ -27,7 +27,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=5 keeps=50 probe=5 edge=0
+limits: read=5 keeps=50 probe=5 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -87,7 +87,7 @@ after the statements:
 %29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=3 symbols=3 references=2 edges=2 containment=1
+     totals instances=3 symbols=3 shown=3 references=2 edges=2 containment=1
 warnings:
      none
 
@@ -103,7 +103,7 @@ legend:
      op    read                 a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued
      op    statement            a statement of the query, numbered in pre-order: its own words, the line they start on, its row type
      op    test                 an instruction fused into the read above as a test, nested depth= levels down
-     op    totals               the size of the engine's answer, before the request's symbol cap and listing cap are applied
+     op    totals               the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap
      op    value                a statement's value: the instances it selected in the end
      field context              the record of its block: what the context lines of the blocks around it hold for it
      field in                   the statement whose braces hold it; top when none does
@@ -146,13 +146,14 @@ legend:
      key   references=          how many references
      key   root=                the statement the core is read from
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)
+     key   shown=               how many of the answer's symbols it shows under the symbol cap
      key   step=                the step it was issued in
      key   step=answer          the edges and the containment drawn between the answer's rows
      key   step=compiled        the compiled read it names (compiled:%n), issued for its root
      key   step=count           a count of a walk, made to choose a compiled core's root
      key   step=probe           issued for the probe it names (probe:%n)
      key   step=rows            what the compiled read it names (rows:%n) kept of the statement, read back with its families
-     key   symbols=             how many symbols
+     key   symbols=             how many symbols; under limits:, the symbol cap per statement: the answer shows at most this many symbols of each statement and reads its edges among them (0: none)
      key   target=              the budget of a walk from a target, in references
      key   tests=               how many tests: under budgets:, the most one read may hold; on a stop, how many a read would hold
      key   visits=              the row types its read visits

@@ -245,8 +245,8 @@ tokens! {
         Unplaced => "unplaced", "the instructions the placement left unplaced because their core stopped";
         Stop => "stop", "a statement the placement cannot read, and why";
         Value => "value", "a statement's value: the instances it selected in the end";
-        Totals => "totals", "the size of the engine's answer, before the request's symbol cap and listing cap are applied";
-        Edgecapped => "edgecapped", "how many symbols have more out-edges than the edge cap";
+        Totals => "totals", "the size of the engine's answer: its instances and symbols before the request's symbol cap, how many symbols it shows, and the references, edges and containment read among those; before the listing cap";
+        Edgecapped => "edgecapped", "how many shown symbols have more out-edges to shown symbols than the edge cap";
         Request => "request", "the request's wall time, and what its statements took summed (they may overlap)";
         Slow => "slow", "one of the SQL statements that took longest";
     }
@@ -485,7 +485,8 @@ tokens! {
         Limit => "limit", "the limit its rows are compared with: as many rows as the limit means it was cut";
         Took => "took", "how long it took";
         Instances => "instances", "how many instances the answer holds";
-        Symbols => "symbols", "how many symbols";
+        Symbols => "symbols", "how many symbols; under limits:, the symbol cap per statement: the answer shows at most this many symbols of each statement and reads its edges among them (0: none)";
+        Shown => "shown", "how many of the answer's symbols it shows under the symbol cap";
         References => "references", "how many references";
         Edges => "edges", "how many edges the references are drawn as";
         Containment => "containment", "how many containment edges";

@@ -27,7 +27,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=5 keeps=50 probe=5 edge=0
+limits: read=5 keeps=50 probe=5 edge=0 symbols=0
 budgets: target=30000 extent=5 all=10000 tests=48 depth=8
 
 preparation:
@@ -87,7 +87,7 @@ after the statements:
 %29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=3 symbols=3 references=2 edges=2 containment=1
+     totals instances=3 symbols=3 shown=3 references=2 edges=2 containment=1
 warnings:
      Truncation line 1 `mod("modx")`: at least 1 symbol in `mod("modx")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
      Truncation line 1 `some`: at least 1 symbol in `some`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

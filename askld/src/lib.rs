@@ -40,6 +40,8 @@ mod dependency_test;
 #[cfg(test)]
 mod drawn_word_test;
 #[cfg(test)]
+mod edges_among_shown_test;
+#[cfg(test)]
 mod empty_core_test;
 #[cfg(test)]
 mod eph_placement_test;

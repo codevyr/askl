@@ -19,7 +19,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=1000 keeps=10000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0 symbols=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -65,7 +65,7 @@ after the statements:
 %18 = read step=notices cached_read plain #ed7b6c1cafc0654d nolimit
 
 answer:
-     totals instances=0 symbols=0 references=0 edges=0 containment=0
+     totals instances=0 symbols=0 shown=0 references=0 edges=0 containment=0
 warnings:
      Note line 1 `"a"`: `calls "a"` matched symbols, but none of them relate to `"main"`
      PassedOver line 1 `"main"`: the `test_project` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references

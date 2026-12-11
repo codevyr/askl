@@ -1569,6 +1569,62 @@ async fn a_per_node_edge_cap_bounds_out_edges_and_records_truncation() -> anyhow
     Ok(())
 }
 
+/// UE1: the edge read over a SUBSET of the candidates (the instances of the
+/// symbols an answer shows) loses no reference between two of them that the
+/// read over all candidates returns, under any per-node edge cap: dropping
+/// a candidate drops only the rows that point at it, so each source's window
+/// of `edge_cap` references by `ref_id` holds at least the subset's rows it
+/// held before.  Every subset of `t_1`..`t_4` beside `hub` and `spoke`.
+#[tokio::test(flavor = "current_thread")]
+async fn an_edge_read_among_fewer_candidates_loses_no_edge_among_them() -> anyhow::Result<()> {
+    use crate::db_diesel::Index;
+    use std::collections::BTreeSet;
+
+    let docker = clients::Cli::default();
+    let (_node, url) = start_postgres(&docker);
+    wait_for_postgres(&url).await?;
+    let mut index = Index::connect(&url).await?;
+    index.load_test_input(Index::TEST_INPUT_ESCALATION).await?;
+    let mut eph = EphContext::rooted(index.load_root_layers().await?);
+
+    let all = [4001i64, 4002, 4101, 4102, 4103, 4104];
+    let targets = [4101i64, 4102, 4103, 4104];
+    let mut gained = 0;
+    for edge_cap in [0usize, 1, 2, 3] {
+        eph.set_edge_cap(edge_cap);
+        let (full, full_cut) = index.find_edges_between(&iids(&all), &eph).await?;
+        for mask in 0u32..16 {
+            let mut subset = vec![4001i64, 4002];
+            subset.extend((0..4).filter(|i| mask & (1 << i) != 0).map(|i| targets[i]));
+            let inside = |id: i64| subset.contains(&id);
+            let rows = |edges: &[crate::db_diesel::ImplicitEdge]| -> BTreeSet<(i64, i64)> {
+                edges
+                    .iter()
+                    .filter(|e| inside(e.from_instance_id) && inside(e.to_instance_id))
+                    .map(|e| (e.from_instance_id, e.ref_id))
+                    .collect()
+            };
+            let (part, part_cut) = index.find_edges_between(&iids(&subset), &eph).await?;
+            let (was, now) = (rows(&full), rows(&part));
+            assert!(
+                was.is_subset(&now),
+                "edge_cap={edge_cap} subset={subset:?}: lost {:?}",
+                was.difference(&now).collect::<Vec<_>>()
+            );
+            gained += now.len() - was.len();
+            // A source cut among the subset was cut among all candidates.
+            for cut in &part_cut {
+                assert!(
+                    full_cut.contains(cut),
+                    "edge_cap={edge_cap} subset={subset:?}: {cut:?} newly cut"
+                );
+            }
+        }
+    }
+    assert!(gained > 0, "premise: some subset draws more than before");
+    Ok(())
+}
+
 /// F2: the per-symbol references listing pages deterministically with a
 /// keyset cursor, mirrors the engine's (from_instance, ref) row unit, and
 /// includes references made from EXPANSION instances (macro sites are
