@@ -1060,39 +1060,49 @@ fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
     );
 }
 
-// A `HAS` LINE REACHES THE CHILD'S SYMBOL (`DECISIONS.md` §4g, unit U3).
-// Every line pairs a parent thing with a child symbol: the parent holds
-// some instance of the symbol, and the child's own conditions are judged on
-// the things of that symbol (any one of them).  A header holds a
-// declaration, which refers to nothing; the definition elsewhere does.
+// A STATEMENT STANDS FOR INSTANCES; `symbol` MARKS IT AS STANDING FOR
+// SYMBOLS (`DECISIONS.md` §4h, unit M1).  A containment row reaches the held
+// instance: a header holds a declaration, which refers to nothing, so the
+// unmarked statement is empty.  Marked, the child stands for its symbol:
+// the parent holds some instance of it, and its braces are met by any
+// instance of it (the definition elsewhere).  These tests asked the symbol
+// reading from unit U3 to M1 unmarked; they ask it with the mark now.
 
 /// Case 1 of the law: fs.h declares vfs_read, whose definition calls
-/// rw_verify_area.  Kept: the header, the definition (the thing that met
-/// the braces) and what it calls.
+/// rw_verify_area.  Unmarked: empty.  Marked: the header, the definition
+/// (the instance that met the braces) and what it calls.
 #[test]
 fn a_header_holds_the_symbol_its_declaration_is_of() {
     let res = run(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    assert!(rows(&res).is_empty(), "{:?}", rows(&res));
+    let res = run(r#"file("/include/fs.h") { has func("vfs_read") symbol { "rw_verify_area" } }"#);
     assert_eq!(rows(&res), vec![10, 30, 10002]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 
     let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
+    assert!(rows(&res).is_empty(), "{:?}", rows(&res));
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") symbol { "lw_check" } }"#);
     assert_eq!(rows(&res), vec![10061, 30010, 30030]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 }
 
 /// A function with two definitions: lw.h declares lw_two; the definition in
-/// lw_two_a.c refers to lw_a, the one in lw_two_b.c to lw_b.  Kept with the
-/// definition that met the braces.  And a directory that holds only the
-/// other definition (/law/drv) holds the symbol all the same.
+/// lw_two_a.c refers to lw_a, the one in lw_two_b.c to lw_b.  Marked, kept
+/// with the definition that met the braces; and a directory that holds only
+/// the other definition (/law/drv) holds the symbol all the same.
+/// Unmarked, neither: the held instance does not refer to lw_a.
 #[test]
 fn a_parent_holds_a_symbol_whose_other_thing_meets_the_braces() {
-    let res = run(r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#);
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_two") symbol { "lw_a" } }"#);
     assert_eq!(rows(&res), vec![10061, 30020, 30050]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 
-    let res = run(r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#);
+    let res = run(r#"dir("/law/drv") { has func("lw_two") symbol { "lw_a" } }"#);
     assert_eq!(rows(&res), vec![30020, 30050, 310364]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#);
+    assert!(rows(&res).is_empty(), "{:?}", rows(&res));
 }
 
 // A HAS-EDGE REACHES THE CHILD'S SYMBOL (unit U5).  An edge is drawn from a
@@ -1119,7 +1129,7 @@ fn has_edges(res: &ExecutionResult) -> Vec<(i64, i64, i64)> {
 /// witnessed by the declaration, which is not one of the answer's rows.
 #[test]
 fn a_header_has_an_edge_to_the_function_it_declares() {
-    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") symbol { "lw_check" } }"#);
     assert_eq!(
         rows(&res),
         vec![10061, 30010, 30030],
@@ -1127,7 +1137,7 @@ fn a_header_has_an_edge_to_the_function_it_declares() {
     );
     assert_eq!(has_edges(&res), vec![(10061, 3001, 30011)]);
 
-    let res = run(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    let res = run(r#"file("/include/fs.h") { has func("vfs_read") symbol { "rw_verify_area" } }"#);
     assert_eq!(rows(&res), vec![10, 30, 10002], "the rows are as before");
     assert_eq!(has_edges(&res), vec![(10002, 1, 11)]);
 }
@@ -1137,7 +1147,7 @@ fn a_header_has_an_edge_to_the_function_it_declares() {
 #[test]
 fn a_function_declared_and_defined_in_two_shown_files_has_two_edges() {
     let res = run(
-        r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } } ; file("/law/core/lw_read.c")"#,
+        r#"file("/law/inc/lw.h") { has func("lw_read") symbol { "lw_check" } } ; file("/law/core/lw_read.c")"#,
     );
     assert_eq!(
         has_edges(&res),
@@ -1174,12 +1184,15 @@ fn two_things_of_one_symbol_do_not_meet_one_statements_braces() {
 }
 
 /// A macro name defined in three files is one symbol: /law/drv holds the
-/// definition in lw_two_b.c, and the one in lw_two_a.c names LW_T.
+/// definition in lw_two_b.c, and the one in lw_two_a.c names LW_T.  Kept
+/// through the symbol (marked); the held definition names nothing.
 #[test]
 fn a_macro_defined_in_three_files_is_one_symbol() {
-    let res = run(r#"dir("/law/drv") { has macro("LW_NAME") { "LW_T" } }"#);
+    let res = run(r#"dir("/law/drv") { has macro("LW_NAME") symbol { "LW_T" } }"#);
     assert_eq!(rows(&res), vec![30101, 30110, 310364]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+    let res = run(r#"dir("/law/drv") { has macro("LW_NAME") { "LW_T" } }"#);
+    assert!(rows(&res).is_empty(), "{:?}", rows(&res));
 }
 
 /// A child with no braces reached by `has` keeps the instances the parent
@@ -1204,17 +1217,23 @@ fn a_leaf_reached_by_has_keeps_the_held_instances() {
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
-/// A parent walked to from its children is reached from every thing of
-/// their symbols: of the files, only lw.h holds both lw_two (whose
+/// A parent walked to from marked children is reached from every instance
+/// of their symbols: of the files, only lw.h holds both lw_two (whose
 /// definition in lw_two_b.c refers to lw_b) and lw_read (whose definition
 /// refers to lw_check), through its two declarations.  At the cap `file`
 /// is cut at its probe and walked to; uncapped it is read whole and tested.
+/// Unmarked, a file must hold the instances that meet the braces, and no
+/// file holds both definitions.
 #[test]
 fn a_parent_is_reached_from_every_thing_of_its_childrens_symbols() {
-    let q = r#"file { has func("lw_two") { "lw_b" } ; has func("lw_read") { "lw_check" } }"#;
+    let q = r#"file { has func("lw_two") symbol { "lw_b" } ; has func("lw_read") symbol { "lw_check" } }"#;
     for res in [run(q), run_capped(q)] {
         assert_eq!(rows(&res), vec![10061, 30010, 30022, 30030, 30060]);
         assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    }
+    let q = r#"file { has func("lw_two") { "lw_b" } ; has func("lw_read") { "lw_check" } }"#;
+    for res in [run(q), run_capped(q)] {
+        assert!(rows(&res).is_empty(), "{:?}", rows(&res));
     }
 }
 

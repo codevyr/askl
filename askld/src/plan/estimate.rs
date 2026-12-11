@@ -31,16 +31,21 @@
 //!    and a statement's own measurement is not widened by it.  Where two
 //!    reads tie on what is known of them, the one no larger by its words is
 //!    the smaller ([`Estimator::smallest`]).
-//! 3. KEPT ≤ WALKED, where the SQL shows it: NOWHERE since unit U3.  A
-//!    line pairs a parent thing with a child SYMBOL (`DECISIONS.md` §4g),
-//!    and a symbol brings every one of its things: a walk along containment
-//!    from the parent keeps every row of each symbol held (one held
-//!    declaration of `init_module`, 9,712 rows), from the child every place
-//!    of each container reached (one pair to a directory, 1,524 places); a
-//!    plain reference belongs to every declaration around it
-//!    (`attribution::belongs_to`, `relation = 0`), and an extent walk keeps
-//!    every instance of each symbol referred to.  No count gives `kept` a
-//!    `hi`.  (The number is kept: the laws below are cited by it.)
+//! 3. KEPT ≤ WALKED, where the SQL shows it: NOWHERE (units U1, U3; under
+//!    law M, `DECISIONS.md` §4h, still nowhere the estimator can see).  A
+//!    line starts from a parent THING and reaches the child's thing along
+//!    containment, its symbol along a reference, and a thing can be many
+//!    rows: a walk along containment from the parent keeps every place of
+//!    each container held (and every row of each symbol held, where the
+//!    child says `symbol`: one held declaration of `init_module`, 9,712
+//!    rows), from the child every place of each container reached (one pair
+//!    to a directory, 1,524 places); a plain reference belongs to every
+//!    declaration around it (`attribution::belongs_to`, `relation = 0`), and
+//!    an extent walk keeps every instance of each symbol referred to.  Only
+//!    containment from the parent to a child that is neither marked nor a
+//!    container keeps at most what it walked, and a plan does not know which
+//!    rows are containers.  No count gives `kept` a `hi`.  (The number is
+//!    kept: the laws below are cited by it.)
 //! 4. UNKNOWN IS LARGEST: with no `hi` and no guess a size compares above
 //!    every other ([`Point`]); ties go to the lower statement number.
 //! 6. PURE: an estimate is a function of the facts and the budgets.
@@ -580,7 +585,7 @@ impl<'a> Estimator<'a> {
     ///   with neither, nothing is known.
     /// - A walk counted: its work is the count (exact: measured; past its
     ///   bound: at least the bound plus one); what it keeps is not bounded
-    ///   by it (law 3: a symbol brings every one of its things).
+    ///   by it (law 3: a thing reached can be many rows).
     /// - A walk not counted: nothing known; its work is guessed at the
     ///   rows of its seed, an equal fan-out per seed row, so that no
     ///   constant enters a comparison of two guesses.

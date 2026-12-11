@@ -68,6 +68,17 @@ impl Test {
         })
     }
 
+    /// Whether the test reads the instance, not only its symbol (a test
+    /// of instance ids): of two instances of one symbol it may pass one.
+    pub(crate) fn reads_instances(&self) -> bool {
+        match self {
+            Test::And(parts) | Test::Or(parts) => parts.iter().any(Test::reads_instances),
+            Test::Not(inner) => inner.reads_instances(),
+            Test::Instances(_) => true,
+            _ => false,
+        }
+    }
+
     /// Whether `instance` (and its symbol) passes.
     pub(crate) fn holds(&self, data: &FixtureData, instance: &Inst) -> bool {
         let sym = data.symbol_of(instance);

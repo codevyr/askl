@@ -642,9 +642,11 @@ pub(crate) fn has_role_cte_body(
 /// pair keeps both sides, as `(near, near_symbol, near_thing, symbol, id,
 /// thing)`: the step's row (its instance, its symbol and its thing) and the
 /// instance on the other side with its symbol and thing
-/// ([`EphSqlBuilder::thing`]); one row per pair as in the role
-/// ([`has_role_cte_body`]), so the walk's budget counts what the role counts.
-/// `rows_container`: the step's rows are the containing side.
+/// ([`EphSqlBuilder::thing_in`]: in the sense of the statement on that side,
+/// `far_by_symbol` when it says `symbol`, `DECISIONS.md` §4h); one row per
+/// pair as in the role ([`has_role_cte_body`]), so the walk's budget counts
+/// what the role counts.  `rows_container`: the step's rows are the
+/// containing side.
 ///
 /// Why from the step's columns, not joined back to `symbol_instances` by id
 /// (as A4b's spelling did, the role's join with the seed bound by id): the
@@ -661,10 +663,11 @@ pub(crate) fn has_role_cte_body(
 /// conditions in their own step; the instance and symbol walked to name
 /// theirs here.
 ///
-/// [`EphSqlBuilder::thing`]: super::mixins::EphSqlBuilder::thing
+/// [`EphSqlBuilder::thing_in`]: super::mixins::EphSqlBuilder::thing_in
 pub(crate) fn has_pairs_from_rows(
     rows: &RelationName,
     rows_container: bool,
+    far_by_symbol: bool,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     let held = if rows_container {
@@ -677,7 +680,7 @@ pub(crate) fn has_pairs_from_rows(
             "SELECT c.id AS near, c.symbol AS near_symbol, c.thing AS near_thing, \
              o.symbol AS symbol, o.id AS id, ",
         )
-        .thing("o")
+        .thing_in("o", far_by_symbol)
         .sql(format!(
             " AS thing FROM {rows} c \
              JOIN index.symbol_instances o ON o.object_id = c.object_id AND {held} \
@@ -691,10 +694,10 @@ pub(crate) fn has_pairs_from_rows(
 
 /// The test of PARENTS against a child along containment, as the body of a
 /// relation: the rows of `candidates` (`symbol, id, thing, object_id,
-/// dfs_enter, dfs_exit`) around one of the extents `extents_name` (unit U3:
-/// every instance of the child's symbols, [`instances_of_symbols`]), as
-/// `(id, symbol, thing)`: the caller keys the rows by their thing.  (A
-/// child against its parent is [`symbols_held_test`], keyed by symbol.)
+/// dfs_enter, dfs_exit`) around one of the extents `extents_name` (the
+/// child's instances, each of its things whole: [`instances_of_things`]),
+/// as `(id, symbol, thing)`: the caller keys the rows by their thing.  (A
+/// child against its parent is [`held_by_test`].)
 pub(crate) fn held_test(
     candidates: &RelationName,
     extents_name: &RelationName,
@@ -713,9 +716,13 @@ pub(crate) fn held_test(
 }
 
 /// The rows of `candidates` (a compiled step's rows) that one of the
-/// extents `extents_name` holds, as `id` (unit W1: a statement without
-/// children reached by `has` keeps the instances its parent's kept rows
-/// hold).  A join of two sets of extents on their object, as
+/// extents `extents_name` holds, as `(id, symbol, thing)`: the test of
+/// CHILDREN against a parent along containment (`DECISIONS.md` §4h: a
+/// containment row reaches the held instance, so the caller keys a child by
+/// its thing, every instance of a symbol one thing where the child says
+/// `symbol`), and the rows that witness a line (unit W1: a statement
+/// without children reached by `has` keeps the instances its parent's kept
+/// rows hold).  A join of two sets of extents on their object, as
 /// [`held_test`], the other way round.
 pub(crate) fn held_by_test(
     candidates: &RelationName,
@@ -723,7 +730,8 @@ pub(crate) fn held_by_test(
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
-            "SELECT c.id AS id FROM {candidates} c JOIN {extents_name} n \
+            "SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
+             FROM {candidates} c JOIN {extents_name} n \
              ON n.object_id = c.object_id AND {held}",
             held = contains("n", "c")
         ))
@@ -766,12 +774,15 @@ fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
 /// (a row decided by a hit stops at it, which is why a module's 922 rows
 /// with a function cost 12,861 held instances, not 500,000).
 ///
-/// A held instance is a hit when its symbol has a row of the leaf: `hit`,
-/// the leaf's predicate over the held row itself (the unaliased tables,
-/// never NULL), says so at no cost when the held row is one; otherwise
-/// `of_symbol`, an `EXISTS` body over the leaf's rows whose symbol is
-/// `g.symbol` (the held instance's), asks it.  A `CASE`, so the lookup is
-/// made only for a held row that is not itself one of the leaf's.
+/// A held instance is a hit when it is a row of the leaf (`DECISIONS.md`
+/// §4h: a containment row reaches the held instance), or, when the leaf
+/// says `symbol`, when its symbol has a row of the leaf: `hit`, the leaf's
+/// predicate over the held row itself (the unaliased tables, never NULL),
+/// says so at no cost when the held row is one; otherwise `of_symbol`
+/// (given only for a leaf that says `symbol`), an `EXISTS` body over the
+/// leaf's rows whose symbol is `g.symbol` (the held instance's), asks it.  A
+/// `CASE`, so the lookup is made only for a held row that is not itself one
+/// of the leaf's.
 ///
 /// Measured (kernel, dev, unit A4f): the whole compiled read in the
 /// engine's SQL trace, warm, `mod("amdgpu") { some func }` 63 ms (the walk
@@ -784,18 +795,22 @@ fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
 pub(crate) fn held_prefix_test(
     per_row: u64,
     hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
-    of_symbol: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    of_symbol: Option<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>>,
     vis: &EphVisibility,
 ) -> super::relation::Spliced {
-    super::relation::Spliced::new()
-        .sql(
-            "(SELECT CASE WHEN z.hit THEN 1 WHEN z.hit IS NULL THEN 0 ELSE -1 END AS held, \
-             CASE WHEN z.hit IS NULL THEN z.rn - 1 ELSE z.rn END AS held_read \
-             FROM (SELECT y.hit AS hit, row_number() OVER () AS rn FROM ((SELECT \
-             CASE WHEN g.own THEN true ELSE EXISTS (",
-        )
-        .part(of_symbol)
-        .sql(") END AS hit FROM (SELECT ")
+    let head = super::relation::Spliced::new().sql(
+        "(SELECT CASE WHEN z.hit THEN 1 WHEN z.hit IS NULL THEN 0 ELSE -1 END AS held, \
+         CASE WHEN z.hit IS NULL THEN z.rn - 1 ELSE z.rn END AS held_read \
+         FROM (SELECT y.hit AS hit, row_number() OVER () AS rn FROM ((SELECT ",
+    );
+    let head = match of_symbol {
+        Some(of_symbol) => head
+            .sql("CASE WHEN g.own THEN true ELSE EXISTS (")
+            .part(of_symbol)
+            .sql(") END"),
+        None => head.sql("g.own"),
+    };
+    head.sql(" AS hit FROM (SELECT ")
         .part(hit)
         .sql(" AS own, symbols.id AS symbol FROM ")
         .part(held_by_c(vis))
@@ -804,6 +819,45 @@ pub(crate) fn held_prefix_test(
              WHERE z.hit IS NOT FALSE OR z.rn > {per_row} LIMIT 1)",
             per_row.saturating_add(1)
         ))
+}
+
+/// EVERY INSTANCE OF THE THINGS of `rows` (`DECISIONS.md` §4h), a relation
+/// of the same statement with the columns every compiled step's row has: a
+/// row that is its own thing (`thing <> 0`) as itself, and of a row whose
+/// thing is its symbol (`thing = 0`) every visible instance of the symbol,
+/// where the statement says `symbol` (`by_symbol`), or every visible place
+/// of the container (type `Containment`, a bind) otherwise.  What a line
+/// reaches of a CHILD whose rows are the ones a statement kept (the rows
+/// that witness its own lines, unit W1): a parent's `has` line reaches the
+/// held instance, and a container or a symbol in any of its places.  The
+/// symbols driven from their distinct ids by a fenced `LATERAL` (`OFFSET
+/// 0`) through `symbol_instances (symbol, instance_type, layer)`.  No
+/// `LIMIT`: read whole, as a compiled core's test is.
+pub(crate) fn instances_of_things(
+    rows: &RelationName,
+    by_symbol: bool,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    let b = EphSqlFragment::<diesel::sql_types::BigInt>::builder().sql(format!(
+        "(SELECT r.symbol AS symbol, r.id AS id, r.object_id AS object_id, \
+         r.dfs_enter AS dfs_enter, r.dfs_exit AS dfs_exit, \
+         r.nesting_level AS nesting_level, r.thing AS thing FROM {rows} r WHERE r.thing <> 0) \
+         UNION (SELECT x.symbol AS symbol, x.id AS id, x.object_id AS object_id, \
+         x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
+         x.nesting_level AS nesting_level, 0::bigint AS thing \
+         FROM (SELECT DISTINCT symbol FROM {rows} WHERE thing = 0) d CROSS JOIN LATERAL \
+         (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND "
+    ));
+    let b = if by_symbol {
+        b
+    } else {
+        b.sql("x.instance_type = ")
+            .instance_type(crate::symbols::InstanceType::Containment)
+            .sql(" AND ")
+    };
+    b.eph_visibility("x.layer", vis)
+        .sql(" OFFSET 0) x)")
+        .build()
 }
 
 /// THE INSTANCES OF SYMBOLS (unit U3: statements connect through symbols):
@@ -1173,7 +1227,7 @@ mod agreement {
             let rows = extents("rows", &seed_set, &vis);
             let walk = Relation::new(
                 "walk",
-                has_pairs_from_rows(rows.name(), seed_container, &vis),
+                has_pairs_from_rows(rows.name(), seed_container, false, &vis),
             );
             let paired: Vec<(i64, i64, i64)> = f
                 .rows(with::<(BigInt, BigInt, BigInt)>(

@@ -28,6 +28,7 @@ use crate::cfg::ControlFlowGraph;
 use crate::diagnostic::DiagnosticKind;
 use crate::execution_context::ExecutionContext;
 use crate::statement::ExecutionResult;
+use crate::test_util;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 
@@ -43,12 +44,25 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The engine units removed these: W2 had the optional statements derive by
-/// symbol and from a kept container's whole thing, and keep the rows that
-/// witness their lines (unit W1 had done it for the compiled core, which
-/// cleared `{ "test.f" }`).  None is left.
+/// Law M (`DECISIONS.md` §4h, unit M1): the compiled core reaches the held
+/// instance along `has` (by symbol where the child says `symbol`).  The
+/// optional statements' derives still reach the child's symbol (unit W2,
+/// law S); unit M2 brings them under the law.  Labels (unit M3) disagree
+/// nowhere yet: a label use stands for its label's symbols in the oracle and
+/// the engine alike.
 #[rustfmt::skip]
-pub(super) const KNOWN: &[Known] = &[];
+pub(super) const KNOWN: &[Known] = &[
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, unit: "M2", why: "the optional parent `file` is derived through the child's symbol, not the held instance" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func { } }"#, read_cap: None, unit: "M2", why: "the optional child `has func { }` is derived by symbol: every row of a held symbol, not the held instance" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"{ has func("lw_two") { "lw_b" } }"#, read_cap: None, unit: "M2", why: "the optional parent `{ }` is derived through the child's symbol, not the held instance" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { "lw_deep" ; { } }"#, read_cap: None, unit: "M2", why: "the optional child `{ }` is derived by symbol: every row of a held symbol" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func { } }"#, read_cap: None, unit: "M2", why: "the optional child `has func { }` is derived by symbol: every row of a held symbol" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/drivers/char/c1.c") { has func { } }"#, read_cap: Some(8), unit: "M2", why: "the optional child `has func { }` is derived by symbol: the ten init_module rows, not the one c1.c holds" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3002, object_id=62, start=900, end=950, instance_type=2) } ; file("/law/core/lw_read.c") { has func { } }"#, read_cap: None, unit: "M2", why: "the optional child `has func { }` is derived by symbol: every row of a held symbol" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3002, object_id=62, start=900, end=950, instance_type=2) } ; file { has func("lw_two") { "lw_b" } }"#, read_cap: None, unit: "M2", why: "the optional parent `file` is derived through the child's symbol, not the held instance" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has func("lw_read") { "lw_check" } }"#, read_cap: None, unit: "M2", why: "the optional parent `file` is derived through the child's symbol: lw.h holds the declaration, not the definition that refers" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/drivers/char/c1.c") { func { } }"#, read_cap: None, unit: "M2", why: "the optional child `func { }` is derived by symbol: the ten init_module rows, not the one c1.c holds" },
+];
 
 /// `detail`, a disagreement another test found between the engine and the
 /// oracle on `query`, unless `query` is in [`KNOWN`] (at any read cap).

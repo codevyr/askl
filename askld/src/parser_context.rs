@@ -78,6 +78,9 @@ pub struct ParserContext {
     quiet: RefCell<Option<Span>>,
     /// `some` was written on THIS statement, and where.  Never carried.
     some: RefCell<Option<Span>>,
+    /// `symbol` was written on THIS statement, and where: it stands for
+    /// symbols, not instances (`DECISIONS.md` §4h).  Never carried.
+    symbol: RefCell<Option<Span>>,
     /// Shared ephemeral ops vec for the current layer block.
     /// Set by LayerVerb::update_context(), inherited by derive() so child
     /// contexts push ops to the same vec.
@@ -125,6 +128,7 @@ impl ParserContext {
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
             some: RefCell::new(None),
+            symbol: RefCell::new(None),
             eph_ops: RefCell::new(None),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -168,6 +172,7 @@ impl ParserContext {
             forced: RefCell::new(None),
             quiet: RefCell::new(None),
             some: RefCell::new(None),
+            symbol: RefCell::new(None),
             eph_ops: RefCell::new(from.get_eph_ops()),
             context_line: Cell::new(false),
             open_line: RefCell::new(None),
@@ -578,6 +583,30 @@ impl ParserContext {
     /// The `some` this statement wrote, if it did, and where.
     pub fn some(&self) -> Option<Span> {
         self.some.borrow().clone()
+    }
+
+    /// `symbol` written on this statement, at `place` (`DECISIONS.md` §4h:
+    /// the statement stands for the symbols of its instances).  A statement
+    /// says it once; a `context` line is no statement and stands for
+    /// nothing.
+    pub fn write_symbol(&self, place: Span) -> anyhow::Result<()> {
+        if self.redirects_to_block() {
+            anyhow::bail!(
+                "`symbol` makes a statement stand for symbols, and a `context` line is not a \
+                 statement: write `symbol` on each statement that stands for symbols"
+            );
+        }
+        let mut symbol = self.symbol.borrow_mut();
+        if symbol.is_some() {
+            anyhow::bail!("`symbol` is written twice in one statement: keep one");
+        }
+        *symbol = Some(place);
+        Ok(())
+    }
+
+    /// The `symbol` this statement wrote, if it did, and where.
+    pub fn symbol(&self) -> Option<Span> {
+        self.symbol.borrow().clone()
     }
 
     /// The statement this context builds stands at the top level of the

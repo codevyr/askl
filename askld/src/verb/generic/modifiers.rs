@@ -325,6 +325,68 @@ impl Display for SomeWord {
     }
 }
 
+/// `symbol`, a word of the statement (`DECISIONS.md` §4h): the statement
+/// stands for SYMBOLS, the union of their instances, not for instances.  Its
+/// braces then hold of the symbol (each line met by some instance of it, not
+/// necessarily the same one), its lines start from any of its instances, and
+/// a parent's `has` line reaches it when the parent holds some instance of
+/// the symbol.  Unmarked, a statement stands for instances, each judged alone
+/// (a container is one thing by nature, and `symbol` on it changes nothing).
+/// A word of the statement, like `some` and `quiet`: no part of its
+/// predicate, written anywhere among its terms, consumed into the parser
+/// context ([`ParserContext::write_symbol`]), never carried.
+#[derive(Debug)]
+pub(in crate::verb) struct SymbolWord {
+    span: Span,
+}
+
+impl SymbolWord {
+    pub(in crate::verb) const NAME: &'static str = "symbol";
+
+    pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
+        if !args.no_positional() || args.accepts(0, &[]).is_err() {
+            bail!(
+                "`symbol` takes no arguments: write it among the statement's words \
+                 (`func(\"f\") symbol {{ … }}`)"
+            );
+        }
+        Ok(Arc::new(Self { span }))
+    }
+}
+
+impl Verb for SymbolWord {
+    fn name(&self) -> &str {
+        SymbolWord::NAME
+    }
+
+    fn span(&self) -> pest::Span<'_> {
+        self.span.as_pest_span()
+    }
+
+    fn class(&self) -> VerbClass {
+        VerbClass::Env
+    }
+
+    fn compound_admission(&self) -> std::result::Result<(), String> {
+        Err(
+            "`symbol` is a word of its statement and cannot appear in a filter expression: \
+             write it beside the expression (`\"a\" or \"b\" symbol`)"
+                .to_string(),
+        )
+    }
+
+    fn update_context(&self, ctx: &ParserContext) -> Result<bool> {
+        ctx.write_symbol(self.span.clone())?;
+        Ok(true) // consumed - don't add to command
+    }
+}
+
+impl Display for SymbolWord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "SymbolWord")
+    }
+}
+
 /// UnnestModifier - lists everything a scope contains, folded symbols too.
 /// Without it, `{ }` lists the descendants whose symbol is not folded: it
 /// reaches through every level, generated declarations included, and leaves

@@ -339,6 +339,7 @@ fn finish_statement(
         mode,
         kind,
         quiet,
+        sub_ctx.symbol().is_some(),
         context_line,
     );
     scope.set_parent(Rc::downgrade(&statement));

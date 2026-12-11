@@ -521,6 +521,11 @@ pub struct Statement {
     /// Written with `quiet` (decision 23): a top-level statement computed,
     /// its labels included, of which nothing is drawn.
     quiet: bool,
+    /// Written with `symbol` (`DECISIONS.md` §4h): the statement stands for
+    /// the symbols of its instances, the union of their instances, and its
+    /// braces hold of one of those symbols; unmarked it stands for
+    /// instances, each judged alone.
+    symbols: bool,
     /// A `context` line: no statement of its own, kept among the top-level
     /// statements in the order written (`crate::parser`).
     context_line: bool,
@@ -540,6 +545,7 @@ impl Statement {
             ChildKind::Plain,
             false,
             false,
+            false,
         )
     }
 
@@ -550,6 +556,7 @@ impl Statement {
         mode: TraversalMode,
         kind: ChildKind,
         quiet: bool,
+        symbols: bool,
         context_line: bool,
     ) -> Rc<Statement> {
         // Every statement is made here, from a command the parser has
@@ -576,6 +583,7 @@ impl Statement {
             mode,
             kind,
             quiet,
+            symbols,
             context_line,
             refused: RefCell::new(None),
         })
@@ -601,6 +609,12 @@ impl Statement {
     /// Written with `quiet`: computed and not drawn.
     pub fn is_quiet(&self) -> bool {
         self.quiet
+    }
+
+    /// Written with `symbol` (`DECISIONS.md` §4h): the statement stands for
+    /// symbols (each the union of its instances), not for instances.
+    pub fn stands_for_symbols(&self) -> bool {
+        self.symbols
     }
 
     /// Whether what this statement selects is drawn: it is not written in a

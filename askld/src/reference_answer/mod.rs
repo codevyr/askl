@@ -23,21 +23,32 @@
 //!    nothing leaves folded symbols out unless it says `unnest` (on a
 //!    listing: unless it says `nested` or `unnest`), as `DECISIONS.md` §4b
 //!    and `containment.md` §4 have it.
-//! 2. **Things.**  `DECISIONS.md` §4g: the conditions in a statement's
-//!    braces hold of one thing; statements connect through symbols.  The
-//!    thing of a row ([`Inst::thing`]) is its symbol when the row is a
-//!    container row (instance type `Containment`: one place of its
-//!    container), and the row itself otherwise.  So a declaration and a
-//!    definition are two things of one symbol, and a directory over two
-//!    files is one thing in two places.
+//! 2. **What a statement stands for** (`DECISIONS.md` §4h, law M): a
+//!    statement stands for instances, or, when it says `symbol`, for
+//!    symbols (a symbol is the union of its instances); its braces must hold
+//!    of one of what it stands for.  So the conditions in its braces hold of
+//!    one THING, and the thing of a row in statement `s`
+//!    ([`Evaluation::thing_in`]) is
+//!    - its symbol, when `s` says `symbol`: every visible instance of the
+//!      symbol is a place of it, and each line of the braces may be met by
+//!      a different one;
+//!    - its symbol, when the row is a container row (instance type
+//!      `Containment`): a container is one thing by nature, in all its
+//!      places, and `symbol` on it changes nothing ([`Inst::thing`]);
+//!    - the row itself otherwise: an unmarked statement judges each
+//!      instance alone, so a declaration and a definition are two things.
 //! 3. **The edge between a statement and its parent** is decided by the
 //!    child's relationship word (decision 26), as the parser resolved it
 //!    (`Statement::edge_expr`): a disjunction of containment and a test on
-//!    a reference row.  Every line pairs a parent THING with a child
-//!    SYMBOL.  Parent row `p` and child row `c` are related when
+//!    a reference row.  Every line starts from a parent THING (from any of
+//!    its places).  A containment row reaches the HELD INSTANCE; a reference
+//!    row reaches the NAMED SYMBOL, so every instance of it (a reference
+//!    names no instance).  Parent row `p` and child row `c` are related when
 //!    - the word admits containment and some place of `p`'s thing holds, in
 //!      its depth-first interval in the same object, a visible instance of
-//!      `c`'s symbol (any one, not only a row of the child statement), or
+//!      `c`'s thing (in the child's sense, point 2): `c` itself when the
+//!      child stands for instances, any instance of `c`'s symbol when it
+//!      says `symbol`, any place of `c`'s container; or
 //!    - some reference row in the interval of a place of `p`'s thing passes
 //!      the word's test and names `c`'s symbol.  A reference belongs to
 //!      every declaration around it; a relation row (`declares`, `holds`)
@@ -45,8 +56,8 @@
 //!      (`index::db_diesel::attribution`).
 //!
 //!    So a row matches when its thing meets every line in its statement's
-//!    braces and its symbol meets the line to its parent.  Which rows of a
-//!    matching thing the statement KEEPS is point 7.
+//!    braces and it meets the line to its parent.  Which rows of a matching
+//!    thing the statement KEEPS is point 7.
 //! 4. **The core** is every statement that starts (names a start, or says
 //!    `some`) and every one between two that do (decision 7), restated here
 //!    for a tree: a statement that starts nothing is in the core when two of
@@ -61,18 +72,20 @@
 //!    outer step run after the core"): an optional statement's rows are the
 //!    candidates its neighbour's rows relate to, uncapped.
 //!
-//! 7. **What a statement keeps** (`DECISIONS.md` §4g, 2026-12-11: a
-//!    statement keeps the rows that witness its lines).  Points 1 to 6 decide
-//!    what matches; then each statement's rows are projected, once its
-//!    top-level statement is evaluated ([`Evaluation::project`]).  A line
-//!    NARROWS its parent when both ends are in the core or the parent is an
-//!    optional statement derived through it; it narrows its child when both
-//!    ends are in the core or the child is an optional statement derived
-//!    from it.
+//! 7. **What a statement keeps** (`DECISIONS.md` §4g, 2026-12-11, restated
+//!    for law M in §4h: a statement keeps the rows that witness its lines).
+//!    Points 1 to 6 decide what matches; then each statement's rows are
+//!    projected, once its top-level statement is evaluated
+//!    ([`Evaluation::project`]).  A line NARROWS its parent when both ends
+//!    are in the core or the parent is an optional statement derived
+//!    through it; it narrows its child when both ends are in the core or the
+//!    child is an optional statement derived from it.
 //!    - A statement with a child line that narrows it keeps the rows whose
-//!      OWN interval relates, by that line, to a symbol the child ended with
-//!      (the union over those lines): a no-op for a row that is its own
-//!      thing; of a container, the places that witness a line.
+//!      OWN interval relates, by that line, to what the child ended with (a
+//!      held instance of a thing the child ended with, a reference to a
+//!      symbol it ended with; the union over those lines): a no-op for a
+//!      row that is its own thing; of a container, or of a statement that
+//!      says `symbol`, the instances that witness a line.
 //!    - A statement with children and no such line keeps all its rows.
 //!    - A statement without children, reached by a line that narrows it,
 //!      keeps the rows whose symbol a reference the line admits, from a place
@@ -81,7 +94,8 @@
 //!      A symbol of it none of whose rows is so kept (the line
 //!      held another instance of it: the statement's rows are a layer's, or
 //!      named by id) keeps all its rows: the symbols it ends with are those
-//!      it matched.
+//!      it matched.  (An unmarked statement reached by `has` matched only
+//!      held instances, so it keeps them all.)
 //!
 //!    Lines are still followed from things (points 3 and 6): a place of a
 //!    thing that is not kept still relates its thing.
@@ -156,6 +170,12 @@
 //!   a chain of outer steps.
 //! - OPEN (A2): a `quiet` statement takes part in its own top-level
 //!   statement as any other does; it only is not drawn.
+//! - OPEN (M1): `symbol` on a statement whose own words pick instances (a
+//!   layer's rows, instances named by id) is not decided (the symbols of
+//!   those instances with every visible instance of them, or those
+//!   instances judged as one): such a query is not answered.
+//! - A label use still stands for its label's SYMBOLS (`DECISIONS.md` §4g;
+//!   law M's rule, instances unless the use says `symbol`, is unit M3).
 
 mod data;
 mod test_of;
@@ -493,6 +513,9 @@ struct Evaluation<'a> {
     parent: Vec<Option<usize>>,
     children: Vec<Vec<usize>>,
     shapes: Vec<Shape>,
+    /// Per statement: it says `symbol` (`DECISIONS.md` §4h), and stands for
+    /// symbols, not instances ([`Evaluation::thing_in`]).
+    marked: Vec<bool>,
     /// The layers the query made, when it made any (unit L1).
     layers: Option<Layers>,
 }
@@ -607,12 +630,14 @@ impl<'a> Evaluation<'a> {
             .map(|s| shape(s, made.is_some()))
             .collect::<Result<Vec<_>, _>>()?;
         let layers = made.map(|m| Layers::of(statements, m)).transpose()?;
+        let marked = statements.iter().map(|s| s.stands_for_symbols()).collect();
         Ok(Self {
             data,
             statements,
             parent,
             children,
             shapes,
+            marked,
             layers,
         })
     }
@@ -870,10 +895,22 @@ impl<'a> Evaluation<'a> {
             && self.statements[optional].traversal_mode() == TraversalMode::Nested
     }
 
+    /// THE THING row `x` is of in statement `s` (point 2): its symbol (and 0)
+    /// when `s` stands for symbols or `x` is a place of a container; the row
+    /// itself otherwise ([`Inst::thing`]).
+    fn thing_in(&self, s: usize, x: &Inst) -> (i64, i64) {
+        if self.marked[s] {
+            (x.symbol, 0)
+        } else {
+            x.thing()
+        }
+    }
+
     /// The rows of `parents` related to some row of `children`, and the
     /// rows of `children` related to some row of `parents`, by the edge of
     /// statement `child` (the child of the two).  A parent row is related
-    /// by its thing, a child row by its symbol.
+    /// by its thing; a child row by its symbol where a reference reaches
+    /// it, by its thing where containment does (point 3).
     fn semi_join(
         &self,
         parents: &Rows,
@@ -883,16 +920,17 @@ impl<'a> Evaluation<'a> {
     ) -> (Rows, Rows) {
         let edge: Edge = self.statements[child].edge_expr().row_test();
         let data = self.data;
-        let mut related_of: HashMap<(i64, i64), HashSet<i64>> = HashMap::new();
+        let parent = self.parent[child].expect("a line has a parent");
+        let mut related_of: HashMap<(i64, i64), Reached> = HashMap::new();
         let mut keep_parents = Rows::new();
         let mut keep_children = Rows::new();
         for &p in parents {
             let pi = &data.instances[p];
-            let symbols = related_of
-                .entry(pi.thing())
-                .or_insert_with(|| self.related_symbols(pi, &edge, child, nested));
+            let reached = related_of
+                .entry(self.thing_in(parent, pi))
+                .or_insert_with(|| self.reached(parent, pi, &edge, child, nested));
             for &c in children {
-                if symbols.contains(&data.instances[c].symbol) {
+                if reached.reaches(self, child, &data.instances[c]) {
                     keep_parents.insert(p);
                     keep_children.insert(c);
                 }
@@ -901,46 +939,46 @@ impl<'a> Evaluation<'a> {
         (keep_parents, keep_children)
     }
 
-    /// The symbols the thing of row `p` relates to by the edge of statement
-    /// `child`: those some place of the thing holds a visible instance of,
-    /// when the word admits containment, and those a reference the word
-    /// admits names from some place of the thing.
-    fn related_symbols(&self, p: &Inst, edge: &Edge, child: usize, nested: bool) -> HashSet<i64> {
-        let mut out = HashSet::new();
-        for place in self.places(p.thing(), child) {
-            out.extend(self.place_symbols(place, edge, child, nested));
+    /// What the thing of row `p` of statement `parent` reaches by the edge
+    /// of statement `child`, over every place of the thing.
+    fn reached(&self, parent: usize, p: &Inst, edge: &Edge, child: usize, nested: bool) -> Reached {
+        let mut out = Reached::default();
+        for place in self.places(parent, self.thing_in(parent, p)) {
+            out.extend(self.place_reaches(place, edge, child, nested));
         }
         out
     }
 
-    /// Every place of `thing` the parent of statement `child` sees.
-    fn places(&self, thing: (i64, i64), child: usize) -> impl Iterator<Item = &Inst> + '_ {
-        let seen_by_parent =
-            move |x: &Inst| self.parent[child].map_or(true, |s| self.sees(s, x.layer));
+    /// Every place of `thing` in statement `s`, the rows `s` sees: the row
+    /// itself, every visible place of a container, or, where `s` stands for
+    /// symbols, every visible instance of the symbol.
+    fn places(&self, s: usize, thing: (i64, i64)) -> impl Iterator<Item = &Inst> + '_ {
         self.data
             .instances
             .iter()
-            .filter(move |x| x.thing() == thing && seen_by_parent(x))
+            .filter(move |x| self.thing_in(s, x) == thing && self.sees(s, x.layer))
     }
 
-    /// The symbols ONE place relates to by the edge of statement `child`:
-    /// those it holds a visible instance of, when the word admits
-    /// containment, and those a reference the word admits names from it.
-    fn place_symbols(&self, place: &Inst, edge: &Edge, child: usize, nested: bool) -> HashSet<i64> {
+    /// What ONE place reaches by the edge of statement `child`: the things
+    /// (in `child`'s sense) of the visible instances it holds, when the word
+    /// admits containment, and the symbols the references the word admits
+    /// name from it.
+    fn place_reaches(&self, place: &Inst, edge: &Edge, child: usize, nested: bool) -> Reached {
         let data = self.data;
-        let mut out = HashSet::new();
+        let mut out = Reached::default();
         if edge.has() {
-            out.extend(
+            out.held.extend(
                 data.instances
                     .iter()
                     .filter(|x| self.sees(child, x.layer) && contains(place, x, nested))
-                    .map(|x| x.symbol),
+                    .map(|x| self.thing_in(child, x)),
             );
         }
         if let Some(test) = edge.refs() {
-            out.extend(referenced(data, place, test, nested, |r| {
-                self.sees(child, r.layer)
-            }));
+            out.referred
+                .extend(referenced(data, place, test, nested, |r| {
+                    self.sees(child, r.layer)
+                }));
         }
         out
     }
@@ -996,17 +1034,22 @@ impl<'a> Evaluation<'a> {
                     .iter()
                     .flat_map(|&(c, nested)| {
                         let edge = self.statements[c].edge_expr().row_test();
-                        let symbols: HashSet<i64> = matched(c)
-                            .iter()
-                            .map(|&at| data.instances[at].symbol)
-                            .collect();
+                        let ended = Reached {
+                            held: matched(c)
+                                .iter()
+                                .map(|&at| self.thing_in(c, &data.instances[at]))
+                                .collect(),
+                            referred: matched(c)
+                                .iter()
+                                .map(|&at| data.instances[at].symbol)
+                                .collect(),
+                        };
                         matched(s)
                             .iter()
                             .copied()
                             .filter(|&at| {
-                                !self
-                                    .place_symbols(&data.instances[at], &edge, c, nested)
-                                    .is_disjoint(&symbols)
+                                self.place_reaches(&data.instances[at], &edge, c, nested)
+                                    .meets(&ended)
                             })
                             .collect::<Vec<_>>()
                     })
@@ -1021,9 +1064,9 @@ impl<'a> Evaluation<'a> {
                 let edge = self.statements[s].edge_expr().row_test();
                 let things: BTreeSet<(i64, i64)> = matched(p)
                     .iter()
-                    .map(|&at| data.instances[at].thing())
+                    .map(|&at| self.thing_in(p, &data.instances[at]))
                     .collect();
-                let places: Vec<&Inst> = things.iter().flat_map(|&t| self.places(t, s)).collect();
+                let places: Vec<&Inst> = things.iter().flat_map(|&t| self.places(p, t)).collect();
                 let referred: HashSet<i64> = match edge.refs() {
                     Some(test) => places
                         .iter()
@@ -1063,6 +1106,34 @@ impl<'a> Evaluation<'a> {
             out.insert(s, kept);
         }
         out
+    }
+}
+
+/// What the places of a parent thing reach along one line (point 3): the
+/// things, in the child's sense ([`Evaluation::thing_in`]), of the
+/// instances they hold, and the symbols the references from them name.
+#[derive(Debug, Default)]
+struct Reached {
+    held: HashSet<(i64, i64)>,
+    referred: HashSet<i64>,
+}
+
+impl Reached {
+    fn extend(&mut self, other: Reached) {
+        self.held.extend(other.held);
+        self.referred.extend(other.referred);
+    }
+
+    /// Whether row `c` of statement `child` is reached: a reference names
+    /// its symbol, or a place holds an instance of its thing.
+    fn reaches(&self, e: &Evaluation<'_>, child: usize, c: &Inst) -> bool {
+        self.referred.contains(&c.symbol) || self.held.contains(&e.thing_in(child, c))
+    }
+
+    /// Whether it reaches one of what `ended` holds (a child's things and
+    /// symbols).
+    fn meets(&self, ended: &Reached) -> bool {
+        !self.referred.is_disjoint(&ended.referred) || !self.held.is_disjoint(&ended.held)
     }
 }
 
@@ -1116,6 +1187,20 @@ fn shape(statement: &Statement, layered: bool) -> Result<Shape, NotSupported> {
     }
     if branches.is_empty() {
         return Err(NotSupported(format!("`{text}`: no selector")));
+    }
+    // OPEN (M1): what `symbol` asks of a statement whose own words pick
+    // instances (a layer's rows, instances named by id) is not decided: the
+    // symbols of those instances with every visible instance of them, or
+    // those instances judged as one.  Not answered until it is.
+    let picks_instances = branches.iter().any(|b| match b {
+        Branch::Layer => true,
+        Branch::Test(t) => t.reads_instances(),
+        _ => false,
+    }) || filters.iter().any(Test::reads_instances);
+    if statement.stands_for_symbols() && (picks_instances || command.has_layer_spec()) {
+        return Err(NotSupported(format!(
+            "`{text}`: `symbol` on a statement whose words pick instances"
+        )));
     }
     Ok(Shape {
         filters,

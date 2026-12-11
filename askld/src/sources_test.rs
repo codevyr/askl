@@ -332,3 +332,28 @@ fn a_quiet_statement_is_computed_and_not_drawn() {
     refused_saying(r#"quiet quiet "e""#, "`quiet` is written twice");
     refused_saying(r#"quiet("x") "e""#, "`quiet` takes no arguments");
 }
+
+/// `symbol` (`DECISIONS.md` §4h) is a word of its statement, written among
+/// its words: once, without arguments, not in a filter expression and not
+/// on a `context` line.
+#[test]
+fn the_word_symbol_is_a_word_of_its_statement() {
+    for query in [
+        r#""e" symbol { "M" }"#,
+        r#""e" { symbol "M" { } }"#,
+        r#""e" { "M" symbol { } }"#,
+        r#"symbol "e""#,
+    ] {
+        assert!(crate::parser::parse(query).is_ok(), "{query}");
+    }
+    refused_saying(r#""e" symbol symbol"#, "`symbol` is written twice");
+    refused_saying(r#""e" symbol("x")"#, "`symbol` takes no arguments");
+    refused_saying(
+        r#""e" { context symbol ; "M" }"#,
+        "a `context` line is not a statement",
+    );
+    refused_saying(
+        r#""e" or symbol"#,
+        "`symbol` is a word of its statement and cannot appear in a filter expression",
+    );
+}

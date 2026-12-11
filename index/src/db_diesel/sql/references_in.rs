@@ -571,19 +571,21 @@ pub(crate) fn role_body(
 /// A compiled core's extent walk (unit A4b, `read/compiled.rs`):
 /// [`role_body`]'s text with the seed instance kept, as `(near, near_symbol,
 /// near_thing, symbol)`: the instance of `seed` a reference sits in, its
-/// symbol and its thing (`EphSqlBuilder::thing`), and the symbol the
+/// symbol and its thing (`EphSqlBuilder::thing_in`: 0 for every row when the
+/// seed's statement says `symbol`, `near_by_symbol`), and the symbol the
 /// reference names.  One row per reference, as the role, so the walk's
 /// budget counts what it counted.
 pub(crate) fn walk_referred_pairs(
     seed: &InstanceSet,
     test: RefTest,
+    near_by_symbol: bool,
     vis: &EphVisibility,
 ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
     let builder = EphSqlFragment::<diesel::sql_types::BigInt>::builder();
     Box::new(
         builder
             .sql("SELECT pd.id AS near, pd.symbol AS near_symbol, ")
-            .thing("pd")
+            .thing_in("pd", near_by_symbol)
             .sql(format!(
                 " AS near_thing, sr.to_symbol AS symbol FROM index.symbol_refs sr {} WHERE ",
                 enclosing_join(RefRow::stored("sr"), "index.symbol_instances", "pd")
@@ -975,7 +977,7 @@ mod agreement {
             .rows(with::<(BigInt, BigInt)>(
                 vec![Relation::new(
                     "walk",
-                    walk_referred_pairs(&seed_set, test, &vis),
+                    walk_referred_pairs(&seed_set, test, false, &vis),
                 )],
                 "SELECT near, symbol FROM walk",
             ))

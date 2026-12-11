@@ -64,57 +64,71 @@
 //! and no pairs: it is a test both ways, [`relates`]: the per-row tests,
 //! except that "encloses a reference to one of these symbols" is read from
 //! the smaller side ([`references_to::smaller_side_test`]), and containment
-//! is read by the child's symbol (below).
+//! is read by the child's thing (below).
 //!
-//! A PARENT IS KEYED BY ITS THING (`DECISIONS.md` §4g: the conditions in a
-//! statement's braces hold of one thing).  Every row a step reads from the
-//! tables carries its thing beside its columns ([`ROW_COLUMNS`]): 0 for a
-//! row of type `Containment` (one place of its container, whose thing is
-//! its symbol), its id otherwise (instance ids are never 0), the type a
-//! bind.  On every line the parent's side of a pair, of a test and of the
-//! AND over a statement's lines is `(symbol, thing)`.  So two lines met in
-//! two files of one module keep the module.  A statement's CANDIDATES and
-//! SURVIVORS are whole things: a parent walked to from its child is every
-//! place of each thing the walk reached ([`Steps::driven_things`]); its own
-//! rows are whole by their words; given ids are made whole by reading every
-//! place of each container among them ([`Steps::own_candidates`], unit W1:
-//! an earlier read kept only some places); and a test or a kept pair keyed
-//! by thing keeps or drops all the places of a thing together.  What a
-//! statement KEEPS of them is the rows that witness its lines (below).
+//! A STATEMENT STANDS FOR INSTANCES, OR, WHEN IT SAYS `symbol`, FOR SYMBOLS
+//! (`DECISIONS.md` §4h, law M): its braces hold of one of what it stands
+//! for.  So a statement's rows are keyed by their THING.  Every row a step
+//! reads from the tables carries its thing beside its columns
+//! ([`ROW_COLUMNS`]): 0 for a row of type `Containment` (one place of its
+//! container, whose thing is its symbol: a container is one thing by
+//! nature), 0 for EVERY row of a statement that says `symbol`
+//! ([`CoreNode::by_symbol`]: each instance is one place of its symbol), its
+//! id otherwise (instance ids are never 0); the type a bind.  A marked
+//! statement is thus, to this read, what a container is: one thing in many
+//! places, by the same steps.  On every line the parent's side of a pair, of
+//! a test and of the AND over a statement's lines is `(symbol, thing)`, so
+//! two lines met in two files of one module, or by two definitions of a
+//! marked function, keep it.  A statement's CANDIDATES and SURVIVORS are
+//! whole things: a statement walked to is every place of each thing the
+//! walk reached ([`Steps::driven_things`]; every row of a symbol a
+//! reference names, [`Steps::driven`]); its own rows are whole by their
+//! words; given ids are made whole by reading every place of each thing 0
+//! among them ([`Steps::own_candidates`], unit W1: an earlier read kept
+//! only some places); and a test or a kept pair keyed by thing keeps or
+//! drops all the places of a thing together.  What a statement KEEPS of
+//! them is the rows that witness its lines (below).
 //!
-//! A CHILD IS KEYED BY ITS SYMBOL, ON EVERY LINE (`DECISIONS.md` §4g, unit
-//! U3: statements connect through symbols).  A reference names a symbol;
-//! a `has` line reaches the child's symbol the same way: the parent's
-//! thing holds SOME visible instance of it (any one: a header's
+//! A LINE REACHES WHAT ITS INDEX ROW RECORDS: a containment row the HELD
+//! INSTANCE, a reference row the NAMED SYMBOL (every instance of it: a
+//! reference names no instance).  So a child is keyed by its THING along
+//! containment and by its SYMBOL along a reference ([`PairKind`],
+//! [`ChildKey`]); the held instance's thing, in the child's sense, is the
+//! instance itself, or its symbol where the child is a container or says
+//! `symbol` (the parent then holds SOME instance of the symbol: a header's
 //! declaration of a function whose definition elsewhere met the child's
-//! braces), and the child's own conditions are judged on its things.  So
-//! the relation kind no longer decides the keys, the direction does
-//! ([`PairKind`]: `Down`, `Up`):
+//! braces).  The direction of the walk says which side is near:
 //!
 //! - DOWN, a walk from the parent: containment is walked from the parent's
-//!   rows (`walk_held`) as a reference line is (`walk_referred`), each pair
-//!   `(near_symbol, near_thing, symbol)`, and the child's rows are driven
-//!   by symbol, every row of each, once from the union of the arms' symbols
-//!   ([`Steps::driven`]).
-//! - UP, a walk from the child: containment is walked up from EVERY
-//!   visible instance of the child's symbols (a step of its own, a bounded
-//!   drive, [`containment::instances_of_symbols`]), as a walk from a target
-//!   starts from the references to them; each pair `(near_symbol, symbol,
-//!   thing)`, the parent's things driven as before.
+//!   rows (`walk_held`), each pair `(near_symbol, near_thing, symbol, id,
+//!   thing)` with the held instance's thing in the child's sense, and the
+//!   child's rows are driven by thing ([`Steps::driven_things`]); a
+//!   reference line (`walk_referred`), each pair `(near_symbol,
+//!   near_thing, symbol)`, drives by symbol ([`Steps::driven`]).  Both arms
+//!   of a child that says `symbol` drive once, by symbol.
+//! - UP, a walk from the child: containment is walked up from the child's
+//!   rows themselves (they are whole things: every instance of a marked
+//!   child's symbol is among them), each pair `(near_symbol, near_thing,
+//!   symbol, thing)`; a walk from a target starts from the references to
+//!   the child's symbols, each pair `(near_symbol, symbol, thing)`; the
+//!   parent's things driven as before.
 //! - A test against a statement read whole ([`relates`]): a child against
-//!   its parent by its symbol (some instance of it in the parent's
-//!   extents); a parent against its child around every instance of the
-//!   child's symbols.
+//!   its parent by its thing (some row of it in the parent's extents); a
+//!   parent against its child around every instance of the child's things
+//!   ([`containment::instances_of_things`]: the child's rows given are the
+//!   ones it kept, which need not be every place of its thing).
 //! - A leaf tested per row ([`Steps::tested_line`]): a held instance is a
-//!   hit when its symbol has a row of the leaf; the stream is every row of
-//!   the leaf of the symbols held or referred to.
+//!   hit when it is a row of the leaf (when the leaf says `symbol`, when
+//!   its symbol has one); the stream is the leaf's held rows (every row of
+//!   a held symbol, marked) and every row of the symbols referred to.
 //!
-//! What is not keyed by symbol here: drawing (the answer's has-edges need
-//! the held instance, unit U5).  A label use is keyed by symbol before this
-//! read (unit U4b): it is given every row of its label's symbols its words
-//! admit, or read by them as its predicate.  The optional
-//! statements are not read by this module: their derives follow the same
-//! law and keep their witness rows in `read/derive.rs` (unit W2).
+//! What is not keyed so here: drawing (the answer's has-edges are drawn
+//! between shown symbols, unit U5).  A label use is keyed by symbol before
+//! this read (unit U4b; law M's label rule is unit M3): it is given every
+//! row of its label's symbols its words admit, or read by them as its
+//! predicate.  The optional statements are not read by this module: their
+//! derives keep their witness rows in `read/derive.rs` (unit W2), and still
+//! reach a held child by its symbol (unit M2).
 //!
 //! # WHAT A STATEMENT KEEPS (unit W1; `DECISIONS.md` §4g, 2026-12-11)
 //!
@@ -126,9 +140,11 @@
 //! line narrows:
 //!
 //! 1. a statement with a child line keeps the rows whose own interval
-//!    relates to a symbol of a child, over its child lines: a row that is
-//!    its own thing always does; a place of a container when it witnesses
-//!    a line itself;
+//!    relates to a child's survivor (its symbol along a reference, its thing
+//!    along containment), over its child lines: a row that is its own
+//!    thing always does; a place of a thing 0 (a container's, or an
+//!    instance of a statement that says `symbol`) when it witnesses a line
+//!    itself;
 //! 2. a statement with children none of which is in the core (or in this
 //!    read) keeps every row; given by ids, the rows it was given;
 //! 3. a statement with no children keeps the rows a kept parent row holds,
@@ -143,9 +159,9 @@
 //!
 //! ```text
 //! core_N_witness  AS (SELECT w.near AS id FROM <walk down> w            -- 1, child beyond
-//!                     WHERE w.near_thing = 0 AND w.symbol IN <child survivors>)
+//!                     WHERE w.near_thing = 0 AND <the child's key> IN <child survivors>)
 //! core_N_witness  AS (SELECT w.id AS id FROM <walk up> w                -- 1, child toward the root
-//!                     WHERE w.thing = 0 AND w.near_symbol IN <child kept>)
+//!                     WHERE w.thing = 0 AND <the child's key> IN <child kept>)
 //! out: … AND (c.thing <> 0 OR c.id IN core_N_witness OR c.id IN <a test's rows> …)
 //!
 //! core_N_witness  AS (SELECT w.id AS id FROM <walk down along containment> w  -- 3
@@ -190,45 +206,48 @@
 //! statement's rows are returned all the same, each marked cut.  Why every
 //! row returned is still a row of a full match when walks are cut, with
 //! pairs (the reasoning is about what a cut can remove, never add).  A
-//! line's relation holds between the parent's THING and the child's SYMBOL
-//! (unit U3): some place of the thing holds a visible instance of the
-//! symbol, or encloses a reference to it that the line admits; a match
-//! assigns a row to every statement so that every line holds of the
-//! parent's thing and the child's symbol; a row lies on a match when a
-//! match assigns its statement a row of the same thing.
+//! line's relation holds between the parent's THING and the child's KEY
+//! (`DECISIONS.md` §4h): some place of the thing holds an instance of the
+//! child's thing (the instance itself; any instance of the symbol where the
+//! child says `symbol`; any place of a container), or encloses a reference
+//! the line admits to the child's symbol; a match assigns a row to every
+//! statement so that every line holds of the parent's thing and the child's
+//! key; a row lies on a match when a match assigns its statement a row of
+//! the same thing.
 //!
 //! 1. A walk's rows are a SUBSET of the true pairs: its `LIMIT` drops rows,
 //!    and every row it keeps satisfies the relation (the join and the role's
 //!    test are the relation's text, unchanged by the cut); both keys of a
-//!    pair, a thing included, are read from the rows the pair joins.  A
-//!    walk up along containment starts from instances of the child's
-//!    symbols, which are true rows of them (the step that reads them, cut,
-//!    only drops starts); the pair keys the child by the symbol of the
-//!    instance it started from, which is the symbol of one of the child's
-//!    candidates.  A candidate is admitted only by a pair the walk kept:
-//!    walked to from its parent, every row of the symbol the pair names
-//!    (every one relates: the relation is of the symbol); walked to from
-//!    its child, every place of the thing the pair names, which are rows of
-//!    that same thing.  So every candidate truly relates to some candidate
-//!    of its neighbour toward the root.
+//!    pair, a thing included, are read from the rows the pair joins, the
+//!    far thing in the far statement's sense (its mark is the read's, not
+//!    the data's).  A walk up along containment starts from the child's
+//!    candidates, which are true rows of it; the pair keys the child by the
+//!    thing of the row it started from.  A candidate is admitted only by a
+//!    pair the walk kept: walked to along a reference from its parent, every
+//!    row of the symbol the pair names (every one relates: a reference names
+//!    a symbol); walked to otherwise, every place of the thing the pair
+//!    names (every one relates: a place of a thing 0 is the thing).  So
+//!    every candidate truly relates to some candidate of its neighbour
+//!    toward the root.
 //! 2. Inward, by induction from the leaves: a survivor of a statement has,
 //!    for each line beyond it, a kept pair (a true relation) to a survivor
 //!    there, or passes the test against that statement's survivors (tests
 //!    are not cut), each keyed by its thing; so its thing heads a match of
 //!    the subtree beyond it.  Two lines may be met at two places of one
-//!    container: both pairs are true relations of that one thing, which is
-//!    what a match asks.  A cut walk can only make a survivor missing, not
-//!    make one wrong.
+//!    thing (two files of a module, two definitions of a marked function):
+//!    both pairs are true relations of that one thing, which is what a
+//!    match asks.  A cut walk can only make a survivor missing, not make one
+//!    wrong.
 //! 3. Back out, by induction from the root: a row kept of the root is a
 //!    survivor, so the whole core has a match through its thing.  A row
 //!    kept of a statement further out is a survivor (a match of its own
 //!    subtree) with a true pair (or a passed test) to a kept row of its
 //!    neighbour toward the root (to its thing where the neighbour is the
-//!    parent; to its symbol where it is the child), which by induction lies
-//!    on a full match; the core is a tree, so replacing that match's part
+//!    parent; to its key where it is the child), which by induction lies on
+//!    a full match; the core is a tree, so replacing that match's part
 //!    beyond the line by this row and its own subtree's match gives a full
 //!    match through this row: the line holds between the parent's thing and
-//!    the child's symbol, whichever row of either the match had.
+//!    the child's key, whichever row of either the match had.
 //! 4. The read cap only drops rows of a statement's `out` step: the rows of
 //!    the symbols past the `cap + 1` kept (whole symbols, every survivor row
 //!    of each), or, past the kept-rows budget, rows of a kept symbol, possibly
@@ -236,33 +255,36 @@
 //!    holds for whatever rows it kept; and what is read from it outward only
 //!    drops rows too: a pair or a test keyed by the thing of a kept row holds
 //!    for every place of it, one keyed by the symbol of a kept row for every
-//!    row of it, and one keyed by a dropped place or symbol is lost, never
-//!    made.  Choosing the symbols reads the survivors
+//!    row of it, and one keyed by a dropped place, instance or symbol is
+//!    lost, never made.  Choosing the symbols reads the survivors
 //!    (`SELECT DISTINCT … LIMIT cap+1`), it adds no row: every row of `out`
 //!    is a survivor that passed the line's test.  A drive bounded by its
-//!    budget ([`Steps::driven`], and the drive that reads the places of a
-//!    given container, [`Steps::own_candidates`]) drops candidates as a cut
-//!    walk drops pairs: by (1) a candidate is still admitted only by a kept
-//!    pair or a passed test, so the read is cut, never wrong.
+//!    budget ([`Steps::driven`], [`Steps::driven_things`], and the drive
+//!    that reads the places of a given thing 0, [`Steps::own_candidates`])
+//!    drops candidates as a cut walk drops pairs: by (1) a candidate is
+//!    still admitted only by a kept pair or a passed test, so the read is
+//!    cut, never wrong.
 //! 5. WHAT A STATEMENT KEEPS (unit W1) only drops rows of `out`, by steps
 //!    read whole from the line's own walks and tests (a walk that was cut
 //!    cuts the read): it is a condition of `out` beside the line's
 //!    test, so every row kept is a survivor that lies on a full match by
 //!    (3).  It keeps the THINGS and SYMBOLS of `out`: a kept thing relates
-//!    to a child's symbol through some place, which witnesses that line; a
+//!    to a child's key through some place, which witnesses that line; a
 //!    symbol of a leaf keeps a row (the held or referred one, else all).  So
-//!    what is read out from it, keyed by things and
-//!    symbols, is what would be read from every place, and a test of the
-//!    statement beyond against its kept rows' extents finds every place
-//!    that holds or names one of its symbols, since such a place witnesses
-//!    that line.  The witnesses of a line are read against the child's
-//!    survivors (beyond) or the rows kept of it (toward the root), and those
-//!    of a leaf against the parent's rows kept (toward the root) or its
-//!    survivors (beyond): a symbol
-//!    of either that relates to a kept thing lies on a full match through
-//!    it (the tree, as in (3)), so a whole read keeps exactly the
+//!    what is read out from it, keyed by things and symbols, is what would
+//!    be read from every place: a walk from a kept thing 0 is keyed by the
+//!    thing, a test of the statement beyond (its child) against its kept
+//!    rows' extents finds every place that holds or names one of the
+//!    child's keys, since such a place witnesses that line, and a test of
+//!    its parent against its kept rows reads every instance of its things
+//!    ([`containment::instances_of_things`]), not only the kept ones.  The
+//!    witnesses of a line are read against the child's survivors (beyond)
+//!    or the rows kept of it (toward the root), and those of a leaf against
+//!    the parent's rows kept (toward the root) or its survivors (beyond): a
+//!    key of either that relates to a kept thing lies on a full match
+//!    through it (the tree, as in (3)), so a whole read keeps exactly the
 //!    witnesses.  A tested leaf's witnesses are the rows a hit decided; a
-//!    place of a container left undecided cuts the read, since it might
+//!    place of a thing 0 left undecided cuts the read, since it might
 //!    witness the line.
 //!
 //! A leaf tested per row (below) keeps a thing on a hit at any of its
@@ -288,9 +310,10 @@
 //!
 //! ```text
 //! core_2_tested_held   per row c: (held, held_read), a LATERAL that reads at
-//!                      most k+1 held instances and stops at the first whose
-//!                      SYMBOL has a row of the leaf (the held row itself, or
-//!                      a lookup by its symbol: containment::held_prefix_test)
+//!                      most k+1 held instances and stops at the first that is
+//!                      a row of the leaf (where the leaf says `symbol`: whose
+//!                      SYMBOL has one, the held row itself or a lookup by its
+//!                      symbol: containment::held_prefix_test)
 //! core_3_tested_pairs  per row c not decided above: its first k+1 references
 //!                      (references_in::prefix_pairs_from_rows)
 //! core_4/5_tested_hits the symbols of the pairs that are the leaf's (each
@@ -300,18 +323,21 @@
 //! core_8 .. core_17    ROUND 2, per arm: the rows left undecided there; their
 //!                      rows on the arm counted to what the rows round 1
 //!                      decided did not read of the budget; walked (and the
-//!                      symbols they reach tested once each against the leaf)
-//!                      only when they fit
+//!                      instances they hold, or, where the leaf says `symbol`,
+//!                      the symbols they reach, tested once each against the
+//!                      leaf) only when they fit
 //! core_18_decided      the things of the rows a hit decided, in either round
 //! ... survivors: (c.symbol, c.thing) IN (SELECT symbol, thing FROM core_18_decided)
 //!                      AND the other lines
 //! core_20/21_out       the parent's rows kept, to the read cap (in symbols)
 //! core_22_outermost, core_23_stream_held, core_24_stream_referred
-//!                      the symbols the outermost kept rows hold, and those ANY
-//!                      kept row refers to, each bounded
-//! core_25_driven       the leaf: every row of it of those symbols, one drive
-//!                      from their union, bounded (unit U3)
-//! core_26/27_out       the stream kept to the read cap, as any statement's rows
+//!                      the instances the outermost kept rows hold, and the
+//!                      symbols ANY kept row refers to, each bounded
+//! core_25 .. _28       the leaf: every row of it of the symbols referred to,
+//!                      and its rows held, by their things, each a bounded
+//!                      drive, then their union (a leaf that says `symbol`:
+//!                      every row of the held and referred symbols, one drive)
+//! core_29/30_out       the stream kept to the read cap, as any statement's rows
 //!                      (the rows of at most cap+1 symbols, unit U2)
 //! UNION ALL (SELECT 0, 0 WHERE a row is undecided after round 2, and no row
 //!                      of its thing was decided)
@@ -321,10 +347,12 @@
 //!                      more rows than the kept-rows budget)
 //! ```
 //!
-//! WHY IT IS TRUE.  A row is decided only on a hit: a held instance, or a
-//! reference the line's test admits, whose SYMBOL has a row of the leaf
-//! (the predicate is the leaf's own, [`Steps::rows_of`]'s; unit U3: the
-//! line is between the parent's thing and the child's symbol); it relates,
+//! WHY IT IS TRUE.  A row is decided only on a hit: a held instance that
+//! is a row of the leaf (whose SYMBOL has one, where the leaf says
+//! `symbol`), or a reference the line's test admits whose SYMBOL has a row
+//! of the leaf (the predicate is the leaf's own, [`Steps::rows_of`]'s;
+//! `DECISIONS.md` §4h: the line is between the parent's thing and the held
+//! instance, or the named symbol); it relates,
 //! and so does its thing, of which it is a witness (unit W1: the parent
 //! keeps the rows a hit decided; a place of a container left undecided
 //! cuts the read).  A row is a "no"
@@ -526,6 +554,10 @@ pub struct CoreNode {
     /// core or not): what it keeps is then decided by the line to its
     /// parent ([`Steps::kept_test`]).
     pub childless: bool,
+    /// The statement says `symbol` (`DECISIONS.md` §4h): it stands for
+    /// symbols, the union of their instances, so every row of it is a place
+    /// of its symbol, thing 0, as a container's are ([`ROW_COLUMNS`]).
+    pub by_symbol: bool,
     /// The lines to the statements beyond it.
     pub beyond: Vec<CoreLine>,
 }
@@ -828,42 +860,122 @@ impl CoreFacts {
     }
 }
 
-/// How a walked line keeps its pairs: EVERY LINE PAIRS A PARENT THING WITH
-/// A CHILD SYMBOL (`DECISIONS.md` §4g, units U1 and U3).  A parent is keyed
-/// by its thing (`(symbol, thing)`): the conditions in its braces hold of
-/// one thing, and a container is one thing in all its places.  A child is
-/// keyed by its symbol, whichever relation reaches it: a reference names a
-/// symbol, and containment holds some instance of one (a `has` line reaches
-/// the child's symbol as a reference line does).  So the relation kind no
-/// longer decides the keys; the direction of the walk does.
+/// How a walked line keeps its pairs (`DECISIONS.md` §4h): A LINE STARTS
+/// FROM A PARENT THING; A CONTAINMENT ROW REACHES THE HELD INSTANCE, A
+/// REFERENCE ROW THE NAMED SYMBOL.  A parent is keyed by its thing
+/// (`(symbol, thing)`): the conditions in its braces hold of one thing, a
+/// container is one thing in all its places, and so is a statement that
+/// says `symbol`.  A child is keyed as its relation reaches it
+/// ([`ChildKey`]): by its SYMBOL along a reference, by its THING along
+/// containment (the held instance itself, or, where the child is a
+/// container or says `symbol`, its symbol: thing 0).  The direction of the
+/// walk says which side of a pair is near.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PairKind {
-    /// A walk from the parent, `(near_symbol, near_thing, symbol)`: the near
-    /// thing holds an instance of, or a reference to, the far SYMBOL (an
+    /// A walk from the parent, `(near_symbol, near_thing, symbol[, thing])`:
+    /// the near thing holds the far thing, or refers to the far SYMBOL (an
     /// extent walk along the references, or along containment).
-    Down,
-    /// A walk from the child, `(near_symbol, symbol, thing)`: the far thing
-    /// holds an instance of, or a reference to, the near SYMBOL (a walk from
-    /// a target, or along containment up from every instance of the near
-    /// rows' symbols).
-    Up,
+    Down(ChildKey),
+    /// A walk from the child, `(near_symbol[, near_thing], symbol, thing)`:
+    /// the far thing holds the near thing, or refers to the near SYMBOL (a
+    /// walk from a target, or along containment up from the child's rows).
+    Up(ChildKey),
+}
+
+/// How the child of a line is keyed: by what the line's relation reaches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ChildKey {
+    /// A reference names a symbol: every instance of it.
+    Symbol,
+    /// Containment holds an instance: the child's thing (`(symbol, thing)`).
+    Thing,
+}
+
+impl ChildKey {
+    /// The child's key columns of a walk's row `w`: `near` when the child is
+    /// the walk's near side.
+    fn of_walk(self, near: bool) -> &'static str {
+        match (self, near) {
+            (ChildKey::Symbol, true) => "w.near_symbol",
+            (ChildKey::Symbol, false) => "w.symbol",
+            (ChildKey::Thing, true) => "(w.near_symbol, w.near_thing)",
+            (ChildKey::Thing, false) => "(w.symbol, w.thing)",
+        }
+    }
+
+    /// The key columns of a step's row `c`.
+    fn of_row(self) -> &'static str {
+        match self {
+            ChildKey::Symbol => "c.symbol",
+            ChildKey::Thing => "(c.symbol, c.thing)",
+        }
+    }
+
+    /// The key columns of a step, as its column names.
+    fn columns(self) -> &'static str {
+        match self {
+            ChildKey::Symbol => "symbol",
+            ChildKey::Thing => "symbol, thing",
+        }
+    }
+
+    /// The same, as a kept-pairs step of a walk names its near side.
+    fn near_columns(self) -> &'static str {
+        match self {
+            ChildKey::Symbol => "near_symbol",
+            ChildKey::Thing => "near_symbol, near_thing",
+        }
+    }
 }
 
 /// Every test below is of a step's rows against another step of the same
 /// read, and is spelled as a hashed lookup ([`relation::hashed_in`], unit
 /// Q3): the planner has no join to pick a method for.
 impl PairKind {
+    /// The kind of a walk along `has` (containment) or a reference, from
+    /// the parent (`down`) or from the child.
+    fn of(has: bool, down: bool) -> Self {
+        let key = if has {
+            ChildKey::Thing
+        } else {
+            ChildKey::Symbol
+        };
+        if down {
+            PairKind::Down(key)
+        } else {
+            PairKind::Up(key)
+        }
+    }
+
+    /// The child's key columns of a walk's row `w`.
+    fn child_of_walk(self) -> &'static str {
+        match self {
+            PairKind::Down(key) => key.of_walk(false),
+            PairKind::Up(key) => key.of_walk(true),
+        }
+    }
+
     /// The pairs of `walk` whose far side is a row of `survivors`.
     fn kept(self, walk: &RelationName, survivors: &RelationName) -> String {
         match self {
-            PairKind::Down => format!(
+            PairKind::Down(ChildKey::Symbol) => format!(
                 "SELECT DISTINCT w.near_symbol AS near_symbol, w.near_thing AS near_thing, \
                  w.symbol AS symbol FROM {walk} w WHERE {}",
                 survivors.hashed("w.symbol", "symbol")
             ),
-            PairKind::Up => format!(
+            PairKind::Down(ChildKey::Thing) => format!(
+                "SELECT DISTINCT w.near_symbol AS near_symbol, w.near_thing AS near_thing, \
+                 w.symbol AS symbol, w.thing AS thing FROM {walk} w WHERE {}",
+                survivors.hashed("(w.symbol, w.thing)", "symbol, thing")
+            ),
+            PairKind::Up(ChildKey::Symbol) => format!(
                 "SELECT DISTINCT w.near_symbol AS near_symbol, w.symbol AS symbol, \
                  w.thing AS thing FROM {walk} w WHERE {}",
+                survivors.hashed("(w.symbol, w.thing)", "symbol, thing")
+            ),
+            PairKind::Up(ChildKey::Thing) => format!(
+                "SELECT DISTINCT w.near_symbol AS near_symbol, w.near_thing AS near_thing, \
+                 w.symbol AS symbol, w.thing AS thing FROM {walk} w WHERE {}",
                 survivors.hashed("(w.symbol, w.thing)", "symbol, thing")
             ),
         }
@@ -872,8 +984,8 @@ impl PairKind {
     /// Inward: the near row `c` has a kept pair.
     fn near_has_pair(self, kept: &RelationName) -> String {
         match self {
-            PairKind::Down => kept.hashed("(c.symbol, c.thing)", "near_symbol, near_thing"),
-            PairKind::Up => kept.hashed("c.symbol", "near_symbol"),
+            PairKind::Down(_) => kept.hashed("(c.symbol, c.thing)", "near_symbol, near_thing"),
+            PairKind::Up(key) => kept.hashed(key.of_row(), key.near_columns()),
         }
     }
 
@@ -883,18 +995,22 @@ impl PairKind {
     /// pairs (the first is what flipped, `15-plan-flips-diagnosis.md` F2).
     fn far_pairs_with(self, kept: &RelationName, out: &RelationName) -> String {
         match self {
-            PairKind::Down => relation::hashed_in(
-                "c.symbol",
+            PairKind::Down(key) => relation::hashed_in(
+                key.of_row(),
                 &format!(
-                    "SELECT w.symbol FROM {kept} w WHERE {}",
+                    "SELECT {} FROM {kept} w WHERE {}",
+                    match key {
+                        ChildKey::Symbol => "w.symbol",
+                        ChildKey::Thing => "w.symbol, w.thing",
+                    },
                     out.hashed("(w.near_symbol, w.near_thing)", "symbol, thing")
                 ),
             ),
-            PairKind::Up => relation::hashed_in(
+            PairKind::Up(key) => relation::hashed_in(
                 "(c.symbol, c.thing)",
                 &format!(
                     "SELECT w.symbol, w.thing FROM {kept} w WHERE {}",
-                    out.hashed("w.near_symbol", "symbol")
+                    out.hashed(key.of_walk(true), key.columns())
                 ),
             ),
         }
@@ -931,6 +1047,8 @@ enum LineRead {
 /// A statement as the inward pass left it: its survivors, and its lines.
 struct Inward {
     tag: usize,
+    /// The statement says `symbol` ([`CoreNode::by_symbol`]).
+    by_symbol: bool,
     survivors: RelationName,
     /// Its rows as given ([`CoreNode::given`]), before the read expanded
     /// their containers: what it keeps when nothing narrows it.
@@ -957,25 +1075,27 @@ struct Toward<'a> {
 /// `candidates`, as relations and a condition on `c`: the per-row tests
 /// (`references_in::lateral_test`), the arm "encloses a reference to one of
 /// the seed's symbols" read from the smaller side, and containment between
-/// a parent thing and a child SYMBOL (unit U3).  `parent_side`: the seed is
-/// the candidates' parent.  Keyed as the line's pairs are ([`PairKind`]):
-/// the candidates are a parent's rows when the seed is their child, and a
-/// parent is decided per THING (a place that relates keeps every place of
-/// its container); a child is decided per SYMBOL, whichever relation
-/// reaches it.
+/// a parent thing and a child thing (`DECISIONS.md` §4h).  `parent_side`:
+/// the seed is the candidates' parent.  Keyed as the line's pairs are
+/// ([`PairKind`]): a parent is decided per THING (a place that relates keeps
+/// every place of its thing); a child per SYMBOL along a reference, per
+/// THING along containment.
 ///
-/// Containment, the seed the child: the parent's rows that hold some
-/// visible instance of the seed's symbols (every instance of each, not only
-/// the seed's rows: [`containment::instances_of_symbols`]).  The seed the
-/// parent: the children's symbols of which some visible instance lies in
-/// the seed's extents ([`containment::symbols_held_test`]).  Both read
+/// Containment, the seed the child: the parent's rows around some instance
+/// of the seed's things ([`containment::instances_of_things`]: the seed's
+/// rows are the ones the child kept, which need not be every place of its
+/// thing; `seed_by_symbol`, the child says `symbol`).  The seed the parent:
+/// the children's things of which some row lies in the seed's extents
+/// ([`containment::held_by_test`]; the candidates are whole things, so
+/// "some instance of the symbol" where the child says `symbol`).  Both read
 /// whole, as every test here: a test is never cut.
 ///
 /// Returned with the relations and the condition: when the candidates are
 /// a parent's rows, the steps that hold the rows of theirs that relate, by
 /// `id`: the rows that witness the line (unit W1, [`Steps::kept_test`]).
 fn relates(
-    seed: &InstanceSet,
+    seed: &RelationName,
+    seed_by_symbol: bool,
     parent_side: bool,
     edge: Edge,
     prefix: &str,
@@ -996,7 +1116,7 @@ fn relates(
             )
             .eph_visibility("x.layer", vis)
             .sql(" AND ")
-            .in_set("x.id", seed)
+            .in_set("x.id", &InstanceSet::Of(seed.clone()))
             .build(),
     );
     let extents_name = extents.name().clone();
@@ -1005,14 +1125,14 @@ fn relates(
         if parent_side {
             let held = Relation::new(
                 format!("{prefix}_has"),
-                containment::symbols_held_test(candidates, &extents_name, vis),
+                containment::held_by_test(candidates, &extents_name),
             );
-            tests.push(held.name().hashed("c.symbol", "symbol"));
+            tests.push(held.name().hashed("(c.symbol, c.thing)", "symbol, thing"));
             relations.push(held);
         } else {
             let instances = Relation::new(
                 format!("{prefix}_instances"),
-                containment::instances_of_symbols(&extents_name, vis),
+                containment::instances_of_things(seed, seed_by_symbol, vis),
             );
             let held = Relation::new(
                 format!("{prefix}_has"),
@@ -1147,27 +1267,47 @@ impl Steps<'_> {
     }
 
     /// [`ROW_COLUMNS`] of `q`'s rows, and their thing: one expression for
-    /// every row a read takes from the tables, the type `Containment` bound.
+    /// every row a read takes from the tables, the type `Containment` bound;
+    /// 0 for every row of a statement that says `symbol` (`by_symbol`).
     fn select_rows(
         q: CurrentIdQuery<'static>,
+        by_symbol: bool,
     ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
+        type Row = (
+            diesel::sql_types::BigInt,
+            diesel::sql_types::BigInt,
+            diesel::sql_types::Integer,
+            diesel::sql_types::BigInt,
+            diesel::sql_types::BigInt,
+            diesel::sql_types::Integer,
+            diesel::sql_types::BigInt,
+        );
+        if by_symbol {
+            return Box::new(q.select(diesel::dsl::sql::<Row>(&format!(
+                "{ROW_COLUMNS}, 0::bigint AS thing"
+            ))));
+        }
         Box::new(
             q.select(
-                diesel::dsl::sql::<(
-                    diesel::sql_types::BigInt,
-                    diesel::sql_types::BigInt,
-                    diesel::sql_types::Integer,
-                    diesel::sql_types::BigInt,
-                    diesel::sql_types::BigInt,
-                    diesel::sql_types::Integer,
-                    diesel::sql_types::BigInt,
-                )>(&format!(
+                diesel::dsl::sql::<Row>(&format!(
                     "{ROW_COLUMNS}, CASE WHEN symbol_instances.instance_type = "
                 ))
                 .bind::<diesel::sql_types::Integer, _>(InstanceType::Containment as i32)
                 .sql(" THEN 0 ELSE symbol_instances.id END AS thing"),
             ),
         )
+    }
+
+    /// The places of a thing 0 of `node` among `q`'s rows: every row of the
+    /// symbol when the statement says `symbol`, the rows of type
+    /// `Containment` (bound) of a container otherwise.
+    fn places_of(node: &CoreNode, q: CurrentIdQuery<'static>) -> CurrentIdQuery<'static> {
+        use crate::schema_diesel::symbol_instances;
+        if node.by_symbol {
+            q
+        } else {
+            q.filter(symbol_instances::instance_type.eq(InstanceType::Containment as i32))
+        }
     }
 
     /// The rows of `q` (a statement's rows, [`Self::rows_of`]) of the
@@ -1198,12 +1338,14 @@ impl Steps<'_> {
     fn driven(
         &mut self,
         tag: Option<usize>,
-        q: CurrentIdQuery<'static>,
+        node: &CoreNode,
         walks: &[RelationName],
     ) -> RelationName {
-        let q = q.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            "symbols.id = w.symbol",
-        ));
+        let q = self
+            .rows_of(node)
+            .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                "symbols.id = w.symbol",
+            ));
         // Several walks: their symbols under one `DISTINCT`, not a `UNION`,
         // whose estimate is the sum of its inputs (each a walk estimated at
         // its `LIMIT`): that estimate carried into the drive pushed the
@@ -1224,7 +1366,7 @@ impl Steps<'_> {
             .sql(format!(
                 "SELECT {ROW_OF_C} FROM ({keys}) w CROSS JOIN LATERAL ("
             ))
-            .part(Self::select_rows(q))
+            .part(Self::select_rows(q, node.by_symbol))
             .sql(" OFFSET 0) c");
         self.drive_step(tag, body)
     }
@@ -1249,45 +1391,55 @@ impl Steps<'_> {
         }
     }
 
-    /// THE ROWS OF THE THINGS a walk from a child names (`(symbol, thing)`
-    /// pairs), a statement's rows ([`Self::rows_of`] of `node`): every place
-    /// of each thing, so a statement's rows are whole things.  Two arms, each
-    /// driven from the walk's distinct keys by a fenced `LATERAL`, as
-    /// [`Self::driven`], and each a drive bounded and counted as walked: a
-    /// thing that is its own row by its primary key, a container by its
-    /// symbol and the type `Containment` (bound), through `symbol_instances
-    /// (symbol, instance_type, layer)`.
-    fn driven_things(&mut self, node: &CoreNode, walk: &RelationName) -> [RelationName; 2] {
-        use crate::schema_diesel::symbol_instances;
+    /// THE ROWS OF THE THINGS a walk names (`(symbol, thing)` pairs, the
+    /// far side: a walk from a child to its parent, or along containment
+    /// from a parent to a child, `DECISIONS.md` §4h), a statement's rows
+    /// ([`Self::rows_of`] of `node`): every place of each thing, so a
+    /// statement's candidates are whole things.  Two arms, each driven from
+    /// the walk's distinct keys by a fenced `LATERAL`, as [`Self::driven`],
+    /// and each a drive bounded and counted as walked for `tag` (`None`: a
+    /// tested leaf's stream, [`Self::drive_step`]): a thing that is its own
+    /// row by its primary key, a thing 0 by its symbol, through
+    /// `symbol_instances (symbol, instance_type, layer)`: of a container its
+    /// places (the type `Containment`, bound), of a statement that says
+    /// `symbol` every row of the symbol ([`Self::places_of`]).
+    fn driven_things(
+        &mut self,
+        tag: Option<usize>,
+        node: &CoreNode,
+        walk: &RelationName,
+    ) -> [RelationName; 2] {
         let own = self
             .rows_of(node)
             .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
                 "symbols.id = w.symbol AND symbol_instances.id = w.thing",
             ));
-        let places = self
-            .rows_of(node)
-            .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
-            ))
-            .filter(symbol_instances::instance_type.eq(InstanceType::Containment as i32));
+        let places = Self::places_of(
+            node,
+            self.rows_of(node)
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                    "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
+                )),
+        );
+        let by_symbol = node.by_symbol;
         let arm = |keys: &str, q: CurrentIdQuery<'static>| -> relation::Spliced {
             relation::Spliced::new()
                 .sql(format!(
                     "SELECT {ROW_OF_C} FROM ({keys}) w CROSS JOIN LATERAL ("
                 ))
-                .part(Self::select_rows(q))
+                .part(Self::select_rows(q, by_symbol))
                 .sql(" OFFSET 0) c")
         };
         [
             self.drive_step(
-                Some(node.tag),
+                tag,
                 arm(
                     &format!("SELECT DISTINCT symbol, thing FROM {walk} WHERE thing <> 0"),
                     own,
                 ),
             ),
             self.drive_step(
-                Some(node.tag),
+                tag,
                 arm(
                     &format!("SELECT DISTINCT symbol FROM {walk} WHERE thing = 0"),
                     places,
@@ -1352,7 +1504,8 @@ impl Steps<'_> {
     /// rows, bounded by [`WalkBudgets::root_rows`].
     ///
     /// A GIVEN CONTAINER ROW STANDS FOR ITS WHOLE THING (`DECISIONS.md`
-    /// §4g, unit W1, point 4).  The ids a statement is given are the rows an
+    /// §4g, unit W1, point 4), and so does any given row of a statement that
+    /// says `symbol` (§4h: its thing is its symbol).  The ids a statement is given are the rows an
     /// earlier read KEPT of it (a stage), or every row of its labels'
     /// symbols (a label use, unit U4b, already whole), and a container keeps only
     /// the places that witness its lines there; its lines here are followed
@@ -1368,19 +1521,19 @@ impl Steps<'_> {
     fn own_candidates(&mut self, node: &CoreNode) -> (RelationName, Option<RelationName>) {
         match &node.given {
             Some(ids) => {
-                use crate::schema_diesel::symbol_instances;
                 let q = build_current_id_query(self.vis).filter(
                     InstanceSet::Ids(canonical_ids(ids.iter().copied()))
                         .holds("symbol_instances.id"),
                 );
                 let name = self.name("given");
-                let given = self.push(Relation::new(name, Self::select_rows(q)));
-                let places = self
-                    .rows_of(node)
-                    .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                        "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
-                    ))
-                    .filter(symbol_instances::instance_type.eq(InstanceType::Containment as i32));
+                let given = self.push(Relation::new(name, Self::select_rows(q, node.by_symbol)));
+                let places = Self::places_of(
+                    node,
+                    self.rows_of(node)
+                        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                            "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
+                        )),
+                );
                 let expanded = self.drive_step(
                     Some(node.tag),
                     relation::Spliced::new()
@@ -1388,7 +1541,7 @@ impl Steps<'_> {
                             "SELECT {ROW_OF_C} FROM (SELECT DISTINCT symbol FROM {given} \
                              WHERE thing = 0) w CROSS JOIN LATERAL ("
                         ))
-                        .part(Self::select_rows(places))
+                        .part(Self::select_rows(places, node.by_symbol))
                         .sql(" OFFSET 0) c"),
                 );
                 let name = self.name("candidates");
@@ -1403,8 +1556,9 @@ impl Steps<'_> {
             }
             None => {
                 let name = self.name("candidates");
-                let relation = Relation::new(name, Self::select_rows(self.rows_of(node)))
-                    .counted(bound(self.budgets.root_rows));
+                let relation =
+                    Relation::new(name, Self::select_rows(self.rows_of(node), node.by_symbol))
+                        .counted(bound(self.budgets.root_rows));
                 self.walked
                     .push((node.tag, WalkedArm::Own, relation.name().clone()));
                 (self.push(relation), None)
@@ -1413,19 +1567,24 @@ impl Steps<'_> {
     }
 
     /// The candidates of `node` reached from `seed_rows` (the candidates of
-    /// the statement nearer the root, a step of this read) along `edge`: one
-    /// bounded walk per kind of relation the edge accepts, each keeping its
-    /// pairs.  `seed_is_parent`: the seed's statement holds this one in its
-    /// braces, and the walks lead to the SYMBOLS of `node`, every row of each
-    /// ([`Self::driven`], one drive for both arms); otherwise `node` is the
-    /// parent, the walks start from every instance of the seed's symbols
-    /// (a reference names a symbol; containment up from every instance of
-    /// one, unit U3), and lead to its things, every place of each
-    /// ([`Self::driven_things`]).
+    /// the statement nearer the root, a step of this read; whole things)
+    /// along `edge`: one bounded walk per kind of relation the edge accepts,
+    /// each keeping its pairs (`DECISIONS.md` §4h).  `seed_is_parent`: the
+    /// seed's statement holds this one in its braces: a reference leads to
+    /// the SYMBOLS of `node`, every row of each ([`Self::driven`]), and
+    /// containment to the THINGS of `node` it holds ([`Self::driven_things`]:
+    /// the held instance, or every place of a container's or a marked
+    /// statement's symbol; both arms of a marked statement drive by symbol
+    /// once).  Otherwise `node` is the parent: the walks start from the
+    /// seed's rows (a reference names their symbol; containment holds the
+    /// seed's instances, which are every instance of a thing 0) and lead to
+    /// its things, every place of each ([`Self::driven_things`]).
+    /// `seed_by_symbol`: the seed's statement says `symbol`.
     fn walked_candidates(
         &mut self,
         node: &CoreNode,
         seed_rows: &RelationName,
+        seed_by_symbol: bool,
         edge: Edge,
         seed_is_parent: bool,
     ) -> (RelationName, Vec<(PairKind, RelationName, bool)>) {
@@ -1438,13 +1597,15 @@ impl Steps<'_> {
                 // An extent walk: the symbols referred to from within the
                 // seed's instances, each with the instance it is in.
                 let name = self.name("walk_referred");
-                let referred =
-                    Relation::new(name, references_in::walk_referred_pairs(seed, test, vis))
-                        .counted(bound(self.budgets.extent_walk));
+                let referred = Relation::new(
+                    name,
+                    references_in::walk_referred_pairs(seed, test, seed_by_symbol, vis),
+                )
+                .counted(bound(self.budgets.extent_walk));
                 let walk = self.push(referred);
                 self.walked
                     .push((node.tag, WalkedArm::Referred, walk.clone()));
-                walks.push((PairKind::Down, walk, false));
+                walks.push((PairKind::of(false, true), walk, false));
             } else {
                 // A walk from a target: the references to the seed's
                 // symbols (fenced on the references), then the declarations
@@ -1457,27 +1618,18 @@ impl Steps<'_> {
                 self.walked
                     .push((node.tag, WalkedArm::Referring, points.name().clone()));
                 let name = self.name("walk_referring");
-                let around =
-                    Relation::new(name, references_to::walk_referring_paired(&points, vis));
+                let around = Relation::new(
+                    name,
+                    references_to::walk_referring_paired(&points, node.by_symbol, vis),
+                );
                 self.push(points);
                 let walk = self.push(around);
-                walks.push((PairKind::Up, walk, false));
+                walks.push((PairKind::of(false, false), walk, false));
             }
         }
         if edge.has() {
-            // Up: from every instance of the seed's symbols, a drive of its
-            // own, bounded and counted as walked (unit U3).
-            let from = if seed_is_parent {
-                seed_rows.clone()
-            } else {
-                let name = self.name("symbol_instances");
-                let relation =
-                    Relation::new(name, containment::instances_of_symbols(seed_rows, vis))
-                        .counted(bound(self.budgets.extent_walk));
-                self.walked
-                    .push((node.tag, WalkedArm::Driven, relation.name().clone()));
-                self.push(relation)
-            };
+            // From the seed's rows, either way: each pair keeps the far
+            // row's thing in the sense of `node`.
             let name = self.name(if seed_is_parent {
                 "walk_held"
             } else {
@@ -1485,29 +1637,38 @@ impl Steps<'_> {
             });
             let related = Relation::new(
                 name,
-                containment::has_pairs_from_rows(&from, seed_is_parent, vis),
+                containment::has_pairs_from_rows(seed_rows, seed_is_parent, node.by_symbol, vis),
             )
             .counted(bound(self.budgets.extent_walk));
             let walk = self.push(related);
             self.walked
                 .push((node.tag, WalkedArm::Contained, walk.clone()));
-            walks.push((
-                if seed_is_parent {
-                    PairKind::Down
-                } else {
-                    PairKind::Up
-                },
-                walk,
-                true,
-            ));
+            walks.push((PairKind::of(true, seed_is_parent), walk, true));
         }
-        if seed_is_parent {
+        if seed_is_parent && node.by_symbol {
+            // Every thing of a marked statement is its symbol: one drive by
+            // symbol, from the union of the arms' symbols.
             let from: Vec<RelationName> = walks.iter().map(|(_, w, _)| w.clone()).collect();
-            let rows = self.driven(Some(node.tag), self.rows_of(node), &from);
+            let rows = self.driven(Some(node.tag), node, &from);
             arms.push(Self::rows_from(&rows));
+        } else if seed_is_parent {
+            let referred: Vec<RelationName> = walks
+                .iter()
+                .filter(|(_, _, has)| !has)
+                .map(|(_, w, _)| w.clone())
+                .collect();
+            if !referred.is_empty() {
+                let rows = self.driven(Some(node.tag), node, &referred);
+                arms.push(Self::rows_from(&rows));
+            }
+            for (_, walk, _) in walks.clone().into_iter().filter(|(_, _, has)| *has) {
+                for rows in self.driven_things(Some(node.tag), node, &walk) {
+                    arms.push(Self::rows_from(&rows));
+                }
+            }
         } else {
             for (_, walk, _) in walks.clone() {
-                for rows in self.driven_things(node, &walk) {
+                for rows in self.driven_things(Some(node.tag), node, &walk) {
                     arms.push(Self::rows_from(&rows));
                 }
             }
@@ -1542,6 +1703,7 @@ impl Steps<'_> {
                     LineRead::Tested(line.node.clone(), yes),
                     Inward {
                         tag: line.node.tag,
+                        by_symbol: line.node.by_symbol,
                         survivors: decided,
                         given: None,
                         childless: line.node.childless,
@@ -1554,7 +1716,8 @@ impl Steps<'_> {
                 let beyond = self.inward(&line.node, beyond, given);
                 let prefix = self.name("test");
                 let (steps, test, rows) = relates(
-                    &InstanceSet::Of(beyond.survivors.clone()),
+                    &beyond.survivors,
+                    beyond.by_symbol,
                     !line.beyond_is_child,
                     line.edge,
                     &prefix,
@@ -1573,6 +1736,7 @@ impl Steps<'_> {
                 let (beyond, walks) = self.walked_candidates(
                     &line.node,
                     &candidates,
+                    node.by_symbol,
                     line.edge,
                     line.beyond_is_child,
                 );
@@ -1616,6 +1780,7 @@ impl Steps<'_> {
         self.ask_facts(node, &candidates, &survivors, &tests);
         Inward {
             tag: node.tag,
+            by_symbol: node.by_symbol,
             survivors,
             given,
             childless: node.childless,
@@ -1711,10 +1876,14 @@ impl Steps<'_> {
                 .part(containment::held_prefix_test(
                     k,
                     leaf_hit(leaf, vis),
-                    self.rows_of(leaf)
-                        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                            "symbols.id = g.symbol",
-                        )),
+                    leaf.by_symbol.then(|| {
+                        Box::new(self.rows_of(leaf).filter(diesel::dsl::sql::<
+                            diesel::sql_types::Bool,
+                        >(
+                            "symbols.id = g.symbol"
+                        )))
+                            as Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>
+                    }),
                     vis,
                 ))
                 .sql(" h");
@@ -1804,14 +1973,25 @@ impl Steps<'_> {
                     .sql(format!(" LIMIT {left} + 1) x")),
             ));
             let fits = format!("(SELECT n FROM {counted}) <= {left}");
-            // The held instances' SYMBOLS, each tested once against the
-            // leaf (unit U3: a `has` line reaches the child's symbol).
+            // The held instances, each tested once against the leaf: the
+            // instance itself, or, where the leaf says `symbol`, its symbol
+            // (`DECISIONS.md` §4h: a containment row reaches the held
+            // instance).
             let name = self.name("second_held");
             let body = relation::Spliced::new()
-                .part(containment::has_pairs_from_rows(&rows_open, true, vis))
+                .part(containment::has_pairs_from_rows(
+                    &rows_open,
+                    true,
+                    leaf.by_symbol,
+                    vis,
+                ))
                 .sql(format!(" AND {fits} LIMIT {left} + 1"));
             let second = self.push(Relation::new(name, body));
-            let hits = self.symbols_of_leaf("second_held_hits", leaf, &second);
+            let hits = if leaf.by_symbol {
+                self.symbols_of_leaf("second_held_hits", leaf, &second)
+            } else {
+                self.instances_of_leaf("second_held_hits", leaf, &second)
+            };
             yes.push(format!("SELECT id FROM {hits}"));
             undecided.push(format!("(c.held = -1 AND NOT {fits})"));
         }
@@ -1829,6 +2009,7 @@ impl Steps<'_> {
                     .part(references_in::walk_referred_pairs(
                         &InstanceSet::Of(rows_open.clone()),
                         test,
+                        false,
                         vis,
                     ))
                     .sql(format!(" LIMIT {left} + 1) x")),
@@ -1839,6 +2020,7 @@ impl Steps<'_> {
                 .part(references_in::walk_referred_pairs(
                     &InstanceSet::Of(rows_open),
                     test,
+                    false,
                     vis,
                 ))
                 .sql(format!(" AND {fits} LIMIT {left} + 1"));
@@ -1916,14 +2098,55 @@ impl Steps<'_> {
         )
     }
 
+    /// The `near` rows of the pairs `pairs` (`near`, `symbol`, `id`, a walk
+    /// along containment) whose held instance is a row of `leaf`, as `id`
+    /// (`DECISIONS.md` §4h: a containment row reaches the held instance):
+    /// each distinct held instance looked up once by its key among the
+    /// leaf's rows ([`Self::rows_of`]), as [`Self::symbols_of_leaf`] does by
+    /// symbol.
+    fn instances_of_leaf(
+        &mut self,
+        what: &str,
+        leaf: &CoreNode,
+        pairs: &RelationName,
+    ) -> RelationName {
+        let name = self.name(&format!("{what}_instances"));
+        let leaf_rows = self
+            .rows_of(leaf)
+            .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                "symbol_instances.id = d.id",
+            ));
+        let instances = self.push(Relation::new(
+            name,
+            relation::Spliced::new()
+                .sql(format!(
+                    "SELECT d.id AS id FROM (SELECT DISTINCT id FROM {pairs}) d \
+                     CROSS JOIN LATERAL ("
+                ))
+                .part(leaf_rows)
+                .sql(" LIMIT 1) hit"),
+        ));
+        self.raw(
+            what,
+            format!(
+                "SELECT DISTINCT p.near AS id FROM {pairs} p WHERE {}",
+                instances.hashed("p.id", "id")
+            ),
+        )
+    }
+
     /// BACK OUT, a tested leaf (unit A4f): its rows streamed from `out`
-    /// (the rows kept of the nearer statement) to the read cap: every row
-    /// of the leaf of the SYMBOLS (unit U3) the outermost of them hold (each
-    /// held instance is reached from one) or any of them refers to, driven
-    /// once from the union of the two arms' symbols, each arm and the drive
-    /// bounded by the extent budget, the stream kept to the read cap as any
-    /// statement's rows ([`Self::kept_to_cap`]).  A stream cut by its budget
-    /// cuts the leaf alone (a negative mark).
+    /// (the rows kept of the nearer statement) to the read cap: the leaf's
+    /// rows the outermost of them hold (each held instance is reached from
+    /// one; `DECISIONS.md` §4h: the held instance, or, where the leaf says
+    /// `symbol`, every row of its symbol) and every row of a symbol any of
+    /// them refers to, each arm and its drive bounded by the extent budget,
+    /// the stream kept to the read cap as any statement's rows
+    /// ([`Self::kept_to_cap`]).  A leaf that says `symbol` is driven once
+    /// from the union of the two arms' symbols; otherwise the held arm is
+    /// driven by its things ([`Self::driven_things`]) and the referred arm by
+    /// its symbols, their union one step.  A stream cut by its budget cuts
+    /// the leaf alone (a negative mark).
     ///
     /// What the leaf keeps (unit W1, point 3): with no children, the rows
     /// a kept row of the parent holds (the held arm's instances) and every
@@ -1933,6 +2156,8 @@ impl Steps<'_> {
         let vis = self.vis;
         let budget = bound(self.budgets.extent_walk);
         let mut walks = Vec::new();
+        let mut held_walk = None;
+        let mut referred_walk = None;
         let mut witnessed = Vec::new();
         if edge.has() {
             let outermost = self.raw(
@@ -1945,11 +2170,17 @@ impl Steps<'_> {
             );
             let name = self.name("stream_held");
             let body = relation::Spliced::new()
-                .part(containment::has_pairs_from_rows(&outermost, true, vis))
+                .part(containment::has_pairs_from_rows(
+                    &outermost,
+                    true,
+                    leaf.by_symbol,
+                    vis,
+                ))
                 .sql(format!(" LIMIT {}", budget + 1));
             let held = self.push(Relation::new(name, body));
             witnessed.push(held.hashed("c.id", "id"));
-            walks.push(held);
+            walks.push(held.clone());
+            held_walk = Some(held);
         }
         if let Some(test) = edge.refs() {
             let name = self.name("stream_referred");
@@ -1957,17 +2188,39 @@ impl Steps<'_> {
                 .part(references_in::walk_referred_pairs(
                     &InstanceSet::Of(out.clone()),
                     test,
+                    false,
                     vis,
                 ))
                 .sql(format!(" LIMIT {}", budget + 1));
             let referred = self.push(Relation::new(name, body));
             witnessed.push(referred.hashed("c.symbol", "symbol"));
-            walks.push(referred);
+            walks.push(referred.clone());
+            referred_walk = Some(referred);
         }
-        let stream = self.driven(None, self.rows_of(leaf), &walks);
+        let mut drives = Vec::new();
+        let stream = if leaf.by_symbol || held_walk.is_none() {
+            let stream = self.driven(None, leaf, &walks);
+            drives.push(stream.clone());
+            stream
+        } else {
+            let mut arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> =
+                Vec::new();
+            if let Some(referred) = &referred_walk {
+                let rows = self.driven(None, leaf, std::slice::from_ref(referred));
+                arms.push(Self::rows_from(&rows));
+                drives.push(rows);
+            }
+            let held = held_walk.clone().expect("a held arm");
+            for rows in self.driven_things(None, leaf, &held) {
+                arms.push(Self::rows_from(&rows));
+                drives.push(rows);
+            }
+            let name = self.name("stream");
+            self.push(Relation::new(name, relation::UnionOf::new(arms)))
+        };
         let past: Vec<String> = walks
             .iter()
-            .chain(std::iter::once(&stream))
+            .chain(drives.iter())
             .map(|w| format!("(SELECT count(*) FROM {w}) > {budget}"))
             .collect();
         self.marks.push((-(leaf.tag as i64), past.join(" OR ")));
@@ -1985,6 +2238,7 @@ impl Steps<'_> {
     /// of at most `cap + 1` symbols).  Pushes `(tag, out)` in pre-order.
     fn outward(&mut self, near: Inward, out: RelationName, kept: &mut Vec<(usize, RelationName)>) {
         kept.push((near.tag, out.clone()));
+        let near_by_symbol = near.by_symbol;
         for (edge, beyond_is_child, read, beyond) in near.lines {
             if let LineRead::Tested(leaf, _) = &read {
                 let leaf_out = self.tested_out(leaf, edge, &out);
@@ -2006,7 +2260,8 @@ impl Steps<'_> {
                     // is its child.
                     let prefix = self.name("test");
                     let (steps, test, rows) = relates(
-                        &InstanceSet::Of(out.clone()),
+                        &out,
+                        near_by_symbol,
                         beyond_is_child,
                         edge,
                         &prefix,
@@ -2084,12 +2339,17 @@ impl Steps<'_> {
                 }
                 LineRead::Walked(walks) => {
                     for w in walks {
+                        let PairKind::Down(key) = w.kind else {
+                            unreachable!("a line to a child beyond is walked down")
+                        };
                         let step = self.raw(
                             "witness",
                             format!(
                                 "SELECT w.near AS id FROM {} w WHERE w.near_thing = 0 AND {}",
                                 w.walk,
-                                beyond.survivors.hashed("w.symbol", "symbol")
+                                beyond
+                                    .survivors
+                                    .hashed(w.kind.child_of_walk(), key.columns())
                             ),
                         );
                         witnesses.push(step.hashed("c.id", "id"));
@@ -2103,12 +2363,15 @@ impl Steps<'_> {
                 match t.read {
                     LineRead::Walked(walks) => {
                         for w in walks {
+                            let PairKind::Up(key) = w.kind else {
+                                unreachable!("a line to a child toward the root is walked up")
+                            };
                             let step = self.raw(
                                 "witness",
                                 format!(
                                     "SELECT w.id AS id FROM {} w WHERE w.thing = 0 AND {}",
                                     w.walk,
-                                    t.out.hashed("w.near_symbol", "symbol")
+                                    t.out.hashed(w.kind.child_of_walk(), key.columns())
                                 ),
                             );
                             witnesses.push(step.hashed("c.id", "id"));
@@ -2502,6 +2765,7 @@ mod tests {
             unfolded_only: false,
             given: None,
             childless: beyond.iter().all(|line| !line.beyond_is_child),
+            by_symbol: false,
             beyond,
         }
     }
@@ -2678,11 +2942,12 @@ mod tests {
     /// against it, back out it against the rows kept of the nearer one.
     /// "Encloses a reference to one of these symbols" is read from the
     /// smaller side; a walk from a target keeps the symbol its reference
-    /// names, and so does a walk along containment, made from every
-    /// instance of the child's symbols (unit U3).  A parent is kept by its
+    /// names, a walk along containment, made from the child's rows, the
+    /// held instance's thing (`DECISIONS.md` §4h).  A parent is kept by its
     /// thing: walked to from its child, every place of each thing reached;
-    /// tested against its child, decided per thing; a child is decided by
-    /// its symbol.
+    /// tested against its child, decided per thing (around every instance
+    /// of the child's kept things); a child is decided by its symbol along
+    /// a reference, by its thing along containment.
     #[test]
     fn a_line_to_rows_read_whole_is_a_test_both_ways() {
         let eph = eph();
@@ -2727,19 +2992,13 @@ mod tests {
             "core_5_walk_referring AS MATERIALIZED (SELECT pt.near_symbol AS near_symbol, \
                pd.symbol AS symbol, pd.id AS id, CASE WHEN pd.instance_type = $",
             " THEN 0 ELSE pd.id END AS thing FROM core_4_walk_points pt ",
-            // Containment walked up from every instance of the root's
-            // symbols (unit U3), a drive of its own, from the step's own
-            // columns (A4d).
-            "core_6_symbol_instances AS MATERIALIZED (SELECT x.symbol AS symbol, x.id AS id, \
-               x.object_id AS object_id, x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
-               x.nesting_level AS nesting_level, CASE WHEN x.instance_type = $",
-            " THEN 0 ELSE x.id END AS thing FROM (SELECT DISTINCT symbol FROM core_3_candidates) d \
-               CROSS JOIN LATERAL (SELECT x.* FROM index.symbol_instances x \
-               WHERE x.symbol = d.symbol AND x.layer = ANY($",
-            "core_7_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, \
+            // Containment walked up from the root's own rows (`DECISIONS.md`
+            // §4h: a containment row reaches the held instance), from the
+            // step's own columns (A4d); the far thing in the middle's sense.
+            "core_6_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, \
                c.thing AS near_thing, o.symbol AS symbol, o.id AS id, \
                CASE WHEN o.instance_type = $",
-            " THEN 0 ELSE o.id END AS thing FROM core_6_symbol_instances c JOIN index.symbol_instances o \
+            " THEN 0 ELSE o.id END AS thing FROM core_3_candidates c JOIN index.symbol_instances o \
                ON o.object_id = c.object_id AND ",
             // A parent walked to from its child is every place of each
             // thing the walk reached: a thing that is its own row by its
@@ -2748,87 +3007,87 @@ mod tests {
                CROSS JOIN LATERAL (",
             "FROM (SELECT DISTINCT symbol FROM core_5_walk_referring WHERE thing = 0) w \
                CROSS JOIN LATERAL (",
-            "FROM (SELECT DISTINCT symbol, thing FROM core_7_walk_holding WHERE thing <> 0) w \
+            "FROM (SELECT DISTINCT symbol, thing FROM core_6_walk_holding WHERE thing <> 0) w \
                CROSS JOIN LATERAL (",
-            "FROM (SELECT DISTINCT symbol FROM core_7_walk_holding WHERE thing = 0) w \
+            "FROM (SELECT DISTINCT symbol FROM core_6_walk_holding WHERE thing = 0) w \
                CROSS JOIN LATERAL (",
             "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol) \
                AND (\"index\".\"symbol_instances\".\"instance_type\" = $",
             // Inward: the middle's candidates against `b`, which is their
-            // parent: by their SYMBOL (unit U3), an instance of which lies
-            // in `b`'s extents, and the per-row test of the references.
-            "core_16_test_extents AS MATERIALIZED (",
-            "core_16_test_has AS MATERIALIZED (SELECT d.symbol AS symbol \
-               FROM (SELECT DISTINCT symbol FROM core_12_candidates) d CROSS JOIN LATERAL \
-               (SELECT 1 FROM index.symbol_instances x JOIN core_16_test_extents n \
-               ON n.object_id = x.object_id AND ",
-            " WHERE x.symbol = d.symbol AND x.layer = ANY($",
-            "core_16_test_refs AS MATERIALIZED (SELECT d.symbol AS symbol ",
-            "FROM core_12_candidates c WHERE ((c.symbol IN (SELECT symbol FROM core_16_test_has)) IS TRUE \
-               OR (c.symbol IN (SELECT symbol FROM core_16_test_refs)) IS TRUE))",
+            // parent: by their THING along containment (a row of theirs in
+            // `b`'s extents), by their symbol along the references.
+            "core_15_test_extents AS MATERIALIZED (",
+            "core_15_test_has AS MATERIALIZED (SELECT c.id AS id, c.symbol AS symbol, \
+               c.thing AS thing FROM core_11_candidates c JOIN core_15_test_extents n \
+               ON n.object_id = c.object_id AND ",
+            "core_15_test_refs AS MATERIALIZED (SELECT d.symbol AS symbol ",
+            "FROM core_11_candidates c WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing \
+               FROM core_15_test_has)) IS TRUE OR (c.symbol IN (SELECT symbol FROM core_15_test_refs)) IS TRUE))",
             // The root against the middle by the pairs: the root is the
-            // child of both, keyed by its symbol.
-            "WHERE ((c.symbol IN (SELECT near_symbol FROM core_18_kept)) IS TRUE \
-               OR (c.symbol IN (SELECT near_symbol FROM core_19_kept)) IS TRUE)",
+            // child of both, keyed by its symbol along the references and
+            // by its thing along containment.
+            "WHERE ((c.symbol IN (SELECT near_symbol FROM core_17_kept)) IS TRUE \
+               OR ((c.symbol, c.thing) IN (SELECT near_symbol, near_thing FROM core_18_kept)) IS TRUE)",
             // Back out: `b` against the rows kept of the middle, its child:
-            // containment around every instance of the middle's symbols
-            // (unit U3), the references from the smaller side.
-            "core_30_test_instances AS MATERIALIZED (SELECT x.symbol AS symbol, ",
-            "FROM (SELECT DISTINCT symbol FROM core_30_test_extents) d CROSS JOIN LATERAL",
-            "core_30_test_has AS MATERIALIZED (SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
-               FROM core_15_candidates c JOIN core_30_test_instances n ON n.object_id = c.object_id \
+            // containment around every instance of the middle's things (a
+            // kept row that is its own thing as itself, the places of a
+            // container), the references from the smaller side.
+            "core_29_test_instances AS MATERIALIZED ((SELECT r.symbol AS symbol, r.id AS id, ",
+            "FROM core_28_out r WHERE r.thing <> 0) UNION (SELECT x.symbol AS symbol, ",
+            "FROM (SELECT DISTINCT symbol FROM core_28_out WHERE thing = 0) d CROSS JOIN LATERAL \
+               (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND x.instance_type = $",
+            "core_29_test_has AS MATERIALIZED (SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
+               FROM core_14_candidates c JOIN core_29_test_instances n ON n.object_id = c.object_id \
                AND ",
-            "core_30_test_probes AS MATERIALIZED (SELECT (SELECT count(*) FROM core_15_candidates) \
-               * (SELECT count(DISTINCT symbol) FROM core_30_test_extents) AS probes)",
-            "core_30_test_visits AS MATERIALIZED (SELECT count(*) AS refs FROM (SELECT 1 ",
-            "LIMIT (SELECT probes FROM core_30_test_probes) + 1) x)",
-            "core_30_test_refs AS MATERIALIZED ((SELECT c.id AS id, c.symbol AS symbol, \
-               c.thing AS thing FROM (SELECT DISTINCT symbol FROM core_30_test_extents) n \
-               JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol JOIN core_15_candidates c ON ",
-            "WHERE NOT ((SELECT refs FROM core_30_test_visits) <= (SELECT probes FROM core_30_test_probes))))",
+            "core_29_test_probes AS MATERIALIZED (SELECT (SELECT count(*) FROM core_14_candidates) \
+               * (SELECT count(DISTINCT symbol) FROM core_29_test_extents) AS probes)",
+            "core_29_test_visits AS MATERIALIZED (SELECT count(*) AS refs FROM (SELECT 1 ",
+            "LIMIT (SELECT probes FROM core_29_test_probes) + 1) x)",
+            "core_29_test_refs AS MATERIALIZED ((SELECT c.id AS id, c.symbol AS symbol, \
+               c.thing AS thing FROM (SELECT DISTINCT symbol FROM core_29_test_extents) n \
+               JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol JOIN core_14_candidates c ON ",
+            "WHERE NOT ((SELECT refs FROM core_29_test_visits) <= (SELECT probes FROM core_29_test_probes))))",
             // ... and `b`, a parent, decided per thing.
-            "WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_30_test_has)) IS TRUE \
-               OR ((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_30_test_refs)) IS TRUE) \
-               AND (c.thing <> 0 OR (c.id IN (SELECT id FROM core_30_test_has)) IS TRUE \
-               OR (c.id IN (SELECT id FROM core_30_test_refs)) IS TRUE) \
-               AND (c.symbol IN (SELECT symbol FROM core_31_kept_symbols)) IS TRUE LIMIT 41)",
+            "WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_29_test_has)) IS TRUE \
+               OR ((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_29_test_refs)) IS TRUE) \
+               AND (c.thing <> 0 OR (c.id IN (SELECT id FROM core_29_test_has)) IS TRUE \
+               OR (c.id IN (SELECT id FROM core_29_test_refs)) IS TRUE) \
+               AND (c.symbol IN (SELECT symbol FROM core_30_kept_symbols)) IS TRUE LIMIT 41)",
             // WHAT A STATEMENT KEEPS (unit W1).  The root, a leaf, keeps
             // the rows its parent's surviving things hold (the near rows of
             // the walk up along containment), every row of a symbol one
             // refers to, and every row of a symbol no row of which is so
             // kept.
-            "core_21_witness AS MATERIALIZED (SELECT w.near_symbol AS symbol FROM core_5_walk_referring w \
-               WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM core_17_survivors)) IS TRUE)",
-            "core_22_witness AS MATERIALIZED (SELECT w.near AS id FROM core_7_walk_holding w \
-               WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM core_17_survivors)) IS TRUE)",
-            "core_23_witnessed AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol FROM core_20_survivors c ",
+            "core_20_witness AS MATERIALIZED (SELECT w.near_symbol AS symbol FROM core_5_walk_referring w \
+               WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM core_16_survivors)) IS TRUE)",
+            "core_21_witness AS MATERIALIZED (SELECT w.near AS id FROM core_6_walk_holding w \
+               WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM core_16_survivors)) IS TRUE)",
+            "core_22_witnessed AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol FROM core_19_survivors c ",
             // The middle keeps its places that are the far rows of a pair
-            // whose near symbol is the root's, kept.
-            "core_26_witness AS MATERIALIZED (SELECT w.id AS id FROM core_5_walk_referring w \
-               WHERE w.thing = 0 AND (w.near_symbol IN (SELECT symbol FROM core_25_out)) IS TRUE)",
-            "core_27_witness AS MATERIALIZED (SELECT w.id AS id FROM core_7_walk_holding w \
-               WHERE w.thing = 0 AND (w.near_symbol IN (SELECT symbol FROM core_25_out)) IS TRUE)",
+            // whose near key is the root's, kept: its symbol along the
+            // references, its thing along containment.
+            "core_25_witness AS MATERIALIZED (SELECT w.id AS id FROM core_5_walk_referring w \
+               WHERE w.thing = 0 AND (w.near_symbol IN (SELECT symbol FROM core_24_out)) IS TRUE)",
+            "core_26_witness AS MATERIALIZED (SELECT w.id AS id FROM core_6_walk_holding w \
+               WHERE w.thing = 0 AND ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_24_out)) IS TRUE)",
             // A given statement reads every place of the containers among
             // its ids (unit W1, point 4).
             "core_2_driven AS MATERIALIZED (SELECT c.symbol AS symbol, ",
             "FROM (SELECT DISTINCT symbol FROM core_1_given WHERE thing = 0) w CROSS JOIN LATERAL (",
-            "core_14_driven AS MATERIALIZED (SELECT c.symbol AS symbol, ",
-            "FROM (SELECT DISTINCT symbol FROM core_13_given WHERE thing = 0) w CROSS JOIN LATERAL (",
-            // Back out, the middle by its thing, from the root's symbols.
+            "core_13_driven AS MATERIALIZED (SELECT c.symbol AS symbol, ",
+            "FROM (SELECT DISTINCT symbol FROM core_12_given WHERE thing = 0) w CROSS JOIN LATERAL (",
+            // Back out, the middle by its thing, from the root's key.
+            "((c.symbol, c.thing) IN (SELECT w.symbol, w.thing FROM core_17_kept w \
+               WHERE (w.near_symbol IN (SELECT symbol FROM core_24_out)) IS TRUE)) IS TRUE",
             "((c.symbol, c.thing) IN (SELECT w.symbol, w.thing FROM core_18_kept w \
-               WHERE (w.near_symbol IN (SELECT symbol FROM core_25_out)) IS TRUE)) IS TRUE",
-            "((c.symbol, c.thing) IN (SELECT w.symbol, w.thing FROM core_19_kept w \
-               WHERE (w.near_symbol IN (SELECT symbol FROM core_25_out)) IS TRUE)) IS TRUE",
+               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_24_out)) IS TRUE)) IS TRUE",
             // What survives below the middle, walked to from its child, is
             // kept to the read cap as a statement's rows are (unit U2).
-            "core_33_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
-               FROM core_12_candidates c LIMIT 5)",
-            "UNION ALL (SELECT 4294967298::bigint AS statement, c.id AS id FROM core_34_out c)",
+            "core_32_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_11_candidates c LIMIT 5)",
+            "UNION ALL (SELECT 4294967298::bigint AS statement, c.id AS id FROM core_33_out c)",
             "UNION ALL (SELECT (-4294967298)::bigint, 0::bigint WHERE \
-               (SELECT count(*) FROM core_33_kept_symbols) >= 5",
-            // The drive to every instance of the root's symbols is counted
-            // as walked (unit U3), for the middle.
-            "UNION ALL (SELECT 1099511627796::bigint, count(*) FROM core_6_symbol_instances)",
+               (SELECT count(*) FROM core_32_kept_symbols) >= 5",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -3067,23 +3326,66 @@ mod tests {
         // The drives, as they read.
         let down = text(&reads[0].1.render(&vis, ReadLimit::one_more_than(8)));
         for step in [
-            // Both arms reach the child by its symbol (unit U3): one drive,
-            // from the union of the two walks' symbols.
-            "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_2_walk_referred) \
-             UNION ALL (SELECT symbol FROM core_3_walk_held)) u) w CROSS JOIN LATERAL (SELECT ",
+            // A reference reaches the child's symbol, containment the held
+            // instance (`DECISIONS.md` §4h): one drive by symbol, one by
+            // thing.
+            "FROM (SELECT DISTINCT symbol FROM core_2_walk_referred) w CROSS JOIN LATERAL (SELECT ",
+            "FROM (SELECT DISTINCT symbol, thing FROM core_3_walk_held WHERE thing <> 0) w \
+             CROSS JOIN LATERAL (SELECT ",
+            "FROM (SELECT DISTINCT symbol FROM core_3_walk_held WHERE thing = 0) w \
+             CROSS JOIN LATERAL (SELECT ",
             // Each drive a step of its own, bounded (unit U2).
             "AND symbols.id = w.symbol) OFFSET 0) c LIMIT 500001)",
+            "AND symbols.id = w.symbol AND symbol_instances.id = w.thing) OFFSET 0) c LIMIT 500001)",
         ] {
-            assert!(down.contains(step), "{step}: {down}");
+            let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(down.contains(&step), "{step}: {down}");
         }
         assert!(!down.contains("symbol_instances.id = w.id"), "{down}");
         let down_has = text(&reads[4].1.render(&vis, ReadLimit::one_more_than(8)));
         assert!(
             down_has.contains(
-                "FROM (SELECT DISTINCT symbol FROM core_2_walk_held) w CROSS JOIN LATERAL (SELECT "
+                "FROM (SELECT DISTINCT symbol, thing FROM core_2_walk_held WHERE thing <> 0) w \
+                 CROSS JOIN LATERAL (SELECT "
             ),
             "{down_has}"
         );
+        // A child that says `symbol` is driven by symbol, both arms once,
+        // and every row of it is thing 0.
+        let marked = |node: CoreNode| CoreNode {
+            by_symbol: true,
+            ..node
+        };
+        let down_marked = CoreRead {
+            root: node(
+                1,
+                named("a"),
+                vec![line(
+                    Edge::ALL,
+                    true,
+                    marked(node(
+                        2,
+                        NodePredicate::and(vec![]),
+                        vec![line(Edge::ALL, true, node(3, named("b"), vec![]))],
+                    )),
+                )],
+            ),
+            budgets: BUDGETS,
+        };
+        let down_marked = text(&down_marked.render(&vis, ReadLimit::one_more_than(8)));
+        for step in [
+            " 0::bigint AS thing FROM core_1_candidates c JOIN index.symbol_instances o",
+            "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_2_walk_referred) \
+             UNION ALL (SELECT symbol FROM core_3_walk_held)) u) w CROSS JOIN LATERAL (SELECT ",
+            "symbol_instances.nesting_level AS nesting_level, 0::bigint AS thing FROM ",
+            // Its kept pairs are keyed by its thing (its symbol, thing 0).
+            "w.symbol AS symbol, w.thing AS thing FROM core_3_walk_held w \
+             WHERE ((w.symbol, w.thing) IN (SELECT symbol, thing FROM ",
+        ] {
+            let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(down_marked.contains(&step), "{step}: {down_marked}");
+        }
+        assert_own_sets_hashed(&down_marked, "down, marked");
         // Walked to from the child, a parent's rows are its things: each by
         // its key, a container by its symbol and type.
         let up = text(&reads[1].1.render(&vis, ReadLimit::one_more_than(8)));
@@ -3093,42 +3395,74 @@ mod tests {
             "AND symbols.id = w.symbol AND symbol_instances.id = w.thing) OFFSET 0) c LIMIT 500001)",
             "FROM (SELECT DISTINCT symbol FROM core_3_walk_referring WHERE thing = 0) w \
              CROSS JOIN LATERAL (SELECT ",
-            // Up along containment from every instance of the child's
-            // symbols (unit U3).
-            "core_5_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, ",
-            "FROM core_4_symbol_instances c JOIN index.symbol_instances o",
-            "FROM (SELECT DISTINCT symbol, thing FROM core_5_walk_holding WHERE thing <> 0) w \
+            // Up along containment from the child's own rows (§4h).
+            "core_4_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, ",
+            "FROM core_1_candidates c JOIN index.symbol_instances o",
+            "FROM (SELECT DISTINCT symbol, thing FROM core_4_walk_holding WHERE thing <> 0) w \
              CROSS JOIN LATERAL (SELECT ",
-            "FROM (SELECT DISTINCT symbol FROM core_5_walk_holding WHERE thing = 0) w \
+            "FROM (SELECT DISTINCT symbol FROM core_4_walk_holding WHERE thing = 0) w \
              CROSS JOIN LATERAL (SELECT ",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(up.contains(&step), "{step}: {up}");
         }
+        assert!(!up.contains("symbol_instances AS MATERIALIZED"), "{up}");
         let tested = text(&reads[3].1.render(&vis, ReadLimit::one_more_than(8)));
         for step in [
             "FROM (SELECT DISTINCT symbol FROM core_5_tested_pairs) d CROSS JOIN LATERAL (SELECT ",
             "AND symbols.id = d.symbol) LIMIT 1) hit)",
-            // A held instance is a hit when its symbol has a row of the leaf
-            // (unit U3): the held row itself, or a lookup by its symbol.
-            "(SELECT CASE WHEN g.own THEN true ELSE EXISTS (SELECT ",
-            "AND symbols.id = g.symbol)) END AS hit FROM (SELECT coalesce(",
+            // A held instance is a hit when it is a row of the leaf (§4h):
+            // the leaf's predicate over the held row itself.
+            "(SELECT g.own AS hit FROM (SELECT coalesce(",
             " AS own, symbols.id AS symbol FROM index.symbol_instances JOIN index.symbols ",
-            // Round 2 tests the held symbols once each.
-            "FROM (SELECT DISTINCT symbol FROM core_12_second_held) d CROSS JOIN LATERAL (SELECT ",
-            // The stream: every row of the leaf of the symbols held or
-            // referred to, one drive.
-            "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_26_stream_held) \
-             UNION ALL (SELECT symbol FROM core_27_stream_referred)) u) w CROSS JOIN LATERAL (SELECT ",
+            // Round 2 tests the held instances once each.
+            "FROM (SELECT DISTINCT id FROM core_12_second_held) d CROSS JOIN LATERAL (SELECT ",
+            "AND symbol_instances.id = d.id) LIMIT 1) hit)",
+            // The stream: the leaf's rows held (by thing) and every row of
+            // the symbols referred to.
+            "FROM (SELECT DISTINCT symbol FROM core_27_stream_referred) w CROSS JOIN LATERAL (SELECT ",
+            "FROM (SELECT DISTINCT symbol, thing FROM core_26_stream_held WHERE thing <> 0) w \
+             CROSS JOIN LATERAL (SELECT ",
             // ... of which the leaf, with no children, keeps the rows held
             // and those of the symbols referred to (unit W1).
-            "core_29_witnessed AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol FROM core_28_driven c \
-             WHERE ((c.id IN (SELECT id FROM core_26_stream_held)) IS TRUE \
+            "WHERE ((c.id IN (SELECT id FROM core_26_stream_held)) IS TRUE \
              OR (c.symbol IN (SELECT symbol FROM core_27_stream_referred)) IS TRUE))",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(tested.contains(&step), "{step}: {tested}");
         }
+        assert!(!tested.contains("ELSE EXISTS ("), "{tested}");
+        // A tested leaf that says `symbol`: a held instance is a hit when
+        // its symbol has a row of the leaf, the stream one drive by symbol.
+        let tested_marked = CoreRead {
+            root: CoreNode {
+                given: Some(ids(&[1, 2, 3])),
+                ..node(
+                    1,
+                    named("a"),
+                    vec![CoreLine {
+                        tested: Some(LeafTest {
+                            per_row: 7,
+                            total: 21,
+                        }),
+                        ..line(Edge::ALL, true, marked(node(2, named("b"), vec![])))
+                    }],
+                )
+            },
+            budgets: BUDGETS,
+        };
+        let tested_marked = text(&tested_marked.render(&vis, ReadLimit::one_more_than(8)));
+        for step in [
+            "(SELECT CASE WHEN g.own THEN true ELSE EXISTS (SELECT ",
+            "AND symbols.id = g.symbol)) END AS hit FROM (SELECT coalesce(",
+            "FROM (SELECT DISTINCT symbol FROM core_12_second_held) d CROSS JOIN LATERAL (SELECT ",
+            "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_26_stream_held) \
+             UNION ALL (SELECT symbol FROM core_27_stream_referred)) u) w CROSS JOIN LATERAL (SELECT ",
+        ] {
+            let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(tested_marked.contains(&step), "{step}: {tested_marked}");
+        }
+        assert_own_sets_hashed(&tested_marked, "tested, marked");
     }
 
     /// The cores the rows test reads on the agreement fixture
@@ -3794,22 +4128,27 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             "FROM core_3_candidates c WHERE ((c.symbol, c.thing) IN \
                (SELECT symbol, thing FROM core_21_decided)) IS TRUE)",
             "(c.symbol, c.thing) NOT IN (SELECT symbol, thing FROM core_21_decided)",
-            // Round 2 along containment tests the held SYMBOLS (unit U3).
-            "core_13_second_held_hits_symbols AS MATERIALIZED (SELECT d.symbol AS symbol \
-               FROM (SELECT DISTINCT symbol FROM core_12_second_held) d CROSS JOIN LATERAL (",
+            // Round 2 along containment tests the held INSTANCES
+            // (`DECISIONS.md` §4h: a containment row reaches the held
+            // instance), each once.
+            "core_13_second_held_hits_instances AS MATERIALIZED (SELECT d.id AS id \
+               FROM (SELECT DISTINCT id FROM core_12_second_held) d CROSS JOIN LATERAL (",
             " LIMIT 500001)",
-            // The leaf's stream: every row of the symbols held or referred
-            // to (unit U3), one bounded drive, kept to the read cap as any
-            // statement's rows (unit U2).
-            "FROM (SELECT DISTINCT symbol FROM ((SELECT symbol FROM core_26_stream_held) \
-             UNION ALL (SELECT symbol FROM core_27_stream_referred)) u) w",
+            // The leaf's stream: every row of the symbols referred to, and
+            // the leaf's rows held (by their things), each a bounded drive,
+            // their union kept to the read cap as any statement's rows (unit
+            // U2).
+            "FROM (SELECT DISTINCT symbol FROM core_27_stream_referred) w",
+            "FROM (SELECT DISTINCT symbol, thing FROM core_26_stream_held WHERE thing <> 0) w",
+            "FROM (SELECT DISTINCT symbol FROM core_26_stream_held WHERE thing = 0) w",
+            "core_31_stream AS MATERIALIZED ((SELECT ",
             // ... kept to the cap: the rows held, those of a symbol
             // referred to, and every row of a symbol no row of which is so
             // kept (unit W1).
-            "core_30_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
-               FROM core_28_driven c WHERE (((c.id IN (SELECT id FROM core_26_stream_held)) IS TRUE \
+            "core_33_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_31_stream c WHERE (((c.id IN (SELECT id FROM core_26_stream_held)) IS TRUE \
                OR (c.symbol IN (SELECT symbol FROM core_27_stream_referred)) IS TRUE) \
-               OR NOT (c.symbol IN (SELECT symbol FROM core_29_witnessed)) IS TRUE) LIMIT 5)",
+               OR NOT (c.symbol IN (SELECT symbol FROM core_32_witnessed)) IS TRUE) LIMIT 5)",
             // The parent keeps the rows a hit decided (its places of a
             // container left undecided cut the read).
             "core_20_tested_yes AS MATERIALIZED (",
@@ -3817,7 +4156,9 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             "(SELECT (0)::bigint, 0::bigint WHERE EXISTS (SELECT 1 FROM core_9_tested c",
             "(SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_26_stream_held) > 500000 \
                OR (SELECT count(*) FROM core_27_stream_referred) > 500000 \
-               OR (SELECT count(*) FROM core_28_driven) > 500000)",
+               OR (SELECT count(*) FROM core_28_driven) > 500000 \
+               OR (SELECT count(*) FROM core_29_driven) > 500000 \
+               OR (SELECT count(*) FROM core_30_driven) > 500000)",
             "AND NOT symbols.folded, false)",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");

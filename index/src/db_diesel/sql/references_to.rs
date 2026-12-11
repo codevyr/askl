@@ -167,18 +167,20 @@ pub(crate) fn walk_points_paired(
 /// The second step of a compiled core's walk from a target: the
 /// declarations around the `points` of [`walk_points_paired`], as
 /// `(near_symbol, symbol, id, thing)` (the declaration's thing,
-/// `EphSqlBuilder::thing`), read WHETHER OR NOT the points were read
+/// `EphSqlBuilder::thing_in`, 0 for every row when the declaration's
+/// statement says `symbol`: `far_by_symbol`), read WHETHER OR NOT the points were read
 /// whole.  A cut walk keeps what it reached (decision 12: a lower bound);
 /// and the symbol the
 /// reference names stays with the declaration it sits in, so the core keeps
 /// the seed's rows from the pairs that survive instead of testing them back.
 pub(crate) fn walk_referring_paired(
     points: &Relation,
+    far_by_symbol: bool,
     vis: &EphVisibility,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql("SELECT pt.near_symbol AS near_symbol, pd.symbol AS symbol, pd.id AS id, ")
-        .thing("pd")
+        .thing_in("pd", far_by_symbol)
         .sql(format!(
             " AS thing FROM {points} pt {around} WHERE ",
             points = points.name(),
@@ -579,7 +581,7 @@ mod agreement {
         // with the symbol its reference names.
         let points =
             Relation::new("points", walk_points_paired(&seed_set, test, &vis)).bounded(100_000);
-        let around = Relation::new("around", walk_referring_paired(&points, &vis));
+        let around = Relation::new("around", walk_referring_paired(&points, false, &vis));
         let paired: Vec<(i64, i64)> = f
             .rows(with::<(BigInt, BigInt)>(
                 vec![points, around],

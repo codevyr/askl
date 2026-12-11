@@ -620,6 +620,13 @@ pub(super) async fn count_walks(
                     (End::Child, Arm::References) => CountedWalk::ReferencesTo(refs()),
                     (End::Parent, Arm::References) => CountedWalk::ReferencesIn(refs()),
                     (End::Parent, Arm::Containment) => CountedWalk::HeldBy,
+                    // From a child that says `symbol`, every instance of
+                    // its symbols (`DECISIONS.md` §4h); else its rows.
+                    (End::Child, Arm::Containment)
+                        if statements[condition(line).child - 1].stands_for_symbols() =>
+                    {
+                        CountedWalk::HoldingSymbols
+                    }
                     (End::Child, Arm::Containment) => CountedWalk::Holding,
                 };
                 asked.push((at, SideCount::of_ids(ids, counted, bound), seed));
@@ -908,6 +915,8 @@ impl Nodes<'_> {
             // No statement in its braces (in the core or not): what it keeps
             // is what the line to its parent reaches (unit W1).
             childless: statement.children().all(|c| c.is_context_line()),
+            // It stands for symbols, not instances (`DECISIONS.md` §4h).
+            by_symbol: statement.stands_for_symbols(),
             beyond,
         }
     }

@@ -50,11 +50,15 @@ pub enum CountedWalk {
     /// An extent walk: the instances the rows' extents hold.  Counted in
     /// instances.
     HeldBy,
-    /// An extent walk: the instances whose extents hold an instance of the
-    /// rows' SYMBOLS (a walk along containment from a child, unit A4d; from
-    /// every instance of the child's symbols, unit U3, as the compiled read
-    /// walks it).  Counted in instances (pairs).
+    /// An extent walk: the instances whose extents hold the rows (a walk
+    /// along containment from a child, unit A4d: a containment row reaches
+    /// the held instance, `DECISIONS.md` §4h).  Counted in instances
+    /// (pairs).
     Holding,
+    /// The same from a child that says `symbol` (§4h): the instances whose
+    /// extents hold an instance of the rows' SYMBOLS, from every instance
+    /// of them.  Counted in instances (pairs).
+    HoldingSymbols,
 }
 
 /// The rows a count walks from.
@@ -172,7 +176,8 @@ impl SideCount {
             }
             CountedWalk::ReferencesIn(test) => references_in::role_body(&seed_set, test, vis),
             CountedWalk::HeldBy => has_role_cte_body(&seed_set, true, vis),
-            CountedWalk::Holding => {
+            CountedWalk::Holding => has_role_cte_body(&seed_set, false, vis),
+            CountedWalk::HoldingSymbols => {
                 // From every instance of the seed's symbols (unit U3), read
                 // to the walk's budget: past it, the walk is a lower bound.
                 let seed_rows = Relation::new(
@@ -199,7 +204,7 @@ impl SideCount {
         // A walk up starts from every instance of the seed's symbols (unit
         // U3): when those ran past the budget, the walk did not start from
         // all of them, and the seed is reported past its bound.
-        let seeded = if self.walk == CountedWalk::Holding {
+        let seeded = if self.walk == CountedWalk::HoldingSymbols {
             format!(
                 "(SELECT count(*) FROM {seed}) + CASE WHEN (SELECT count(*) FROM count_instances) > {} \
                  THEN {} ELSE 0 END",
@@ -291,7 +296,8 @@ mod tests {
     }
 
     /// Each count is two bounded, materialised steps, the seed and the walk
-    /// (a walk up a third, the instances of the seed's symbols, unit U3),
+    /// (a walk up from a child that says `symbol` a third, the instances of
+    /// the seed's symbols, `DECISIONS.md` §4h),
     /// and one row of two counts; the bounds are the budgets plus one; the
     /// walk is the probe's.
     #[test]
@@ -310,6 +316,7 @@ mod tests {
             ),
             (CountedWalk::HeldBy, "AS \"container_instances\""),
             (CountedWalk::Holding, "AS \"container_instances\""),
+            (CountedWalk::HoldingSymbols, "AS \"container_instances\""),
         ] {
             let side = SideCount::new(kfree(), walk, 30_000, 500_000);
             let sql = text(&side.render(&vis));
@@ -335,11 +342,12 @@ mod tests {
                 ),
                 "{walk:?}: {sql}"
             );
-            // A walk up starts from every instance of the seed's symbols
-            // (unit U3), bounded by the walk's budget.
+            // A walk up from a child that says `symbol` starts from every
+            // instance of the seed's symbols, bounded by the walk's budget;
+            // any other walk from the seed's rows (§4h).
             assert_eq!(
                 sql.contains("count_instances AS MATERIALIZED (") && sql.contains(" LIMIT 30001) "),
-                walk == CountedWalk::Holding,
+                walk == CountedWalk::HoldingSymbols,
                 "{walk:?}: {sql}"
             );
             // No order is paid for: a count has none to keep.
@@ -359,6 +367,7 @@ mod tests {
             CountedWalk::ReferencesIn(every()),
             CountedWalk::HeldBy,
             CountedWalk::Holding,
+            CountedWalk::HoldingSymbols,
         ] {
             let sql = text(
                 &SideCount::new(
@@ -376,13 +385,29 @@ mod tests {
 
     /// A count seeded by ids reads those ids, bound, as its seed (never
     /// past its bound: the bound is their number); a walk along containment
-    /// from a child reads what holds the ids.
+    /// from a child reads what holds the ids (`DECISIONS.md` §4h: a
+    /// containment row reaches the held instance), or, from a child that
+    /// says `symbol`, what holds an instance of their symbols.
     #[test]
     fn a_count_from_ids_reads_them_as_its_seed() {
         let eph = eph();
         let vis = EphVisibility::combined(&eph);
         let ids = SymbolInstanceId::all([9, 3, 5]);
-        let side = SideCount::of_ids(ids, CountedWalk::Holding, 500_000);
+        let held = SideCount::of_ids(ids.clone(), CountedWalk::Holding, 500_000);
+        let sql = text(&held.render(&vis));
+        assert!(
+            sql.contains("symbol_instances.id IN (SELECT id FROM count_seed)")
+                && !sql.contains("count_instances"),
+            "the containers of the seed's rows: {sql}"
+        );
+        assert!(
+            sql.contains(
+                "SELECT (SELECT count(*) FROM count_walk) AS walked, \
+                 (SELECT count(*) FROM count_seed) AS seeded"
+            ),
+            "{sql}"
+        );
+        let side = SideCount::of_ids(ids, CountedWalk::HoldingSymbols, 500_000);
         let sql = text(&side.render(&vis));
         assert!(sql.contains(" LIMIT 4) "), "the seed's bound: {sql}");
         assert!(sql.contains(" LIMIT 500001) "), "{sql}");

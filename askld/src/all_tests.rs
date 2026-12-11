@@ -3965,63 +3965,87 @@ fn unfolded_refs_type_reaches_through_nested_type() {
 }
 
 // ============================================================================
-// Children of a held symbol — statements connect through symbols
+// Children of a held instance — a statement stands for instances
 // ============================================================================
 //
 // Test data (in test_input_b.sql): macro M has expansion instances inside two
 // different functions (e, g) in the same file.  M-in-e references data x;
 // M-in-g references data y.
 //
-// Until unit U3 these tests asked that `{}` below M use only the M instance
-// its parent holds ("scoped children"): `"e" { "M" {} }` answered e, M-in-e
-// and x.  The law (`DECISIONS.md` §4g) connects statements through SYMBOLS:
-// e holds an instance of the symbol M, M's own (empty) braces hold of each
-// of its things, so both of M's rows are M's answer, and the optional
-// statement below lists what each of them relates to: x and y.  The oracle
-// (`reference_answer`) answers the same.
+// `DECISIONS.md` §4h (law M): a statement stands for instances, and a
+// containment row reaches the held instance, so `{}` below M uses only the M
+// instance its parent holds ("scoped children", as before unit U3):
+// `"e" { "M" {} }` answers e, M-in-e and x.  Marked `symbol`, M stands for
+// its symbol, the union of its instances: both of M's rows, and `{}` lists
+// what each relates to, x and y (what units U3 to U4b answered unmarked).
+// The oracle (`reference_answer`) answers the same.
 
-#[test]
-fn scoped_children_e_m() {
-    // "e" { "M" {} } — M has instances inside both e [950,959) and g [970,979).
-    // e holds M; both of M's things meet M's braces, so both rows are kept,
-    // and {} lists what each refers to: x (from M in e) and y (from M in g).
-    const QUERY: &str = r#""e" { "M" {} }"#;
-    let res = run_query(TEST_INPUT_B, QUERY);
-
-    println!("{:#?}", res.nodes);
-    println!("{:#?}", res.edges);
-
+/// Each of `present` is a node of `res`, and none of `absent`.
+fn nodes_are(
+    res: &crate::statement::ExecutionResult,
+    present: &[(i64, &str)],
+    absent: &[(i64, &str)],
+) {
     let nodes = res.nodes.as_vec();
-    for (id, what) in [
-        (95, "e"),
-        (200, "M inside e"),
-        (201, "M inside g: a thing of the symbol e holds"),
-        (210, "x (child of M in e)"),
-        (211, "y (child of M in g)"),
-    ] {
-        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    for (id, what) in present {
+        assert!(nodes.contains(&SymbolInstanceId::new(*id)), "{what}");
+    }
+    for (id, what) in absent {
+        assert!(!nodes.contains(&SymbolInstanceId::new(*id)), "not {what}");
     }
 }
 
 #[test]
-fn scoped_children_g_m() {
-    // Symmetric: "g" { "M" {} } keeps both of M's rows and lists x and y.
-    const QUERY: &str = r#""g" { "M" {} }"#;
-    let res = run_query(TEST_INPUT_B, QUERY);
-
+fn scoped_children_e_m() {
+    // "e" { "M" {} } — M has instances inside both e [950,959) and g [970,979).
+    // e holds the M inside e, which refers to x: the M inside g and y are
+    // not reached.
+    let res = run_query(TEST_INPUT_B, r#""e" { "M" {} }"#);
     println!("{:#?}", res.nodes);
     println!("{:#?}", res.edges);
+    nodes_are(
+        &res,
+        &[(95, "e"), (200, "M inside e"), (210, "x (child of M in e)")],
+        &[(201, "M inside g"), (211, "y (child of M in g)")],
+    );
+    // Marked, M stands for its symbol: both rows, x and y.
+    let res = run_query(TEST_INPUT_B, r#""e" { "M" symbol {} }"#);
+    nodes_are(
+        &res,
+        &[
+            (95, "e"),
+            (200, "M inside e"),
+            (201, "M inside g: an instance of the symbol e holds"),
+            (210, "x (child of M in e)"),
+            (211, "y (child of M in g)"),
+        ],
+        &[],
+    );
+}
 
-    let nodes = res.nodes.as_vec();
-    for (id, what) in [
-        (97, "g"),
-        (201, "M inside g"),
-        (200, "M inside e: a thing of the symbol g holds"),
-        (211, "y (child of M in g)"),
-        (210, "x (child of M in e)"),
-    ] {
-        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
-    }
+#[test]
+fn scoped_children_g_m() {
+    // Symmetric: "g" { "M" {} } finds y, not x; marked, both.
+    let res = run_query(TEST_INPUT_B, r#""g" { "M" {} }"#);
+    println!("{:#?}", res.nodes);
+    println!("{:#?}", res.edges);
+    nodes_are(
+        &res,
+        &[(97, "g"), (201, "M inside g"), (211, "y (child of M in g)")],
+        &[(200, "M inside e"), (210, "x (child of M in e)")],
+    );
+    let res = run_query(TEST_INPUT_B, r#""g" { "M" symbol {} }"#);
+    nodes_are(
+        &res,
+        &[
+            (97, "g"),
+            (201, "M inside g"),
+            (200, "M inside e: an instance of the symbol g holds"),
+            (211, "y (child of M in g)"),
+            (210, "x (child of M in e)"),
+        ],
+        &[],
+    );
 }
 
 // ============================================================================
@@ -4035,39 +4059,55 @@ fn scoped_children_g_m() {
 fn label_scoped_children_e_m() {
     // Label the children of M below e, reference from another branch.
     // @res "e" { "M" { @found } }; #found
-    // M is kept with both its rows (e holds the symbol), so the labelled
-    // node lists what each refers to: x and y.
-    const QUERY: &str = r#"@res "e" { "M" { @found } }; #found"#;
-    let res = run_query(TEST_INPUT_B, QUERY);
-
-    let nodes = res.nodes.as_vec();
-    for (id, what) in [
-        (95, "e"),
-        (200, "M inside e"),
-        (201, "M inside g"),
-        (210, "x (child of M in e)"),
-        (211, "y (child of M in g)"),
-    ] {
-        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
-    }
+    // e holds the M inside e (`DECISIONS.md` §4h), so the labelled node
+    // lists what it refers to: x, not y.  Marked, both of M's rows: x and y.
+    let res = run_query(TEST_INPUT_B, r#"@res "e" { "M" { @found } }; #found"#);
+    nodes_are(
+        &res,
+        &[(95, "e"), (200, "M inside e"), (210, "x (child of M in e)")],
+        &[(201, "M inside g"), (211, "y (child of M in g)")],
+    );
+    let res = run_query(
+        TEST_INPUT_B,
+        r#"@res "e" { "M" symbol { @found } }; #found"#,
+    );
+    nodes_are(
+        &res,
+        &[
+            (95, "e"),
+            (200, "M inside e"),
+            (201, "M inside g"),
+            (210, "x (child of M in e)"),
+            (211, "y (child of M in g)"),
+        ],
+        &[],
+    );
 }
 
 #[test]
 fn label_scoped_children_g_m() {
     // Symmetric: the children of M below g.
-    const QUERY: &str = r#"@res "g" { "M" { @found } }; #found"#;
-    let res = run_query(TEST_INPUT_B, QUERY);
-
-    let nodes = res.nodes.as_vec();
-    for (id, what) in [
-        (97, "g"),
-        (201, "M inside g"),
-        (200, "M inside e"),
-        (211, "y (child of M in g)"),
-        (210, "x (child of M in e)"),
-    ] {
-        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
-    }
+    let res = run_query(TEST_INPUT_B, r#"@res "g" { "M" { @found } }; #found"#);
+    nodes_are(
+        &res,
+        &[(97, "g"), (201, "M inside g"), (211, "y (child of M in g)")],
+        &[(200, "M inside e"), (210, "x (child of M in e)")],
+    );
+    let res = run_query(
+        TEST_INPUT_B,
+        r#"@res "g" { "M" symbol { @found } }; #found"#,
+    );
+    nodes_are(
+        &res,
+        &[
+            (97, "g"),
+            (201, "M inside g"),
+            (200, "M inside e"),
+            (211, "y (child of M in g)"),
+            (210, "x (child of M in e)"),
+        ],
+        &[],
+    );
 }
 
 #[test]
@@ -4103,8 +4143,8 @@ fn label_refs_scoped_to_parent() {
 fn label_two_branches_different_scopes() {
     // Two labeled branches scoping different parents, verify they don't leak.
     // @a_branch "e" { "M" {} }; @b_branch "g" { "M" {} }
-    // Both branches exist independently; each holds the symbol M (both of
-    // its rows in each, unit U3), and each lists what M refers to.
+    // Both branches exist independently; each holds its own instance of M
+    // (`DECISIONS.md` §4h), and each lists what that instance refers to.
     const QUERY: &str = r#"@a_branch "e" { "M" {} }; @b_branch "g" { "M" {} }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4179,20 +4219,26 @@ fn label_with_unnest_has_derivation() {
 
 #[test]
 fn scoped_children_unnest_m() {
-    // "e" { "M" { unnest } } — as without unnest: both of M's rows, x and y.
-    const QUERY: &str = r#""e" { "M" { unnest } }"#;
-    let res = run_query(TEST_INPUT_B, QUERY);
-
-    let nodes = res.nodes.as_vec();
-    for (id, what) in [
-        (95, "e"),
-        (200, "M inside e"),
-        (201, "M inside g"),
-        (210, "x (child of M in e)"),
-        (211, "y (child of M in g)"),
-    ] {
-        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
-    }
+    // "e" { "M" { unnest } } — as without unnest: the M inside e and x;
+    // marked, both of M's rows, x and y.
+    let res = run_query(TEST_INPUT_B, r#""e" { "M" { unnest } }"#);
+    nodes_are(
+        &res,
+        &[(95, "e"), (200, "M inside e"), (210, "x (child of M in e)")],
+        &[(201, "M inside g"), (211, "y (child of M in g)")],
+    );
+    let res = run_query(TEST_INPUT_B, r#""e" { "M" symbol { unnest } }"#);
+    nodes_are(
+        &res,
+        &[
+            (95, "e"),
+            (200, "M inside e"),
+            (201, "M inside g"),
+            (210, "x (child of M in e)"),
+            (211, "y (child of M in g)"),
+        ],
+        &[],
+    );
 }
 
 #[test]
@@ -8261,17 +8307,21 @@ fn a_reference_comes_from_the_instance_that_encloses_it() {
         "the main that makes the call, and what it calls"
     );
 
-    // Under a `has` line the line is between /b.c and the SYMBOL `main`
-    // (`DECISIONS.md` §4g, unit U3: statements connect through symbols):
-    // /b.c holds `main`, and the thing of `main` that calls `print_version`
-    // is the one in /a.c.  So /b.c, that `main` and `print_version` are
-    // kept.  The index merges the two programs' `main` into one symbol;
-    // telling them apart is the indexers' work, not the law's.  (Before
-    // unit U3 the answer was empty: the line was to the instance /b.c
-    // holds, which calls nothing.)
+    // Under a containment line the line reaches the instance /b.c holds
+    // (`DECISIONS.md` §4h: a statement stands for instances), which calls
+    // nothing: empty, as before unit U3.  Marked `symbol`, `main` stands for
+    // its symbol, and the instance in /a.c calls `print_version`: /b.c,
+    // that `main` and `print_version` are kept (what units U3 to U4b
+    // answered unmarked).  The index merges the two programs' `main` into
+    // one symbol; telling them apart is the indexers' work, not the law's.
     let res = run_query(
         crate::test_util::TEST_INPUT_ONE_NAME_TWO_PROGRAMS,
         r#"file("/b.c") { func("main") { "print_version" } }"#,
+    );
+    assert!(node_ids(&res).is_empty(), "{:?}", node_ids(&res));
+    let res = run_query(
+        crate::test_util::TEST_INPUT_ONE_NAME_TWO_PROGRAMS,
+        r#"file("/b.c") { func("main") symbol { "print_version" } }"#,
     );
     assert_eq!(
         node_ids(&res),

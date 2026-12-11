@@ -33,7 +33,8 @@ pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
 pub(super) use self::filters::{PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{
-    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, SomeWord, UnnestModifier,
+    ForcedWord, LimitsVerb, NestedModifier, QuietWord, RelationshipVerb, SomeWord, SymbolWord,
+    UnnestModifier,
 };
 pub(super) use self::search::SearchSelector;
 pub(super) use self::selectors::TypeSelector;
@@ -47,6 +48,7 @@ pub(crate) fn verb_names() -> Vec<&'static str> {
         GenericSelector::NAME_ALL,
         QuietWord::NAME,
         SomeWord::NAME,
+        SymbolWord::NAME,
         ProjectFilter::NAME,
         PackageFilter::NAME,
         LabelVerb::NAME,
@@ -139,6 +141,7 @@ pub(crate) fn build_generic_verb(
         GenericSelector::NAME_ALL => GenericSelector::all(verb_span, &args),
         QuietWord::NAME => QuietWord::new(verb_span, &args),
         SomeWord::NAME => SomeWord::new(verb_span, &args),
+        SymbolWord::NAME => SymbolWord::new(verb_span, &args),
         ProjectFilter::NAME => ProjectFilter::new(verb_span, &args),
         PackageFilter::NAME => PackageFilter::new(verb_span, &args),
         LabelVerb::NAME => LabelVerb::new(verb_span, &args),

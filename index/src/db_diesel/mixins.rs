@@ -541,6 +541,18 @@ impl<ST> EphSqlBuilder<ST> {
             .sql(format!(" THEN 0 ELSE {instance}.id END"))
     }
 
+    /// THE THING of the instance row `instance` in a statement that stands
+    /// for symbols when `by_symbol` (`DECISIONS.md` §4h, the word `symbol`):
+    /// then 0 for every row (the statement's thing is the symbol, every
+    /// instance one place of it), otherwise [`Self::thing`].
+    pub(crate) fn thing_in(self, instance: &str, by_symbol: bool) -> Self {
+        if by_symbol {
+            self.sql("0::bigint")
+        } else {
+            self.thing(instance)
+        }
+    }
+
     /// `column` is the id of an instance in `set`: by array for ids already
     /// held, by subquery for a relation of the same statement (see
     /// [`InstanceSet`](super::relation::InstanceSet)).

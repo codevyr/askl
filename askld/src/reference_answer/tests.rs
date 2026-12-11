@@ -363,45 +363,67 @@ fn a_form_outside_its_scope_is_not_supported() {
 
 // ---------------------------------------------------------------- the law
 //
-// `DECISIONS.md` §4g: the conditions in a statement's braces hold of one
-// thing; statements connect through symbols.  A container row (instance
-// type 5) is one place of its container; every other row is its own thing.
-// The fixture's files under /law are described where they are inserted.
+// `DECISIONS.md` §4h, law M: a statement stands for instances, or, when it
+// says `symbol`, for symbols (the union of their instances); its braces must
+// hold of one of what it stands for.  A containment row reaches the held
+// instance, a reference row the named symbol.  A container row (instance
+// type 5) is one place of its container, which is one thing by nature.  The
+// fixture's files under /law are described where they are inserted.
 
-/// A header declares F and F's definition elsewhere refers to g: the
-/// header holds F, and F refers to g, so it is kept.
+/// A header declares F and F's definition elsewhere refers to g.  Unmarked,
+/// the header's `has` line reaches the declaration it holds, which refers to
+/// nothing: empty.  Marked, the line reaches the symbol, and some instance of
+/// it (the definition) refers to g: kept, by the definition.
 #[test]
-fn a_header_that_declares_a_function_whose_definition_refers_is_kept() {
+fn a_header_declaration_reaches_the_definition_only_through_symbol() {
     let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
     expect(
         &a,
         &[
+            (r#"file("/law/inc/lw.h")"#, &[]),
+            (r#"has func("lw_read")"#, &[]),
+            (r#""lw_check""#, &[]),
+        ],
+    );
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_read") symbol { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
             (r#"file("/law/inc/lw.h")"#, &[10061]),
-            (r#"has func("lw_read")"#, &[30010]),
+            (r#"has func("lw_read") symbol"#, &[30010]),
             (r#""lw_check""#, &[30030]),
         ],
     );
 }
 
-/// The same with two definitions, one in a file of its own directory:
-/// the header holds lw_two, and one definition refers to lw_a.
+/// The same with two definitions, one in a file of its own directory.
 #[test]
-fn a_header_over_a_function_with_two_definitions_is_kept() {
+fn a_header_over_a_function_with_two_definitions_is_kept_only_through_symbol() {
     let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#);
     expect(
         &a,
         &[
+            (r#"file("/law/inc/lw.h")"#, &[]),
+            (r#"has func("lw_two")"#, &[]),
+            (r#""lw_a""#, &[]),
+        ],
+    );
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_two") symbol { "lw_a" } }"#);
+    expect(
+        &a,
+        &[
             (r#"file("/law/inc/lw.h")"#, &[10061]),
-            (r#"has func("lw_two")"#, &[30020]),
+            (r#"has func("lw_two") symbol"#, &[30020]),
             (r#""lw_a""#, &[30050]),
         ],
     );
 }
 
-/// Two definitions, each refers to one of the two names: no one thing meets
-/// both lines, so nothing is kept.
+/// Two definitions, each refers to one of the two names: no one instance
+/// meets both lines, so nothing is kept; the symbol meets both (each line by
+/// another instance), so marked it is kept, by both definitions.
 #[test]
-fn two_definitions_that_each_meet_one_line_keep_nothing() {
+fn two_definitions_that_each_meet_one_line_meet_both_as_a_symbol() {
     let a = adversarial(r#"func("lw_two") { "lw_a" ; "lw_b" }"#);
     expect(
         &a,
@@ -411,22 +433,109 @@ fn two_definitions_that_each_meet_one_line_keep_nothing() {
             (r#""lw_b""#, &[]),
         ],
     );
+    let a = adversarial(r#"func("lw_two") symbol { "lw_a" ; "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("lw_two") symbol"#, &[30020, 30022]),
+            (r#""lw_a""#, &[30050]),
+            (r#""lw_b""#, &[30060]),
+        ],
+    );
 }
 
 /// The definition of lw_two inside /law/drv does not refer to lw_a; the one
-/// in /law/core does.  The directory holds the symbol, and the symbol
-/// refers to lw_a, so it is kept.
+/// in /law/core does.  The directory holds an instance that does not refer
+/// to lw_a: empty.  It holds an instance of the symbol, and the symbol
+/// refers to lw_a: marked, kept.
 #[test]
-fn a_directory_over_one_definition_is_kept_when_another_definition_refers() {
+fn a_directory_over_one_definition_is_kept_through_symbol_when_another_refers() {
     let a = adversarial(r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#);
     expect(
         &a,
         &[
+            (r#"dir("/law/drv")"#, &[]),
+            (r#"has func("lw_two")"#, &[]),
+            (r#""lw_a""#, &[]),
+        ],
+    );
+    let a = adversarial(r#"dir("/law/drv") { has func("lw_two") symbol { "lw_a" } }"#);
+    expect(
+        &a,
+        &[
             (r#"dir("/law/drv")"#, &[310364]),
-            (r#"has func("lw_two")"#, &[30020]),
+            (r#"has func("lw_two") symbol"#, &[30020]),
             (r#""lw_a""#, &[30050]),
         ],
     );
+}
+
+/// A parent found from an unmarked child holds that child's instance; from
+/// a marked child, some instance of its symbol.  The definition of lw_read
+/// (in lw_read.c) refers to lw_check; lw.h holds its declaration.
+#[test]
+fn a_parent_found_from_a_child_holds_its_instance_or_with_symbol_its_symbol() {
+    let a = adversarial(r#"file { has func("lw_read") { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
+            ("file", &[10062]),
+            (r#"has func("lw_read")"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+    let a = adversarial(r#"file { has func("lw_read") symbol { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
+            ("file", &[10061, 10062]),
+            (r#"has func("lw_read") symbol"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// `symbol` on a container changes nothing: a module is one thing in its
+/// places by nature.  A marked statement without children reached by `has`
+/// keeps the held instance, as an unmarked one.  Under a marked parent a
+/// marked child is judged as before.
+#[test]
+fn symbol_on_a_container_or_a_childless_leaf_changes_nothing() {
+    let unmarked = adversarial(r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#);
+    let marked = adversarial(r#"mod("lwmod") symbol { has func("lw_check") ; has func("lw_b") }"#);
+    assert_eq!(rows(&marked)[0].1, rows(&unmarked)[0].1);
+    assert_eq!(rows(&marked)[1..], rows(&unmarked)[1..]);
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_read") symbol }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has func("lw_read") symbol"#, &[30011]),
+        ],
+    );
+    let a = adversarial(
+        r#"file("/law/inc/lw.h") symbol { has func("lw_read") symbol { "lw_check" } }"#,
+    );
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h") symbol"#, &[10061]),
+            (r#"has func("lw_read") symbol"#, &[30010]),
+            (r#""lw_check""#, &[30030]),
+        ],
+    );
+}
+
+/// A file's functions are the instances it holds, and the symbols it
+/// refers to: c1.c holds one of the ten declarations of init_module, and
+/// refers to no function.  Marked, the listing stands for the symbol: all
+/// ten.
+#[test]
+fn a_files_functions_are_its_instances_unless_symbol() {
+    let a = adversarial(r#"file("/drivers/char/c1.c") { func { } }"#);
+    assert_eq!(a.of("func { }").instances, set(&[80101]));
+    let a = adversarial(r#"file("/drivers/char/c1.c") { func symbol { } }"#);
+    assert_eq!(a.of("func symbol { }").instances.len(), 10);
 }
 
 /// A module over two files in two directories holds a function of each:
@@ -497,42 +606,66 @@ fn a_module_that_refers_to_two_names_from_two_files_is_kept() {
 }
 
 /// LW_NAME is one symbol with three definitions; only the one in lw_two_a.c
-/// names LW_T.  Every file that holds a definition of LW_NAME is kept: the
-/// index merges the name, and the law takes the symbol as it is.
+/// names LW_T.  The file that holds that definition is kept; marked, every
+/// file that holds an instance of the symbol (the index merges the name, and
+/// the law takes the symbol as it is).
 #[test]
-fn every_file_that_holds_a_merged_macro_name_is_kept() {
+fn a_merged_macro_name_keeps_its_file_or_with_symbol_every_file() {
     let a = adversarial(r#"file { has macro("LW_NAME") { "LW_T" } }"#);
     expect(
         &a,
         &[
-            ("file", &[10062, 10063, 10064]),
+            ("file", &[10063]),
             (r#"has macro("LW_NAME")"#, &[30101]),
+            (r#""LW_T""#, &[30110]),
+        ],
+    );
+    let a = adversarial(r#"file { has macro("LW_NAME") symbol { "LW_T" } }"#);
+    expect(
+        &a,
+        &[
+            ("file", &[10062, 10063, 10064]),
+            (r#"has macro("LW_NAME") symbol"#, &[30101]),
             (r#""LW_T""#, &[30110]),
         ],
     );
 }
 
-// The case table of `18-lens-language.md` §2, column Dir (rows 11a and 11b
-// kept).  Each row on the fixture's own names.
+// The case table of `18-lens-language.md` §2, under law M (`DECISIONS.md`
+// §4h): each row unmarked, and where the mark changes it, marked.  Each row
+// on the fixture's own names.
 
-/// Row 1: fs.h declares vfs_read, whose definition refers to
-/// rw_verify_area.
+/// Row 1 (the owner's ruling 1, reversed for the unmarked form): fs.h
+/// holds the declaration of vfs_read, which refers to nothing; its
+/// definition refers to rw_verify_area.
 #[test]
-fn case_1_a_header_declaration_is_kept_through_the_definition() {
+fn case_1_a_header_declaration_reaches_the_definition_only_through_symbol() {
     let a = adversarial(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
     expect(
         &a,
         &[
+            (r#"file("/include/fs.h")"#, &[]),
+            (r#"has func("vfs_read")"#, &[]),
+            (r#""rw_verify_area""#, &[]),
+        ],
+    );
+    let a = adversarial(
+        r#"file("/include/fs.h") { has func("vfs_read") symbol { "rw_verify_area" } }"#,
+    );
+    expect(
+        &a,
+        &[
             (r#"file("/include/fs.h")"#, &[10002]),
-            (r#"has func("vfs_read")"#, &[10]),
+            (r#"has func("vfs_read") symbol"#, &[10]),
             (r#""rw_verify_area""#, &[30]),
         ],
     );
 }
 
-/// Row 2: the weak and the x86 definition each refer to one name.
+/// Row 2: the weak and the x86 definition each refer to one name: no one
+/// instance does both; the symbol does.
 #[test]
-fn case_2_two_definitions_do_not_meet_two_lines_together() {
+fn case_2_two_definitions_meet_two_lines_only_as_a_symbol() {
     let a = adversarial(r#"func("hyperv_cleanup") { "hv_set_msr" ; "__weak" }"#);
     expect(
         &a,
@@ -542,25 +675,46 @@ fn case_2_two_definitions_do_not_meet_two_lines_together() {
             (r#""__weak""#, &[]),
         ],
     );
+    let a = adversarial(r#"func("hyperv_cleanup") symbol { "hv_set_msr" ; "__weak" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("hyperv_cleanup") symbol"#, &[200, 201]),
+            (r#""hv_set_msr""#, &[210]),
+            (r#""__weak""#, &[220]),
+        ],
+    );
 }
 
 /// Row 3: hyperv.h declares hyperv_cleanup, defined twice; the x86
 /// definition calls hv_set_msr.
 #[test]
-fn case_3_a_header_over_a_function_defined_twice_is_kept() {
+fn case_3_a_header_over_a_function_defined_twice_is_kept_through_symbol() {
     let a =
         adversarial(r#"file("/include/hyperv.h") { has func("hyperv_cleanup") { "hv_set_msr" } }"#);
     expect(
         &a,
         &[
+            (r#"file("/include/hyperv.h")"#, &[]),
+            (r#"has func("hyperv_cleanup")"#, &[]),
+            (r#""hv_set_msr""#, &[]),
+        ],
+    );
+    let a = adversarial(
+        r#"file("/include/hyperv.h") { has func("hyperv_cleanup") symbol { "hv_set_msr" } }"#,
+    );
+    expect(
+        &a,
+        &[
             (r#"file("/include/hyperv.h")"#, &[10005]),
-            (r#"has func("hyperv_cleanup")"#, &[201]),
+            (r#"has func("hyperv_cleanup") symbol"#, &[201]),
             (r#""hv_set_msr""#, &[210]),
         ],
     );
 }
 
-/// Row 4: two definitions, one refers to both names: that one is kept.
+/// Row 4: two definitions, one refers to both names: that one is kept,
+/// marked or not.
 #[test]
 fn case_4_the_definition_that_meets_both_lines_is_kept() {
     let a = adversarial(r#"func("lw_both") { "lw_a" ; "lw_b" }"#);
@@ -572,11 +726,21 @@ fn case_4_the_definition_that_meets_both_lines_is_kept() {
             (r#""lw_b""#, &[30060]),
         ],
     );
+    let a = adversarial(r#"func("lw_both") symbol { "lw_a" ; "lw_b" }"#);
+    expect(
+        &a,
+        &[
+            (r#"func("lw_both") symbol"#, &[30070]),
+            (r#""lw_a""#, &[30050]),
+            (r#""lw_b""#, &[30060]),
+        ],
+    );
 }
 
-/// Row 6: a macro with two definitions, each naming one: empty.
+/// Row 6: a macro with two definitions, each naming one: empty; the symbol
+/// names both.
 #[test]
-fn case_6_two_macro_definitions_do_not_meet_two_lines_together() {
+fn case_6_two_macro_definitions_meet_two_lines_only_as_a_symbol() {
     let a = adversarial(r#"macro("NULL") { "__null_zero" ; "__null_cast" }"#);
     expect(
         &a,
@@ -586,17 +750,36 @@ fn case_6_two_macro_definitions_do_not_meet_two_lines_together() {
             (r#""__null_cast""#, &[]),
         ],
     );
+    let a = adversarial(r#"macro("NULL") symbol { "__null_zero" ; "__null_cast" }"#);
+    expect(
+        &a,
+        &[
+            (r#"macro("NULL") symbol"#, &[150, 151]),
+            (r#""__null_zero""#, &[160]),
+            (r#""__null_cast""#, &[170]),
+        ],
+    );
 }
 
-/// Row 7: the directory of the header that declares lw_read is kept.
+/// Row 7: the directory of the header that declares lw_read: kept only
+/// through the symbol.
 #[test]
-fn case_7_the_directory_of_the_declaration_is_kept() {
+fn case_7_the_directory_of_the_declaration_is_kept_through_symbol() {
     let a = adversarial(r#"dir("/law/inc") { has func("lw_read") { "lw_check" } }"#);
     expect(
         &a,
         &[
+            (r#"dir("/law/inc")"#, &[]),
+            (r#"has func("lw_read")"#, &[]),
+            (r#""lw_check""#, &[]),
+        ],
+    );
+    let a = adversarial(r#"dir("/law/inc") { has func("lw_read") symbol { "lw_check" } }"#);
+    expect(
+        &a,
+        &[
             (r#"dir("/law/inc")"#, &[310161]),
-            (r#"has func("lw_read")"#, &[30010]),
+            (r#"has func("lw_read") symbol"#, &[30010]),
             (r#""lw_check""#, &[30030]),
         ],
     );
@@ -617,33 +800,52 @@ fn case_7r_the_directory_of_the_definition_is_kept() {
     );
 }
 
-/// Row 8: /drivers holds the weak hyperv_cleanup, which does not call
-/// hv_set_msr; the x86 definition outside /drivers does.  Kept, by the
-/// place that holds it (hv_common.c).
+/// Row 8 (the owner's "Yes" of 2026-12-10, now written with the mark):
+/// /drivers holds the weak hyperv_cleanup, which does not call hv_set_msr;
+/// the x86 definition outside /drivers does.  Empty; marked, kept by the
+/// place that holds an instance (hv_common.c).
 #[test]
-fn case_8_a_directory_over_the_other_definition_is_kept() {
+fn case_8_a_directory_over_the_other_definition_is_kept_through_symbol() {
     let a = adversarial(r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#);
     expect(
         &a,
         &[
+            (r#"dir("/drivers")"#, &[]),
+            (r#"has func("hyperv_cleanup")"#, &[]),
+            (r#""hv_set_msr""#, &[]),
+        ],
+    );
+    let a =
+        adversarial(r#"dir("/drivers") { has func("hyperv_cleanup") symbol { "hv_set_msr" } }"#);
+    expect(
+        &a,
+        &[
             (r#"dir("/drivers")"#, &[900003]),
-            (r#"has func("hyperv_cleanup")"#, &[201]),
+            (r#"has func("hyperv_cleanup") symbol"#, &[201]),
             (r#""hv_set_msr""#, &[210]),
         ],
     );
 }
 
-/// Row 9: a chain of two references below the declaration.
+/// Row 9: a chain of two references below the declaration: through the
+/// symbol only.
 #[test]
-fn case_9_a_chain_below_a_header_declaration_is_kept() {
+fn case_9_a_chain_below_a_header_declaration_is_kept_through_symbol() {
     let a = adversarial(
         r#"file("/law/inc/lw.h") { has func("lw_read") { func("lw_check") { "lw_deep" } } }"#,
+    );
+    assert!(
+        a.statements.iter().all(|s| s.instances.is_empty()),
+        "{a:#?}"
+    );
+    let a = adversarial(
+        r#"file("/law/inc/lw.h") { has func("lw_read") symbol { func("lw_check") { "lw_deep" } } }"#,
     );
     expect(
         &a,
         &[
             (r#"file("/law/inc/lw.h")"#, &[10061]),
-            (r#"has func("lw_read")"#, &[30010]),
+            (r#"has func("lw_read") symbol"#, &[30010]),
             (r#"func("lw_check")"#, &[30030]),
             (r#""lw_deep""#, &[30040]),
         ],
@@ -790,11 +992,14 @@ fn the_start_of_an_optional_parent_keeps_all_its_rows() {
     );
 }
 
-/// A statement with braces reached by `has` keeps the things its braces
-/// hold of, not the held instance: the definition of vfs_read, which refers
-/// to rw_verify_area, not the declaration fs.h holds.
+/// A marked statement with braces reached by `has` keeps the instances its
+/// braces hold of, not the held instance: the definition of vfs_read, which
+/// refers to rw_verify_area, not the declaration fs.h holds.  (Unmarked,
+/// the held declaration is all it stands for, and it refers to nothing.)
 #[test]
-fn a_statement_with_braces_reached_by_has_keeps_what_its_braces_hold_of() {
-    let a = adversarial(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
-    assert_eq!(a.of(r#"has func("vfs_read")"#).instances, set(&[10]));
+fn a_marked_statement_with_braces_reached_by_has_keeps_what_its_braces_hold_of() {
+    let a = adversarial(
+        r#"file("/include/fs.h") { has func("vfs_read") symbol { "rw_verify_area" } }"#,
+    );
+    assert_eq!(a.of(r#"has func("vfs_read") symbol"#).instances, set(&[10]));
 }
