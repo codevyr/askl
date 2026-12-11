@@ -23,22 +23,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 2
 funnel: roots=all
 query:
@@ -62,22 +62,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 3
 funnel: roots=all
 query:
@@ -101,20 +101,20 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #50ce7db616aa3b0d "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #65fc601c8f601413 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #7166985bf980802c "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #9a0df23cb60e43ea "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1001
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
-    1x cached/Plain #e2f6b02ecae364b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #f639fc93aa04071d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 4
@@ -140,20 +140,20 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #50ce7db616aa3b0d "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #65fc601c8f601413 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #7166985bf980802c "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #9a0df23cb60e43ea "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8 1001
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
-    1x cached/Plain #e2f6b02ecae364b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #f639fc93aa04071d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 5
@@ -179,22 +179,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1001
+    1x cached/Plain #131601446db94e93 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #748125e02cf3bf91 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #99de8d6a89a6f74d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #c649a8b9a12c6dce "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
     1x cached/Plain #f9bb5ab6b71ff2b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #fb4e88f1c8e0dac1 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 6
 funnel: roots=all
 query:
@@ -218,22 +218,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1001
+    1x cached/Plain #131601446db94e93 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #748125e02cf3bf91 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #99de8d6a89a6f74d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #c649a8b9a12c6dce "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
     1x cached/Plain #f9bb5ab6b71ff2b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #fb4e88f1c8e0dac1 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 7
 funnel: roots=all
 query:
@@ -249,7 +249,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 2
     1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -260,6 +260,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #5d80059bd9bc3470 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
@@ -268,8 +270,6 @@ sql:
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #cb5fcd75fbda6538 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
     1x cached/Plain #e1bd6c24d28d3ef1 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 8
@@ -287,7 +287,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 2
     1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -298,6 +298,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #5d80059bd9bc3470 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
@@ -306,8 +308,6 @@ sql:
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #cb5fcd75fbda6538 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
     1x cached/Plain #e1bd6c24d28d3ef1 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 9
@@ -327,7 +327,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[30]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[30]; int8 2
     1x cached/Persistent #4678f5603d3b2d2b "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #750c52e373a23d85 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -344,10 +344,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 10
 funnel: roots=all
 query:
@@ -365,7 +365,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[30]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[30]; int8 2
     1x cached/Persistent #4678f5603d3b2d2b "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #750c52e373a23d85 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -382,10 +382,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 11
 funnel: roots=all
 query:
@@ -405,7 +405,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[110]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[110]; int8 2
     1x cached/Persistent #487216d8ecd24398 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8 10001
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -420,10 +420,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8[] ARRAY[100]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
 === query 12
 funnel: roots=all
 query:
@@ -443,7 +443,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[110]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[110]; int8 2
     1x cached/Persistent #487216d8ecd24398 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8 10001
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -458,10 +458,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8[] ARRAY[100]; int8 1001
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'kept'; int8 1
 === query 13
 funnel: roots=all
 query:
@@ -479,7 +479,7 @@ sql:
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 1
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[60]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[60]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -492,6 +492,8 @@ sql:
         binds: 
     1x cached/Plain #25f72b33b68d1917 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1
     1x cached/Plain #6b825111d609cc80 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #b50dcef045990b7a "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
@@ -500,8 +502,6 @@ sql:
         binds: int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1001
 === query 14
 funnel: roots=all
 query:
@@ -519,7 +519,7 @@ sql:
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 1
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[60]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[60]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -532,6 +532,8 @@ sql:
         binds: 
     1x cached/Plain #25f72b33b68d1917 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1
     1x cached/Plain #6b825111d609cc80 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #b50dcef045990b7a "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
@@ -540,8 +542,6 @@ sql:
         binds: int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1001
 === query 15
 funnel: roots=all
 query:
@@ -559,7 +559,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[70]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[70]; int8 2
     1x cached/Persistent #4678f5603d3b2d2b "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #750c52e373a23d85 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -576,10 +576,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
 === query 16
 funnel: roots=all
 query:
@@ -597,7 +597,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[70]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[70]; int8 2
     1x cached/Persistent #4678f5603d3b2d2b "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #750c52e373a23d85 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -614,10 +614,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
 === query 17
 funnel: roots=all read_cap=1
 query:
@@ -656,8 +656,8 @@ sql:
         binds: int4 0
     1x cached/Plain #c93b34492c181bd2 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 2
+    1x cached/Plain #f23abbf93e17e24b "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1
 === query 18
 funnel: roots=all
 query:
@@ -673,7 +673,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 2
     1x cached/Persistent #97b9dd77f5ef23c8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -688,12 +688,12 @@ sql:
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #1fe8499bb50b06e0 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d56d75265453beee "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
 === query 19
 funnel: roots=all
 query:
@@ -717,22 +717,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'hidden'; int8 1
 === query 20
 funnel: roots=all
 query:
@@ -749,7 +749,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[140]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[140]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[140]; int8 2
     1x cached/Persistent #4678f5603d3b2d2b "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[140]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #750c52e373a23d85 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
@@ -764,10 +764,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[140]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8 1
 === query 21
 funnel: roots=all
 query:
@@ -791,22 +791,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[140]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[140]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[140]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[130]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'GEN_Z'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[140]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'gen_only'; int8 1
 === query 22
 funnel: roots=all
 query:
@@ -830,7 +830,7 @@ sql:
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #9d95fa0afde83edb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8[] ARRAY[70,100,110]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8[] ARRAY[70,100,110]; int8 4
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -839,8 +839,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #5d80059bd9bc3470 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
-    1x cached/Plain #74c3aec6012aade5 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 1001
+    1x cached/Plain #aa41bcc1616a9ad1 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #c319abb64c386b13 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
@@ -866,6 +866,8 @@ layers:
 probes:
     resolved=None "\"bare_slot\" or \"kept\" or \"lock\" { refs }"
 sql:
+    1x cached/Persistent #2d56db9b7cdf3a2a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8[] ARRAY[6,9,10]; int8 21
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -874,14 +876,12 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8 3
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Persistent cut unordered #e87242899cac3c8a "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 3
+    1x cached/Plain #3f45e26f698d9d76 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #cfedfaecb77aa502 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[70,100,110]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70,100,110]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21
-    1x cached/Plain cut unordered #74c3aec6012aade5 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bare_slot'; text 'kept'; text 'lock'; int8 3
 === query 24
 funnel: roots=all
 query:
@@ -899,19 +899,19 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[20]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[20]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[4]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8 2
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #5d80059bd9bc3470 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
     1x cached/Plain #e1bd6c24d28d3ef1 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 25
@@ -931,7 +931,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[20]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[20]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -942,12 +942,12 @@ sql:
         binds: 
     1x cached/Plain #25f72b33b68d1917 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #b960473dc2ff2212 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
 === query 26
 funnel: roots=all
 query:
@@ -986,7 +986,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,40,60,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[40]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[40]; int8 2
     1x cached/Persistent #9644896089b509d1 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -997,10 +997,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10,20,60,500,510]; int8 6
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[4]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1
 === query 27
 funnel: roots=all
 query:
@@ -1019,19 +1019,19 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_Y'; int8[] ARRAY[80]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_Y'; int8[] ARRAY[80]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[8]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int8 1001
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[90]; int8 2
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_Y'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_Y'; int8 1
     1x cached/Plain #5d80059bd9bc3470 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_Y'; int8 1001
     1x cached/Plain #e1bd6c24d28d3ef1 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[80]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
 === query 28
@@ -1063,7 +1063,7 @@ sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8[] ARRAY[90]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8[] ARRAY[90]; int8 2
     1x cached/Persistent #9644896089b509d1 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -1074,10 +1074,10 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[80,500,510]; int8 4
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[8]; int8[] ARRAY[1000001]; int8[] ARRAY[90]; int4 1
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'both'; int8 1
 === query 29
 funnel: roots=all
 query:
@@ -1098,22 +1098,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 30
 funnel: roots=all
 query:
@@ -1134,22 +1134,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; text 'ops'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 31
 funnel: roots=all
 query:
@@ -1172,20 +1172,20 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #1a1fc30d9fa8bc5d "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8 1001
+    1x cached/Plain #5942ca23da26b55e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8 1
+    1x cached/Plain #67b247873e7d4aa6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #8b439377f8a4d6b9 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #8ea0799c94988002 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
 === query 32
 funnel: roots=all
 query:
@@ -1208,20 +1208,20 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #1a1fc30d9fa8bc5d "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8 1001
+    1x cached/Plain #5942ca23da26b55e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int8 1
+    1x cached/Plain #67b247873e7d4aa6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #8b439377f8a4d6b9 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #8ea0799c94988002 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/ops.h'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
 === query 33
 funnel: roots=all
 query:
@@ -1242,22 +1242,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 34
 funnel: roots=all
 query:
@@ -1278,22 +1278,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1
     1x cached/Plain #79e52dd230b2a069 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #a91d845cf244afc3 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1001
-    1x cached/Plain #b001622e8b95ede6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Plain #baa2868585f9de31 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d585ac7ba507c6b6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int8 1001
+    1x cached/Plain #dca928929b3d3e09 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'DEFINE_X'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my_read'; int8 1
 === query 35
 funnel: roots=all
 query:
@@ -1310,7 +1310,7 @@ sql:
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 1
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -1321,6 +1321,8 @@ sql:
         binds: 
     1x cached/Plain #25f72b33b68d1917 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #6b825111d609cc80 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #b50dcef045990b7a "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
@@ -1329,8 +1331,6 @@ sql:
         binds: int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
 === query 36
 funnel: roots=all
 query:
@@ -1347,7 +1347,7 @@ sql:
     1x cached/Persistent #54c12d85ffce6527 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 6; int8 1
     1x cached/Persistent #594117710bd70a82 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[100]; int8 2
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #e8c3445b8e058b45 "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -1358,6 +1358,8 @@ sql:
         binds: 
     1x cached/Plain #25f72b33b68d1917 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #6b825111d609cc80 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #b50dcef045990b7a "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
@@ -1366,8 +1368,6 @@ sql:
         binds: int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int4 6; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
 === query 37
 funnel: roots=all
 query:
@@ -1388,14 +1388,14 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8 1001
-    1x cached/Plain #9198350d39c2cc2f "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #f9df607273ff367b "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 38
 funnel: roots=all
 query:
@@ -1416,14 +1416,14 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8 1001
-    1x cached/Plain #9198350d39c2cc2f "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #f9df607273ff367b "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'zz%'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 39
 funnel: roots=all
 query:
@@ -1444,22 +1444,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1001
+    1x cached/Plain #131601446db94e93 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #748125e02cf3bf91 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #99de8d6a89a6f74d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #c649a8b9a12c6dce "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
     1x cached/Plain #f9bb5ab6b71ff2b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #fb4e88f1c8e0dac1 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 40
 funnel: roots=all
 query:
@@ -1480,22 +1480,22 @@ sql:
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
     2x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
-    1x cached/Plain #65b49be9a5c3272f "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1001
+    1x cached/Plain #131601446db94e93 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1
     1x cached/Plain #748125e02cf3bf91 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #99de8d6a89a6f74d "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #ab46599b527d075f "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8 1
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #c649a8b9a12c6dce "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int8 1001
     1x cached/Plain #f9bb5ab6b71ff2b7 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #fb4e88f1c8e0dac1 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'bare_slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'my\_%'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
 === query 41
 funnel: roots=all
 query:
@@ -1524,18 +1524,18 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #a66408ebe64f9155 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d86457f28fc5d922 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #d9a2b01450a56099 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+    1x cached/Plain #e2f01a731fa51938 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1
 === query 42
 funnel: roots=all
 query:
@@ -1564,18 +1564,18 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #a66408ebe64f9155 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #d86457f28fc5d922 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #d9a2b01450a56099 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+    1x cached/Plain #e2f01a731fa51938 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'plain'; int8 1
 === query 43
 funnel: roots=all
 query:
@@ -1600,16 +1600,16 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #0930b656647275e9 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #1419c72aa118a142 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #560a5e19bcb86c7e "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #c04b8a05c510c52b "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1
 === query 44
 funnel: roots=all
 query:
@@ -1634,13 +1634,13 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
     1x cached/Plain #0930b656647275e9 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #1419c72aa118a142 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #4f687c53a828479e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1
     1x cached/Plain #560a5e19bcb86c7e "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
         binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
-    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int8 1001
+    1x cached/Plain #c04b8a05c510c52b "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text 'slot'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[70]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'lock'; int8 1

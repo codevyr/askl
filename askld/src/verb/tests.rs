@@ -38,7 +38,7 @@ async fn test_select_matching_name() {
                 index::db_diesel::ScopeContext::Absent,
                 index::db_diesel::ScopeContext::Absent,
                 index::db_diesel::FamilyDemands::default(),
-                index::db_diesel::ReadBound::of(&eph, true),
+                index::db_diesel::ReadBound::of(&eph),
                 &eph,
             )
             .await

@@ -21,8 +21,9 @@
 --     direct  (func)  held, and called by name too.
 --     stored  (func)  held, and named only where nothing is stated.
 --     M       (macro) its body CALLs one `twin` and names the other.
---     twin    (func)  two static functions of one name; the first has a
---                     declaration as well.
+--     twin    (func)  three static functions of one name; the first has a
+--                     declaration as well; nothing names the third (a
+--                     name of more symbols than a cap of two, unit U2b).
 --     M2      (macro) its body names the `twin` that `M` calls.
 --     user_of_m (func) uses `M` and `M2`.
 --     noisy   (func)  names `maybe` eleven times, nothing stated.
@@ -139,7 +140,8 @@ VALUES (21, 'multi',   1, 1, 1),
        (36, 'q_read',  1, 1, 1),
        (37, 'leaf',    1, 1, 1),
        (38, 'fp',      1, 6, 1),
-       (39, 'g_read',  1, 1, 1);
+       (39, 'g_read',  1, 1, 1),
+       (40, 'twin',    1, 1, 1);
 
 INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
 VALUES (210, 21, 1, int4range(4000, 4200), 1),   -- multi
@@ -160,7 +162,8 @@ VALUES (210, 21, 1, int4range(4000, 4200), 1),   -- multi
        (360, 36, 1, int4range(5200, 5250), 1),   -- q_read
        (370, 37, 1, int4range(5300, 5350), 1),   -- leaf
        (380, 38, 1, int4range(5400, 5410), 1),   -- fp
-       (390, 39, 1, int4range(5500, 5550), 1);   -- g_read
+       (390, 39, 1, int4range(5500, 5550), 1),   -- g_read
+       (400, 40, 1, int4range(5600, 5650), 1);   -- twin (a third, named by nothing)
 
 -- Inside `multi`: six calls through a slot, one call by name ...
 INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range, roles)

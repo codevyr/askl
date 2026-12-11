@@ -121,9 +121,6 @@ pub(crate) struct FromNeighbour {
     /// stands for every instance of its symbol, and a line is followed from
     /// any of them (unit M2).
     by_symbol: bool,
-    /// The neighbour's rows stopped at the result budget; carried to the
-    /// statement read from a parent.
-    budget_bounded: bool,
     /// How far the statement reaches into containment
     /// ([`Statement::listing_mode`]).
     mode: TraversalMode,
@@ -177,16 +174,12 @@ impl FromNeighbour {
                 },
             ),
         };
-        let bound = ReadBound::of(
-            &ctx.eph,
-            !either_side_scoped(&parent_scope, &children_scope),
-        );
+        let bound = ReadBound::of(&ctx.eph);
         Some(FromNeighbour {
             at,
             edge,
             rows,
             by_symbol: neighbour.stands_for_symbols(),
-            budget_bounded: selection.budget_bounded,
             mode: statement.listing_mode(),
             lists: statement.get_state().role == Role::Optional,
             parent_scope,
@@ -284,9 +277,6 @@ pub(crate) async fn read(
     )
     .await
     .map_err(|e| failed(statement, "read its rows by id", e))?;
-    if from.at == Neighbour::Parent {
-        selection.budget_bounded |= from.budget_bounded;
-    }
     // What is read from a cut neighbour is cut: it relates to the rows the
     // neighbour holds, not to all it means.
     if capped || from.rows.is_cut() {

@@ -125,6 +125,51 @@ impl Diagnostic {
         Self::truncation(span, message)
     }
 
+    /// What a statement read on its own says of its cut selection (unit
+    /// U2b): every symbol there, some shown in part ([`Self::shown_in_part`]),
+    /// or symbols missing ([`Self::incomplete`]).
+    pub fn cut_read(span: Span, selection: &index::db_diesel::Selection) -> Self {
+        if selection.shown_in_part() {
+            let symbols = selection
+                .nodes
+                .iter()
+                .map(|n| n.symbol_id())
+                .collect::<std::collections::HashSet<_>>()
+                .len();
+            Self::shown_in_part(span, symbols)
+        } else {
+            Self::incomplete(span)
+        }
+    }
+
+    /// SHOWN IN PART (unit U2b): a read kept to the read cap found every
+    /// symbol of the statement at `span` (`symbols` of them) and ran past its
+    /// limit of rows, so some symbols are shown with only some of their
+    /// rows, and what is read from those rows may be missing lines.
+    pub fn shown_in_part(span: Span, symbols: usize) -> Self {
+        let text = Self::quote(span.as_str());
+        let found = if symbols == 1 {
+            format!(
+                "the 1 symbol in `{text}` is here, but not every instance of it was read: the \
+                 read stopped at its limit of rows, so a line from an instance it left out may \
+                 be missing"
+            )
+        } else {
+            format!(
+                "all {symbols} symbols in `{text}` are here, but not every instance of them \
+                 was read: the read stopped at its limit of rows, so a line from an instance it \
+                 left out may be missing"
+            )
+        };
+        Self::truncation(
+            span,
+            format!(
+                "{found}. Narrow it with a name or glob, a type filter, `hide(...)`, \
+                 `project(...)`, or fewer hops"
+            ),
+        )
+    }
+
     /// A statement's text on one line, cut to a length that still tells it from
     /// its neighbours. "An optional statement that passes over a folded symbol
     /// says so." `names` are the symbols the statement at `span` would also

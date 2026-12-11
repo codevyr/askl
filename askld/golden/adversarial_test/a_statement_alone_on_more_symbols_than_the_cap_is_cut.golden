@@ -1,0 +1,32 @@
+# golden answers of adversarial_test::a_statement_alone_on_more_symbols_than_the_cap_is_cut; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact adversarial_test::a_statement_alone_on_more_symbols_than_the_cap_is_cut ) </dev/null
+=== query 1
+funnel: roots=all read_cap=8
+query:
+    func(g"drv*")
+answer:
+    node 4010 of 401 "drv1_probe" path=drv1_probe type=1 scope=Some(1) leaf="drv1_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[100,150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4020 of 402 "drv2_probe" path=drv2_probe type=1 scope=Some(1) leaf="drv2_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[200,250) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4030 of 403 "drv3_probe" path=drv3_probe type=1 scope=Some(1) leaf="drv3_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[300,350) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4040 of 404 "drv4_probe" path=drv4_probe type=1 scope=Some(1) leaf="drv4_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[400,450) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4050 of 405 "drv5_probe" path=drv5_probe type=1 scope=Some(1) leaf="drv5_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[500,550) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4060 of 406 "drv6_probe" path=drv6_probe type=1 scope=Some(1) leaf="drv6_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[600,650) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4070 of 407 "drv7_probe" path=drv7_probe type=1 scope=Some(1) leaf="drv7_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[700,750) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4080 of 408 "drv8_probe" path=drv8_probe type=1 scope=Some(1) leaf="drv8_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[800,850) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+    node 4090 of 409 "drv9_probe" path=drv9_probe type=1 scope=Some(1) leaf="drv9_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[900,950) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
+warnings:
+    Truncation at 0..13 "func(g\"drv*\")": "too many results in `func(g\"drv*\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=None "func(g\"drv*\")"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4010,4020,4030,4040,4050,4060,4070,4080,4090]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #902e024b710e365d "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'drv%'; int8[] ARRAY[401,402,403,404,405,406,407,408,409]; int8 81
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[4010,4020,4030,4040,4050,4060,4070,4080,4090]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #fc5ebfdbbceabdd9 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'drv%'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'drv%'; int8 1

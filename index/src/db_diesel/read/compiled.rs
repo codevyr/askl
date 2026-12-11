@@ -195,9 +195,13 @@
 //! and at most `cap × KEPT_ROWS_PER_CAP` rows in all (the kept-rows budget,
 //! 10,000 at the default cap; not the extent budget, which bounds walks and
 //! drives: [`Steps::kept_to_cap`]).  It is cut when it found more than
-//! `cap` symbols or its rows ran past the budget, which the read says by a
-//! mark of its own, `(-tag, 0)`: the rows returned carry no symbol, so the
-//! engine cannot count them.  A symbol can still bring many rows (a name
+//! `cap` symbols, which the read says by a mark of its own, `(-tag, 0)`:
+//! the rows returned carry no symbol, so the engine cannot count them.  A
+//! CUT SAYS WHAT IS MISSING (unit U2b): when its rows ran past the budget
+//! with every symbol found (the symbols are counted over all its
+//! survivors), it is SHOWN IN PART, a second mark, `(-tag, IN_PART)`
+//! ([`CoreKept::in_part`]): every symbol is there, some with only some of
+//! their rows, and what is read out from it is cut.  A symbol can still bring many rows (a name
 //! referred to brings every row of it: `init_module`, 9,714), and a cap on
 //! rows cut answers whole in symbols.
 //!
@@ -630,6 +634,11 @@ pub struct CoreKept {
     /// that neighbour's): the ids are true rows but not necessarily all of
     /// them.
     pub cut: bool,
+    /// SHOWN IN PART (unit U2b): not cut, but its rows ran past the
+    /// kept-rows budget with every symbol found (at most `cap`, counted
+    /// over all its survivors): every symbol is here, some with only some
+    /// of their rows.  What is read out from it is cut.
+    pub in_part: bool,
 }
 
 /// WHAT SURVIVES BELOW A STATEMENT WALKED TO FROM ITS CHILD (unit N2): its
@@ -1183,6 +1192,10 @@ struct Steps<'a> {
     /// past its budget; `-(BELOW_TAG + t)` the rows below `t`
     /// ([`CoreBelow`]) past the cap.
     marks: Vec<(i64, String)>,
+    /// Rows `(-tag, IN_PART)` the outer query returns when the statement
+    /// tagged `tag` (or `BELOW_TAG + t`) kept every symbol and ran past the
+    /// kept-rows budget ([`Steps::kept_to_cap`], unit U2b): shown in part.
+    in_part: Vec<(i64, String)>,
     /// What the read returns when the root kept no row (unit A5c), each
     /// `(fact, condition)`: see [`CoreFact`].
     facts: Vec<(CoreFact, String)>,
@@ -1196,6 +1209,11 @@ struct Steps<'a> {
     /// statement walked to, the arm, the step)` ([`CoreWalked`]).
     walked: Vec<(usize, WalkedArm, RelationName)>,
 }
+
+/// The id of a mark row that says a statement is shown in part (unit U2b):
+/// `(-tag, IN_PART)`.  Negative, so never a fact's code (positive) nor the
+/// cut mark's (0).
+const IN_PART: i64 = -1;
 
 /// The rows of [`CoreBelow`] are tagged by their statement's tag plus this:
 /// a statement's rows have its tag (a plan value, far smaller), the marks
@@ -1459,8 +1477,11 @@ impl Steps<'_> {
     /// at most the kept-rows budget (10 × the cap) of rows in all.  Two steps: the symbols
     /// kept, `SELECT DISTINCT c.symbol … LIMIT cap+1`, then the rows of
     /// those symbols, tested against them by a hash (unit Q3) and bounded
-    /// by the kept-rows budget.  A mark of tag `mark` (negated) says the rows are
-    /// cut: more than `cap` symbols, or rows past the budget.  No order:
+    /// by the kept-rows budget.  Two marks of tag `mark` (negated), unit
+    /// U2b: `(-mark, 0)` says symbols are missing (more than `cap`);
+    /// `(-mark, IN_PART)` that the rows ran past the budget, so some of the
+    /// symbols kept are shown in part (all of them, when the first mark is
+    /// not given: the symbols step counted every survivor).  No order:
     /// which symbols a cut keeps is the executor's (cut reads stay
     /// unordered).
     fn kept_to_cap(
@@ -1491,10 +1512,11 @@ impl Steps<'_> {
         );
         self.marks.push((
             -mark,
-            format!(
-                "(SELECT count(*) FROM {symbols}) >= {symbols_limit} \
-                 OR (SELECT count(*) FROM {out}) >= {rows_limit}"
-            ),
+            format!("(SELECT count(*) FROM {symbols}) >= {symbols_limit}"),
+        ));
+        self.in_part.push((
+            -mark,
+            format!("(SELECT count(*) FROM {out}) >= {rows_limit}"),
         ));
         out
     }
@@ -2502,6 +2524,7 @@ impl CoreRead {
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
+            in_part: Vec::new(),
             facts: Vec::new(),
             root: self.root.tag,
             below: Vec::new(),
@@ -2541,6 +2564,9 @@ impl CoreRead {
                         format!("(SELECT ({tag})::bigint, 0::bigint WHERE {when})")
                     }),
                 )
+                .chain(steps.in_part.iter().map(|(tag, when)| {
+                    format!("(SELECT ({tag})::bigint, ({IN_PART})::bigint WHERE {when})")
+                }))
                 .chain(steps.facts.iter().map(|(fact, when)| {
                     let (tag, code) = fact.row();
                     format!("(SELECT ({tag})::bigint, {code}::bigint WHERE {gate} AND {when})")
@@ -2595,6 +2621,7 @@ impl CoreRead {
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
+            in_part: Vec::new(),
             facts: Vec::new(),
             root: self.root.tag,
             below: Vec::new(),
@@ -2677,6 +2704,14 @@ impl CoreRows {
             .filter(|(tag, id)| *tag < 0 && *id == 0)
             .map(|(tag, _)| tag.unsigned_abs() as usize)
             .collect();
+        // `(-tag, IN_PART)`: every symbol kept, rows past the budget (unit
+        // U2b).  Below a statement it cuts, as it did before it had a mark
+        // of its own: those rows are read from, never shown.
+        let in_part: HashSet<usize> = rows
+            .iter()
+            .filter(|(tag, id)| *tag < 0 && *id == IN_PART)
+            .map(|(tag, _)| tag.unsigned_abs() as usize)
+            .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
         let mut below_of: HashMap<usize, Vec<i64>> = HashMap::new();
         for (tag, id) in rows {
@@ -2699,27 +2734,37 @@ impl CoreRows {
             node: &CoreNode,
             overflow: bool,
             marked: &HashSet<usize>,
+            in_part: &HashSet<usize>,
             below_of: &mut HashMap<usize, Vec<i64>>,
             below: &mut Vec<CoreBelow>,
         ) {
             for line in &node.beyond {
                 if !line.beyond_is_child && line.node.given.is_none() {
                     let ids = below_of.remove(&line.node.tag).unwrap_or_default();
+                    let mark = BELOW_TAG as usize + line.node.tag;
                     below.push(CoreBelow {
                         tag: line.node.tag,
                         from: node.tag,
-                        cut: overflow || marked.contains(&(BELOW_TAG as usize + line.node.tag)),
+                        cut: overflow || marked.contains(&mark) || in_part.contains(&mark),
                         ids: Set::canonical(SymbolInstanceId::all(ids)),
                     });
                 }
-                walked_up(&line.node, overflow, marked, below_of, below);
+                walked_up(&line.node, overflow, marked, in_part, below_of, below);
             }
         }
-        walked_up(&read.root, overflow, &marked, &mut below_of, &mut below);
+        walked_up(
+            &read.root,
+            overflow,
+            &marked,
+            &in_part,
+            &mut below_of,
+            &mut below,
+        );
         let mut kept = Vec::new();
         struct Walk<'a> {
             overflow: bool,
             marked: &'a HashSet<usize>,
+            in_part: &'a HashSet<usize>,
         }
         fn walk(
             node: &CoreNode,
@@ -2730,18 +2775,24 @@ impl CoreRows {
         ) {
             let ids = by_tag.remove(&node.tag).unwrap_or_default();
             let cut = how.overflow || near_cut || how.marked.contains(&node.tag);
+            // Shown in part (unit U2b): every symbol kept, rows past the
+            // budget.  What is read out from part of its rows is a lower
+            // bound: cut.
+            let in_part = !cut && how.in_part.contains(&node.tag);
             kept.push(CoreKept {
                 tag: node.tag,
                 ids: Set::canonical(SymbolInstanceId::all(ids)),
                 cut,
+                in_part,
             });
             for line in &node.beyond {
-                walk(&line.node, cut, how, by_tag, kept);
+                walk(&line.node, cut || in_part, how, by_tag, kept);
             }
         }
         let how = Walk {
             overflow,
             marked: &marked,
+            in_part: &in_part,
         };
         walk(&read.root, false, &how, &mut by_tag, &mut kept);
         let held: HashSet<CoreFact> = rows
@@ -3012,14 +3063,16 @@ mod tests {
             " (SELECT 1::bigint AS statement, c.id AS id FROM core_14_out c) \
                UNION ALL (SELECT 2::bigint AS statement, c.id AS id FROM core_17_out c) \
                UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_19_out c) ",
-            // Past the cap in symbols, or past the kept-rows budget: the
-            // statement is cut (and what is read out from it).
-            "UNION ALL (SELECT (-1)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_13_kept_symbols) >= 9 \
-               OR (SELECT count(*) FROM core_14_out) >= 81) \
-             UNION ALL (SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_16_kept_symbols) >= 9 \
-               OR (SELECT count(*) FROM core_17_out) >= 81) \
-             UNION ALL (SELECT (-3)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_18_kept_symbols) >= 9 \
-               OR (SELECT count(*) FROM core_19_out) >= 81) ",
+            // Past the cap in symbols: the statement is cut (and what is
+            // read out from it).
+            "UNION ALL (SELECT (-1)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_13_kept_symbols) >= 9) \
+             UNION ALL (SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_16_kept_symbols) >= 9) \
+             UNION ALL (SELECT (-3)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_18_kept_symbols) >= 9) ",
+            // Past the kept-rows budget: shown in part (unit U2b), its own
+            // mark (what is read out from it is cut).
+            "UNION ALL (SELECT (-1)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_14_out) >= 81) \
+             UNION ALL (SELECT (-2)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_17_out) >= 81) \
+             UNION ALL (SELECT (-3)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_19_out) >= 81) ",
             "UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_14_out) ",
             // Every bounded step says how many rows it walked (unit E8):
             // the root's own rows, then each walk and each drive (unit U2),
@@ -3892,7 +3945,9 @@ mod tests {
                     let mut rows: Vec<(i64, i64)> = rows
                         .iter()
                         .copied()
-                        .filter(|(tag, id)| *tag < WALKED_TAG && !(*tag < 0 && *id == 0))
+                        .filter(|(tag, id)| {
+                            *tag < WALKED_TAG && !(*tag < 0 && (*id == 0 || *id == IN_PART))
+                        })
                         .collect();
                     if kept.walked.iter().any(|w| w.stopped()) {
                         rows.push((0, relation::PROBE_OVERFLOW));
@@ -3948,7 +4003,9 @@ mod tests {
             for k in &kept.kept {
                 let tag = k.tag as i64;
                 let mine = of_tag(rows, tag);
-                if k.cut {
+                // Shown in part (unit U2b) holds some of its rows, as a cut
+                // statement does.
+                if k.cut || k.in_part {
                     any_cut = true;
                     for row in &mine {
                         assert!(
@@ -4122,6 +4179,34 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         assert_eq!(
             cuts(&[(1, 5), (0, relation::PROBE_OVERFLOW), (4, 8)]),
             vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
+        );
+        // SHOWN IN PART (unit U2b): every symbol, rows past the budget.  The
+        // statement is not cut, it is in part; what is read out from it is
+        // cut; its siblings are not.  A cut mark of the same statement wins.
+        let parts = |rows: &[(i64, i64)]| {
+            CoreRows::of(&read, rows)
+                .kept
+                .iter()
+                .map(|k| (k.tag, k.cut, k.in_part))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            parts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-2, IN_PART)]),
+            vec![
+                (1, false, false),
+                (2, false, true),
+                (3, true, false),
+                (4, false, false)
+            ]
+        );
+        assert_eq!(
+            parts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-2, IN_PART), (-2, 0)]),
+            vec![
+                (1, false, false),
+                (2, true, false),
+                (3, true, false),
+                (4, false, false)
+            ]
         );
         // A negative mark cuts its statement alone (a tested leaf whose
         // stream ran past its budget).

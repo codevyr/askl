@@ -243,8 +243,6 @@ pub fn get_shared_db_url(fixture: &str) -> &'static str {
 /// The settings a funnel puts on the execution context before it runs.
 #[derive(Default, Clone, Copy)]
 struct Knobs {
-    /// Request result budget (the API layer's symbol cap).
-    budget: Option<usize>,
     /// Read (safety) cap; also the probe cap, as the API sets them.
     read_cap: Option<usize>,
     /// Per-node out-edge cap.
@@ -270,10 +268,6 @@ struct Knobs {
 
 impl Knobs {
     fn apply(&self, ctx: &mut ExecutionContext) {
-        if let Some(cap) = self.budget {
-            ctx.eph
-                .set_result_budget(index::db_diesel::ResultBudget::symbols(cap));
-        }
         if let Some(cap) = self.read_cap {
             ctx.probe_cap = cap;
             ctx.eph.set_read_cap(cap);
@@ -303,7 +297,6 @@ impl Knobs {
             Some(roots) => format!("roots={:?}", roots.iter().map(|r| r.id).collect::<Vec<_>>()),
         };
         for (name, value) in [
-            ("budget", self.budget),
             ("read_cap", self.read_cap),
             ("edge_cap", self.edge_cap),
             ("symbols", self.symbols),
@@ -503,16 +496,6 @@ pub fn run_query(askl_input: &str, askl_query: &str) -> ExecutionResult {
     local.block_on(&mut rt, async {
         run_query_async(askl_input, askl_query).await
     })
-}
-
-/// Like [`run_query`], but with a request result budget (the API layer's
-/// symbol cap) applied — for tests asserting budget-truncation behaviour.
-pub fn run_query_with_budget(askl_input: &str, askl_query: &str, cap: usize) -> ExecutionResult {
-    let knobs = Knobs {
-        budget: Some(cap),
-        ..Knobs::default()
-    };
-    run_on_fixture(askl_input, askl_query, knobs).0
 }
 
 /// Run with, when given, a read cap, and hand back the context the query

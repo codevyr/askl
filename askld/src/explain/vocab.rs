@@ -234,7 +234,7 @@ tokens! {
         Core => "core", "a core: the required statements of one top-level statement, read together, joined by their conditions (lines=)";
         Read => "read", "a read: named Rk, a read the placement planned; named Sk, a stage read the placement planned for a core read in stages; named %n, one SQL statement the engine issued";
         Populate => "populate", "one SQL statement of a layer's populate transaction";
-        Probe => "probe", "a probe of a statement: a read capped at the probe cap that finds how many instances the statement selects";
+        Probe => "probe", "a probe of a statement: a read kept to the probe cap as a statement's read is to the read cap (its symbols, then their rows) that finds the instances the statement selects: whole when it has at most the probe cap in symbols and their rows fit 10 × the probe cap";
         Compiled => "compiled", "the compiled read of a core, issued for its root: one SQL statement that walks outward from the root, keeps the rows every condition admits, and reads each statement back out from what its neighbour kept";
         Kept => "kept", "what the compiled read kept of a statement, and how the statement was read";
         Emptied => "emptied", "the condition that emptied a compiled core which kept nothing, with the statement the fact is said on and the statement it names";
@@ -476,9 +476,9 @@ tokens! {
         Total => "total", "how many rows all rows together may read per arm";
         Receiver => "receiver", "the statement the fact is said on";
         Neighbour => "neighbour", "the statement the fact names";
-        Read => "read", "the read cap, in symbols: a statement's read keeps the rows of at most this many symbols, every row of each, within keeps= rows; a read past either is cut";
-        Keeps => "keeps", "under limits:, the most rows a statement's read keeps (10 × the read cap); a read past it is cut";
-        Probe => "probe", "the probe cap: a probe resolves at most this many instances";
+        Read => "read", "the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found it is shown in part (a derive, which counts its symbols over rows read to keeps=, is cut)";
+        Keeps => "keeps", "under limits:, the most rows a statement's read keeps (10 × the read cap; a probe's, 10 × the probe cap); a read past it with every symbol found is shown in part, a lower bound of rows";
+        Probe => "probe", "the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this";
         Target => "target", "the budget of a walk from a target, in references";
         Extent => "extent", "the budget of an extent walk and of each drive from a walk into the tables, in rows";
         All => "all", "the budget of a core nothing names a start of: the most rows its driver and each walk from it read";

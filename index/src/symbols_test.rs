@@ -193,7 +193,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -214,7 +214,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -233,7 +233,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -262,7 +262,7 @@ async fn test_find_symbol_by_name() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -297,7 +297,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -324,7 +324,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -350,7 +350,7 @@ async fn test_find_symbol_by_name_token_ordering() -> anyhow::Result<()> {
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -420,18 +420,19 @@ async fn test_probe_instance_ids() -> anyhow::Result<()> {
     let outcome = index.probe_instance_ids(&name_a, 10, &eph).await?;
     assert_eq!(outcome, ProbeOutcome::Resolved(whole(&[91])));
 
-    // Unconstrained predicate: exact cap boundary.  11 rows exist.
+    // Unconstrained predicate: exact cap boundary, in SYMBOLS (unit U2b).
+    // 11 rows of 10 symbols exist (the directory is one symbol in two
+    // places).
     let unconstrained = NodePredicate::and(vec![]);
-    let outcome = index.probe_instance_ids(&unconstrained, 11, &eph).await?;
+    let outcome = index.probe_instance_ids(&unconstrained, 10, &eph).await?;
     match &outcome {
         ProbeOutcome::Resolved(ids) => assert_eq!(ids.len(), 11, "all 11 instances"),
-        other => panic!("expected Resolved at cap=11, got {:?}", other),
+        other => panic!("expected Resolved at cap=10, got {:?}", other),
     }
-    let outcome = index.probe_instance_ids(&unconstrained, 10, &eph).await?;
-    assert_eq!(
-        outcome,
-        ProbeOutcome::Capped,
-        "cap=10 must detect an 11th row"
+    let outcome = index.probe_instance_ids(&unconstrained, 9, &eph).await?;
+    assert!(
+        matches!(&outcome, ProbeOutcome::Capped(kept) if kept.cut && kept.ids.len() == 10),
+        "cap=9 must detect a 10th symbol, and keep ten: {outcome:?}"
     );
 
     // Repeat probe: identical result through the cache path.
@@ -482,7 +483,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -506,7 +507,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
                 whole_side: false,
             },
             FamilyDemands::default(),
-            ReadBound::of(&eph, false),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -528,7 +529,7 @@ async fn a_family_holds_a_reference_once() -> anyhow::Result<()> {
                 whole_side: false,
             },
             FamilyDemands::default(),
-            ReadBound::of(&eph, false),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -579,7 +580,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
                 whole_side: true,
             },
             FamilyDemands::default(),
-            ReadBound::of(&eph, false),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -957,7 +958,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::ALL),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -973,7 +974,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::HAS),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -994,7 +995,7 @@ async fn a_family_the_relationship_cannot_read_is_not_fetched() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             demands(Edge::EVERY_REFERENCE),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1047,7 +1048,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1278,7 +1279,7 @@ async fn containment_family_is_not_fetched_without_a_neighbour() -> anyhow::Resu
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1294,7 +1295,7 @@ async fn containment_family_is_not_fetched_without_a_neighbour() -> anyhow::Resu
             ScopeContext::Absent,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1402,7 +1403,7 @@ async fn multi_instance_edges_do_not_fan_out() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Absent,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1506,7 +1507,7 @@ async fn test_compound_name_prefilter_never_drops_a_match() -> anyhow::Result<()
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
-                ReadBound::of(&eph, true),
+                ReadBound::of(&eph),
                 &eph,
             )
             .await?
@@ -1872,7 +1873,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -1886,7 +1887,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -2134,7 +2135,7 @@ async fn a_reference_keeps_what_it_says() -> anyhow::Result<()> {
             ScopeContext::Unscoped,
             ScopeContext::Unscoped,
             FamilyDemands::default(),
-            ReadBound::of(&eph, true),
+            ReadBound::of(&eph),
             &eph,
         )
         .await?
@@ -2538,7 +2539,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
                         parent: demand,
                         children: demand,
                     },
-                    ReadBound::of(eph, true),
+                    ReadBound::of(eph),
                     eph,
                 )
                 .await

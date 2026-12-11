@@ -138,6 +138,12 @@ fn derived_columns(
 /// read's own that ran past its budget gives the same row
 /// ([`With::or_overflow_row`]).  The same rule as a compiled core's
 /// statements (`compiled::Steps::kept_to_cap`); no order.
+///
+/// ONE MARK, NOT TWO (unit U2b).  The rows a derive counts its symbols over
+/// are themselves read to the row budget (`derived`, by the caller's
+/// `LIMIT`), so a derive past that budget has not seen every symbol: it
+/// cannot tell "every symbol, some in part" from "symbols missing", and is
+/// cut either way ("at least N", as an optional statement says).
 fn kept_to_cap(
     mut relations: Vec<Relation>,
     rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,

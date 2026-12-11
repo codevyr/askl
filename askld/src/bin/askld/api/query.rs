@@ -384,12 +384,9 @@ async fn prepare(
         None => listing_default,
     };
     ctx.eph.set_edge_cap(max_listing);
-    // Push the result cap into the leaf SQL (the budget facet of fusion): the
-    // engine still applies the exact per-statement cap (`ctx.symbol_cap`), but
-    // bounding the leaves stops bare selectors from materialising far more
-    // rows than the cap can ever keep.  The same cap.
-    ctx.eph
-        .set_result_budget(index::db_diesel::ResultBudget::symbols(symbols_default));
+    // The symbol cap bounds what the answer shows, and no read: every read
+    // that keeps a statement's rows keeps them to the read cap, in symbols
+    // (unit U2b), whatever the answer shows of them.
     Ok(Prepared {
         root: ast,
         ctx,

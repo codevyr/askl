@@ -4,21 +4,95 @@
 use super::*;
 
 impl Index {
-    /// Capped cardinality probe: fetch up to `cap + 1` instance ids
-    /// matching `filter` and classify the result.
+    /// THE READ OF A STATEMENT'S OWN WORDS KEPT TO A CAP IN SYMBOLS (unit
+    /// U2b, [`SymbolCap`]): what the probe and the symbols step of a
+    /// statement's own read both ask, one statement ([`symbols_read`]).
     ///
-    /// This is the dynamic-cost primitive of probe-driven execution: it is
-    /// an id-fetch, NOT a `COUNT(*)` — a probe that comes back at or under
-    /// the cap already holds the statement's exact current-instance set
-    /// ([`ProbeOutcome::Resolved`]) and never needs re-running, while a
-    /// capped probe cost at most cap+1 id rows.
+    /// The rows `filter` selects are read to the kept-rows budget
+    /// (`cap.rows()`), and the read STOPS AT `cap + 1` SYMBOLS: a statement
+    /// with more symbols than the cap is cut after the rows that showed it
+    /// so, whatever the budget.  Within the cap and the budget every row was
+    /// read: the statement is whole, and its instance ids are returned.
+    /// Past the budget with at most `cap` symbols, one more read, stopped
+    /// at its first row, says whether a symbol the budget did not reach
+    /// exists: if one does symbols are missing (cut), if none does every
+    /// symbol is among those found, and only their rows can be missing
+    /// (shown in part).  No order: which symbols a cut read keeps is the
+    /// executor's.  Combined visibility, through the SQL cache.
+    ///
+    /// ONE STATEMENT FOR BOTH ASKS: the probe of a statement and the
+    /// symbols step of its own read are the same text with the same binds
+    /// wherever the probe cap is the read cap (the default), so the SQL
+    /// cache answers the second from the first.
+    pub(super) async fn symbols_of(
+        &self,
+        filter: &NodePredicate,
+        cap: SymbolCap,
+        eph: &EphContext,
+    ) -> Result<SymbolsRead> {
+        let vis = EphVisibility::combined(eph);
+        let rows: std::sync::Arc<Vec<(i64, i64)>> =
+            self.cached_load(symbols_read(filter, cap, &vis)).await?;
+        let mut instances = Vec::new();
+        let mut symbols = Vec::new();
+        let (mut past_budget, mut other) = (false, false);
+        for &(kind, id) in rows.iter() {
+            match kind {
+                SYMBOLS_READ_INSTANCE => instances.push(id),
+                SYMBOLS_READ_SYMBOL => symbols.push(SymbolId::from(id)),
+                SYMBOLS_READ_PAST_BUDGET => past_budget = true,
+                _ => other = true,
+            }
+        }
+        let symbols = canonical_ids(symbols);
+        let outcome = if cap.symbols().is_cut(symbols.len()) || other {
+            CapOutcome::Cut
+        } else if past_budget {
+            CapOutcome::InPart
+        } else {
+            CapOutcome::Whole
+        };
+        Ok(SymbolsRead {
+            instances: (outcome == CapOutcome::Whole)
+                .then(|| Set::canonical(SymbolInstanceId::all(instances))),
+            symbols,
+            outcome,
+        })
+    }
+
+    /// THE SYMBOLS A STATEMENT'S OWN READ KEEPS (unit U2b, the symbols step
+    /// of [`SymbolCap`]): the distinct symbols of the rows `filter` selects,
+    /// at most `cap + 1`, and whether symbols are missing
+    /// ([`Self::symbols_of`]).
+    pub(super) async fn kept_symbols(
+        &self,
+        filter: &NodePredicate,
+        cap: SymbolCap,
+        eph: &EphContext,
+    ) -> Result<KeptSymbols> {
+        let read = self.symbols_of(filter, cap, eph).await?;
+        Ok(KeptSymbols {
+            cut: read.outcome == CapOutcome::Cut,
+            ids: read.symbols,
+        })
+    }
+
+    /// Capped cardinality probe (unit U2b: in symbols): the instance ids of
+    /// the rows `filter` selects, kept to the probe cap AS ANY READ OF A
+    /// STATEMENT'S ROWS IS ([`SymbolCap::of_probe`], [`Self::symbols_of`]).
+    ///
+    /// This is the dynamic-cost primitive of probe-driven execution: an
+    /// id-fetch, NOT a `COUNT(*)`.  WHOLE ([`ProbeOutcome::Resolved`]) when
+    /// the statement has at most `cap` symbols and their rows fit the row
+    /// budget (`cap × KEPT_ROWS_PER_CAP`): the probe then holds the
+    /// statement's exact current-instance set and never needs re-running.
+    /// Otherwise capped: the read stopped at `cap + 1` symbols or past the
+    /// row budget, and returned no ids but the symbols it kept, which are
+    /// the symbols step of the statement's own read where the probe cap is
+    /// the read cap ([`ReadBound::by_kept`]).
     ///
     /// Runs in Combined visibility through the SQL cache, mirroring
     /// [`Index::resolve_filter_to_ids`].
-    ///
-    /// The Resolved id set is complete, so despite the `LIMIT` the outcome
-    /// is deterministic: the LIMIT only ever bites in the Capped case,
-    /// whose rows are discarded.
     pub async fn probe_instance_ids(
         &self,
         filter: &NodePredicate,
@@ -27,27 +101,21 @@ impl Index {
     ) -> Result<ProbeOutcome> {
         let _span = tracing::info_span!("probe_instance_ids", cap).entered();
         let t0 = std::time::Instant::now();
-
-        let vis = EphVisibility::combined(eph);
-        let mut query = build_current_id_query(&vis);
-        if let Some(expr) = filter.compose_current(&vis) {
-            query = query.filter(expr);
-        }
-
-        let limit = ReadLimit::one_more_than(cap);
-        let rows: std::sync::Arc<Vec<i64>> = self
-            .cached_load_limited(limit, query.limit(limit.get()))
+        let read = self
+            .symbols_of(filter, SymbolCap::of_probe(cap), eph)
             .await?;
-
-        let outcome = if limit.is_cut(rows.len()) {
-            ProbeOutcome::Capped
-        } else {
-            ProbeOutcome::Resolved(Set::canonical(SymbolInstanceId::all(rows.iter().copied())))
+        let symbols = read.symbols.len();
+        let outcome = match read.instances {
+            Some(ids) => ProbeOutcome::Resolved(ids),
+            None => ProbeOutcome::Capped(KeptSymbols {
+                cut: read.outcome == CapOutcome::Cut,
+                ids: read.symbols,
+            }),
         };
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
-            rows = rows.len(),
-            capped = matches!(outcome, ProbeOutcome::Capped),
+            symbols,
+            capped = matches!(outcome, ProbeOutcome::Capped(_)),
             "probe completed",
         );
         Ok(outcome)
@@ -197,6 +265,150 @@ impl Index {
             "which_relate completed",
         );
         Ok(Related { ids, whole })
+    }
+}
+
+/// THE SYMBOLS OF A STATEMENT'S ROWS, STOPPED AT `cap + 1` (unit U2b): the
+/// head of the probe and of the symbols step of a statement's own read.
+///
+/// `WITH RECURSIVE {p}_rows AS MATERIALIZED (rows LIMIT (SELECT budget)),
+/// {p}_symbols(symbol) AS (… UNION …), {p}_seen AS MATERIALIZED (SELECT
+/// symbol FROM {p}_symbols LIMIT cap + 1)`; `tail` follows (more relations,
+/// then the outer query).
+///
+/// - The distinct symbols are STREAMED: a recursive `UNION` hands on each
+///   symbol the first time a row shows it (its non-recursive term is read
+///   row by row, each new one returned at once), so `{p}_seen` stops reading
+///   `{p}_rows` at `cap + 1` symbols.  `SELECT DISTINCT` reads every row
+///   before it returns one: `g"*lock*"` (150,536 rows of 82,597 symbols on
+///   the kernel) read 10,001 rows where 1,234 show 1,001 symbols.
+/// - The row budget is a `LIMIT` THE PLANNER CANNOT SEE (`(SELECT n)`): it
+///   then plans the rows for their first tenth, as a cursor's are, which is
+///   what a read that stops at `cap + 1` symbols takes of them.  Written as
+///   a constant, the budget of 10,001 was most of the rows the planner
+///   expected of a glob, and it chose a plan for all of them (a bitmap of
+///   the project's 5.3 M symbols, 150 ms before the first row of
+///   `g"*alloc*"`; 22 ms with the budget hidden).
+///
+/// `rows` selects the symbol as `symbol`.  The budget and the cap are
+/// written as numbers.
+fn streamed_symbols(
+    prefix: &str,
+    rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    cap: SymbolCap,
+    tail: relation::Spliced,
+) -> SymbolsStatement {
+    let budget = match cap.rows() {
+        ReadLimit::UNLIMITED => String::new(),
+        rows => format!(" LIMIT (SELECT {}::bigint)", rows.get()),
+    };
+    let seen = match cap.symbols() {
+        ReadLimit::UNLIMITED => String::new(),
+        symbols => format!(" LIMIT {}", symbols.get()),
+    };
+    SymbolsStatement {
+        body: relation::Spliced::new()
+            .sql(format!("WITH RECURSIVE {prefix}_rows AS MATERIALIZED ("))
+            .part(rows)
+            .sql(format!(
+                "{budget}), {prefix}_symbols(symbol) AS (SELECT symbol FROM {prefix}_rows \
+                 UNION SELECT symbol FROM {prefix}_symbols WHERE false), \
+                 {prefix}_seen AS MATERIALIZED (SELECT symbol FROM {prefix}_symbols{seen})"
+            ))
+            .part(tail),
+    }
+}
+
+/// Whether the rows of [`streamed_symbols`] (`prefix`) are within the cap
+/// in symbols and the budget in rows: SQL, each count a one-time condition,
+/// the rows counted only when the symbols are within the cap (then they
+/// were all read).  A `CASE`, because the planner orders the operands of
+/// an `AND` as it likes: counted first, the rows of a statement cut in
+/// symbols would be read on to the budget.
+fn within_cap(prefix: &str, cap: SymbolCap) -> String {
+    format!(
+        "CASE WHEN (SELECT count(*) FROM {prefix}_seen) < {} \
+         THEN (SELECT count(*) FROM {prefix}_rows) < {} ELSE false END",
+        cap.symbols().get(),
+        cap.rows().get()
+    )
+}
+
+/// The kinds of the rows of [`symbols_read`], its first column.
+const SYMBOLS_READ_INSTANCE: i64 = 1;
+const SYMBOLS_READ_SYMBOL: i64 = 2;
+const SYMBOLS_READ_PAST_BUDGET: i64 = 3;
+const SYMBOLS_READ_OTHER: i64 = 4;
+
+/// The statement of [`Index::symbols_of`] under `vis`: `(kind, id)` rows.
+///
+/// - `(1, instance)`: every row, when within the cap in symbols and the
+///   budget in rows ([`within_cap`]);
+/// - `(2, symbol)`: the symbols seen ([`streamed_symbols`]), at most
+///   `cap + 1`;
+/// - `(3, 0)` when the rows ran past the budget with at most `cap` symbols,
+///   and then `(4, 0)` when a row of another symbol lies past the budget
+///   (`sym_other`, read only then, stopped at its first row).  A `CASE`, so
+///   that the planner cannot read it first: 29 ms of `g"*_init"` for
+///   nothing.
+fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> SymbolsStatement {
+    let rows_of = || {
+        let mut q = build_current_id_query(vis);
+        if let Some(expr) = filter.compose_current(vis) {
+            q = q.filter(expr);
+        }
+        q
+    };
+    let rows = rows_of().select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+        "\"index\".\"symbol_instances\".\"id\" AS id, \"index\".\"symbols\".\"id\" AS symbol",
+    ));
+    let other = rows_of()
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+            "NOT (\"index\".\"symbols\".\"id\" IN (SELECT symbol FROM sym_seen))",
+        ))
+        .limit(1);
+    let whole = within_cap("sym", cap);
+    let past = format!(
+        "CASE WHEN {whole} THEN false ELSE (SELECT count(*) FROM sym_seen) < {} END",
+        cap.symbols().get()
+    );
+    streamed_symbols(
+        "sym",
+        rows,
+        cap,
+        relation::Spliced::new()
+            .sql(", sym_other AS MATERIALIZED (")
+            .part(other)
+            .sql(format!(
+                ") (SELECT {SYMBOLS_READ_INSTANCE}::bigint, id FROM sym_rows WHERE {whole}) \
+                 UNION ALL (SELECT {SYMBOLS_READ_SYMBOL}::bigint, symbol FROM sym_seen) \
+                 UNION ALL (SELECT {SYMBOLS_READ_PAST_BUDGET}::bigint, 0::bigint WHERE {past}) \
+                 UNION ALL (SELECT {SYMBOLS_READ_OTHER}::bigint, 0::bigint \
+                 WHERE CASE WHEN {past} THEN EXISTS (SELECT 1 FROM sym_other) ELSE false END)"
+            )),
+    )
+}
+
+/// A statement of [`streamed_symbols`]: two `bigint` columns.
+pub(super) struct SymbolsStatement {
+    body: relation::Spliced,
+}
+
+impl diesel::query_builder::QueryId for SymbolsStatement {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl diesel::query_builder::Query for SymbolsStatement {
+    type SqlType = (diesel::sql_types::BigInt, diesel::sql_types::BigInt);
+}
+
+impl diesel::query_builder::QueryFragment<Pg> for SymbolsStatement {
+    fn walk_ast<'b>(
+        &'b self,
+        out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+    ) -> diesel::QueryResult<()> {
+        self.body.walk_ast(out)
     }
 }
 
@@ -443,14 +655,36 @@ fn ask_statement(
         .or_overflow_row(format!("{}::bigint", super::relation::PROBE_OVERFLOW))
 }
 
-/// What a capped cardinality probe learned.
+/// What [`Index::symbols_of`] found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SymbolsRead {
+    /// Every row's instance id, when whole.
+    pub instances: Option<Set<SymbolInstanceId, Whole>>,
+    /// The symbols seen, sorted, each once: at most `cap + 1`.
+    pub symbols: Vec<SymbolId>,
+    pub outcome: CapOutcome,
+}
+
+/// The symbols step of a read kept to the read cap
+/// ([`Index::kept_symbols`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptSymbols {
+    /// The symbols kept, sorted, each once: at most `cap + 1`.
+    pub ids: Vec<SymbolId>,
+    /// More than `cap` symbols: the read is cut in symbols.
+    pub cut: bool,
+}
+
+/// What a capped cardinality probe learned (unit U2b: in symbols).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProbeOutcome {
-    /// At most `cap` rows exist; these are ALL of them (sorted, deduped) —
-    /// the probe result IS the statement's exact current-instance set.
+    /// At most `cap` symbols, their rows within the row budget; these are
+    /// ALL the rows (sorted, deduped) — the probe result IS the statement's
+    /// exact current-instance set.
     Resolved(Set<SymbolInstanceId, Whole>),
-    /// More than `cap` rows exist; the fetched sample was discarded.
-    Capped,
+    /// More than `cap` symbols, or more rows than the row budget: no ids,
+    /// the symbols kept ([`Index::kept_symbols`]'s answer for the same cap).
+    Capped(KeptSymbols),
 }
 
 #[cfg(test)]

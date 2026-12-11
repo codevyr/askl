@@ -2324,6 +2324,54 @@ impl FilterLeaf for LabelRowsMixin {
     }
 }
 
+/// THE ROWS OF THE SYMBOLS A STATEMENT'S OWN READ KEPT (unit U2b): the
+/// row's symbol is one of these.  The engine writes it, never a statement's
+/// words: the symbols step of the read ([`crate::db_diesel::Index`]'s
+/// `kept_symbols`) chose them among the rows the words select, and the rows
+/// step reads every row of them that passes the words, to the row budget.
+///
+/// Written `symbols.id IN (SELECT unnest($ids))`, so the planner drives the
+/// read from the ids.  `symbols.id = ANY($ids)` was estimated at the length
+/// of the array and lost to the words' own index: `g"*_init"`'s 1,001
+/// symbols read through the trigram index of every `*_init` name (35,346
+/// rows rechecked, 140 ms on the kernel), where the ids drive it in 7 ms.
+/// It narrows the row a read selects (`current_expr`) and nothing else: the
+/// read's own visibility condition on every layered table stays.  Written
+/// only into a statement's own read, never into a derive.
+#[derive(Debug, Clone)]
+pub struct KeptSymbolsMixin {
+    symbols: Vec<SymbolId>,
+}
+
+impl KeptSymbolsMixin {
+    pub fn new(symbols: &[SymbolId]) -> Self {
+        // Canonical binds (sorted, deduped): the SQL cache keys on them.
+        Self {
+            symbols: crate::db_diesel::canonical_ids(symbols.iter().copied()),
+        }
+    }
+}
+
+impl FilterLeaf for KeptSymbolsMixin {
+    fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
+        Some(Box::new(
+            EphSqlFragment::<Bool>::builder()
+                .sql("\"index\".\"symbols\".\"id\" IN (SELECT unnest(")
+                .bind_symbols(self.symbols.clone())
+                .sql("))")
+                .build(),
+        ))
+    }
+
+    fn hash_into(&self, h: &mut Sha256) {
+        h.update(b"KeptSymbols");
+        h.update((self.symbols.len() as u32).to_le_bytes());
+        for id in &self.symbols {
+            h.update(id.0.to_le_bytes());
+        }
+    }
+}
+
 /// THE ROWS OF A MATERIALISED SOURCE'S LAYER (unit C3): the instance is in
 /// one of these ephemeral layers, the ones a `search(…)`, `loc(…)` or
 /// `layer { … }` statement made in phase M.  The engine writes it, never a

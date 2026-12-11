@@ -220,12 +220,12 @@ type HasChildRow = (Symbol, SymbolInstance, Symbol, SymbolInstance, Object);
 struct StatementReads<'a> {
     index: &'a Index,
     filter: &'a NodePredicate,
-    /// The limit every read is written with: the caller's
+    /// The limit the neighbour families are read with: the caller's
     /// [`ReadBound::limit`].
     limit: ReadLimit,
-    /// The limit the statement's own rows are read with: the caller's
-    /// [`ReadBound::rows_limit`] (by id: one more than the ids, unit U2).
-    rows_limit: ReadLimit,
+    /// How the statement's own rows are bounded: the caller's
+    /// [`ReadBound::own`] (kept to the read cap, unit U2b; by id, unit U2).
+    own: OwnRows,
     eph: &'a EphContext,
     /// How many layers are visible, for the spans.
     eph_count: usize,
@@ -317,26 +317,61 @@ fn contained_in(
 }
 
 impl StatementReads<'_> {
-    /// The statement's own rows.
-    async fn select_current(&self) -> Result<Vec<CurrentRow>> {
+    /// The statement's own rows, and what their read found.
+    ///
+    /// KEPT TO THE READ CAP AS ANY READ OF A STATEMENT'S ROWS (unit U2b,
+    /// [`SymbolCap`]): first the symbols, at most `cap + 1`, counted over
+    /// every row the statement's words select ([`Index::kept_symbols`]);
+    /// then the rows of those symbols that pass the words, by the symbols'
+    /// ids, at most the row budget.  Cut past the cap in symbols; shown in
+    /// part past the row budget with every symbol found.  Read by id (unit
+    /// U2), the rows are bounded by the ids and never cut.  With the cap
+    /// disabled, the rows alone, unbounded.
+    async fn select_current(&self) -> Result<(Vec<CurrentRow>, CapOutcome)> {
         let _select_current: tracing::span::EnteredSpan =
             tracing::info_span!("select_current", eph_count = self.eph_count).entered();
         let t0 = std::time::Instant::now();
 
+        let (predicate, limit, symbols_cut) = match self.own {
+            OwnRows::ById(limit) => (self.filter.clone(), limit, None),
+            OwnRows::Kept { cap, cut } => (self.filter.clone(), cap.rows(), Some(cut)),
+            OwnRows::Capped(cap) if cap.symbols() == ReadLimit::UNLIMITED => {
+                (self.filter.clone(), ReadLimit::UNLIMITED, None)
+            }
+            OwnRows::Capped(cap) => {
+                let kept = self.index.kept_symbols(self.filter, cap, self.eph).await?;
+                if kept.ids.is_empty() {
+                    return Ok((Vec::new(), CapOutcome::Whole));
+                }
+                let predicate = NodePredicate::and(vec![
+                    self.filter.filter().clone(),
+                    crate::db_diesel::CompositeFilter::leaf(
+                        crate::db_diesel::LabelRowsMixin::of_symbols(&kept.ids),
+                    ),
+                ]);
+                (predicate, cap.rows(), Some(kept.cut))
+            }
+        };
         // Driven by the index, testing nothing: the statement's rows.
-        let drive = Drive::own_read(self.filter.clone(), self.rows_limit);
+        let drive = Drive::own_read(predicate, limit);
         let rows: Vec<CurrentRow> = self
             .index
-            .cached_load_partitioned(self.eph, Some(self.rows_limit), |vis| drive.render(vis))
+            .cached_load_partitioned(self.eph, Some(limit), |vis| drive.render(vis))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
+        let outcome = match symbols_cut {
+            Some(true) => CapOutcome::Cut,
+            Some(false) if limit.is_cut(rows.len()) => CapOutcome::InPart,
+            _ => CapOutcome::Whole,
+        };
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
             result_rows = rows.len(),
             result_bytes = super::sql_cache::vec_weight(&rows),
+            ?outcome,
             "select_current completed",
         );
-        Ok(rows)
+        Ok((rows, outcome))
     }
 
     /// The parents family, read when its side demands references and has a
@@ -826,8 +861,7 @@ fn containment_references(
 fn assemble_selection(
     current: Vec<CurrentRow>,
     rows: FamilyRows,
-    budget_bounded: bool,
-    capped: bool,
+    outcome: CapOutcome,
     families: FamilyReads,
 ) -> Selection {
     let _collect_span: tracing::span::EnteredSpan = tracing::debug_span!("collect").entered();
@@ -886,16 +920,19 @@ fn assemble_selection(
 
     let (has_parents, has_children) = containment_references(rows.has_parents, rows.has_children);
 
-    Selection {
-        nodes,
-        parents,
-        children,
-        has_parents,
-        has_children,
-        budget_bounded,
-        capped,
-        families,
+    let mut selection = Selection::new();
+    selection.nodes = nodes;
+    selection.parents = parents;
+    selection.children = children;
+    selection.has_parents = has_parents;
+    selection.has_children = has_children;
+    selection.families = families;
+    match outcome {
+        CapOutcome::Whole => {}
+        CapOutcome::InPart => selection.mark_in_part(),
+        CapOutcome::Cut => selection.mark_cut(),
     }
+    selection
 }
 
 impl Index {
@@ -920,12 +957,12 @@ impl Index {
             index: self,
             filter,
             limit: bound.limit(),
-            rows_limit: bound.rows_limit(),
+            own: bound.own(),
             eph,
             eph_count: eph.visible_ids().len(),
         };
 
-        let current = reads.select_current().await?;
+        let (current, outcome) = reads.select_current().await?;
 
         // Use the IDs that survived current's filters (type, name, etc.)
         // so that parents/children queries don't process instances that
@@ -982,39 +1019,24 @@ impl Index {
             vec![]
         };
 
-        // `current` is what becomes the answer, so a `current` that filled its
-        // LIMIT means symbols the user asked for were dropped: flag the
-        // selection and let the owning command warn.  Budget truncation is
-        // acceptable, silent budget truncation is not.
+        // `current` is what becomes the answer, so a `current` its read cut
+        // (more symbols than the cap, or rows past the row budget, unit
+        // U2b) is flagged and the owning command warns, saying which.
         //
-        // The neighbourhood families are deliberately NOT consulted, though
-        // they carry the same LIMIT.  They are bounded only for a statement
-        // nobody composes with (the caller drops the budget otherwise), so
-        // their rows reach the user in exactly one way: an edge between two
-        // nodes that are BOTH in the result, which `collect_ref_edges` also
-        // discovers independently through the unbounded `find_edges_between`.
-        // Warning on them reported "may be incomplete" for answers that were
-        // complete — `"i915_ggtt"` returns one symbol while its parents family
-        // runs to 2540 rows — which is how a truncation warning gets trained
-        // out of a user's attention.
-        let budget_bounded = bound.budget_bounded(current.len());
-
         // A LIMIT THAT CUT A READ DISQUALIFIES THAT READ AND NOTHING ELSE.
         //
-        // `capped` says this statement's OWN rows were cut, and nothing more:
+        // The flag says this statement's OWN rows were cut, and nothing more:
         // the selection is then a subset of what the statement means, so it
         // must not narrow a neighbour.
-        // It uses the bound actually applied, so it fires for the safety cap
-        // (composed reads) and for the budget (bare reads) alike.
         //
-        // A family that filled its limit is evidence that stops short.  It can
-        // still keep a row (a row it holds is a true row), but it can no
-        // longer prove one unrelated, and that is all it loses: the family is
-        // recorded `Cut` and the statement stays whole.  It used to make the
-        // statement capped, which reported a fully read name as "too many
-        // results" and left it un-narrowed.
-        let capped = bound.capped(current.len());
-
+        // The neighbourhood families are deliberately NOT consulted, though
+        // they carry a LIMIT.  A family that filled its limit is evidence that
+        // stops short.  It can still keep a row (a row it holds is a true
+        // row), but it can no longer prove one unrelated, and that is all it
+        // loses: the family is recorded `Cut` and the statement stays whole.
+        // It used to make the statement capped, which reported a fully read
+        // name as "too many results" and left it un-narrowed (`"i915_ggtt"`
+        // returns one symbol while its parents family runs to 2540 rows).
         let rows = FamilyRows {
             parents,
             parents_within,
@@ -1023,7 +1045,7 @@ impl Index {
             has_children,
         };
         let families = family_reads(&rows, &parent_scope, &children_scope, demands, reads.limit);
-        let selection = assemble_selection(current, rows, budget_bounded, capped, families);
+        let selection = assemble_selection(current, rows, outcome, families);
 
         // Checked::new runs has_eph_leak; bails with a uniform error on leak.
         super::selection::Checked::new(selection, eph)

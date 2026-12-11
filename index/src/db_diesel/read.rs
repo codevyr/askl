@@ -53,7 +53,7 @@ use super::traversal::{ChildTraversal, Traversal};
 
 use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
-use super::read_limit::{ReadBound, ReadLimit, SymbolCap};
+use super::read_limit::{CapOutcome, OwnRows, ReadBound, ReadLimit, SymbolCap};
 use super::relation::{InstanceSet, Relation, RelationName, SymbolsOf, UnionAll, With};
 use super::sql_trace::{CacheBranch, SqlPath};
 use crate::edge::{Edge, RefTest};

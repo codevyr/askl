@@ -1,0 +1,67 @@
+askl explain
+query:
+   1 | dir("/drivers") { has func("init_module") }
+
+== IR ==
+%1 = statement `dir("/drivers") { … }` line=1 : Set<Instance>
+     in       top
+     role     required why=start
+     own      `dir("/drivers")`
+     relates  none
+     context  none
+%2 = statement `has func("init_module")` line=1 : Set<Instance>
+     in       %1
+     role     required why=start
+     own      `func("init_module")`
+     relates  has line=1
+     context  none
+%3 = condition %2 in=%1 edge=has visits=Instance : Set<Instance>
+core %1 %2 lines=%3
+
+== execution ==
+limits: read=8 keeps=80 probe=8 edge=0 symbols=0
+budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
+
+preparation:
+%4 = read cached_read plain #bfc7f4e051b644ca nolimit
+
+start of %1:
+probes:
+%5 = probe %1 : Set<Instance, whole> 12
+%6 = read %1 step=probe:%5 cached_read plain #c2e9a8e5cf38759c nolimit
+%7 = probe %2 : Set<Instance, whole> 10
+%8 = read %2 step=probe:%7 cached_read plain #abe0a98d91dea3f9 nolimit
+placement:
+core %1 %2 root=%2 why=cheapest rows=10
+     alternative %1 work=12/500000
+     alternative %2 work=10/500000
+R1 = read %2 driver=own work=10/500000 kept=10 known=measured,measured actual=10 : whole
+R2 = read %1 driver=own work=12/500000 kept=12 known=measured,measured actual=10 : whole
+R3 = read %3 driver=walk from=%2 work=~10/500000 kept=? known=guess,unknown actual=10 : runtime
+     arm has kind=extent budget=500000 visits=Instance
+     ids %1 fenced
+
+reads of %1:
+compiled:
+core %1 %2 root=%2
+%9 = compiled %2
+     kept %2 how=ids : Set<Instance, whole> 10
+     kept %1 how=ids along=%3 from=%2 : Set<Instance, whole> 10
+%10 = read %2 step=compiled:%9 cached_read plain #57d5f9292ac99c65 nolimit
+%11 = read %1 step=rows:%9 cached_read persistent #7094a47168d73c64 limit=9 rows=9 unordered : cut
+%12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=11 rows=10 : whole
+%13 = read %2 step=rows:%9 cached_read persistent #6e27c34ff7f4f9ac limit=9 rows=9 unordered : cut
+%14 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=11 rows=10 : whole
+
+results:
+value %1 symbols=1 : Set<Instance, whole> 10
+value %2 symbols=1 : Set<Instance, whole> 10
+
+after the statements:
+%15 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
+%16 = read step=answer cached_read persistent #99059e42762a30eb nolimit
+
+answer:
+     totals instances=20 symbols=2 shown=2 references=0 edges=0 containment=10
+warnings:
+     none

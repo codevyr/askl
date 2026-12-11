@@ -56,9 +56,7 @@ pub(crate) use self::parse::{is_context_line, CONTEXT_BEGINS_ITS_LINE};
 pub use self::predicate::StatementPredicate;
 pub use self::shown::Shown;
 
-use self::scope_helpers::{
-    build_children_scope, build_family_demands, build_parent_scope, either_side_scoped, is_echo,
-};
+use self::scope_helpers::{build_children_scope, build_family_demands, build_parent_scope};
 use index::db_diesel::sql_trace::{issued_for, Issuer, Step};
 use index::db_diesel::{FamilyDemands, ReadBound};
 
@@ -351,44 +349,11 @@ impl TypedStatement {
     }
 }
 
-/// Whether an edge to `neighbour` means someone will read this statement's
-/// ROWS as if they were the whole answer.
-///
-/// One law decides it: **truncated rows may only travel where they cannot
-/// narrow an independent selection.**  An [`is_echo`] neighbour has none — it
-/// re-displays what we found, so a bound on our rows simply bounds the echo
-/// too, and our own truncation warning already says so.  Any other neighbour
-/// has rows of its own, which our rows, read as the whole answer, would
-/// silently prune of the neighbours of the rows we never fetched.
-///
-/// `PreSeedSibling` carries no data at all.  `PreSeedLabel` always counts,
-/// echo or not: `run_trees` reads the selection for `@label` resolution,
-/// and a truncated, order-arbitrary id set would both seed the layer wrongly
-/// and destabilise its input hash.
-fn edge_consumes_rows(role: &DependencyRole, neighbour: &Rc<Statement>) -> bool {
-    match role {
-        DependencyRole::PreSeedSibling => false,
-        DependencyRole::PreSeedLabel(_) => true,
-        DependencyRole::Parent | DependencyRole::Child | DependencyRole::User => {
-            !is_echo(neighbour)
-        }
-    }
-}
-
-/// Budget gates + scope construction for a statement's READ phase (Phase R).
-///
-/// Budget-pushdown safety: only a BARE statement may bound its read by the
-/// result budget, and two gates decide whether it is bare.  Both must hold;
-/// neither subsumes the other.
-///
-///  1. No edge consumes its rows.  [`edge_consumes_rows`] answers that per
-///     edge; if any edge says yes, the budget goes.
-///  2. No `Scope` on either side ([`either_side_scoped`]).  It catches the
-///     case where this statement's own neighbourhood rows feed a Rust-side
-///     intersection, which gate 1 cannot see from the edges.
-///
-/// The [`ReadBound`] carries the decision to `find_symbol`, which only
-/// applies it.
+/// Scope construction for a statement's READ phase (Phase R), and the
+/// bound its read runs under: the request's read cap, for every statement
+/// alike (unit U2b: its own rows kept to the cap in symbols, its families
+/// to the safety limit).  The answer's symbol cap bounds what is shown,
+/// after the reads, and no read.
 fn stage_read(
     ctx: &ExecutionContext,
     statement: &Rc<Statement>,
@@ -400,21 +365,10 @@ fn stage_read(
     ReadBound,
 ) {
     let eph = ctx.eph.clone();
-    let rows_consumed = {
-        let st = statement.get_state();
-        st.dependencies
-            .iter()
-            .any(|d| edge_consumes_rows(&d.dependency_role, &d.dependency))
-            || st
-                .dependents
-                .iter()
-                .any(|d| edge_consumes_rows(&d.dependency_role, &d.statement))
-    };
     let parent_scope = build_parent_scope(statement, ctx);
     let children_scope = build_children_scope(statement, ctx);
     let demands = build_family_demands(statement);
-    let bare = !rows_consumed && !either_side_scoped(&parent_scope, &children_scope);
-    let bound = ReadBound::of(&eph, bare);
+    let bound = ReadBound::of(&eph);
     (eph, parent_scope, children_scope, demands, bound)
 }
 
@@ -1044,6 +998,12 @@ impl Statement {
                 let (eph, parent_scope, children_scope, demands, bound) =
                     stage_read(ctx, &m.statement);
                 let probe_ids = ctx.probes.resolved(statement_key(&m.statement)).cloned();
+                // A capped probe made the symbols step of the own read when
+                // it counted to the read cap (unit U2b).
+                let probe_kept = (index::db_diesel::SymbolCap::of_probe(ctx.probe_cap)
+                    == index::db_diesel::SymbolCap::of(&ctx.eph))
+                .then(|| ctx.probes.kept(statement_key(&m.statement)).cloned())
+                .flatten();
                 let stmt = m.statement.clone();
                 let issuer = Issuer {
                     statement: Some(statement_key(&stmt)),
@@ -1064,6 +1024,7 @@ impl Statement {
                                 &layer_ids,
                                 warnings,
                                 probe_ids,
+                                probe_kept,
                             )
                             .await
                     })),

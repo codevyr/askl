@@ -29,9 +29,9 @@ preparation:
 start of %1:
 probes:
 %6 = probe %1 : Set<Instance, whole> 1
-%7 = read %1 step=probe:%6 cached_read plain #dca488b56bf01fed limit=3 rows=1 : whole
+%7 = read %1 step=probe:%6 cached_read plain #4249dabdcd52172f nolimit
 given:
-%8 = read %2 step=given cached_read plain #4b391ba8b15204e2 limit=3 rows=3 unordered : cut
+%8 = read %2 step=given cached_read plain #3610e8b6a1b408cf nolimit
 placement:
 core %1 %2 root=%1 why=cheapest rows=1
      alternative %1 work=1/500000,~1/500000,~1/500000
@@ -50,7 +50,7 @@ core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 21
-%10 = read %1 step=compiled:%9 cached_read plain #ac1f27ba81462adc nolimit
+%10 = read %1 step=compiled:%9 cached_read plain #3baecdc2bc965f29 nolimit
 %11 = read %1 step=rows:%9 cached_read ephemeral #90878b40596dfb9e limit=3 rows=3 unordered : cut
 %12 = read %1 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=2 rows=0 : whole
 %13 = read %1 step=rows:%9 cached_read ephemeral #f1c4cc2edd391790 limit=3 rows=0 : whole
@@ -77,4 +77,4 @@ after the statements:
 answer:
      totals instances=22 symbols=2 shown=2 references=0 edges=0 containment=131
 warnings:
-     Truncation line 1 `search("zqx")`: at least 1 symbol in `search("zqx")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `search("zqx")`: the 1 symbol in `search("zqx")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

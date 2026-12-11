@@ -14,7 +14,7 @@
 //! limit: its overflow is reported by a row of the statement's own, and its
 //! budget is no `LIMIT` the rows are counted against.
 
-use super::selection::{EphContext, ResultBudget};
+use super::selection::EphContext;
 
 /// The `LIMIT` a read is written with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -63,31 +63,53 @@ impl ReadLimit {
     }
 }
 
-/// WHAT THE READ CAP COUNTS: SYMBOLS (`DECISIONS.md` §4g, unit U2).
+/// WHAT THE READ CAP COUNTS: SYMBOLS (`DECISIONS.md` §4g, units U2, U2b).
 ///
-/// A read that keeps a statement's rows "to the read cap" keeps the rows of
-/// at most `cap + 1` SYMBOLS, every row it has of each, and at most
+/// EVERY READ THAT KEEPS A STATEMENT'S ROWS keeps the rows of at most
+/// `cap + 1` SYMBOLS, every row it has of each, and at most
 /// `cap × KEPT_ROWS_PER_CAP` rows in all (the kept-rows budget, 10,000 at
-/// the default cap of 1,000).  It is cut when it found more than `cap`
-/// symbols (it kept `cap + 1`, the "+1" saying there were more), or when
-/// its rows ran past the kept-rows budget.  Under the law one symbol brings
-/// all its things (`init_module`: 9,714 declarations; a directory: 1,524
-/// places), so a cap on rows cut answers that are whole in symbols; the
-/// rows are still bounded, by a budget of their own, so that a cut read
-/// reads a bounded number of rows to count its symbols and a statement
-/// hands a bounded number on.  What an answer carries per node is bounded
-/// by the answer itself (its first instances and their total), not here.
+/// the default cap of 1,000): a statement read on its own (its own read,
+/// unit U2b), a probe (with the probe cap, unit U2b), the compiled core's
+/// rows of each statement (`read::compiled`), the derive reads an optional
+/// statement lists from (`read::derive`) and the leaf a core tests per row.
+/// Under the law one symbol brings all its things (`init_module`: 9,714
+/// declarations; a directory: 1,524 places), so a cap on rows cut answers
+/// that are whole in symbols; the rows are still bounded, by a budget of
+/// their own, so that a cut read reads a bounded number of rows and a
+/// statement hands a bounded number on.  What an answer carries per node is
+/// bounded by the answer itself (its first instances and their total), not
+/// here.  A statement's rows read back by the ids such a read chose are
+/// bounded by those ids ([`ReadBound::by_ids`]).  With the cap disabled
+/// (`read_cap == 0`) neither bound applies.
 ///
-/// Every read with a cap follows this one rule: the compiled core's rows of
-/// each statement (`read::compiled`), the derive reads an optional statement
-/// lists from (`read::derive`), the leaf a core tests per row, and the rows
-/// of a statement read back by id ([`ReadBound::by_ids`]: bounded by the ids
-/// the read that chose them kept).  With the cap disabled (`read_cap == 0`)
-/// neither bound applies.
+/// A CUT SAYS WHAT IS MISSING ([`CapOutcome`]): past the cap in symbols,
+/// symbols are missing; past the row budget with every symbol found, rows
+/// of some symbols are ("shown in part").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SymbolCap {
     symbols: ReadLimit,
     rows: ReadLimit,
+}
+
+/// What a read kept to a [`SymbolCap`] found (unit U2b).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CapOutcome {
+    /// Every row of every symbol: within the cap and the row budget.
+    Whole,
+    /// Every symbol, some of them in part: within the cap in symbols, past
+    /// the row budget in rows.  Only a read that counted its symbols over
+    /// all the rows that pass can say it (the symbols step reads the whole
+    /// source); what is read from these rows is a lower bound.
+    InPart,
+    /// More symbols than the cap: symbols are missing.
+    Cut,
+}
+
+impl CapOutcome {
+    /// Whether the rows are a lower bound: in part or cut.
+    pub fn is_cut(self) -> bool {
+        !matches!(self, CapOutcome::Whole)
+    }
 }
 
 impl SymbolCap {
@@ -110,6 +132,13 @@ impl SymbolCap {
         Self::of_limit(ReadLimit::of(eph))
     }
 
+    /// The cap of a probe at `cap` (unit U2b): `cap` symbols, `cap ×
+    /// KEPT_ROWS_PER_CAP` rows.  A probe cap of 0 resolves nothing but an
+    /// empty statement, as it always did.
+    pub fn of_probe(cap: usize) -> Self {
+        Self::of_limit(ReadLimit::one_more_than(cap))
+    }
+
     /// The `LIMIT` of the distinct symbols kept: one more than the cap.
     pub fn symbols(self) -> ReadLimit {
         self.symbols
@@ -126,6 +155,19 @@ impl SymbolCap {
         self.symbols.is_cut(symbols) || self.rows.is_cut(rows)
     }
 
+    /// What a read found that counted `symbols` distinct symbols over all
+    /// the rows that pass, and kept `rows` rows of them: cut past the cap
+    /// in symbols, in part past the row budget.
+    pub fn outcome(self, symbols: usize, rows: usize) -> CapOutcome {
+        if self.symbols.is_cut(symbols) {
+            CapOutcome::Cut
+        } else if self.rows.is_cut(rows) {
+            CapOutcome::InPart
+        } else {
+            CapOutcome::Whole
+        }
+    }
+
     /// Whether `rows` rows ran past the kept-rows budget.
     pub fn rows_cut(self, rows: usize) -> bool {
         self.rows.is_cut(rows)
@@ -134,72 +176,62 @@ impl SymbolCap {
 
 /// The bound a statement's own read runs under, decided by its caller.
 ///
-/// Two limits meet in it:
+/// - Its OWN ROWS are kept to the read cap ([`SymbolCap`], unit U2b): the
+///   rows of at most `cap + 1` symbols, within the kept-rows budget; or,
+///   read BY ID ([`Self::by_ids`]), bounded by the ids a read kept to the
+///   cap chose, and cut by nothing.
+/// - The NEIGHBOUR FAMILIES read with them keep the SAFETY limit,
+///   `read_cap + 1` rows (`ReadLimit::safety`): no read returns too much
+///   data.  `read_cap == 0` disables both.
 ///
-///  * the RESULT BUDGET's leaf limit (`ResultBudget::leaf_limit`, cap × 8
-///    rows), for a BARE statement only: one whose rows nobody else reads.
-///    It shapes the answer, and a read it cut is `budget_bounded`.  A
-///    statement that is not bare drops it, because its rows feed a
-///    neighbour's intersection and a cut below the resolved set would drop
-///    valid results.  Whether a statement is bare is the caller's decision
-///    (`stage_read`: no edge consumes its rows, and no `Scope` on either
-///    side).
-///  * the SAFETY limit, `read_cap + 1` (`ReadLimit::safety`): no read
-///    returns too much data, bare or not.  `read_cap == 0` disables it.
-///
-/// The read applies the tighter of the two ([`ReadBound::limit`]); a read
-/// that filled it is `capped`.
+/// The answer's symbol cap (`?limit=`, `limits(symbols=…)`) bounds what the
+/// answer shows, after the reads (an assembly cap, which never warns); it
+/// bounds no read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReadBound {
-    budget: Option<ReadLimit>,
     safety: ReadLimit,
     /// The statement's rows are read BY ID ([`Self::by_ids`]): at most
     /// this many, the ids a read kept to the read cap chose.
     ids: Option<ReadLimit>,
+    /// The statement's symbols were kept already ([`Self::by_kept`]):
+    /// whether symbols are missing.
+    kept: Option<bool>,
+}
+
+/// How a statement's own rows are bounded ([`ReadBound::own`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OwnRows {
+    /// Kept to the read cap: symbols first, then their rows.
+    Capped(SymbolCap),
+    /// Read by the ids a read kept to the cap chose: at most this many.
+    ById(ReadLimit),
+    /// The symbols step was made already (the statement's probe at the
+    /// read cap, [`ReadBound::by_kept`]): the rows of the symbols it kept,
+    /// to the row budget; `cut` when it found more symbols than the cap.
+    Kept { cap: SymbolCap, cut: bool },
 }
 
 impl ReadBound {
-    /// The bound of a bare statement: the budget's leaf limit, if there is
-    /// a budget, under the safety limit.
-    pub fn bare(budget: ResultBudget, read_cap: usize) -> Self {
+    /// The bound under the read cap `read_cap`.
+    pub fn new(read_cap: usize) -> Self {
         Self {
-            budget: budget.leaf_limit(),
             safety: ReadLimit::safety(read_cap),
             ids: None,
+            kept: None,
         }
     }
 
-    /// The bound of a statement that is not bare: the safety limit alone.
-    pub fn composed(read_cap: usize) -> Self {
-        Self {
-            budget: None,
-            safety: ReadLimit::safety(read_cap),
-            ids: None,
-        }
-    }
-
-    /// The bound under `eph`'s result budget and read cap, for a statement
-    /// that is `bare` or not.
-    pub fn of(eph: &EphContext, bare: bool) -> Self {
-        if bare {
-            Self::bare(eph.result_budget(), eph.read_cap())
-        } else {
-            Self::composed(eph.read_cap())
-        }
-    }
-
-    /// The budget's leaf limit, when it applies.
-    pub fn budget(self) -> Option<ReadLimit> {
-        self.budget
+    /// The bound under `eph`'s read cap.
+    pub fn of(eph: &EphContext) -> Self {
+        Self::new(eph.read_cap())
     }
 
     /// THE STATEMENT'S ROWS ARE READ BY THESE `ids` (unit U2): a read
     /// kept to the read cap chose them ([`SymbolCap`]: the rows of at most
     /// `cap + 1` symbols, within the kept-rows budget) and said whether it was
     /// cut, so the read of those rows is bounded by the ids and cut by
-    /// nothing: its own `LIMIT` is one more than their number, and neither
-    /// the safety limit (which counts rows, not symbols) nor the budget
-    /// cuts it.  The neighbour families read with them keep [`Self::limit`].
+    /// nothing: its own `LIMIT` is one more than their number.  The
+    /// neighbour families read with them keep [`Self::limit`].
     pub fn by_ids(self, ids: usize) -> Self {
         Self {
             ids: Some(ReadLimit::one_more_than(ids)),
@@ -207,29 +239,36 @@ impl ReadBound {
         }
     }
 
-    /// The limit the read is written with: the tighter of the two.  The
-    /// statement's own rows read by id are bounded by [`Self::rows_limit`].
+    /// THE STATEMENT'S SYMBOLS WERE KEPT ALREADY (unit U2b): its probe, at
+    /// a probe cap equal to the read cap, made the symbols step of its own
+    /// read ([`super::Index::kept_symbols`]) and the caller wrote the
+    /// symbols into the read's predicate, so the read is its rows step:
+    /// the rows of those symbols, to the row budget.  `cut`: the probe
+    /// found more symbols than the cap.  Without the SQL cache the step
+    /// would be read twice: 25 to 35 ms of every glob on the kernel.
+    pub fn by_kept(self, cut: bool) -> Self {
+        Self {
+            kept: Some(cut),
+            ..self
+        }
+    }
+
+    /// The limit the neighbour families are read with: the safety limit.
     pub fn limit(self) -> ReadLimit {
-        self.budget
-            .map_or(self.safety, |budget| budget.min(self.safety))
+        self.safety
     }
 
-    /// The limit the statement's own rows are read with: [`Self::limit`],
-    /// or, read by id, one more than the ids ([`Self::by_ids`]).
-    pub fn rows_limit(self) -> ReadLimit {
-        self.ids.unwrap_or_else(|| self.limit())
-    }
-
-    /// Whether a read that returned `rows` rows was cut by the budget (a
-    /// read by id never is).
-    pub fn budget_bounded(self, rows: usize) -> bool {
-        self.ids.is_none() && self.budget.is_some_and(|budget| budget.is_cut(rows))
-    }
-
-    /// Whether a read of the statement's own rows that returned `rows` rows
-    /// was cut by the limit it was written with ([`Self::rows_limit`]).
-    pub fn capped(self, rows: usize) -> bool {
-        self.rows_limit().is_cut(rows)
+    /// How the statement's own rows are bounded: by id, or kept to the
+    /// read cap.
+    pub fn own(self) -> OwnRows {
+        match (self.ids, self.kept) {
+            (Some(ids), _) => OwnRows::ById(ids),
+            (None, Some(cut)) => OwnRows::Kept {
+                cap: SymbolCap::of_limit(self.safety),
+                cut,
+            },
+            (None, None) => OwnRows::Capped(SymbolCap::of_limit(self.safety)),
+        }
     }
 }
 
@@ -259,104 +298,55 @@ mod tests {
         assert!(!off.is_cut(isize::MAX as usize - 1, isize::MAX as usize - 1));
     }
 
+    /// A cut says what is missing (unit U2b): past the cap in symbols,
+    /// symbols; past the row budget with every symbol found, rows.
+    #[test]
+    fn a_cut_says_whether_symbols_or_rows_are_missing() {
+        let cap = SymbolCap::of_limit(ReadLimit::safety(READ_CAP));
+        assert_eq!(cap.outcome(1, 9_714), CapOutcome::Whole);
+        assert_eq!(cap.outcome(READ_CAP, 10_000), CapOutcome::Whole);
+        assert_eq!(cap.outcome(1, 10_001), CapOutcome::InPart);
+        assert_eq!(cap.outcome(READ_CAP, 10_001), CapOutcome::InPart);
+        assert_eq!(cap.outcome(READ_CAP + 1, 1_001), CapOutcome::Cut);
+        assert_eq!(cap.outcome(READ_CAP + 1, 10_001), CapOutcome::Cut);
+        assert!(CapOutcome::InPart.is_cut() && CapOutcome::Cut.is_cut());
+        assert!(!CapOutcome::Whole.is_cut());
+        let probe = SymbolCap::of_probe(8);
+        assert_eq!(
+            (probe.symbols(), probe.rows()),
+            (ReadLimit::rows(9), ReadLimit::rows(81))
+        );
+        assert_eq!(SymbolCap::of_probe(0).symbols(), ReadLimit::rows(1));
+    }
+
     /// A statement's rows read by the ids a read kept to the cap chose are
     /// bounded by those ids and cut by nothing; its families keep the limit.
     #[test]
     fn rows_read_by_id_are_bounded_by_the_ids() {
-        let bound = ReadBound::composed(READ_CAP).by_ids(9_714);
-        assert_eq!(bound.rows_limit(), ReadLimit::rows(9_715));
+        let bound = ReadBound::new(READ_CAP).by_ids(9_714);
+        assert_eq!(bound.own(), OwnRows::ById(ReadLimit::rows(9_715)));
         assert_eq!(bound.limit(), ReadLimit::safety(READ_CAP));
-        assert!(!bound.capped(9_714));
-        let bare = ReadBound::bare(ResultBudget::symbols(1), READ_CAP).by_ids(9_714);
-        assert!(!bare.budget_bounded(9_714) && !bare.capped(9_714));
     }
 
+    /// A statement's own rows are kept to the read cap in symbols, its
+    /// families to the safety limit; a read cap of 0 bounds neither.
     #[test]
-    fn a_bare_read_under_a_budget_is_bounded_by_the_budget() {
-        // One symbol of budget is a leaf limit of 8 rows, tighter than the
-        // safety limit of 1001.
-        let bound = ReadBound::bare(ResultBudget::symbols(1), READ_CAP);
-        assert_eq!(bound.budget(), Some(ReadLimit::rows(8)));
-        assert_eq!(bound.limit(), ReadLimit::rows(8));
-        assert!(!bound.budget_bounded(7));
-        assert!(!bound.capped(7));
-        assert!(bound.budget_bounded(8));
-        assert!(bound.capped(8));
-    }
-
-    #[test]
-    fn a_bare_read_under_a_large_budget_is_bounded_by_the_safety_limit() {
-        // 1000 symbols of budget is 8000 rows, looser than 1001.
-        let bound = ReadBound::bare(ResultBudget::symbols(READ_CAP), READ_CAP);
-        assert_eq!(bound.budget(), Some(ReadLimit::rows(8000)));
+    fn a_statements_own_rows_are_kept_to_the_read_cap() {
+        let bound = ReadBound::new(READ_CAP);
+        assert_eq!(
+            bound.own(),
+            OwnRows::Capped(SymbolCap::of_limit(ReadLimit::safety(READ_CAP)))
+        );
         assert_eq!(bound.limit(), ReadLimit::safety(READ_CAP));
-        assert!(bound.capped(READ_CAP + 1));
-        assert!(!bound.budget_bounded(READ_CAP + 1));
-    }
-
-    #[test]
-    fn a_bare_read_without_a_budget_has_the_safety_limit_alone() {
-        let bound = ReadBound::bare(ResultBudget::UNLIMITED, READ_CAP);
-        assert_eq!(bound.budget(), None);
-        assert_eq!(bound.limit(), ReadLimit::safety(READ_CAP));
-        assert!(!bound.capped(READ_CAP));
-        assert!(bound.capped(READ_CAP + 1));
-        assert!(!bound.budget_bounded(READ_CAP + 1));
-        assert_eq!(bound, ReadBound::composed(READ_CAP));
-    }
-
-    #[test]
-    fn a_read_that_is_not_bare_drops_the_budget() {
-        let bound = ReadBound::composed(READ_CAP);
-        assert_eq!(bound.budget(), None);
-        assert_eq!(bound.limit(), ReadLimit::safety(READ_CAP));
-        assert!(!bound.budget_bounded(READ_CAP + 1));
-        assert!(bound.capped(READ_CAP + 1));
-    }
-
-    #[test]
-    fn a_read_cap_of_zero_leaves_the_budget_alone_or_nothing() {
-        let budgeted = ReadBound::bare(ResultBudget::symbols(1), 0);
-        assert_eq!(budgeted.limit(), ReadLimit::rows(8));
-        assert!(budgeted.budget_bounded(8));
-        assert!(budgeted.capped(8));
-
-        for unbounded in [
-            ReadBound::bare(ResultBudget::UNLIMITED, 0),
-            ReadBound::composed(0),
-        ] {
-            assert_eq!(unbounded.budget(), None);
-            assert_eq!(unbounded.limit(), ReadLimit::UNLIMITED);
-            assert!(!unbounded.capped(isize::MAX as usize - 1));
-            assert!(!unbounded.budget_bounded(isize::MAX as usize - 1));
-        }
-    }
-
-    #[test]
-    fn the_bound_of_a_context_is_its_budget_and_read_cap() {
+        let off = ReadBound::new(0);
+        assert_eq!(off.limit(), ReadLimit::UNLIMITED);
+        assert_eq!(
+            off.own(),
+            OwnRows::Capped(SymbolCap::of_limit(ReadLimit::UNLIMITED))
+        );
         let mut eph = EphContext::rooted(vec![]);
         eph.set_read_cap(READ_CAP);
-        eph.set_result_budget(ResultBudget::symbols(1));
-        assert_eq!(
-            ReadBound::of(&eph, true),
-            ReadBound::bare(ResultBudget::symbols(1), READ_CAP)
-        );
-        assert_eq!(ReadBound::of(&eph, false), ReadBound::composed(READ_CAP));
-    }
-
-    #[test]
-    fn a_read_the_budget_cut_is_capped_too() {
-        // The limit applied is never looser than the budget, so a read the
-        // budget cut filled the applied limit as well.
-        for bound in [
-            ReadBound::bare(ResultBudget::symbols(1), READ_CAP),
-            ReadBound::bare(ResultBudget::symbols(READ_CAP), READ_CAP),
-            ReadBound::bare(ResultBudget::symbols(1), 0),
-        ] {
-            for rows in [0, 7, 8, 9, READ_CAP, READ_CAP + 1, 8000, 8001] {
-                assert!(!bound.budget_bounded(rows) || bound.capped(rows));
-            }
-        }
+        assert_eq!(ReadBound::of(&eph), bound);
     }
 
     #[test]

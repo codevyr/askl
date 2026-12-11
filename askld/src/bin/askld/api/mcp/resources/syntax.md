@@ -149,7 +149,11 @@ separate statements; a `{` must be on the same line as its verb to attach.
   statement of a nested query, or an optional statement whose read or whose
   neighbour was cut: each row shown is a true match) and "none found in
   `<statement>` within the read's limit; there may be some" (the same, with
-  no row kept) mean a limit cut that statement's answer.  Folded symbols an
+  no row kept) mean a limit cut that statement's answer.  "the 1 symbol in
+  `<statement>` is shown in part: …" / "all N symbols in `<statement>` are
+  here, some shown in part: …" mean every symbol was found and the read
+  stopped at its limit of rows: some instances are missing (the node's
+  popup lists them all), and a line from them may be.  Folded symbols an
   optional statement leaves out never cause them.  Counts then read "N of at least M" (M is how far the
   reading got, not a total) and JSON carries `"incomplete": true`;
   `"truncated"` alone means everything was found and `limits(symbols=)`

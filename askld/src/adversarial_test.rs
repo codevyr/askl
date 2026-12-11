@@ -1037,9 +1037,10 @@ fn a_statement_past_the_cap_in_symbols_says_how_many_symbols() {
 /// in twelve places, eleven of which witness its lines (probes.c refers to
 /// NULL, each driver file holds init_module): within the cap in symbols,
 /// past the budget in rows.  The read keeps eleven of its places (one past
-/// the budget, saying there were more) and is cut, and says so.  (Before
-/// unit W1 the query was case 11b, whose twelve places it kept; it keeps
-/// two now.)
+/// the budget, saying there were more) and is cut, and says so: every
+/// symbol is there, shown in part (unit U2b; before it, "at least 1
+/// symbol").  (Before unit W1 the query was case 11b, whose twelve places
+/// it kept; it keeps two now.)
 #[test]
 fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
     let res = run_query_with_read_cap(
@@ -1054,10 +1055,131 @@ fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
         "places of /drivers, past the budget: {places:?}"
     );
     assert!(
-        says(&res, r#"at least 1 symbol in `dir("/drivers")`"#),
+        says(
+            &res,
+            r#"the 1 symbol in `dir("/drivers")` is here, but not every instance of it was read"#
+        ),
         "{:?}",
         messages(&res)
     );
+    // Every symbol of /drivers is there (unit U2b): it is shown in part,
+    // not "at least".  What is read out from part of its rows is a lower
+    // bound: `"NULL"` says there may be more.
+    assert!(
+        !says(&res, r#"at least 1 symbol in `dir("/drivers")`"#),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(
+        says(&res, r#"in `"NULL"`"#) && says(&res, "there may be more"),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+// EVERY READ THAT KEEPS A STATEMENT'S ROWS COUNTS SYMBOLS (unit U2b): a
+// statement read on its own and the probes keep the rows of at most cap + 1
+// symbols, every row of each, within the row budget (10 × the cap), as the
+// compiled core and the derives do (unit U2).  A cut says what is missing:
+// past the cap in symbols, symbols; past the row budget with every symbol
+// found, rows of some of them ("shown in part").
+
+/// init_module is ONE symbol with ten declarations: past the cap of 8 in
+/// rows, within it in symbols, within the row budget of 80.  Alone it is
+/// whole: every declaration, nothing said.
+#[test]
+fn a_statement_alone_on_one_symbol_with_more_rows_than_the_cap_is_whole() {
+    let res = run_capped(r#"func("init_module")"#);
+    assert_eq!(symbols(&res), vec![INIT_MODULE]);
+    assert_eq!(rows(&res), (80101..=80110).collect::<Vec<_>>());
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// Alone on more symbols than the cap the statement is cut: drv1_probe ..
+/// drv20_probe are twenty symbols; it keeps nine, and says so as a
+/// statement alone does.
+#[test]
+fn a_statement_alone_on_more_symbols_than_the_cap_is_cut() {
+    let res = run_capped(r#"func(g"drv*")"#);
+    assert_eq!(symbols(&res).len(), CAP + 1, "{:?}", symbols(&res));
+    assert!(
+        says(&res, r#"too many results in `func(g"drv*")`"#),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "not every instance"), "{:?}", messages(&res));
+}
+
+/// /drivers is one symbol in twelve places; at a cap of one its rows pass
+/// the row budget (ten).  Alone it is shown in part: its one symbol is
+/// there, eleven of its places.  What is read from those places is a lower
+/// bound, so the optional statement below it says there may be more.
+#[test]
+fn a_statement_alone_past_the_row_budget_is_shown_in_part() {
+    let res = run_query_with_read_cap(FIXTURE, r#"dir("/drivers") { }"#, 1);
+    assert!(symbols(&res).contains(&DRIVERS), "{:?}", symbols(&res));
+    let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 900000).collect();
+    assert_eq!(places.len(), 11, "{places:?}");
+    assert!(
+        says(
+            &res,
+            r#"the 1 symbol in `dir("/drivers")` is here, but not every instance of it was read"#
+        ),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "too many results"), "{:?}", messages(&res));
+    assert!(
+        says(&res, "in `{ }`") && says(&res, "there may be"),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// A probe counts symbols too: init_module's probe is whole at a cap of 8
+/// (one symbol, ten rows), so the directory is read with its ten rows
+/// bound by id and the core is whole.
+#[test]
+fn a_probe_on_one_symbol_with_many_rows_is_whole() {
+    let (res, ctx) = crate::test_util::run_query_with_context(
+        FIXTURE,
+        r#"dir("/drivers") { has func("init_module") }"#,
+        Some(CAP),
+    );
+    let resolved: Vec<(String, Option<usize>)> = ctx
+        .probes
+        .activations()
+        .iter()
+        .map(|p| (p.query_statement.trim().to_string(), p.resolved))
+        .collect();
+    assert!(
+        resolved.contains(&(r#"has func("init_module")"#.to_string(), Some(10))),
+        "{resolved:?}"
+    );
+    assert!(rows(&res).contains(&80101), "{:?}", rows(&res));
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// The lone label use of unit U4b on the merged name, under law M
+/// (`DECISIONS.md` §4h): `#i symbol` stands for init_module, one symbol of
+/// ten rows.  Its rows fit the row budget, so it is whole, and the optional
+/// statement below it is read from all of them.  Unmarked, `#i` stands for
+/// the one declaration c1.c holds, and is whole too.
+#[test]
+fn a_lone_label_use_on_one_symbol_with_many_rows_is_whole() {
+    let declarations = |res: &ExecutionResult| -> Vec<i64> {
+        rows(res)
+            .into_iter()
+            .filter(|i| (80101..=80110).contains(i))
+            .collect()
+    };
+    let res =
+        run_capped(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i symbol { }"#);
+    assert_eq!(declarations(&res), (80101..=80110).collect::<Vec<_>>());
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    let res = run_capped(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i { }"#);
+    assert_eq!(declarations(&res).len(), 1, "{:?}", rows(&res));
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
 // A STATEMENT STANDS FOR INSTANCES; `symbol` MARKS IT AS STANDING FOR

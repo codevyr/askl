@@ -35,9 +35,9 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%8 = read %1 step=probe:%7 cached_read plain #ec10b9cced10eca6 nolimit
 %9 = probe %3 : Set<Instance, whole> 1
-%10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%10 = read %3 step=probe:%9 cached_read plain #ec10b9cced10eca6 nolimit
 placement:
 core %1 %2 %3 root=%1 why=cheapest rows=1
      alternative %1 work=1/500000,~1/500000,~1/500000
@@ -64,7 +64,7 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      ids %3 fenced
      alternative %1 work=~1/500000,~1/500000
      alternative %3 work=~1/30000,~1/500000
-%11 = read %2 step=stage:S1 cached_read plain #ed93c95ceecf0846 nolimit
+%11 = read %2 step=stage:S1 cached_read plain #5599b8dfb1e0e00c nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1
 %12 = compiled %1

@@ -173,8 +173,10 @@ impl Selector for UserVerb {
             )
             .await?
             .into_inner();
-        selection.budget_bounded |= rows.budget_bounded;
-        if rows.cut() {
+        // A cut label gives what it has, a lower bound: what comes of it is
+        // cut ([`Held::cut`]: a label shown in part, unit U2b, has every
+        // symbol, so a use that says `symbol` is read whole).
+        if held.cut(user.stands_for_symbols()) {
             selection.mark_cut();
         }
         Ok(Some(selection))
@@ -206,7 +208,7 @@ impl Display for UserVerb {
 /// for their symbols, every row of them.  The mark is the one switch
 /// ([`Held::test`]); both are one test on the instance row
 /// ([`LabelRowsMixin`]).  A cut label (its statement's answer was cut) holds
-/// what it has: a lower bound.
+/// what it has: a lower bound ([`Held::cut`]).
 #[derive(Debug, Default)]
 pub(crate) struct Held {
     /// The rows that are their own thing.
@@ -219,15 +221,26 @@ pub(crate) struct Held {
     /// The symbols of all it holds: what a use that says `symbol` stands
     /// for.
     symbols: Vec<SymbolId>,
-    /// A statement it holds the rows of was cut: a lower bound.
-    pub(crate) cut: bool,
+    /// A statement it holds the rows of was cut in symbols: a lower bound
+    /// of the symbols, and of all it holds.
+    cut: bool,
+    /// A statement that stands for instances, whose instances it holds, was
+    /// shown in part (unit U2b): every symbol is here, some of the instances
+    /// are not.
+    in_part: bool,
 }
 
 impl Held {
     /// Add what `provider` ended with, `rows`.
     pub(crate) fn add(&mut self, provider: &Statement, rows: &Selection) {
-        self.cut |= rows.cut();
         let marked = provider.stands_for_symbols();
+        if rows.shown_in_part() {
+            // Every symbol is here: a marked statement's rows stand for
+            // every instance of them, so only an unmarked one's are short.
+            self.in_part |= !marked;
+        } else {
+            self.cut |= rows.cut();
+        }
         for node in &rows.nodes {
             let symbol = node.symbol_id();
             self.symbols.push(symbol);
@@ -239,6 +252,14 @@ impl Held {
                 self.instances.push(node.instance_id());
             }
         }
+    }
+
+    /// Whether what a use reads from it is a lower bound: a use that says
+    /// `symbol` (`marked`) stands for the symbols, so it is when a symbol may
+    /// be missing; an unmarked use stands for the instances, so it is too
+    /// when one of them may be (a statement shown in part, unit U2b).
+    pub(crate) fn cut(&self, marked: bool) -> bool {
+        self.cut || (!marked && self.in_part)
     }
 
     /// Whether it holds nothing.

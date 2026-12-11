@@ -57,49 +57,6 @@ pub struct RootLayer {
 /// statement-queue time are clearer when each pending future captures its own
 /// buffer, and the refcount overhead of an `Arc` wrapper isn't worth it.  Do
 /// not "optimise" by wrapping in `Arc` without measuring.
-/// How many distinct result symbols a query ultimately wants (`0` = unlimited).
-///
-/// The *exact* final cap is applied post-hoc in the API renderer (it must prune
-/// whole nodes-with-edges to stay referentially valid).  This value lets a
-/// row-producing leaf query push a *bound* into its own SQL so it stops far
-/// short of materialising everything the renderer would only throw away — the
-/// budget facet of query "fusion".  Carried on [`EphContext`] because it must
-/// reach every caller of `find_symbol`, which already holds the eph context
-/// and turns it into the read's `ReadBound`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ResultBudget(usize);
-
-impl ResultBudget {
-    /// No bound — leaf queries run unlimited (the legacy behaviour).
-    pub const UNLIMITED: Self = Self(0);
-
-    /// Cap on distinct result symbols; `0` is treated as unlimited.
-    pub fn symbols(cap: usize) -> Self {
-        Self(cap)
-    }
-
-    /// SQL `LIMIT` for a single row-producing leaf, or `None` when unlimited.
-    ///
-    /// Rows are per-instance but the cap is per-symbol, and the renderer keeps
-    /// the top `cap` *distinct symbols*, so we over-fetch by a factor: the leaf
-    /// stays bounded while still yielding ≥ `cap` distinct symbols in the common
-    /// case.  The over-fetch is a heuristic — tune it against real row counts.
-    /// Clamped to `i64::MAX`: a huge user-supplied cap must degrade to
-    /// "effectively unlimited", never wrap into a negative SQL LIMIT.
-    pub fn leaf_limit(&self) -> Option<ReadLimit> {
-        const OVERFETCH: usize = 8;
-        (self.0 > 0).then(|| {
-            ReadLimit::rows(self.0.saturating_mul(OVERFETCH).min(i64::MAX as usize) as i64)
-        })
-    }
-}
-
-impl Default for ResultBudget {
-    fn default() -> Self {
-        Self::UNLIMITED
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EphContext {
     /// Sorted by id, deduped — constructor-enforced so visibility binds and
@@ -109,14 +66,9 @@ pub struct EphContext {
     /// has a chain slot (a missing entry is unrepresentable), and growth
     /// happens only through [`EphContext::push_materialisation`].
     chains: Vec<Vec<i64>>,
-    /// Result budget for this request; default unlimited, set once per request
-    /// via [`EphContext::set_result_budget`].  Read into the `ReadBound` of a
-    /// bare statement's read by the caller of `find_symbol`.
-    result_budget: ResultBudget,
     /// Safety bound on rows any single read may return (P1: "SQL never returns
-    /// too much data, at no level").  ALWAYS present — unlike `result_budget`,
-    /// which can be unlimited — because a read with no bound is the failure
-    /// this exists to prevent.  Equal to the request's `probe_cap`, so a read
+    /// too much data, at no level").  ALWAYS present, because a read with no
+    /// bound is the failure this exists to prevent.  Equal to the request's `probe_cap`, so a read
     /// that returns more than this is exactly a read that could not have been
     /// probe-resolved: probe and read agree on what "too big" means, which is
     /// what makes "Resolved ⇔ read ≤ cap" hold.  The `+1` sentinel row that
@@ -143,21 +95,9 @@ impl EphContext {
         Self {
             roots,
             chains,
-            result_budget: ResultBudget::UNLIMITED,
             read_cap: crate::db_diesel::DEFAULT_READ_CAP,
             edge_cap: 0,
         }
-    }
-
-    /// This request's result budget (see [`ResultBudget`]).
-    pub fn result_budget(&self) -> ResultBudget {
-        self.result_budget
-    }
-
-    /// Set the result budget for this request.  Called once, at the root, from
-    /// the API layer; `clone()`/`push_materialisation` carry it forward unchanged.
-    pub fn set_result_budget(&mut self, budget: ResultBudget) {
-        self.result_budget = budget;
     }
 
     /// The per-read safety cap (rows).  See the field docs.
@@ -592,11 +532,6 @@ pub struct Selection {
     // Containment relationships (composition)
     pub has_parents: Vec<HasParentReference>,
     pub has_children: Vec<HasChildReference>,
-    /// True when any leaf query that produced this selection hit the request's
-    /// [`ResultBudget`] LIMIT — the selection may be missing rows.  Consumers
-    /// surface this as a truncation warning on the owning command; it must
-    /// never be silently dropped.
-    pub budget_bounded: bool,
     /// True when THIS STATEMENT'S OWN ROWS are not all there: the read of
     /// `nodes` hit its limit, the derive that produced them did, they were
     /// derived from a statement that was itself cut, or rows were dropped for
@@ -611,6 +546,13 @@ pub struct Selection {
     /// results" and left un-narrowed because the list of everything that
     /// contains those instances ran to 1,001 rows.
     pub capped: bool,
+    /// SHOWN IN PART (unit U2b): `capped` only because a read kept to the
+    /// read cap ran past its row budget with every symbol found
+    /// ([`super::read_limit::CapOutcome::InPart`]).  Its symbols are all
+    /// there ([`Self::symbol_ids`] is whole); its rows are a lower bound, so
+    /// what is read from them is too.  Never true unless `capped` is: set
+    /// by [`Self::mark_in_part`], cleared by [`Self::mark_cut`].
+    in_part: bool,
     /// How far each family was read; see [`FamilyRead`].
     pub families: FamilyReads,
 }
@@ -623,8 +565,8 @@ impl Selection {
             children: Vec::new(),
             has_parents: Vec::new(),
             has_children: Vec::new(),
-            budget_bounded: false,
             capped: false,
+            in_part: false,
             families: FamilyReads::default(),
         }
     }
@@ -635,9 +577,27 @@ impl Selection {
         self.capped
     }
 
-    /// Record that these nodes are not all of what the statement means.
+    /// Record that these nodes are not all of what the statement means:
+    /// symbols may be missing.
     pub fn mark_cut(&mut self) {
         self.capped = true;
+        self.in_part = false;
+    }
+
+    /// Record that every symbol of the statement is here and some are shown
+    /// in part (unit U2b): a lower bound of rows, whole in symbols.  A
+    /// selection already cut in symbols stays so.
+    pub fn mark_in_part(&mut self) {
+        if !self.capped {
+            self.capped = true;
+            self.in_part = true;
+        }
+    }
+
+    /// Whether this selection is cut only in rows: every symbol is here,
+    /// some shown in part.
+    pub fn shown_in_part(&self) -> bool {
+        self.capped && self.in_part
     }
 
     /// Set-union merge: `extend` is idempotent, so a selection stored under
@@ -652,6 +612,10 @@ impl Selection {
     /// identity (id + occurrence offsets), so two distinct call sites between
     /// the same instances remain two rows.
     pub fn extend(&mut self, other: Selection) {
+        // In part while every operand that is cut is cut in rows only.
+        let in_part = |s: &Selection| !s.capped || s.in_part;
+        let part = in_part(self) && in_part(&other);
+        let other_capped = other.capped;
         // A selection with no rows makes no claim about any row, so it is the
         // identity of the union: the other side's reads stand as they are.
         self.families = match (self.nodes.is_empty(), other.nodes.is_empty()) {
@@ -708,8 +672,8 @@ impl Selection {
         extend_dedup(&mut self.has_children, other.has_children, |hc| {
             (hc.parent_instance.id, hc.child_instance.id)
         });
-        self.budget_bounded |= other.budget_bounded;
-        self.capped |= other.capped;
+        self.capped |= other_capped;
+        self.in_part = self.capped && part;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -719,10 +683,11 @@ impl Selection {
     /// The symbols of the nodes, in their order, one per node (a symbol
     /// with two instances in the selection is there twice), with the mode
     /// of the selection.
+    /// A selection shown in part has every symbol (unit U2b): whole here.
     pub fn symbol_ids(&self) -> Operand<SymbolId> {
         Operand::as_given(
             self.nodes.iter().map(SelectionNode::symbol_id).collect(),
-            self.cut(),
+            self.cut() && !self.shown_in_part(),
         )
     }
 
@@ -901,32 +866,6 @@ mod tests {
     #[test]
     fn empty_selection_no_leak() {
         assert!(!Selection::new().has_eph_leak(&EphContext::rooted(vec![])));
-    }
-
-    #[test]
-    fn result_budget_leaf_limit() {
-        // Unlimited (0) → no SQL bound.
-        assert_eq!(ResultBudget::UNLIMITED.leaf_limit(), None);
-        assert_eq!(ResultBudget::symbols(0).leaf_limit(), None);
-        // Otherwise cap × over-fetch (8).
-        assert_eq!(
-            ResultBudget::symbols(1).leaf_limit(),
-            Some(ReadLimit::rows(8))
-        );
-        assert_eq!(
-            ResultBudget::symbols(100).leaf_limit(),
-            Some(ReadLimit::rows(800))
-        );
-    }
-
-    #[test]
-    fn eph_context_carries_budget() {
-        let mut eph = EphContext::rooted(vec![]);
-        assert_eq!(eph.result_budget(), ResultBudget::UNLIMITED);
-        eph.set_result_budget(ResultBudget::symbols(50));
-        assert_eq!(eph.result_budget().leaf_limit(), Some(ReadLimit::rows(400)));
-        // clone() carries the budget forward unchanged.
-        assert_eq!(eph.clone().result_budget(), ResultBudget::symbols(50));
     }
 
     #[test]
@@ -1151,13 +1090,34 @@ mod tests {
         assert_eq!(a.has_children.len(), 1);
     }
 
+    /// SHOWN IN PART (unit U2b): a selection whose every symbol is there,
+    /// some in part, is a lower bound of rows and whole in symbols; a union
+    /// stays in part only while no operand is cut in symbols.
     #[test]
-    fn extend_ors_budget_bounded() {
-        let mut a = Selection::new();
-        let mut b = Selection::new();
-        b.budget_bounded = true;
-        a.extend(b);
-        assert!(a.budget_bounded);
+    fn a_selection_shown_in_part_is_whole_in_symbols() {
+        let mut part = Selection::new();
+        part.mark_in_part();
+        assert!(part.cut() && part.shown_in_part());
+        assert!(!part.symbol_ids().is_cut());
+        assert!(part.instance_ids().is_cut());
+
+        let mut whole = Selection::new();
+        whole.extend(part.clone());
+        assert!(whole.cut() && whole.shown_in_part());
+
+        let mut cut = Selection::new();
+        cut.mark_cut();
+        let mut both = part.clone();
+        both.extend(cut.clone());
+        assert!(both.cut() && !both.shown_in_part());
+        assert!(both.symbol_ids().is_cut());
+
+        // A symbol-level cut is not undone by a later "in part".
+        cut.mark_in_part();
+        assert!(!cut.shown_in_part());
+        // And a cut said of an in-part selection makes it cut in symbols.
+        part.mark_cut();
+        assert!(!part.shown_in_part());
     }
 
     /// A family read under its limit is whole; one read to its limit is cut.
@@ -1227,8 +1187,7 @@ mod tests {
         assert_eq!(both.families.children.read(), &FamilyRead::Unread);
     }
 
-    /// Mirror of `extend_ors_budget_bounded` for the discovery-capping flag:
-    /// a union with a capped selection is itself capped — extending must
+    /// The discovery-capping flag: a union with a capped selection is itself capped — extending must
     /// never launder the flag away.
     #[test]
     fn extend_ors_capped() {

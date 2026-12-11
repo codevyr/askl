@@ -41,17 +41,17 @@ sql:
     1x cached/Persistent #a278cac71fea5e7d "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[10101]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10101]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/c1.c'; int8[] ARRAY[10101]; int8 9
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/c1.c'; int8[] ARRAY[10101]; int8 2
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8 11
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1
     1x cached/Plain #5848eed9007c9fe0 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
         binds: int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80103,80107,80110,80106,80104,80105,80102,80101,80108,80109]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 81
-    1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/c1.c'; int8 9
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #c2e9a8e5cf38759c "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/c1.c'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; text '/drivers/char/c1.c'; int8 1
     1x cached/Plain #def12087b5f4e65b "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80109,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80103,80107,80110,80106,80104,80105,80102,80101,80108,80109]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 81
 === query 2
@@ -121,7 +121,9 @@ answer:
     has 9001/900011 > 420/4200
     has 9001/900011 > 431/4310
     has 9001/900011 > 432/4320
+    has 9001/900101 > 1201/12010
     has 9001/900102 > 1202/12020
+    has 9001/900103 > 1203/12030
     node 12010 of 1201 "bd_1" path=bd_1 type=6 scope=Some(1) leaf="bd_1" folded=false layer=1000001 | itype=1 obj=101 "/drivers/char/c1.c" range=[400,410) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [34..37 "{ }" sym_lim=None list_lim=None]
     node 12020 of 1202 "bd_2" path=bd_2 type=6 scope=Some(1) leaf="bd_2" folded=false layer=1000001 | itype=1 obj=102 "/drivers/char/c2.c" range=[400,410) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [34..37 "{ }" sym_lim=None list_lim=None]
     node 12030 of 1203 "bd_3" path=bd_3 type=6 scope=Some(1) leaf="bd_3" folded=false layer=1000001 | itype=1 obj=103 "/drivers/char/c3.c" range=[400,410) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [34..37 "{ }" sym_lim=None list_lim=None]
@@ -145,11 +147,14 @@ answer:
     node 4320 of 432 "drv_register" path=drv_register type=1 scope=Some(1) leaf="drv_register" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[3200,3300) nest=2 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [18..37 "has func symbol { }" sym_lim=None list_lim=None]
     node 900003 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=3 "/drivers/hv/hv_common.c" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900011 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=11 "/drivers/probes.c" range=[0,100000) nest=0 dfs=1024..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
+    node 900101 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=101 "/drivers/char/c1.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900102 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=102 "/drivers/char/c2.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
+    node 900103 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=103 "/drivers/char/c3.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900104 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=104 "/drivers/net/n1.c" range=[0,100000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900105 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=105 "/drivers/net/n2.c" range=[0,100000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900106 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=106 "/drivers/net/n3.c" range=[0,100000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900107 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=107 "/drivers/net/n4.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
+    node 900108 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=108 "/drivers/net/n5.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900109 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=109 "/drivers/net/n6.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     node 900110 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=110 "/drivers/net/n7.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/drivers\") " sym_lim=None list_lim=None]
     stated 20 -> 21: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -178,23 +183,24 @@ answer:
     stated 9001 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 9001 -> 431: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..15 "dir(\"/drivers\")": "too many results in `dir(\"/drivers\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 18..37 "has func symbol { }": "at least 9 symbols in `has func symbol { }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 34..37 "{ }": "at least 9 symbols in `{ }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=None "dir(\"/drivers\") { has func symbol { } }"
+    resolved=Some(12) "dir(\"/drivers\") { has func symbol { } }"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[130,150,151,200,201,202,210,4010,4030,4090,4100,4150,4180,4200,4310,4320,12010,12020,12030,13050,13100,900003,900011,900102,900104,900105,900106,900107,900109,900110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[130,150,151,200,201,202,210,4010,4030,4090,4100,4150,4180,4200,4310,4320,12010,12020,12030,13050,13100,900003,900011,900101,900102,900103,900104,900105,900106,900107,900108,900109,900110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[201,200,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8 9; int8[] ARRAY[130,150,151,210,4310,12010,12020,12030,13050,13100]; int8[] ARRAY[1000001,1000002]; int8 9
     1x cached/Persistent #7702e7cf2995210d "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
         binds: int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 81
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[130,150,151,200,201,202,210,4010,4030,4090,4100,4150,4180,4200,4310,4320,12010,12020,12030,13050,13100,900003,900011,900102,900104,900105,900106,900107,900109,900110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[130,150,151,200,201,202,210,4010,4030,4090,4100,4150,4180,4200,4310,4320,12010,12020,12030,13050,13100,900003,900011,900101,900102,900103,900104,900105,900106,900107,900108,900109,900110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #a278cac71fea5e7d "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[900003,900011,900102,900104,900105,900106,900107,900109,900110]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[900003,900011,900102,900104,900105,900106,900107,900109,900110]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]
+        binds: int8[] ARRAY[900003,900011,900101,900102,900103,900104,900105,900106,900107,900108,900109,900110]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[900003,900011,900101,900102,900103,900104,900105,900106,900107,900108,900109,900110]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text '/drivers'; int8[] ARRAY[900003,900011,900101,900102,900103,900104,900105,900106,900107,900108,900109,900110]; int8 13
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8 12
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -202,12 +208,10 @@ sql:
     1x cached/Persistent cut unordered #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[13,15,21,431,1201,1202,1203,1305,1310]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8 9
     1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[900106,900102,900104,900110,900003,900109,900107,900105,900011]; int8 9; int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8[] ARRAY[1000001,1000002]; int8 9
-    1x cached/Persistent cut unordered #918940f444930752 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text '/drivers'; int8 9
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[900106,900102,900104,900110,900003,900109,900107,900105,900011,900108,900103,900101]; int8 9; int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8[] ARRAY[1000001,1000002]; int8 9
     1x cached/Plain #5848eed9007c9fe0 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
         binds: int8[] ARRAY[200,201,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[201,200,202,4010,4030,4090,4100,4150,4180,4200,4320]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 81
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain cut unordered #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
-        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text '/drivers'; int8 9
+    1x cached/Plain #c2e9a8e5cf38759c "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text '/drivers'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 4; text '/drivers'; int8 1

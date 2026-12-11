@@ -44,19 +44,19 @@ preparation:
 start of %1:
 probes:
 %8 = probe %1 : Set<Instance, whole> 1
-%9 = read %1 step=probe:%8 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%9 = read %1 step=probe:%8 cached_read plain #ec10b9cced10eca6 nolimit
 placement:
 core %1 root=%1 why=cheapest rows=1
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
 own reads:
-%10 = read %1 step=own cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
+%10 = read %1 step=own cached_read persistent #40fcba63cf0eafc8 limit=2 rows=1 : whole
 
 start of %2:
 probes:
 %11 = probe %2 : Set<Instance, whole> 1
-%12 = read %2 step=probe:%11 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
+%12 = read %2 step=probe:%11 cached_read plain #ec10b9cced10eca6 nolimit
 given:
-%13 = read %3 step=given cached_read plain #3eb52044a0ba06e8 limit=1001 rows=1 : whole
+%13 = read %3 step=given cached_read plain #c276ee763f7d3bc5 nolimit
 placement:
 core %2 %3 root=%2 why=cheapest rows=1
      alternative %2 work=1/500000
@@ -76,7 +76,7 @@ core %2 %3 root=%2
 %14 = compiled %2
      kept %2 how=ids : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %2 step=compiled:%14 cached_read plain #8815c3cecb33e78d nolimit
+%15 = read %2 step=compiled:%14 cached_read plain #d4861e082663f76d nolimit
 %16 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
 %17 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
 %18 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

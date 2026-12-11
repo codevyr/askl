@@ -1,9 +1,9 @@
 use crate::statement::Role;
 use crate::test_util::{
     format_edges, get_shared_db_url, get_shared_index, run_query, run_query_err,
-    run_query_probe_traced, run_query_traced, run_query_with_budget, run_query_with_edge_cap,
-    run_query_with_read_cap, TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_CONTAINMENT,
-    TEST_INPUT_ESCALATION, TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC,
+    run_query_probe_traced, run_query_traced, run_query_with_edge_cap, run_query_with_read_cap,
+    TEST_INPUT_A, TEST_INPUT_B, TEST_INPUT_CONTAINMENT, TEST_INPUT_ESCALATION,
+    TEST_INPUT_HIDDEN_CHILDREN, TEST_INPUT_MODULES, TEST_INPUT_NESTED_FUNC,
     TEST_INPUT_ONE_NAME_MANY_FILES, TEST_INPUT_SEARCH, TEST_INPUT_STRUCT_FIELDS,
     TEST_INPUT_TREE_BROWSER, VERB_TEST,
 };
@@ -5180,7 +5180,7 @@ fn canary_filtered_by_find_symbol() {
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
-                ReadBound::of(&eph, true),
+                ReadBound::of(&eph),
                 &eph,
             )
             .await
@@ -5212,7 +5212,7 @@ fn canary_filtered_by_find_symbol() {
                 ScopeContext::Absent,
                 ScopeContext::Absent,
                 FamilyDemands::default(),
-                ReadBound::of(&canary_eph, true),
+                ReadBound::of(&canary_eph),
                 &canary_eph,
             )
             .await
@@ -6111,17 +6111,16 @@ fn search_project_filter_layer_read_parity() {
 
 #[test]
 fn budget_truncation_surfaces_warning() {
-    // cap=1 → leaf LIMIT 8; search("foo") materialises >8 match instances, so
-    // the read caps and the statement must SURFACE its incompleteness.  The
-    // message is the safety-cap one ("graph is incomplete"), not the old
-    // "result budget" wording: `read_limit = min(leaf_limit, safety)` means a
-    // budget-bounded read is always also capped, and the capped message — which
-    // does not quote a misleading total or say "raise the limit" — subsumes it.
-    let res = run_query_with_budget(TEST_INPUT_SEARCH, r#"search("foo")"#, 1);
+    // A read cap of 1: search("foo") materialises more than one match, so the
+    // read is cut and the statement must SURFACE its incompleteness.  (A
+    // result budget used to bound this read; since unit U2b every read that
+    // keeps a statement's rows is kept to the read cap, in symbols, and the
+    // answer's symbol cap bounds what is shown, no read.)
+    let res = run_query_with_read_cap(TEST_INPUT_SEARCH, r#"search("foo")"#, 1);
     assert!(
         res.warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "expected an incompleteness warning, got {:?}",
         res.warnings
             .iter()
@@ -6133,58 +6132,27 @@ fn budget_truncation_surfaces_warning() {
         "bounded means truncated, not empty"
     );
 
-    // Unlimited budget: same query, no incompleteness warning.
-    let res = run_query_with_budget(TEST_INPUT_SEARCH, r#"search("foo")"#, 0);
+    // No read cap: same query, no incompleteness warning.
+    let res = run_query_with_read_cap(TEST_INPUT_SEARCH, r#"search("foo")"#, 0);
     assert!(
         !res.warnings
             .iter()
-            .any(|w| w.message.contains("incomplete")),
-        "unlimited budget must not warn",
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
+        "no cap must not warn",
     );
 }
 
 #[test]
 fn an_echo_child_does_not_cost_the_budget() {
-    // The budget law: *truncated rows may only travel where they cannot narrow
-    // an independent selection.* A bare `{}` is an echo — it derives from the
-    // parent and, being an optional statement, never narrows it — so the parent
-    // keeps its bound and still warns.
-    //
-    // Before this rule ANY dependent cleared the budget, which is what made a
-    // wide leaf with an empty scope time out where the same leaf alone
-    // answered instantly (`perf/BUDGET_GATE.md`).  The surfaced message is now
-    // the incompleteness one (see `budget_truncation_surfaces_warning`); the
-    // point of this test is that the echo child does not SUPPRESS it.
-    let res = run_query_with_budget(TEST_INPUT_SEARCH, r#"search("foo") { }"#, 1);
+    // A bare `{}` is an echo: it derives from the parent and, being an
+    // optional statement, never narrows it.  It does not SUPPRESS the
+    // parent's warning when the parent's read is cut.
+    let res = run_query_with_read_cap(TEST_INPUT_SEARCH, r#"search("foo") { }"#, 1);
     assert!(
         res.warnings
             .iter()
-            .any(|w| w.message.contains("this part of the graph is incomplete")),
-        "an echo child must not clear the budget, got {:?}",
-        res.warnings
-            .iter()
-            .map(|w| w.message.clone())
-            .collect::<Vec<_>>(),
-    );
-}
-
-#[test]
-fn a_data_originating_child_costs_the_budget() {
-    // The other half of the law, from the user's side: when a child computes
-    // its own selection, the parent's rows feed the core's read and the
-    // truncation warning must not appear.
-    //
-    // In THIS shape gate 2 (a `Scope` on either side) enforces it — the
-    // child is conditioned and uncomputed, so `build_children_scope` hands
-    // the parent a `Scope` and the leaf limit drops there.  The case only
-    // Gate 1 covers is
-    // `a_composed_child_keeps_its_rows_complete_under_a_budget`.
-    let res = run_query_with_budget(TEST_INPUT_SEARCH, r#"search("foo") { "fn_basic" }"#, 1);
-    assert!(
-        !res.warnings
-            .iter()
-            .any(|w| w.message.contains("result budget")),
-        "a data-originating child must clear the budget, got {:?}",
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
+        "an echo child must not clear the warning, got {:?}",
         res.warnings
             .iter()
             .map(|w| w.message.clone())
@@ -7272,25 +7240,32 @@ fn a_role_word_counts_nothing_it_could_not_read_to_the_end() {
 
 #[test]
 fn what_a_role_word_passed_over_is_read_from_rows_the_word_did_not_choose() {
-    // Two functions are called `twin`.  The body of `M` calls the first and
-    // names the second; the body of `M2` names the first.  `user_of_m` uses
-    // both macros.
+    // Three functions are called `twin`.  The body of `M` calls the first and
+    // names the second; the body of `M2` names the first; nothing names the
+    // third.  `user_of_m` uses both macros.
     //
-    // With a probe cap of two, `"twin"` (three rows) does not resolve on its
-    // own words and is resolved THROUGH the edge: the `twin` the macros
-    // call.  Those rows were chosen by the word.  The unnamed middle was
-    // not: it is what `user_of_m` names, `M` and `M2`.  That is where to
-    // read from, and reading from there the `twin` that `M` only names is
-    // what `calls` passed over.  (Read from the chosen rows, the answer
-    // would speak of `M2` instead and never look at what the macros name.)
+    // A probe counts symbols (unit U2b).  At a cap of two, `"twin"` (three
+    // symbols) does not resolve on its own words and is resolved THROUGH the
+    // edge: the `twin` the macros call.  Those rows were chosen by the word.
+    // The unnamed middle was not: it is what `user_of_m` names, `M` and `M2`
+    // (two symbols, within the cap).  That is where to read from, and
+    // reading from there the `twin` that `M` only names is what `calls`
+    // passed over.  (Read from the chosen rows, the answer would speak of
+    // `M2` instead and never look at what the macros name.)
     let q = r#""user_of_m" { refs { calls "twin" } }"#;
     assert_eq!(
         role_said_with_read_cap(q, 2),
         vec![
-            // Three rows carry the name, one symbol: whole at a cap of two
-            // symbols (unit U2; it said "at least 1" when the cap counted
-            // rows).
             "`calls` passed over 1 symbol matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it"
+                .to_string()
+        ]
+    );
+    // At the default cap `"twin"` is whole on its own words, and the notice
+    // is read from the rows `calls` chose.
+    assert_eq!(
+        role_said(q),
+        vec![
+            "`calls` passed over 1 symbol that names `\"twin\"` without stating a role: `M2`. Whether it calls `\"twin\"` is not known; `refs \"twin\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -8241,15 +8216,7 @@ fn hidden_children_are_not_an_incomplete_answer() {
     // the twelve filled its limit (8 here) and the statement said "this part of
     // the graph is incomplete" over a complete answer.  On the kernel that is
     // every macro whose invocations generate hidden declarations.
-    let (said, ids) = incomplete_and_ids(&run_query_with_budget(
-        TEST_INPUT_HIDDEN_CHILDREN,
-        r#""GEN" { }"#,
-        1,
-    ));
-    assert_eq!(ids, vec![20, 30], "GEN and the one child it lists");
-    assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-
-    // The same without a budget: the safety cap (3) is what the twelve fill.
+    // The safety cap (3) is what the twelve fill.
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#""GEN" { }"#,
@@ -8259,14 +8226,6 @@ fn hidden_children_are_not_an_incomplete_answer() {
     assert!(said.is_empty(), "nothing was cut, got {:?}", said);
 
     // Containment: `host` holds `inner` and twelve folded declarations.
-    let (said, ids) = incomplete_and_ids(&run_query_with_budget(
-        TEST_INPUT_HIDDEN_CHILDREN,
-        r#""host" { }"#,
-        1,
-    ));
-    assert_eq!(ids, vec![50, 60], "host and the one declaration it lists");
-    assert!(said.is_empty(), "nothing was cut, got {:?}", said);
-
     let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#""host" { }"#,
@@ -8488,14 +8447,12 @@ fn what_was_left_out_is_counted_by_name() {
 
 #[test]
 fn a_family_nobody_reads_is_not_an_incomplete_answer() {
-    // `wide` refers to twelve listed symbols.  Under a budget its own children
-    // read stops at 8 rows, but nothing reads those rows: the `{ }` below
-    // derives its twelve through a read of its own, with its own limit and
-    // its own warning.  All twelve are in the answer, so nothing is said.
-    let (said, ids) = incomplete_and_ids(&run_query_with_budget(
+    // `wide` refers to twelve listed symbols.  Read with no cap, all twelve
+    // are in the answer, so nothing is said.
+    let (said, ids) = incomplete_and_ids(&run_query_with_read_cap(
         TEST_INPUT_HIDDEN_CHILDREN,
         r#""wide" { }"#,
-        1,
+        0,
     ));
     let mut all: Vec<i64> = (2001..=2012).collect();
     all.insert(0, 40);
@@ -8515,44 +8472,6 @@ fn a_family_nobody_reads_is_not_an_incomplete_answer() {
         ids
     );
     assert!(!said.is_empty(), "and that must be said");
-}
-
-#[test]
-fn a_composed_child_keeps_its_rows_complete_under_a_budget() {
-    // Gate 1's own case — the one gate 2 (a `Scope` on either side) does
-    // NOT cover.
-    //
-    // The wrapper `{ … }` is a unit with no name of its own, so
-    // `build_parent_scope` finds no parent filter to scope by; the child IS
-    // conditioned and the wrapper originates data (it has a core
-    // descendant), so the parent side DEFERS — `Skip`.  The child has no
-    // children, so that side is `Skip` too.  Neither is a `Scope`, so gate 2
-    // does not object to bounding the child — yet the wrapper
-    // is then read from the child's rows.
-    //
-    // `g"test.*"` matches 8 symbols over 9 instances (`test.f` has two), and
-    // cap=1 means a LIMIT of 8.  The bound would bite by exactly one row.
-    const QUERY: &str = r#"{ g"test.*" }"#;
-    let unlimited = run_query_with_budget(TEST_INPUT_MODULES, QUERY, 0);
-    let capped = run_query_with_budget(TEST_INPUT_MODULES, QUERY, 1);
-
-    let sorted = |r: &crate::statement::ExecutionResult| {
-        let mut v = r.nodes.as_vec();
-        v.sort();
-        v
-    };
-    assert!(
-        sorted(&unlimited).len() > 8,
-        "fixture must exceed cap=1's LIMIT of 8 or the comparison proves \
-         nothing; got {}",
-        sorted(&unlimited).len()
-    );
-    assert_eq!(
-        sorted(&capped),
-        sorted(&unlimited),
-        "a result budget must not change a composed answer: the child's rows \
-         feed the wrapper's read"
-    );
 }
 
 #[test]
@@ -8600,10 +8519,10 @@ fn multi_instance_target_keeps_its_reference_edges() {
 
 #[test]
 fn bounded_neighbourhood_alone_does_not_warn() {
-    // cap=1 → leaf LIMIT 8.  `"b"` selects exactly ONE instance, so the answer
-    // is complete — but its parents family is 3 reference sites × 3 enclosing
+    // A read cap of 1: `"b"` selects exactly ONE instance, so the answer is
+    // complete — but its parents family is 3 reference sites × 3 enclosing
     // declarations each (the calling function, the file, the directory) = 9
-    // rows, which fills the same LIMIT.
+    // rows, which fills the family's limit of 2.
     //
     // The warning used to fire on that: a bounded NEIGHBOURHOOD reported as a
     // possibly-incomplete RESULT.  On the live index the same false alarm
@@ -8611,13 +8530,13 @@ fn bounded_neighbourhood_alone_does_not_warn() {
     // rows.  Families are bounded only for statements nobody composes with,
     // and their rows reach the user solely as edges between result nodes,
     // which `find_edges_between` rediscovers unbounded.
-    let res = run_query_with_budget(TEST_INPUT_A, r#""b""#, 1);
+    let res = run_query_with_read_cap(TEST_INPUT_A, r#""b""#, 1);
 
     assert_eq!(res.nodes.as_vec(), vec![SymbolInstanceId::new(92)]);
     assert!(
         !res.warnings
             .iter()
-            .any(|w| w.message.contains("result budget")),
+            .any(|w| w.kind == crate::diagnostic::DiagnosticKind::Truncation),
         "a complete result must not warn about its neighbourhood, got {:?}",
         res.warnings
             .iter()

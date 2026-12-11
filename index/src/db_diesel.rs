@@ -24,8 +24,8 @@ pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
     FilterLeaf, Fixed, FullNameGlobMixin, GlobNameMixin, GlobPiece, InstanceLayerMixin,
-    LabelRowsMixin, LeafNameMixin, NodePredicate, PackageDescendantLeaf, ProjectFilterMixin,
-    SymbolInstanceIdMixin, SymbolTypeMixin, TraversalMode, INSTANCE_TYPE_BUILD,
+    KeptSymbolsMixin, LabelRowsMixin, LeafNameMixin, NodePredicate, PackageDescendantLeaf,
+    ProjectFilterMixin, SymbolInstanceIdMixin, SymbolTypeMixin, TraversalMode, INSTANCE_TYPE_BUILD,
     INSTANCE_TYPE_CONTAINMENT, INSTANCE_TYPE_DECLARATION, INSTANCE_TYPE_DEFINITION,
     INSTANCE_TYPE_DOCUMENTATION, INSTANCE_TYPE_EXPANSION, INSTANCE_TYPE_FILE, INSTANCE_TYPE_HEADER,
     INSTANCE_TYPE_SENTINEL, INSTANCE_TYPE_SOURCE, SYMBOL_TYPE_CONTENT, SYMBOL_TYPE_DATA,
@@ -37,14 +37,15 @@ pub use read::{
     setup_pool_session, AskSide, BoundedCount, BySymbol, ChildKeeps, ContainmentEdge, CoreFact,
     CoreFacts, CoreKept, CoreLine, CoreNode, CoreRead, CoreRows, CoreWalked, CountedWalk, Drive,
     Drivers, EphInstanceRow, EphLayerKind, EphLayerMeta, EphRefRow, EphScopedFut, EphSymbolRow,
-    EphTransaction, FamilyDemand, FamilyDemands, ImplicitEdge, Index, LayerBatch, LayerOutcome,
-    LeafTest, MatchedInstance, MaterialisedLayer, NameSuggestionRow, Order, ProbeOutcome,
-    ProjectStates, Related, ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow,
-    ShardRole, SideCount, WalkBudgets, WalkedArm, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP,
-    DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY,
-    KEPT_ROWS_PER_CAP, POOL_JIT, POOL_PLAN_CACHE_MODE, PROBE_ROLE_ROWS_PER_CAP,
+    EphTransaction, FamilyDemand, FamilyDemands, ImplicitEdge, Index, KeptSymbols, LayerBatch,
+    LayerOutcome, LeafTest, MatchedInstance, MaterialisedLayer, NameSuggestionRow, Order,
+    ProbeOutcome, ProjectStates, Related, ResolvedSourceFile, RootShardRef, ScopeContext,
+    SearchMatchRow, ShardRole, SideCount, WalkBudgets, WalkedArm, ASK_REFERENCES_PER_CAP,
+    DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES, DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT,
+    EPH_POOL_RECYCLING_QUERY, KEPT_ROWS_PER_CAP, POOL_JIT, POOL_PLAN_CACHE_MODE,
+    PROBE_ROLE_ROWS_PER_CAP,
 };
-pub use read_limit::{ReadBound, ReadLimit, SymbolCap};
+pub use read_limit::{CapOutcome, OwnRows, ReadBound, ReadLimit, SymbolCap};
 pub use references::{
     ContainedInstanceRow, DisplayCursor, EdgeOccurrenceRow, ReferenceCursor, SymbolInstancePageRow,
     SymbolReferenceRow, Witness,
@@ -52,8 +53,8 @@ pub use references::{
 pub use selection::{
     Checked, ChildReference, EphContext, FamilyRead, FamilyReads, HasChildReference, HasEphLeak,
     HasParentReference, ObjectFullDiesel, ParentReference, QueryStatementRange,
-    ReferenceFullDiesel, ReferenceRead, ReferenceResult, ResultBudget, RootLayer, Selection,
-    SelectionNode, SymbolInstanceFullDiesel, Within, CANARY_LAYER_ID,
+    ReferenceFullDiesel, ReferenceRead, ReferenceResult, RootLayer, Selection, SelectionNode,
+    SymbolInstanceFullDiesel, Within, CANARY_LAYER_ID,
 };
 pub use sql_cache::{
     vec_weight, CacheKey, CacheStats, CacheWeight, ClearOnDrop, RowKey, SqlResultCache,

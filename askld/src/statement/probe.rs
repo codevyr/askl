@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use index::db_diesel::sql_trace::{issued_for, Issuer, Step};
-use index::db_diesel::{ProbeOutcome, Set, Whole};
+use index::db_diesel::{KeptSymbols, ProbeOutcome, Set, Whole};
 use index::symbols::SymbolInstanceId;
 
 use super::Statement;
@@ -33,6 +33,9 @@ pub struct ProbeFacts {
     /// Probe-resolved statements: statement identity → the exact
     /// instance-id set its probe resolved to, on its own words.
     resolved: HashMap<usize, Set<SymbolInstanceId, Whole>>,
+    /// Probe-capped statements: the symbols the probe kept (unit U2b),
+    /// the symbols step of the statement's own read at the same cap.
+    kept: HashMap<usize, KeptSymbols>,
     /// Every cardinality probe made while executing this request, in
     /// statement order, resolved or capped.
     activations: Vec<ProbeActivation>,
@@ -42,6 +45,11 @@ impl ProbeFacts {
     /// The instances a probe resolved `statement` to, if one did.
     pub fn resolved(&self, statement: usize) -> Option<&Set<SymbolInstanceId, Whole>> {
         self.resolved.get(&statement)
+    }
+
+    /// The symbols a capped probe kept of `statement`, if one did.
+    pub fn kept(&self, statement: usize) -> Option<&KeptSymbols> {
+        self.kept.get(&statement)
     }
 
     /// Every probe made so far, in the order they were settled.
@@ -58,7 +66,10 @@ impl ProbeFacts {
     fn settle(&mut self, statement: usize, statement_text: String, outcome: ProbeOutcome) {
         let resolved = match outcome {
             ProbeOutcome::Resolved(ids) => Some(ids),
-            ProbeOutcome::Capped => None,
+            ProbeOutcome::Capped(kept) => {
+                self.kept.insert(statement, kept);
+                None
+            }
         };
         self.activations.push(ProbeActivation {
             query_statement: statement_text,

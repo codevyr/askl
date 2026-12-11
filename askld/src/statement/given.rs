@@ -307,14 +307,14 @@ async fn give_labels(
             key,
             Given {
                 ids: Vec::new(),
-                cut: held.cut,
+                cut: held.cut(statement.stands_for_symbols()),
             },
         );
         return Ok(());
     }
     let test = held.test(statement.stands_for_symbols());
     let rows = source_rows(ctx, cfg, statement, test, "a label's rows").await?;
-    give(ctx, key, rows, held.cut);
+    give(ctx, key, rows, held.cut(statement.stands_for_symbols()));
     Ok(())
 }
 
@@ -345,7 +345,7 @@ async fn source_rows(
     .map_err(|e| failed_to_read(statement, what, e))?;
     Ok(match outcome {
         index::db_diesel::ProbeOutcome::Resolved(ids) => SourceRows::Few(ids.into_ids()),
-        index::db_diesel::ProbeOutcome::Capped => SourceRows::Many(predicate),
+        index::db_diesel::ProbeOutcome::Capped(_) => SourceRows::Many(predicate),
     })
 }
 
@@ -478,7 +478,7 @@ async fn give_union(
         ctx,
         key,
         rows.unwrap_or(SourceRows::Few(Vec::new())),
-        held.cut,
+        held.cut(statement.stands_for_symbols()),
     );
     Ok(())
 }
@@ -505,10 +505,7 @@ pub(super) async fn give_lone(
         let parent_scope = build_parent_scope(statement, ctx);
         let children_scope = build_children_scope(statement, ctx);
         let demands = build_family_demands(statement);
-        let bound = ReadBound::of(
-            &ctx.eph,
-            !either_side_scoped(&parent_scope, &children_scope),
-        );
+        let bound = ReadBound::of(&ctx.eph);
         let command = statement.command();
         let mut cut_said = false;
         for provider in providers {
@@ -546,15 +543,15 @@ pub(super) async fn give_lone(
                         selector.span(),
                     )
                 })?;
-                if selection.as_ref().is_some_and(|sel| sel.cut()) && !cut_said {
+                if let Some(sel) = selection.as_ref().filter(|sel| sel.cut() && !cut_said) {
                     cut_said = true;
                     statement
                         .get_state_mut()
                         .warnings
-                        .push(Diagnostic::incomplete(crate::span::Span::from_pest(
-                            selector.span(),
-                            command.span().input(),
-                        )));
+                        .push(Diagnostic::cut_read(
+                            crate::span::Span::from_pest(selector.span(), command.span().input()),
+                            sel,
+                        ));
                 }
                 selector_state_with(&mut ctx.registry, selector, |state| {
                     state.set_selection_reporting_change(selection)

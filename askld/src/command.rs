@@ -790,6 +790,7 @@ impl Command {
         layer_ids: &[i64],
         phase1_warnings: Vec<Diagnostic>,
         probe_ids: Option<Set<SymbolInstanceId, Whole>>,
+        probe_kept: Option<index::db_diesel::KeptSymbols>,
     ) -> Result<ComputeResult, pest::error::Error<Rule>> {
         let selectors: Vec<&dyn Selector> = self.selectors().collect();
 
@@ -820,12 +821,9 @@ impl Command {
         // its layer reads exactly like its persistent reads.
         let filter_parts = predicate.filter_parts();
 
-        let mut budget_warned = false;
-        // Separate from the budget warning: `capped` means a read hit the
-        // SAFETY cap (P1), so this part of the graph is genuinely too broad
-        // to compute — not just trimmed to the requested limit.  Only warn
-        // when the budget warning does NOT already cover it, and never quote
-        // a total (a total needs the whole result set, the expense avoided).
+        // `capped` means a read hit the read cap (P1), so this part of the
+        // graph is a lower bound; one warning per statement, never quoting a
+        // total (a total needs the whole result set, the expense avoided).
         let mut capped_warned = false;
         // Plain predicate-only selectors fold into ONE statement query (the
         // fused block below); layer-backed and side-effectful selectors keep
@@ -930,28 +928,14 @@ impl Command {
             };
 
             if let Some(selection) = &mut current_selection {
-                // Budget truncation must SURFACE: a leaf query hit the
-                // request's result-budget LIMIT, so this selection may be
-                // missing rows.  One warning per statement, attributed to the
-                // selector that produced the bounded selection.
-                if selection.budget_bounded && !selection.capped && !budget_warned {
-                    budget_warned = true;
-                    let bound = bound.budget().map_or(0, |l| l.get());
-                    warnings.push(Diagnostic::truncation(
-                        Span::from_pest(selector.span(), self.span().input()),
-                        format!(
-                            "results were bounded to {bound} rows by the server \
-                             result budget and may be incomplete — narrow the \
-                             query or raise the request `limit`"
-                        ),
-                    ));
-                }
+                // A cut read must SURFACE, saying what is missing (unit
+                // U2b): every symbol, some shown in part; or symbols.
                 if selection.cut() && !capped_warned {
                     capped_warned = true;
-                    warnings.push(Diagnostic::incomplete(Span::from_pest(
-                        selector.span(),
-                        self.span().input(),
-                    )));
+                    warnings.push(Diagnostic::cut_read(
+                        Span::from_pest(selector.span(), self.span().input()),
+                        &selection,
+                    ));
                 }
                 if selection.is_empty() {
                     warnings.push(Diagnostic::no_match(
@@ -977,11 +961,24 @@ impl Command {
                 .fused()
                 .expect("a statement with emitting selectors has a fused predicate")
                 .clone();
+            // Its rows are then read by those ids (unit U2b: the probe kept
+            // them to the probe cap, in symbols, and found them whole), so
+            // the read is bounded by them and cut by nothing.
+            let mut bound = bound;
             if let Some(ids) = &probe_ids {
                 filter = NodePredicate::and(vec![
                     filter.filter().clone(),
                     CompositeFilter::leaf(SymbolInstanceIdMixin::new(ids.ids())),
                 ]);
+                bound = bound.by_ids(ids.len());
+            } else if let Some(kept) = &probe_kept {
+                // A capped probe at the read cap kept its symbols (unit
+                // U2b): the read is the rows step of those symbols.
+                filter = NodePredicate::and(vec![
+                    filter.filter().clone(),
+                    CompositeFilter::leaf(index::db_diesel::KeptSymbolsMixin::new(&kept.ids)),
+                ]);
+                bound = bound.by_kept(kept.cut);
             }
             let _fused_span = tracing::debug_span!("select_fused", n = fused.len()).entered();
             let selection = cfg
@@ -998,23 +995,11 @@ impl Command {
                 .map_err(to_pest)?
                 .into_inner();
 
-            if selection.budget_bounded && !selection.capped && !budget_warned {
-                let bound = bound.budget().map_or(0, |l| l.get());
-                warnings.push(Diagnostic::truncation(
-                    Span::from_pest(fused[0].span(), self.span().input()),
-                    format!(
-                        "results were bounded to {bound} rows by the server \
-                         result budget and may be incomplete — narrow the \
-                         query or raise the request `limit`"
-                    ),
-                ));
-            }
-
             if selection.cut() && !capped_warned {
-                warnings.push(Diagnostic::incomplete(Span::from_pest(
-                    fused[0].span(),
-                    self.span().input(),
-                )));
+                warnings.push(Diagnostic::cut_read(
+                    Span::from_pest(fused[0].span(), self.span().input()),
+                    &selection,
+                ));
             }
 
             if selection.is_empty() {

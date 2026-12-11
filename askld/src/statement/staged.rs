@@ -485,7 +485,9 @@ async fn read_round(
             let Some(k) = rows.kept.iter().find(|k| k.tag == v) else {
                 continue;
             };
-            let lower_bound = k.cut || p.cut_by_input;
+            // Shown in part (unit U2b) is a lower bound of rows: a stage
+            // binds it as cut.
+            let lower_bound = k.cut || k.in_part || p.cut_by_input;
             if v == p.statement {
                 ids = k.ids.ids().to_vec();
                 cut = lower_bound;
@@ -650,8 +652,9 @@ async fn read_ring(
         feed_walked(ctx, statements, ring.root, &lines, &rows.walked);
     }
 
-    let whole =
-        !cut_by_input && rows.kept.iter().all(|k| !k.cut) && rows.kept.len() == members.len();
+    let whole = !cut_by_input
+        && rows.kept.iter().all(|k| !k.cut && !k.in_part)
+        && rows.kept.len() == members.len();
     let mut kept: Vec<CompiledStatement> = Vec::new();
     let mut found: Vec<(Value, Vec<SymbolInstanceId>)> = Vec::new();
     for (v, near) in outward(ring.root, &lines) {
@@ -669,7 +672,7 @@ async fn read_ring(
             cut_label: false,
             tested: tested_in(&read.root, v),
             rows: k.ids.ids().len(),
-            lower_bound: k.cut || cut_by_input,
+            lower_bound: k.cut || k.in_part || cut_by_input,
         });
         if pending {
             found.push((v, k.ids.ids().to_vec()));

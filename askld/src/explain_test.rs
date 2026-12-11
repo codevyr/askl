@@ -374,6 +374,32 @@ fn a_plan_with_a_cut_statement_between_two_names() {
     );
 }
 
+/// A PROBE COUNTS SYMBOLS (unit U2b): init_module is one symbol with ten
+/// declarations, past the cap of 8 in rows and within it in symbols, so its
+/// probe is whole (ten rows) and the plan binds it by id: alone, whole ->
+/// ids.  Before, its probe was cut at nine rows and it was fused.
+#[test]
+fn a_probe_on_one_symbol_with_many_rows_is_whole() {
+    let query = r#"dir("/drivers") { has func("init_module") }"#;
+    let fixture = crate::test_util::TEST_INPUT_ADVERSARIAL_CASES;
+    let text = explain(fixture, query, Some(8));
+    assert!(
+        text.contains(": Set<Instance, whole> 10\n"),
+        "the probe of init_module is whole, ten rows:\n{text}"
+    );
+    assert!(
+        text.contains("R1 = read %2 driver=own work=10/500000 kept=10 known=measured,measured")
+            && !text.contains("Set<Instance, cut>"),
+        "the core is rooted at init_module, read whole, and nothing is cut:\n{text}"
+    );
+    explained(
+        "a_probe_on_one_symbol_with_many_rows_is_whole",
+        fixture,
+        query,
+        Some(8),
+    );
+}
+
 /// The placed plan of a union of two labels: each operand read before the
 /// statement that combines them; an optional statement's read after the core.
 #[test]
