@@ -26,6 +26,10 @@
 //!   /b.c (file 600), as in `agreement.rs`, and in it
 //!     caller (610)
 //!       -1007            an ephemeral reference to `kept`   (only the reference)
+//!       -1013            an ephemeral reference to `plain`  (only the reference: with
+//!                        -1008 the chain holds two references to `plain`, more than
+//!                        the one object of `[610, 41]`, so the edge read's arm
+//!                        driven by the reference probes `plain` per object)
 //!       1010             a reference to `ephemeral` (-63)   (only the symbol)
 //!       ephemeral (630)  an instance of the ephemeral symbol -63, folded
 //!         1011           a reference to `plain`             (only the declaration's symbol)
@@ -55,7 +59,7 @@ use super::agreement::{database, iids, Fixture, EPH_LAYER, ROOT_LAYER};
 use super::containment::{build_has_children_query, containers_of, has_children_candidates};
 use super::mixins::{EphVisibility, CONTAINED_INSTANCE_ALIAS, PARENT_DECLS_ALIAS};
 use super::references_in::{
-    build_children_query, children_in_scope, find_edges_relations, EdgesBetween,
+    build_children_query, children_in_scope, edges_relations, EdgeSide, EdgesBetween,
 };
 use super::references_to::build_parents_query;
 use crate::db_diesel::selection::EphContext;
@@ -93,7 +97,8 @@ pub(super) fn single_member_rows() -> String {
          VALUES (1009, 4, 2, int4range(405, 406), {ROOT_LAYER}, 3, 5122, {call}, 0),
                 (1010, -63, 2, int4range(120, 121), {ROOT_LAYER}, 2, 2053, {call}, 0),
                 (1011, 4, 2, int4range(132, 133), {ROOT_LAYER}, 3, 2061, {call}, 0),
-                (1012, 4, -3, int4range(10, 11), {ROOT_LAYER}, 1, 1025, {call}, 0);"
+                (1012, 4, -3, int4range(10, 11), {ROOT_LAYER}, 1, 1025, {call}, 0),
+                (-1013, 4, 2, int4range(196, 198), {EPH_LAYER}, 2, 2054, {call}, 0);"
     )
 }
 
@@ -180,6 +185,7 @@ fn seeds() -> Vec<Vec<i64>> {
         vec![-620, 630],
         vec![660],
         vec![640],
+        vec![610, 41],
         vec![],
     ]
 }
@@ -540,43 +546,102 @@ impl Seen {
 /// `DISTINCT ON (from, reference)`, the target the smallest instance id, and
 /// each half takes its own smallest: the halves are disjoint by their rows,
 /// and collapsed by `(from, reference)` to the smallest target, as
-/// `find_edges_between` collapses them, they are the Combined read.
+/// `find_edges_between` collapses them, they are the Combined read.  So for
+/// the side the counts decide and for each side forced (unit UE2): each
+/// half counts and chooses on its own rows, and each side is complete.
 async fn edges_agree(f: &Fixture, eph: &EphContext, seed: &[i64], at: &str) {
-    let build = |vis: &EphVisibility| {
-        With::new(
-            find_edges_relations(iids(seed), vis),
-            EdgesBetween::new(vis, None),
-        )
-    };
-    let key = |e: &ImplicitEdge| (e.from_instance_id, e.ref_id, e.to_instance_id);
-    let combined: BTreeSet<_> = f
-        .rows::<_, ImplicitEdge>(build(&EphVisibility::combined(eph)))
-        .await
-        .iter()
-        .map(key)
-        .collect();
-    let persistent: BTreeSet<_> = f
-        .rows::<_, ImplicitEdge>(build(&EphVisibility::root_only(eph)))
-        .await
-        .iter()
-        .map(key)
-        .collect();
-    let ephemeral: BTreeSet<_> = f
-        .rows::<_, ImplicitEdge>(Index::ephemeral_half(eph, None, &build).expect("three members"))
-        .await
-        .iter()
-        .map(key)
-        .collect();
+    for (name, side) in [
+        ("decided", EdgeSide::DECIDED),
+        ("extents", EdgeSide::EXTENTS),
+        ("light", EdgeSide::LIGHT),
+        ("heavy", EdgeSide::HEAVY),
+    ] {
+        let at = format!("{at}, side {name}");
+        let build = |vis: &EphVisibility| {
+            With::new(
+                edges_relations(iids(seed), vis, side),
+                EdgesBetween::new(None),
+            )
+        };
+        let key = |e: &ImplicitEdge| (e.from_instance_id, e.ref_id, e.to_instance_id);
+        let combined: BTreeSet<_> = f
+            .rows::<_, ImplicitEdge>(build(&EphVisibility::combined(eph)))
+            .await
+            .iter()
+            .map(key)
+            .collect();
+        let persistent: BTreeSet<_> = f
+            .rows::<_, ImplicitEdge>(build(&EphVisibility::root_only(eph)))
+            .await
+            .iter()
+            .map(key)
+            .collect();
+        let ephemeral: BTreeSet<_> = f
+            .rows::<_, ImplicitEdge>(
+                Index::ephemeral_half(eph, None, &build).expect("three members"),
+            )
+            .await
+            .iter()
+            .map(key)
+            .collect();
+        assert!(
+            persistent.is_disjoint(&ephemeral),
+            "edges, no row in both halves, {at}"
+        );
+        let mut collapsed: Vec<(i64, i64, i64)> = persistent.union(&ephemeral).copied().collect();
+        collapsed.sort_unstable();
+        collapsed.dedup_by_key(|(from, reference, _)| (*from, *reference));
+        assert_eq!(
+            collapsed.into_iter().collect::<BTreeSet<_>>(),
+            combined,
+            "edges, the halves collapsed are the Combined read, {at}"
+        );
+    }
+}
+
+/// UE2: the chain adds a heavy reference.  Among `caller` and an instance
+/// of `plain` (one object), the arm of the ephemeral half driven by the
+/// reference counts the chain's two references to `plain` (-1008, -1013)
+/// against one object, reads the symbols, and probes `plain` per object;
+/// and the edge it draws for -1013 is the Combined read's.
+#[tokio::test(flavor = "current_thread")]
+async fn a_heavy_reference_on_the_chain_is_probed_per_object() -> anyhow::Result<()> {
+    use super::agreement::with;
+    use diesel::sql_types::{BigInt, Bool};
+    let docker = testcontainers::clients::Cli::default();
+    let (_node, url) = database(&docker).await?;
+    let f = Fixture::load(&url).await?;
+    {
+        use diesel::connection::SimpleConnection;
+        diesel::pg::PgConnection::establish(&url)?.batch_execute(&single_member_rows())?;
+    }
+    let seed = [610, 41];
+    let arm = EphVisibility::arm(&f.chained, 0);
+    let chose: Vec<(i64, i64, bool)> = f
+        .rows(with::<(BigInt, BigInt, Bool)>(
+            edges_relations(iids(&seed), &arm, EdgeSide::DECIDED),
+            "SELECT t.k, (SELECT n FROM nobj), (SELECT extent FROM side) \
+             FROM tcount t WHERE t.symbol = 4",
+        ))
+        .await;
+    assert_eq!(chose, vec![(2, 1, false)], "plain is heavy on the chain");
+    let rows: Vec<ImplicitEdge> = f
+        .rows(Index::ephemeral_half(
+            &f.chained,
+            None,
+            &|vis: &EphVisibility| {
+                With::new(
+                    edges_relations(iids(&seed), vis, EdgeSide::DECIDED),
+                    EdgesBetween::new(None),
+                )
+            },
+        )?)
+        .await;
     assert!(
-        persistent.is_disjoint(&ephemeral),
-        "edges, no row in both halves, {at}"
+        rows.iter()
+            .any(|e| (e.from_instance_id, e.ref_id, e.to_instance_id) == (610, -1013, 41)),
+        "the heavy chain reference is drawn: {rows:?}"
     );
-    let mut collapsed: Vec<(i64, i64, i64)> = persistent.union(&ephemeral).copied().collect();
-    collapsed.sort_unstable();
-    collapsed.dedup_by_key(|(from, reference, _)| (*from, *reference));
-    assert_eq!(
-        collapsed.into_iter().collect::<BTreeSet<_>>(),
-        combined,
-        "edges, the halves collapsed are the Combined read, {at}"
-    );
+    edges_agree(&f, &f.chained, &seed, "a heavy reference on the chain").await;
+    Ok(())
 }

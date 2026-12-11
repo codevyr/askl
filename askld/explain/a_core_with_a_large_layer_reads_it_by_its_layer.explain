@@ -69,10 +69,10 @@ value %1 symbols=1 : Set<Instance, whole> 1
 value %2 symbols=1 : Set<Instance, cut> 21
 
 after the statements:
-%23 = read step=answer cached_read ephemeral #190bf2d88d687750 nolimit
+%23 = read step=answer cached_read ephemeral #6381cf4eccc019cf nolimit
 %24 = read step=answer cached_read ephemeral #b6093d18e7d8e3af nolimit
 %25 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
-%26 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+%26 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
      totals instances=22 symbols=2 shown=2 references=0 edges=0 containment=21

@@ -84,7 +84,7 @@ value %3 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
 %28 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit took=73.452ms
-%29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit took=161.470ms
+%29 = read step=answer cached_read persistent #99059e42762a30eb nolimit took=294.211ms
 
 answer:
      totals instances=3 symbols=3 shown=3 references=2 edges=2 containment=1
@@ -92,10 +92,10 @@ warnings:
      none
 
 time:
-     request took=880.412ms statements=21 summed=3043.671ms
+     request took=880.412ms statements=21 summed=3176.412ms
 slowest:
+     slow %29 took=294.211ms step=answer cached_read persistent #99059e42762a30eb
      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %22 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %21 took=217.393ms for=%2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac
      slow %26 took=217.393ms for=%3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac
-     slow %20 took=216.833ms for=%2 step=rows:%14 cached_read persistent #6dd7c0d42956573b

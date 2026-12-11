@@ -52,17 +52,19 @@ impl Index {
         // the commit that added this.
         //
         // The CTE body is built via typed Diesel DSL so it tracks
-        // `symbol_instances` schema changes automatically.  The outer
-        // SELECT's projection is bespoke (DISTINCT ON + custom column
-        // aliases) and stays as raw SQL inside `EdgesBetween`;
-        // its binds (the layers of its three members) go through
-        // `push_bind_param` so the final query has only typed binds.
+        // `symbol_instances` schema changes automatically.  The steps after
+        // it read the smaller side (`find_edges_relations`, unit UE2: the
+        // candidates' extents, or the target symbols, decided in the
+        // statement by two bounded counts; the rows are the same either
+        // way).  Their layer binds (the three members: the reference, the
+        // instance it sits in, the one it ends on) and the outer query's
+        // cap are bound parameters, so the final query has only typed binds.
         // No composite filter reaches this query, so it always partitions.
         let mut results: Vec<ImplicitEdge> = self
             .cached_load_partitioned(eph, None, |vis| {
                 With::new(
                     find_edges_relations(instance_ids.to_vec(), vis),
-                    EdgesBetween::new(vis, edge_limit.map(ReadLimit::get)),
+                    EdgesBetween::new(edge_limit.map(ReadLimit::get)),
                 )
             })
             .await

@@ -20,7 +20,7 @@
 //! | [`prefix_pairs_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`), the references arm of the first round | each row's first `k + 1` references as pairs, their symbols tested afterwards once each: `mod("amdgpu") { some mod }` 621 -> 335 ms against testing each reference as it streams (326,689 lookups) |
 //! | [`lateral_test`] | a compiled core's test of candidates against a parent whose rows are known (`read/compiled.rs`) | once per distinct candidate symbol, `LATERAL (… LIMIT 1)`, from the symbol: a plain `EXISTS` hashed every reference the neighbour makes (823,002 for a module), a lateral over the base tables took 6.5 s for what this answers in 0.1 s |
 //! | [`ask_inside`], [`ask_answer`] | `which_relate`, read from the parents | the references inside the parents, from `(from_object, dfs_enter)`; the 823,002 inside `mod("amdgpu")` in 212 ms |
-//! | [`find_edges_relations`], [`EdgesBetween`] | the reference edges among an answer (`find_edges_between`) | the candidates MATERIALIZED (~141K rows scanned to ~2.7K, ~1000x on the empty-eph case); at most two targets per symbol (a module with 931 instances made an 865,830-row self-join, 3.4M buffer hits for 191 edges) |
+//! | [`find_edges_relations`], [`EdgesBetween`] | the reference edges among an answer (`find_edges_between`) | the candidates MATERIALIZED (~141K rows scanned to ~2.7K, ~1000x on the empty-eph case); at most two targets per symbol (a module with 931 instances made an 865,830-row self-join, 3.4M buffer hits for 191 edges); the smaller side, from two bounded counts (UE2: the extents, or the target symbols by `to_symbol` and per object): `mod("amdgpu") { has func("amdgpu_device_init") }` 845,298 references read for one edge, 252 ms to 3 ms (kernel, h9) |
 //! | [`occurrences_page_sql`], [`occurrences_count_sql`] | fetch-more: the references out of one symbol, a page and a capped count | the source instances walked in id order, each one's references by a LATERAL: 3 ms for the worst hub node against 2.9 s for the `DISTINCT ON` form |
 //! | [`edge_occurrences_page_sql`] | fetch-more: the call sites of one edge | `DISTINCT ON` the place in the text; no measured reason recorded |
 //!
@@ -41,7 +41,7 @@ use super::mixins::{
     ChildrenQuery, EphSqlFragment, EphVisibility, PARENT_DECLS_ALIAS, PARENT_SYMBOLS_ALIAS,
 };
 use super::reference_test::{and_passes, under_test};
-use super::relation::{InstanceSet, Relation, RelationName};
+use super::relation::{InstanceSet, Relation, RelationName, Spliced};
 use super::AskSide;
 use crate::edge::RefTest;
 use crate::models_diesel::{Object, Symbol, SymbolRef};
@@ -161,18 +161,228 @@ pub(crate) fn refs_children_of_expr(
 
 use diesel::sql_types::{BigInt, Int4range, Integer, SmallInt};
 
-/// The two steps of `find_edges_between`, in order: `candidates`, the full
-/// `symbol_instances` rows (id + symbol + object_id + offset_range + layer +
-/// DFS interval) of the given instances with the ephemeral-visibility
-/// predicate applied, and `targets`, the instances an edge may end on (see
-/// [`EdgeTargets`]).  The candidates' binds are typed Diesel.
+/// The steps of `find_edges_between`: the reference edges among the
+/// instances `source_ids`, read from THE SMALLER SIDE (unit UE2,
+/// `docs/consortium-query-algebra/18-edge-read.md`, "h9").  The outer query
+/// is [`EdgesBetween`], over the step `raw`.
+///
+/// An edge is a reference that sits in one candidate (`from_inst`,
+/// [`sits_in`]) and names the symbol of another (`to_inst`, one of
+/// [`EdgeTargets`]).  There are two ways in, and which visits fewer rows
+/// depends on the answer:
+///
+/// - THE EXTENTS: every reference inside every candidate, joined to the
+///   targets by symbol.  A container's place spans a whole file, so the 931
+///   places of `mod("amdgpu")` hold 845,298 references, for one edge to
+///   `amdgpu_device_init` (252 ms, kernel).
+/// - THE SYMBOLS: the references to each target symbol, joined to the
+///   candidates on their object.  A hub names thousands (`u32`: 293,217),
+///   so a symbol with more references than the candidates have objects
+///   (HEAVY) is read by one probe per (symbol, object) on
+///   `symbol_refs_layer_uq (to_symbol, from_object, …)` instead, and only
+///   the others (LIGHT) by `to_symbol`.  This is
+///   [`super::references_to::smaller_side_test`]'s rule, per symbol.
+///
+/// So the statement counts first, in steps:
+///
+/// - `tcount`: per target symbol its references, up to `|objects| + 1`
+///   (index only); `tcost` = `T`, the sum of `min(k, |objects|)`: the rows
+///   the symbols side visits;
+/// - `ecost` = `E`, the references in the extents, counted as the extents
+///   arm reads them, up to `T + 1`;
+/// - `side`: the extents when `E <= T`, else the symbols.
+///
+/// The counts are decisions, never cuts: past a bound a count says only
+/// "the other side is not larger", and the side taken is read whole.  Both
+/// sides are complete edge reads (`raw`, one arm each, behind a one-time
+/// filter on `side`), under the one `DISTINCT ON` and per-source cap of
+/// [`EdgesBetween`]: the rows are those of the extents read, row for row
+/// (the agreement test below).  `|objects|` and the target symbols are
+/// those of the candidates the instance members admit.
+///
+/// THE STEPS ARE MATERIALIZED AND BOTH ARMS COMPLETE, which is what keeps
+/// the plans: two drafts fed the extents through the symbols arm's tail,
+/// and the misestimated rows of a step made a nested loop over `targets`
+/// (`field("ops") { }` 436 ms).  The heavy probe's `OFFSET 0` keeps it a
+/// probe: without it the planner flattened it into a scan by `to_symbol`
+/// (36,755 rows for `kfree`) or by `from_object` (2.2 M).  An `E` counted
+/// without the relation and layer conditions took the wrong side
+/// (`bt-bmc.c { type }`: 10,486 counted against 658 read; 23 ms against
+/// 3 ms).
+///
+/// THE LAYERS.  The partition's members are those of the read from the
+/// extents, in its order: the reference, the instance it sits in, the
+/// instance it ends on.  `symbol_refs` is read in five places (`tcount`,
+/// `ecost`, the light and heavy reads and the extents arm), each the one
+/// member "the reference", each under its condition; so in the arm driven
+/// by the reference every count and read is of the chain's references, and
+/// the side is chosen on them.  The instances' conditions
+/// ([`EphVisibility::step_member`]) narrow `objs` and `ecost` (the source)
+/// and `tsyms` (the target) as they narrow the arms.
 pub(crate) fn find_edges_relations(
     source_ids: Vec<SymbolInstanceId>,
     vis: &EphVisibility,
 ) -> Vec<Relation> {
+    edges_relations(source_ids, vis, EdgeSide::DECIDED)
+}
+
+/// Which side the edge read takes, as the conditions its arms are behind:
+/// [`Self::DECIDED`] in the engine, a side forced in the tests.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct EdgeSide {
+    /// The extents arm runs (the symbols arm under `NOT`).
+    extents: &'static str,
+    /// A row `t` of `tcount` is read by `to_symbol`.
+    light: &'static str,
+    /// A row `t` of `tcount` is read by one probe per object.
+    heavy: &'static str,
+}
+
+impl EdgeSide {
+    /// The side the counts decide.
+    pub(super) const DECIDED: Self = Self {
+        extents: "(SELECT extent FROM side)",
+        light: "t.k <= (SELECT n FROM nobj)",
+        heavy: "t.k > (SELECT n FROM nobj)",
+    };
+    /// The extents, whatever the counts.
+    #[cfg(test)]
+    pub(super) const EXTENTS: Self = Self {
+        extents: "TRUE",
+        light: "FALSE",
+        heavy: "FALSE",
+    };
+    /// Every target symbol by `to_symbol`.
+    #[cfg(test)]
+    pub(super) const LIGHT: Self = Self {
+        extents: "FALSE",
+        light: "TRUE",
+        heavy: "FALSE",
+    };
+    /// Every target symbol by one probe per object.
+    #[cfg(test)]
+    pub(super) const HEAVY: Self = Self {
+        extents: "FALSE",
+        light: "FALSE",
+        heavy: "TRUE",
+    };
+}
+
+/// The columns of a `symbol_refs` row `sr` that the symbols arm reads
+/// ([`sits_in`] and the edge's own).
+const TREF_COLUMNS: &str = "sr.id, sr.to_symbol, sr.from_object, sr.from_offset_range, \
+     sr.layer, sr.dfs_enter, sr.nesting_level, sr.relation, sr.roles";
+
+/// The columns of an edge row (`raw`), from a reference `sr`, the instance
+/// it sits in `from_inst` and the one it ends on `to_inst`; in the order of
+/// [`FindEdgesRowSqlType`].
+const EDGE_COLUMNS: &str = "sr.id AS ref_id, sr.to_symbol, sr.from_object, \
+     sr.from_offset_range, to_inst.id AS to_instance_id, from_inst.id AS from_instance_id, \
+     sr.layer AS sr_layer, from_inst.layer AS from_layer, to_inst.layer AS to_layer, \
+     sr.roles, sr.relation";
+
+/// [`find_edges_relations`] with the side given.
+pub(super) fn edges_relations(
+    source_ids: Vec<SymbolInstanceId>,
+    vis: &EphVisibility,
+    side: EdgeSide,
+) -> Vec<Relation> {
+    type Cond = EphSqlFragment<diesel::sql_types::Bool>;
+    // The members, in the order the read from the extents counted them.
+    let reference: Cond = vis.pred("sr.layer");
+    let from: Option<Cond> = vis.step_member("from_inst.layer");
+    let to: Option<Cond> = vis.step_member("to_inst.layer");
+    // `text AND cond`, `text WHERE cond`: a member's condition where the
+    // instantiation renders one.
+    let and = |s: Spliced, cond: &Option<Cond>| match cond {
+        Some(c) => s.sql(" AND ").part(c.clone()),
+        None => s,
+    };
+    let filtered = |s: Spliced, cond: &Option<Cond>| match cond {
+        Some(c) => s.sql(" WHERE ").part(c.clone()),
+        None => s,
+    };
+    let inside = sits_in("sr", "from_inst");
+    let EdgeSide {
+        extents,
+        light,
+        heavy,
+    } = side;
+
+    let tsyms = filtered(
+        Spliced::new().sql("SELECT DISTINCT to_inst.symbol FROM targets to_inst"),
+        &to,
+    );
+    let objs = filtered(
+        Spliced::new().sql("SELECT DISTINCT from_inst.object_id FROM candidates from_inst"),
+        &from,
+    );
+    let tcount = Spliced::new()
+        .sql(
+            "SELECT t.symbol, (SELECT count(*) FROM (SELECT 1 FROM index.symbol_refs sr \
+             WHERE sr.to_symbol = t.symbol AND ",
+        )
+        .part(reference.clone())
+        .sql(" LIMIT (SELECT n FROM nobj) + 1) x) AS k FROM tsyms t");
+    let ecost = and(
+        Spliced::new()
+            .sql(format!(
+                "SELECT count(*) AS e FROM (SELECT 1 FROM candidates from_inst \
+                 JOIN index.symbol_refs sr ON {inside} WHERE "
+            ))
+            .part(reference.clone()),
+        &from,
+    )
+    .sql(" LIMIT (SELECT t FROM tcost) + 1) x");
+    let tref = Spliced::new()
+        .sql(format!(
+            "(SELECT {TREF_COLUMNS} FROM tcount t \
+             JOIN index.symbol_refs sr ON sr.to_symbol = t.symbol WHERE {light} AND "
+        ))
+        .part(reference.clone())
+        .sql(format!(
+            " AND NOT {extents}) UNION ALL (SELECT r.* FROM tcount t CROSS JOIN objs o \
+             CROSS JOIN LATERAL (SELECT {TREF_COLUMNS} FROM index.symbol_refs sr \
+             WHERE sr.to_symbol = t.symbol AND sr.from_object = o.object_id AND "
+        ))
+        .part(reference.clone())
+        .sql(format!(" OFFSET 0) r WHERE {heavy} AND NOT {extents})"));
+    let from_extents = Spliced::new()
+        .sql(format!(
+            "(SELECT {EDGE_COLUMNS} FROM candidates from_inst \
+             JOIN index.symbol_refs sr ON {inside} \
+             JOIN targets to_inst ON to_inst.symbol = sr.to_symbol \
+             WHERE from_inst.id != to_inst.id AND "
+        ))
+        .part(reference);
+    let from_extents = and(and(from_extents, &from), &to).sql(format!(" AND {extents})"));
+    let from_symbols = Spliced::new().sql(format!(
+        " UNION ALL (SELECT {EDGE_COLUMNS} FROM tref sr \
+         JOIN candidates from_inst ON {inside} \
+         JOIN targets to_inst ON to_inst.symbol = sr.to_symbol \
+         WHERE from_inst.id != to_inst.id"
+    ));
+    let raw = and(and(from_symbols, &from), &to).sql(format!(" AND NOT {extents})"));
+
     vec![
         Relation::new("candidates", find_edges_candidates(source_ids, vis)),
         Relation::new("targets", EdgeTargets),
+        Relation::new("tsyms", tsyms),
+        Relation::new("objs", objs),
+        Relation::new("nobj", Spliced::new().sql("SELECT count(*) AS n FROM objs")),
+        Relation::new("tcount", tcount),
+        Relation::new(
+            "tcost",
+            Spliced::new()
+                .sql("SELECT coalesce(sum(least(k, (SELECT n FROM nobj))), 0) AS t FROM tcount"),
+        ),
+        Relation::new("ecost", ecost),
+        Relation::new(
+            "side",
+            Spliced::new().sql("SELECT (SELECT e FROM ecost) <= (SELECT t FROM tcost) AS extent"),
+        ),
+        Relation::new("tref", tref),
+        Relation::new("raw", Spliced::new().part(from_extents).part(raw)),
     ]
 }
 
@@ -271,23 +481,20 @@ impl QueryFragment<Pg> for EdgeTargets {
     }
 }
 
-/// The outer query of `find_edges_between`, over the relations of
-/// [`find_edges_relations`].
+/// The outer query of `find_edges_between`, over the step `raw` of
+/// [`find_edges_relations`]: one row per (source instance, reference), the
+/// target the smallest instance id (`DISTINCT ON`), and with the per-source
+/// cap the first `edge_limit` by `ref_id`, so the shown edges are a stable
+/// prefix for "more references" to page (an assembly cap, not a cut read).
+/// The order costs nothing extra: the sort serves the `DISTINCT ON` too.
 ///
 /// Raw SQL: no Diesel model matches its projection (DISTINCT ON + custom
-/// column aliases).  Its layer arrays are bound via `push_bind_param` so
-/// all binds in the final query are typed.
+/// column aliases).  Its layers are the steps' (the members are rendered
+/// there); its one bind, the cap, goes through `push_bind_param`.
 ///
 /// Result loads as `Vec<ImplicitEdge>` via the positional `Queryable` derive
 /// on `ImplicitEdge`; the `SqlType` is [`FindEdgesRowSqlType`].
 pub(crate) struct EdgesBetween {
-    /// The layer conditions of an edge's three members, in the order the
-    /// partition counts them (see `EphVisibility`): the reference, the
-    /// instance it sits in, the instance it ends on.  The two instances are
-    /// read from `candidates`, a step that holds them to the visible layers
-    /// already, so their conditions are rendered only where an arm narrows
-    /// them ([`EphVisibility::step_member`]).
-    layers: Vec<EphSqlFragment<diesel::sql_types::Bool>>,
     /// E1 assembly cap: `Some(edge_cap + 1)` bounds out-edges per source node
     /// (the `+1` is the sentinel that lets the caller tell "exactly cap" from
     /// "more than cap"); `None` disables it entirely.  Assembly capping, not
@@ -297,18 +504,8 @@ pub(crate) struct EdgesBetween {
 }
 
 impl EdgesBetween {
-    pub(crate) fn new(vis: &EphVisibility, edge_limit: Option<i64>) -> Self {
-        let reference = vis.pred("sr.layer");
-        let instances = [
-            vis.step_member("from_inst.layer"),
-            vis.step_member("to_inst.layer"),
-        ];
-        Self {
-            layers: std::iter::once(reference)
-                .chain(instances.into_iter().flatten())
-                .collect(),
-            edge_limit,
-        }
+    pub(crate) fn new(edge_limit: Option<i64>) -> Self {
+        Self { edge_limit }
     }
 }
 
@@ -323,50 +520,23 @@ impl Query for EdgesBetween {
 
 impl QueryFragment<Pg> for EdgesBetween {
     fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> diesel::QueryResult<()> {
-        // E1: when a per-node edge cap is active, bracket the DISTINCT ON below
-        // in an outer row_number() partition so each source node keeps at most
-        // `edge_cap + 1` edges.  When disabled the query is unchanged.
-        if self.edge_limit.is_some() {
-            out.push_sql(
-                "SELECT ref_id, to_symbol, from_object, from_offset_range, \
-                        to_instance_id, from_instance_id, sr_layer, from_layer, to_layer, \
-                        roles, relation \
-                 FROM ( SELECT de.*, \
-                          row_number() OVER (PARTITION BY de.from_instance_id \
-                                             ORDER BY de.ref_id) AS edge_rn \
-                        FROM ( ",
-            );
-        }
-        out.push_sql(
-            "SELECT DISTINCT ON (from_inst.id, sr.id) \
-                  sr.id AS ref_id, sr.to_symbol, sr.from_object, sr.from_offset_range, \
-                  to_inst.id AS to_instance_id, \
-                  from_inst.id AS from_instance_id, \
-                  sr.layer AS sr_layer, \
-                  from_inst.layer AS from_layer, \
-                  to_inst.layer AS to_layer, \
-                  sr.roles, sr.relation \
-              FROM candidates from_inst \
-              JOIN index.symbol_refs sr \
-                  ON ",
-        );
-        out.push_sql(&sits_in("sr", "from_inst"));
-        out.push_sql(
-            " \
-              JOIN targets to_inst \
-                  ON to_inst.symbol = sr.to_symbol \
-              WHERE from_inst.id != to_inst.id",
-        );
-        for layer in &self.layers {
-            out.push_sql(" AND ");
-            layer.walk_ast(out.reborrow())?;
-        }
-        out.push_sql(" ORDER BY from_inst.id, sr.id, to_inst.id");
-        // Close and filter the E1 wrapper opened above.
-        if let Some(ref limit) = self.edge_limit {
-            out.push_sql(") de ) ranked WHERE ranked.edge_rn <= ");
-            out.push_bind_param::<diesel::sql_types::BigInt, _>(limit)?;
-            out.push_sql(" ORDER BY ranked.from_instance_id, ranked.ref_id");
+        const COLUMNS: &str = "ref_id, to_symbol, from_object, from_offset_range, \
+             to_instance_id, from_instance_id, sr_layer, from_layer, to_layer, roles, relation";
+        const DISTINCT: &str = "SELECT DISTINCT ON (from_instance_id, ref_id)";
+        const ORDER: &str = "ORDER BY from_instance_id, ref_id, to_instance_id";
+        match &self.edge_limit {
+            // E1: each source node keeps at most `edge_cap + 1` edges.
+            Some(limit) => {
+                out.push_sql(&format!(
+                    "SELECT {COLUMNS} FROM ( SELECT de.*, row_number() OVER \
+                     (PARTITION BY de.from_instance_id ORDER BY de.ref_id) AS edge_rn \
+                     FROM ( {DISTINCT} * FROM raw {ORDER}) de ) ranked \
+                     WHERE ranked.edge_rn <= "
+                ));
+                out.push_bind_param::<diesel::sql_types::BigInt, _>(limit)?;
+                out.push_sql(" ORDER BY ranked.from_instance_id, ranked.ref_id");
+            }
+            None => out.push_sql(&format!("{DISTINCT} {COLUMNS} FROM raw {ORDER}")),
         }
         Ok(())
     }
@@ -671,6 +841,7 @@ pub(crate) fn edge_occurrences_page_sql() -> String {
 #[cfg(test)]
 mod agreement {
     use super::super::agreement::{database, extents, iids, set, with, Fixture};
+    use super::super::relation::With;
     use super::*;
     use crate::db_diesel::selection::EphContext;
     use crate::models_diesel::SymbolInstance;
@@ -1021,5 +1192,230 @@ mod agreement {
             }
         }
         compared
+    }
+
+    /// The edge read before it chose a side (unit UE2), kept here as the
+    /// reference the sides are compared with: every reference inside every
+    /// candidate's extent, joined to the targets, under one `DISTINCT ON`
+    /// and the per-source cap.
+    struct EdgesFromExtents {
+        layers: Vec<EphSqlFragment<diesel::sql_types::Bool>>,
+        edge_limit: Option<i64>,
+    }
+
+    impl EdgesFromExtents {
+        fn relations(ids: &[i64], vis: &EphVisibility, edge_limit: Option<i64>) -> With<Self> {
+            let relations = vec![
+                Relation::new("candidates", find_edges_candidates(iids(ids), vis)),
+                Relation::new("targets", EdgeTargets),
+            ];
+            let reference = vis.pred("sr.layer");
+            let instances = [
+                vis.step_member("from_inst.layer"),
+                vis.step_member("to_inst.layer"),
+            ];
+            let layers = std::iter::once(reference)
+                .chain(instances.into_iter().flatten())
+                .collect();
+            With::new(relations, Self { layers, edge_limit })
+        }
+    }
+
+    impl QueryId for EdgesFromExtents {
+        type QueryId = ();
+        const HAS_STATIC_QUERY_ID: bool = false;
+    }
+
+    impl Query for EdgesFromExtents {
+        type SqlType = FindEdgesRowSqlType;
+    }
+
+    impl QueryFragment<Pg> for EdgesFromExtents {
+        fn walk_ast<'b>(&'b self, mut out: AstPass<'_, 'b, Pg>) -> diesel::QueryResult<()> {
+            if self.edge_limit.is_some() {
+                out.push_sql(
+                    "SELECT ref_id, to_symbol, from_object, from_offset_range, \
+                            to_instance_id, from_instance_id, sr_layer, from_layer, to_layer, \
+                            roles, relation \
+                     FROM ( SELECT de.*, \
+                              row_number() OVER (PARTITION BY de.from_instance_id \
+                                                 ORDER BY de.ref_id) AS edge_rn \
+                            FROM ( ",
+                );
+            }
+            out.push_sql(
+                "SELECT DISTINCT ON (from_inst.id, sr.id) \
+                      sr.id AS ref_id, sr.to_symbol, sr.from_object, sr.from_offset_range, \
+                      to_inst.id AS to_instance_id, \
+                      from_inst.id AS from_instance_id, \
+                      sr.layer AS sr_layer, \
+                      from_inst.layer AS from_layer, \
+                      to_inst.layer AS to_layer, \
+                      sr.roles, sr.relation \
+                  FROM candidates from_inst \
+                  JOIN index.symbol_refs sr \
+                      ON ",
+            );
+            out.push_sql(&sits_in("sr", "from_inst"));
+            out.push_sql(
+                " \
+                  JOIN targets to_inst \
+                      ON to_inst.symbol = sr.to_symbol \
+                  WHERE from_inst.id != to_inst.id",
+            );
+            for layer in &self.layers {
+                out.push_sql(" AND ");
+                layer.walk_ast(out.reborrow())?;
+            }
+            out.push_sql(" ORDER BY from_inst.id, sr.id, to_inst.id");
+            if let Some(ref limit) = self.edge_limit {
+                out.push_sql(") de ) ranked WHERE ranked.edge_rn <= ");
+                out.push_bind_param::<diesel::sql_types::BigInt, _>(limit)?;
+                out.push_sql(" ORDER BY ranked.from_instance_id, ranked.ref_id");
+            }
+            Ok(())
+        }
+    }
+
+    /// An edge row, every column, in the order the read returns it.
+    type EdgeRow = (i64, i64, i32, (i32, i32), i64, i64, i64, i64, i64, i16, i16);
+
+    fn edge_rows(rows: Vec<crate::db_diesel::ImplicitEdge>) -> Vec<EdgeRow> {
+        rows.iter()
+            .map(|e| {
+                (
+                    e.ref_id,
+                    e.to_symbol,
+                    e.from_object,
+                    range(&e.from_offset_range),
+                    e.to_instance_id,
+                    e.from_instance_id,
+                    e.sr_layer,
+                    e.from_layer,
+                    e.to_layer,
+                    e.roles,
+                    e.relation,
+                )
+            })
+            .collect()
+    }
+
+    /// The rows this test adds to its own database: a place of the
+    /// directory `/` (symbol 50) over the second file, so one container has
+    /// places in two files, as a module does.  `plain` (symbol 4) has more
+    /// references than the candidates of most seeds have objects.
+    fn container_over_two_files() -> String {
+        format!(
+            "SET search_path TO index, public;
+             INSERT INTO symbol_instances
+                 (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+             VALUES (501, 50, 2, int4range(0, 2000), {containment}, {root}, 0, 1000, 30000);",
+            containment = crate::symbols::InstanceType::Containment as i32,
+            root = super::super::agreement::ROOT_LAYER,
+        )
+    }
+
+    /// UE2: THE EDGE READ GIVES THE ROWS IT GAVE BEFORE IT CHOSE A SIDE.
+    /// Each side forced (the extents; every target symbol by `to_symbol`;
+    /// every one by a probe per object) and the side the counts decide give,
+    /// row for row and in order, the rows of the read from the extents
+    /// ([`EdgesFromExtents`]), under every instantiation of the partition
+    /// (Combined, the persistent half, each arm of the ephemeral half),
+    /// without the per-source cap and with it.  The seeds include a
+    /// container with places in two files and seeds whose candidates sit
+    /// in one object, where `plain` has more references than there are
+    /// objects; the counts are seen to take each side.
+    #[tokio::test(flavor = "current_thread")]
+    async fn each_side_of_the_edge_read_gives_the_rows_of_the_read_from_the_extents(
+    ) -> anyhow::Result<()> {
+        use diesel::connection::SimpleConnection;
+        use diesel::sql_types::Bool;
+        use diesel::Connection;
+
+        let docker = testcontainers::clients::Cli::default();
+        let (_node, url) = database(&docker).await?;
+        let f = Fixture::load(&url).await?;
+        diesel::pg::PgConnection::establish(&url)?.batch_execute(&container_over_two_files())?;
+
+        let sides = [
+            ("decided", EdgeSide::DECIDED),
+            ("extents", EdgeSide::EXTENTS),
+            ("light", EdgeSide::LIGHT),
+            ("heavy", EdgeSide::HEAVY),
+        ];
+        let mut compared = 0;
+        // What the decided read chose: (extents, heavy symbols, light symbols).
+        let mut decided = BTreeSet::new();
+        for (context, eph) in f.contexts() {
+            let instances = f.instances(eph).await;
+            let all: Vec<i64> = instances.iter().map(|(id, _)| *id).collect();
+            let seeds = [
+                all.clone(),
+                vec![610, 41],
+                vec![610, 41, 40, -41, 620, -620, 31, 30],
+                vec![500, 501, 41, 40, 31, 30, 610],
+                vec![501, 4, 600, 610],
+                vec![600, 610, 620, 70],
+                vec![-620, -41, 610],
+            ];
+            for seed in seeds {
+                let seed: Vec<i64> = seed.into_iter().filter(|i| all.contains(i)).collect();
+                // Each instantiation, as a fresh token per read (a token
+                // counts the members it renders).
+                let fresh = |half: &str| match half {
+                    "combined" => EphVisibility::combined(eph),
+                    "persistent" => EphVisibility::root_only(eph),
+                    arm => EphVisibility::arm(eph, arm[4..].parse().unwrap()),
+                };
+                for half in ["combined", "persistent", "arm 0", "arm 1", "arm 2"] {
+                    for edge_limit in [None, Some(1i64), Some(2), Some(3)] {
+                        let at = format!("{context}, {half}, cap {edge_limit:?}, {seed:?}");
+                        let reference = edge_rows(
+                            f.rows(EdgesFromExtents::relations(&seed, &fresh(half), edge_limit))
+                                .await,
+                        );
+                        for (name, side) in sides {
+                            let vis = fresh(half);
+                            let rows = edge_rows(
+                                f.rows(With::new(
+                                    edges_relations(iids(&seed), &vis, side),
+                                    EdgesBetween::new(edge_limit),
+                                ))
+                                .await,
+                            );
+                            assert_eq!(rows, reference, "side {name}, {at}");
+                            assert_eq!(vis.members(), 3, "three members, {at}");
+                            compared += 1;
+                        }
+                    }
+                    let vis = fresh(half);
+                    let chose: Vec<(bool, i64, i64)> = f
+                        .rows(with::<(Bool, BigInt, BigInt)>(
+                            edges_relations(iids(&seed), &vis, EdgeSide::DECIDED),
+                            "SELECT (SELECT extent FROM side), \
+                                    (SELECT count(*) FROM tcount t WHERE t.k > (SELECT n FROM nobj)), \
+                                    (SELECT count(*) FROM tcount t WHERE t.k <= (SELECT n FROM nobj))",
+                        ))
+                        .await;
+                    let (extent, heavy, light) = chose[0];
+                    decided.insert((extent, heavy > 0, light > 0));
+                }
+            }
+        }
+        assert!(compared > 500, "the test compared too little: {compared}");
+        // The counts took each side, and the symbols side met both kinds.
+        assert!(
+            decided.iter().any(|(extent, ..)| *extent),
+            "the extents were read: {decided:?}"
+        );
+        assert!(
+            decided.iter().any(|(extent, heavy, _)| !*extent && *heavy),
+            "a heavy symbol was probed per object: {decided:?}"
+        );
+        assert!(
+            decided.iter().any(|(extent, _, light)| !*extent && *light),
+            "a light symbol was read by `to_symbol`: {decided:?}"
+        );
+        Ok(())
     }
 }

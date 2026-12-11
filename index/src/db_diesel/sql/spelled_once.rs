@@ -88,6 +88,16 @@ const ALLOWED: &[Allowed] = &[
               `dfs_enter` and so cannot read it",
     },
     Allowed {
+        fragment: Fragment::SitsIn,
+        file: "index/src/db_diesel/sql/references_in.rs",
+        item: "edges_relations",
+        count: 1,
+        why: "the edge read's heavy probe, one per (symbol, object): its key is the \
+              object alone, as the index `symbol_refs_layer_uq (to_symbol, \
+              from_object, …)` is; which candidate the reference sits in is tested \
+              after, by `sits_in`, in the symbols arm",
+    },
+    Allowed {
         fragment: Fragment::TargetsSymbols,
         file: "index/src/db_diesel/sql/references_to.rs",
         item: "refs_parents_of_expr",

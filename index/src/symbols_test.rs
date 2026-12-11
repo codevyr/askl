@@ -1566,6 +1566,13 @@ async fn a_per_node_edge_cap_bounds_out_edges_and_records_truncation() -> anyhow
         kept(&capped2, 4001),
         "the surviving edge set is deterministic across runs"
     );
+    // The shown edges are a prefix by `ref_id` of the uncapped ones, so
+    // "more references" pages the rest (UE2: whichever side the read takes).
+    assert_eq!(
+        kept(&capped, 4001),
+        kept(&full, 4001)[..2].to_vec(),
+        "the capped edges are the first by ref_id"
+    );
     Ok(())
 }
 

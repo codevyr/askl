@@ -84,7 +84,7 @@ value %3 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
 %28 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
-%29 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+%29 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:
      totals instances=3 symbols=3 shown=3 references=2 edges=2 containment=1
