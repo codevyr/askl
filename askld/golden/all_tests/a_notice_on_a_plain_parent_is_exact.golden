@@ -42,13 +42,13 @@ sql:
         binds: int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #4503c2c6c9b65885 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4[] ARRAY[8]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
+    1x cached/Plain #94d8697fc29932f0 "WITH ask_given AS MATERIALIZED (SELECT x.id AS id, x.symbol "
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'fa'; int8 1001
     1x cached/Plain #b50dcef045990b7a "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #e47f6948d93281e1 "WITH ask_given AS MATERIALIZED (SELECT x.id AS id, x.symbol "
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[40]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[60]; int8[] ARRAY[1000001]
     1x cached/Plain #f73fda1428a149c3 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001

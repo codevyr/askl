@@ -1,41 +1,51 @@
 //! Derive reads: a statement's instances read from its neighbour's, as
 //! the children of given parents or the parents of given children.
 //!
-//! A LINE PAIRS A PARENT THING WITH A CHILD SYMBOL (`DECISIONS.md` §4g), in
-//! a derive as in a compiled core (`compiled.rs`), and a derive KEEPS the
-//! rows that witness its line (the oracle's point 7, unit W2):
+//! A STATEMENT STANDS FOR INSTANCES, OR, WHEN IT SAYS `symbol`, FOR SYMBOLS
+//! (`DECISIONS.md` §4h, law M), in a derive as in a compiled core
+//! (`compiled.rs`): a containment row reaches the HELD INSTANCE, a reference
+//! row the NAMED SYMBOL (every instance of it), and a container is one
+//! thing by nature.  A derive KEEPS the rows that witness its line (the
+//! oracle's point 7, units W2 and M2):
 //!
 //! - the children of given parents: the given rows are their things, a
-//!   container row standing for every place of its container ([`drivers`],
-//!   read through its symbol when the derive reads, W1's point 4: not kept,
-//!   not counted against the row budget); what those hold or refer to is
-//!   read as symbols.  A child without braces ([`ChildKeeps::Witnesses`])
-//!   keeps the instances held and every row of a symbol referred to; a
-//!   child with braces ([`ChildKeeps::Symbols`]) every row of each symbol it
-//!   matched, so that the lines below it start from every thing of them
-//!   ([`has_children_derive`]; the references name symbols already);
-//! - the parents of given children: the rows that hold some visible
-//!   instance of the children's SYMBOLS, or enclose a reference to one: the
-//!   rows whose own interval witnesses the line, of a container the places
-//!   that do, never every place ([`has_parents_derive`]; the references
-//!   name symbols already, and the read keeps the rows around them).
+//!   container row standing for every place of its container, a row of a
+//!   statement that says `symbol` for every instance of its symbol
+//!   ([`drivers`], read through its symbol when the derive reads, W1's
+//!   point 4: not kept, not counted against the row budget).  A child keeps
+//!   the instances those hold and every row of a symbol they refer to
+//!   ([`ChildKeeps::Witnesses`]); a child that says `symbol` and has braces
+//!   every row of each symbol it matched, so that the lines below it start
+//!   from every instance of them ([`ChildKeeps::Symbols`],
+//!   [`has_children_derive`]; the references name symbols already).  Only a
+//!   marked statement reads a symbol's other instances;
+//! - the parents of given children: the rows that hold an instance of the
+//!   children's THINGS (the row itself, every place of a container, every
+//!   instance of the symbol of a child that says `symbol`), or enclose a
+//!   reference to the children's symbols: the rows whose own interval
+//!   witnesses the line, of a container the places that do, never every
+//!   place ([`has_parents_derive`]; the references name symbols already,
+//!   and the read keeps the rows around them).
 //!
 //! A NOTICE'S DERIVE IS READ FROM THE ROWS AS GIVEN (unit F2,
 //! [`Drivers::Given`]): a kept place of a container is that place, not every
-//! place.  What it finds is true of the thing, so a lower bound, and the
-//! read says it is not whole where a given place's container has a place
-//! not given; the notice then says "at least".  The statement's own derives
-//! take the given rows as things ([`Drivers::Things`]).
+//! place, and a kept instance of a marked statement that instance.  What it
+//! finds is true of the thing, so a lower bound, and the read says it is
+//! not whole where a given row's thing has a place not given (a marked
+//! driver is one more thing kept in part, unit M2); the notice then says
+//! "at least".  The statement's own derives take the given rows as things
+//! ([`Drivers::Things`]).
 //!
 //! A CUT DERIVE IS A LOWER BOUND.  Every step reads true rows: a place of a
-//! given container is one of its places, a held or referred symbol is held
-//! or referred to by a place of a given thing, an instance of a child's
-//! symbol is one, a container found holds it.  A step bounded at its budget
-//! (the places of the given containers, the walk, the instances of the
-//! children's symbols, the containers found, the rows) only leaves rows
-//! out, and says so (the mark row), as does the cap ([`kept_to_cap`]); a row
-//! kept is related to a given row's thing, so to a true row of the
-//! neighbour when the neighbour is cut.
+//! given thing is one of its places (a place of its container, an instance
+//! of its marked symbol), a held instance is held and a referred symbol
+//! referred to by a place of a given thing, an instance of a child's thing
+//! is one, a container found holds it.  A step bounded at its budget (the
+//! places of the given things, the walk, the instances of the children's
+//! things, the containers found, the rows) only leaves rows out, and says
+//! so (the mark row), as does the cap ([`kept_to_cap`]); a row kept is
+//! related to a given row's thing, so to a true row of the neighbour when
+//! the neighbour is cut.
 
 use super::*;
 
@@ -158,36 +168,56 @@ fn kept_to_cap(
         .or_overflow_row("0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint")
 }
 
-/// What an optional child keeps of the symbols its parent's things reach
-/// (the oracle's point 7, `DECISIONS.md` §4g).  What it matches is the same
-/// either way; only the rows kept differ, so a derive read for its names
-/// alone (what a statement left out) may take either.
+/// What an optional child keeps of what its parent's things reach (the
+/// oracle's points 2 and 7, `DECISIONS.md` §4h).  A containment row reaches
+/// the held instance, a reference row the named symbol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChildKeeps {
-    /// A statement without braces: the instances its parent's things hold,
-    /// and every row of a symbol they refer to.
+    /// A statement that stands for instances, with braces or without, and
+    /// a marked one without braces: the instances its parent's things hold,
+    /// and every row of a symbol they refer to.  Nothing else of a held
+    /// instance's symbol is read.
     Witnesses,
-    /// A statement with braces: every row of each symbol it matched, so
-    /// that the lines in its braces start from every thing of them.
+    /// A statement that says `symbol` and has braces: every row of each
+    /// symbol it matched (a held instance's, a referred one), so that the
+    /// lines in its braces start from every instance of them (unit W2's
+    /// read, asked for by the mark since unit M2).
     Symbols,
 }
 
-/// HOW A DERIVE FROM PARENTS TAKES ITS DRIVERS (unit F2): what a given row
-/// stands for.  What the derive reads from the drivers is the same either
-/// way; only the drivers differ.
+/// HOW A DERIVE FROM PARENTS TAKES ITS DRIVERS (units F2, M2): what a given
+/// row stands for.  What the derive reads from the drivers is the same
+/// either way; only the drivers differ.
+///
+/// `by_symbol`: the given rows are a statement's that says `symbol`
+/// (`DECISIONS.md` §4h): each stands for its symbol, every visible instance
+/// of which is a place of it, as every place of a container is a place of
+/// the container.  Unmarked, a given row stands for itself, or, a place of a
+/// container, for the container (a container is one thing by nature).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Drivers {
     /// A given row is its thing (unit W2): a place of a container stands
-    /// for every place of it.  The statement's own derives (an optional
-    /// statement's rows): lines are followed from things.
-    Things,
-    /// The given rows as they are, a place of a container its one place.
-    /// What they lead to is true of their things and may be only some of
-    /// it: where a given row is a place of a container that has a visible
-    /// place not among the given rows, the read is not whole (the mark row,
-    /// as a cut is).  The reads made for notices: a notice is a hint, and a
-    /// lower bound that says so is a sound one.
-    Given,
+    /// for every place of it, and, `by_symbol`, an instance for every
+    /// instance of its symbol (unit M2).  The statement's own derives (an
+    /// optional statement's rows): lines are followed from things.
+    Things { by_symbol: bool },
+    /// The given rows as they are, a place of a container its one place, an
+    /// instance of a marked statement its one instance.  What they lead to
+    /// is true of their things and may be only some of it: where a given
+    /// row's thing has a visible place not among the given rows (a place of
+    /// its container; `by_symbol`, an instance of its symbol), the read is
+    /// not whole (the mark row, as a cut is).  The reads made for notices: a
+    /// notice is a hint, and a lower bound that says so is a sound one.
+    Given { by_symbol: bool },
+}
+
+impl Drivers {
+    /// Whether the given rows stand for their symbols.
+    pub fn by_symbol(self) -> bool {
+        match self {
+            Drivers::Things { by_symbol } | Drivers::Given { by_symbol } => by_symbol,
+        }
+    }
 }
 
 /// A step read to `limit` rows ([`Relation::bounded`] at one less, so the
@@ -226,12 +256,22 @@ fn read_to(relation: Relation, limit: ReadLimit) -> Relation {
 /// given row on the chain is the ephemeral half's, and a place on the chain
 /// of a given root container is the arm of the walk's own row.
 ///
+/// A MARKED DRIVER IS ITS SYMBOL (unit M2, `Drivers::Things { by_symbol:
+/// true }`): a given row of a statement that says `symbol` stands for every
+/// visible instance of its symbol, read as a container's places are, by
+/// `symbol_instances (symbol, instance_type, layer)` in a fenced `LATERAL`
+/// from the distinct symbols of the given rows, of any instance type (a
+/// container's instances are its places), in one arm; bounded by the same
+/// budget.
+///
 /// [`Drivers::Given`] (unit F2): the given rows, under the same one member,
 /// and a second relation, `drivers_elsewhere`, that has a row when some
-/// given row is a place (type `Containment`, a bind) of a container with a
-/// visible place not given: per distinct container symbol among the given
-/// rows, one probe by `symbol_instances (symbol, instance_type, layer)`,
-/// stopping at the first such place, and the step at its first row
+/// given row's thing has a visible place not given: a given row that is a
+/// place (type `Containment`, a bind) of a container, or, `by_symbol`, any
+/// given row (unit M2: a marked driver is one more thing kept in part); per
+/// distinct such symbol among the given rows, one probe by
+/// `symbol_instances (symbol, instance_type, layer)`, stopping at the first
+/// such place, and the step at its first row
 /// ([`Relation::not_whole_if_any`]).  The given row is the member (its one
 /// condition again), the place is in subquery position: a chain place of a
 /// given root container is found in an arm after the given row's, a root
@@ -242,6 +282,7 @@ pub(crate) fn drivers(
     budget: ReadLimit,
     vis: &EphVisibility,
 ) -> (Relation, Option<Relation>) {
+    let by_symbol = taken.by_symbol();
     let given = vis.pred("g.layer");
     let containment = || {
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
@@ -254,27 +295,38 @@ pub(crate) fn drivers(
             .eph_visibility("p.layer", vis)
             .build()
     };
-    if taken == Drivers::Given {
+    // The rows of type `Containment` (a bind) alone, unless the given rows
+    // stand for their symbols: then every row is a place of its thing.
+    let of_type = |alias: &str, rows: relation::Spliced| -> relation::Spliced {
+        if by_symbol {
+            rows
+        } else {
+            rows.sql(format!(" AND {alias}.instance_type = "))
+                .part(containment())
+        }
+    };
+    if let Drivers::Given { .. } = taken {
         let body = relation::Spliced::new()
             .sql("SELECT g.id AS id FROM index.symbol_instances g WHERE ")
             .part(ids())
             .sql(" AND ")
             .part(given.clone());
-        let elsewhere = relation::Spliced::new()
-            .sql(
-                "SELECT 1 AS elsewhere FROM (SELECT DISTINCT g.symbol FROM \
-                 index.symbol_instances g WHERE ",
-            )
-            .part(ids())
-            .sql(" AND g.instance_type = ")
-            .part(containment())
-            .sql(" AND ")
-            .part(given)
-            .sql(
-                ") g CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_instances p \
-                 WHERE p.symbol = g.symbol AND p.instance_type = ",
-            )
-            .part(containment())
+        let elsewhere = of_type(
+            "g",
+            relation::Spliced::new()
+                .sql(
+                    "SELECT 1 AS elsewhere FROM (SELECT DISTINCT g.symbol FROM \
+                     index.symbol_instances g WHERE ",
+                )
+                .part(ids()),
+        )
+        .sql(" AND ")
+        .part(given)
+        .sql(
+            ") g CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_instances p \
+             WHERE p.symbol = g.symbol",
+        );
+        let elsewhere = of_type("p", elsewhere)
             .sql(" AND ")
             .part(place_visible())
             .sql(" AND NOT (")
@@ -285,46 +337,56 @@ pub(crate) fn drivers(
             Some(Relation::not_whole_if_any("drivers_elsewhere", elsewhere)),
         );
     }
-    let body = relation::Spliced::new()
-        .sql("(SELECT g.id AS id FROM index.symbol_instances g WHERE ")
-        .part(ids())
-        .sql(" AND g.instance_type <> ")
-        .part(containment())
+    let places = |head: relation::Spliced| -> relation::Spliced {
+        let head = of_type(
+            "g",
+            head.sql("SELECT p.id AS id FROM (SELECT DISTINCT g.symbol FROM index.symbol_instances g WHERE ")
+                .part(ids()),
+        )
         .sql(" AND ")
         .part(given.clone())
         .sql(
-            ") UNION ALL (SELECT p.id AS id FROM (SELECT DISTINCT g.symbol FROM \
-             index.symbol_instances g WHERE ",
-        )
-        .part(ids())
-        .sql(" AND g.instance_type = ")
-        .part(containment())
-        .sql(" AND ")
-        .part(given)
-        .sql(
             ") g CROSS JOIN LATERAL (SELECT p.id FROM index.symbol_instances p \
-             WHERE p.symbol = g.symbol AND p.instance_type = ",
+             WHERE p.symbol = g.symbol",
+        );
+        of_type("p", head)
+            .sql(" AND ")
+            .part(place_visible())
+            .sql(" OFFSET 0) p")
+    };
+    let body = if by_symbol {
+        places(relation::Spliced::new())
+    } else {
+        places(
+            relation::Spliced::new()
+                .sql("(SELECT g.id AS id FROM index.symbol_instances g WHERE ")
+                .part(ids())
+                .sql(" AND g.instance_type <> ")
+                .part(containment())
+                .sql(" AND ")
+                .part(given.clone())
+                .sql(") UNION ALL ("),
         )
-        .part(containment())
-        .sql(" AND ")
-        .part(place_visible())
-        .sql(" OFFSET 0) p)");
+        .sql(")")
+    };
     (read_to(Relation::new("drivers", body), budget), None)
 }
 
-/// THE ROWS OF AN OPTIONAL CHILD ALONG CONTAINMENT (unit W2): what the
+/// THE ROWS OF AN OPTIONAL CHILD ALONG CONTAINMENT (units W2, M2): what the
 /// places of the given things hold ([`drivers`], then the walk of the
 /// has-children read, `build_has_children_query`, under the listing and the
 /// statement's own predicate on the held row's symbol), kept to the read
 /// cap ([`kept_to_cap`]):
 ///
-/// - [`ChildKeeps::Witnesses`]: the held instances, one row per (place,
-///   held instance) pair read to the kept-rows budget;
-/// - [`ChildKeeps::Symbols`]: the held SYMBOLS (the walk, `held`, read to
-///   the kept-rows budget), then every visible row of each by
-///   `symbol_instances (symbol, instance_type, layer)` in a fenced
-///   `LATERAL`, within `within` when a probe resolved the statement, read to
-///   the kept-rows budget (`init_module`: 9,714 rows, one symbol).
+/// - [`ChildKeeps::Witnesses`] (a child that stands for instances; a marked
+///   one without braces): the held instances, one row per (place, held
+///   instance) pair read to the kept-rows budget.  No other instance of a
+///   held symbol is read;
+/// - [`ChildKeeps::Symbols`] (a marked child with braces): the held SYMBOLS
+///   (the walk, `held`, read to the kept-rows budget), then every visible
+///   row of each by `symbol_instances (symbol, instance_type, layer)` in a
+///   fenced `LATERAL`, within `within` when a probe resolved the statement,
+///   read to the kept-rows budget (`init_module`: 9,714 rows, one symbol).
 ///
 /// Partitioned: the given row, the walk's four tables and (with braces) the
 /// row read are the members.  Each step only drops rows when bounded.
@@ -496,53 +558,104 @@ pub(crate) fn refs_children_derive(
     ))
 }
 
-/// THE ROWS OF AN OPTIONAL PARENT ALONG CONTAINMENT (unit W2): the rows
-/// that hold some visible instance of the SYMBOLS of `children` (not only
-/// of the children's rows), kept to the read cap.  A row found holds one in
-/// its own interval, so it witnesses the line: of a container, the places
-/// that hold one, never every place.  Two steps before the containers:
+/// THE ROWS OF AN OPTIONAL PARENT ALONG CONTAINMENT (units W2, M2): the
+/// rows that hold some visible instance of the THINGS of `children`, kept
+/// to the read cap.  A containment row reaches the held instance
+/// (`DECISIONS.md` §4h), so the instances a parent must hold are, per
+/// child row:
 ///
-/// - `child_symbols`: the children's symbols, by their ids (the given row a
-///   member: a chain row of a persistent symbol is the arm it drives);
-/// - `child_instances`: every visible instance of those symbols, by
-///   `symbol_instances (symbol, instance_type, layer)` in a fenced
-///   `LATERAL`, read to the kept-rows budget (`init_module`: 9,714);
+/// - the row itself, when the children stand for instances and it is not a
+///   container's (`child_instances`, the given row read by id: one step);
+/// - every visible place of its container, when it is one (type
+///   `Containment`, a bind: a container is one thing by nature);
+/// - every visible instance of its symbol, when the children say `symbol`
+///   (`by_symbol`; unit W2's read, asked for by the mark): `child_symbols`,
+///   the children's symbols by their ids, then `child_instances`;
 ///
-/// then their containers, row by row ([`containers_of_rows`]), under the
-/// listing and the statement's predicate on the container, read to the
-/// kept-rows budget as the read was before.
+/// the places and instances read by `symbol_instances (symbol,
+/// instance_type, layer)` in a fenced `LATERAL` (`init_module`: 9,714),
+/// read to the kept-rows budget; then their containers, row by row
+/// ([`containers_of_rows`]), under the listing and the statement's
+/// predicate on the container, read to the kept-rows budget as the read was
+/// before.  A row found holds one in its own interval, so it witnesses the
+/// line: of a container, the places that hold one, never every place.
+///
+/// Partitioned: the given row and the instance read through its symbol are
+/// the members (a chain row of a persistent symbol is the arm it drives).
+/// A child row read as itself is its own instance, so it carries both
+/// members' conditions: the persistent half and the given row's arm read
+/// it, the instance's arm does not read it again.
 pub(crate) fn has_parents_derive(
     children: &[SymbolInstanceId],
+    by_symbol: bool,
     listing: &Traversal,
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
     cap: SymbolCap,
     vis: &EphVisibility,
 ) -> With<KeptOut> {
-    let symbols = Relation::new(
-        "child_symbols",
+    let containment = || {
+        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+            .instance_type(crate::symbols::InstanceType::Containment)
+            .build()
+    };
+    // The given row's alias: `x` where the row is read as its own instance
+    // too, so that both members' conditions name one column.
+    let y = if by_symbol { "y" } else { "x" };
+    let given = vis.pred(&format!("{y}.layer"));
+    let symbols = relation::Spliced::new()
+        .sql(format!(
+            "SELECT DISTINCT {y}.symbol AS symbol FROM index.symbol_instances {y} WHERE "
+        ))
+        .part(InstanceSet::Ids(children.to_vec()).holds(&format!("{y}.id")))
+        .sql(" AND ")
+        .part(given.clone());
+    let symbols = if by_symbol {
+        symbols
+    } else {
+        symbols
+            .sql(format!(" AND {y}.instance_type = "))
+            .part(containment())
+    };
+    let symbols = Relation::new("child_symbols", symbols);
+    let instance = vis.pred("x.layer");
+    let columns = "x.id AS id, x.symbol AS symbol, x.object_id AS object_id, \
+                   x.dfs_enter AS dfs_enter, x.nesting_level AS nesting_level, \
+                   x.layer AS layer";
+    let through_symbols = relation::Spliced::new()
+        .sql(format!(
+            "SELECT {columns} FROM {} d CROSS JOIN LATERAL \
+             (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND ",
+            symbols.name()
+        ))
+        .part(instance.clone());
+    let through_symbols = if by_symbol {
+        through_symbols
+    } else {
+        through_symbols
+            .sql(" AND x.instance_type = ")
+            .part(containment())
+    }
+    .sql(" OFFSET 0) x");
+    let body = if by_symbol {
+        through_symbols
+    } else {
         relation::Spliced::new()
-            .sql("SELECT DISTINCT y.symbol AS symbol FROM index.symbol_instances y WHERE ")
-            .part(InstanceSet::Ids(children.to_vec()).holds("y.id"))
+            .sql(format!(
+                "(SELECT {columns} FROM index.symbol_instances x WHERE "
+            ))
+            .part(InstanceSet::Ids(children.to_vec()).holds("x.id"))
+            .sql(" AND x.instance_type <> ")
+            .part(containment())
             .sql(" AND ")
-            .part(vis.pred("y.layer")),
-    );
-    let instances = read_to(
-        Relation::new(
-            "child_instances",
-            relation::Spliced::new()
-                .sql(format!(
-                    "SELECT x.id AS id, x.symbol AS symbol, x.object_id AS object_id, \
-                     x.dfs_enter AS dfs_enter, x.nesting_level AS nesting_level, \
-                     x.layer AS layer FROM {} d CROSS JOIN LATERAL \
-                     (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND ",
-                    symbols.name()
-                ))
-                .part(vis.pred("x.layer"))
-                .sql(" OFFSET 0) x"),
-        ),
-        cap.rows(),
-    );
+            .part(given)
+            .sql(" AND ")
+            .part(instance)
+            .sql(") UNION ALL (")
+            .part(through_symbols)
+            .sql(")")
+    };
+    let instances = read_to(Relation::new("child_instances", body), cap.rows());
     let mut q = containers_of_rows(
         instances.name(),
         derived_columns(
@@ -616,13 +729,15 @@ impl Index {
     ///
     /// `edge` is the edge being derived along: containment if it accepts it,
     /// and the references that pass its test.  A given row is its thing: a
-    /// container row stands for every place of its container ([`drivers`]).
-    /// `keeps` is what the derived statement keeps of the symbols it
-    /// reaches ([`ChildKeeps`]; references name symbols, so every row of a
-    /// symbol referred to either way).  `drivers` is what a given row stands
-    /// for ([`Drivers`]): its thing for the statement's own derives, itself
-    /// for a notice's, which is then not whole where a given container
-    /// place has a place not given.  `traversal` is how the read walks
+    /// container row stands for every place of its container, a row of a
+    /// statement that says `symbol` for every instance of its symbol
+    /// ([`drivers`]).  `keeps` is what the derived statement keeps of what
+    /// it reaches ([`ChildKeeps`]: the held instances, or, marked with
+    /// braces, every row of the held symbols; references name symbols, so
+    /// every row of a symbol referred to either way).  `drivers` is what a
+    /// given row stands for ([`Drivers`]): its thing for the statement's own
+    /// derives, itself for a notice's, which is then not whole where a given
+    /// row's thing has a place not given.  `traversal` is how the read walks
     /// from the parents (what an optional statement shows, or what it left
     /// out), with the outer-parent bound of its references read; `filter` is
     /// the derived statement's own predicate, on the children.
@@ -743,13 +858,17 @@ impl Index {
 
     /// Query parent instance IDs directly from DB given child instance IDs;
     /// `traversal` and `filter` as in [`Self::find_child_instance_ids`].  A
-    /// given row stands for its symbol: the parents are the rows that hold
-    /// or refer to some instance of the children's symbols, each row one
-    /// that witnesses the line ([`has_parents_derive`]; a reference names a
-    /// symbol, and the rows around it are kept).
+    /// given row stands for its thing (`DECISIONS.md` §4h, unit M2): itself,
+    /// every place of its container, or, `by_symbol` (the children's
+    /// statement says `symbol`), every instance of its symbol.  The parents
+    /// are the rows that hold an instance of the children's things, or refer
+    /// to the children's symbols, each row one that witnesses the line
+    /// ([`has_parents_derive`]; a reference names a symbol, and the rows
+    /// around it are kept).
     pub async fn find_parent_instance_ids(
         &self,
         children: &Operand<SymbolInstanceId>,
+        by_symbol: bool,
         edge: Edge,
         traversal: &Traversal,
         filter: &NodePredicate,
@@ -838,12 +957,20 @@ impl Index {
             )
             .entered();
             let t0 = std::time::Instant::now();
-            // The rows that hold some instance of the children's SYMBOLS
-            // (unit W2), kept to the read cap (unit U2): of a container, the
-            // places that hold one.
+            // The rows that hold an instance of the children's THINGS (unit
+            // M2; of their symbols where they say `symbol`), kept to the
+            // read cap (unit U2): of a container, the places that hold one.
             let results: Vec<DerivedRow> = self
                 .cached_load_partitioned(eph, None, |vis| {
-                    has_parents_derive(&source_ids, traversal, filter, within.as_ref(), cap, vis)
+                    has_parents_derive(
+                        &source_ids,
+                        by_symbol,
+                        traversal,
+                        filter,
+                        within.as_ref(),
+                        cap,
+                        vis,
+                    )
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find has-parent instance IDs: {}", e))?;

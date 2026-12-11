@@ -250,7 +250,9 @@ pub(super) async fn emptied_by_hiding(
                     &from,
                     statement.edge_expr().row_test(),
                     vec![own.filter().clone()],
-                    Drivers::Given,
+                    Drivers::Given {
+                        by_symbol: parent.stands_for_symbols(),
+                    },
                     &ctx.eph,
                     cfg,
                 )
@@ -266,7 +268,9 @@ pub(super) async fn emptied_by_hiding(
                     &from,
                     child.edge_expr().row_test(),
                     vec![own.filter().clone()],
-                    Drivers::Given,
+                    Drivers::Given {
+                        by_symbol: child.stands_for_symbols(),
+                    },
                     &ctx.eph,
                     cfg,
                 )

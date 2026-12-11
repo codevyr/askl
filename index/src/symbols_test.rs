@@ -7,7 +7,7 @@ use diesel::Connection;
 use testcontainers::{clients, core::WaitFor, Container, GenericImage};
 use tokio::time::{sleep, Duration};
 
-use crate::db_diesel::{Operand, Set, Whole};
+use crate::db_diesel::{BySymbol, Operand, Set, Whole};
 use crate::symbols::SymbolInstanceId;
 
 /// Instance ids, as a test writes them.
@@ -613,7 +613,14 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
         let (index, eph, parents, children) = (&index, &eph, &parents, &children);
         async move {
             index
-                .which_relate(&op(parents), &op(children), want, edge, eph)
+                .which_relate(
+                    &op(parents),
+                    &op(children),
+                    want,
+                    BySymbol::default(),
+                    edge,
+                    eph,
+                )
                 .await
         }
     };
@@ -657,6 +664,7 @@ async fn asking_which_rows_relate_agrees_with_the_whole_lists() -> anyhow::Resul
             &op(&[10, 20]),
             &op(&[120, 130]),
             AskSide::Parents,
+            BySymbol::default(),
             Edge::ALL,
             &eph,
         )
@@ -699,6 +707,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             &op(&[40]),
             &op(&[110]),
             AskSide::Parents,
+            BySymbol::default(),
             Edge::EVERY_REFERENCE,
             &eph,
         )
@@ -713,6 +722,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             &op(&[20]),
             &op(&[110]),
             AskSide::Parents,
+            BySymbol::default(),
             Edge::EVERY_REFERENCE,
             &eph,
         )
@@ -727,6 +737,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             &op(&[40]),
             &op(&[140]),
             AskSide::Parents,
+            BySymbol::default(),
             Edge::EVERY_REFERENCE,
             &eph,
         )
@@ -740,6 +751,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
             &op(&[510]),
             &op(&[110, 130]),
             AskSide::Children,
+            BySymbol::default(),
             Edge::HAS,
             &eph,
         )
@@ -787,7 +799,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             &Traversal::default().into(),
             &any,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -805,7 +817,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             &Traversal::default().into(),
             &any,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -825,7 +837,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             &Traversal::default().into(),
             &any,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -841,7 +853,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             &Traversal::default().into(),
             &any,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -859,7 +871,7 @@ async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
             &Traversal::default().into(),
             &solo,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -1065,7 +1077,7 @@ async fn deriving_and_constraining_agree_on_the_same_relation() -> anyhow::Resul
             &Traversal::default().into(),
             &identity,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -1105,6 +1117,7 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     let (uncapped, uncapped_flag) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
@@ -1127,6 +1140,7 @@ async fn a_family_read_is_bounded_by_the_safety_cap() -> anyhow::Result<()> {
     let (capped, capped_flag) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
@@ -1173,6 +1187,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     let (found, cut) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
@@ -1192,7 +1207,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
             &Traversal::default().into(),
             &identity,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             Some(&whole(&[1001, 1002])),
             &eph,
         )
@@ -1209,7 +1224,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
             &Traversal::default().into(),
             &identity,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             Some(&whole(&[3000, 2001])),
             &eph,
         )
@@ -1222,6 +1237,7 @@ async fn a_derive_within_what_the_probe_found_reads_only_that() -> anyhow::Resul
     let (found, _) = index
         .find_parent_instance_ids(
             &op(&[3000]),
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &identity,
@@ -1887,7 +1903,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             &Traversal::default().into(),
             &any,
             crate::db_diesel::ChildKeeps::Witnesses,
-            crate::db_diesel::Drivers::Things,
+            crate::db_diesel::Drivers::Things { by_symbol: false },
             None,
             &eph,
         )
@@ -1898,6 +1914,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
     let (parents, _) = index
         .find_parent_instance_ids(
             &op(&[30]),
+            false,
             Edge::EVERY_REFERENCE,
             &Traversal::default(),
             &any,
@@ -1917,6 +1934,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             &op(&[10, 20]),
             &op(&[30]),
             AskSide::Parents,
+            BySymbol::default(),
             Edge::EVERY_REFERENCE,
             &eph,
         )
@@ -1927,6 +1945,7 @@ async fn a_relation_row_is_attributed_to_the_declaration_it_sits_in() -> anyhow:
             &op(&[10]),
             &op(&[30, 40]),
             AskSide::Children,
+            BySymbol::default(),
             Edge::EVERY_REFERENCE,
             &eph,
         )
@@ -2608,7 +2627,7 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
                 &Traversal::default().into(),
                 &any,
                 crate::db_diesel::ChildKeeps::Witnesses,
-                crate::db_diesel::Drivers::Things,
+                crate::db_diesel::Drivers::Things { by_symbol: false },
                 None,
                 &eph,
             )
@@ -2625,7 +2644,15 @@ async fn a_read_under_a_test_reads_the_references_it_admits() -> anyhow::Result<
         (PLAIN, Edge::references(RefTest::ORDINARY), vec![CALLER]),
     ] {
         let (found, cut) = index
-            .find_parent_instance_ids(&op(&[to]), edge, &Traversal::default(), &any, None, &eph)
+            .find_parent_instance_ids(
+                &op(&[to]),
+                false,
+                edge,
+                &Traversal::default(),
+                &any,
+                None,
+                &eph,
+            )
             .await
             .map(derived)?;
         assert_eq!(ids(found), expected, "parents of {to} along {edge:?}");
@@ -2745,7 +2772,14 @@ async fn an_ask_reads_under_the_edges_test() -> anyhow::Result<()> {
         ),
     ] {
         let asked = index
-            .which_relate(&op(parents), &op(children), want, edge, &eph)
+            .which_relate(
+                &op(parents),
+                &op(children),
+                want,
+                BySymbol::default(),
+                edge,
+                &eph,
+            )
             .await?;
         assert_eq!(
             (asked.ids, asked.whole),

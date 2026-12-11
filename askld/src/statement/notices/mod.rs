@@ -379,15 +379,19 @@ fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
 /// what it would not have listed is not counted.  `parts` are the terms of the
 /// asked statement's predicate the read conjoins.
 ///
-/// `drivers` is what a row of `from` stands for when the children are read
-/// (unit F2).  A notice names what it read: [`Drivers::Given`], the rows as
-/// the statement kept them, a lower bound of what their things lead to, not
-/// whole where a kept container place has a place not kept, so that what it
+/// `drivers` is what a row of `from` stands for (unit F2).  Its
+/// `by_symbol` (unit M2): the statement `from` is the rows of says
+/// `symbol`, so each row stands for every instance of its symbol, as in the
+/// statement's own derive, children or parents; false for rows that are no
+/// statement's (the fields a slot notice reads).  A notice names what it
+/// read: [`Drivers::Given`], the rows as the statement kept them, a lower
+/// bound of what their things lead to, not whole where a kept row's thing
+/// has a place not kept (a container's, a marked symbol's), so that what it
 /// says is "at least".  A read whose rows are TAKEN AWAY from what a notice
 /// names ("less what the edge finds by itself") stands for the statement's
 /// own answer, and a lower bound there would make the notice claim too
 /// much: [`Drivers::Things`], as the statement's own derive reads.  The
-/// parents of given rows are read through the children's symbols either way.
+/// parents of given rows are read from the children's things either way.
 #[allow(clippy::too_many_arguments)]
 async fn related(
     asked: Asked,
@@ -429,7 +433,15 @@ async fn related(
                 false => Traversal::default(),
             };
             cfg.index
-                .find_parent_instance_ids(from, edge, &traversal, &filter, None, eph)
+                .find_parent_instance_ids(
+                    from,
+                    drivers.by_symbol(),
+                    edge,
+                    &traversal,
+                    &filter,
+                    None,
+                    eph,
+                )
                 .await
         }
     }

@@ -24,7 +24,7 @@
 //! | [`symbols_held_test`] | a compiled core's test of children against a parent read whole, keyed by the child's symbol (unit U3) | per distinct symbol, its instances joined to the parent's extents, `LIMIT 1` |
 //! | [`held_test`] | a compiled core's test of parents against a child along containment (`read/compiled.rs`), the child's symbols' instances as its extents (unit U3); the places of a kept container that witness a line (unit W1) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`held_by_test`] | a compiled core's leaf reached by `has`: the rows its parent's kept rows hold (unit W1) | the join of [`held_test`] the other way round |
-//! | [`ask_answer`] | `which_relate`'s containment step, a parent place against a child by its symbol (unit W2) | parents: [`instances_of_symbols`] then [`held_test`]; children: [`symbols_held_test`] |
+//! | [`ask_answer`] | `which_relate`'s containment step, a parent place against a child by its thing (unit M2; by its symbol where the child says `symbol`) | parents: [`instances_of_things`] (marked: [`instances_of_symbols`]) then [`held_test`]; children: [`instances_of_things`] then [`held_by_test`] (marked: [`symbols_held_test`]) |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
 //! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
 //!
@@ -933,38 +933,52 @@ pub(crate) fn held_count_from_rows(
         .build()
 }
 
-/// `which_relate`'s containment step (unit W2: a line pairs a parent THING
-/// with a child SYMBOL): the rows of `parents` (the places of the parents'
-/// things, columns `id`, `symbol`, `thing`, `object_id`, `dfs_enter`,
-/// `dfs_exit`) that hold some visible instance of a symbol of `children`;
-/// or the rows of `children` (`id`, `symbol`) of whose symbol some visible
-/// instance lies in one of them.  The relations the answer reads, then the
-/// answer.  The caller keys the parents by their thing.
+/// `which_relate`'s containment step (unit M2, `DECISIONS.md` §4h: a
+/// containment row reaches the HELD INSTANCE): the rows of `parents` (the
+/// places of the parents' things, columns `id`, `symbol`, `thing`,
+/// `object_id`, `dfs_enter`, `dfs_exit`) that hold some visible instance of
+/// a thing of `children`; or the rows of `children` (the columns of a
+/// compiled step's row, each with its thing in the child's sense) of whose
+/// thing some visible instance lies in one of them.  The relations the
+/// answer reads, then the answer.  The caller keys the parents by their
+/// thing.  `by_symbol`: the children's statement says `symbol`, so a
+/// child's thing is its symbol, every instance of it.
 ///
-/// - Parents: every instance of the children's symbols
-///   ([`instances_of_symbols`]), then the places around one of them
-///   ([`held_test`]).
-/// - Children: per distinct child symbol, whether one of its instances lies
-///   in a place ([`symbols_held_test`], stopping at the first), and the
-///   children of those symbols.
+/// - Parents: every instance of the children's things
+///   ([`instances_of_things`]: the row itself, every place of a container;
+///   marked, every instance of the symbol, [`instances_of_symbols`]), then
+///   the places around one of them ([`held_test`]).
+/// - Children: unmarked, the instances of their things held in a place
+///   ([`held_by_test`]), and the children of those things; marked, per
+///   distinct child symbol, whether one of its instances lies in a place
+///   ([`symbols_held_test`], stopping at the first), and the children of
+///   those symbols.
 ///
 /// Both read whole, as a compiled core's test against a statement read
-/// whole does: the ask is bounded by the rows it is asked about, and a
-/// symbol brings all its instances (`init_module`: 9,714).
+/// whole does: the ask is bounded by the rows it is asked about, and only a
+/// marked child brings all its symbol's instances (`init_module`: 9,714).
 pub(crate) fn ask_answer(
     want: AskSide,
     parents: &RelationName,
     children: &RelationName,
+    by_symbol: bool,
     vis: &EphVisibility,
 ) -> (Vec<Relation>, String) {
-    match want {
-        AskSide::Parents => {
-            let instances = Relation::new("ask_instances", instances_of_symbols(children, vis));
+    match (want, by_symbol) {
+        (AskSide::Parents, _) => {
+            let instances = Relation::new(
+                "ask_instances",
+                if by_symbol {
+                    instances_of_symbols(children, vis)
+                } else {
+                    instances_of_things(children, false, vis)
+                },
+            );
             let held = Relation::new("ask_held", held_test(parents, instances.name()));
             let sql = format!("SELECT DISTINCT h.id FROM {} h", held.name());
             (vec![instances, held], sql)
         }
-        AskSide::Children => {
+        (AskSide::Children, true) => {
             let held = Relation::new("ask_held", symbols_held_test(children, parents, vis));
             let sql = format!(
                 "SELECT DISTINCT t.id FROM {children} t WHERE t.symbol IN \
@@ -972,6 +986,17 @@ pub(crate) fn ask_answer(
                 held.name()
             );
             (vec![held], sql)
+        }
+        (AskSide::Children, false) => {
+            let instances =
+                Relation::new("ask_instances", instances_of_things(children, false, vis));
+            let held = Relation::new("ask_held", held_by_test(instances.name(), parents));
+            let sql = format!(
+                "SELECT DISTINCT t.id FROM {children} t WHERE (t.symbol, t.thing) IN \
+                 (SELECT symbol, thing FROM {})",
+                held.name()
+            );
+            (vec![instances, held], sql)
         }
     }
 }
@@ -1134,10 +1159,18 @@ mod agreement {
                 .collect();
             assert_eq!(parents_pairs, pairs, "has-parents of everything, {context}");
             compared += 1;
+            // The places of containers (type `Containment`): one thing per
+            // container, its symbol (`DECISIONS.md` §4h).
+            let places: BTreeSet<i64> = has_parents
+                .iter()
+                .flat_map(|(_, x, _, c)| [x, c])
+                .filter(|i| i.instance_type == crate::symbols::InstanceType::Containment as i32)
+                .map(|i| i.id)
+                .collect();
 
             for seed in seeds() {
                 let at = format!("{context}, {seed:?}");
-                compared += agree(&f, eph, &seed, &all, &symbol_of, &pairs, &at).await;
+                compared += agree(&f, eph, &seed, &all, &symbol_of, &places, &pairs, &at).await;
             }
             compared += pages_agree(&f, eph, &symbol_of, &pairs, context).await;
         }
@@ -1151,6 +1184,7 @@ mod agreement {
         seed: &[i64],
         all: &[i64],
         symbol_of: &BTreeMap<i64, i64>,
+        places: &BTreeSet<i64>,
         pairs: &BTreeSet<(i64, i64)>,
         at: &str,
     ) -> usize {
@@ -1316,44 +1350,65 @@ mod agreement {
         assert_eq!(set(got), expected, "instances of the seed's symbols, {at}");
         compared += 1;
 
-        // The ask: the seed as the children, against every parent and a few.
+        // The ask: the seed as the children, against every parent and a few;
+        // the children marked (`symbol`: by the child's SYMBOL) and not (by
+        // its THING: the instance itself, every place of a container; unit
+        // M2).
+        let thing = |x: i64, by_symbol: bool| -> (i64, i64) {
+            let symbol = symbol_of.get(&x).copied().unwrap_or(0);
+            if by_symbol || places.contains(&x) {
+                (symbol, 0)
+            } else {
+                (symbol, x)
+            }
+        };
         for parents in [all.to_vec(), vec![600, 610, 510]] {
             let parent_ids = set(parents.iter().copied());
-            // (parent, held instance of a seed symbol): by the child's
-            // SYMBOL (unit W2).
-            let seed_symbols: BTreeSet<i64> = seed
-                .iter()
-                .filter_map(|c| symbol_of.get(c).copied())
-                .collect();
-            let between: Vec<(i64, i64)> = pairs
-                .iter()
-                .copied()
-                .filter(|(p, x)| {
-                    parent_ids.contains(p)
-                        && symbol_of.get(x).is_some_and(|s| seed_symbols.contains(s))
-                })
-                .collect();
-            for want in [AskSide::Parents, AskSide::Children] {
-                let parents_rel = extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis);
-                let children_rel = extents("ask_children", &seed_set, &vis);
-                let (steps, answer) =
-                    ask_answer(want, parents_rel.name(), children_rel.name(), &vis);
-                let mut relations = vec![parents_rel, children_rel];
-                relations.extend(steps);
-                let asked: Vec<i64> = f.rows(with::<BigInt>(relations, &answer)).await;
-                let expected = match want {
-                    AskSide::Parents => set(between.iter().map(|p| p.0)),
-                    AskSide::Children => {
-                        let held: BTreeSet<i64> =
-                            between.iter().map(|(_, x)| symbol_of[x]).collect();
-                        set(seed
-                            .iter()
-                            .copied()
-                            .filter(|c| symbol_of.get(c).is_some_and(|s| held.contains(s))))
-                    }
-                };
-                assert_eq!(set(asked), expected, "ask {want:?}, {at}");
-                compared += 1;
+            for by_symbol in [true, false] {
+                // (parent, held instance of a seed thing).
+                let seed_things: BTreeSet<(i64, i64)> = seed
+                    .iter()
+                    .filter(|c| symbol_of.contains_key(c))
+                    .map(|&c| thing(c, by_symbol))
+                    .collect();
+                let between: Vec<(i64, i64)> = pairs
+                    .iter()
+                    .copied()
+                    .filter(|&(p, x)| {
+                        parent_ids.contains(&p) && seed_things.contains(&thing(x, by_symbol))
+                    })
+                    .collect();
+                for want in [AskSide::Parents, AskSide::Children] {
+                    let parents_rel =
+                        extents("ask_parents", &InstanceSet::Ids(iids(&parents)), &vis);
+                    let children_rel = extents("ask_children", &seed_set, &vis);
+                    let (steps, answer) = ask_answer(
+                        want,
+                        parents_rel.name(),
+                        children_rel.name(),
+                        by_symbol,
+                        &vis,
+                    );
+                    let mut relations = vec![parents_rel, children_rel];
+                    relations.extend(steps);
+                    let asked: Vec<i64> = f.rows(with::<BigInt>(relations, &answer)).await;
+                    let expected = match want {
+                        AskSide::Parents => set(between.iter().map(|p| p.0)),
+                        AskSide::Children => {
+                            let held: BTreeSet<(i64, i64)> =
+                                between.iter().map(|&(_, x)| thing(x, by_symbol)).collect();
+                            set(seed.iter().copied().filter(|&c| {
+                                symbol_of.contains_key(&c) && held.contains(&thing(c, by_symbol))
+                            }))
+                        }
+                    };
+                    assert_eq!(
+                        set(asked),
+                        expected,
+                        "ask {want:?}, by symbol {by_symbol}, {at}"
+                    );
+                    compared += 1;
+                }
             }
         }
 

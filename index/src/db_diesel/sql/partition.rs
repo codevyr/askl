@@ -757,6 +757,11 @@ fn a_chain_place_of_a_container() -> String {
 /// driver on the chain whose container has a place at the roots (given
 /// -590: what 500 holds, /ops.h's rows).
 ///
+/// Each read with its drivers or children unmarked and marked (unit M2:
+/// a row of a statement that says `symbol` stands for every instance of
+/// its symbol), and a marked driver whose symbol has a chain instance not
+/// given is the ephemeral half's mark alone.
+///
 /// The same of a notice's derive, driven from the rows as given (unit F2,
 /// [`Drivers::Given`]): its halves are its Combined read, and so is its
 /// mark, which says a given container place has a place not given.  The
@@ -812,7 +817,14 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
         Parents,
     }
     let mut seeds = seeds();
-    seeds.extend([vec![500], vec![-590], vec![500, -590], vec![500, 610]]);
+    seeds.extend([
+        vec![500],
+        vec![-590],
+        vec![500, -590],
+        vec![500, 610],
+        vec![620],
+        vec![620, -620],
+    ]);
     let mut named: BTreeMap<&str, (bool, bool)> = BTreeMap::new();
     let mut read = 0;
     let mut marks = 0;
@@ -820,10 +832,13 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
         for seed in &seeds {
             let ids = iids(seed);
             for (name, traversal) in &traversals {
-                for which in [Read::Held, Read::Symbols, Read::Parents] {
+                for (which, by_symbol) in [Read::Held, Read::Symbols, Read::Parents]
+                    .into_iter()
+                    .flat_map(|which| [(which, false), (which, true)])
+                {
                     let mut things = None;
-                    for taken in [Drivers::Things, Drivers::Given] {
-                        if which == Read::Parents && taken == Drivers::Given {
+                    for taken in [Drivers::Things { by_symbol }, Drivers::Given { by_symbol }] {
+                        if which == Read::Parents && matches!(taken, Drivers::Given { .. }) {
                             continue;
                         }
                         let at = format!("{which:?}, {taken:?}, {name}, {context}, {seed:?}");
@@ -849,7 +864,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                                 vis,
                             ),
                             Read::Parents => {
-                                has_parents_derive(&ids, traversal, &any, None, cap, vis)
+                                has_parents_derive(&ids, by_symbol, traversal, &any, None, cap, vis)
                             }
                         };
                         let (combined, combined_mark) =
@@ -870,11 +885,11 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                         );
                         read += combined.len();
                         match taken {
-                            Drivers::Things => {
+                            Drivers::Things { .. } => {
                                 assert!(!combined_mark, "nothing bounds the read, {at}");
                                 things = Some(combined.clone());
                             }
-                            Drivers::Given => {
+                            Drivers::Given { .. } => {
                                 let things = things.as_ref().expect("read first");
                                 assert!(combined.is_subset(things), "some of W2's rows, {at}");
                                 if !combined_mark {
@@ -893,31 +908,43 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                                 (ephemeral.contains(&row), persistent.contains(&row)),
                             );
                         };
+                        let things_ = Drivers::Things { by_symbol: false };
+                        let given_ = Drivers::Given { by_symbol: false };
                         match (which, taken, seed.as_slice()) {
-                            (Read::Symbols, Drivers::Things, [610]) => {
+                            (Read::Symbols, t, [610]) if t == things_ => {
                                 note("an instance of a held symbol", (4, -41))
                             }
-                            (Read::Held, Drivers::Things, [500]) => {
+                            (Read::Held, t, [500]) if t == things_ => {
                                 note("a chain place of a given container", (61, 610))
                             }
-                            (Read::Held, Drivers::Things, [-590]) => {
+                            (Read::Held, t, [-590]) if t == things_ => {
                                 note("a root place of a given chain place", (1, 10))
                             }
-                            (Read::Held, Drivers::Given, [500]) => {
+                            (Read::Held, Drivers::Given { by_symbol: true }, [620]) => {
+                                named.insert(
+                                    "a chain instance of a marked driver not given",
+                                    (ephemeral_mark, persistent_mark),
+                                );
+                            }
+                            (Read::Held, Drivers::Given { by_symbol: true }, [620, -620])
+                            | (Read::Held, Drivers::Given { by_symbol: false }, [620]) => {
+                                assert!(!combined_mark, "every place given, {at}");
+                            }
+                            (Read::Held, t, [500]) if t == given_ => {
                                 assert!(!combined.contains(&(61, 610)), "{at}");
                                 named.insert(
                                     "a chain place not given",
                                     (ephemeral_mark, persistent_mark),
                                 );
                             }
-                            (Read::Held, Drivers::Given, [-590]) => {
+                            (Read::Held, t, [-590]) if t == given_ => {
                                 assert!(!combined.contains(&(1, 10)), "{at}");
                                 named.insert(
                                     "a root place not given",
                                     (ephemeral_mark, persistent_mark),
                                 );
                             }
-                            (Read::Held, Drivers::Given, [500, -590]) => {
+                            (Read::Held, t, [500, -590]) if t == given_ => {
                                 assert!(!combined_mark, "every place given, {at}");
                             }
                             _ => {}
@@ -935,6 +962,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
         "a root place of a given chain place",
         "a chain place not given",
         "a root place not given",
+        "a chain instance of a marked driver not given",
     ] {
         assert_eq!(
             named.get(case),

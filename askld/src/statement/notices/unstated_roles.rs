@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, Drivers, NodePredicate, Operand,
+    AskSide, BySymbol, CompositeFilter, DefaultSymbolTypeMixin, Drivers, NodePredicate, Operand,
     ProjectStates, Set, Whole, SYMBOL_TYPE_DATA, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION,
 };
 use index::edge::{Edge, RefTest};
@@ -125,7 +125,9 @@ async fn rows_to_read_from(
             &Operand::Whole(theirs),
             edge,
             parts,
-            Drivers::Given,
+            Drivers::Given {
+                by_symbol: neighbour.stands_for_symbols(),
+            },
             &ctx.eph,
             cfg,
         )
@@ -150,6 +152,13 @@ async fn undecided_from(
         Asked::Child => child,
         Asked::Parent => parent,
     };
+    // `from` are the other end's rows (unit M2: a marked end's rows stand
+    // for every instance of their symbols).
+    let from_by_symbol = match asked {
+        Asked::Child => parent,
+        Asked::Parent => child,
+    }
+    .stands_for_symbols();
     let Some(own) = predicate(asked_statement) else {
         return Ok(vec![]);
     };
@@ -201,7 +210,9 @@ async fn undecided_from(
                 &from,
                 unstated,
                 vec![own.filter().clone()],
-                Drivers::Given,
+                Drivers::Given {
+                    by_symbol: from_by_symbol,
+                },
                 &one,
                 cfg,
             )
@@ -248,7 +259,9 @@ async fn undecided_from(
             &from,
             unstated,
             parts.clone(),
-            Drivers::Given,
+            Drivers::Given {
+                by_symbol: from_by_symbol,
+            },
             &ctx.eph,
             cfg,
         )
@@ -281,7 +294,9 @@ async fn undecided_from(
             &from,
             child.edge_expr().row_test(),
             parts.clone(),
-            Drivers::Things,
+            Drivers::Things {
+                by_symbol: from_by_symbol,
+            },
             &ctx.eph,
             cfg,
         )
@@ -387,12 +402,32 @@ async fn kept_by_other_edges(
         let related = match side {
             AskSide::Parents => {
                 cfg.index
-                    .which_relate(&candidates, &theirs, AskSide::Parents, edge, &ctx.eph)
+                    .which_relate(
+                        &candidates,
+                        &theirs,
+                        AskSide::Parents,
+                        BySymbol {
+                            parents: asked_statement.stands_for_symbols(),
+                            children: neighbour.stands_for_symbols(),
+                        },
+                        edge,
+                        &ctx.eph,
+                    )
                     .await?
             }
             AskSide::Children => {
                 cfg.index
-                    .which_relate(&theirs, &candidates, AskSide::Children, edge, &ctx.eph)
+                    .which_relate(
+                        &theirs,
+                        &candidates,
+                        AskSide::Children,
+                        BySymbol {
+                            parents: neighbour.stands_for_symbols(),
+                            children: asked_statement.stands_for_symbols(),
+                        },
+                        edge,
+                        &ctx.eph,
+                    )
                     .await?
             }
         };

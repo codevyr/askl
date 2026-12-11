@@ -66,14 +66,17 @@ impl Index {
     /// construction, so it cannot overflow.
     ///
     /// `parents` and `children` are the instances of the two statements; `want`
-    /// says whose rows the answer names.  The relation is the line's
-    /// (`DECISIONS.md` §4g, unit W2): it pairs a parent THING with a child
-    /// SYMBOL.  A parent row relates when some place of its thing (a given
-    /// container row stands for every place of its container, read through
-    /// its symbol) holds a visible instance of a child's symbol or encloses a
-    /// reference to it; a child row when some place of a parent's thing
-    /// holds an instance of its symbol or refers to it.  So a notice counts
-    /// what the line would relate.  No listing filter: the neighbour's own side read
+    /// says whose rows the answer names; `by_symbol` which of the two
+    /// statements says `symbol`.  The relation is the line's (`DECISIONS.md`
+    /// §4h, unit M2): a parent THING to a child's thing along containment (a
+    /// containment row reaches the held instance) and to a child's symbol
+    /// along a reference.  A thing is a row itself, every place of a
+    /// container (read through its symbol), or, for a statement that says
+    /// `symbol`, every instance of its symbol.  A parent row relates when
+    /// some place of its thing holds a visible instance of a child's thing
+    /// or encloses a reference to a child's symbol; a child row when some
+    /// place of a parent's thing holds an instance of its thing or refers to
+    /// its symbol.  So a notice counts what the line would relate.  No listing filter: the neighbour's own side read
     /// never has one, so the union the lists form does not either, and what an
     /// optional statement leaves out is absent from its rows already.
     ///
@@ -95,6 +98,7 @@ impl Index {
         parents: &Operand<SymbolInstanceId>,
         children: &Operand<SymbolInstanceId>,
         want: AskSide,
+        by_symbol: BySymbol,
         edge: Edge,
         eph: &EphContext,
     ) -> Result<Related> {
@@ -141,6 +145,7 @@ impl Index {
                     &parents,
                     &children,
                     want,
+                    by_symbol,
                     AskStep::Containment,
                     RefTest::EVERY,
                     budget,
@@ -167,7 +172,7 @@ impl Index {
             for step in order {
                 let rows: std::sync::Arc<Vec<i64>> = self
                     .cached_load(ask_statement(
-                        &parents, &children, want, step, test, budget, &vis,
+                        &parents, &children, want, by_symbol, step, test, budget, &vis,
                     ))
                     .await
                     .map_err(|e| anyhow::anyhow!("Failed to ask which rows refer: {}", e))?;
@@ -242,6 +247,15 @@ pub enum AskSide {
     Children,
 }
 
+/// Which of the two statements [`Index::which_relate`] asks about says
+/// `symbol` (`DECISIONS.md` §4h): its rows stand for their symbols, every
+/// instance of which is a place of the thing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BySymbol {
+    pub parents: bool,
+    pub children: bool,
+}
+
 /// What [`Index::which_relate`] found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Related {
@@ -284,10 +298,12 @@ enum AskStep {
 /// (`perf/PROBE_BASELINE.md`, "Walk and test"): each side's rows in a
 /// materialised relation of their own, the one bounded read driven from an index (`to_symbol`, or
 /// `(from_object, dfs_enter)`), and a plain join after it.
+#[allow(clippy::too_many_arguments)]
 fn ask_statement(
     parents: &[SymbolInstanceId],
     children: &[SymbolInstanceId],
     want: AskSide,
+    by_symbol: BySymbol,
     step: AskStep,
     test: RefTest,
     budget: Option<i64>,
@@ -299,65 +315,70 @@ fn ask_statement(
         Some(budget) => relation.bounded(budget),
         None => relation,
     };
-    let columns = |x: &str| {
+    let columns = |x: &str, marked: bool| {
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
             .sql(format!(
                 "SELECT {x}.id AS id, {x}.symbol AS symbol, {x}.object_id AS object_id, \
                  {x}.dfs_enter AS dfs_enter, {x}.dfs_exit AS dfs_exit, \
                  {x}.nesting_level AS nesting_level, "
             ))
-            .thing(x)
+            .thing_in(x, marked)
             .sql(" AS thing")
     };
     // The parents asked about, and the places of their things (unit W2,
     // W1's point 4: a given container row stands for every place of its
-    // container): the given rows, and every visible place (type
-    // `Containment`, a bind) of each container among them, read through
-    // its symbol.  Bounded by the budget of the references read: past it
-    // the ask is not whole.
+    // container; unit M2: a row of a statement that says `symbol` for every
+    // instance of its symbol): the given rows, and every visible place
+    // (type `Containment`, a bind; any instance, marked) of each thing 0
+    // among them, read through its symbol.  Bounded by the budget of the
+    // references read: past it the ask is not whole.
     let given = Relation::new(
         "ask_given",
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
             .sql("SELECT x.id AS id, x.symbol AS symbol, ")
-            .thing("x")
+            .thing_in("x", by_symbol.parents)
             .sql(" AS thing FROM index.symbol_instances x WHERE ")
             .eph_visibility("x.layer", vis)
             .sql(" AND ")
             .in_set("x.id", &parent_set)
             .build(),
     );
-    let places = bounded(Relation::new(
-        "ask_parents",
-        columns("x")
-            .sql(" FROM index.symbol_instances x WHERE ")
-            .eph_visibility("x.layer", vis)
-            .sql(" AND ")
-            .in_set("x.id", &parent_set)
-            .sql(format!(
-                " UNION SELECT p.* FROM (SELECT DISTINCT symbol FROM {} WHERE thing = 0) g \
-                 CROSS JOIN LATERAL (",
-                given.name()
-            ))
-            .sql(
-                "SELECT p.id AS id, p.symbol AS symbol, p.object_id AS object_id, \
-                 p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
-                 p.nesting_level AS nesting_level, 0::bigint AS thing \
-                 FROM index.symbol_instances p WHERE p.symbol = g.symbol AND p.instance_type = ",
-            )
+    let places = columns("x", by_symbol.parents)
+        .sql(" FROM index.symbol_instances x WHERE ")
+        .eph_visibility("x.layer", vis)
+        .sql(" AND ")
+        .in_set("x.id", &parent_set)
+        .sql(format!(
+            " UNION SELECT p.* FROM (SELECT DISTINCT symbol FROM {} WHERE thing = 0) g \
+             CROSS JOIN LATERAL (",
+            given.name()
+        ))
+        .sql(
+            "SELECT p.id AS id, p.symbol AS symbol, p.object_id AS object_id, \
+             p.dfs_enter AS dfs_enter, p.dfs_exit AS dfs_exit, \
+             p.nesting_level AS nesting_level, 0::bigint AS thing \
+             FROM index.symbol_instances p WHERE p.symbol = g.symbol AND ",
+        );
+    let places = if by_symbol.parents {
+        places
+    } else {
+        places
+            .sql("p.instance_type = ")
             .instance_type(crate::symbols::InstanceType::Containment)
             .sql(" AND ")
+    };
+    let places = bounded(Relation::new(
+        "ask_parents",
+        places
             .eph_visibility("p.layer", vis)
             .sql(" OFFSET 0) p")
             .build(),
     ));
+    // The children asked about, each with its thing in the child's sense.
     let children_rel = Relation::new(
         "ask_children",
-        EphSqlFragment::<diesel::sql_types::BigInt>::builder()
-            .sql(
-                "SELECT y.id AS id, y.symbol AS symbol, y.object_id AS object_id, \
-                        y.dfs_enter AS dfs_enter \
-                 FROM index.symbol_instances y WHERE ",
-            )
+        columns("y", by_symbol.children)
+            .sql(" FROM index.symbol_instances y WHERE ")
             .eph_visibility("y.layer", vis)
             .sql(" AND ")
             .in_set("y.id", &child_set)
@@ -379,8 +400,13 @@ fn ask_statement(
     let mut relations = Vec::new();
     let sql = match step {
         AskStep::Containment => {
-            let (steps, answer) =
-                containment::ask_answer(want, places.name(), children_rel.name(), vis);
+            let (steps, answer) = containment::ask_answer(
+                want,
+                places.name(),
+                children_rel.name(),
+                by_symbol.children,
+                vis,
+            );
             relations.extend(steps);
             by_thing(answer)
         }
@@ -468,6 +494,7 @@ mod tests {
                     &SymbolInstanceId::all([1]),
                     &SymbolInstanceId::all([2]),
                     AskSide::Parents,
+                    BySymbol::default(),
                     step,
                     test,
                     Some(10),

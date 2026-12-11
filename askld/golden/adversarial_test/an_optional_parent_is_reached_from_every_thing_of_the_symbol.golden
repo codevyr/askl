@@ -5,6 +5,68 @@ funnel: roots=all
 query:
     { has func("lw_two") { "lw_b" } }
 answer:
+    edge 10064/10064 -> 3006/30060 at file 64 110..115
+    edge 3002/30022 -> 3006/30060 at file 64 110..115
+    edge 3103/310364 -> 3006/30060 at file 64 110..115
+    edge 3201/320164 -> 3006/30060 at file 64 110..115
+    has 10064/10064 > 3002/30022
+    has 10064/10064 > 3006/30060
+    has 3103/310364 > 3201/320164
+    has 3201/320164 > 10064/10064
+    node 10064 of 10064 "/law/drv/lw_two_b.c" path=law.drv.lw_two_b_c type=2 scope=None leaf="lw_two_b_c" folded=false layer=1000001 | itype=6 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 30022 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [2..21 "has func(\"lw_two\") " sym_lim=None list_lim=None]
+    node 30060 of 3006 "lw_b" path=lw_b type=1 scope=Some(1) leaf="lw_b" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[300,400) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [23..30 "\"lw_b\" " sym_lim=None list_lim=None]
+    node 310364 of 3103 "/law/drv" path=law.drv type=4 scope=None leaf="drv" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 320164 of 3201 "lwmod" path=lwmod type=3 scope=None leaf="lwmod" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=1 dfs=2048..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
+    stated 10064 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 3002 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 3103 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 3201 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(3) "has func(\"lw_two\") { \"lw_b\" }"
+    resolved=Some(1) "\"lw_b\" "
+sql:
+    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[30022]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8 1001
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10064,30022,30060,310364,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[3006]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30022]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30022]; int8 1001; int8[] ARRAY[30060]; int8[] ARRAY[1000001,1000002]; int8 1001
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10064,310364,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30022]; int8 1001
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[30022]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8 1001
+    1x cached/Persistent #79b4ca2bcdc5f89c "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[30022]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[30022]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10064,30022,30060,310364,320164]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Persistent #a5d41cbf03292652 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[30022]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[30022]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8 10001
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10064,310364,320164]; int8 4
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30022]; int8 2
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8 2
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[3006]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int4 1
+    1x cached/Plain #6c786bd593432369 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'lw_b'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30020,30021,30022]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_two'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
+    1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'lw_b'; int8 1001
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
+        binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_two'; int8 1001
+=== query 2
+funnel: roots=all
+query:
+    { has func("lw_two") symbol { "lw_b" } }
+answer:
     edge 10063/10063 -> 3006/30060 at file 63 520..525
     edge 10064/10064 -> 3006/30060 at file 64 110..115
     edge 3002/30022 -> 3006/30060 at file 64 110..115
@@ -19,15 +81,15 @@ answer:
     has 3102/310263 > 10063/10063
     has 3103/310364 > 3201/320164
     has 3201/320164 > 10064/10064
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 10063 of 10063 "/law/core/lw_two_a.c" path=law.core.lw_two_a_c type=2 scope=None leaf="lw_two_a_c" folded=false layer=1000001 | itype=6 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 10064 of 10064 "/law/drv/lw_two_b.c" path=law.drv.lw_two_b_c type=2 scope=None leaf="lw_two_b_c" folded=false layer=1000001 | itype=6 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 30022 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [2..21 "has func(\"lw_two\") " sym_lim=None list_lim=None]
-    node 30060 of 3006 "lw_b" path=lw_b type=1 scope=Some(1) leaf="lw_b" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[300,400) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [23..30 "\"lw_b\" " sym_lim=None list_lim=None]
-    node 310161 of 3101 "/law/inc" path=law.inc type=4 scope=None leaf="inc" folded=false layer=1000001 | itype=5 obj=61 "/law/inc/lw.h" range=[0,100000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 310364 of 3103 "/law/drv" path=law.drv type=4 scope=None leaf="drv" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
-    node 320164 of 3201 "lwmod" path=lwmod type=3 scope=None leaf="lwmod" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=1 dfs=2048..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..33 "{ has func(\"lw_two\") { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 10063 of 10063 "/law/core/lw_two_a.c" path=law.core.lw_two_a_c type=2 scope=None leaf="lw_two_a_c" folded=false layer=1000001 | itype=6 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 10064 of 10064 "/law/drv/lw_two_b.c" path=law.drv.lw_two_b_c type=2 scope=None leaf="lw_two_b_c" folded=false layer=1000001 | itype=6 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 30022 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [2..28 "has func(\"lw_two\") symbol " sym_lim=None list_lim=None]
+    node 30060 of 3006 "lw_b" path=lw_b type=1 scope=Some(1) leaf="lw_b" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[300,400) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [30..37 "\"lw_b\" " sym_lim=None list_lim=None]
+    node 310161 of 3101 "/law/inc" path=law.inc type=4 scope=None leaf="inc" folded=false layer=1000001 | itype=5 obj=61 "/law/inc/lw.h" range=[0,100000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 310364 of 3103 "/law/drv" path=law.drv type=4 scope=None leaf="drv" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
+    node 320164 of 3201 "lwmod" path=lwmod type=3 scope=None leaf="lwmod" folded=false layer=1000001 | itype=5 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=1 dfs=2048..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..40 "{ has func(\"lw_two\") symbol { \"lw_b\" } }" sym_lim=None list_lim=None]
     stated 10063 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 10064 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3002 -> 3006: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -37,7 +99,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(3) "has func(\"lw_two\") { \"lw_b\" }"
+    resolved=Some(3) "has func(\"lw_two\") symbol { \"lw_b\" }"
     resolved=Some(1) "\"lw_b\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
@@ -66,11 +128,11 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int8 2
     1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
         binds: int8[] ARRAY[3006]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int4 1
-    1x cached/Plain #6c786bd593432369 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
-        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'lw_b'; int4 5; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30020,30021,30022]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_two'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'lw_b'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #da270db11917e0d5 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30060]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'lw_b'; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30020,30021,30022]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_two'; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; text 'lw_two'; int8 1001

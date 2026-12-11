@@ -73,9 +73,9 @@ pub(super) async fn passed_over_relations(
         (_, Some(child_rows)) if answered_nothing(parent, ctx) => (child_rows, Asked::Parent),
         _ => return Ok(None),
     };
-    let asked_statement = match asked {
-        Asked::Child => child,
-        Asked::Parent => parent,
+    let (asked_statement, from_statement) = match asked {
+        Asked::Child => (child, parent),
+        Asked::Parent => (parent, child),
     };
     let Some(own) = predicate(asked_statement) else {
         return Ok(None);
@@ -101,7 +101,9 @@ pub(super) async fn passed_over_relations(
             &from,
             edge,
             vec![own.filter().clone()],
-            Drivers::Given,
+            Drivers::Given {
+                by_symbol: from_statement.stands_for_symbols(),
+            },
             &ctx.eph,
             cfg,
         )

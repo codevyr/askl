@@ -7,8 +7,9 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, ChildKeeps, CompositeFilter, DefaultSymbolTypeMixin, Drivers, MatchedInstance,
-    NodePredicate, Operand, ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
+    AskSide, BySymbol, ChildKeeps, CompositeFilter, DefaultSymbolTypeMixin, Drivers,
+    MatchedInstance, NodePredicate, Operand, ProjectStates, SymbolTypeMixin, Traversal,
+    SYMBOL_TYPE_FIELD,
 };
 use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
@@ -139,7 +140,9 @@ pub(super) async fn slots_passed_over(
             &Traversal::default().into(),
             &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
             ChildKeeps::Witnesses,
-            Drivers::Given,
+            Drivers::Given {
+                by_symbol: parent.stands_for_symbols(),
+            },
             None,
             &ctx.eph,
         )
@@ -178,7 +181,7 @@ pub(super) async fn slots_passed_over(
         &slot_rows,
         holds,
         vec![own.filter().clone()],
-        Drivers::Given,
+        Drivers::Given { by_symbol: false },
         &ctx.eph,
         cfg,
     )
@@ -199,7 +202,9 @@ pub(super) async fn slots_passed_over(
         &callers,
         child.edge_expr().row_test(),
         vec![own.filter().clone()],
-        Drivers::Things,
+        Drivers::Things {
+            by_symbol: parent.stands_for_symbols(),
+        },
         &ctx.eph,
         cfg,
     )
@@ -238,7 +243,17 @@ pub(super) async fn slots_passed_over(
     // The slots that hold one of them.
     let holding = cfg
         .index
-        .which_relate(&slot_rows, &behind, AskSide::Parents, holds, &ctx.eph)
+        .which_relate(
+            &slot_rows,
+            &behind,
+            AskSide::Parents,
+            BySymbol {
+                parents: false,
+                children: child.stands_for_symbols(),
+            },
+            holds,
+            &ctx.eph,
+        )
         .await?;
     let names: std::collections::BTreeSet<String> = slots
         .into_iter()
@@ -306,7 +321,17 @@ async fn unchecked(
         let holds = Edge::references(RefTest::relation(Relation::Holds));
         let holding = cfg
             .index
-            .which_relate(slot_rows, &matching, AskSide::Parents, holds, &ctx.eph)
+            .which_relate(
+                slot_rows,
+                &matching,
+                AskSide::Parents,
+                BySymbol {
+                    parents: false,
+                    children: child.stands_for_symbols(),
+                },
+                holds,
+                &ctx.eph,
+            )
             .await?;
         names = slots
             .iter()
@@ -401,7 +426,9 @@ fn kept_below<'a>(
                         &rows,
                         edge,
                         vec![own.filter().clone()],
-                        Drivers::Given,
+                        Drivers::Given {
+                            by_symbol: statement.stands_for_symbols(),
+                        },
                         &ctx.eph,
                         cfg,
                     )
@@ -434,7 +461,17 @@ fn kept_below<'a>(
             };
             let related = cfg
                 .index
-                .which_relate(&rows, &theirs, AskSide::Parents, edge, &ctx.eph)
+                .which_relate(
+                    &rows,
+                    &theirs,
+                    AskSide::Parents,
+                    BySymbol {
+                        parents: statement.stands_for_symbols(),
+                        children: below.stands_for_symbols(),
+                    },
+                    edge,
+                    &ctx.eph,
+                )
                 .await?;
             subset |= !related.whole;
             // Those of the rows that relate, in the rows' mode.

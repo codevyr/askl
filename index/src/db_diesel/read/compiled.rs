@@ -127,8 +127,8 @@
 //! this read (unit U4b; law M's label rule is unit M3): it is given every
 //! row of its label's symbols its words admit, or read by them as its
 //! predicate.  The optional statements are not read by this module: their
-//! derives keep their witness rows in `read/derive.rs` (unit W2), and still
-//! reach a held child by its symbol (unit M2).
+//! derives follow the same law and keep their witness rows in
+//! `read/derive.rs` (units W2, M2).
 //!
 //! # WHAT A STATEMENT KEEPS (unit W1; `DECISIONS.md` §4g, 2026-12-11)
 //!

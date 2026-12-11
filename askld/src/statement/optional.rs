@@ -56,6 +56,16 @@
 //! every edge but the one it was read from (`CompiledFacts::read_from`,
 //! `notices::rows_not_read_through`).
 //!
+//! THE READ FOLLOWS THE LAW OF A LINE (`DECISIONS.md` §4h, unit M2): a
+//! statement stands for instances, or, when it says `symbol`, for symbols.
+//! Read from a parent, the parent's rows are its things (a place of a
+//! container every place of it; a row of a marked parent every instance of
+//! its symbol, `Drivers::Things`), and the child is the instances they hold
+//! and the symbols they refer to ([`child_keeps`]: every row of those
+//! symbols where the child is marked and has braces).  Read from a child,
+//! the parent is what holds an instance of the child's things (every
+//! instance of a marked child's symbol) or refers to its symbols.
+//!
 //! The read is stated for any statement and one neighbour ([`FromNeighbour`]:
 //! where the neighbour stands, the line, the neighbour's rows and whether
 //! they are whole); the test is the statement's own (`fused`, else its
@@ -71,14 +81,15 @@ use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Traversal;
 use index::db_diesel::{ChildKeeps, Drivers, Index};
 
-/// WHAT AN OPTIONAL CHILD KEEPS (the oracle's point 7, unit W2): with
-/// braces (a statement in them that is not a `context` line, in the
-/// engine's parent relation), every row of each symbol it matched, so that
-/// the lines in its braces start from every thing of them; without, the
-/// rows its parent's line reaches (the instances held, every row of a
-/// symbol referred to).
+/// WHAT AN OPTIONAL CHILD KEEPS (the oracle's points 2 and 7, units W2 and
+/// M2): a statement stands for instances, so the rows its parent's line
+/// reaches (the instances held, every row of a symbol referred to), with
+/// braces or without; one that says `symbol` and has braces (a statement in
+/// them that is not a `context` line, in the engine's parent relation)
+/// every row of each symbol it matched, so that the lines in its braces
+/// start from every instance of them.
 pub(crate) fn child_keeps(statement: &Statement) -> ChildKeeps {
-    if statement.children().any(|c| !c.is_context_line()) {
+    if statement.stands_for_symbols() && statement.children().any(|c| !c.is_context_line()) {
         ChildKeeps::Symbols
     } else {
         ChildKeeps::Witnesses
@@ -106,6 +117,10 @@ pub(crate) struct FromNeighbour {
     /// The neighbour's final rows: whole, or cut (then a lower bound, and
     /// what is read from them is cut).
     pub(crate) rows: Operand<SymbolInstanceId>,
+    /// The neighbour says `symbol` (`DECISIONS.md` §4h): each of its rows
+    /// stands for every instance of its symbol, and a line is followed from
+    /// any of them (unit M2).
+    by_symbol: bool,
     /// The neighbour's rows stopped at the result budget; carried to the
     /// statement read from a parent.
     budget_bounded: bool,
@@ -170,6 +185,7 @@ impl FromNeighbour {
             at,
             edge,
             rows,
+            by_symbol: neighbour.stands_for_symbols(),
             budget_bounded: selection.budget_bounded,
             mode: statement.listing_mode(),
             lists: statement.get_state().role == Role::Optional,
@@ -224,7 +240,9 @@ pub(crate) async fn read(
                     &traversal,
                     test,
                     child_keeps(statement),
-                    Drivers::Things,
+                    Drivers::Things {
+                        by_symbol: from.by_symbol,
+                    },
                     None,
                     eph,
                 )
@@ -236,7 +254,15 @@ pub(crate) async fn read(
                 mode => Traversal::default().innermost_only(mode),
             };
             index
-                .find_parent_instance_ids(&from.rows, from.edge, &traversal, test, None, eph)
+                .find_parent_instance_ids(
+                    &from.rows,
+                    from.by_symbol,
+                    from.edge,
+                    &traversal,
+                    test,
+                    None,
+                    eph,
+                )
                 .await
         }
     }
@@ -295,7 +321,9 @@ pub(crate) async fn read(
                         &folded.outer_parent(from.ids()),
                         test,
                         child_keeps(statement),
-                        Drivers::Given,
+                        Drivers::Given {
+                            by_symbol: from.by_symbol,
+                        },
                         None,
                         eph,
                     )
@@ -303,7 +331,15 @@ pub(crate) async fn read(
             }
             Neighbour::Child => {
                 index
-                    .find_parent_instance_ids(&from.rows, from.edge, &folded, test, None, eph)
+                    .find_parent_instance_ids(
+                        &from.rows,
+                        from.by_symbol,
+                        from.edge,
+                        &folded,
+                        test,
+                        None,
+                        eph,
+                    )
                     .await
             }
         }
