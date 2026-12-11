@@ -24,6 +24,7 @@ Containment and macros
 - Everything in a module, incl. what macros generated: `mod("amdgpu") { unnest func }`  (the default leaves out symbols nobody wrote down, e.g. `__compiletime_assert_N`)
 - Fields of a struct:         `type("file_operations") { has field }`
 - Only what a file defines:   `file("/proj/fs/read_write.c") { has func }`  (bare `{ func }` also lists the functions it refers to)
+- A header as an API:         `file("/proj/include/x.h") { has func symbol { } }`  (`symbol`: the braces see each declared function's definition too; without it they see only the prototype. See `askl://syntax`, Instances and `symbol`)
 - Files that define X:        `dir("/proj/fs") { context has; file { func("init_module") } }`  (the `context` line holds `has` for every statement of the braces; without it `func("init_module")` is reached by any relationship and files that only mention X are listed too)
 - Who uses a field:           `{ field("file_operations.read") }`  (everything that uses the field — functions that call through it, test it or assign it — and what contains it; `func { … }` keeps the functions)
 

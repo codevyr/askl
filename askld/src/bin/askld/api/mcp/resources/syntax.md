@@ -155,6 +155,36 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `"truncated"` alone means everything was found and `limits(symbols=)`
   shows more of it.
 
+## Instances and `symbol` — what a statement stands for
+- **A statement stands for instances.** A symbol can have several: a
+  declaration in a header, a definition in a `.c` file, one per driver for a
+  name they all define. The conditions in a statement's braces must hold of
+  ONE instance. `has` reaches the instance its parent holds; a reference
+  names a symbol, so it reaches every instance of it. So
+  `file("/linux/include/linux/fs.h") { has func("vfs_read") { "rw_verify_area" } }`
+  is empty: `fs.h` holds the declaration, and the definition makes the call.
+- **`symbol`**, a word of the statement like `some` or `quiet`, makes it
+  stand for symbols: its braces hold of all its instances together, one
+  instance may meet one condition and another the next.
+  `… { has func("vfs_read") symbol { "rw_verify_area" } }` is kept.
+  `file("/linux/include/linux/slab.h") { has func symbol { "kfree" } }` reads
+  a header as an API: the 7 functions declared there whose bodies use
+  `kfree`. Without `symbol`, `{ has func { } }` on a header lists what the
+  prototypes name.
+- A module, a directory, a Go package is one thing, with or without the
+  word, however many files it spans. A label use `#a` stands for the
+  instances its label found; `#a symbol` for their symbols.
+- When only another instance would match, the empty answer's note says so
+  and names the statement to mark: "`"__weak"` matched symbols, but none of
+  them relate to `func("hyperv_cleanup")`. Another instance of the same
+  symbol does: write `func("hyperv_cleanup") symbol`."
+- **Caution: a name the index merges is one symbol with thousands of
+  instances** (the kernel's `init_module`, `cleanup_module`: one per
+  driver). `symbol` on it asks for all of them, and the answer may be cut:
+  `file("/linux/drivers/char/ipmi/bt-bmc.c") { has func symbol { } }` says
+  "at least 27 symbols in `has func symbol { }`: …"; without the word it is
+  the file's own functions, whole.
+
 ## Required and optional statements — which children filter, `some`
 - **A child is required when it starts from something
   definite**: a name, a glob, or a source (`#x`, `search(…)`, `loc(…)`).
@@ -405,8 +435,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `( )`.
 - Not allowed inside expressions: `search`/`loc`/`layer` (not a single
   predicate query), labels (not predicates), `all` (constrains
-  nothing), `some` and `forced` (words of the statement: write them
-  beside the expression). Sources join with `union` instead:
+  nothing), `some`, `forced` and `symbol` (words of the statement: write
+  them beside the expression). Sources join with `union` instead:
   `search("a") union search("b")` (see Sources).
 - Relationship words are an expression of their own, joined with `or` only
   (`{ has or refs "x" }` = either), never mixed with a filter in one
