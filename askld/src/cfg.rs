@@ -92,6 +92,12 @@ impl EdgeList {
     }
 }
 
+/// A containment edge: from a shown row (`parent_instance`, of `parent`) to
+/// a shown symbol `child`, through the instance of it that the row holds
+/// (`child_instance`, the edge's witness).  The witness is an instance of
+/// `child`, not necessarily one of the rows the answer ships for it: a
+/// header holds a function's declaration where the function's statement
+/// kept its definition (unit U5).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct HasEdge {
     pub parent: SymbolId,

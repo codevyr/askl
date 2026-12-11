@@ -1095,6 +1095,71 @@ fn a_parent_holds_a_symbol_whose_other_thing_meets_the_braces() {
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 }
 
+// A HAS-EDGE REACHES THE CHILD'S SYMBOL (unit U5).  An edge is drawn from a
+// shown row to a shown symbol when the row holds, in its interval, a visible
+// instance of the symbol, kept by the child's statement or not: the held
+// instance is the edge's witness.  Each held instance gets one edge, to the
+// tightest shown row that holds it.
+
+/// The containment edges an answer draws, as (parent row, child symbol,
+/// witness), sorted.
+fn has_edges(res: &ExecutionResult) -> Vec<(i64, i64, i64)> {
+    let mut edges: Vec<(i64, i64, i64)> = res
+        .has_edges
+        .0
+        .iter()
+        .map(|e| (e.parent_instance.into(), e.child.0, e.child_instance.into()))
+        .collect();
+    edges.sort();
+    edges
+}
+
+/// The header declares the function whose definition met the braces: the
+/// statement keeps the definition, and the header's edge to the function is
+/// witnessed by the declaration, which is not one of the answer's rows.
+#[test]
+fn a_header_has_an_edge_to_the_function_it_declares() {
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
+    assert_eq!(
+        rows(&res),
+        vec![10061, 30010, 30030],
+        "the rows are as before"
+    );
+    assert_eq!(has_edges(&res), vec![(10061, 3001, 30011)]);
+
+    let res = run(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    assert_eq!(rows(&res), vec![10, 30, 10002], "the rows are as before");
+    assert_eq!(has_edges(&res), vec![(10002, 1, 11)]);
+}
+
+/// A function declared in a shown header and defined in a shown source
+/// file: each holds an instance of it, and each instance gets its edge.
+#[test]
+fn a_function_declared_and_defined_in_two_shown_files_has_two_edges() {
+    let res = run(
+        r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } } ; file("/law/core/lw_read.c")"#,
+    );
+    assert_eq!(
+        has_edges(&res),
+        vec![
+            (10061, 3001, 30011),
+            (10062, 3001, 30010),
+            (10062, 3003, 30030),
+        ]
+    );
+}
+
+/// A symbol with an instance in each of ten driver files, one of them
+/// shown: the shown file's edge is witnessed by its own declaration, and a
+/// shown file that holds none of them has no edge.
+#[test]
+fn a_container_that_holds_no_instance_of_a_shown_symbol_has_no_edge() {
+    let res = run(
+        r#"file("/drivers/char/c1.c") { has func("init_module") } ; file("/drivers/probes.c")"#,
+    );
+    assert_eq!(has_edges(&res), vec![(10101, 800, 80101)]);
+}
+
 /// The braces still hold of ONE thing: hyperv_cleanup's __weak default
 /// refers to __weak and its override to hv_set_msr; no one definition does
 /// both.  Empty, whether its rows are walked to or tested.

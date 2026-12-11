@@ -41,7 +41,7 @@ use super::selection::{
 };
 use super::sql::containment::{
     build_has_children_query, containers_of, containers_of_rows, has_children_candidates,
-    has_role_cte_body,
+    has_edges_relations, has_role_cte_body, HasEdgesBetween, HeldSide,
 };
 use super::sql::references_in::{
     build_children_query, children_in_scope, find_edges_relations, refs_children_of_expr,

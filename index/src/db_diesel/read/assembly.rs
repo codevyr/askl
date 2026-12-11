@@ -130,28 +130,23 @@ impl Index {
         Ok((results, truncated))
     }
 
-    /// Containment edges among a bounded set of instances — the has-side
-    /// counterpart of [`Index::find_edges_between`].
+    /// The containment edges of an answer (unit U5): for the shown rows
+    /// `instance_ids` (the instances of the symbols the answer shows), every
+    /// visible instance of a shown symbol that one of them holds in its
+    /// interval, as (shown row, held instance) pairs.  The held instance is
+    /// any instance of the symbol, one of `instance_ids` or not: a `has`
+    /// line pairs a parent thing with a child SYMBOL, so a header's node
+    /// holds a shown function through its declaration although the
+    /// function's statement kept only the definition.  The held instance is
+    /// the edge's witness.
     ///
-    /// `collect_has_edges` only ever emits a containment whose BOTH endpoints
-    /// are in the answer, but it used to find them by reading every
-    /// statement's `has_parents`/`has_children` family, which made the cost of
-    /// the ANSWER proportional to the cost of the NEIGHBOURHOOD: bare
-    /// `mod("amdgpu")` fetched 178,807 rows / 118 MB to emit **zero**
-    /// has-edges.  Asking the question directly bounds the work by the answer,
-    /// exactly as `find_edges_between` already does for reference edges.
+    /// Bounded by the answer, as `find_edges_between` is: the rows are the
+    /// shown rows' and the symbols the shown symbols; which of the two sides
+    /// is read is decided in the statement ([`has_edges_relations`]).
     ///
-    /// The JOIN mirrors `build_has_children_inner` — the same `level` rule,
-    /// the same layer visibility, the same self-exclusion — because both go
-    /// through the same builders rather than a hand-written equivalent.
-    ///
-    /// What it deliberately does NOT carry is the owning statement's
-    /// `compose_has_children`/scope-ids.  Those narrowed a statement's
-    /// neighbourhood FAMILY; a containment between two nodes that are both in
-    /// the answer is a fact about the data, not about which statement happened
-    /// to select them.  This is a behaviour change: a pair the old traversal
-    /// missed — because neither endpoint's statement family recorded it — now
-    /// gets its edge.
+    /// It carries none of a statement's `compose_has_children` or scope: a
+    /// containment between a shown row and a shown symbol is a fact about
+    /// the data, not about which statement selected them.
     pub async fn find_has_edges_between(
         &self,
         instance_ids: &[SymbolInstanceId],
@@ -176,45 +171,17 @@ impl Index {
         .entered();
         let t0 = std::time::Instant::now();
 
-        let ids = instance_ids;
-        let rows: Vec<(Symbol, SymbolInstance, Symbol, SymbolInstance, Object)> = self
+        // No composite filter reaches this read, so it always partitions:
+        // the members are the held instance and the shown row.
+        let results: Vec<ContainmentEdge> = self
             .cached_load_partitioned(eph, None, |vis| {
-                use crate::schema_diesel::symbol_instances;
-                let contained_instance = super::mixins::CONTAINED_INSTANCE_ALIAS;
-                let candidates = has_children_candidates(ids.clone(), vis);
-                // Both ENDS bound: the container side by the candidates, the
-                // contained side here.  That is the whole point — an
-                // unbounded contained side is the 178,807-row fetch.
-                let between =
-                    build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis)
-                        .filter(
-                            contained_instance
-                                .field(symbol_instances::dsl::id)
-                                .eq_any(ids.clone()),
-                        );
-                With::new(vec![candidates], between)
+                With::new(
+                    has_edges_relations(instance_ids.clone(), vis, HeldSide::DECIDED),
+                    HasEdgesBetween,
+                )
             })
             .await
             .map_err(|e| anyhow::anyhow!("Failed to find containment between instances: {}", e))?;
-
-        let results: Vec<ContainmentEdge> = rows
-            .into_iter()
-            .map(
-                |(parent_symbol, parent_instance, child_symbol, child_instance, _object)| {
-                    ContainmentEdge {
-                        parent_symbol: parent_symbol.id,
-                        parent_instance: parent_instance.id,
-                        parent_offset_range: parent_instance.offset_range,
-                        child_symbol: child_symbol.id,
-                        child_instance: child_instance.id,
-                        parent_symbol_layer: parent_symbol.layer,
-                        parent_instance_layer: parent_instance.layer,
-                        child_symbol_layer: child_symbol.layer,
-                        child_instance_layer: child_instance.layer,
-                    }
-                },
-            )
-            .collect();
 
         tracing::info!(
             elapsed_ms = t0.elapsed().as_millis() as u64,
@@ -223,11 +190,7 @@ impl Index {
         );
 
         for edge in &results {
-            if is_eph_leak(edge.parent_symbol_layer, eph_ids)
-                || is_eph_leak(edge.parent_instance_layer, eph_ids)
-                || is_eph_leak(edge.child_symbol_layer, eph_ids)
-                || is_eph_leak(edge.child_instance_layer, eph_ids)
-            {
+            if is_eph_leak(edge.parent_layer, eph_ids) || is_eph_leak(edge.child_layer, eph_ids) {
                 tracing::error!(?eph_ids, "layer leak in find_has_edges_between");
                 anyhow::bail!("internal error: ephemeral layer isolation violation");
             }
@@ -237,23 +200,23 @@ impl Index {
     }
 }
 
-/// One containment pair returned by [`Index::find_has_edges_between`].
+/// One containment pair returned by [`Index::find_has_edges_between`]: a
+/// shown row and an instance of a shown symbol that it holds (the edge's
+/// witness, not necessarily a shown row).
 ///
 /// Carries the parent's offset range because the consumer keeps the TIGHTEST
-/// container per child, and all four joined layers because every row leaving
-/// the index is leak-checked on every layer it was joined through — the same
-/// breadth as `select_has_parents`/`find_child_instance_ids`.
-#[derive(Debug, Clone)]
+/// shown container per held instance, and both rows' layers because every
+/// row leaving the index is leak-checked on every layer it was read through.
+/// The symbols are the rows' own columns: no `symbols` row is read.
+#[derive(diesel::Queryable, Debug, Clone)]
 pub struct ContainmentEdge {
-    pub parent_symbol: i64,
     pub parent_instance: i64,
+    pub parent_symbol: i64,
     pub parent_offset_range: (std::ops::Bound<i32>, std::ops::Bound<i32>),
-    pub child_symbol: i64,
+    pub parent_layer: i64,
     pub child_instance: i64,
-    pub parent_symbol_layer: i64,
-    pub parent_instance_layer: i64,
-    pub child_symbol_layer: i64,
-    pub child_instance_layer: i64,
+    pub child_symbol: i64,
+    pub child_layer: i64,
 }
 
 /// Edge discovered between two selected instances via DB query.

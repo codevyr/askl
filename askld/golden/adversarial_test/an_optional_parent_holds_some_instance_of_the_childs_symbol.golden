@@ -7,7 +7,9 @@ query:
 answer:
     edge 10063/10063 -> 3011/30110 at file 63 805..808
     edge 3010/30101 -> 3011/30110 at file 63 805..808
+    has 10062/10062 > 3010/30100
     has 10063/10063 > 3010/30101
+    has 10064/10064 > 3010/30102
     node 10062 of 10062 "/law/core/lw_read.c" path=law.core.lw_read_c type=2 scope=None leaf="lw_read_c" folded=false layer=1000001 | itype=6 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     node 10063 of 10063 "/law/core/lw_two_a.c" path=law.core.lw_two_a_c type=2 scope=None leaf="lw_two_a_c" folded=false layer=1000001 | itype=6 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     node 10064 of 10064 "/law/drv/lw_two_b.c" path=law.drv.lw_two_b_c type=2 scope=None leaf="lw_two_b_c" folded=false layer=1000001 | itype=6 obj=64 "/law/drv/lw_two_b.c" range=[0,100000) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
@@ -23,10 +25,10 @@ probes:
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[30101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30110]; int8 1001
-    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[10062,10063,10064,30101,30110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10062,10063,10064,30101,30110]
     1x cached/Persistent #3726c14bf2791c80 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
         binds: int8[] ARRAY[30101]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 2; int8 10001; int8 10001
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10062,10063,10064,30101,30110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[3011]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[30101]; int8 1001
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"

@@ -14,7 +14,8 @@
 //! |---|---|---|
 //! | [`containers_of`] | the has-parents family (`select_has_parents`) | row by row: each given id's containers in a `CROSS JOIN LATERAL ( … LIMIT … )`, so the plan cannot be a hash over every container of a type (unit Q1; 340 ms against 11 ms on the starts that chose it, see there) |
 //! | [`containers_of_rows`] | the derive of containers (`find_parent_instance_ids`, `read/derive.rs`): the containers of every instance of the children's symbols (unit W2) | [`containers_of`]'s lateral, the given rows a step of the same statement read by `symbol_instances (symbol, instance_type, layer)`, not joined back by id |
-//! | [`build_has_children_query`] | the has-children family, the derive of contained instances, the containment edges among an answer (`find_has_edges_between`) | its source is ids or the rows of [`has_children_candidates`] (below) |
+//! | [`build_has_children_query`] | the has-children family, the derive of contained instances | its source is ids or the rows of [`has_children_candidates`] (below) |
+//! | [`has_edges_relations`] | the containment edges of an answer (`find_has_edges_between`, unit U5): the instances of the shown symbols that the shown rows hold | the smaller side, decided in the statement by two counts: the held rows of the shown rows' extents, or the instances of the shown symbols (`bt-bmc.c { has }`: 87 against 19,468) |
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the counted walks along containment (`read/count.rs`) | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
 //! | [`has_pairs_from_rows`] | a compiled core's walk along containment (`read/compiled.rs`) | from the columns of the compiled step it starts from, the step's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs, kernel, A4b). Not joined back to `symbol_instances` by id: that join is estimated at its limit and pushed whole reads past the JIT's optimisation threshold (A4d: 1,062 -> 80 ms on one read) |
@@ -59,7 +60,7 @@ use super::mixins::{
     CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
     CONTAINER_INSTANCE_ALIAS, CONTAINER_SYMBOL_ALIAS, CONTAINER_TYPE_ALIAS,
 };
-use super::relation::{InstanceSet, Relation, RelationName};
+use super::relation::{InstanceSet, Relation, RelationName, Spliced};
 use super::AskSide;
 use crate::db_diesel::ReadLimit;
 use crate::models_diesel::{Object, Symbol, SymbolInstance};
@@ -359,6 +360,205 @@ pub(crate) fn has_children_candidates(
             .select(symbol_instances::id)
             .into_boxed::<Pg>(),
     )
+}
+
+/// THE CONTAINMENT EDGES OF AN ANSWER (unit U5): the steps of
+/// `find_has_edges_between`, whose outer query is [`HasEdgesBetween`] over
+/// the step `raw`.
+///
+/// A `has` line pairs a parent thing with a child SYMBOL (unit U3), so a
+/// has-edge is drawn from a shown row `p` (one of `source_ids`, the
+/// instances of the shown symbols) to a shown symbol when `p` holds, in its
+/// interval, a visible instance `x` of it: any instance, one of
+/// `source_ids` or not.  `x` is the edge's witness.  A header that declares
+/// a shown function holds its declaration, which the function's statement
+/// may not have kept (it keeps the definition its braces hold of).
+///
+/// There are two ways in, and which visits fewer rows depends on the
+/// answer:
+///
+/// - THE EXTENTS: every instance inside every shown row, by the object's
+///   depth-first numbering (`symbol_instances (object_id, dfs_enter, …)`),
+///   then kept when its symbol is shown.  A file holds 61,946 rows, the 931
+///   places of a module every row of 931 files.
+/// - THE SYMBOLS: every instance of each shown symbol
+///   (`symbol_instances (symbol, instance_type, layer)`), joined to the
+///   shown rows on their object.  A merged name brings all of them
+///   (`init_module`: 9,714).
+///
+/// So the statement counts first, in steps:
+///
+/// - `tcost` = `T`, the instances of the shown symbols (index only).  Not
+///   bounded by a `LIMIT`: it is bounded by the answer, at most the symbol
+///   cap of each statement, each with its instances;
+/// - `ecost` = `E`, the instances in the extents, counted as the extents
+///   arm reads them, up to `T + 1`;
+/// - `side`: the extents when `E <= T`, else the symbols.
+///
+/// The counts are decisions, never cuts: the side taken is read whole, and
+/// both arms of `raw` are complete reads of the same pairs behind a one-time
+/// filter on `side`.  Each arm is driven from its own side by a fenced
+/// `LATERAL` (`OFFSET 0`): written as plain joins, the planner drove the
+/// extents arm from the symbols (`bt-bmc.c { has }`: 14.6 ms where the
+/// extents read 87 rows).
+///
+/// THE LAYERS.  The members are the held instance `x` (a table read in
+/// `tcost`, `ecost` and both arms, each time under its condition) and the
+/// shown row `p` (rows of the step `candidates`,
+/// [`EphVisibility::step_member`]).  The shown symbols (`tsyms`) are those
+/// of every candidate: the child's end of an edge is a symbol, not a row.
+/// No `symbols` or `objects` row is read: a held instance's symbol is one of
+/// `tsyms`, and its object is the shown row's.
+pub(crate) fn has_edges_relations(
+    source_ids: Vec<crate::symbols::SymbolInstanceId>,
+    vis: &EphVisibility,
+    side: HeldSide,
+) -> Vec<Relation> {
+    use crate::schema_diesel::symbol_instances;
+    type Cond = EphSqlFragment<diesel::sql_types::Bool>;
+    // The members, in order: the held instance, the shown row.
+    let held: Cond = vis.pred("x.layer");
+    let shown: Option<Cond> = vis.step_member("p.layer");
+    let and = |s: Spliced, cond: &Option<Cond>| match cond {
+        Some(c) => s.sql(" AND ").part(c.clone()),
+        None => s,
+    };
+    let inside = contains("p", "x");
+    let HeldSide { extents } = side;
+
+    let candidates = symbol_instances::table
+        .filter(symbol_instances::id.eq_any(source_ids))
+        // Subquery position: the candidates are both the shown rows and,
+        // through their symbols, the child's end; which half an edge is in
+        // is decided by the members.
+        .filter(vis.subquery_pred("symbol_instances.layer"))
+        .select((
+            symbol_instances::id,
+            symbol_instances::symbol,
+            symbol_instances::object_id,
+            symbol_instances::offset_range,
+            symbol_instances::layer,
+            symbol_instances::dfs_enter,
+            symbol_instances::dfs_exit,
+        ))
+        .into_boxed::<Pg>();
+    let tcost = Spliced::new()
+        .sql(
+            "SELECT count(*) AS t FROM tsyms s \
+             JOIN index.symbol_instances x ON x.symbol = s.symbol WHERE ",
+        )
+        .part(held.clone());
+    let ecost = and(
+        Spliced::new()
+            .sql(format!(
+                "SELECT count(*) AS e FROM (SELECT 1 FROM candidates p \
+                 JOIN index.symbol_instances x ON x.object_id = p.object_id AND {inside} WHERE "
+            ))
+            .part(held.clone()),
+        &shown,
+    )
+    .sql(" LIMIT (SELECT t FROM tcost) + 1) c");
+    let from_extents = Spliced::new()
+        .sql(format!(
+            "(SELECT {HAS_EDGE_COLUMNS} FROM candidates p CROSS JOIN LATERAL \
+             (SELECT x.id, x.symbol, x.layer FROM index.symbol_instances x \
+             WHERE x.object_id = p.object_id AND {inside} AND "
+        ))
+        .part(held.clone())
+        .sql(" OFFSET 0) x WHERE x.symbol IN (SELECT symbol FROM tsyms)");
+    let from_extents = and(from_extents, &shown).sql(format!(" AND {extents})"));
+    let from_symbols = Spliced::new()
+        .sql(format!(
+            " UNION ALL (SELECT {HAS_EDGE_COLUMNS} FROM tsyms s CROSS JOIN LATERAL \
+             (SELECT x.id, x.symbol, x.layer, x.object_id, x.dfs_enter \
+             FROM index.symbol_instances x WHERE x.symbol = s.symbol AND "
+        ))
+        .part(held)
+        .sql(format!(
+            " OFFSET 0) x JOIN candidates p ON p.object_id = x.object_id AND {inside} \
+             WHERE NOT {extents}"
+        ));
+    let from_symbols = and(from_symbols, &shown).sql(")");
+
+    vec![
+        Relation::new("candidates", candidates),
+        Relation::new(
+            "tsyms",
+            Spliced::new().sql("SELECT DISTINCT p.symbol FROM candidates p"),
+        ),
+        Relation::new("tcost", tcost),
+        Relation::new("ecost", ecost),
+        Relation::new(
+            "side",
+            Spliced::new().sql("SELECT (SELECT e FROM ecost) <= (SELECT t FROM tcost) AS extent"),
+        ),
+        Relation::new("raw", Spliced::new().part(from_extents).part(from_symbols)),
+    ]
+}
+
+/// The columns of a has-edge row (`raw`), from the shown row `p` and the
+/// instance `x` it holds, in the order of [`HasEdgeRowSqlType`].
+const HAS_EDGE_COLUMNS: &str = "p.id AS parent_instance, p.symbol AS parent_symbol, \
+     p.offset_range AS parent_offset_range, p.layer AS parent_layer, \
+     x.id AS child_instance, x.symbol AS child_symbol, x.layer AS child_layer";
+
+/// Which side the has-edge read takes, as the condition its arms are
+/// behind: [`Self::DECIDED`] in the engine, a side forced in the tests.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct HeldSide {
+    /// The extents arm runs (the symbols arm under `NOT`).
+    extents: &'static str,
+}
+
+impl HeldSide {
+    /// The side the counts decide.
+    pub(crate) const DECIDED: Self = Self {
+        extents: "(SELECT extent FROM side)",
+    };
+    /// The extents, whatever the counts.
+    #[cfg(test)]
+    pub(crate) const EXTENTS: Self = Self { extents: "TRUE" };
+    /// The symbols, whatever the counts.
+    #[cfg(test)]
+    pub(crate) const SYMBOLS: Self = Self { extents: "FALSE" };
+}
+
+/// Result-row `SqlType` of [`HasEdgesBetween`].
+pub(crate) type HasEdgeRowSqlType = (
+    diesel::sql_types::BigInt,    // parent_instance
+    diesel::sql_types::BigInt,    // parent_symbol
+    diesel::sql_types::Int4range, // parent_offset_range
+    diesel::sql_types::BigInt,    // parent_layer
+    diesel::sql_types::BigInt,    // child_instance
+    diesel::sql_types::BigInt,    // child_symbol
+    diesel::sql_types::BigInt,    // child_layer
+);
+
+/// The outer query of `find_has_edges_between`, over the step `raw` of
+/// [`has_edges_relations`]: one row per (shown row, held instance).  Raw
+/// SQL with no binds: the layers are the steps'.
+pub(crate) struct HasEdgesBetween;
+
+impl diesel::query_builder::QueryId for HasEdgesBetween {
+    type QueryId = ();
+    const HAS_STATIC_QUERY_ID: bool = false;
+}
+
+impl diesel::query_builder::Query for HasEdgesBetween {
+    type SqlType = HasEdgeRowSqlType;
+}
+
+impl QueryFragment<Pg> for HasEdgesBetween {
+    fn walk_ast<'b>(
+        &'b self,
+        mut out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+    ) -> diesel::QueryResult<()> {
+        out.push_sql(
+            "SELECT parent_instance, parent_symbol, parent_offset_range, parent_layer, \
+             child_instance, child_symbol, child_layer FROM raw",
+        );
+        Ok(())
+    }
 }
 
 /// Containment join tree of the containment walks: canonical
@@ -1103,29 +1303,63 @@ mod agreement {
             }
         }
 
-        // The containment edges among the seed and what it holds.
-        let ids: Vec<i64> = seed_ids
-            .iter()
-            .copied()
-            .chain(held_by_seed.iter().map(|p| p.1))
-            .collect();
-        let edges = f
-            .index
-            .find_has_edges_between(&iids(&ids), eph)
-            .await
-            .unwrap();
-        let found = edges
-            .iter()
-            .map(|e| (e.parent_instance, e.child_instance))
-            .collect::<BTreeSet<_>>();
-        let ids = set(ids);
-        let expected: BTreeSet<(i64, i64)> = pairs
-            .iter()
-            .copied()
-            .filter(|(c, x)| ids.contains(c) && ids.contains(x))
-            .collect();
-        assert_eq!(found, expected, "containment edges, {at}");
-        compared += 1;
+        // The containment edges of the seed alone, and of the seed and what
+        // it holds (unit U5): a shown row and every visible instance of a
+        // shown symbol that it holds, shown or not; through the engine's
+        // read and on each side forced.
+        for ids in [
+            seed.to_vec(),
+            seed_ids
+                .iter()
+                .copied()
+                .chain(held_by_seed.iter().map(|p| p.1))
+                .collect::<Vec<i64>>(),
+        ] {
+            let shown_symbols: BTreeSet<i64> = ids
+                .iter()
+                .filter_map(|i| symbol_of.get(i).copied())
+                .collect();
+            let id_set = set(ids.iter().copied());
+            let expected: BTreeSet<(i64, i64)> = pairs
+                .iter()
+                .copied()
+                .filter(|(c, x)| {
+                    id_set.contains(c)
+                        && symbol_of.get(x).is_some_and(|s| shown_symbols.contains(s))
+                })
+                .collect();
+            let edges = f
+                .index
+                .find_has_edges_between(&iids(&ids), eph)
+                .await
+                .unwrap();
+            assert!(edges.iter().all(|e| symbol_of.get(&e.child_instance)
+                == Some(&e.child_symbol)
+                && symbol_of.get(&e.parent_instance) == Some(&e.parent_symbol)));
+            let found = edges
+                .iter()
+                .map(|e| (e.parent_instance, e.child_instance))
+                .collect::<BTreeSet<_>>();
+            assert_eq!(found, expected, "containment edges of {ids:?}, {at}");
+            compared += 1;
+            for side in [HeldSide::EXTENTS, HeldSide::SYMBOLS] {
+                let rows: Vec<crate::db_diesel::read::ContainmentEdge> = f
+                    .rows(With::new(
+                        has_edges_relations(iids(&ids), &vis, side),
+                        HasEdgesBetween,
+                    ))
+                    .await;
+                let found = rows
+                    .iter()
+                    .map(|e| (e.parent_instance, e.child_instance))
+                    .collect::<BTreeSet<_>>();
+                assert_eq!(
+                    found, expected,
+                    "containment edges of {ids:?}, {side:?}, {at}"
+                );
+                compared += 1;
+            }
+        }
         compared
     }
 

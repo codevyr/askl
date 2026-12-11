@@ -249,6 +249,11 @@ impl Edge {
     }
 }
 
+/// A containment edge, from a shown row of `parent` to the symbol `child`.
+/// `child_instance` is the edge's witness: the instance of `child` that
+/// `parent_instance` holds, which need not be one of the node's
+/// `symbol_instances` (unit U5: a header holds a function's declaration
+/// where the function's statement kept its definition).
 #[derive(Debug, Serialize, Deserialize)]
 pub struct HasEdge {
     id: String,

@@ -197,6 +197,11 @@ impl CacheWeight for crate::db_diesel::read::ImplicitEdge {
         0
     }
 }
+impl CacheWeight for crate::db_diesel::read::ContainmentEdge {
+    fn heap_bytes(&self) -> usize {
+        0
+    }
+}
 
 /// Estimated total bytes of a cached result vector: the Vec's inline buffer
 /// plus each row's extra heap, plus a flat per-entry overhead for the key,
@@ -277,6 +282,14 @@ impl RowKey for (i64, i64, i64, i64, i64, i64) {
     type Key = (i64, i64);
     fn row_key(&self) -> Self::Key {
         (self.0, self.1)
+    }
+}
+
+/// find_has_edges_between rows: (shown row, held instance).
+impl RowKey for crate::db_diesel::read::ContainmentEdge {
+    type Key = (i64, i64);
+    fn row_key(&self) -> Self::Key {
+        (self.parent_instance, self.child_instance)
     }
 }
 

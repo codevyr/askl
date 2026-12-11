@@ -13,6 +13,7 @@ answer:
     has 10106/10106 > 800/80106
     has 10107/10107 > 800/80107
     has 10108/10108 > 800/80108
+    has 10109/10109 > 800/80109
     node 10101 of 10101 "/drivers/char/c1.c" path=drivers.char.c1_c type=2 scope=None leaf="c1_c" folded=false layer=1000001 | itype=6 obj=101 "/drivers/char/c1.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     node 10102 of 10102 "/drivers/char/c2.c" path=drivers.char.c2_c type=2 scope=None leaf="c2_c" folded=false layer=1000001 | itype=6 obj=102 "/drivers/char/c2.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
     node 10103 of 10103 "/drivers/char/c3.c" path=drivers.char.c3_c type=2 scope=None leaf="c3_c" folded=false layer=1000001 | itype=6 obj=103 "/drivers/char/c3.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
@@ -38,8 +39,8 @@ layers:
 probes:
     resolved=None "has func(\"init_module\") "
 sql:
-    1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[10101,10102,10103,10104,10105,10106,10107,10108,10109,80101,80102,80103,80104,80105,80106,80107,80108,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[10101,10102,10103,10104,10105,10106,10107,10108,10109,80101,80102,80103,80104,80105,80106,80107,80108,80110]
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10101,10102,10103,10104,10105,10106,10107,10108,10109,80101,80102,80103,80104,80105,80106,80107,80108,80110]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10101,10102,10103,10104,10105,10106,10107,10108,10109]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80101,80102,80103,80104,80105,80106,80107,80108,80110]; int8 9
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

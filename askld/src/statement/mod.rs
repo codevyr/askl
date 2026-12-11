@@ -1401,25 +1401,35 @@ impl Statement {
         (all_references, edges_truncated, edge_warnings)
     }
 
-    /// Containment edges among the answer's nodes: `shown_nodes`, the
-    /// instances of the symbols it shows ([`Shown`]).
+    /// Containment edges of the answer (unit U5): from a shown row to a shown
+    /// SYMBOL.  `shown_nodes` are the shown rows (the instances of the symbols
+    /// the answer shows, [`Shown`]).
     ///
-    /// Asks the index for the containments BETWEEN result nodes rather than
-    /// reading each statement's `has_parents`/`has_children` families and
-    /// discarding every pair with an endpoint outside the answer. Those
-    /// families are sized by the neighbourhood, not the answer: bare
-    /// `mod("amdgpu")` walked 178,807 of them to emit **zero** has-edges.
-    /// This mirrors what `collect_ref_edges` already does for reference edges
-    /// via `find_edges_between`.
+    /// A `has` line pairs a parent thing with a child symbol, so an edge is
+    /// drawn when a shown row holds, in its interval, a visible instance of a
+    /// shown symbol: any instance of it, one of the shown rows or not.  That
+    /// instance is the edge's WITNESS.  `fs.h { has func("vfs_read") {
+    /// "rw_verify_area" } }` keeps `vfs_read`'s definition, which its braces
+    /// hold of, and the header holds the declaration: the edge from the
+    /// header to `vfs_read` is witnessed by the declaration.
     ///
-    /// Keeps the TIGHTEST container per child. Ties are real — a module
-    /// instance and a file instance both span `[0, EOF)` of the same object —
-    /// and the old traversal broke them by statement iteration order, which
-    /// was arbitrary but not meaningfully stable. The tie-break is now an
-    /// explicit total order (span, then parent instance id) so the same query
-    /// gives the same graph.
+    /// Asks the index for these pairs ([`index::db_diesel::Index::
+    /// find_has_edges_between`]) rather than reading each statement's
+    /// `has_parents`/`has_children` families: those are sized by the
+    /// neighbourhood, not the answer (bare `mod("amdgpu")` walked 178,807 of
+    /// them to emit **zero** has-edges).
+    ///
+    /// THE TIE-BREAK: each held instance gets one edge, to the tightest shown
+    /// row that holds it.  The unit is the instance, not the symbol: a
+    /// function declared in a shown header and defined in a shown source file
+    /// is held by both, and each holds it (two edges); a function held by a
+    /// shown file in a shown directory is held by the file, not the directory
+    /// (`dir { has file { has func } }`: dir -> file -> func).  The rank is
+    /// an explicit total order (span, then how many held instances the
+    /// container holds, then id), so the same query gives the same graph.
     async fn collect_has_edges(
         ctx: &ExecutionContext,
+        shown: &Shown,
         shown_nodes: &HashSet<SymbolInstanceId>,
         index: &index::db_diesel::Index,
     ) -> anyhow::Result<HasEdgeList> {
@@ -1433,31 +1443,36 @@ impl Statement {
         // plausible answer that merely has no containment in it.
         let pairs = index.find_has_edges_between(&shown_ids, &ctx.eph).await?;
 
-        // How many of the shown nodes each candidate container holds.
-        // This is the tie-break: see the fold below.
+        // Binding both ends in SQL is what makes this cheap; this check is
+        // what makes it CORRECT.  They are deliberately not the same
+        // mechanism: a graph must never name a node the answer does not
+        // contain, and that must not depend on a query staying right.  The
+        // parent is a shown row; the child is a shown symbol, held through
+        // its witness.
+        let pairs: Vec<_> = pairs
+            .into_iter()
+            .filter(|pair| {
+                shown_nodes.contains(&SymbolInstanceId::new(pair.parent_instance))
+                    && shown.contains(pair.child_symbol)
+            })
+            .collect();
+
+        // How many held instances each container holds: the second key of
+        // the rank below.  Two containers that hold one instance are nested
+        // (or have one interval), and the outer one holds the inner one and
+        // everything in it, so it counts more whatever else is counted.
         let mut children_of: HashMap<i64, usize> = HashMap::new();
         for pair in &pairs {
-            let parent_id = SymbolInstanceId::new(pair.parent_instance);
-            let child_id = SymbolInstanceId::new(pair.child_instance);
-            if shown_nodes.contains(&parent_id) && shown_nodes.contains(&child_id) {
-                *children_of.entry(pair.parent_instance).or_insert(0) += 1;
-            }
+            *children_of.entry(pair.parent_instance).or_insert(0) += 1;
         }
 
-        // child instance -> (edge, rank) where rank orders containers by how
-        // tightly they constrain the child.
+        // held instance -> (edge, rank) where rank orders containers by how
+        // tightly they constrain it.
         let mut best_per_child: HashMap<SymbolInstanceId, (HasEdge, (i64, usize, i64))> =
             HashMap::new();
         for pair in pairs {
             let parent_id = SymbolInstanceId::new(pair.parent_instance);
             let child_id = SymbolInstanceId::new(pair.child_instance);
-            // Binding both ends in SQL is what makes this cheap; this check is
-            // what makes it CORRECT. They are deliberately not the same
-            // mechanism — a graph must never name a node the answer does not
-            // contain, and that must not depend on a query staying right.
-            if !shown_nodes.contains(&parent_id) || !shown_nodes.contains(&child_id) {
-                continue;
-            }
             let parent_span = range_bounds_to_offsets(&pair.parent_offset_range)
                 .map(|(start, end)| (end - start) as i64)
                 .unwrap_or(i64::MAX);
@@ -1467,11 +1482,11 @@ impl Statement {
                 parent_instance: parent_id,
                 child_instance: child_id,
             };
-            // Rank a container by how much it constrains this child:
+            // Rank a container by how much it constrains this instance:
             //   1. byte extent — a tighter range admits less;
-            //   2. how many of the shown nodes it holds — with equal
-            //      extent, the container holding fewer of them pins the child
-            //      down more (and is itself held by the roomier ones);
+            //   2. how many held instances it holds — with equal extent, the
+            //      container holding fewer pins the instance down more (and
+            //      is itself held by the roomier ones);
             //   3. instance id, purely so the result is reproducible.
             //
             // Neither the container's TYPE nor its nesting in the query
@@ -1603,7 +1618,7 @@ impl Statement {
         warnings.extend(edge_warnings);
         let has_edges = issued_for(
             for_answer,
-            Self::collect_has_edges(ctx, &shown_nodes, &cfg.index),
+            Self::collect_has_edges(ctx, &shown, &shown_nodes, &cfg.index),
         )
         .await
         .map_err(|e| {

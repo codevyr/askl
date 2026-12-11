@@ -52,12 +52,16 @@ use diesel::prelude::*;
 use diesel::query_builder::{Query, QueryFragment};
 use diesel_async::AsyncPgConnection;
 
+use super::super::read::ContainmentEdge;
 use super::super::read::{ImplicitEdge, Index};
 use super::super::relation::{InstanceSet, Targets, UnionAll, With};
 use super::super::sql_cache::RowKey;
 use super::agreement::{database, iids, Fixture, EPH_LAYER, ROOT_LAYER};
-use super::containment::{build_has_children_query, containers_of, has_children_candidates};
-use super::mixins::{EphVisibility, CONTAINED_INSTANCE_ALIAS, PARENT_DECLS_ALIAS};
+use super::containment::{
+    build_has_children_query, containers_of, has_children_candidates, has_edges_relations,
+    HasEdgesBetween, HeldSide,
+};
+use super::mixins::{EphVisibility, PARENT_DECLS_ALIAS};
 use super::references_in::{
     build_children_query, children_in_scope, edges_relations, EdgeSide, EdgesBetween,
 };
@@ -388,20 +392,18 @@ async fn the_halves_of_every_partitioned_read_are_the_combined_read() -> anyhow:
                 })
                 .await
                 .rows();
-            // The containment edges among the seed (`find_has_edges_between`).
-            seen.rows += halves::<_, HasChild, _>(&f, eph, &at("has-edges"), |vis| {
-                let candidates = has_children_candidates(ids.clone(), vis);
-                let between =
-                    build_has_children_query(&InstanceSet::Of(candidates.name().clone()), vis)
-                        .filter(
-                            CONTAINED_INSTANCE_ALIAS
-                                .field(crate::schema_diesel::symbol_instances::dsl::id)
-                                .eq_any(ids.clone()),
-                        );
-                With::new(vec![candidates], between)
-            })
-            .await
-            .rows();
+            // The containment edges of the seed (`find_has_edges_between`),
+            // on the side the counts decide and on each side forced.
+            for (name, side) in held_sides() {
+                seen.rows += halves::<_, ContainmentEdge, _>(
+                    &f,
+                    eph,
+                    &at(&format!("has-edges, side {name}")),
+                    |vis| With::new(has_edges_relations(ids.clone(), vis, side), HasEdgesBetween),
+                )
+                .await
+                .rows();
+            }
 
             edges_agree(&f, eph, &seed, &at("edges")).await;
         }
@@ -597,6 +599,87 @@ async fn edges_agree(f: &Fixture, eph: &EphContext, seed: &[i64], at: &str) {
             "edges, the halves collapsed are the Combined read, {at}"
         );
     }
+}
+
+/// The sides of the has-edge read: decided, and each forced.
+fn held_sides() -> [(&'static str, HeldSide); 3] {
+    [
+        ("decided", HeldSide::DECIDED),
+        ("extents", HeldSide::EXTENTS),
+        ("symbols", HeldSide::SYMBOLS),
+    ]
+}
+
+/// THE HALVES OF THE HAS-EDGE READ ARE ITS COMBINED READ (unit U5).  The
+/// read pairs a shown row with every visible instance of a shown symbol that
+/// it holds, kept or not, so an edge can be the ephemeral half's by its held
+/// instance alone or by its container alone:
+///
+/// - an ephemeral instance of a shown symbol inside a persistent container:
+///   `/b.c` (600) holds `plain`'s ephemeral instance -41, with 41 the shown
+///   row of `plain`;
+/// - a persistent instance of a shown symbol inside an ephemeral container:
+///   the chain's place -590 of the directory `/` holds `plain`'s persistent
+///   instances 660 and 680, with 41 shown.
+///
+/// On every side, the halves are disjoint and together the Combined read.
+#[tokio::test(flavor = "current_thread")]
+async fn the_halves_of_the_has_edge_read_are_its_combined_read() -> anyhow::Result<()> {
+    let docker = testcontainers::clients::Cli::default();
+    let (_node, url) = database(&docker).await?;
+    let f = Fixture::load(&url).await?;
+    {
+        use diesel::connection::SimpleConnection;
+        let mut connection = diesel::pg::PgConnection::establish(&url)?;
+        connection.batch_execute(&single_member_rows())?;
+        connection.batch_execute(&a_chain_place_of_a_container())?;
+    }
+    let eph = &f.chained;
+    let mut seeds = seeds();
+    seeds.push(vec![600, 41]);
+    seeds.push(vec![-590, 41]);
+    seeds.push(vec![-590, 500, 610, 620]);
+    seeds.push(everything().into_iter().chain([-590]).collect());
+    let mut ephemeral: BTreeSet<(i64, i64)> = BTreeSet::new();
+    let mut persistent: BTreeSet<(i64, i64)> = BTreeSet::new();
+    for seed in &seeds {
+        for (name, side) in held_sides() {
+            let h = halves::<_, ContainmentEdge, _>(
+                &f,
+                eph,
+                &format!("has-edges of {seed:?}, side {name}"),
+                |vis| With::new(has_edges_relations(iids(seed), vis, side), HasEdgesBetween),
+            )
+            .await;
+            persistent.extend(h.persistent);
+            ephemeral.extend(h.ephemeral);
+        }
+    }
+    let has = |rows: &BTreeSet<(i64, i64)>, row: (i64, i64), what: &str| {
+        assert!(rows.contains(&row), "{what}: {row:?} not in {rows:?}");
+    };
+    has(
+        &ephemeral,
+        (600, -41),
+        "an ephemeral held instance, persistent container",
+    );
+    has(
+        &ephemeral,
+        (-590, 660),
+        "a persistent held instance, ephemeral container",
+    );
+    has(
+        &ephemeral,
+        (-590, 41),
+        "a shown row held by an ephemeral container",
+    );
+    has(&persistent, (600, 41), "both at the roots");
+    has(
+        &persistent,
+        (600, 660),
+        "a held instance that is not shown, at the roots",
+    );
+    Ok(())
 }
 
 /// UE2: the chain adds a heavy reference.  Among `caller` and an instance

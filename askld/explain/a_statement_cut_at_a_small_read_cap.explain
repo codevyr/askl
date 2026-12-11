@@ -49,7 +49,7 @@ value %1 symbols=4 : Set<Instance, cut> 4
 value %2 symbols=1 : Set<Instance, whole> 1
 
 after the statements:
-%13 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%13 = read step=answer cached_read persistent #3ff7ece912e8cf58 nolimit
 %14 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 
 answer:

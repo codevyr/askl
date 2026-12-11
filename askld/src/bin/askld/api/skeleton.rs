@@ -132,6 +132,13 @@ fn is_container_type(symbol_type: Option<SymbolType>) -> bool {
 /// for step, so the two can be compared: containment map, context per
 /// instance, split nodes, has-edges between splits, then ref edges remapped
 /// by call-site file with a containment fallback.
+///
+/// A has-edge's child instance is its WITNESS (unit U5): the instance of the
+/// child symbol that the parent row holds, which need not be one of the
+/// instances the node ships (a header holds a function's declaration, the
+/// function's statement kept its definition).  A witness the node does not
+/// ship takes part in the split as the node's instances do: it puts the
+/// symbol in its parent's context and is counted there.
 pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
     // 1. Instance-level containment: which parent instance holds each child.
     let mut child_inst_to_parent: HashMap<&str, (String, &str)> = HashMap::new();
@@ -142,19 +149,44 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
         );
     }
 
+    // The witnesses a node does not ship, per symbol.
+    let shipped: HashSet<&str> = graph
+        .nodes
+        .iter()
+        .flat_map(|node| node.instances().iter().map(|i| i.id.as_str()))
+        .collect();
+    let mut witnesses: HashMap<String, Vec<&str>> = HashMap::new();
+    for he in &graph.has_edges {
+        if !shipped.contains(he.child_instance()) {
+            let list = witnesses.entry(he.child().to_string()).or_default();
+            if !list.contains(&he.child_instance()) {
+                list.push(he.child_instance());
+            }
+        }
+    }
+    let no_witnesses: Vec<&str> = Vec::new();
+
     // 2. Context per instance, and the set of contexts per symbol.
     let mut instance_context: HashMap<&str, Context> = HashMap::new();
     let mut symbol_contexts: HashMap<String, Vec<Context>> = HashMap::new();
     for node in &graph.nodes {
         let mut contexts: Vec<Context> = Vec::new();
-        for inst in node.instances() {
+        let unshipped = witnesses
+            .get(&node.id().to_string())
+            .unwrap_or(&no_witnesses);
+        let ids = node
+            .instances()
+            .iter()
+            .map(|inst| inst.id.as_str())
+            .chain(unshipped.iter().copied());
+        for id in ids {
             let ctx: Context = child_inst_to_parent
-                .get(inst.id.as_str())
+                .get(id)
                 .map(|(parent, _)| parent.clone());
             if !contexts.contains(&ctx) {
                 contexts.push(ctx.clone());
             }
-            instance_context.insert(inst.id.as_str(), ctx);
+            instance_context.insert(id, ctx);
         }
         symbol_contexts.insert(node.id().to_string(), contexts);
     }
@@ -192,6 +224,16 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
                     .or_default()
                     .insert(inst.object_id.as_str());
             }
+            let held: Vec<&str> = witnesses
+                .get(&symbol)
+                .unwrap_or(&no_witnesses)
+                .iter()
+                .copied()
+                .filter(|w| instance_context.get(w) == Some(ctx))
+                .collect();
+            for witness in &held {
+                instance_to_node.insert(witness, id.clone());
+            }
             if let Some(parent) = ctx {
                 node_parent.insert(id.clone(), parent.clone());
             }
@@ -204,7 +246,7 @@ pub fn to_skeleton(graph: Graph) -> SkeletonGraph {
 
             // A split node's counts describe its own context; only an
             // unsplit node can claim the symbol's total.
-            let instance_count = instances.len();
+            let instance_count = instances.len() + held.len();
             nodes.push(SkeletonNode {
                 id,
                 symbol_ids: vec![symbol.clone()],
@@ -446,6 +488,79 @@ mod tests {
         assert_eq!(child.instance_count, 2);
         assert_eq!(child.parent_symbol.as_deref(), Some("1"));
         assert_eq!(sk.has_edges.len(), 1, "one pair, deduped");
+    }
+
+    /// A has-edge whose witness the node does not ship (unit U5): a header
+    /// (1) holds the declaration 21 of a function (2) whose node ships only
+    /// its definition 20, held by nothing shown.  The edge is drawn, into a
+    /// split of the function in the header's context that counts the
+    /// witness; the definition stays at the root, where its reference is
+    /// drawn from.  With the source file (3) shown too, the definition is in
+    /// that file's context and nothing is at the root.
+    #[test]
+    fn a_witness_the_node_does_not_ship_places_it_in_its_parent() {
+        let calls = Edge::new(SymbolId(2), SymbolId(4), 1, vec!["o2".into()]);
+        let g = graph_of(
+            vec![
+                node(1, "fs.h", vec![inst("10", 1, "o1", SymbolType::File)]),
+                node(
+                    2,
+                    "vfs_read",
+                    vec![inst("20", 2, "o2", SymbolType::Function)],
+                ),
+                node(4, "callee", vec![inst("40", 4, "o3", SymbolType::Function)]),
+            ],
+            vec![has(1, 2, 10, 21)],
+            vec![calls],
+        );
+        let sk = to_skeleton(g);
+        let splits: Vec<&SkeletonNode> =
+            sk.nodes.iter().filter(|n| n.label == "vfs_read").collect();
+        assert_eq!(splits.len(), 2, "the header's context and the root");
+        let in_header = splits
+            .iter()
+            .find(|n| n.parent_symbol.as_deref() == Some("1"))
+            .expect("a split in the header");
+        assert_eq!(in_header.instance_count, 1, "the witness counts there");
+        let at_root = splits.iter().find(|n| n.parent_symbol.is_none()).unwrap();
+        assert_eq!(sk.has_edges.len(), 1);
+        assert_eq!(sk.has_edges[0].parent, "1");
+        assert_eq!(sk.has_edges[0].child, in_header.id);
+        assert_eq!(sk.edges.len(), 1);
+        assert_eq!(sk.edges[0].from, at_root.id, "the call is the definition's");
+
+        let calls = Edge::new(SymbolId(2), SymbolId(4), 1, vec!["o2".into()]);
+        let g = graph_of(
+            vec![
+                node(1, "fs.h", vec![inst("10", 1, "o1", SymbolType::File)]),
+                node(
+                    3,
+                    "read_write.c",
+                    vec![inst("30", 3, "o2", SymbolType::File)],
+                ),
+                node(
+                    2,
+                    "vfs_read",
+                    vec![inst("20", 2, "o2", SymbolType::Function)],
+                ),
+                node(4, "callee", vec![inst("40", 4, "o3", SymbolType::Function)]),
+            ],
+            vec![has(1, 2, 10, 21), has(3, 2, 30, 20)],
+            vec![calls],
+        );
+        let sk = to_skeleton(g);
+        let parents: HashSet<Option<String>> = sk
+            .nodes
+            .iter()
+            .filter(|n| n.label == "vfs_read")
+            .map(|n| n.parent_symbol.clone())
+            .collect();
+        assert_eq!(
+            parents,
+            HashSet::from([Some("1".to_string()), Some("3".to_string())]),
+            "one split per file that holds an instance"
+        );
+        assert_eq!(sk.has_edges.len(), 2);
     }
 
     #[test]
