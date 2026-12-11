@@ -4197,8 +4197,10 @@ fn scoped_children_unnest_m() {
 
 #[test]
 fn scoped_parent_derivation_from_child() {
-    // "e" { has "M" } — e holds the symbol M, so M is every row of it: the
-    // one inside e and the one inside g.
+    // "e" { has "M" } — e holds the symbol M; M, with no braces, keeps the
+    // row e holds, the one inside e (`DECISIONS.md` §4g, unit W1: a
+    // statement keeps the rows that witness its lines), not the one inside
+    // g, which the popup lists from the symbol.
     const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4206,8 +4208,8 @@ fn scoped_parent_derivation_from_child() {
     assert!(nodes.contains(&SymbolInstanceId::new(95)), "e");
     assert!(nodes.contains(&SymbolInstanceId::new(200)), "M inside e");
     assert!(
-        nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g: a thing of the symbol e holds"
+        !nodes.contains(&SymbolInstanceId::new(201)),
+        "M inside g: e does not hold it"
     );
 }
 
@@ -4236,7 +4238,7 @@ fn scoped_children_refs_only() {
 #[test]
 fn scoped_has_children_only() {
     // "e" { has "M" } — HAS only.  M is a macro expansion inside e: e holds
-    // the symbol M, and both of its rows are M's answer.
+    // the symbol M, and M keeps the row e holds (unit W1).
     const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4247,8 +4249,8 @@ fn scoped_has_children_only() {
         "M inside e via HAS"
     );
     assert!(
-        nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g: a thing of the symbol e holds"
+        !nodes.contains(&SymbolInstanceId::new(201)),
+        "M inside g: e does not hold it"
     );
 }
 
@@ -8250,11 +8252,10 @@ fn a_container_narrows_a_name_written_in_many_places() {
     // `file("…/bt-bmc.c") { has func("init_module") }`, 9,714 instances.
     //
     // Under a `has` line the file holds the SYMBOL (`DECISIONS.md` §4g,
-    // unit U3), and a symbol brings every one of its things: the answer is
-    // the file and all twelve instances, one symbol, whole under the cap
-    // in symbols (unit U2).  (Before unit U3: the file and the one
-    // instance in it.)  The has-edge is still drawn to the instance the
-    // file holds (drawing is unit U5's).
+    // unit U3), and the name, with no braces, keeps the instance the file
+    // holds (unit W1: a statement keeps the rows that witness its lines;
+    // from U3 to W1 the answer had all twelve).  The has-edge is drawn to
+    // it.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"file("/drv_3.c") { has "init_module" }"#,
@@ -8262,9 +8263,8 @@ fn a_container_narrows_a_name_written_in_many_places() {
     );
     let (said, ids) = incomplete_and_ids(&res);
     assert!(said.is_empty(), "the file bounds the name, got {:?}", said);
-    let mut every: Vec<i64> = vec![103];
-    every.extend(201..=212);
-    assert_eq!(ids, every, "the file and every instance of the symbol");
+    let every: Vec<i64> = vec![103, 203];
+    assert_eq!(ids, every, "the file and the instance it holds");
     let held: Vec<(i64, i64)> = res
         .has_edges
         .0
@@ -8286,21 +8286,23 @@ fn a_container_narrows_a_name_written_in_many_places() {
 
     // The mirror: the module `drivers` has an instance in every file, and
     // one of them holds `probe_3`.  The module is one thing in its twelve
-    // places (`DECISIONS.md` §4g), so every place is a row of it: under a
-    // cap that holds them the answer is probe_3 and all twelve.
+    // places (`DECISIONS.md` §4g), and it keeps the place that holds
+    // probe_3 (unit W1; from U1 to W1, all twelve).
     let res = run_query(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"mod("drivers") { has "probe_3" }"#,
     );
     let (said, ids) = incomplete_and_ids(&res);
     assert!(said.is_empty(), "{said:?}");
-    let mut want = vec![303];
-    want.extend(501..=512);
-    assert_eq!(ids, want, "probe_3 and every place of the module");
+    let want = vec![303, 503];
+    assert_eq!(
+        ids, want,
+        "probe_3 and the place of the module that holds it"
+    );
 
     // At a cap of 5 the child still bounds the module, to one thing, whose
     // twelve places are past the cap in rows.  The read cap counts symbols
-    // (unit U2): the module is one, whole, with all twelve places.
+    // (unit U2): the module is one, whole, with the place that holds it.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"mod("drivers") { has "probe_3" }"#,
@@ -8308,7 +8310,10 @@ fn a_container_narrows_a_name_written_in_many_places() {
     );
     let (said, ids) = incomplete_and_ids(&res);
     assert!(said.is_empty(), "{said:?}");
-    assert_eq!(ids, want, "probe_3 and every place of the module");
+    assert_eq!(
+        ids, want,
+        "probe_3 and the place of the module that holds it"
+    );
 }
 
 #[test]

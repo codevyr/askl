@@ -243,6 +243,31 @@ fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
     }
 }
 
+/// A CONTAINER'S KEPT PLACES STAND FOR ITS WHOLE THING WHEN A LATER READ IS
+/// DRIVEN FROM THEM (unit W1, point 4).  Each core is read in stages under
+/// the tightest budgets: the container is read with one child, and keeps
+/// the place that holds it (lwmod: lw_read.c for lw_check); the next read
+/// is bound by that kept place and reaches the other child (lw_b, held in
+/// lw_two_b.c) only through the module's other place, read through its
+/// symbol at read time.  Whole, and the oracle's: the module keeps both
+/// places, each the witness of one line.
+#[test]
+fn a_container_read_in_stages_is_followed_from_its_whole_thing() {
+    for query in [
+        r#"mod { has func("lw_check") ; has func { "lw_b" } }"#,
+        r#"mod("lwmod") { has func("lw_check") ; has func { "lw_b" } }"#,
+        r#"dir { has func("lw_check") ; has func { "lw_a" } }"#,
+        r#"dir("/law/core") { has func("lw_deep") ; has func { "lw_a" } }"#,
+    ] {
+        let case = case(crate::test_util::TEST_INPUT_ADVERSARIAL_CASES, query, None);
+        let staged = whole_and_exact(&case, Some(tight()));
+        assert!(
+            !staged.rows.values().any(|r| r.is_empty()),
+            "`{query}`: {staged:?}"
+        );
+    }
+}
+
 /// (d) A STAGE CUT BY A SMALL READ CAP, AND STILL CUT READ WITH ITS
 /// NEIGHBOURS (the cap is one SYMBOL, unit U2: the read cap counts symbols,
 /// so the case needs a stage of more than one symbol at each level; the

@@ -39,9 +39,9 @@
 //!      only to the one it sits directly in
 //!      (`index::db_diesel::attribution`).
 //!
-//!    So a row is kept when its thing meets every line in its statement's
-//!    braces and its symbol meets the line to its parent, and the rows a
-//!    statement ends with are whole things.
+//!    So a row matches when its thing meets every line in its statement's
+//!    braces and its symbol meets the line to its parent.  Which rows of a
+//!    matching thing the statement KEEPS is point 7.
 //! 4. **The core** is every statement that starts (names a start, or says
 //!    `some`) and every one between two that do (decision 7), restated here
 //!    for a tree: a statement that starts nothing is in the core when two of
@@ -56,6 +56,31 @@
 //!    outer step run after the core"): an optional statement's rows are the
 //!    candidates its neighbour's rows relate to, uncapped.
 //!
+//! 7. **What a statement keeps** (`DECISIONS.md` §4g, 2026-12-11: a
+//!    statement keeps the rows that witness its lines).  Points 1 to 6 decide
+//!    what matches; then each statement's rows are projected, once its
+//!    top-level statement is evaluated ([`Evaluation::project`]).  A line
+//!    NARROWS its parent when both ends are in the core or the parent is an
+//!    optional statement derived through it; it narrows its child when both
+//!    ends are in the core or the child is an optional statement derived
+//!    from it.
+//!    - A statement with a child line that narrows it keeps the rows whose
+//!      OWN interval relates, by that line, to a symbol the child ended with
+//!      (the union over those lines): a no-op for a row that is its own
+//!      thing; of a container, the places that witness a line.
+//!    - A statement with children and no such line keeps all its rows.
+//!    - A statement without children, reached by a line that narrows it,
+//!      keeps the rows whose symbol a reference the line admits, from a place
+//!      of a kept parent thing, names, and the rows a place of a kept parent
+//!      thing holds; reached by nothing that narrows it, all its rows.
+//!      A symbol of it none of whose rows is so kept (the line
+//!      held another instance of it: the statement's rows are a layer's, or
+//!      named by id) keeps all its rows: the symbols it ends with are those
+//!      it matched.
+//!
+//!    Lines are still followed from things (points 3 and 6): a place of a
+//!    thing that is not kept still relates its thing.
+//!
 //! A statement written with `forced` is a component of its own, selected by
 //! itself (`statement/drawn.rs`); a `quiet` statement is computed like any
 //! other and marked not drawn.
@@ -64,7 +89,7 @@
 //!
 //! [`reference_answer`] takes a fixture (one of the `test_util` names) and a
 //! query, and returns per statement (in the order written, `context` lines
-//! left out) the rows it ends with: instance ids and their symbol ids, keyed
+//! left out) the rows it keeps (point 7): instance ids and their symbol ids, keyed
 //! by the span the engine's answer names a statement by
 //! (`Command::query_statement_span`, carried in every node's
 //! `query_statements`).  Instances are what the engine's answer draws, so
@@ -127,8 +152,8 @@
 //! - OPEN (A2): a `quiet` statement takes part in its own top-level
 //!   statement as any other does; it only is not drawn.
 //! - OPEN (A2): a label use stands for the INSTANCES its label's statement
-//!   ended with (not every instance of their symbols), and the use's own
-//!   tests and hidden set filter them.
+//!   ended with, the rows it keeps (point 7; not every instance of their
+//!   symbols), and the use's own tests and hidden set filter them.
 
 mod data;
 mod test_of;
@@ -654,6 +679,7 @@ impl<'a> Evaluation<'a> {
             // The optional statements, from the core outward.  OPEN (A2): an
             // optional statement below an optional statement lists what the one
             // above it ended with relates to.
+            let mut derived_from: HashMap<usize, usize> = HashMap::new();
             let mut frontier: Vec<usize> = core;
             while let Some(done) = frontier.pop() {
                 let neighbours = self.children[done]
@@ -674,8 +700,15 @@ impl<'a> Evaluation<'a> {
                         self.semi_join(&candidates[&optional], from, done, nested).0
                     };
                     rows[optional] = Some(listed);
+                    derived_from.insert(optional, done);
                     frontier.push(optional);
                 }
+            }
+
+            // What each statement keeps (point 7), from what it matched.
+            let kept = self.project(&tree, &parts, &rows, &derived_from);
+            for (s, k) in kept {
+                rows[s] = Some(k);
             }
 
             for &s in &tree {
@@ -864,27 +897,161 @@ impl<'a> Evaluation<'a> {
     /// when the word admits containment, and those a reference the word
     /// admits names from some place of the thing.
     fn related_symbols(&self, p: &Inst, edge: &Edge, child: usize, nested: bool) -> HashSet<i64> {
-        let data = self.data;
-        let seen_by_parent = |x: &Inst| self.parent[child].map_or(true, |s| self.sees(s, x.layer));
-        let places = data
+        let mut out = HashSet::new();
+        for place in self.places(p.thing(), child) {
+            out.extend(self.place_symbols(place, edge, child, nested));
+        }
+        out
+    }
+
+    /// Every place of `thing` the parent of statement `child` sees.
+    fn places(&self, thing: (i64, i64), child: usize) -> impl Iterator<Item = &Inst> + '_ {
+        let seen_by_parent =
+            move |x: &Inst| self.parent[child].map_or(true, |s| self.sees(s, x.layer));
+        self.data
             .instances
             .iter()
-            .filter(|x| x.thing() == p.thing() && seen_by_parent(x));
+            .filter(move |x| x.thing() == thing && seen_by_parent(x))
+    }
+
+    /// The symbols ONE place relates to by the edge of statement `child`:
+    /// those it holds a visible instance of, when the word admits
+    /// containment, and those a reference the word admits names from it.
+    fn place_symbols(&self, place: &Inst, edge: &Edge, child: usize, nested: bool) -> HashSet<i64> {
+        let data = self.data;
         let mut out = HashSet::new();
-        for place in places {
-            if edge.has() {
-                out.extend(
-                    data.instances
+        if edge.has() {
+            out.extend(
+                data.instances
+                    .iter()
+                    .filter(|x| self.sees(child, x.layer) && contains(place, x, nested))
+                    .map(|x| x.symbol),
+            );
+        }
+        if let Some(test) = edge.refs() {
+            out.extend(referenced(data, place, test, nested, |r| {
+                self.sees(child, r.layer)
+            }));
+        }
+        out
+    }
+
+    /// WHAT EACH STATEMENT OF A TREE KEEPS (point 7), from the rows it
+    /// matched (`rows`, every statement of the tree evaluated): see the
+    /// module doc.  `derived_from`: each optional statement, with the
+    /// neighbour it was derived from.  The rows of every statement are
+    /// projected from the matched rows of its neighbours, so the order does
+    /// not matter.
+    fn project(
+        &self,
+        tree: &[usize],
+        parts: &[Part],
+        rows: &[Option<Rows>],
+        derived_from: &HashMap<usize, usize>,
+    ) -> HashMap<usize, Rows> {
+        let data = self.data;
+        let core = |s: usize| parts[s] == Part::Required;
+        // Whether the line between `p` and its child `c` narrows `p` (both
+        // in the core, or `p` derived through it), and its `nested`.
+        let narrows_parent = |p: usize, c: usize| -> Option<bool> {
+            if core(p) && core(c) {
+                Some(false)
+            } else if derived_from.get(&p) == Some(&c) {
+                Some(self.lists_one_level(p))
+            } else {
+                None
+            }
+        };
+        // Whether it narrows the child `c` (both in the core, or `c` derived
+        // from it), and its `nested`.
+        let narrows_child = |p: usize, c: usize| -> Option<bool> {
+            if core(p) && core(c) {
+                Some(false)
+            } else if derived_from.get(&c) == Some(&p) {
+                Some(self.lists_one_level(c))
+            } else {
+                None
+            }
+        };
+        let matched = |s: usize| rows[s].as_ref().expect("every statement of the tree");
+        let mut out = HashMap::new();
+        for &s in tree {
+            let lines: Vec<(usize, bool)> = self.children[s]
+                .iter()
+                .filter_map(|&c| narrows_parent(s, c).map(|nested| (c, nested)))
+                .collect();
+            let kept: Rows = if !lines.is_empty() {
+                // A row kept by a line: its own interval relates to a symbol
+                // the child ended with.
+                lines
+                    .iter()
+                    .flat_map(|&(c, nested)| {
+                        let edge = self.statements[c].edge_expr().row_test();
+                        let symbols: HashSet<i64> = matched(c)
+                            .iter()
+                            .map(|&at| data.instances[at].symbol)
+                            .collect();
+                        matched(s)
+                            .iter()
+                            .copied()
+                            .filter(|&at| {
+                                !self
+                                    .place_symbols(&data.instances[at], &edge, c, nested)
+                                    .is_disjoint(&symbols)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .collect()
+            } else if !self.children[s].is_empty() {
+                matched(s).clone()
+            } else if let Some(nested) = self.parent[s].and_then(|p| narrows_child(p, s)) {
+                // A row kept by the line to the parent: a reference from a
+                // place of a kept parent thing names its symbol, or a place
+                // of a kept parent thing holds it.
+                let p = self.parent[s].unwrap();
+                let edge = self.statements[s].edge_expr().row_test();
+                let things: BTreeSet<(i64, i64)> = matched(p)
+                    .iter()
+                    .map(|&at| data.instances[at].thing())
+                    .collect();
+                let places: Vec<&Inst> = things.iter().flat_map(|&t| self.places(t, s)).collect();
+                let referred: HashSet<i64> = match edge.refs() {
+                    Some(test) => places
                         .iter()
-                        .filter(|x| self.sees(child, x.layer) && contains(place, x, nested))
-                        .map(|x| x.symbol),
-                );
-            }
-            if let Some(test) = edge.refs() {
-                out.extend(referenced(data, place, test, nested, |r| {
-                    self.sees(child, r.layer)
-                }));
-            }
+                        .flat_map(|place| {
+                            referenced(data, place, test, nested, |r| self.sees(s, r.layer))
+                        })
+                        .collect(),
+                    None => HashSet::new(),
+                };
+                let witness: Rows = matched(s)
+                    .iter()
+                    .copied()
+                    .filter(|&at| {
+                        let x = &data.instances[at];
+                        referred.contains(&x.symbol)
+                            || (edge.has() && places.iter().any(|place| contains(place, x, nested)))
+                    })
+                    .collect();
+                // A symbol the line reached through an instance
+                // that is not one of the statement's rows (a layer's rows, an
+                // instance named by id) keeps all its rows, so that the
+                // symbols the statement ends with stay those it matched.
+                let witnessed: HashSet<i64> = witness
+                    .iter()
+                    .map(|&at| data.instances[at].symbol)
+                    .collect();
+                matched(s)
+                    .iter()
+                    .copied()
+                    .filter(|&at| {
+                        witness.contains(&at) || !witnessed.contains(&data.instances[at].symbol)
+                    })
+                    .collect()
+            } else {
+                matched(s).clone()
+            };
+            out.insert(s, kept);
         }
         out
     }

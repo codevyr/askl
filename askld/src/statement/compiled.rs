@@ -902,6 +902,9 @@ impl Nodes<'_> {
             unfolded_only: !statement.names_a_start()
                 && statement.listing_mode() != TraversalMode::Unnest,
             given: self.given(v).or_else(|| self.cut_label(v)),
+            // No statement in its braces (in the core or not): what it keeps
+            // is what the line to its parent reaches (unit W1).
+            childless: statement.children().all(|c| c.is_context_line()),
             beyond,
         }
     }

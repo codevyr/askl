@@ -44,14 +44,14 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The engine units remove these: U3 had a has line reach the child's
-/// symbol (its nineteen are gone, and eight of U4's with them: an optional
-/// child or a label use below a has line now meets the oracle once the
-/// line does); U4 does the same for optional parents.
+/// The engine units remove these: W2 has the optional statements derive by
+/// symbol and from a kept container's whole thing (unit W1 made a
+/// statement keep the rows that witness its lines, which cleared `{
+/// "test.f" }`: its optional parent keeps the places that refer).
 #[rustfmt::skip]
 pub(super) const KNOWN: &[Known] = &[
-    Known { fixture: test_util::TEST_INPUT_MODULES, query: r#"{ "test.f" }"#, read_cap: None, unit: "U4", why: "an optional parent lists whole things: every place of /" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, unit: "U4", why: "an optional parent from the symbol: every file of LW_NAME" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, unit: "W2", why: "an optional parent derived from the child's rows, not its symbol: one file of LW_NAME, not every file that holds it" },
+    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func }"#, read_cap: None, unit: "W2", why: "an optional child derived from the module's kept place, not from its whole thing" },
 ];
 
 /// `detail`, a disagreement another test found between the engine and the

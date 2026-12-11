@@ -7,18 +7,7 @@ query:
 answer:
     has 103/103 > 2/203
     node 103 of 103 "/drv_3.c" path=drv_3_c type=2 scope=None leaf="drv_3_c" folded=false layer=1000001 | itype=6 obj=3 "/drv_3.c" range=[0,1000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/drv_3.c\") " sym_lim=None list_lim=None]
-    node 201 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=1 "/drv_1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 202 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=2 "/drv_2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
     node 203 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 204 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=4 "/drv_4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 205 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=5 "/drv_5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 206 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=6 "/drv_6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 207 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=7 "/drv_7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 208 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=8 "/drv_8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 209 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=9 "/drv_9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 210 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=10 "/drv_10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 211 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=11 "/drv_11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
-    node 212 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=12 "/drv_12.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "has \"init_module\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -26,23 +15,23 @@ probes:
     resolved=None "has \"init_module\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]
+        binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,203]
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 6; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8 6
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 6; int8[] ARRAY[203]; int8[] ARRAY[1000001]; int8 6
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8 6
+        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 6
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+        binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 2
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8 13
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 2
     1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/drv_3.c'; int8 6
-    1x cached/Plain #9351d8b1df6295f0 "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #fbc6c210c1110c3e "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/drv_3.c'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'
     1x cached/Plain cut unordered #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'; int8 6
 === query 2
@@ -52,18 +41,7 @@ query:
 answer:
     has 103/103 > 2/203
     node 103 of 103 "/drv_3.c" path=drv_3_c type=2 scope=None leaf="drv_3_c" folded=false layer=1000001 | itype=6 obj=3 "/drv_3.c" range=[0,1000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/drv_3.c\") " sym_lim=None list_lim=None]
-    node 201 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=1 "/drv_1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 202 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=2 "/drv_2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
     node 203 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 204 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=4 "/drv_4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 205 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=5 "/drv_5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 206 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=6 "/drv_6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 207 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=7 "/drv_7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 208 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=8 "/drv_8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 209 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=9 "/drv_9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 210 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=10 "/drv_10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 211 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=11 "/drv_11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
-    node 212 of 2 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=1 obj=12 "/drv_12.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..33 "\"init_module\" " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -71,27 +49,27 @@ probes:
     resolved=None "\"init_module\" "
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
-        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8 6
+        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 6
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]
+        binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103,203]
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
         binds: int8[] ARRAY[2]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 6
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 6; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8 6
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 6; int8[] ARRAY[203]; int8[] ARRAY[1000001]; int8 6
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8 6
+        binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 6
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[103,201,202,203,204,205,206,207,208,209,210,211,212]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+        binds: int8[] ARRAY[103,203]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int8 2
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201,202,203,204,205,206,207,208,209,210,211,212]; int8 13
-    1x cached/Plain #4771a631035b867f "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[203]; int8 2
     1x cached/Plain #727d63d7adf8ae96 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/drv_3.c'; int8 6
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
+    1x cached/Plain #d0236dc01c1ed17f "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[103]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/drv_3.c'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'
     1x cached/Plain cut unordered #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'init_module'; int8 6
 === query 3
@@ -101,18 +79,7 @@ query:
 answer:
     has 1/503 > 303/303
     node 303 of 303 "probe_3" path=probe_3 type=1 scope=Some(1) leaf="probe_3" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..31 "has \"probe_3\" " sym_lim=None list_lim=None]
-    node 501 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=1 "/drv_1.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 502 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=2 "/drv_2.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
     node 503 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=3 "/drv_3.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 504 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=4 "/drv_4.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 505 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=5 "/drv_5.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 506 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=6 "/drv_6.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 507 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=7 "/drv_7.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 508 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=8 "/drv_8.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 509 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=9 "/drv_9.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 510 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=10 "/drv_10.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 511 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=11 "/drv_11.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 512 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=12 "/drv_12.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -120,25 +87,25 @@ probes:
     resolved=Some(1) "has \"probe_3\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]
+        binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,503]
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8 1001; int8[] ARRAY[303]; int8[] ARRAY[1000001]; int8 1001
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[503]; int8 1001; int8[] ARRAY[303]; int8[] ARRAY[1000001]; int8 1001
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 1001
+        binds: int8[] ARRAY[503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 1001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+        binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 2
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8 13
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[503]; int8 2
+    1x cached/Plain #01dd6ba5face4431 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'probe_3'; int4 5; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'probe_3'; int8 1001
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
     1x cached/Plain #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int8 1001
-    1x cached/Plain #f998cc1b3d92c5e6 "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]
 === query 4
 funnel: roots=all read_cap=5
 query:
@@ -146,18 +113,7 @@ query:
 answer:
     has 1/503 > 303/303
     node 303 of 303 "probe_3" path=probe_3 type=1 scope=Some(1) leaf="probe_3" folded=false layer=1000001 | itype=1 obj=3 "/drv_3.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..31 "has \"probe_3\" " sym_lim=None list_lim=None]
-    node 501 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=1 "/drv_1.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 502 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=2 "/drv_2.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
     node 503 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=3 "/drv_3.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 504 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=4 "/drv_4.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 505 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=5 "/drv_5.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 506 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=6 "/drv_6.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 507 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=7 "/drv_7.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 508 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=8 "/drv_8.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 509 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=9 "/drv_9.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 510 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=10 "/drv_10.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 511 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=11 "/drv_11.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
-    node 512 of 1 "drivers" path=drivers type=3 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=12 "/drv_12.c" range=[0,1000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "mod(\"drivers\") " sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -165,22 +121,22 @@ probes:
     resolved=Some(1) "has \"probe_3\" "
 sql:
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]
+        binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303,503]
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8 6; int8[] ARRAY[303]; int8[] ARRAY[1000001]; int8 6
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[503]; int8 6; int8[] ARRAY[303]; int8[] ARRAY[1000001]; int8 6
     1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 6
+        binds: int8[] ARRAY[503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 6
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
-        binds: int8[] ARRAY[303,501,502,503,504,505,506,507,508,509,510,511,512]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+        binds: int8[] ARRAY[303,503]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int8 2
     1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[501,502,503,504,505,506,507,508,509,510,511,512]; int8 13
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[503]; int8 2
+    1x cached/Plain #6cafebb8bb8e45c6 "WITH core_1_given AS MATERIALIZED (SELECT symbols.id AS symb"
+        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'probe_3'; int4 5; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int4 5
     1x cached/Plain #ae555f65db1549f2 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'probe_3'; int8 6
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #d9a6095a19c5dbee "WITH core_1_candidates AS MATERIALIZED (SELECT symbols.id AS"
-        binds: int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[303]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int4 5
     1x cached/Plain cut unordered #dca488b56bf01fed "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 3; text 'drivers'; int8 6

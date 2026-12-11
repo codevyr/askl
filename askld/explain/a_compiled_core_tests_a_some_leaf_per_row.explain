@@ -44,7 +44,7 @@ core %1 %2 root=%1
 %7 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=perrow along=%3 from=%1 per=500000 total=500000 : Set<Instance, cut> 5
-%8 = read %1 step=compiled:%7 cached_read plain #f65e4267a8c54d57 nolimit
+%8 = read %1 step=compiled:%7 cached_read plain #f71547d16fdbf9b8 nolimit
 %9 = read %1 step=rows:%7 cached_read persistent #17adc25f033687c1 limit=5 rows=1 : whole
 %10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=5 rows=4 : whole
 %11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

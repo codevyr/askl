@@ -41,7 +41,8 @@ fn expect(a: &ReferenceAnswer, want: &[(&str, &[i64])]) {
 /// is unanchored alone (/mm holds twelve functions, kfree has 24
 /// referrers); the reduction keeps the one chain m1 -> m2 -> m3 -> kfree.
 /// /mm is one thing in two places, over slab.c (910007) and over chain.c
-/// (910008): the thing holds m1, so both its rows are kept.
+/// (910008): the thing holds m1, and it keeps the place that holds it
+/// (`DECISIONS.md` §4g, a statement keeps the rows that witness its lines).
 #[test]
 fn the_middle_of_a_chain_between_two_names_is_reduced_from_both_ends() {
     let a = adversarial(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
@@ -50,7 +51,7 @@ fn the_middle_of_a_chain_between_two_names_is_reduced_from_both_ends() {
     expect(
         &a,
         &[
-            (r#"dir("/mm")"#, &[910007, 910008]),
+            (r#"dir("/mm")"#, &[910008]),
             ("has func", &[5010]),
             ("func", &[5020]),
             ("func", &[5030]),
@@ -289,14 +290,6 @@ fn a_form_outside_its_scope_is_not_supported() {
 // type 5) is one place of its container; every other row is its own thing.
 // The fixture's files under /law are described where they are inserted.
 
-/// The rows of every `/drivers` place: hv_common.c, probes.c, the ten
-/// driver files.
-fn drivers() -> Vec<i64> {
-    let mut rows = vec![900003, 900011];
-    rows.extend((101..=110).map(|o| 900000 + o));
-    rows
-}
-
 /// A header declares F and F's definition elsewhere refers to g: the
 /// header holds F, and F refers to g, so it is kept.
 #[test]
@@ -359,7 +352,8 @@ fn a_directory_over_one_definition_is_kept_when_another_definition_refers() {
 }
 
 /// A module over two files in two directories holds a function of each:
-/// both places are one thing, so it is kept, with both its rows.
+/// both places are one thing, so it is kept; each place witnesses one of
+/// its lines, so it keeps both.
 #[test]
 fn a_module_over_two_files_holds_a_function_of_each() {
     let a = adversarial(r#"mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#);
@@ -530,14 +524,15 @@ fn case_7_the_directory_of_the_declaration_is_kept() {
     );
 }
 
-/// Row 7r: the directory of the definition is kept, with both its places.
+/// Row 7r: the directory of the definition is kept, by the place that
+/// holds it (lw_read.c, not lw_two_a.c).
 #[test]
 fn case_7r_the_directory_of_the_definition_is_kept() {
     let a = adversarial(r#"dir("/law/core") { has func("lw_read") { "lw_check" } }"#);
     expect(
         &a,
         &[
-            (r#"dir("/law/core")"#, &[310262, 310263]),
+            (r#"dir("/law/core")"#, &[310262]),
             (r#"has func("lw_read")"#, &[30010]),
             (r#""lw_check""#, &[30030]),
         ],
@@ -545,14 +540,15 @@ fn case_7r_the_directory_of_the_definition_is_kept() {
 }
 
 /// Row 8: /drivers holds the weak hyperv_cleanup, which does not call
-/// hv_set_msr; the x86 definition outside /drivers does.  Kept.
+/// hv_set_msr; the x86 definition outside /drivers does.  Kept, by the
+/// place that holds it (hv_common.c).
 #[test]
 fn case_8_a_directory_over_the_other_definition_is_kept() {
     let a = adversarial(r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#);
     expect(
         &a,
         &[
-            (r#"dir("/drivers")"#, &drivers()),
+            (r#"dir("/drivers")"#, &[900003]),
             (r#"has func("hyperv_cleanup")"#, &[201]),
             (r#""hv_set_msr""#, &[210]),
         ],
@@ -591,16 +587,136 @@ fn case_11a_a_directory_holds_two_functions_of_two_files() {
 }
 
 /// Row 11b: /drivers refers to __weak from hv_common.c and to NULL from
-/// probes.c.
+/// probes.c: those two places are kept.
 #[test]
 fn case_11b_a_directory_refers_to_two_names_from_two_files() {
     let a = adversarial(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
     expect(
         &a,
         &[
-            (r#"dir("/drivers")"#, &drivers()),
+            (r#"dir("/drivers")"#, &[900003, 900011]),
             (r#""__weak""#, &[220]),
             (r#""NULL""#, &[150, 151]),
         ],
     );
+}
+
+// ------------------------------------------------- what a statement keeps
+//
+// `DECISIONS.md` §4g, 2026-12-11: what matches does not change; a statement
+// keeps the rows that witness its lines.  (1) A statement with a narrowing
+// child line (a required line, or the line an optional parent was derived
+// through) keeps the rows whose own interval relates to a symbol that child
+// ended with.  (2) With children but no narrowing child line, all its rows.
+// (3) Without children, reached by a narrowing line: the rows whose symbol a
+// reference from a place of a kept parent thing names, and the rows a place
+// of a kept parent thing holds; reached by nothing that narrows, all.
+
+/// Point 1: /law/core is one thing over lw_read.c and lw_two_a.c; only
+/// lw_read.c holds lw_check, so the directory keeps that place.  Two
+/// narrowing lines keep the union of their places.
+#[test]
+fn a_kept_container_keeps_the_places_that_witness_its_lines() {
+    let a = adversarial(r#"dir("/law/core") { has func("lw_check") }"#);
+    expect(
+        &a,
+        &[
+            (r#"dir("/law/core")"#, &[310262]),
+            (r#"has func("lw_check")"#, &[30030]),
+        ],
+    );
+    let a = adversarial(r#"dir("/law/core") { has func("lw_check") ; has func("lw_a") }"#);
+    assert_eq!(
+        a.of(r#"dir("/law/core")"#).instances,
+        set(&[310262, 310263])
+    );
+}
+
+/// Point 2: optional lines do not narrow; a container with only an
+/// optional child keeps all its places, a symbol all its rows.
+#[test]
+fn optional_lines_do_not_narrow_what_a_statement_keeps() {
+    let a = adversarial(r#"mod("lwmod") { }"#);
+    assert_eq!(
+        a.of(r#"mod("lwmod") { }"#).instances,
+        set(&[320162, 320164])
+    );
+    let a = adversarial(r#""vfs_read" { }"#);
+    assert_eq!(a.of(r#""vfs_read" { }"#).instances, set(&[10, 11]));
+}
+
+/// Point 3: a leaf reached by `has` keeps the instances the parent holds:
+/// lw.h holds the declaration of lw_read, not its definition; c1.c holds
+/// one of the ten declarations of init_module.
+#[test]
+fn a_leaf_reached_by_has_keeps_the_held_instances() {
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func("lw_read") }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has func("lw_read")"#, &[30011]),
+        ],
+    );
+    let a = adversarial(r#"file("/drivers/char/c1.c") { has func("init_module") }"#);
+    assert_eq!(a.of(r#"has func("init_module")"#).instances, set(&[80101]));
+}
+
+/// Point 3 with a word that admits both: a reference names a symbol, so
+/// every row of it; a held row alone otherwise.  read_write.c holds the
+/// definition of vfs_read and ksys_read there refers to it: both rows.
+/// fs.h only holds the declaration: that row.
+#[test]
+fn a_leaf_by_a_bare_word_keeps_every_row_when_referred_to_else_the_held() {
+    let a = adversarial(r#"file("/fs/read_write.c") { "vfs_read" }"#);
+    assert_eq!(a.of(r#""vfs_read""#).instances, set(&[10, 11]));
+    let a = adversarial(r#"file("/include/fs.h") { "vfs_read" }"#);
+    assert_eq!(a.of(r#""vfs_read""#).instances, set(&[11]));
+}
+
+/// Point 3 for an optional child derived from its parent: the functions
+/// lw.h holds, by their held rows.
+#[test]
+fn an_optional_leaf_derived_from_its_parent_keeps_the_held_instances() {
+    let a = adversarial(r#"file("/law/inc/lw.h") { has func }"#);
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            ("has func", &[30011, 30021]),
+        ],
+    );
+}
+
+/// The start an optional parent is derived from keeps all its rows (nothing
+/// narrows it); the optional parent keeps what witnesses the line it was
+/// derived through: the files, and of each directory the places that hold
+/// lw_two.
+#[test]
+fn the_start_of_an_optional_parent_keeps_all_its_rows() {
+    let a = adversarial(r#"file { has func("lw_read") }"#);
+    expect(
+        &a,
+        &[
+            ("file", &[10061, 10062]),
+            (r#"has func("lw_read")"#, &[30010, 30011]),
+        ],
+    );
+    let a = adversarial(r#"dir { has func("lw_two") }"#);
+    expect(
+        &a,
+        &[
+            ("dir", &[310161, 310263, 310364]),
+            (r#"has func("lw_two")"#, &[30020, 30021, 30022]),
+        ],
+    );
+}
+
+/// A statement with braces reached by `has` keeps the things its braces
+/// hold of, not the held instance: the definition of vfs_read, which refers
+/// to rw_verify_area, not the declaration fs.h holds.
+#[test]
+fn a_statement_with_braces_reached_by_has_keeps_what_its_braces_hold_of() {
+    let a = adversarial(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    assert_eq!(a.of(r#"has func("vfs_read")"#).instances, set(&[10]));
 }

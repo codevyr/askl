@@ -65,7 +65,7 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%17 = read %1 step=compiled:%16 cached_read plain #7724fad7def331b0 nolimit
+%17 = read %1 step=compiled:%16 cached_read plain #241e1d722787abe8 nolimit
 %18 = read %1 step=rows:%16 cached_read persistent #17adc25f033687c1 limit=4 rows=0 : whole
 %19 = read %1 step=rows:%16 cached_read persistent #7094a47168d73c64 limit=4 rows=1 : whole
 %20 = read %1 step=rows:%16 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

@@ -20,7 +20,8 @@
 //! | [`held_prefix_test`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`): the first round per row (the second round and the leaf's stream walk [`has_pairs_from_rows`] and test the held SYMBOLS, unit U3) | the statement's predicate a column of the held row (unaliased tables), not an `EXISTS` per held instance: the `asic_reg` files with `{ some func }` 1,192 -> 776 ms; a held row stops its row's test at the first hit (`mod("amdgpu") { some func }`: 12,861 held instances read for 931 rows); a held row that is not the leaf's asks whether its symbol has a row of the leaf (unit U3) |
 //! | [`instances_of_symbols`] | every instance of a step's symbols (unit U3): a compiled core's walk up from a child, the count of that walk, the test of a parent against a child read whole | driven from the distinct symbols by a fenced `LATERAL` through `symbol_instances (symbol, instance_type, layer)` |
 //! | [`symbols_held_test`] | a compiled core's test of children against a parent read whole, keyed by the child's symbol (unit U3) | per distinct symbol, its instances joined to the parent's extents, `LIMIT 1` |
-//! | [`held_test`] | a compiled core's test of parents against a child along containment (`read/compiled.rs`), the child's symbols' instances as its extents (unit U3) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
+//! | [`held_test`] | a compiled core's test of parents against a child along containment (`read/compiled.rs`), the child's symbols' instances as its extents (unit U3); the places of a kept container that witness a line (unit W1) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
+//! | [`held_by_test`] | a compiled core's leaf reached by `has`: the rows its parent's kept rows hold (unit W1) | the join of [`held_test`] the other way round |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
 //! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
@@ -464,6 +465,24 @@ pub(crate) fn held_test(
                ON n.object_id = c.object_id \
               AND {held}",
             held = contains("c", "n")
+        ))
+        .build()
+}
+
+/// The rows of `candidates` (a compiled step's rows) that one of the
+/// extents `extents_name` holds, as `id` (unit W1: a statement without
+/// children reached by `has` keeps the instances its parent's kept rows
+/// hold).  A join of two sets of extents on their object, as
+/// [`held_test`], the other way round.
+pub(crate) fn held_by_test(
+    candidates: &RelationName,
+    extents_name: &RelationName,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT c.id AS id FROM {candidates} c JOIN {extents_name} n \
+             ON n.object_id = c.object_id AND {held}",
+            held = contains("n", "c")
         ))
         .build()
 }

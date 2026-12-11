@@ -1375,8 +1375,9 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { context unhide("d") } }"#, read_cap: None, probe_cap: None },
 ];
 
-/// The queries of the oracle's tests of the law (`tests.rs`, `DECISIONS.md`
-/// §4g), on the adversarial fixture, uncapped.
+/// The queries of the oracle's tests of the law and of what a statement
+/// keeps (`tests.rs`, `DECISIONS.md` §4g), on the adversarial fixture,
+/// uncapped.
 #[rustfmt::skip]
 pub(crate) const LAW: &[Case] = &[
     Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#, read_cap: None, probe_cap: None },
@@ -1399,7 +1400,22 @@ pub(crate) const LAW: &[Case] = &[
     Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#, read_cap: None, probe_cap: None },
     Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { func("lw_check") { "lw_deep" } } }"#, read_cap: None, probe_cap: None },
     Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/mm") { has func("kfree") ; has func("m1") }"#, read_cap: None, probe_cap: None },
-    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { "__weak" ; "NULL" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (the law)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { "__weak" ; "NULL" }"#, read_cap: None, probe_cap: None },    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_check") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/drivers/char/c1.c") { has func("init_module") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/fs/read_write.c") { "vfs_read" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/fs.h") { "vfs_read" }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/fs.h") { has func("vfs_read") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has func("lw_read") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir { has func("lw_two") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"mod("lwmod") { has func("lw_check") ; has func }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/core") { has func("lw_check") { "lw_deep" } ; has func("lw_a") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps: an ephemeral place of a persistent container)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3201, object_id=63, start=0, end=100000, instance_type=5) } ; mod("lwmod") { has func("lw_check") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps: an ephemeral place of a persistent container)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3201, object_id=63, start=0, end=100000, instance_type=5) } ; mod("lwmod") { }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps: an ephemeral place of a persistent container)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3201, object_id=63, start=0, end=100000, instance_type=5) } ; mod("lwmod") { has func("lw_check") ; has func("lw_b") }"#, read_cap: None, probe_cap: None },
+    Case { test: "reference_answer::tests (what a statement keeps: an ephemeral place of a persistent container)", fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"layer { ephemeral_instance(symbol_id=3201, object_id=63, start=0, end=100000, instance_type=5) } ; mod("lwmod") { has func("lw_a") }"#, read_cap: None, probe_cap: None },
 ];
 
 /// The corpus must not hold the query of a test that has to be the first to

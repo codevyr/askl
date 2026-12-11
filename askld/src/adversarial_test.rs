@@ -933,13 +933,13 @@ fn a_go_package_over_two_files_holds_what_each_file_holds() {
 
 /// Case 11b (`18-lens-language.md` §2): `dir("/drivers") { "__weak" ;
 /// "NULL" }`.  __weak is referred to from hv_common.c, NULL from probes.c:
-/// /drivers refers to both, so it is kept with all twelve of its places.  A
-/// module refers from two files the same way.
+/// /drivers refers to both, so it is kept, with the two places that refer
+/// (unit W1; from U1 to W1 all twelve).  A module refers from two files the
+/// same way.
 #[test]
 fn a_directory_refers_from_two_of_its_files() {
     let res = run(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
-    let mut want = vec![150, 151, 220, 900003, 900011];
-    want.extend(900101..=900110);
+    let want = vec![150, 151, 220, 900003, 900011];
     assert_eq!(rows(&res), want);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 
@@ -949,13 +949,14 @@ fn a_directory_refers_from_two_of_its_files() {
 }
 
 /// A directory walked to from its child (case 17's chain at the cap, where
-/// /mm is not read whole by itself): the thing kept is /mm, so both its
-/// places are rows, not only the one over chain.c where m1 is.
+/// /mm is not read whole by itself): the thing kept is /mm, and it keeps
+/// the place that holds m1, the one over chain.c (unit W1; from U1 to W1
+/// both its places).
 #[test]
-fn a_container_walked_to_from_its_child_is_all_its_places() {
+fn a_container_walked_to_from_its_child_keeps_the_place_that_holds_it() {
     let res = run_capped(r#"dir("/mm") { has func { func { func { "kfree" } } } }"#);
     let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 910000).collect();
-    assert_eq!(places, vec![910007, 910008]);
+    assert_eq!(places, vec![910008]);
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
@@ -966,14 +967,19 @@ fn a_container_walked_to_from_its_child_is_all_its_places() {
 
 /// /drivers is one symbol in twelve places, init_module one symbol with ten
 /// declarations (one in each driver file): both over the cap of 8 in rows,
-/// one symbol each.  The directory holds every declaration: whole, every
-/// place and every declaration, nothing said.
+/// one symbol each.  The directory holds every declaration: whole, the ten
+/// places that hold one (unit W1; from U1 to W1 all twelve) and every
+/// declaration, nothing said.
 #[test]
 fn one_symbol_with_more_rows_than_the_cap_is_whole() {
     let res = run_capped(r#"dir("/drivers") { has func("init_module") }"#);
     assert_eq!(symbols(&res), vec![INIT_MODULE, DRIVERS]);
     let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 900000).collect();
-    assert_eq!(places.len(), 12, "every place of /drivers: {places:?}");
+    assert_eq!(
+        places,
+        (900101..=900110).collect::<Vec<_>>(),
+        "the places of /drivers that hold a declaration"
+    );
     let declarations: Vec<i64> = rows(&res)
         .into_iter()
         .filter(|i| (80101..=80110).contains(i))
@@ -982,13 +988,13 @@ fn one_symbol_with_more_rows_than_the_cap_is_whole() {
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
 
-/// Case 11b at the cap: /drivers is walked to from its two children and
-/// kept with all twelve of its places, one symbol: whole.
+/// Case 11b at the cap: /drivers, twelve places, is walked to from its two
+/// children and kept with the two places that refer to them, one symbol:
+/// whole (unit W1; from U1 to W1 all twelve).
 #[test]
 fn a_container_with_more_places_than_the_cap_is_whole() {
     let res = run_capped(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
-    let mut want = vec![150, 151, 220, 900003, 900011];
-    want.extend(900101..=900110);
+    let want = vec![150, 151, 220, 900003, 900011];
     assert_eq!(rows(&res), want);
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
@@ -1028,12 +1034,19 @@ fn a_statement_past_the_cap_in_symbols_says_how_many_symbols() {
 
 /// The rows a statement keeps are bounded too: 10 × the read cap
 /// (`KEPT_ROWS_PER_CAP`), ten rows at a cap of one.  /drivers is ONE symbol
-/// in twelve places: within the cap in symbols, past the budget in rows.
-/// The read keeps eleven of its places (one past the budget, saying there
-/// were more) and is cut, and says so.
+/// in twelve places, eleven of which witness its lines (probes.c refers to
+/// NULL, each driver file holds init_module): within the cap in symbols,
+/// past the budget in rows.  The read keeps eleven of its places (one past
+/// the budget, saying there were more) and is cut, and says so.  (Before
+/// unit W1 the query was case 11b, whose twelve places it kept; it keeps
+/// two now.)
 #[test]
 fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
-    let res = run_query_with_read_cap(FIXTURE, r#"dir("/drivers") { "__weak" ; "NULL" }"#, 1);
+    let res = run_query_with_read_cap(
+        FIXTURE,
+        r#"dir("/drivers") { "NULL" ; has func("init_module") }"#,
+        1,
+    );
     let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 900000).collect();
     assert_eq!(
         places.len(),
@@ -1104,22 +1117,24 @@ fn a_macro_defined_in_three_files_is_one_symbol() {
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 }
 
-/// A child with no braces is every thing of each symbol the parent holds:
-/// lw.h holds the declaration of lw_read, and the answer has both its rows,
-/// whether the line is a test between two statements read whole or a walk
-/// down from the directory to a child cut at its probe.
+/// A child with no braces reached by `has` keeps the instances the parent
+/// holds (unit W1; from U3 to W1 every row of each symbol held): lw.h
+/// holds the declaration of lw_read, whether the line is a test between two
+/// statements read whole or a walk down from the directory to a child cut
+/// at its probe.
 #[test]
-fn a_held_symbol_brings_every_thing_of_it() {
+fn a_leaf_reached_by_has_keeps_the_held_instances() {
     let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") }"#);
-    assert_eq!(rows(&res), vec![10061, 30010, 30011]);
+    assert_eq!(rows(&res), vec![10061, 30011]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 
     // `lw_*` has more rows than the cap: walked to from /law/core, which
-    // holds six of the seven functions (not lw_b), each with all its rows.
+    // holds six of the seven functions (not lw_b), by the rows in its two
+    // files; both its places hold one.
     let res = run_capped(r#"dir("/law/core") { has func(g"lw_*") }"#);
     assert_eq!(
         rows(&res),
-        vec![30010, 30011, 30020, 30021, 30022, 30030, 30040, 30050, 30070, 30071, 310262, 310263]
+        vec![30010, 30020, 30030, 30040, 30050, 30070, 310262, 310263]
     );
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
@@ -1138,12 +1153,13 @@ fn a_parent_is_reached_from_every_thing_of_its_childrens_symbols() {
     }
 }
 
-/// A `some` leaf tested per row of its parent streams every row of the
-/// symbols the parent holds: lw.h declares lw_read and lw_two, so both
-/// definitions of lw_two and the one of lw_read are rows too.
+/// A `some` leaf tested per row of its parent streams the instances the
+/// parent holds (unit W1; from U3 to W1 every row of the symbols held, the
+/// definitions of lw_two and lw_read too): lw.h declares lw_read and
+/// lw_two.
 #[test]
-fn a_tested_leaf_streams_every_row_of_the_held_symbols() {
+fn a_tested_leaf_streams_the_held_instances() {
     let res = run(r#"file("/law/inc/lw.h") { some func }"#);
-    assert_eq!(rows(&res), vec![10061, 30010, 30011, 30020, 30021, 30022]);
+    assert_eq!(rows(&res), vec![10061, 30011, 30021]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 }
