@@ -3965,19 +3965,26 @@ fn unfolded_refs_type_reaches_through_nested_type() {
 }
 
 // ============================================================================
-// Scoped children tests — verify that {} uses only parent-scoped instances
+// Children of a held symbol — statements connect through symbols
 // ============================================================================
 //
 // Test data (in test_input_b.sql): macro M has expansion instances inside two
 // different functions (e, g) in the same file.  M-in-e references data x;
-// M-in-g references data y.  Querying children of M scoped to e should only
-// return x, and scoped to g should only return y.
+// M-in-g references data y.
+//
+// Until unit U3 these tests asked that `{}` below M use only the M instance
+// its parent holds ("scoped children"): `"e" { "M" {} }` answered e, M-in-e
+// and x.  The law (`DECISIONS.md` §4g) connects statements through SYMBOLS:
+// e holds an instance of the symbol M, M's own (empty) braces hold of each
+// of its things, so both of M's rows are M's answer, and the optional
+// statement below lists what each of them relates to: x and y.  The oracle
+// (`reference_answer`) answers the same.
 
 #[test]
 fn scoped_children_e_m() {
     // "e" { "M" {} } — M has instances inside both e [950,959) and g [970,979).
-    // The {} on M should only find children of M's instance inside e (x),
-    // not M's instance inside g (y).
+    // e holds M; both of M's things meet M's braces, so both rows are kept,
+    // and {} lists what each refers to: x (from M in e) and y (from M in g).
     const QUERY: &str = r#""e" { "M" {} }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -3985,31 +3992,20 @@ fn scoped_children_e_m() {
     println!("{:#?}", res.edges);
 
     let nodes = res.nodes.as_vec();
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(95)),
-        "e should be in results"
-    );
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(200)),
-        "M inside e should be in results"
-    );
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(210)),
-        "x should be in results (child of M in e)"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should NOT be in results"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(211)),
-        "y should NOT be in results (child of M in g)"
-    );
+    for (id, what) in [
+        (95, "e"),
+        (200, "M inside e"),
+        (201, "M inside g: a thing of the symbol e holds"),
+        (210, "x (child of M in e)"),
+        (211, "y (child of M in g)"),
+    ] {
+        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    }
 }
 
 #[test]
 fn scoped_children_g_m() {
-    // Symmetric: "g" { "M" {} } should only find y, not x.
+    // Symmetric: "g" { "M" {} } keeps both of M's rows and lists x and y.
     const QUERY: &str = r#""g" { "M" {} }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4017,26 +4013,15 @@ fn scoped_children_g_m() {
     println!("{:#?}", res.edges);
 
     let nodes = res.nodes.as_vec();
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(97)),
-        "g should be in results"
-    );
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should be in results"
-    );
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(211)),
-        "y should be in results (child of M in g)"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(200)),
-        "M inside e should NOT be in results"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(210)),
-        "x should NOT be in results (child of M in e)"
-    );
+    for (id, what) in [
+        (97, "g"),
+        (201, "M inside g"),
+        (200, "M inside e: a thing of the symbol g holds"),
+        (211, "y (child of M in g)"),
+        (210, "x (child of M in e)"),
+    ] {
+        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    }
 }
 
 // ============================================================================
@@ -4048,50 +4033,41 @@ fn scoped_children_g_m() {
 
 #[test]
 fn label_scoped_children_e_m() {
-    // Label the scoped M-children inside e, reference from another branch.
+    // Label the children of M below e, reference from another branch.
     // @res "e" { "M" { @found } }; #found
-    // The labeled node should only contain x (child of M in e), never y.
+    // M is kept with both its rows (e holds the symbol), so the labelled
+    // node lists what each refers to: x and y.
     const QUERY: &str = r#"@res "e" { "M" { @found } }; #found"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
-    assert!(nodes.contains(&SymbolInstanceId::new(95)), "e");
-    assert!(nodes.contains(&SymbolInstanceId::new(200)), "M inside e");
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(210)),
-        "x (child of M in e)"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should NOT appear"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(211)),
-        "y should NOT appear (child of M in g)"
-    );
+    for (id, what) in [
+        (95, "e"),
+        (200, "M inside e"),
+        (201, "M inside g"),
+        (210, "x (child of M in e)"),
+        (211, "y (child of M in g)"),
+    ] {
+        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    }
 }
 
 #[test]
 fn label_scoped_children_g_m() {
-    // Symmetric: label the scoped M-children inside g.
+    // Symmetric: the children of M below g.
     const QUERY: &str = r#"@res "g" { "M" { @found } }; #found"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
-    assert!(nodes.contains(&SymbolInstanceId::new(97)), "g");
-    assert!(nodes.contains(&SymbolInstanceId::new(201)), "M inside g");
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(211)),
-        "y (child of M in g)"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(200)),
-        "M inside e should NOT appear"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(210)),
-        "x should NOT appear (child of M in e)"
-    );
+    for (id, what) in [
+        (97, "g"),
+        (201, "M inside g"),
+        (200, "M inside e"),
+        (211, "y (child of M in g)"),
+        (210, "x (child of M in e)"),
+    ] {
+        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    }
 }
 
 #[test]
@@ -4127,7 +4103,8 @@ fn label_refs_scoped_to_parent() {
 fn label_two_branches_different_scopes() {
     // Two labeled branches scoping different parents, verify they don't leak.
     // @a_branch "e" { "M" {} }; @b_branch "g" { "M" {} }
-    // Both branches exist independently; each M-scope is isolated.
+    // Both branches exist independently; each holds the symbol M (both of
+    // its rows in each, unit U3), and each lists what M refers to.
     const QUERY: &str = r#"@a_branch "e" { "M" {} }; @b_branch "g" { "M" {} }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4202,31 +4179,26 @@ fn label_with_unnest_has_derivation() {
 
 #[test]
 fn scoped_children_unnest_m() {
-    // "e" { "M" { unnest } } — with unnest, should still be scoped to M-in-e.
+    // "e" { "M" { unnest } } — as without unnest: both of M's rows, x and y.
     const QUERY: &str = r#""e" { "M" { unnest } }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
     let nodes = res.nodes.as_vec();
-    assert!(nodes.contains(&SymbolInstanceId::new(95)), "e");
-    assert!(nodes.contains(&SymbolInstanceId::new(200)), "M inside e");
-    assert!(
-        nodes.contains(&SymbolInstanceId::new(210)),
-        "x (child of M in e)"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should NOT appear"
-    );
-    assert!(
-        !nodes.contains(&SymbolInstanceId::new(211)),
-        "y should NOT appear"
-    );
+    for (id, what) in [
+        (95, "e"),
+        (200, "M inside e"),
+        (201, "M inside g"),
+        (210, "x (child of M in e)"),
+        (211, "y (child of M in g)"),
+    ] {
+        assert!(nodes.contains(&SymbolInstanceId::new(id)), "{what}");
+    }
 }
 
 #[test]
 fn scoped_parent_derivation_from_child() {
-    // Derive parent from child: "M" scoped under "e" should find e as parent.
-    // "e" { has "M" } — M constrained to M-in-e, check e is the parent.
+    // "e" { has "M" } — e holds the symbol M, so M is every row of it: the
+    // one inside e and the one inside g.
     const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4234,8 +4206,8 @@ fn scoped_parent_derivation_from_child() {
     assert!(nodes.contains(&SymbolInstanceId::new(95)), "e");
     assert!(nodes.contains(&SymbolInstanceId::new(200)), "M inside e");
     assert!(
-        !nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should NOT appear"
+        nodes.contains(&SymbolInstanceId::new(201)),
+        "M inside g: a thing of the symbol e holds"
     );
 }
 
@@ -4263,8 +4235,8 @@ fn scoped_children_refs_only() {
 
 #[test]
 fn scoped_has_children_only() {
-    // "e" { has "M" } — HAS-only derivation. M is a macro expansion inside e,
-    // so M-in-e should appear.
+    // "e" { has "M" } — HAS only.  M is a macro expansion inside e: e holds
+    // the symbol M, and both of its rows are M's answer.
     const QUERY: &str = r#""e" { has "M" }"#;
     let res = run_query(TEST_INPUT_B, QUERY);
 
@@ -4275,8 +4247,8 @@ fn scoped_has_children_only() {
         "M inside e via HAS"
     );
     assert!(
-        !nodes.contains(&SymbolInstanceId::new(201)),
-        "M inside g should NOT appear"
+        nodes.contains(&SymbolInstanceId::new(201)),
+        "M inside g: a thing of the symbol e holds"
     );
 }
 
@@ -8226,19 +8198,22 @@ fn a_reference_comes_from_the_instance_that_encloses_it() {
         "the main that makes the call, and what it calls"
     );
 
-    // Narrowing the callee: the main of /b.c is the only caller left, and it
-    // does not call `print_version`.  Kernel-sized case, ucx:
-    // `file("…/ucx_profiling.c") { func("main") { "print_version" } }`
-    // returned `print_version` with no edge, on the strength of another
-    // program's `main`.
+    // Under a `has` line the line is between /b.c and the SYMBOL `main`
+    // (`DECISIONS.md` §4g, unit U3: statements connect through symbols):
+    // /b.c holds `main`, and the thing of `main` that calls `print_version`
+    // is the one in /a.c.  So /b.c, that `main` and `print_version` are
+    // kept.  The index merges the two programs' `main` into one symbol;
+    // telling them apart is the indexers' work, not the law's.  (Before
+    // unit U3 the answer was empty: the line was to the instance /b.c
+    // holds, which calls nothing.)
     let res = run_query(
         crate::test_util::TEST_INPUT_ONE_NAME_TWO_PROGRAMS,
         r#"file("/b.c") { func("main") { "print_version" } }"#,
     );
     assert_eq!(
         node_ids(&res),
-        Vec::<i64>::new(),
-        "nothing in /b.c calls it"
+        vec![10, 30, 1002],
+        "/b.c holds main, and a main calls it"
     );
 
     // The same file and the call its `main` does make.
@@ -8266,12 +8241,20 @@ fn a_reference_comes_from_the_instance_that_encloses_it() {
 #[test]
 fn a_container_narrows_a_name_written_in_many_places() {
     // `init_module` is one symbol with an instance in each of twelve files.
-    // Asked for inside one file it has one answer.  The file used to narrow
-    // the SYMBOL only: the probe bound by the file returned all twelve instances,
-    // capped (5 here), and a capped statement is not narrowed -- so the answer
-    // was the file, some `init_module` from elsewhere, no edge between them
-    // and "this part of the graph is incomplete".  Kernel:
+    // Asked for inside one file it is found through that file, whole.  The
+    // file used to narrow the SYMBOL only: the probe bound by the file
+    // returned all twelve instances, capped (5 here), and a capped statement
+    // is not narrowed -- so the answer was the file, some `init_module` from
+    // elsewhere, no edge between them and "this part of the graph is
+    // incomplete".  Kernel:
     // `file("…/bt-bmc.c") { has func("init_module") }`, 9,714 instances.
+    //
+    // Under a `has` line the file holds the SYMBOL (`DECISIONS.md` §4g,
+    // unit U3), and a symbol brings every one of its things: the answer is
+    // the file and all twelve instances, one symbol, whole under the cap
+    // in symbols (unit U2).  (Before unit U3: the file and the one
+    // instance in it.)  The has-edge is still drawn to the instance the
+    // file holds (drawing is unit U5's).
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"file("/drv_3.c") { has "init_module" }"#,
@@ -8279,7 +8262,9 @@ fn a_container_narrows_a_name_written_in_many_places() {
     );
     let (said, ids) = incomplete_and_ids(&res);
     assert!(said.is_empty(), "the file bounds the name, got {:?}", said);
-    assert_eq!(ids, vec![103, 203], "the file and the instance in it");
+    let mut every: Vec<i64> = vec![103];
+    every.extend(201..=212);
+    assert_eq!(ids, every, "the file and every instance of the symbol");
     let held: Vec<(i64, i64)> = res
         .has_edges
         .0
@@ -8297,7 +8282,7 @@ fn a_container_narrows_a_name_written_in_many_places() {
     );
     let (said, ids) = incomplete_and_ids(&res);
     assert!(said.is_empty(), "the file bounds the name, got {:?}", said);
-    assert_eq!(ids, vec![103, 203]);
+    assert_eq!(ids, every);
 
     // The mirror: the module `drivers` has an instance in every file, and
     // one of them holds `probe_3`.  The module is one thing in its twelve

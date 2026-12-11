@@ -386,8 +386,7 @@
 //!   `l../B` (`l` = B + 1) when the arm's step stopped at its budget, `?/B`
 //!   for an arm the read walked nothing on to a budget (a statement given by
 //!   id, a leaf tested per row); printed when some arm walked.  A measured
-//!   or bound `work=` it contradicts, and, on a read along containment
-//!   alone, an `actual=` above it (law 3), are refused the same way.  Under a read: `test %v depth=d` for
+//!   or bound `work=` it contradicts is refused the same way.  Under a read: `test %v depth=d` for
 //!   each instruction fused into it, `ids %v [fenced]` for each whole value
 //!   bound into it that does not drive it.  Then `unplaced %a %b …` (what a
 //!   core that stopped left) and each stop, `stop %s why=tests tests=T
@@ -1670,7 +1669,7 @@ fn tree_walked(
 /// ([`crate::plan::estimate::Said::contradicted_by`]: a measured or bound
 /// `kept` exceeded), each described.  Empty when every estimate held.  Run
 /// on every query a debug build answers (`Statement::compute_nodes`), so
-/// the test suite gates the claims laws 2 and 3 make; `statements` and
+/// the test suite gates the claims law 2 makes; `statements` and
 /// `ctx` as the execution left them.
 pub(crate) fn estimate_violations(
     statements: &[Rc<Statement>],
@@ -1700,8 +1699,8 @@ pub(crate) fn estimate_violations(
                 ));
             }
         }
-        // What the read walked against its work, and, along containment
-        // from the parent only, against what it kept (unit E8, law 3).
+        // What the read walked against its work (unit E8).  Not against
+        // what it kept: a walk bounds no read's kept rows (law 3, unit U3).
         let arms = walked_arms(read, walked);
         let per_arm: Vec<Option<crate::plan::estimate::Walked>> =
             arms.iter().map(|(_, w)| *w).collect();
@@ -1715,25 +1714,6 @@ pub(crate) fn estimate_violations(
                 said.work[at].provenance(),
                 per_arm[at].map(|w| w.atom()).unwrap_or_default()
             ));
-        }
-        let along: Vec<(crate::plan::Walk, Option<crate::plan::estimate::Walked>)> = arms
-            .iter()
-            .filter_map(|(arm, w)| arm.map(|a| (a, *w)))
-            .collect();
-        if let Some(actual) = actual {
-            if along.len() == arms.len() && crate::plan::estimate::kept_past_walked(actual, &along)
-            {
-                violations.push(format!(
-                    "{name} (read %{} of %{}): law 3: actual={actual} walked={}",
-                    read.of,
-                    said.keeps,
-                    per_arm
-                        .iter()
-                        .map(|w| w.map(|w| w.atom()).unwrap_or_default())
-                        .collect::<Vec<_>>()
-                        .join(",")
-                ));
-            }
         }
     };
     for (tree, placed) in &ctx.compiled.placements {

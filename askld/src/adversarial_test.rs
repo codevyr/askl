@@ -1046,3 +1046,104 @@ fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
         messages(&res)
     );
 }
+
+// A `HAS` LINE REACHES THE CHILD'S SYMBOL (`DECISIONS.md` §4g, unit U3).
+// Every line pairs a parent thing with a child symbol: the parent holds
+// some instance of the symbol, and the child's own conditions are judged on
+// the things of that symbol (any one of them).  A header holds a
+// declaration, which refers to nothing; the definition elsewhere does.
+
+/// Case 1 of the law: fs.h declares vfs_read, whose definition calls
+/// rw_verify_area.  Kept: the header, the definition (the thing that met
+/// the braces) and what it calls.
+#[test]
+fn a_header_holds_the_symbol_its_declaration_is_of() {
+    let res = run(r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#);
+    assert_eq!(rows(&res), vec![10, 30, 10002]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#);
+    assert_eq!(rows(&res), vec![10061, 30010, 30030]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// A function with two definitions: lw.h declares lw_two; the definition in
+/// lw_two_a.c refers to lw_a, the one in lw_two_b.c to lw_b.  Kept with the
+/// definition that met the braces.  And a directory that holds only the
+/// other definition (/law/drv) holds the symbol all the same.
+#[test]
+fn a_parent_holds_a_symbol_whose_other_thing_meets_the_braces() {
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#);
+    assert_eq!(rows(&res), vec![10061, 30020, 30050]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    let res = run(r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#);
+    assert_eq!(rows(&res), vec![30020, 30050, 310364]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// The braces still hold of ONE thing: hyperv_cleanup's __weak default
+/// refers to __weak and its override to hv_set_msr; no one definition does
+/// both.  Empty, whether its rows are walked to or tested.
+#[test]
+fn two_things_of_one_symbol_do_not_meet_one_statements_braces() {
+    for res in [
+        run(r#"func("hyperv_cleanup") { "hv_set_msr" ; "__weak" }"#),
+        run_capped(r#"func("hyperv_cleanup") { "hv_set_msr" ; "__weak" }"#),
+    ] {
+        assert!(rows(&res).is_empty(), "{:?}", rows(&res));
+    }
+}
+
+/// A macro name defined in three files is one symbol: /law/drv holds the
+/// definition in lw_two_b.c, and the one in lw_two_a.c names LW_T.
+#[test]
+fn a_macro_defined_in_three_files_is_one_symbol() {
+    let res = run(r#"dir("/law/drv") { has macro("LW_NAME") { "LW_T" } }"#);
+    assert_eq!(rows(&res), vec![30101, 30110, 310364]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}
+
+/// A child with no braces is every thing of each symbol the parent holds:
+/// lw.h holds the declaration of lw_read, and the answer has both its rows,
+/// whether the line is a test between two statements read whole or a walk
+/// down from the directory to a child cut at its probe.
+#[test]
+fn a_held_symbol_brings_every_thing_of_it() {
+    let res = run(r#"file("/law/inc/lw.h") { has func("lw_read") }"#);
+    assert_eq!(rows(&res), vec![10061, 30010, 30011]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+
+    // `lw_*` has more rows than the cap: walked to from /law/core, which
+    // holds six of the seven functions (not lw_b), each with all its rows.
+    let res = run_capped(r#"dir("/law/core") { has func(g"lw_*") }"#);
+    assert_eq!(
+        rows(&res),
+        vec![30010, 30011, 30020, 30021, 30022, 30030, 30040, 30050, 30070, 30071, 310262, 310263]
+    );
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// A parent walked to from its children is reached from every thing of
+/// their symbols: of the files, only lw.h holds both lw_two (whose
+/// definition in lw_two_b.c refers to lw_b) and lw_read (whose definition
+/// refers to lw_check), through its two declarations.  At the cap `file`
+/// is cut at its probe and walked to; uncapped it is read whole and tested.
+#[test]
+fn a_parent_is_reached_from_every_thing_of_its_childrens_symbols() {
+    let q = r#"file { has func("lw_two") { "lw_b" } ; has func("lw_read") { "lw_check" } }"#;
+    for res in [run(q), run_capped(q)] {
+        assert_eq!(rows(&res), vec![10061, 30010, 30022, 30030, 30060]);
+        assert!(!says_incomplete(&res), "{:?}", messages(&res));
+    }
+}
+
+/// A `some` leaf tested per row of its parent streams every row of the
+/// symbols the parent holds: lw.h declares lw_read and lw_two, so both
+/// definitions of lw_two and the one of lw_read are rows too.
+#[test]
+fn a_tested_leaf_streams_every_row_of_the_held_symbols() {
+    let res = run(r#"file("/law/inc/lw.h") { some func }"#);
+    assert_eq!(rows(&res), vec![10061, 30010, 30011, 30020, 30021, 30022]);
+    assert!(res.warnings.is_empty(), "{:?}", messages(&res));
+}

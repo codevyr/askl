@@ -50,8 +50,10 @@ pub enum CountedWalk {
     /// An extent walk: the instances the rows' extents hold.  Counted in
     /// instances.
     HeldBy,
-    /// An extent walk: the instances whose extents hold the rows (a walk
-    /// along containment from a child, unit A4d).  Counted in instances.
+    /// An extent walk: the instances whose extents hold an instance of the
+    /// rows' SYMBOLS (a walk along containment from a child, unit A4d; from
+    /// every instance of the child's symbols, unit U3, as the compiled read
+    /// walks it).  Counted in instances (pairs).
     Holding,
 }
 
@@ -163,21 +165,57 @@ impl SideCount {
         }
         let seed = Relation::new("count_seed", rows).bounded(bound(self.seed_budget));
         let seed_set = InstanceSet::Of(seed.name().clone());
+        let mut relations = vec![seed];
         let body: Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> = match self.walk {
             CountedWalk::ReferencesTo(test) => {
                 Box::new(references_to::walk_points(&seed_set, test, vis))
             }
             CountedWalk::ReferencesIn(test) => references_in::role_body(&seed_set, test, vis),
             CountedWalk::HeldBy => has_role_cte_body(&seed_set, true, vis),
-            CountedWalk::Holding => has_role_cte_body(&seed_set, false, vis),
+            CountedWalk::Holding => {
+                // From every instance of the seed's symbols (unit U3), read
+                // to the walk's budget: past it, the walk is a lower bound.
+                let seed_rows = Relation::new(
+                    "count_seed_rows",
+                    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                        .sql("SELECT s.symbol AS symbol FROM index.symbol_instances s WHERE ")
+                        .eph_visibility("s.layer", vis)
+                        .sql(" AND ")
+                        .in_set("s.id", &seed_set)
+                        .build(),
+                );
+                let instances = Relation::new(
+                    "count_instances",
+                    containment::instances_of_symbols(seed_rows.name(), vis),
+                )
+                .bounded(bound(self.budget));
+                let from = InstanceSet::Of(instances.name().clone());
+                relations.push(seed_rows);
+                relations.push(instances);
+                has_role_cte_body(&from, false, vis)
+            }
         };
         let walk = Relation::new("count_walk", body).bounded(bound(self.budget));
+        // A walk up starts from every instance of the seed's symbols (unit
+        // U3): when those ran past the budget, the walk did not start from
+        // all of them, and the seed is reported past its bound.
+        let seeded = if self.walk == CountedWalk::Holding {
+            format!(
+                "(SELECT count(*) FROM {seed}) + CASE WHEN (SELECT count(*) FROM count_instances) > {} \
+                 THEN {} ELSE 0 END",
+                bound(self.budget),
+                bound(self.seed_budget).saturating_add(1),
+                seed = relations[0].name()
+            )
+        } else {
+            format!("(SELECT count(*) FROM {})", relations[0].name())
+        };
         let sql = format!(
-            "SELECT (SELECT count(*) FROM {walk}) AS walked, (SELECT count(*) FROM {seed}) AS seeded",
+            "SELECT (SELECT count(*) FROM {walk}) AS walked, {seeded} AS seeded",
             walk = walk.name(),
-            seed = seed.name()
         );
-        With::new(vec![seed, walk], CountRow { sql })
+        relations.push(walk);
+        With::new(relations, CountRow { sql })
     }
 
     /// The count's SQL under `eph`'s combined visibility, with its binds
@@ -188,7 +226,9 @@ impl SideCount {
         format!("{}", diesel::debug_query::<Pg, _>(&self.render(&vis)))
     }
 
-    /// What the two counts say: exact when neither step ran past its bound.
+    /// What the two counts say: exact when neither step ran past its bound
+    /// (for a walk up, the seed's past its bound also when the instances of
+    /// its symbols were, see [`Self::render`]).
     fn outcome(&self, walked: u64, seeded: u64) -> BoundedCount {
         if walked > self.budget {
             BoundedCount::MoreThan(self.budget)
@@ -250,7 +290,8 @@ mod tests {
         Edge::EVERY_REFERENCE.refs().expect("references")
     }
 
-    /// Each count is two bounded, materialised steps, the seed and the walk,
+    /// Each count is two bounded, materialised steps, the seed and the walk
+    /// (a walk up a third, the instances of the seed's symbols, unit U3),
     /// and one row of two counts; the bounds are the budgets plus one; the
     /// walk is the probe's.
     #[test]
@@ -290,8 +331,15 @@ mod tests {
             assert!(
                 sql.contains(
                     "SELECT (SELECT count(*) FROM count_walk) AS walked, \
-                     (SELECT count(*) FROM count_seed) AS seeded"
+                     (SELECT count(*) FROM count_seed)"
                 ),
+                "{walk:?}: {sql}"
+            );
+            // A walk up starts from every instance of the seed's symbols
+            // (unit U3), bounded by the walk's budget.
+            assert_eq!(
+                sql.contains("count_instances AS MATERIALIZED (") && sql.contains(" LIMIT 30001) "),
+                walk == CountedWalk::Holding,
                 "{walk:?}: {sql}"
             );
             // No order is paid for: a count has none to keep.
@@ -341,12 +389,29 @@ mod tests {
         assert!(
             sql.contains(
                 "SELECT \"container_instances\".\"symbol\", \"container_instances\".\"id\""
-            ) && sql.contains("symbol_instances.id IN (SELECT id FROM count_seed)"),
-            "the containers of the seed: {sql}"
+            ) && sql.contains("symbol_instances.id IN (SELECT id FROM count_instances)"),
+            "the containers of every instance of the seed's symbols (unit U3): {sql}"
+        );
+        assert!(
+            sql.contains("count_seed_rows AS MATERIALIZED (SELECT s.symbol AS symbol")
+                && sql
+                    .contains("(SELECT DISTINCT symbol FROM count_seed_rows) d CROSS JOIN LATERAL")
+                && sql.contains("s.id IN (SELECT id FROM count_seed)"),
+            "the instances of the seed's symbols: {sql}"
+        );
+        // The instances of the seed's symbols past the budget: the seed is
+        // past its bound, so the count is a lower bound.
+        assert!(
+            sql.contains(
+                "(SELECT count(*) FROM count_seed) + CASE WHEN (SELECT count(*) FROM count_instances) \
+                 > 500000 THEN 4 ELSE 0 END AS seeded"
+            ),
+            "{sql}"
         );
         let binds = sql.split("-- binds: ").nth(1).expect("binds");
         assert!(binds.contains("[3, 5, 9]"), "{binds}");
         assert_eq!(side.outcome(7, 3), BoundedCount::Exact(7));
+        assert_eq!(side.outcome(7, 3 + 4), BoundedCount::MoreThan(7));
     }
 
     /// Exact up to the budget, "more than the budget" past it, and a lower

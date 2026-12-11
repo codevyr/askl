@@ -44,39 +44,14 @@ pub(super) struct Known {
     why: &'static str,
 }
 
-/// The engine units remove these: U3 has a has line reach the child's
-/// symbol, U4 does the same for optional statements and label uses.
+/// The engine units remove these: U3 had a has line reach the child's
+/// symbol (its nineteen are gone, and eight of U4's with them: an optional
+/// child or a label use below a has line now meets the oracle once the
+/// line does); U4 does the same for optional parents.
 #[rustfmt::skip]
 pub(super) const KNOWN: &[Known] = &[
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some }"#, read_cap: None, unit: "U3", why: "the leaf reaches the symbol: every hyperv_cleanup row" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { some func }"#, read_cap: None, unit: "U3", why: "the leaf reaches the symbol: every hyperv_cleanup row" },
-    Known { fixture: test_util::TEST_INPUT_ONE_NAME_MANY_FILES, query: r#"file("/drv_3.c") { has "init_module" }"#, read_cap: Some(5), unit: "U3", why: "has reaches the symbol: every declaration" },
-    Known { fixture: test_util::TEST_INPUT_ONE_NAME_MANY_FILES, query: r#"file("/drv_3.c") { "init_module" }"#, read_cap: Some(5), unit: "U3", why: "has reaches the symbol: every declaration" },
-    Known { fixture: test_util::TEST_INPUT_ONE_NAME_TWO_PROGRAMS, query: r#"file("/b.c") { func("main") { "print_version" } }"#, read_cap: None, unit: "U3", why: "b.c holds main; the main of a.c refers (one merged symbol)" },
-    Known { fixture: test_util::VERB_TEST, query: r#"layer { ephemeral_instance(symbol_id=4, object_id=1, start=911, end=912, instance_type=1) }; "foo" { has "tar" }"#, read_cap: None, unit: "U3", why: "has reaches the symbol: the persistent tar too" },
-    Known { fixture: test_util::VERB_TEST, query: r#"{ layer { ephemeral_instance(symbol_id=1, object_id=1, start=87000, end=87100, instance_type=1) } ; layer { ephemeral_instance(symbol_id=1, object_id=1, start=87200, end=87300, instance_type=1) } }; layer { ephemeral_instance(symbol_id=1, object_id=1, start=87400, end=87500, instance_type=1) }"#, read_cap: None, unit: "U3", why: "the parent holds persistent rows of the layers' symbol" },
-    Known { fixture: test_util::VERB_TEST, query: r#"layer { ephemeral_instance(symbol_id=1, object_id=1, start=86000, end=86100, instance_type=1) }; { layer { ephemeral_instance(symbol_id=1, object_id=1, start=86200, end=86300, instance_type=1) } ; layer { ephemeral_instance(symbol_id=1, object_id=1, start=86400, end=86500, instance_type=1) } }; layer { ephemeral_instance(symbol_id=1, object_id=1, start=86600, end=86700, instance_type=1) }"#, read_cap: None, unit: "U3", why: "the parent holds persistent rows of the layers' symbol" },
-    Known { fixture: test_util::TEST_INPUT_SEARCH, query: r#"{ search("foo", limit=44) ; search("foo", limit=44) }"#, read_cap: None, unit: "U3", why: "has reaches the symbol of a match" },
-    Known { fixture: test_util::TEST_INPUT_SEARCH, query: r#"layer { ephemeral_instance(symbol_id=10, object_id=1, start=88000, end=88100, instance_type=1) }; { search("foo", limit=41) ; search("hello", limit=41) ; search("foo", limit=42) }"#, read_cap: None, unit: "U3", why: "has reaches the symbol of a match" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#""e" { has "M" }"#, read_cap: None, unit: "U3", why: "has reaches the symbol: both rows of M" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { "lw_check" } }"#, read_cap: None, unit: "U3", why: "the header holds the declaration; the definition refers" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_two") { "lw_a" } }"#, read_cap: None, unit: "U3", why: "the header holds the declaration; a definition refers" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/drv") { has func("lw_two") { "lw_a" } }"#, read_cap: None, unit: "U3", why: "the directory holds lw_two; the other definition refers" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/fs.h") { has func("vfs_read") { "rw_verify_area" } }"#, read_cap: None, unit: "U3", why: "case 1: the header holds the declaration" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/include/hyperv.h") { has func("hyperv_cleanup") { "hv_set_msr" } }"#, read_cap: None, unit: "U3", why: "case 3: the header holds the declaration" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/law/inc") { has func("lw_read") { "lw_check" } }"#, read_cap: None, unit: "U3", why: "case 7: the directory holds the declaration" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"dir("/drivers") { has func("hyperv_cleanup") { "hv_set_msr" } }"#, read_cap: None, unit: "U3", why: "case 8: the other definition refers (and U1: all places)" },
-    Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file("/law/inc/lw.h") { has func("lw_read") { func("lw_check") { "lw_deep" } } }"#, read_cap: None, unit: "U3", why: "case 9: the header holds the declaration" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#""e" { "M" {} }"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#""g" { "M" {} }"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#""e" { "M" { unnest } }"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#""e" label("parent") { "M" {} }; "g" { forced #parent }"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#"@res "e" { "M" { @found } }; #found"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child and the label" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#"@res "g" { "M" { @found } }; #found"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child and the label" },
-    Known { fixture: test_util::TEST_INPUT_B, query: r#"@a_branch "e" { "M" {} }; @b_branch "g" { "M" {} }"#, read_cap: None, unit: "U4", why: "M by its symbol (U3), then its optional child" },
     Known { fixture: test_util::TEST_INPUT_MODULES, query: r#"{ "test.f" }"#, read_cap: None, unit: "U4", why: "an optional parent lists whole things: every place of /" },
     Known { fixture: test_util::TEST_INPUT_ADVERSARIAL_CASES, query: r#"file { has macro("LW_NAME") { "LW_T" } }"#, read_cap: None, unit: "U4", why: "an optional parent from the symbol: every file of LW_NAME" },
-    Known { fixture: test_util::TEST_INPUT_SEARCH, query: r#"quiet @x search("foo"); func("fn_basic") { #x }"#, read_cap: None, unit: "U4", why: "a label use under has reaches the symbol of a match" },
 ];
 
 /// `detail`, a disagreement another test found between the engine and the

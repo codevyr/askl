@@ -41,7 +41,7 @@ probes:
 %10 = read %3 step=probe:%9 cached_read plain #ae555f65db1549f2 limit=6 rows=1 : whole
 counts:
 %11 = read %1 step=count cached_read plain #79938617169257aa nolimit
-%12 = read %3 step=count cached_read plain #45726d87bd41c87b nolimit
+%12 = read %3 step=count cached_read plain #4250c7a54a8c72dd nolimit
 %13 = read %3 step=count cached_read plain #7c5a071993e7ab1c nolimit
 placement:
 core %1 %2 %3 root=%3 why=cheapest rows=1
@@ -63,7 +63,7 @@ core %1 %2 %3 root=%3
      kept %3 how=ids : Set<Instance, cut> 1
      kept %2 how=walk along=%5 from=%3 : Set<Instance, cut> 1
      kept %1 how=ids along=%4 from=%2 : Set<Instance, cut> 1
-%15 = read %3 step=compiled:%14 cached_read plain #aa576ea1b0dcb4cf nolimit
+%15 = read %3 step=compiled:%14 cached_read plain #35918a584e86ebdf nolimit
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 : whole
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

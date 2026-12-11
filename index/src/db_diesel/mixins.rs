@@ -468,11 +468,6 @@ pub(crate) struct EphSqlBuilder<ST> {
     _marker: PhantomData<ST>,
 }
 
-/// [`EphSqlBuilder::thing`] of `instance` alone, as a part to splice.
-pub(crate) fn thing_of(instance: &str) -> EphSqlFragment<BigInt> {
-    EphSqlFragment::<BigInt>::builder().thing(instance).build()
-}
-
 impl<ST> EphSqlFragment<ST> {
     pub(crate) fn builder() -> EphSqlBuilder<ST> {
         EphSqlBuilder {

@@ -17,8 +17,10 @@
 //! | [`has_children_candidates`] | the source of a has-children read as a step of its own | MATERIALIZED, so the planner sees the source's row count: the worst `select_has_children` call ~42 ms to ~20 ms (see below) |
 //! | [`has_role_cte_body`] | the counted walks along containment (`read/count.rs`) | only inside a materialised relation: as an IN-subquery the planner mis-drives it (`perf/PROBE_BASELINE.md`, S6/S7; 10,559 ms as an IN-subquery against 0.5 ms as a CTE) |
 //! | [`has_pairs_from_rows`] | a compiled core's walk along containment (`read/compiled.rs`) | from the columns of the compiled step it starts from, the step's side of each pair kept; one row per pair as in the role, so the budget counts the same rows (`mod("amdgpu") { some func }`: 46,506 pairs, kernel, A4b). Not joined back to `symbol_instances` by id: that join is estimated at its limit and pushed whole reads past the JIT's optimisation threshold (A4d: 1,062 -> 80 ms on one read) |
-//! | [`held_prefix_test`], [`held_hits_from_rows`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`): the first round per row, the second round and the leaf's stream from rows | the statement's predicate a column of the held row (unaliased tables), not an `EXISTS` per held instance: the `asic_reg` files with `{ some func }` 1,192 -> 776 ms; a held row stops its row's test at the first hit (`mod("amdgpu") { some func }`: 12,861 held instances read for 931 rows) |
-//! | [`held_test`] | a compiled core's test of candidates against a neighbour along containment (`read/compiled.rs`) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
+//! | [`held_prefix_test`] | a compiled core's leaf tested per row (unit A4f, `read/compiled.rs`): the first round per row (the second round and the leaf's stream walk [`has_pairs_from_rows`] and test the held SYMBOLS, unit U3) | the statement's predicate a column of the held row (unaliased tables), not an `EXISTS` per held instance: the `asic_reg` files with `{ some func }` 1,192 -> 776 ms; a held row stops its row's test at the first hit (`mod("amdgpu") { some func }`: 12,861 held instances read for 931 rows); a held row that is not the leaf's asks whether its symbol has a row of the leaf (unit U3) |
+//! | [`instances_of_symbols`] | every instance of a step's symbols (unit U3): a compiled core's walk up from a child, the count of that walk, the test of a parent against a child read whole | driven from the distinct symbols by a fenced `LATERAL` through `symbol_instances (symbol, instance_type, layer)` |
+//! | [`symbols_held_test`] | a compiled core's test of children against a parent read whole, keyed by the child's symbol (unit U3) | per distinct symbol, its instances joined to the parent's extents, `LIMIT 1` |
+//! | [`held_test`] | a compiled core's test of parents against a child along containment (`read/compiled.rs`), the child's symbols' instances as its extents (unit U3) | a join of two sets of extents on their object; the spelling that planned well on the kernel (`perf/PROBE_BASELINE.md`, "Walk and test"); no number recorded for this arm |
 //! | [`ask_answer`] | `which_relate`'s containment step | the two statements' extents materialised, then a plain join; no measured reason recorded for this arm |
 //! | [`contained_page_sql`], [`contained_count_sql`] | fetch-more: the instances one symbol contains, a page and a capped count | the streaming LATERAL shape of the reference page (`references.rs`: 3 ms against 2.9 s there); not measured for containment itself |
 //! | [`instances_under_page_sql`] | fetch-more: a symbol's instances inside a parent symbol | `EXISTS` per instance; no measured reason recorded |
@@ -51,7 +53,7 @@ use diesel::query_builder::QueryFragment;
 
 use super::fragments::contains;
 use super::mixins::{
-    thing_of, EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
+    EphSqlFragment, EphVisibility, HasChildrenQuery, HasParentsRowSqlType,
     CONTAINED_INSTANCE_ALIAS, CONTAINED_SYMBOL_ALIAS, CONTAINED_TYPE_ALIAS,
     CONTAINER_INSTANCE_ALIAS, CONTAINER_SYMBOL_ALIAS, CONTAINER_TYPE_ALIAS,
 };
@@ -443,27 +445,25 @@ pub(crate) fn has_pairs_from_rows(
         .build()
 }
 
-/// The test against a neighbour along containment, as the body of a
+/// The test of PARENTS against a child along containment, as the body of a
 /// relation: the rows of `candidates` (`symbol, id, thing, object_id,
-/// dfs_enter, dfs_exit`) inside the neighbour's extents `extents_name` when
-/// the neighbour is the statement's parent (`parent_side`), around them
-/// otherwise, as `(id, symbol, thing)`: the caller keys the rows by what
-/// the test is about, an instance or a thing.
+/// dfs_enter, dfs_exit`) around one of the extents `extents_name` (unit U3:
+/// every instance of the child's symbols, [`instances_of_symbols`]), as
+/// `(id, symbol, thing)`: the caller keys the rows by their thing.  (A
+/// child against its parent is [`symbols_held_test`], keyed by symbol.)
 pub(crate) fn held_test(
     candidates: &RelationName,
     extents_name: &RelationName,
-    parent_side: bool,
 ) -> EphSqlFragment<diesel::sql_types::BigInt> {
-    // Containment either way is a join of two sets of extents on the
-    // object they are in.
-    let (outer, inner) = if parent_side { ("n", "c") } else { ("c", "n") };
+    // Containment is a join of two sets of extents on the object they are
+    // in.
     EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(format!(
             "SELECT c.id AS id, c.symbol AS symbol, c.thing AS thing \
                FROM {candidates} c JOIN {extents_name} n \
                ON n.object_id = c.object_id \
               AND {held}",
-            held = contains(outer, inner)
+            held = contains("c", "n")
         ))
         .build()
 }
@@ -493,8 +493,8 @@ fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
 
 /// A COMPILED CORE'S PER-ROW TEST ALONG CONTAINMENT (unit A4f,
 /// `read/compiled.rs`, "a `some` leaf is tested, not walked"): for ONE row
-/// `c` of a step (a `LATERAL` body), whether it holds an instance whose
-/// `hit` (the leaf's predicate over the unaliased tables, never NULL) holds,
+/// `c` of a step (a `LATERAL` body), whether it holds an instance OF A
+/// SYMBOL OF THE LEAF (unit U3: a `has` line reaches the child's symbol),
 /// reading at most `per_row + 1` held instances in index order (no `ORDER
 /// BY`), as `(held, held_read)`: `held` is 1 (a hit), 0 (every held instance
 /// read, none a hit) or -1 (undecided: the prefix ran out first);
@@ -503,6 +503,13 @@ fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
 /// the last instance; `row_number()` over the stream counts what was read
 /// (a row decided by a hit stops at it, which is why a module's 922 rows
 /// with a function cost 12,861 held instances, not 500,000).
+///
+/// A held instance is a hit when its symbol has a row of the leaf: `hit`,
+/// the leaf's predicate over the held row itself (the unaliased tables,
+/// never NULL), says so at no cost when the held row is one; otherwise
+/// `of_symbol`, an `EXISTS` body over the leaf's rows whose symbol is
+/// `g.symbol` (the held instance's), asks it.  A `CASE`, so the lookup is
+/// made only for a held row that is not itself one of the leaf's.
 ///
 /// Measured (kernel, dev, unit A4f): the whole compiled read in the
 /// engine's SQL trace, warm, `mod("amdgpu") { some func }` 63 ms (the walk
@@ -515,57 +522,86 @@ fn held_by_c(vis: &EphVisibility) -> EphSqlFragment<diesel::sql_types::Bool> {
 pub(crate) fn held_prefix_test(
     per_row: u64,
     hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    of_symbol: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
     vis: &EphVisibility,
 ) -> super::relation::Spliced {
     super::relation::Spliced::new()
         .sql(
             "(SELECT CASE WHEN z.hit THEN 1 WHEN z.hit IS NULL THEN 0 ELSE -1 END AS held, \
              CASE WHEN z.hit IS NULL THEN z.rn - 1 ELSE z.rn END AS held_read \
-             FROM (SELECT y.hit AS hit, row_number() OVER () AS rn FROM ((SELECT ",
+             FROM (SELECT y.hit AS hit, row_number() OVER () AS rn FROM ((SELECT \
+             CASE WHEN g.own THEN true ELSE EXISTS (",
         )
+        .part(of_symbol)
+        .sql(") END AS hit FROM (SELECT ")
         .part(hit)
-        .sql(" AS hit FROM ")
+        .sql(" AS own, symbols.id AS symbol FROM ")
         .part(held_by_c(vis))
         .sql(format!(
-            " LIMIT {}) UNION ALL (SELECT NULL::boolean)) y) z \
+            " LIMIT {}) g) UNION ALL (SELECT NULL::boolean)) y) z \
              WHERE z.hit IS NOT FALSE OR z.rn > {per_row} LIMIT 1)",
             per_row.saturating_add(1)
         ))
 }
 
-/// A compiled core's walk along containment from the rows `rows` (a step
-/// with the columns every compiled step has), each held instance with its
-/// thing and its `hit` (as in [`held_prefix_test`]): `(near, symbol, id,
-/// object_id, dfs_enter, dfs_exit, nesting_level, thing, hit)`, one row per
-/// pair, so a budget counts what [`has_pairs_from_rows`] counts.  No
-/// `LIMIT`: the caller bounds it (unit A4f: the second round of the per-row
-/// test, to what the first round left of the budget; the leaf stream, to
-/// the extent budget).
-pub(crate) fn held_hits_from_rows(
-    rows: &RelationName,
-    hit: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+/// THE INSTANCES OF SYMBOLS (unit U3: statements connect through symbols):
+/// every visible instance of each distinct symbol of `symbols` (a relation
+/// of the same statement with a `symbol` column), with the columns every
+/// compiled step's row has (`symbol`, `id`, `object_id`, `dfs_enter`,
+/// `dfs_exit`, `nesting_level`, `thing`).  Driven from the distinct symbols
+/// by a fenced `LATERAL` (`OFFSET 0`) through `symbol_instances (symbol,
+/// instance_type, layer)`, so nothing else drives it.  No `LIMIT`: the
+/// caller bounds it (a compiled core's walk up from a child, a count of
+/// that walk) or reads it whole (a test against a statement read whole).
+pub(crate) fn instances_of_symbols(
+    symbols: &RelationName,
     vis: &EphVisibility,
-) -> super::relation::Spliced {
-    super::relation::Spliced::new()
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
         .sql(
-            "SELECT c.id AS near, symbols.id AS symbol, symbol_instances.id AS id, \
-             symbol_instances.object_id AS object_id, symbol_instances.dfs_enter AS dfs_enter, \
-             symbol_instances.dfs_exit AS dfs_exit, \
-             symbol_instances.nesting_level AS nesting_level, ",
+            "SELECT x.symbol AS symbol, x.id AS id, x.object_id AS object_id, \
+             x.dfs_enter AS dfs_enter, x.dfs_exit AS dfs_exit, \
+             x.nesting_level AS nesting_level, ",
         )
-        .part(thing_of("symbol_instances"))
-        .sql(" AS thing, ")
-        .part(hit)
-        .sql(format!(" AS hit FROM {rows} c, "))
-        .part(held_by_c(vis))
+        .thing("x")
+        .sql(format!(
+            " AS thing FROM (SELECT DISTINCT symbol FROM {symbols}) d CROSS JOIN LATERAL \
+             (SELECT x.* FROM index.symbol_instances x WHERE x.symbol = d.symbol AND "
+        ))
+        .eph_visibility("x.layer", vis)
+        .sql(" OFFSET 0) x")
+        .build()
+}
+
+/// The test against a PARENT along containment, keyed by the child's
+/// SYMBOL (unit U3), as the body of a relation: the symbols of
+/// `candidates` (the children) of which some visible instance lies inside
+/// one of the parent's extents `extents_name`, as `symbol`.  Per distinct
+/// symbol, its instances joined to the extents on their object, stopping
+/// at the first held one (`LATERAL … LIMIT 1`).
+pub(crate) fn symbols_held_test(
+    candidates: &RelationName,
+    extents_name: &RelationName,
+    vis: &EphVisibility,
+) -> EphSqlFragment<diesel::sql_types::BigInt> {
+    EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+        .sql(format!(
+            "SELECT d.symbol AS symbol FROM (SELECT DISTINCT symbol FROM {candidates}) d \
+             CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_instances x JOIN {extents_name} n \
+             ON n.object_id = x.object_id AND {held} WHERE x.symbol = d.symbol AND ",
+            held = contains("n", "x")
+        ))
+        .eph_visibility("x.layer", vis)
+        .sql(" LIMIT 1) hit")
+        .build()
 }
 
 /// The instances the rows `rows` hold, counted (unit A4f, the second round
 /// of the per-row test: whether the undecided rows' held instances fit what
 /// the first round left of the budget, before they are walked): one row per
 /// held instance, no predicate and no join beyond the instance, so the count
-/// can be read from the index; at least what [`held_hits_from_rows`] reads
-/// (it also asks the symbol and the object to be visible).  No `LIMIT`: the
+/// can be read from the index; at least what [`has_pairs_from_rows`] reads
+/// (it also asks the symbol to be visible).  No `LIMIT`: the
 /// caller bounds it.
 pub(crate) fn held_count_from_rows(
     rows: &RelationName,
@@ -872,30 +908,66 @@ mod agreement {
             compared += 1;
         }
 
-        // The test along containment, the neighbour (the seed) on either side.
+        // The tests along containment (unit U3): parents around the
+        // seed's extents, and the symbols of children of which some
+        // instance lies in the seed's extents.
         for candidates in [all.to_vec(), vec![610, 620, -620, 600, 40, 20]] {
             let candidate_ids = set(candidates.iter().copied());
-            for parent_side in [true, false] {
-                let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
-                let ext = extents("ext", &seed_set, &vis);
-                let held = Relation::new("held", held_test(cands.name(), ext.name(), parent_side));
-                let tested: Vec<i64> = f
-                    .rows(with::<BigInt>(
-                        vec![cands, ext, held],
-                        "SELECT id FROM held",
-                    ))
-                    .await;
-                let related = if parent_side {
-                    set(held_by_seed.iter().map(|p| p.1))
-                } else {
-                    set(holding_seed.iter().map(|p| p.0))
-                };
-                let expected: BTreeSet<i64> =
-                    related.intersection(&candidate_ids).copied().collect();
-                assert_eq!(set(tested), expected, "test {parent_side}, {at}");
-                compared += 1;
-            }
+            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
+            let ext = extents("ext", &seed_set, &vis);
+            let held = Relation::new("held", held_test(cands.name(), ext.name()));
+            let tested: Vec<i64> = f
+                .rows(with::<BigInt>(
+                    vec![cands, ext, held],
+                    "SELECT id FROM held",
+                ))
+                .await;
+            let expected: BTreeSet<i64> = set(holding_seed.iter().map(|p| p.0))
+                .intersection(&candidate_ids)
+                .copied()
+                .collect();
+            assert_eq!(set(tested), expected, "test of parents, {at}");
+            compared += 1;
+
+            let cands = extents("cands", &InstanceSet::Ids(iids(&candidates)), &vis);
+            let ext = extents("ext", &seed_set, &vis);
+            let held = Relation::new("held", symbols_held_test(cands.name(), ext.name(), &vis));
+            let tested: Vec<i64> = f
+                .rows(with::<BigInt>(
+                    vec![cands, ext, held],
+                    "SELECT symbol FROM held",
+                ))
+                .await;
+            let candidate_symbols: BTreeSet<i64> = candidates
+                .iter()
+                .filter_map(|c| symbol_of.get(c).copied())
+                .collect();
+            let expected: BTreeSet<i64> = held_by_seed
+                .iter()
+                .filter_map(|p| symbol_of.get(&p.1).copied())
+                .filter(|s| candidate_symbols.contains(s))
+                .collect();
+            assert_eq!(set(tested), expected, "test of children by symbol, {at}");
+            compared += 1;
         }
+
+        // Every visible instance of the seed's symbols (unit U3).
+        let ext = extents("ext", &seed_set, &vis);
+        let of = Relation::new("of", instances_of_symbols(ext.name(), &vis));
+        let got: Vec<i64> = f
+            .rows(with::<BigInt>(vec![ext, of], "SELECT id FROM of"))
+            .await;
+        let seed_symbols: BTreeSet<i64> = seed
+            .iter()
+            .filter_map(|c| symbol_of.get(c).copied())
+            .collect();
+        let expected: BTreeSet<i64> = all
+            .iter()
+            .copied()
+            .filter(|i| symbol_of.get(i).is_some_and(|s| seed_symbols.contains(s)))
+            .collect();
+        assert_eq!(set(got), expected, "instances of the seed's symbols, {at}");
+        compared += 1;
 
         // The ask: the seed as the children, against every parent and a few.
         for parents in [all.to_vec(), vec![600, 610, 510]] {
