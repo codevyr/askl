@@ -111,6 +111,8 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 3
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,201,202]
+    1x cached/Persistent #3891f7b1dc038679 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     1x cached/Persistent #55b9108ca948b3cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; text 'a'; int8[] ARRAY[91,201]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -121,12 +123,10 @@ sql:
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    1x cached/Persistent #cdf82e110728f608 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
-    1x cached/Plain #010dd2e758fb2f7a "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
+    1x cached/Plain #4fbae9c6f2878242 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #545c391ee25b41ff "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #70896ac7342d3832 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -156,6 +156,8 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 3
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,201,202]
+    1x cached/Persistent #3891f7b1dc038679 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     1x cached/Persistent #55b9108ca948b3cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; text 'a'; int8[] ARRAY[91,201]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -166,12 +168,10 @@ sql:
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    1x cached/Persistent #cdf82e110728f608 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
-    1x cached/Plain #010dd2e758fb2f7a "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
+    1x cached/Plain #4fbae9c6f2878242 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #545c391ee25b41ff "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #70896ac7342d3832 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"
@@ -203,6 +203,8 @@ sql:
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; int8[] ARRAY[92,202]; int8 3
     1x cached/Persistent #1dd4e09a966a2651 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,92,201,202]
+    1x cached/Persistent #3891f7b1dc038679 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     2x cached/Persistent #55b9108ca948b3cf "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'test_project'; text 'a'; int8[] ARRAY[91,201]; int8 1001
     1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
@@ -213,12 +215,10 @@ sql:
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,92,201,202]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
-    1x cached/Persistent #cdf82e110728f608 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int4 1; int8 10001
-    1x cached/Plain #010dd2e758fb2f7a "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #07d3fd81ee72ae52 "SELECT \"index\".\"projects\".\"id\", \"index\".\"projects\".\"project_"
         binds: 
+    1x cached/Plain #4fbae9c6f2878242 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     1x cached/Plain #545c391ee25b41ff "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
         binds: int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int4 5; int8[] ARRAY[1000001,1000002]; int4 5; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[91,201]; int8[] ARRAY[1000001,1000002]; int4 1; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001
     2x cached/Plain #70896ac7342d3832 "SELECT \"index\".\"symbol_instances\".\"id\" FROM (((\"index\".\"symb"

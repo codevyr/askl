@@ -7683,6 +7683,67 @@ fn an_optional_statement_says_nothing_of_slots_it_did_not_pass_over() {
     }
 }
 
+/// A NOTICE IS READ FROM THE ROWS A STATEMENT KEPT, AS GIVEN (unit F2).  A
+/// notice is a hint, and a lower bound is a sound hint: what the rows kept
+/// lead to is true of their things.  So a container kept by some of its
+/// places is read from those places, and the notice says "at least".  The
+/// statement's own optional child is still read from every place (unit W2).
+/// On `TEST_INPUT_CONTAINER_NOTICES`: `kmod` is over a.c (`fa` calls through
+/// `s1`, `ga` calls nothing) and b.c (`fb` calls through `s2`).
+fn container_said(q: &str) -> (Vec<i64>, Vec<String>) {
+    let res = run_query(crate::test_util::TEST_INPUT_CONTAINER_NOTICES, q);
+    let mut ids: Vec<i64> = res.nodes.as_vec().iter().map(|i| (*i).into()).collect();
+    ids.sort();
+    let said = res
+        .warnings
+        .iter()
+        .filter(|w| w.message.contains("calls through"))
+        .map(|w| w.message.clone())
+        .collect();
+    (ids, said)
+}
+
+/// A container kept by one place of two: the notice names what that place
+/// calls through, and says "at least".
+#[test]
+fn a_notice_on_a_container_kept_in_part_is_a_lower_bound() {
+    let (ids, said) = container_said(r#"mod("kmod") { has func("ga") ; func }"#);
+    // The optional child is read from every place of the module (W2).
+    assert!(ids.contains(&10) && ids.contains(&20), "{ids:?}");
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains("passed over at least 1 slot"), "{said:?}");
+    assert!(said[0].contains("`s1`"), "{said:?}");
+    assert!(!said[0].contains("`s2`"), "{said:?}");
+}
+
+/// Every place of the container kept: the count is exact, as before.
+#[test]
+fn a_notice_on_a_container_kept_whole_is_exact() {
+    let (_, said) = container_said(r#"mod("kmod") { func }"#);
+    assert_eq!(
+        said,
+        vec![
+            "`func` passed over 2 slots that `mod(\"kmod\")` calls through: `s1`, `s2`; \
+             follow them: `mod(\"kmod\") { calls field { holds func } }`"
+                .to_string()
+        ]
+    );
+}
+
+/// A parent that is no container: unchanged.
+#[test]
+fn a_notice_on_a_plain_parent_is_exact() {
+    let (_, said) = container_said(r#""fa" { func }"#);
+    assert_eq!(
+        said,
+        vec![
+            "`func` passed over 1 slot that `\"fa\"` calls through: `s1`; \
+             follow it: `\"fa\" { calls field { holds func } }`"
+                .to_string()
+        ]
+    );
+}
+
 #[test]
 fn an_optional_statement_counts_no_slot_it_could_not_read_to_the_end() {
     // `multi` and `via` relate to two functions between them.  Limited to

@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashSet};
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, CompositeFilter, DefaultSymbolTypeMixin, NodePredicate, Operand, ProjectStates, Set,
-    Whole, SYMBOL_TYPE_DATA, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION,
+    AskSide, CompositeFilter, DefaultSymbolTypeMixin, Drivers, NodePredicate, Operand,
+    ProjectStates, Set, Whole, SYMBOL_TYPE_DATA, SYMBOL_TYPE_FIELD, SYMBOL_TYPE_FUNCTION,
 };
 use index::edge::{Edge, RefTest};
 use index::symbols::SymbolInstanceId;
@@ -125,6 +125,7 @@ async fn rows_to_read_from(
             &Operand::Whole(theirs),
             edge,
             parts,
+            Drivers::Given,
             &ctx.eph,
             cfg,
         )
@@ -200,6 +201,7 @@ async fn undecided_from(
                 &from,
                 unstated,
                 vec![own.filter().clone()],
+                Drivers::Given,
                 &one,
                 cfg,
             )
@@ -246,6 +248,7 @@ async fn undecided_from(
             &from,
             unstated,
             parts.clone(),
+            Drivers::Given,
             &ctx.eph,
             cfg,
         )
@@ -278,6 +281,7 @@ async fn undecided_from(
             &from,
             child.edge_expr().row_test(),
             parts.clone(),
+            Drivers::Things,
             &ctx.eph,
             cfg,
         )

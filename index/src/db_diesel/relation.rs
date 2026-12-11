@@ -141,6 +141,18 @@ impl Relation {
         self
     }
 
+    /// A step whose any row says the statement is not whole: it reads at most
+    /// one row, and the statement gives its overflow row when it has one
+    /// ([`With::or_overflow_row`]), as it does for a bounded step past its
+    /// budget.  A step with no rows to give, read for that one fact (unit
+    /// F2, `drivers_elsewhere`).
+    pub(crate) fn not_whole_if_any(
+        name: impl Into<String>,
+        body: impl QueryFragment<Pg> + Send + 'static,
+    ) -> Self {
+        Self::new(name, body).bounded(0)
+    }
+
     pub(crate) fn name(&self) -> &RelationName {
         &self.name
     }
@@ -490,6 +502,18 @@ mod tests {
              free AS MATERIALIZED (SELECT 1) \
              (SELECT 2) UNION ALL \
              (SELECT 0::bigint WHERE (SELECT count(*) FROM role) > 10) -- binds: []"
+        );
+    }
+
+    #[test]
+    fn a_step_that_says_not_whole_reads_one_row_and_reports_any() {
+        let elsewhere = Relation::not_whole_if_any("elsewhere", sql("SELECT 1"));
+        let statement = With::new(vec![elsewhere], sql("SELECT 2")).or_overflow_row("0::bigint");
+        assert_eq!(
+            rendered(&statement),
+            "WITH elsewhere AS MATERIALIZED (SELECT 1 LIMIT 1) \
+             (SELECT 2) UNION ALL \
+             (SELECT 0::bigint WHERE (SELECT count(*) FROM elsewhere) > 0) -- binds: []"
         );
     }
 

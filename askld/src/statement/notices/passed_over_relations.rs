@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use index::db_diesel::NodePredicate;
+use index::db_diesel::{Drivers, NodePredicate};
 use index::edge::{Edge, RefTest, Relations};
 use index::roles::Relation;
 
@@ -101,6 +101,7 @@ pub(super) async fn passed_over_relations(
             &from,
             edge,
             vec![own.filter().clone()],
+            Drivers::Given,
             &ctx.eph,
             cfg,
         )

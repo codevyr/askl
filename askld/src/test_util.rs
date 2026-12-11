@@ -47,6 +47,8 @@ pub const TEST_INPUT_ADVERSARIAL_CASES: &'static str =
     index::db_diesel::Index::TEST_INPUT_ADVERSARIAL_CASES;
 pub const TEST_INPUT_EXCLUSIONS: &'static str = index::db_diesel::Index::TEST_INPUT_EXCLUSIONS;
 pub const TEST_INPUT_SLOT_CHAIN: &str = index::db_diesel::Index::TEST_INPUT_SLOT_CHAIN;
+pub const TEST_INPUT_CONTAINER_NOTICES: &str =
+    index::db_diesel::Index::TEST_INPUT_CONTAINER_NOTICES;
 pub const TEST_INPUT_RECURSIVE_MULTI_INSTANCE: &'static str =
     index::db_diesel::Index::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
 
@@ -131,6 +133,7 @@ const ALL_FIXTURES: &[&str] = &[
     TEST_INPUT_EXCLUSIONS,
     TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
     TEST_INPUT_SLOT_CHAIN,
+    TEST_INPUT_CONTAINER_NOTICES,
 ];
 
 static FIXTURES: LazyLock<HashMap<&'static str, OnceLock<SharedFixture>>> = LazyLock::new(|| {

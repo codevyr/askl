@@ -20,6 +20,13 @@
 //!   that do, never every place ([`has_parents_derive`]; the references
 //!   name symbols already, and the read keeps the rows around them).
 //!
+//! A NOTICE'S DERIVE IS READ FROM THE ROWS AS GIVEN (unit F2,
+//! [`Drivers::Given`]): a kept place of a container is that place, not every
+//! place.  What it finds is true of the thing, so a lower bound, and the
+//! read says it is not whole where a given place's container has a place
+//! not given; the notice then says "at least".  The statement's own derives
+//! take the given rows as things ([`Drivers::Things`]).
+//!
 //! A CUT DERIVE IS A LOWER BOUND.  Every step reads true rows: a place of a
 //! given container is one of its places, a held or referred symbol is held
 //! or referred to by a place of a given thing, an instance of a child's
@@ -165,6 +172,24 @@ pub enum ChildKeeps {
     Symbols,
 }
 
+/// HOW A DERIVE FROM PARENTS TAKES ITS DRIVERS (unit F2): what a given row
+/// stands for.  What the derive reads from the drivers is the same either
+/// way; only the drivers differ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drivers {
+    /// A given row is its thing (unit W2): a place of a container stands
+    /// for every place of it.  The statement's own derives (an optional
+    /// statement's rows): lines are followed from things.
+    Things,
+    /// The given rows as they are, a place of a container its one place.
+    /// What they lead to is true of their things and may be only some of
+    /// it: where a given row is a place of a container that has a visible
+    /// place not among the given rows, the read is not whole (the mark row,
+    /// as a cut is).  The reads made for notices: a notice is a hint, and a
+    /// lower bound that says so is a sound one.
+    Given,
+}
+
 /// A step read to `limit` rows ([`Relation::bounded`] at one less, so the
 /// step reads `limit` rows and says it ran past its budget when it read
 /// them all, as a read cut at `limit` is: [`ReadLimit::is_cut`]); unbounded
@@ -177,9 +202,11 @@ fn read_to(relation: Relation, limit: ReadLimit) -> Relation {
     }
 }
 
-/// THE ROWS A DERIVE FROM PARENTS IS DRIVEN FROM (unit W2; W1's point 4: a
-/// given container row stands for its whole container), as the relation
-/// `drivers` of one column, `id`: the given rows that are their own things,
+/// THE ROWS A DERIVE FROM PARENTS IS DRIVEN FROM, as the relation `drivers`
+/// of one column, `id`, taken as `taken` says ([`Drivers`]).
+///
+/// [`Drivers::Things`] (unit W2; W1's point 4: a given container row stands
+/// for its whole container): the given rows that are their own things,
 /// and every visible place (row of type `Containment`, a bind) of each
 /// container among them, read through its symbol by `symbol_instances
 /// (symbol, instance_type, layer)` in a fenced `LATERAL`.  The two arms are
@@ -198,11 +225,23 @@ fn read_to(relation: Relation, limit: ReadLimit) -> Relation {
 /// member (so `p` is in subquery position).  So a place read through a
 /// given row on the chain is the ephemeral half's, and a place on the chain
 /// of a given root container is the arm of the walk's own row.
+///
+/// [`Drivers::Given`] (unit F2): the given rows, under the same one member,
+/// and a second relation, `drivers_elsewhere`, that has a row when some
+/// given row is a place (type `Containment`, a bind) of a container with a
+/// visible place not given: per distinct container symbol among the given
+/// rows, one probe by `symbol_instances (symbol, instance_type, layer)`,
+/// stopping at the first such place, and the step at its first row
+/// ([`Relation::not_whole_if_any`]).  The given row is the member (its one
+/// condition again), the place is in subquery position: a chain place of a
+/// given root container is found in an arm after the given row's, a root
+/// place of a given chain place in the arm the given row drives.
 pub(crate) fn drivers(
     sources: &[SymbolInstanceId],
+    taken: Drivers,
     budget: ReadLimit,
     vis: &EphVisibility,
-) -> Relation {
+) -> (Relation, Option<Relation>) {
     let given = vis.pred("g.layer");
     let containment = || {
         EphSqlFragment::<diesel::sql_types::BigInt>::builder()
@@ -210,6 +249,42 @@ pub(crate) fn drivers(
             .build()
     };
     let ids = || InstanceSet::Ids(sources.to_vec()).holds("g.id");
+    let place_visible = || {
+        EphSqlFragment::<diesel::sql_types::Bool>::builder()
+            .eph_visibility("p.layer", vis)
+            .build()
+    };
+    if taken == Drivers::Given {
+        let body = relation::Spliced::new()
+            .sql("SELECT g.id AS id FROM index.symbol_instances g WHERE ")
+            .part(ids())
+            .sql(" AND ")
+            .part(given.clone());
+        let elsewhere = relation::Spliced::new()
+            .sql(
+                "SELECT 1 AS elsewhere FROM (SELECT DISTINCT g.symbol FROM \
+                 index.symbol_instances g WHERE ",
+            )
+            .part(ids())
+            .sql(" AND g.instance_type = ")
+            .part(containment())
+            .sql(" AND ")
+            .part(given)
+            .sql(
+                ") g CROSS JOIN LATERAL (SELECT 1 FROM index.symbol_instances p \
+                 WHERE p.symbol = g.symbol AND p.instance_type = ",
+            )
+            .part(containment())
+            .sql(" AND ")
+            .part(place_visible())
+            .sql(" AND NOT (")
+            .part(InstanceSet::Ids(sources.to_vec()).holds("p.id"))
+            .sql(") LIMIT 1) p");
+        return (
+            read_to(Relation::new("drivers", body), budget),
+            Some(Relation::not_whole_if_any("drivers_elsewhere", elsewhere)),
+        );
+    }
     let body = relation::Spliced::new()
         .sql("(SELECT g.id AS id FROM index.symbol_instances g WHERE ")
         .part(ids())
@@ -232,13 +307,9 @@ pub(crate) fn drivers(
         )
         .part(containment())
         .sql(" AND ")
-        .part(
-            EphSqlFragment::<diesel::sql_types::Bool>::builder()
-                .eph_visibility("p.layer", vis)
-                .build(),
-        )
+        .part(place_visible())
         .sql(" OFFSET 0) p)");
-    read_to(Relation::new("drivers", body), budget)
+    (read_to(Relation::new("drivers", body), budget), None)
 }
 
 /// THE ROWS OF AN OPTIONAL CHILD ALONG CONTAINMENT (unit W2): what the
@@ -263,10 +334,11 @@ pub(crate) fn has_children_derive(
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
     keeps: ChildKeeps,
+    taken: Drivers,
     cap: SymbolCap,
     vis: &EphVisibility,
 ) -> With<KeptOut> {
-    let drivers = drivers(sources, cap.rows(), vis);
+    let (drivers, elsewhere) = drivers(sources, taken, cap.rows(), vis);
     let mut walk = build_has_children_query(&InstanceSet::Of(drivers.name().clone()), vis);
     if let Some(expr) = listing.compose_has_children(vis) {
         walk = walk.filter(expr);
@@ -293,7 +365,11 @@ pub(crate) fn has_children_derive(
                     ],
                 ))
                 .limit(cap.rows().get());
-            kept_to_cap(vec![drivers], rows, cap)
+            kept_to_cap(
+                [Some(drivers), elsewhere].into_iter().flatten().collect(),
+                rows,
+                cap,
+            )
         }
         ChildKeeps::Symbols => {
             let held = read_to(
@@ -322,7 +398,8 @@ pub(crate) fn has_children_derive(
                 rows = rows.sql(" AND ").part(within.holds("x.id"));
             }
             let rows = rows.sql(format!(" OFFSET 0) x LIMIT {}", cap.rows().get()));
-            kept_to_cap(vec![drivers, held], rows, cap)
+            let steps = [Some(drivers), elsewhere, Some(held)];
+            kept_to_cap(steps.into_iter().flatten().collect(), rows, cap)
         }
     }
 }
@@ -358,11 +435,12 @@ pub(crate) fn refs_children_derive(
     traversal: &ChildTraversal,
     filter: &NodePredicate,
     within: Option<&InstanceSet>,
+    taken: Drivers,
     cap: SymbolCap,
     read_cap: usize,
     vis: &EphVisibility,
 ) -> Result<With<KeptOut>> {
-    let drivers = drivers(sources, cap.rows(), vis);
+    let (drivers, elsewhere) = drivers(sources, taken, cap.rows(), vis);
     let mut references = build_children_query(&InstanceSet::Of(drivers.name().clone()), test, vis);
     if let Some(expr) = traversal.compose_children(vis)? {
         references = references.filter(expr);
@@ -410,7 +488,12 @@ pub(crate) fn refs_children_derive(
             ],
         ))
         .limit(cap.rows().get());
-    Ok(kept_to_cap(vec![drivers, referenced], instances, cap))
+    let steps = [Some(drivers), elsewhere, Some(referenced)];
+    Ok(kept_to_cap(
+        steps.into_iter().flatten().collect(),
+        instances,
+        cap,
+    ))
 }
 
 /// THE ROWS OF AN OPTIONAL PARENT ALONG CONTAINMENT (unit W2): the rows
@@ -536,7 +619,10 @@ impl Index {
     /// container row stands for every place of its container ([`drivers`]).
     /// `keeps` is what the derived statement keeps of the symbols it
     /// reaches ([`ChildKeeps`]; references name symbols, so every row of a
-    /// symbol referred to either way).  `traversal` is how the read walks
+    /// symbol referred to either way).  `drivers` is what a given row stands
+    /// for ([`Drivers`]): its thing for the statement's own derives, itself
+    /// for a notice's, which is then not whole where a given container
+    /// place has a place not given.  `traversal` is how the read walks
     /// from the parents (what an optional statement shows, or what it left
     /// out), with the outer-parent bound of its references read; `filter` is
     /// the derived statement's own predicate, on the children.
@@ -550,6 +636,7 @@ impl Index {
         traversal: &ChildTraversal,
         filter: &NodePredicate,
         keeps: ChildKeeps,
+        drivers: Drivers,
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
     ) -> Result<Operand<SymbolInstanceId>> {
@@ -596,6 +683,7 @@ impl Index {
                         filter,
                         within.as_ref(),
                         keeps,
+                        drivers,
                         cap,
                         vis,
                     )
@@ -630,6 +718,7 @@ impl Index {
                 traversal,
                 filter,
                 within.as_ref(),
+                drivers,
                 cap,
                 eph.read_cap(),
                 &vis,

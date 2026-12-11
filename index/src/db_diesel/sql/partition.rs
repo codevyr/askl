@@ -673,9 +673,16 @@ fn a_chain_place_of_a_container() -> String {
 /// of a container driver (-590 of `/`, given 500: what /b.c holds); a
 /// driver on the chain whose container has a place at the roots (given
 /// -590: what 500 holds, /ops.h's rows).
+///
+/// The same of a notice's derive, driven from the rows as given (unit F2,
+/// [`Drivers::Given`]): its halves are its Combined read, and so is its
+/// mark, which says a given container place has a place not given.  The
+/// rows are the W2 read's where it has no mark, and some of them where it
+/// has; and the mark of a place on the chain (given 500, -590 not given) or
+/// at the roots (given -590, 500 not given) is the ephemeral half's alone.
 #[tokio::test(flavor = "current_thread")]
 async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
-    use super::super::read::{has_children_derive, has_parents_derive, ChildKeeps};
+    use super::super::read::{has_children_derive, has_parents_derive, ChildKeeps, Drivers};
     use crate::db_diesel::{NodePredicate, SymbolCap};
     type Row = (i64, i64, i64, i64, i64, i64);
     let docker = testcontainers::clients::Cli::default();
@@ -705,11 +712,15 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
         ),
         ("complement", Traversal::default().folded_only()),
     ];
-    let keys = |rows: Vec<Row>| -> BTreeSet<(i64, i64)> {
-        rows.into_iter()
+    // The rows, and whether the read has the mark row.
+    let keys = |rows: Vec<Row>| -> (BTreeSet<(i64, i64)>, bool) {
+        let marked = rows.iter().any(|r| (r.0, r.1) == (0, 0));
+        let keys = rows
+            .into_iter()
             .map(|r| (r.0, r.1))
             .filter(|k| *k != (0, 0))
-            .collect()
+            .collect();
+        (keys, marked)
     };
     #[derive(Clone, Copy, PartialEq, Debug)]
     enum Read {
@@ -721,68 +732,126 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
     seeds.extend([vec![500], vec![-590], vec![500, -590], vec![500, 610]]);
     let mut named: BTreeMap<&str, (bool, bool)> = BTreeMap::new();
     let mut read = 0;
+    let mut marks = 0;
     for (context, eph) in f.contexts() {
         for seed in &seeds {
             let ids = iids(seed);
             for (name, traversal) in &traversals {
                 for which in [Read::Held, Read::Symbols, Read::Parents] {
-                    let at = format!("{which:?}, {name}, {context}, {seed:?}");
-                    let build = |vis: &EphVisibility| match which {
-                        Read::Held => has_children_derive(
-                            &ids,
-                            traversal,
-                            &any,
-                            None,
-                            ChildKeeps::Witnesses,
-                            cap,
-                            vis,
-                        ),
-                        Read::Symbols => has_children_derive(
-                            &ids,
-                            traversal,
-                            &any,
-                            None,
-                            ChildKeeps::Symbols,
-                            cap,
-                            vis,
-                        ),
-                        Read::Parents => has_parents_derive(&ids, traversal, &any, None, cap, vis),
-                    };
-                    let combined = keys(f.rows(build(&EphVisibility::combined(eph))).await);
-                    let persistent = keys(f.rows(build(&EphVisibility::root_only(eph))).await);
-                    let ephemeral = keys(
-                        f.rows(Index::ephemeral_half(eph, None, &build).expect("members"))
-                            .await,
-                    );
-                    let merged: BTreeSet<(i64, i64)> =
-                        persistent.union(&ephemeral).copied().collect();
-                    assert_eq!(merged, combined, "the halves merged, {at}");
-                    read += combined.len();
-                    if context != "chained" || *name != "everything" {
-                        continue;
-                    }
-                    let mut note = |case: &'static str, row: (i64, i64)| {
-                        named.insert(case, (ephemeral.contains(&row), persistent.contains(&row)));
-                    };
-                    match (which, seed.as_slice()) {
-                        (Read::Symbols, [610]) => note("an instance of a held symbol", (4, -41)),
-                        (Read::Held, [500]) => {
-                            note("a chain place of a given container", (61, 610))
+                    let mut things = None;
+                    for taken in [Drivers::Things, Drivers::Given] {
+                        if which == Read::Parents && taken == Drivers::Given {
+                            continue;
                         }
-                        (Read::Held, [-590]) => {
-                            note("a root place of a given chain place", (1, 10))
+                        let at = format!("{which:?}, {taken:?}, {name}, {context}, {seed:?}");
+                        let build = |vis: &EphVisibility| match which {
+                            Read::Held => has_children_derive(
+                                &ids,
+                                traversal,
+                                &any,
+                                None,
+                                ChildKeeps::Witnesses,
+                                taken,
+                                cap,
+                                vis,
+                            ),
+                            Read::Symbols => has_children_derive(
+                                &ids,
+                                traversal,
+                                &any,
+                                None,
+                                ChildKeeps::Symbols,
+                                taken,
+                                cap,
+                                vis,
+                            ),
+                            Read::Parents => {
+                                has_parents_derive(&ids, traversal, &any, None, cap, vis)
+                            }
+                        };
+                        let (combined, combined_mark) =
+                            keys(f.rows(build(&EphVisibility::combined(eph))).await);
+                        let (persistent, persistent_mark) =
+                            keys(f.rows(build(&EphVisibility::root_only(eph))).await);
+                        let (ephemeral, ephemeral_mark) = keys(
+                            f.rows(Index::ephemeral_half(eph, None, &build).expect("members"))
+                                .await,
+                        );
+                        let merged: BTreeSet<(i64, i64)> =
+                            persistent.union(&ephemeral).copied().collect();
+                        assert_eq!(merged, combined, "the halves merged, {at}");
+                        assert_eq!(
+                            persistent_mark || ephemeral_mark,
+                            combined_mark,
+                            "the halves' marks, {at}"
+                        );
+                        read += combined.len();
+                        match taken {
+                            Drivers::Things => {
+                                assert!(!combined_mark, "nothing bounds the read, {at}");
+                                things = Some(combined.clone());
+                            }
+                            Drivers::Given => {
+                                let things = things.as_ref().expect("read first");
+                                assert!(combined.is_subset(things), "some of W2's rows, {at}");
+                                if !combined_mark {
+                                    assert_eq!(&combined, things, "unmarked, W2's rows, {at}");
+                                } else {
+                                    marks += 1;
+                                }
+                            }
                         }
-                        _ => {}
+                        if context != "chained" || *name != "everything" {
+                            continue;
+                        }
+                        let mut note = |case: &'static str, row: (i64, i64)| {
+                            named.insert(
+                                case,
+                                (ephemeral.contains(&row), persistent.contains(&row)),
+                            );
+                        };
+                        match (which, taken, seed.as_slice()) {
+                            (Read::Symbols, Drivers::Things, [610]) => {
+                                note("an instance of a held symbol", (4, -41))
+                            }
+                            (Read::Held, Drivers::Things, [500]) => {
+                                note("a chain place of a given container", (61, 610))
+                            }
+                            (Read::Held, Drivers::Things, [-590]) => {
+                                note("a root place of a given chain place", (1, 10))
+                            }
+                            (Read::Held, Drivers::Given, [500]) => {
+                                assert!(!combined.contains(&(61, 610)), "{at}");
+                                named.insert(
+                                    "a chain place not given",
+                                    (ephemeral_mark, persistent_mark),
+                                );
+                            }
+                            (Read::Held, Drivers::Given, [-590]) => {
+                                assert!(!combined.contains(&(1, 10)), "{at}");
+                                named.insert(
+                                    "a root place not given",
+                                    (ephemeral_mark, persistent_mark),
+                                );
+                            }
+                            (Read::Held, Drivers::Given, [500, -590]) => {
+                                assert!(!combined_mark, "every place given, {at}");
+                            }
+                            _ => {}
+                        }
                     }
                 }
             }
         }
     }
+    assert!(marks > 10, "the test marked too little: {marks}");
     assert!(read > 300, "the test read too little: {read}");
     for case in [
         "an instance of a held symbol",
         "a chain place of a given container",
         "a root place of a given chain place",
+        "a chain place not given",
+        "a root place not given",
     ] {
         assert_eq!(
             named.get(case),

@@ -7,8 +7,8 @@ use std::pin::Pin;
 use std::rc::Rc;
 
 use index::db_diesel::{
-    AskSide, ChildKeeps, CompositeFilter, DefaultSymbolTypeMixin, MatchedInstance, NodePredicate,
-    Operand, ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
+    AskSide, ChildKeeps, CompositeFilter, DefaultSymbolTypeMixin, Drivers, MatchedInstance,
+    NodePredicate, Operand, ProjectStates, SymbolTypeMixin, Traversal, SYMBOL_TYPE_FIELD,
 };
 use index::edge::{Edge, RefTest};
 use index::roles::{Relation, Roles};
@@ -139,6 +139,7 @@ pub(super) async fn slots_passed_over(
             &Traversal::default().into(),
             &NodePredicate::leaf(DefaultSymbolTypeMixin::new(vec![SYMBOL_TYPE_FIELD])),
             ChildKeeps::Witnesses,
+            Drivers::Given,
             None,
             &ctx.eph,
         )
@@ -177,6 +178,7 @@ pub(super) async fn slots_passed_over(
         &slot_rows,
         holds,
         vec![own.filter().clone()],
+        Drivers::Given,
         &ctx.eph,
         cfg,
     )
@@ -197,6 +199,7 @@ pub(super) async fn slots_passed_over(
         &callers,
         child.edge_expr().row_test(),
         vec![own.filter().clone()],
+        Drivers::Things,
         &ctx.eph,
         cfg,
     )
@@ -398,6 +401,7 @@ fn kept_below<'a>(
                         &rows,
                         edge,
                         vec![own.filter().clone()],
+                        Drivers::Given,
                         &ctx.eph,
                         cfg,
                     )

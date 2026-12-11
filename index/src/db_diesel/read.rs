@@ -78,9 +78,9 @@ pub use assembly::*;
 pub use compiled::*;
 pub use connect::*;
 pub use count::*;
-pub use derive::ChildKeeps;
 #[cfg(test)]
 pub(crate) use derive::{has_children_derive, has_parents_derive};
+pub use derive::{ChildKeeps, Drivers};
 pub use drive::*;
 pub use layers::*;
 pub use lookup::*;
@@ -272,6 +272,10 @@ impl Index {
         (
             "test_input_slot_chain.sql",
             include_str!("../../../sql/test_input_slot_chain.sql"),
+        ),
+        (
+            "test_input_container_notices.sql",
+            include_str!("../../../sql/test_input_container_notices.sql"),
         ),
     ];
 }

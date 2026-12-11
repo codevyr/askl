@@ -64,11 +64,11 @@ optional statements:
 %9 = read %3 step=after:%2 cached_read persistent #3c51a311096c5902 limit=2 rows=1 : whole
 %10 = read %3 step=after:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=1 : whole
 %11 = read %3 step=after:%2 cached_read plain #09f03169d3b83420 nolimit
-%12 = read %3 step=after:%2 cached_read plain #4c01c0e0f8d8de56 nolimit
+%12 = read %3 step=after:%2 cached_read plain #f2b7d686e30871c4 nolimit
 %13 = read %4 step=after:%3 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=0 : whole
 %14 = read %4 step=after:%3 cached_read persistent #fa0c1d83c0f33c6a limit=1 rows=0 : whole
-%15 = read %4 step=after:%3 cached_read plain #240387dfa95ffca1 nolimit
-%16 = read %4 step=after:%3 cached_read plain #29b18e49fc8ef784 nolimit
+%15 = read %4 step=after:%3 cached_read plain #29b18e49fc8ef784 nolimit
+%16 = read %4 step=after:%3 cached_read plain #421a965ab9bcb22a nolimit
 
 results:
 value %2 symbols=2 : Set<Instance, whole> 2
@@ -78,7 +78,7 @@ value %4 symbols=0 : Set<Instance, whole> 0
 after the statements:
 %17 = read step=notices cached_read persistent #222fb71cf9f1d682 nolimit
 %18 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
-%19 = read step=notices cached_read plain #9fa52c985efccfc6 nolimit
+%19 = read step=notices cached_read plain #b819ee8687b91bc6 nolimit
 %20 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
 %21 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 

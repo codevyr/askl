@@ -69,7 +69,7 @@ use crate::span::Span;
 use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Traversal;
-use index::db_diesel::{ChildKeeps, Index};
+use index::db_diesel::{ChildKeeps, Drivers, Index};
 
 /// WHAT AN OPTIONAL CHILD KEEPS (the oracle's point 7, unit W2): with
 /// braces (a statement in them that is not a `context` line, in the
@@ -224,6 +224,7 @@ pub(crate) async fn read(
                     &traversal,
                     test,
                     child_keeps(statement),
+                    Drivers::Things,
                     None,
                     eph,
                 )
@@ -281,6 +282,9 @@ pub(crate) async fn read(
         // "An optional statement that passes over a folded symbol says so":
         // the same read with the complement of its filter.  Not of a cut
         // one: its complement would read on through all the limit spared it.
+        // A notice's read (unit F2): from the parent's rows as given, a
+        // lower bound that says so ("at least") where a kept container place
+        // has a place not kept.
         let folded = Traversal::default().folded_only();
         let found = match from.at {
             Neighbour::Parent => {
@@ -291,6 +295,7 @@ pub(crate) async fn read(
                         &folded.outer_parent(from.ids()),
                         test,
                         child_keeps(statement),
+                        Drivers::Given,
                         None,
                         eph,
                     )

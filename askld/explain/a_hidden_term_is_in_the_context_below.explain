@@ -49,20 +49,20 @@ own reads:
 
 reads of %1:
 optional statements:
-%8 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
-%9 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%10 = read %2 step=after:%1 cached_read persistent #a222034a0fd596a8 nolimit
+%8 = read %2 step=after:%1 cached_read persistent #2667c4844b7d492e nolimit
+%9 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
+%10 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %11 = read %2 step=after:%1 cached_read persistent #bb50978f97a67449 nolimit
 %12 = read %2 step=after:%1 cached_read persistent #e96d0545724e5c07 limit=2 rows=1 : whole
 %13 = read %2 step=after:%1 cached_read plain #31bb843d9faa613c nolimit
-%14 = read %2 step=after:%1 cached_read plain #388f64afca2ddd9e nolimit
-%15 = read %3 step=after:%2 cached_read persistent #22145e9a715ac577 nolimit
-%16 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
-%17 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%14 = read %2 step=after:%1 cached_read plain #b2097ebcfab8ee84 nolimit
+%15 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=0 : whole
+%16 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%17 = read %3 step=after:%2 cached_read persistent #7ef4992a54bdb3e8 nolimit
 %18 = read %3 step=after:%2 cached_read persistent #a5aafb63c86f359f nolimit
 %19 = read %3 step=after:%2 cached_read persistent #e96d0545724e5c07 limit=1 rows=0 : whole
 %20 = read %3 step=after:%2 cached_read plain #31bb843d9faa613c nolimit
-%21 = read %3 step=after:%2 cached_read plain #388f64afca2ddd9e nolimit
+%21 = read %3 step=after:%2 cached_read plain #b2097ebcfab8ee84 nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
@@ -70,11 +70,11 @@ value %2 symbols=1 : Set<Instance, whole> 1
 value %3 symbols=0 : Set<Instance, whole> 0
 
 after the statements:
-%22 = read step=notices cached_read persistent #3cb7a2ecb16a88ed nolimit
+%22 = read step=notices cached_read persistent #cb76ec80d20f2e36 nolimit
 %23 = read step=notices cached_read persistent #e96d0545724e5c07 nolimit
 %24 = read step=notices cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 %25 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
-%26 = read step=notices cached_read plain #6d9dafcb37d88327 nolimit
+%26 = read step=notices cached_read plain #3ab95f0d0754c658 nolimit
 %27 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
 %28 = read step=answer cached_read persistent #99059e42762a30eb nolimit
 

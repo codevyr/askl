@@ -23,7 +23,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::rc::Rc;
 
-use index::db_diesel::{CompositeFilter, NodePredicate, ReadLimit};
+use index::db_diesel::{CompositeFilter, Drivers, NodePredicate, ReadLimit};
 use index::symbols::SymbolInstanceId;
 
 use super::{answered_nothing, bound, ids_leaf, names_nothing, related, rows, Asked};
@@ -250,6 +250,7 @@ pub(super) async fn emptied_by_hiding(
                     &from,
                     statement.edge_expr().row_test(),
                     vec![own.filter().clone()],
+                    Drivers::Given,
                     &ctx.eph,
                     cfg,
                 )
@@ -265,6 +266,7 @@ pub(super) async fn emptied_by_hiding(
                     &from,
                     child.edge_expr().row_test(),
                     vec![own.filter().clone()],
+                    Drivers::Given,
                     &ctx.eph,
                     cfg,
                 )
