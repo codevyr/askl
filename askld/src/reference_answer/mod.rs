@@ -13,13 +13,18 @@
 //! 1. **Rows.**  A statement's candidate rows `D(s)` are the visible
 //!    instances whose symbol passes the statement's tests: its filter
 //!    conjunction (hidden set included, as the parser placed it) and the
-//!    `or` of its selectors' own tests ([`test_of`]).  A label use stands for
-//!    its label's SYMBOLS (`DECISIONS.md` §4g, "A"): the label's value is the
-//!    set of symbols its statements ended with, and the use's candidates are
-//!    the visible rows of those symbols that pass the use's own tests, as a
-//!    name's are; from there it is a statement like any other (its braces
-//!    hold of one thing of them, point 2; what it keeps, point 7).  A
-//!    statement that names
+//!    `or` of its selectors' own tests ([`test_of`]).  A LABEL USE IS A
+//!    STATEMENT LIKE ANY OTHER (`DECISIONS.md` §4h, "A label use stands for
+//!    instances; `symbol` widens it"; [`Label`]).  A label holds what its
+//!    statements stood for and ended with: the instances they kept, where
+//!    the thing of a kept row (point 2) is whole: a container with all its
+//!    places, and, for a statement that says `symbol`, every instance of its
+//!    symbol.  An unmarked use's candidates are the visible rows of those
+//!    things; a use that says `symbol` stands for their symbols, and its
+//!    candidates are every visible row of them.  Either way they pass the
+//!    use's own tests, as a name's rows do, and from there it is a statement
+//!    like any other (its braces hold of one of what it stands for, point 2;
+//!    what it keeps, point 7).  A statement that names
 //!    nothing leaves folded symbols out unless it says `unnest` (on a
 //!    listing: unless it says `nested` or `unnest`), as `DECISIONS.md` §4b
 //!    and `containment.md` §4 have it.
@@ -174,8 +179,6 @@
 //!   layer's rows, instances named by id) is not decided (the symbols of
 //!   those instances with every visible instance of them, or those
 //!   instances judged as one): such a query is not answered.
-//! - A label use still stands for its label's SYMBOLS (`DECISIONS.md` §4g;
-//!   law M's rule, instances unless the use says `symbol`, is unit M3).
 
 mod data;
 mod test_of;
@@ -597,8 +600,33 @@ impl Layers {
 /// A statement's rows: instance positions in `FixtureData::instances`.
 type Rows = BTreeSet<usize>;
 
-/// A label's value: symbol ids.
-type Symbols = HashSet<i64>;
+/// WHAT A LABEL HOLDS (point 1): the things its statements ended with, in
+/// each statement's sense ([`Evaluation::thing_in`]).
+#[derive(Debug, Default)]
+struct Label {
+    /// The things of the rows kept by its statements that stand for
+    /// instances: a row alone, or a container ([`Inst::thing`]).
+    things: HashSet<(i64, i64)>,
+    /// The symbols of the rows kept by its statements that say `symbol`:
+    /// every instance of them is held.
+    whole: HashSet<i64>,
+    /// The symbols of every row it holds: what a use that says `symbol`
+    /// stands for.
+    symbols: HashSet<i64>,
+}
+
+impl Label {
+    /// Whether row `x` is one of what the label holds, for a use that says
+    /// `symbol` (`marked`: of one of its symbols) or not (an instance it
+    /// holds).
+    fn holds(&self, x: &Inst, marked: bool) -> bool {
+        if marked {
+            self.symbols.contains(&x.symbol)
+        } else {
+            self.whole.contains(&x.symbol) || self.things.contains(&x.thing())
+        }
+    }
+}
 
 impl<'a> Evaluation<'a> {
     fn new(
@@ -654,9 +682,9 @@ impl<'a> Evaluation<'a> {
         let n = self.statements.len();
         let mut rows: Vec<Option<Rows>> = vec![None; n];
         let mut parts: Vec<Part> = vec![Part::Optional; n];
-        // A label's value: the symbols its statements ended with, once their
+        // A label's value: what its statements ended with, once their
         // top-level statement is done.
-        let mut labelled: HashMap<String, Symbols> = HashMap::new();
+        let mut labelled: HashMap<String, Label> = HashMap::new();
 
         for root in (0..n).filter(|&i| self.parent[i].is_none()) {
             let tree = self.tree(root);
@@ -743,13 +771,16 @@ impl<'a> Evaluation<'a> {
 
             for &s in &tree {
                 for label in &self.shapes[s].labels {
-                    labelled.entry(label.clone()).or_default().extend(
-                        rows[s]
-                            .as_ref()
-                            .unwrap()
-                            .iter()
-                            .map(|&at| self.data.instances[at].symbol),
-                    );
+                    let held = labelled.entry(label.clone()).or_default();
+                    for &at in rows[s].as_ref().unwrap() {
+                        let x = &self.data.instances[at];
+                        held.symbols.insert(x.symbol);
+                        if self.marked[s] {
+                            held.whole.insert(x.symbol);
+                        } else {
+                            held.things.insert(x.thing());
+                        }
+                    }
                 }
             }
         }
@@ -835,12 +866,13 @@ impl<'a> Evaluation<'a> {
     }
 
     /// `D(s)`: the visible instances that pass the statement's tests.  A
-    /// label use admits every visible row of its label's symbols.
+    /// label use admits the visible rows its label holds: its instances, or,
+    /// when the use says `symbol`, every row of their symbols ([`Label`]).
     fn candidates(
         &self,
         s: usize,
         part: Part,
-        labelled: &HashMap<String, Symbols>,
+        labelled: &HashMap<String, Label>,
     ) -> Result<Rows, NotSupported> {
         let statement = &self.statements[s];
         let shape = &self.shapes[s];
@@ -851,10 +883,10 @@ impl<'a> Evaluation<'a> {
                 (Part::Required, TraversalMode::Unnest) => false,
                 (Part::Required, _) => true,
             };
-        let mut label_symbols: Vec<&Symbols> = Vec::new();
+        let mut label_values: Vec<&Label> = Vec::new();
         for branch in &shape.branches {
             if let Branch::Label(label) = branch {
-                label_symbols.push(labelled.get(label).ok_or_else(|| {
+                label_values.push(labelled.get(label).ok_or_else(|| {
                     NotSupported(format!(
                         "`#{label}` is not defined by an earlier top-level statement"
                     ))
@@ -874,11 +906,11 @@ impl<'a> Evaluation<'a> {
                 if !shape.filters.iter().all(|t| t.holds(data, x)) {
                     return false;
                 }
-                let mut labels = label_symbols.iter();
+                let mut labels = label_values.iter();
                 shape.branches.iter().any(|b| match b {
                     Branch::All => true,
                     Branch::Test(t) => t.holds(data, x),
-                    Branch::Label(_) => labels.next().unwrap().contains(&x.symbol),
+                    Branch::Label(_) => labels.next().unwrap().holds(x, self.marked[s]),
                     Branch::Layer => self
                         .layers
                         .as_ref()

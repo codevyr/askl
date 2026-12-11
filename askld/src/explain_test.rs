@@ -844,9 +844,9 @@ fn an_optional_statement_is_read_from_its_neighbours_final_rows() {
 }
 
 /// A CUT LABEL (`"lock"` has ten callers, the read cap is three) gives the
-/// symbols it has (unit U4b): their rows are four, past the probe cap of
-/// three, so the core's read reads them by those symbols, walked to as the
-/// statement's predicate (within the cap they would be bound by id, as a
+/// rows it has (units U4b, M3): more of them pass `func` than the probe cap
+/// of three (the read stops at four), so the core's read reads them by the
+/// label's rows, walked to as the statement's predicate (within the cap they would be bound by id, as a
 /// test: `how=cutlabel`).  Either way every statement of the core is then a
 /// lower bound, "at least N".
 #[test]

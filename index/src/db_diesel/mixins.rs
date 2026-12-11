@@ -2220,69 +2220,106 @@ impl FilterLeaf for SymbolInstanceIdMixin {
     }
 }
 
-/// THE SYMBOLS A LABEL USE STANDS FOR (`DECISIONS.md` §4g, "A"; unit U4b):
-/// the row's symbol is one of these.  The engine writes it, never a
-/// statement's words: a label's value is the symbols its statements ended
-/// with, and a use of it selects the rows of those symbols its own words
-/// admit, as a statement that names them would.  It narrows the symbol a
-/// read selects (or fetches, on the derive channels) and nothing else: the
-/// read's own visibility condition on every layered table stays.
+/// THE ROWS A LABEL USE STANDS FOR (`DECISIONS.md` §4h, "A label use stands
+/// for instances; `symbol` widens it"; units U4b, M3): the row is one the
+/// label holds.  The engine writes it, never a statement's words.  A label
+/// holds what its statements stood for and ended with, each kept row's
+/// THING whole: the row itself, every place of a container (a row of type
+/// `Containment` of its symbol), every row of a symbol a statement that says
+/// `symbol` ended with.  A use that says `symbol` stands for the symbols of
+/// all of those, every row of them ([`LabelRowsMixin::of_symbols`]).
+///
+/// One test on the instance row, whichever of the three it holds: the row's
+/// id is one of `instances`, its symbol one of `symbols`, or it is a
+/// `Containment` row of one of `places_of`; the empty lists are left out of
+/// the SQL.  It narrows the row a read selects (`current_expr`) and nothing
+/// else: the read's own visibility condition on every layered table stays.
+/// It is written only into a statement's own read and into its predicate in
+/// a compiled core's read, never into a derive, so it has no derive
+/// channel.
 #[derive(Debug, Clone)]
-pub struct SymbolIdMixin {
-    symbol_ids: Vec<SymbolId>,
+pub struct LabelRowsMixin {
+    instances: Vec<SymbolInstanceId>,
+    symbols: Vec<SymbolId>,
+    places_of: Vec<SymbolId>,
 }
 
-impl SymbolIdMixin {
-    pub fn new(ids: &[SymbolId]) -> Self {
+impl LabelRowsMixin {
+    /// The rows `instances`, every row of `symbols`, and every place of the
+    /// containers `places_of`.
+    pub fn new(
+        instances: &[SymbolInstanceId],
+        symbols: &[SymbolId],
+        places_of: &[SymbolId],
+    ) -> Self {
         // Canonical binds (sorted, deduped): the SQL cache keys on them.
         Self {
-            symbol_ids: crate::db_diesel::canonical_ids(ids.iter().copied()),
+            instances: crate::db_diesel::canonical_ids(instances.iter().copied()),
+            symbols: crate::db_diesel::canonical_ids(symbols.iter().copied()),
+            places_of: crate::db_diesel::canonical_ids(places_of.iter().copied()),
         }
+    }
+
+    /// Every row of `symbols`: what a use that says `symbol` stands for.
+    pub fn of_symbols(symbols: &[SymbolId]) -> Self {
+        Self::new(&[], symbols, &[])
     }
 }
 
-impl FilterLeaf for SymbolIdMixin {
+impl FilterLeaf for LabelRowsMixin {
     fn current_expr(&self, _vis: &EphVisibility) -> Option<CurrentBoolExpr> {
-        Some(Box::new(
-            index_schema::symbols::dsl::id.eq_any(self.symbol_ids.clone()),
-        ))
-    }
-
-    fn derive_child_expr(&self, _vis: &EphVisibility) -> Option<ChildrenBoolExpr> {
-        Some(Box::new(
-            index_schema::symbols::dsl::id.eq_any(self.symbol_ids.clone()),
-        ))
-    }
-    fn derive_parent_expr(&self, _vis: &EphVisibility) -> Option<ParentsBoolExpr> {
-        Some(Box::new(
-            PARENT_SYMBOLS_ALIAS
-                .field(index_schema::symbols::dsl::id)
-                .eq_any(self.symbol_ids.clone()),
-        ))
-    }
-    fn derive_has_child_expr(&self, _vis: &EphVisibility) -> Option<HasChildrenBoolExpr> {
-        Some(Box::new(
-            CONTAINED_SYMBOL_ALIAS
-                .field(index_schema::symbols::dsl::id)
-                .eq_any(self.symbol_ids.clone()),
-        ))
-    }
-    fn derive_has_parent_expr(&self, _vis: &EphVisibility) -> Option<HasParentsBoolExpr> {
-        Some(Box::new(
-            CONTAINER_SYMBOL_ALIAS
-                .field(index_schema::symbols::dsl::id)
-                .eq_any(self.symbol_ids.clone()),
-        ))
-    }
-    fn constrains_derive_has_children(&self) -> bool {
-        true
+        use index_schema::symbol_instances::dsl as si;
+        use index_schema::symbols::dsl as sy;
+        // A symbol is tested on both tables: alone, the planner starts from
+        // `symbols` by its key (the test on `symbol_instances.symbol` alone
+        // read a merged name of 1,001 rows in 13.6 ms against 3.3 ms on the
+        // dev database); under OR with instance ids, the test on
+        // `symbol_instances` makes every arm an index of that one table (a
+        // BitmapOr, 4.9 ms; with `symbols.id` alone the OR spans two tables
+        // and the read was a sequential scan, 1.8 s).
+        let of_symbols = |ids: &[SymbolId]| {
+            sy::id
+                .eq_any(ids.to_vec())
+                .and(si::symbol.eq_any(ids.to_vec()))
+        };
+        let mut terms: Vec<CurrentBoolExpr> = Vec::new();
+        if !self.instances.is_empty() {
+            terms.push(Box::new(si::id.eq_any(self.instances.clone())));
+        }
+        if !self.symbols.is_empty() {
+            terms.push(Box::new(of_symbols(&self.symbols)));
+        }
+        if !self.places_of.is_empty() {
+            terms.push(Box::new(of_symbols(&self.places_of).and(
+                si::instance_type.eq(crate::symbols::InstanceType::Containment as i32),
+            )));
+        }
+        // A label that holds nothing selects nothing.
+        let mut terms = terms.into_iter();
+        let first = terms
+            .next()
+            .unwrap_or_else(|| Box::new(diesel::dsl::sql::<Bool>("FALSE")));
+        Some(terms.fold(first, |so_far, term| Box::new(so_far.or(term))))
     }
 
     fn hash_into(&self, h: &mut Sha256) {
-        h.update(b"SymbolId");
-        h.update((self.symbol_ids.len() as u32).to_le_bytes());
-        for id in &self.symbol_ids {
-            h.update(id.0.to_le_bytes());
+        h.update(b"LabelRows");
+        for (tag, ids) in [
+            (
+                b'i',
+                self.instances
+                    .iter()
+                    .map(|id| id.get())
+                    .collect::<Vec<i64>>(),
+            ),
+            (b's', self.symbols.iter().map(|id| id.0).collect()),
+            (b'p', self.places_of.iter().map(|id| id.0).collect()),
+        ] {
+            h.update([tag]);
+            h.update((ids.len() as u32).to_le_bytes());
+            for id in ids {
+                h.update(id.to_le_bytes());
+            }
         }
     }
 }

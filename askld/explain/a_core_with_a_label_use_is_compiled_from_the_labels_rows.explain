@@ -56,7 +56,7 @@ probes:
 %11 = probe %2 : Set<Instance, whole> 1
 %12 = read %2 step=probe:%11 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 given:
-%13 = read %3 step=given cached_read plain #5de202f2d51a06e3 limit=1001 rows=1 : whole
+%13 = read %3 step=given cached_read plain #3eb52044a0ba06e8 limit=1001 rows=1 : whole
 placement:
 core %2 %3 root=%2 why=cheapest rows=1
      alternative %2 work=1/500000

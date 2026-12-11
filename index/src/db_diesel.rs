@@ -24,7 +24,7 @@ pub use id_set::{canonical_ids, is_canonical, Cut, Mode, Operand, Set, Whole};
 pub use mixins::{
     CompositeFilter, CompoundNameMixin, CurrentQuery, DefaultSymbolTypeMixin, ExactNameMixin,
     FilterLeaf, Fixed, FullNameGlobMixin, GlobNameMixin, GlobPiece, InstanceLayerMixin,
-    LeafNameMixin, NodePredicate, PackageDescendantLeaf, ProjectFilterMixin, SymbolIdMixin,
+    LabelRowsMixin, LeafNameMixin, NodePredicate, PackageDescendantLeaf, ProjectFilterMixin,
     SymbolInstanceIdMixin, SymbolTypeMixin, TraversalMode, INSTANCE_TYPE_BUILD,
     INSTANCE_TYPE_CONTAINMENT, INSTANCE_TYPE_DECLARATION, INSTANCE_TYPE_DEFINITION,
     INSTANCE_TYPE_DOCUMENTATION, INSTANCE_TYPE_EXPANSION, INSTANCE_TYPE_FILE, INSTANCE_TYPE_HEADER,

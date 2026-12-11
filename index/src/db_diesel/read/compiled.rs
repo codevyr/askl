@@ -123,10 +123,10 @@
 //!   a held symbol, marked) and every row of the symbols referred to.
 //!
 //! What is not keyed so here: drawing (the answer's has-edges are drawn
-//! between shown symbols, unit U5).  A label use is keyed by symbol before
-//! this read (unit U4b; law M's label rule is unit M3): it is given every
-//! row of its label's symbols its words admit, or read by them as its
-//! predicate.  The optional statements are not read by this module: their
+//! between shown symbols, unit U5).  A label use is given its rows before
+//! this read (units U4b, M3): the rows its label holds that its words
+//! admit (with `symbol`, every row of their symbols), or read by them as
+//! its predicate.  The optional statements are not read by this module: their
 //! derives follow the same law and keep their witness rows in
 //! `read/derive.rs` (units W2, M2).
 //!
@@ -1506,8 +1506,8 @@ impl Steps<'_> {
     /// A GIVEN CONTAINER ROW STANDS FOR ITS WHOLE THING (`DECISIONS.md`
     /// §4g, unit W1, point 4), and so does any given row of a statement that
     /// says `symbol` (§4h: its thing is its symbol).  The ids a statement is given are the rows an
-    /// earlier read KEPT of it (a stage), or every row of its labels'
-    /// symbols (a label use, unit U4b, already whole), and a container keeps only
+    /// earlier read KEPT of it (a stage), or the rows its labels hold (a
+    /// label use, units U4b and M3, already whole), and a container keeps only
     /// the places that witness its lines there; its lines here are followed
     /// from the thing.  So the candidates are the given rows and every place
     /// of each container among them, read through its symbol (the

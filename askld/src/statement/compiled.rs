@@ -85,16 +85,19 @@
 //! 30,000 of them; read from the directory (unit A4d) it walks the
 //! directory's extents, within their budget, and is whole.
 //!
-//! # A label use is given its label's symbols' rows (units C1, U4b)
+//! # A label use is given the rows its label holds (units C1, U4b, M3)
 //!
-//! A statement whose sources are label uses only stands for its labels'
-//! SYMBOLS: it is given every row of them that passes its own words, right
+//! A statement whose sources are label uses only stands for what its
+//! labels hold (`DECISIONS.md` §4h: the instances their statements ended
+//! with, a container whole, every instance of a marked statement's
+//! symbols; with `symbol` on the use, every row of their symbols): it is
+//! given those rows that pass its own words, right
 //! after wave 0 and before the tree is placed ([`super::given`]), to the
 //! probe cap: within it the plan counts them (whole: exact; a cut label:
 //! more than what it gave) and the core's read binds them as the
 //! statement's ids, as it binds a statement the placement reads by itself;
 //! past it the statement's predicate in the core's read is its words AND
-//! "a row of one of these symbols", as a layer too large to give is read.
+//! "a row the label holds", as a layer too large to give is read.
 //! A cut label's rows are bound the same way, as a test of the statement's
 //! rows, and every statement of the core is then cut ("at least N",
 //! [`CompiledStatement::cut_label`]).

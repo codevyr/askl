@@ -223,10 +223,10 @@ fn optional_statements_list_from_their_neighbours_rows() {
     assert_eq!(a.of("func").instances, referrers);
 }
 
-/// A label use stands for its label's symbols; a `quiet` statement is
-/// computed and not drawn.
+/// A label use stands for the instances its label's statement ended with; a
+/// `quiet` statement is computed and not drawn.
 #[test]
-fn a_label_use_stands_for_its_labels_symbols() {
+fn a_label_use_stands_for_its_labels_instances() {
     let a = adversarial(r#"quiet @k "kfree"; "vfs_write" { #k }"#);
     expect(
         &a,
@@ -249,49 +249,73 @@ fn a_label_use_stands_for_its_labels_symbols() {
     );
 }
 
-/// A LABEL USE STANDS FOR ITS LABEL'S SYMBOLS (`DECISIONS.md` §4g, "A"):
-/// its braces are judged on any one thing of those symbols, as for a
-/// statement that names them, whatever rows the label's statement kept.
-///
-/// - hyperv_cleanup: the label keeps the x86 definition (201), which calls
-///   hv_set_msr; the use's `"__weak"` is met by the weak default (200).  The
-///   one statement with both conditions stays empty (case 2).
-/// - lw_two: the label keeps the definition in lw_two_a.c (30020); the one
-///   in lw_two_b.c (30022) refers to lw_b.
-/// - lwmod: the label keeps the place that holds lw_check (lw_read.c); the
-///   use keeps the place that holds lw_b (lw_two_b.c).
-/// - lw.h holds the declaration of lw_read (30011), which the label keeps;
-///   the use reaches what the definition (30010) calls.
+// ------------------------------------------------------------- labels (M3)
+//
+// `DECISIONS.md` §4h, "A label use stands for instances; `symbol` widens
+// it": a label use is a statement like any other.  A label holds what its
+// statement stood for and ended with (the instances of an unmarked one, a
+// container whole; every instance of the symbols of a marked one); an
+// unmarked use stands for those instances, a use that says `symbol` for
+// their symbols, with every instance of them.
+
+/// The owner's case: the label keeps the x86 definition (201), which calls
+/// hv_set_msr and does not name `__weak`.  Unmarked, the use stands for that
+/// instance: empty.  Marked, for the symbol: the weak default (200) names
+/// `__weak`, kept.
 #[test]
-fn a_label_use_is_judged_on_any_thing_of_its_labels_symbols() {
+fn a_label_use_stands_for_the_instance_its_label_kept_unless_symbol() {
     let a = adversarial(r#"@a func("hyperv_cleanup") { "hv_set_msr" } ; #a { "__weak" }"#);
     expect(
         &a,
         &[
             (r#"@a func("hyperv_cleanup")"#, &[201]),
             (r#""hv_set_msr""#, &[210]),
-            ("#a", &[200]),
+            ("#a", &[]),
+            (r#""__weak""#, &[]),
+        ],
+    );
+    let a = adversarial(r#"@a func("hyperv_cleanup") { "hv_set_msr" } ; #a symbol { "__weak" }"#);
+    expect(
+        &a,
+        &[
+            (r#"@a func("hyperv_cleanup")"#, &[201]),
+            (r#""hv_set_msr""#, &[210]),
+            ("#a symbol", &[200]),
             (r#""__weak""#, &[220]),
         ],
     );
+    // `quiet` on the label's statement changes what is drawn, nothing else.
+    let a = adversarial(r#"quiet @a func("hyperv_cleanup") { "hv_set_msr" } ; #a { "__weak" }"#);
+    assert_eq!(a.of("#a").instances, set(&[]));
+    let a =
+        adversarial(r#"quiet @a func("hyperv_cleanup") { "hv_set_msr" } ; #a symbol { "__weak" }"#);
+    assert_eq!(a.of("#a symbol").instances, set(&[200]));
+}
+
+/// lw_two: the label keeps the definition in lw_two_a.c (30020), which does
+/// not refer to lw_b; the one in lw_two_b.c (30022) does.  lw.h: the label
+/// keeps the declaration of lw_read (30011), which refers to nothing; the
+/// definition (30010) calls lw_check.
+#[test]
+fn a_label_use_reaches_another_instance_of_its_symbol_only_through_symbol() {
     let a = adversarial(r#"@t func("lw_two") { "lw_a" } ; #t { "lw_b" }"#);
     expect(
         &a,
         &[
             (r#"@t func("lw_two")"#, &[30020]),
             (r#""lw_a""#, &[30050]),
-            ("#t", &[30022]),
-            (r#""lw_b""#, &[30060]),
+            ("#t", &[]),
+            (r#""lw_b""#, &[]),
         ],
     );
-    let a = adversarial(r#"@m mod("lwmod") { has func("lw_check") } ; #m { has func("lw_b") }"#);
+    let a = adversarial(r#"@t func("lw_two") { "lw_a" } ; #t symbol { "lw_b" }"#);
     expect(
         &a,
         &[
-            (r#"@m mod("lwmod")"#, &[320162]),
-            (r#"has func("lw_check")"#, &[30030]),
-            ("#m", &[320164]),
-            (r#"has func("lw_b")"#, &[30060]),
+            (r#"@t func("lw_two")"#, &[30020]),
+            (r#""lw_a""#, &[30050]),
+            ("#t symbol", &[30022]),
+            (r#""lw_b""#, &[30060]),
         ],
     );
     let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r { "lw_check" }"#);
@@ -300,30 +324,135 @@ fn a_label_use_is_judged_on_any_thing_of_its_labels_symbols() {
         &[
             (r#"file("/law/inc/lw.h")"#, &[10061]),
             (r#"has @r func("lw_read")"#, &[30011]),
-            ("#r", &[30010]),
+            ("#r", &[]),
+            (r#""lw_check""#, &[]),
+        ],
+    );
+    let a = adversarial(
+        r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r symbol { "lw_check" }"#,
+    );
+    expect(
+        &a,
+        &[
+            (r#"file("/law/inc/lw.h")"#, &[10061]),
+            (r#"has @r func("lw_read")"#, &[30011]),
+            ("#r symbol", &[30010]),
             (r#""lw_check""#, &[30030]),
         ],
     );
 }
 
-/// A label use with braces that nothing narrows keeps every visible row of
-/// its symbols (point 7), not the rows its label's statement kept; with a
-/// filter of its own, the rows of those symbols that pass it.
+/// A use with braces nothing narrows keeps what it stands for (point 7):
+/// unmarked, its label's instances (the declaration in lw.h; the one
+/// declaration of init_module in c1.c); marked, every visible row of their
+/// symbols.  With a filter of its own, those that pass it.
 #[test]
-fn a_label_use_keeps_every_row_of_its_symbols_when_nothing_narrows_it() {
+fn a_label_use_keeps_its_labels_instances_or_with_symbol_every_row_of_them() {
     let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r { }"#);
     assert_eq!(a.of(r#"has @r func("lw_read")"#).instances, set(&[30011]));
-    assert_eq!(a.of("#r { }").instances, set(&[30010, 30011]));
+    assert_eq!(a.of("#r { }").instances, set(&[30011]));
+    assert_eq!(a.of("{ }").instances, set(&[]));
+    let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r symbol { }"#);
+    assert_eq!(a.of("#r symbol { }").instances, set(&[30010, 30011]));
+    assert_eq!(a.of("{ }").instances, set(&[30030]));
     let a = adversarial(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i"#);
     assert_eq!(
         a.of(r#"has @i func("init_module")"#).instances,
         set(&[80101])
     );
-    assert_eq!(a.of("#i").instances.len(), 10);
-    let a = adversarial(r#"@x "lw_read" or "LW_NAME" ; #x where macro"#);
+    assert_eq!(a.of("#i").instances, set(&[80101]));
+    let a = adversarial(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i symbol"#);
+    assert_eq!(a.of("#i symbol").instances.len(), 10);
+    for q in [
+        r#"@x "lw_read" or "LW_NAME" ; #x where macro"#,
+        r#"@x "lw_read" or "LW_NAME" ; #x symbol where macro"#,
+    ] {
+        let a = adversarial(q);
+        assert_eq!(
+            a.statements[1].instances,
+            set(&[30100, 30101, 30102]),
+            "{q}"
+        );
+    }
+}
+
+/// A label on a statement that says `symbol` holds every instance of its
+/// symbols, whatever witness rows the statement kept: the marked
+/// `hyperv_cleanup` keeps the override (201), and the unmarked use stands
+/// for all three instances, so the weak default meets `"__weak"`.
+#[test]
+fn a_label_on_a_marked_statement_holds_every_instance_of_its_symbols() {
+    let a = adversarial(r#"@a func("hyperv_cleanup") symbol { "hv_set_msr" } ; #a { "__weak" }"#);
+    expect(
+        &a,
+        &[
+            (r#"@a func("hyperv_cleanup") symbol"#, &[201]),
+            (r#""hv_set_msr""#, &[210]),
+            ("#a", &[200]),
+            (r#""__weak""#, &[220]),
+        ],
+    );
+    let a = adversarial(
+        r#"file("/law/inc/lw.h") { has @r func("lw_read") symbol { "lw_check" } } ; #r { }"#,
+    );
     assert_eq!(
-        a.of("#x where macro").instances,
-        set(&[30100, 30101, 30102])
+        a.of(r#"has @r func("lw_read") symbol"#).instances,
+        set(&[30010])
+    );
+    assert_eq!(a.of("#r { }").instances, set(&[30010, 30011]));
+}
+
+/// A label on a container holds the container, one thing in all its places,
+/// whatever places its statement kept: lwmod keeps the place over
+/// lw_read.c, and the use stands for both places, with or without `symbol`.
+#[test]
+fn a_label_on_a_container_holds_the_whole_container() {
+    for q in [
+        r#"@m mod("lwmod") { has func("lw_check") } ; #m { has func("lw_b") }"#,
+        r#"@m mod("lwmod") { has func("lw_check") } ; #m symbol { has func("lw_b") }"#,
+    ] {
+        let a = adversarial(q);
+        assert_eq!(a.statements[0].instances, set(&[320162]), "{q}");
+        assert_eq!(a.statements[2].instances, set(&[320164]), "{q}");
+        assert_eq!(a.statements[3].instances, set(&[30060]), "{q}");
+    }
+    let a = adversarial(r#"@m mod("lwmod") { has func("lw_check") } ; #m"#);
+    assert_eq!(a.of("#m").instances, set(&[320162, 320164]));
+}
+
+/// A use in braces: the line picks the held instance and the label tests
+/// it.  lw.h holds the declaration of lw_read; the label holds the
+/// definition.  Unmarked, the declaration is not the label's: empty.
+/// Marked, it is an instance of the label's symbol: kept.
+#[test]
+fn a_label_use_in_braces_tests_the_held_instance_or_with_symbol_its_symbol() {
+    let a = adversarial(r#"@r func("lw_read") { "lw_check" } ; file("/law/inc/lw.h") { has #r }"#);
+    assert_eq!(a.of(r#"file("/law/inc/lw.h")"#).instances, set(&[]));
+    assert_eq!(a.of("has #r").instances, set(&[]));
+    let a = adversarial(
+        r#"@r func("lw_read") { "lw_check" } ; file("/law/inc/lw.h") { has #r symbol }"#,
+    );
+    assert_eq!(a.of(r#"file("/law/inc/lw.h")"#).instances, set(&[10061]));
+    assert_eq!(a.of("has #r symbol").instances, set(&[30011]));
+}
+
+/// A use joined with a name: the parser refuses `#r or "lw_two"` (`or`
+/// joins tests, a label is a source), so the name is labelled and the two
+/// joined by `union`.  Unmarked, the label's instance (the definition of
+/// lw_read) and the name's rows; marked, every row of both symbols.
+#[test]
+fn a_label_use_joined_with_a_name() {
+    let a = adversarial(r#"@r func("lw_read") { "lw_check" } ; quiet @n "lw_two" ; #r union #n"#);
+    assert_eq!(
+        a.statements[3].instances,
+        set(&[30010, 30020, 30021, 30022])
+    );
+    let a = adversarial(
+        r#"@r func("lw_read") { "lw_check" } ; quiet @n "lw_two" ; #r union #n symbol"#,
+    );
+    assert_eq!(
+        a.statements[3].instances,
+        set(&[30010, 30011, 30020, 30021, 30022])
     );
 }
 

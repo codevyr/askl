@@ -62,7 +62,7 @@ R3 = read %3 driver=ids from=%4 work=?/500000 kept=? known=unknown,unknown actua
 
 reads of %3:
 given:
-%16 = read %3 step=given cached_read persistent #2c74c9502830bc74 limit=1001 rows=1 : whole
+%16 = read %3 step=given cached_read persistent #40fcba63cf0eafc8 limit=1001 rows=1 : whole
 
 results:
 value %1 symbols=2 : Set<Instance, whole> 2

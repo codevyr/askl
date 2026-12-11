@@ -51,7 +51,7 @@ R3 = read %3 stage=after driver=kept from=%2 : runtime
 
 reads of %2:
 given:
-%9 = read %2 step=given cached_read persistent #f57617095fea7f42 limit=1001 rows=1 : whole
+%9 = read %2 step=given cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
 optional statements:
 %10 = read %3 step=after:%2 cached_read persistent #3cb7a2ecb16a88ed nolimit
 %11 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole

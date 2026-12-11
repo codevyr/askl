@@ -208,6 +208,7 @@ mod generic;
 mod hiding;
 mod kind;
 mod labels;
+pub(crate) use labels::Held;
 mod source;
 
 pub(crate) use self::args::Args;
@@ -969,15 +970,15 @@ pub trait Selector: std::fmt::Debug + Verb {
         Ok(Some(selection.into_inner()))
     }
 
-    /// The selection a statement takes from the statement whose label it
-    /// uses (`provider`), filtered by its own `predicate`; the scopes,
+    /// The selection a statement (`user`) takes from the statement whose
+    /// label it uses (`provider`), filtered by its own words; the scopes,
     /// demands and bound are those of its own read.
     async fn derive_from_provider(
         &self,
         ctx: &mut ExecutionContext,
         _index: &Index,
         provider: &Statement,
-        _predicate: &StatementPredicate,
+        _user: &Statement,
         _parent_scope: ScopeContext,
         _children_scope: ScopeContext,
         _demands: FamilyDemands,

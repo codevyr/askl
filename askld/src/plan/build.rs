@@ -235,7 +235,7 @@ fn provider(user: &Rc<Statement>, label: &str) -> Option<usize> {
 /// its wave-0 probe on its own words (bound by no neighbour: the
 /// instruction "by itself"), exact when it resolved, more than the probe
 /// cap when it capped; for each label operand, what its statement was
-/// given (unit U4b); for each
+/// given (units U4b, M3); for each
 /// label use given its labels' rows before its tree was placed (unit C1),
 /// or a materialised source given its layers' rows (unit C3), those rows,
 /// counted the same way, and a layer too large to give, more than the probe
@@ -256,12 +256,13 @@ pub(crate) fn counts_of(
         };
         counts.own.insert(value, count);
     }
-    // A label operand is read with its statement (unit U4b: a label use
-    // stands for its label's symbols, and its rows are every row of them
-    // its words admit, read before its tree is placed): the count of what
-    // that read gave its statement, below.  A use not given its rows (a
-    // lone one, read after its tree's cores) is not counted: its label's
-    // kept rows are not its rows.
+    // A label operand is read with its statement (units U4b, M3: a label
+    // use stands for the rows its label holds, with `symbol` every row of
+    // their symbols, and its rows are those its words admit, read before
+    // its tree is placed): the count of what that read gave its statement,
+    // below.  A use not given its rows (a lone one, read after its tree's
+    // cores) is not counted: its label's kept rows are not its rows (a
+    // container label holds every place, a marked one every instance).
     let key_of: HashMap<Value, usize> = numbers.iter().map(|(&k, &v)| (v, k)).collect();
     for instruction in ir.instructions() {
         let Op::Operand(OperandOp {
@@ -291,8 +292,8 @@ pub(crate) fn counts_of(
         };
         counts.own.insert(instruction.value, count);
     }
-    // A label use given its labels' symbols' rows before its tree was
-    // placed (units C1, U4b, `statement::given`): those rows are its own,
+    // A label use given the rows its labels hold before its tree was
+    // placed (units C1, U4b, M3, `statement::given`): those rows are its own,
     // read by themselves, exact when no label was cut, more than what it
     // was given when one was.
     for (key, given) in ctx.compiled.given.iter() {
