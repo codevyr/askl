@@ -27,7 +27,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=5 probe=5 edge=0
+limits: read=5 keeps=50 probe=5 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -63,19 +63,19 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %1 step=compiled:%14 cached_read plain #ed48803cddd619de nolimit
+%15 = read %1 step=compiled:%14 cached_read plain #2b72f52bfd1d4886 nolimit
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 : whole
-%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %19 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=1 : whole
 %20 = read %2 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=0 : whole
 %21 = read %2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=1 : whole
 %22 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 : whole
-%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %24 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit
 %25 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=1 : whole
 %26 = read %3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=0 : whole
-%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
@@ -124,13 +124,14 @@ legend:
      key   driver=walk          a walk from a statement read whole, one arm per relation
      key   edge=                on a condition, the relationship words its test admits; under limits:, the edge cap per symbol (0: none)
      key   edges=               how many edges the references are drawn as
-     key   extent=              the budget of an extent walk, in rows
+     key   extent=              the budget of an extent walk and of each drive from a walk into the tables, in rows
      key   from=                the value it is read from
      key   how=                 how it was read
      key   how=ids              its ids read whole; with along=, tested along that condition both ways and read back out against what was kept of from=
      key   how=walk             walked along the condition along=, read back out from what was kept of from=
      key   in=                  the statement it is reached from
      key   instances=           how many instances the answer holds
+     key   keeps=               under limits:, the most rows a statement's read keeps (10 × the read cap); a read past it is cut
      key   kept=                on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      key   kind=                the kind of the walk
      key   kind=extent          a walk of an extent: its budget is in the rows it visits
@@ -141,7 +142,7 @@ legend:
      key   line=                the line of the query it is written on, as numbered under query:
      key   lines=               the conditions that join the statements of the core
      key   probe=               the probe cap: a probe resolves at most this many instances
-     key   read=                the read cap: the most rows a read returns; a read that reaches it is cut
+     key   read=                the read cap, in symbols: a statement's read keeps the rows of at most this many symbols, every row of each, within keeps= rows; a read past either is cut
      key   references=          how many references
      key   root=                the statement the core is read from
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)

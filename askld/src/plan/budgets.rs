@@ -6,9 +6,12 @@
 //! bounds from it.
 //!
 //! WHAT THESE ARE NOT.  The engine's caps of today are other quantities and
-//! stay where they are (unit A3 merges none of them): the read cap and the
-//! probe cap (1,000 instances: how many rows one statement's read or probe
-//! returns before it is cut), the per-node edge cap, the derive's budget
+//! stay where they are (unit A3 merges none of them): the read cap (1,000
+//! symbols, every row of each: how many symbols one statement's read keeps
+//! before it is cut, its rows bounded by 10 × the cap, `KEPT_ROWS_PER_CAP`,
+//! unit U2) and the
+//! probe cap (1,000 instances: how many rows a probe returns before it is
+//! cut), the per-node edge cap, the derive's budget
 //! of references (`PROBE_ROLE_ROWS_PER_CAP` = 10 rows per row of the read
 //! cap) and the ask's (`ASK_REFERENCES_PER_CAP` = 200).  The budgets here bound the
 //! WALK a read is driven by, counted in the rows the walk visits, and how

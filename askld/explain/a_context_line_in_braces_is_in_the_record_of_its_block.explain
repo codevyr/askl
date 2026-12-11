@@ -41,7 +41,7 @@ query:
 core %2
 
 == execution ==
-limits: read=1000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -61,14 +61,14 @@ own reads:
 
 reads of %2:
 optional statements:
-%9 = read %3 step=after:%2 cached_read persistent #3c51a311096c5902 limit=1001 rows=1 : whole
+%9 = read %3 step=after:%2 cached_read persistent #3c51a311096c5902 limit=2 rows=1 : whole
 %10 = read %3 step=after:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=1 : whole
-%11 = read %3 step=after:%2 cached_read plain #7ec0354d34e9d115 limit=1001 rows=1 : whole
-%12 = read %3 step=after:%2 cached_read plain #ebab5c3c0ba90bd6 limit=1001 rows=0 : whole
+%11 = read %3 step=after:%2 cached_read plain #7fff2ff858999bea nolimit
+%12 = read %3 step=after:%2 cached_read plain #8c6d093ac0999d0a nolimit
 %13 = read %4 step=after:%3 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=0 : whole
-%14 = read %4 step=after:%3 cached_read persistent #fa0c1d83c0f33c6a limit=1001 rows=0 : whole
-%15 = read %4 step=after:%3 cached_read plain #4a96927c9cffecf2 limit=1001 rows=0 : whole
-%16 = read %4 step=after:%3 cached_read plain #80b5b6828ba19715 limit=1001 rows=0 : whole
+%14 = read %4 step=after:%3 cached_read persistent #fa0c1d83c0f33c6a limit=1 rows=0 : whole
+%15 = read %4 step=after:%3 cached_read plain #b9e89ad38c01552b nolimit
+%16 = read %4 step=after:%3 cached_read plain #dbac0a812784d1f5 nolimit
 
 results:
 value %2 symbols=2 : Set<Instance, whole> 2
@@ -78,7 +78,7 @@ value %4 symbols=0 : Set<Instance, whole> 0
 after the statements:
 %17 = read step=notices cached_read persistent #222fb71cf9f1d682 nolimit
 %18 = read step=notices cached_read plain #07d3fd81ee72ae52 nolimit
-%19 = read step=notices cached_read plain #f38cc66cb2dbaf6c limit=1001 rows=0 : whole
+%19 = read step=notices cached_read plain #fbcbc95488874c51 nolimit
 %20 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
 %21 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 

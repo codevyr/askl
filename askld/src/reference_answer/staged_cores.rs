@@ -244,20 +244,22 @@ fn a_core_staged_under_the_tightest_budgets_answers_as_one_read() {
 }
 
 /// (d) A STAGE CUT BY A SMALL READ CAP, AND STILL CUT READ WITH ITS
-/// NEIGHBOURS (`rec` calls itself and is defined three times; `caller`
-/// calls `rec`; the cap is two): `some func` next to `"caller"` is read and
-/// cut (three rows); read with the statement beyond it (unit G1b) it keeps
-/// the one `rec` that calls anything, but what that one calls is three rows
-/// again, cut, and no larger ring exists.  Both are handed on cut with
-/// what the ring kept.  Every statement of the core says "at least N" (or
-/// "none found"), and every row shown is the oracle's.
+/// NEIGHBOURS (the cap is one SYMBOL, unit U2: the read cap counts symbols,
+/// so the case needs a stage of more than one symbol at each level; the
+/// fixture with `rec`, one symbol defined three times, is whole there):
+/// `some func` next to the file /lib/users.c is read and cut (its sixteen
+/// functions); read with the statement beyond it (unit G1b) what they call
+/// is two symbols, `kfree` and `mutex_lock`, cut again, and no larger ring
+/// exists.  Both are handed on cut with what the ring kept.  Every statement
+/// of the core says "at least N" (or "none found"), and every row shown is
+/// the oracle's.
 #[test]
 fn a_cut_stage_makes_every_statement_a_lower_bound() {
-    let query = r#""caller" { some func { some func } }"#;
+    let query = r#"file("/lib/users.c") { some func { some func } }"#;
     let case = case(
-        crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE,
+        crate::test_util::TEST_INPUT_ADVERSARIAL_CASES,
         query,
-        Some(2),
+        Some(1),
     );
     let (staged, _one_read, oracle) = runs(&case, Some(tight()));
     was_staged(&case, &staged);
@@ -268,7 +270,7 @@ fn a_cut_stage_makes_every_statement_a_lower_bound() {
         "`{query}`: staged {staged:?} oracle {oracle:?}"
     );
     // One notice per statement; the two `some func` say their own counts.
-    for text in [r#"`"caller"`"#, "`some func`"] {
+    for text in [r#"`file("/lib/users.c")`"#, "`some func`"] {
         assert!(
             staged.notices.iter().any(|n| (n.contains("at least ")
                 || n.contains("none found in "))
@@ -591,10 +593,12 @@ fn a_whole_empty_stage_that_covers_its_core_is_not_read_again() {
     assert_eq!(within(&staged.rows, &oracle, true), None, "{staged:?}");
 }
 
-/// (b) A CUT READ THAT COVERS ITS CORE IS READ AGAIN: in `"caller" { some
-/// func { some func } }` at read cap two the ring around the first `some
-/// func` binds `"caller"` and both `some func`, the whole core, and is cut
-/// (the leaf past the cap).  Its statements are handed on, and the pass back
+/// (b) A CUT READ THAT COVERS ITS CORE IS READ AGAIN: in
+/// `file("/lib/users.c") { some func { some func } }` at a read cap of one
+/// symbol (unit U2; `"caller" { some func { some func } }` over `rec`, one
+/// symbol defined three times, is whole there) the ring around the first
+/// `some func` binds the file and both `some func`, the whole core, and is
+/// cut (the leaf past the cap).  Its statements are handed on, and the pass back
 /// is still read: it binds every statement as ids and walks nothing, a
 /// different read, which may keep fewer rows (those toward the root of a
 /// statement cut at the read cap) or more of a whole statement (when its
@@ -602,9 +606,9 @@ fn a_whole_empty_stage_that_covers_its_core_is_not_read_again() {
 #[test]
 fn a_cut_read_that_covers_its_core_is_read_again() {
     use crate::statement::staged::StageRound;
-    let query = r#""caller" { some func { some func } }"#;
-    let fixture = crate::test_util::TEST_INPUT_RECURSIVE_MULTI_INSTANCE;
-    let (compiled, _stages, ctx) = reads_sent(fixture, query, Some(2));
+    let query = r#"file("/lib/users.c") { some func { some func } }"#;
+    let fixture = crate::test_util::TEST_INPUT_ADVERSARIAL_CASES;
+    let (compiled, _stages, ctx) = reads_sent(fixture, query, Some(1));
     let rounds: Vec<&StageRound> = ctx
         .compiled
         .stagings
@@ -625,7 +629,7 @@ fn a_cut_read_that_covers_its_core_is_read_again() {
     assert_eq!(
         ring.kept.len() + 1,
         ctx.compiled.stagings[0].statements.len(),
-        "the ring's pending statements and `\"caller\"` are the whole core"
+        "the ring's pending statements and the file are the whole core"
     );
     assert!(
         matches!(rounds.last(), Some(StageRound::Hand(_))),

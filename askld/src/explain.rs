@@ -116,7 +116,7 @@
 //! core %1 %2 %3 lines=%4,%5
 //!
 //! == execution ==
-//! limits: read=5 probe=5 edge=0
+//! limits: read=5 keeps=50 probe=5 edge=0
 //! budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 //!
 //! preparation:
@@ -1261,8 +1261,12 @@ impl Execution<'_> {
         out.push_str("== execution ==\n");
         let _ = writeln!(
             out,
-            "limits: {} {} {}",
+            "limits: {} {} {} {}",
             kv(Key::Read, ctx.eph.read_cap()),
+            kv(
+                Key::Keeps,
+                ctx.eph.read_cap() * index::db_diesel::KEPT_ROWS_PER_CAP
+            ),
             kv(Key::Probe, ctx.probe_cap),
             kv(Key::Edge, ctx.eph.edge_cap())
         );

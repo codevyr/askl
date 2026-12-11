@@ -19,7 +19,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=2 probe=2 edge=0
+limits: read=2 keeps=20 probe=2 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -47,13 +47,13 @@ core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 3
-%10 = read %1 step=compiled:%9 cached_read plain #5bd7f5dc3024d22a nolimit
+%10 = read %1 step=compiled:%9 cached_read plain #9ddbdd02045f0173 nolimit
 %11 = read %1 step=rows:%9 cached_read persistent #17adc25f033687c1 limit=3 rows=0 : whole
 %12 = read %1 step=rows:%9 cached_read persistent #7094a47168d73c64 limit=3 rows=3 unordered : cut
-%13 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=3 rows=1 : whole
+%13 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %14 = read %2 step=rows:%9 cached_read persistent #6dd7c0d42956573b limit=3 rows=0 : whole
 %15 = read %2 step=rows:%9 cached_read persistent #6e27c34ff7f4f9ac limit=3 rows=3 unordered : cut
-%16 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=3 rows=3 unordered : cut
+%16 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=4 rows=3 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
@@ -66,4 +66,4 @@ after the statements:
 answer:
      totals instances=4 symbols=4 references=0 edges=0 containment=3
 warnings:
-     Truncation line 1 `g"in_*"`: at least 3 in `g"in_*"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `g"in_*"`: at least 3 symbols in `g"in_*"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

@@ -18,7 +18,7 @@ query:
 core %2
 
 == execution ==
-limits: read=3 probe=3 edge=0
+limits: read=3 keeps=30 probe=3 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -38,10 +38,10 @@ own reads:
 reads of %1:
 optional statements:
 %7 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
-%8 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
-%9 = read %1 step=after:%2 cached_read persistent #99133385100585a1 limit=4 rows=0 : whole
-%10 = read %1 step=after:%2 cached_read persistent #ebce33470b3f8cc9 limit=4 rows=4 unordered : cut
-%11 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=4 rows=4 unordered : cut
+%8 = read %1 step=after:%2 cached_read persistent #28d27e008c175346 nolimit
+%9 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
+%10 = read %1 step=after:%2 cached_read persistent #c02a449aeda97dda nolimit
+%11 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
 %12 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
 
 results:
@@ -53,6 +53,6 @@ after the statements:
 %14 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=5 symbols=5 references=4 edges=4 containment=1
+     totals instances=5 symbols=5 references=4 edges=4 containment=0
 warnings:
-     Truncation line 1 `{ "lock" }`: at least 4 in `{ "lock" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `{ "lock" }`: at least 4 symbols in `{ "lock" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

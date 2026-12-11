@@ -751,7 +751,8 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
 }
 
 /// What a statement derives from its parents is INSTANCES, and its limit
-/// counts them.
+/// counts their SYMBOLS (unit U2; it counted instances before, rows before
+/// that).
 ///
 /// `user` refers to `twin` four times and to `solo` once; `twin` has three
 /// instances.  The children of `user` are four instances.  The read joined
@@ -760,7 +761,7 @@ async fn an_ask_that_runs_out_of_references_does_not_know() -> anyhow::Result<()
 /// "too many".  Kernel: `file("…/bt-bmc.c") { }` refers 331 times to symbols
 /// with 812 instances between them, read as 2,373 rows against a cap of 1,000.
 #[tokio::test(flavor = "current_thread")]
-async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
+async fn a_derive_read_counts_the_symbols_it_finds() -> anyhow::Result<()> {
     use crate::db_diesel::{EphContext, Index};
 
     let docker = clients::Cli::default();
@@ -809,8 +810,24 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
     assert_eq!(ids(found), vec![20, 21, 22, 30]);
     assert!(!capped, "four instances fit a cap of four");
 
-    // A cap of three does not, and the read says so.
-    eph.set_read_cap(3);
+    // THE READ CAP COUNTS SYMBOLS (unit U2): the four instances are two
+    // symbols, `twin` (three) and `solo`, so a cap of two holds all of them;
+    // a cap of one does not, and the read says so.
+    eph.set_read_cap(2);
+    let (found, capped) = index
+        .find_child_instance_ids(
+            &op(&[10]),
+            Edge::EVERY_REFERENCE,
+            &Traversal::default().into(),
+            &any,
+            None,
+            &eph,
+        )
+        .await
+        .map(derived)?;
+    assert_eq!(ids(found), vec![20, 21, 22, 30]);
+    assert!(!capped, "two symbols fit a cap of two");
+    eph.set_read_cap(1);
     let (_, capped) = index
         .find_child_instance_ids(
             &op(&[10]),
@@ -822,7 +839,8 @@ async fn a_derive_read_counts_the_instances_it_finds() -> anyhow::Result<()> {
         )
         .await
         .map(derived)?;
-    assert!(capped, "four instances do not fit a cap of three");
+    assert!(capped, "two symbols do not fit a cap of one");
+    eph.set_read_cap(3);
 
     // The statement's own predicate is applied before anything is counted.
     let solo = NodePredicate::leaf(crate::db_diesel::ExactNameMixin::new("solo"));

@@ -138,9 +138,9 @@ fn what_a_role_word_passed_over_is_the_same() {
             Some(2)
         ),
         vec![
-            "`calls` passed over at least 1 symbols matching `\"twin\"` that it names without \
-             stating a role: `twin`. Whether it calls them is not known; `refs \"twin\"` in its \
-             place lists them"
+            "`calls` passed over 1 symbol matching `\"twin\"` that it names without \
+             stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its \
+             place lists it"
         ]
     );
 }
@@ -157,7 +157,7 @@ fn a_cut_compiled_statement_says_at_least() {
     let at_least: Vec<&String> = said.iter().filter(|w| w.contains("at least")).collect();
     assert_eq!(at_least.len(), 1, "{said:?}");
     assert!(
-        at_least[0].contains(r#"at least 3 in `g"in_*"`"#),
+        at_least[0].contains(r#"at least 3 symbols in `g"in_*"`"#),
         "{said:?}"
     );
 }
@@ -535,7 +535,9 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
             r#""user_of_m" { refs { calls "twin" } }"#,
             Some(2),
             &[
-                r#"`calls` passed over at least 1 symbols matching `"twin"` that it names without stating a role: `twin`. Whether it calls them is not known; `refs "twin"` in its place lists them"#,
+                // One symbol, three rows: whole at a cap of two symbols
+                // (unit U2).
+                r#"`calls` passed over 1 symbol matching `"twin"` that it names without stating a role: `twin`. Whether it calls it is not known; `refs "twin"` in its place lists it"#,
             ],
         ),
         (

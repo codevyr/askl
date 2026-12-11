@@ -20,7 +20,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=2 probe=2 edge=0
+limits: read=2 keeps=20 probe=2 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -38,7 +38,7 @@ core %1 %2 root=%1 why=cheapest rows=1
      alternative %2 work=3../500000 : cut
 R1 = read %4 stage=before driver=materialised work=?/500000 kept=? known=unknown,unknown : runtime
 R2 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
-R3 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=3 walked=0/500000,131/500000 : runtime
+R3 = read %3 driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=21 walked=0/500000,131/500000 : runtime
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
@@ -49,24 +49,24 @@ compiled:
 core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
-     kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 3
-%10 = read %1 step=compiled:%9 cached_read plain #3fe140f2fad82ca7 nolimit
+     kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 21
+%10 = read %1 step=compiled:%9 cached_read plain #3b5dc582587b851e nolimit
 %11 = read %1 step=rows:%9 cached_read ephemeral #90878b40596dfb9e limit=3 rows=3 unordered : cut
-%12 = read %1 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=3 rows=0 : whole
+%12 = read %1 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=2 rows=0 : whole
 %13 = read %1 step=rows:%9 cached_read ephemeral #f1c4cc2edd391790 limit=3 rows=0 : whole
 %14 = read %1 step=rows:%9 cached_read persistent #17adc25f033687c1 limit=3 rows=0 : whole
 %15 = read %1 step=rows:%9 cached_read persistent #7094a47168d73c64 limit=3 rows=0 : whole
-%16 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=3 rows=1 : whole
+%16 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %17 = read %2 step=rows:%9 cached_read ephemeral #8335d752faff6885 limit=3 rows=0 : whole
 %18 = read %2 step=rows:%9 cached_read ephemeral #846f4d94f96fb1a2 limit=3 rows=3 unordered : cut
-%19 = read %2 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=3 rows=3 unordered : cut
+%19 = read %2 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=22 rows=21 : whole
 %20 = read %2 step=rows:%9 cached_read persistent #6dd7c0d42956573b limit=3 rows=0 : whole
 %21 = read %2 step=rows:%9 cached_read persistent #6e27c34ff7f4f9ac limit=3 rows=0 : whole
-%22 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=3 rows=0 : whole
+%22 = read %2 step=rows:%9 cached_read persistent #f943556e336374ce limit=22 rows=0 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
-value %2 symbols=1 : Set<Instance, cut> 3
+value %2 symbols=1 : Set<Instance, cut> 21
 
 after the statements:
 %23 = read step=answer cached_read ephemeral #190bf2d88d687750 nolimit
@@ -75,6 +75,6 @@ after the statements:
 %26 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=4 symbols=2 references=0 edges=0 containment=3
+     totals instances=22 symbols=2 references=0 edges=0 containment=21
 warnings:
-     Truncation line 1 `search("zqx")`: at least 3 in `search("zqx")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `search("zqx")`: at least 1 symbol in `search("zqx")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

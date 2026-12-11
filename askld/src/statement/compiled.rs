@@ -70,8 +70,9 @@
 //!
 //! A walk that ran past its budget, a root whose own rows ran past theirs:
 //! every statement of the core is CUT, and what the read kept is returned
-//! all the same.  A statement whose rows ran past the read cap is cut, and
-//! so is every statement read back out from it.  Each kept row is a true row
+//! all the same.  A statement whose rows ran past the read cap (more than
+//! `cap` symbols, or past the kept-rows budget) is cut, and so is every statement
+//! read back out from it.  Each kept row is a true row
 //! of the full reduction (rule (c) of A5; the argument, with the pairs, is
 //! in `index::db_diesel::read::compiled`).  The answer carries the "at least
 //! N" notice on each cut statement ([`at_least`]).
@@ -184,10 +185,14 @@
 //!   for a core of any size from the facts the read returns when its root
 //!   kept no row (unit A5c, [`emptiness_note`], which states the reading
 //!   the notes are true under, OPEN (A5c)).
-//! - OPEN (A4): every statement's rows are read to the request's read cap
-//!   (the safety cap every discovery read has, `LIMIT cap+1`), its walks to
-//!   the plan's budgets.  Alternative: the budgets alone, which would let
-//!   one statement draw up to 30,000 rows.
+//! - OPEN (A4): every statement's rows are read to the request's read cap,
+//!   its walks to the plan's budgets.  The read cap counts SYMBOLS
+//!   (`DECISIONS.md` §4g, unit U2): a statement keeps the rows of at most
+//!   `cap + 1` symbols, every row of each, within 10 × the cap in rows
+//!   (`index::db_diesel::SymbolCap`, `KEPT_ROWS_PER_CAP`), and its rows are read back by id
+//!   bounded by those ids alone (`ReadBound::by_ids`); "at least N" counts
+//!   symbols.  Alternative: the budgets alone, which would let one statement
+//!   draw up to 30,000 rows.
 //! - OPEN (A4b): one walk serves the pass back out.  A4 walked a statement
 //!   again from the rows kept of its neighbour (at most the read cap), with
 //!   a fresh budget; the core's one read reads it back out from the pairs of
@@ -1181,20 +1186,23 @@ pub(super) fn emptiness_note(
     None
 }
 
-/// The "at least N" notice of a statement a cut walk left a lower bound of.
-/// OPEN (A4): the design gives the words "at least N" and no sentence.
-pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
+/// The "at least N" notice of a statement a cut walk left a lower bound of,
+/// N the SYMBOLS it shows (unit U2: the read cap counts symbols, each with
+/// every row the statement has of it).  OPEN (A4): the design gives the
+/// words "at least N" and no sentence.
+pub(crate) fn at_least(statement: &Statement, symbols: usize) -> Diagnostic {
     let span = statement.command().query_statement_span().clone();
     let text = span.as_str().trim().to_string();
     // A cut statement that kept nothing: "at least 0" would count what was
     // not found, so it says that nothing was found and that there may be
     // some (the owner's wording, 2026-12-04).
-    let found = if rows == 0 {
+    let found = if symbols == 0 {
         format!("none found in `{text}` within the read's limit; there may be some")
     } else {
         format!(
-            "at least {rows} in `{text}`: the read that found them stopped at its limit, so \
-             each is a true match and there may be more"
+            "at least {symbols} {} in `{text}`: the read that found them stopped at its limit, \
+             so each is a true match and there may be more",
+            if symbols == 1 { "symbol" } else { "symbols" }
         )
     };
     Diagnostic::truncation(
@@ -1204,6 +1212,16 @@ pub(crate) fn at_least(statement: &Statement, rows: usize) -> Diagnostic {
              `project(...)`, or fewer hops"
         ),
     )
+}
+
+/// How many symbols a selection shows: what [`at_least`] counts.
+pub(crate) fn symbols_shown(selection: &Selection) -> usize {
+    selection
+        .nodes
+        .iter()
+        .map(|n| n.symbol_id())
+        .collect::<HashSet<_>>()
+        .len()
 }
 
 pub(super) fn failed(
@@ -1480,7 +1498,7 @@ async fn compile_core(
             if lower_bound {
                 state
                     .warnings
-                    .push(at_least(&statement, selection.nodes.len()));
+                    .push(at_least(&statement, symbols_shown(&selection)));
             }
             drop(state);
             ctx.compiled.finals.insert(statement_key(&statement));

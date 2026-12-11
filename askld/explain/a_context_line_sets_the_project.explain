@@ -22,7 +22,7 @@ query:
 core %2
 
 == execution ==
-limits: read=1000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -41,13 +41,13 @@ own reads:
 
 reads of %2:
 optional statements:
-%8 = read %3 step=after:%2 cached_read persistent #0144aabe1e390ccb limit=1001 rows=2 : whole
-%9 = read %3 step=after:%2 cached_read persistent #1d6016fab9c65bcd limit=1001 rows=0 : whole
-%10 = read %3 step=after:%2 cached_read persistent #6b757c90ebc1b5f9 limit=1001 rows=0 : whole
-%11 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%12 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%13 = read %3 step=after:%2 cached_read plain #20d4fbe44c978d79 limit=1001 rows=0 : whole
-%14 = read %3 step=after:%2 cached_read plain #953fa09600ff4d68 limit=1001 rows=2 : whole
+%8 = read %3 step=after:%2 cached_read persistent #0144aabe1e390ccb limit=3 rows=2 : whole
+%9 = read %3 step=after:%2 cached_read persistent #370b9ad544ec5c6c nolimit
+%10 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%11 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%12 = read %3 step=after:%2 cached_read persistent #b57a26e912a612f4 nolimit
+%13 = read %3 step=after:%2 cached_read plain #e61a6b566f065de0 nolimit
+%14 = read %3 step=after:%2 cached_read plain #eac77cbc00f5cde1 nolimit
 
 results:
 value %2 symbols=2 : Set<Instance, whole> 2

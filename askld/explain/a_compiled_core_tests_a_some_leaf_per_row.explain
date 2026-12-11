@@ -20,7 +20,7 @@ query:
 core %1 %2 lines=%3
 
 == execution ==
-limits: read=4 probe=4 edge=0
+limits: read=4 keeps=40 probe=4 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -44,23 +44,24 @@ core %1 %2 root=%1
 %7 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=perrow along=%3 from=%1 per=500000 total=500000 : Set<Instance, cut> 5
-%8 = read %1 step=compiled:%7 cached_read plain #22fde262da3ffece nolimit
-%9 = read %1 step=rows:%7 cached_read persistent #17adc25f033687c1 limit=5 rows=0 : whole
-%10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=5 rows=5 unordered : cut
-%11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=5 rows=1 : whole
-%12 = read %2 step=rows:%7 cached_read persistent #6dd7c0d42956573b limit=5 rows=0 : whole
-%13 = read %2 step=rows:%7 cached_read persistent #6e27c34ff7f4f9ac limit=5 rows=5 unordered : cut
-%14 = read %2 step=rows:%7 cached_read persistent #ec6c7243fd91ff48 limit=5 rows=5 unordered : cut
+%8 = read %1 step=compiled:%7 cached_read plain #76e09bf997b045c8 nolimit
+%9 = read %1 step=rows:%7 cached_read persistent #17adc25f033687c1 limit=5 rows=1 : whole
+%10 = read %1 step=rows:%7 cached_read persistent #7094a47168d73c64 limit=5 rows=4 : whole
+%11 = read %1 step=rows:%7 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%12 = read %1 step=rows:%7 cached_read plain #455f43fc0dc60017 nolimit
+%13 = read %2 step=rows:%7 cached_read persistent #6dd7c0d42956573b limit=5 rows=1 : whole
+%14 = read %2 step=rows:%7 cached_read persistent #6e27c34ff7f4f9ac limit=5 rows=4 : whole
+%15 = read %2 step=rows:%7 cached_read persistent #ec6c7243fd91ff48 limit=6 rows=5 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
 value %2 symbols=5 : Set<Instance, cut> 5
 
 after the statements:
-%15 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
-%16 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
+%16 = read step=answer cached_read persistent #1dd4e09a966a2651 nolimit
+%17 = read step=answer cached_read persistent #4ef2decde04c65a1 nolimit
 
 answer:
-     totals instances=6 symbols=6 references=0 edges=0 containment=5
+     totals instances=6 symbols=6 references=2 edges=2 containment=4
 warnings:
-     Truncation line 1 `some func`: at least 5 in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `some func`: at least 5 symbols in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops

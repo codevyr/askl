@@ -27,16 +27,23 @@
 //!      core_6_survivors AS MATERIALIZED (SELECT … FROM core_1_candidates c
 //!                                       WHERE (c.symbol, c.thing) IN
 //!                                         (SELECT near_symbol, near_thing FROM core_4_kept)),
-//!      -- BACK OUT: the root's rows to the read cap; then each statement's
-//!      -- survivors that pair with (or pass the test against) the rows kept
-//!      -- of its neighbour toward the root, to the read cap
-//!      core_7_out AS MATERIALIZED (SELECT … FROM core_6_survivors c LIMIT cap+1),
-//!      core_8_out AS MATERIALIZED (SELECT … FROM core_5_survivors c
-//!                                 WHERE (c.symbol, c.id) IN (… core_4_kept …
-//!                                       WHERE (near_symbol, near_thing) IN core_7_out)
-//!                                 LIMIT cap+1)
-//! (SELECT 1, id FROM core_7_out) UNION ALL (SELECT 3, id FROM core_8_out)
-//!   UNION ALL (SELECT <2^40 + 4·tag + arm>, count(*) FROM <each bounded step>)
+//!      -- BACK OUT: the root's rows kept to the read cap; then each
+//!      -- statement's survivors that pair with (or pass the test against)
+//!      -- the rows kept of its neighbour toward the root, kept to the read
+//!      -- cap: the rows of at most cap+1 SYMBOLS, within the kept-rows budget
+//!      core_7_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol FROM core_6_survivors c
+//!                                           LIMIT cap+1),
+//!      core_8_out AS MATERIALIZED (SELECT … FROM core_6_survivors c
+//!                                 WHERE c.symbol IN core_7_kept_symbols LIMIT budget+1),
+//!      core_9_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol FROM core_5_survivors c
+//!                                 WHERE <the line's test against core_8_out> LIMIT cap+1),
+//!      core_10_out AS MATERIALIZED (SELECT … FROM core_5_survivors c
+//!                                 WHERE <the line's test against core_8_out>
+//!                                   AND c.symbol IN core_9_kept_symbols LIMIT budget+1)
+//! (SELECT 1, id FROM core_8_out) UNION ALL (SELECT 3, id FROM core_10_out)
+//!   UNION ALL (SELECT -1, 0 WHERE count(core_7_kept_symbols) > cap
+//!                              OR count(core_8_out) > budget)    -- and of 3
+//!   UNION ALL (SELECT <2^40 + 8·tag + arm>, count(*) FROM <each bounded step>)
 //! ```
 //!
 //! The inward pass is the nested test of `7-ir.md` §3; the pass back out is
@@ -74,8 +81,20 @@
 //!
 //! Every walk is bounded (`plan::Budgets`: about 30,000 references from a
 //! target, about 500,000 rows for an extent), the root's own rows too, and
-//! each statement's rows are kept to the request's read cap (`LIMIT cap+1`,
-//! the "+1" saying there were more).
+//! so is every drive from a walk into the tables ([`Steps::driven`],
+//! counted as walked); each statement's rows are kept to the request's read
+//! cap.
+//!
+//! THE READ CAP COUNTS SYMBOLS (`DECISIONS.md` §4g, unit U2;
+//! [`SymbolCap`]): a statement keeps the rows of at most `cap + 1` symbols,
+//! every row it has of each, and at most `cap × KEPT_ROWS_PER_CAP` rows in
+//! all (the kept-rows budget, 10,000 at the default cap; not the extent
+//! budget, which bounds walks and drives: [`Steps::kept_to_cap`]).  It is cut when it found more than
+//! `cap` symbols or its rows ran past the budget, which the read says by a
+//! mark of its own, `(-tag, 0)`: the rows returned carry no symbol, so the
+//! engine cannot count them.  Under the law one symbol brings all its
+//! things (`init_module`: 9,714 rows; a directory: 1,524 places), and a cap
+//! on rows cut answers whole in symbols.
 //!
 //! A CUT WALK KEEPS WHAT IT FOUND AS A LOWER BOUND (decisions 11, 12): a
 //! step that ran past its budget is told by its count (below), and every
@@ -115,11 +134,19 @@
 //!    child), which by induction lies on a full match; the core is a tree,
 //!    so replacing that match's part beyond the line by this row and its own
 //!    subtree's match gives a full match through this row.
-//! 4. The read cap only drops rows of a statement's `out` step, possibly
-//!    some places of a thing, and what is read from it outward only drops
-//!    rows too: a pair or a test keyed by the thing of a kept row holds for
-//!    every place of it, and one keyed by a dropped instance or a dropped
-//!    place is lost, never made.  (3) holds for whatever rows `out` kept.
+//! 4. The read cap only drops rows of a statement's `out` step: the rows of
+//!    the symbols past the `cap + 1` kept (whole symbols, every survivor row
+//!    of each), or, past the kept-rows budget, rows of a kept symbol, possibly
+//!    some places of a thing.  `out` is a subset of the survivors, so (3)
+//!    holds for whatever rows it kept; and what is read from it outward only
+//!    drops rows too: a pair or a test keyed by the thing of a kept row holds
+//!    for every place of it, and one keyed by a dropped instance, place or
+//!    symbol is lost, never made.  Choosing the symbols reads the survivors
+//!    (`SELECT DISTINCT … LIMIT cap+1`), it adds no row: every row of `out`
+//!    is a survivor that passed the line's test.  A drive bounded by its
+//!    budget ([`Steps::driven`]) drops candidates as a cut walk drops pairs:
+//!    by (1) a candidate is still admitted only by a kept pair, so the read
+//!    is cut, never wrong.
 //!
 //! A leaf tested per row (below) keeps a thing on a hit at any of its
 //! rows; a row left undecided cuts the read unless another row of its thing
@@ -137,7 +164,7 @@
 //! A line marked [`CoreLine::tested`] (the engine's rule: a `some` leaf
 //! whose parent's ids are given) is not walked to the walk budget.  Its
 //! parent's survivors are decided per row, and the leaf's rows are streamed
-//! out to the read cap (the step numbers are those of a core of two
+//! out, kept to the read cap (the step numbers are those of a core of two
 //! statements with both arms; the steps of an arm the line does not have
 //! are left out):
 //!
@@ -158,16 +185,20 @@
 //! core_16_decided      the things of the rows a hit decided, in either round
 //! ... survivors: (c.symbol, c.thing) IN (SELECT symbol, thing FROM core_16_decided)
 //!                      AND the other lines
-//! core_18_out          the parent's rows kept, to the read cap
-//! core_19_outermost, core_20_stream_held, core_21_stream_referred
-//! core_22_out          the leaf: (what the outermost kept rows hold, that is a
+//! core_18/19_out       the parent's rows kept, to the read cap (in symbols)
+//! core_20_outermost, core_21_stream_held, core_22_stream_referred,
+//! core_23_driven       (the referred stream's drive, bounded)
+//! core_24_stream       the leaf: (what the outermost kept rows hold, that is a
 //!                      row of the leaf) UNION ALL (the leaf's instances of what
-//!                      ANY kept row refers to, held by none of the outermost),
-//!                      LIMIT cap+1
+//!                      ANY kept row refers to, held by none of the outermost)
+//! core_25/26_out       the stream kept to the read cap, as any statement's rows
+//!                      (the rows of at most cap+1 symbols, unit U2)
 //! UNION ALL (SELECT 0, 0 WHERE a row is undecided after round 2, and no row
 //!                      of its thing was decided)
-//! UNION ALL (SELECT -<leaf>, 0 WHERE the leaf has fewer than cap+1 rows and a
-//!                      stream arm ran past the extent budget)
+//! UNION ALL (SELECT -<leaf>, 0 WHERE a stream arm or its drive ran past the
+//!                      extent budget)
+//! UNION ALL (SELECT -<leaf>, 0 WHERE the stream has more than cap symbols or
+//!                      more rows than the kept-rows budget)
 //! ```
 //!
 //! WHY IT IS TRUE.  A row is decided only on a hit: a held instance, or a
@@ -187,9 +218,10 @@
 //! row around it; the referred arm reads the references of EVERY kept row,
 //! since a relation row is attributed only to the declaration it sits
 //! directly in, the critic's amendment 3), and the two arms are disjoint by
-//! the anti-join, so N streamed rows are N distinct rows.  With cap+1 rows
-//! it is cut by the cap; with fewer, it is cut only when a stream arm ran
-//! past the extent budget (the negative mark), which cuts the leaf alone:
+//! the anti-join, so N streamed rows are N distinct rows.  With more than
+//! cap symbols it is cut by the cap (unit U2: it keeps the rows of cap+1
+//! of them); otherwise it is cut only when a stream arm or its drive ran
+//! past the extent budget (the negative marks), which cuts the leaf alone:
 //! the parent was decided without it.
 //!
 //! THE BUDGETS (`7-ir.md` §4 rule 3).  Round 1 reads at most `k + 1` rows
@@ -245,7 +277,7 @@
 //! ([`CoreBelow`]):
 //!
 //! ```text
-//! UNION ALL (SELECT <tag + 2^32>, c.id FROM core_9_candidates c LIMIT cap+1)
+//! UNION ALL (SELECT <tag + 2^32>, c.id FROM <core_9_candidates kept to the read cap> c)
 //! ```
 //!
 //! It is what the notice of a slot passed over asks of the statements below
@@ -282,8 +314,9 @@
 //!
 //! Every step bounded by a budget of its own (the root's own rows when not
 //! given; each walk: the references of an extent walk, the fenced points of
-//! a walk from a target, the pairs of a containment walk) is returned as
-//! one row `(2^40 + 4·tag + arm, count(*))` ([`CoreWalked`],
+//! a walk from a target, the pairs of a containment walk; each drive from a
+//! walk into the tables, unit U2) is returned as
+//! one row `(2^40 + 8·tag + arm, count(*))` ([`CoreWalked`],
 //! [`WalkedArm`]): `tag` the statement walked to.  The count is the one the
 //! overflow row made before, `(SELECT count(*) FROM step) > budget` under
 //! an `OR`: with no step past its budget every such count was taken
@@ -429,10 +462,11 @@ pub struct CoreKept {
     pub tag: usize,
     /// The statement's rows that lie on a full match: canonical.
     pub ids: Set<SymbolInstanceId, Whole>,
-    /// A walk ran past its budget, or the statement's rows ran past the
-    /// read cap, or its neighbour toward the root was cut (its rows were
-    /// read from part of that neighbour's): the ids are true rows but not
-    /// necessarily all of them.
+    /// A walk or a drive ran past its budget, or the statement's rows ran
+    /// past the read cap (more than `cap` symbols) or the kept-rows budget, or its
+    /// neighbour toward the root was cut (its rows were read from part of
+    /// that neighbour's): the ids are true rows but not necessarily all of
+    /// them.
     pub cut: bool,
 }
 
@@ -440,7 +474,8 @@ pub struct CoreKept {
 /// candidates.  The read reached it from the candidates of `from`, a
 /// statement in its braces, and from nothing else: they are its rows that
 /// relate along that line to `from`'s candidates, and its parent (beyond it,
-/// read later) had no part in them.  Read to the read cap.
+/// read later) had no part in them.  Kept to the read cap as a statement's
+/// rows are (the rows of at most `cap + 1` symbols, unit U2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoreBelow {
     pub tag: usize,
@@ -472,6 +507,13 @@ pub enum WalkedArm {
     /// A walk along containment either way: the pairs, to the extent budget
     /// ([`CountedWalk::HeldBy`], [`CountedWalk::Holding`]).
     Contained,
+    /// The DRIVE from a walk into the tables (unit U2, [`Steps::driven`]):
+    /// the statement's rows the walk's keys name, every instance of a
+    /// symbol a reference names, every place of a container, to the extent
+    /// budget.  One symbol may bring many rows, so the drive is bounded by
+    /// its own budget and counted as walked: past it, the read is cut (a cut
+    /// there only drops rows, as a cut walk does).
+    Driven,
 }
 
 impl WalkedArm {
@@ -481,6 +523,7 @@ impl WalkedArm {
             WalkedArm::Referred => 1,
             WalkedArm::Referring => 2,
             WalkedArm::Contained => 3,
+            WalkedArm::Driven => 4,
         }
     }
 
@@ -489,7 +532,8 @@ impl WalkedArm {
             0 => WalkedArm::Own,
             1 => WalkedArm::Referred,
             2 => WalkedArm::Referring,
-            _ => WalkedArm::Contained,
+            3 => WalkedArm::Contained,
+            _ => WalkedArm::Driven,
         }
     }
 
@@ -498,7 +542,7 @@ impl WalkedArm {
         match self {
             WalkedArm::Own => budgets.root_rows,
             WalkedArm::Referring => budgets.target_walk,
-            WalkedArm::Referred | WalkedArm::Contained => budgets.extent_walk,
+            WalkedArm::Referred | WalkedArm::Contained | WalkedArm::Driven => budgets.extent_walk,
         }
     }
 }
@@ -872,13 +916,18 @@ fn relates(
 struct Steps<'a> {
     vis: &'a EphVisibility,
     budgets: WalkBudgets,
-    limit: ReadLimit,
+    /// What a statement's rows are kept to (unit U2): the rows of at most
+    /// `cap + 1` symbols, within the kept-rows budget (10 × the cap).
+    cap: SymbolCap,
     relations: Vec<Relation>,
     next: usize,
     /// Rows the outer query returns besides the statements' rows, each
     /// `(tag, condition)`: tag 0 cuts every statement (a tested row left
-    /// undecided), a negative tag `-t` the statement tagged `t` alone (a
-    /// tested leaf whose stream ran past its budget).
+    /// undecided), a negative tag `-t` the statement tagged `t` (and what
+    /// is read out from it): past the read cap in symbols or past the row
+    /// budget ([`Steps::kept_to_cap`]), or a tested leaf whose stream ran
+    /// past its budget; `-(BELOW_TAG + t)` the rows below `t`
+    /// ([`CoreBelow`]) past the cap.
     marks: Vec<(i64, String)>,
     /// What the read returns when the root kept no row (unit A5c), each
     /// `(fact, condition)`: see [`CoreFact`].
@@ -899,10 +948,13 @@ struct Steps<'a> {
 /// and facts tag 0 or a negated tag.
 const BELOW_TAG: i64 = 1 << 32;
 
-/// The rows of [`CoreWalked`] are tagged `WALKED_TAG + 4 · tag + arm`
+/// The rows of [`CoreWalked`] are tagged `WALKED_TAG + ARMS · tag + arm`
 /// ([`WalkedArm::code`]), the step's `count(*)` as the id: above every
 /// statement's and every [`BELOW_TAG`] row's tag.
 const WALKED_TAG: i64 = 1 << 40;
+
+/// How many arm codes a statement's [`CoreWalked`] rows are spaced by.
+const ARMS: i64 = 8;
 
 /// `coalesce((<predicate>) AND NOT symbols.folded, false)` of `node`, over
 /// the unaliased `symbols`, `symbol_instances`, `projects` and `objects`:
@@ -996,39 +1048,65 @@ impl Steps<'_> {
     /// `file("…/bt-bmc.c") { has "cleanup_module" or "init_module" }` read
     /// 20,304 symbols by the trigram index (47 ms) after most starts, where
     /// the walk's 80 rows take 0.3 ms (`15-plan-flips-diagnosis.md`, f6).
-    /// Driven, the read costs a lookup per row the walk read (at most its
-    /// budget), whatever the words are.  The keys are distinct, so each row
-    /// comes once, as it did from the test.
+    /// The keys are distinct, so each row comes once, as it did from the
+    /// test.
+    ///
+    /// THE DRIVE IS BOUNDED AND COUNTED AS WALKED (unit U2).  A key that is
+    /// a symbol brings every instance of it (`init_module`: 9,714), so a
+    /// drive costs what the rows it reaches number, not what the walk read:
+    /// it is a step of its own, read to the extent budget and counted
+    /// ([`WalkedArm::Driven`]) for the statement `tag`; past its budget the
+    /// read is cut, as by a walk past its own (the drive only drops rows).
+    /// `tag` `None`: the stream of a tested leaf, which keeps its own mark
+    /// (the step is returned to be named in it, bounded the same).
     fn driven(
+        &mut self,
+        tag: Option<usize>,
         q: CurrentIdQuery<'static>,
         walk: &RelationName,
         drive: Drive,
-    ) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
+    ) -> RelationName {
         let q = q.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(drive.names()));
-        Box::new(
-            relation::Spliced::new()
-                .sql(format!(
-                    "SELECT {ROW_OF_C} FROM (SELECT DISTINCT {} FROM {walk}) w \
-                     CROSS JOIN LATERAL (",
-                    drive.keys()
-                ))
-                .part(Self::select_rows(q))
-                .sql(" OFFSET 0) c"),
-        )
+        let body = relation::Spliced::new()
+            .sql(format!(
+                "SELECT {ROW_OF_C} FROM (SELECT DISTINCT {} FROM {walk}) w \
+                 CROSS JOIN LATERAL (",
+                drive.keys()
+            ))
+            .part(Self::select_rows(q))
+            .sql(" OFFSET 0) c");
+        self.drive_step(tag, body)
+    }
+
+    /// A drive into the tables as a step of its own, bounded by the extent
+    /// budget: counted as walked for `tag` ([`Self::driven`]), or, for a
+    /// tested leaf's stream (`None`), with its `LIMIT` in its text.
+    fn drive_step(&mut self, tag: Option<usize>, body: relation::Spliced) -> RelationName {
+        let name = self.name("driven");
+        let budget = bound(self.budgets.extent_walk);
+        match tag {
+            Some(tag) => {
+                let relation = Relation::new(name, body).counted(budget);
+                self.walked
+                    .push((tag, WalkedArm::Driven, relation.name().clone()));
+                self.push(relation)
+            }
+            None => self.push(Relation::new(
+                name,
+                body.sql(format!(" LIMIT {}", budget + 1)),
+            )),
+        }
     }
 
     /// THE ROWS OF THE THINGS a walk from a child names (`(symbol, thing)`
     /// pairs), a statement's rows ([`Self::rows_of`] of `node`): every place
     /// of each thing, so a statement's rows are whole things.  Two arms, each
     /// driven from the walk's distinct keys by a fenced `LATERAL`, as
-    /// [`Self::driven`]: a thing that is its own row by its primary key, a
-    /// container by its symbol and the type `Containment` (bound), through
-    /// `symbol_instances (symbol, instance_type, layer)`.
-    fn driven_things(
-        &self,
-        node: &CoreNode,
-        walk: &RelationName,
-    ) -> [Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>; 2] {
+    /// [`Self::driven`], and each a drive bounded and counted as walked: a
+    /// thing that is its own row by its primary key, a container by its
+    /// symbol and the type `Containment` (bound), through `symbol_instances
+    /// (symbol, instance_type, layer)`.
+    fn driven_things(&mut self, node: &CoreNode, walk: &RelationName) -> [RelationName; 2] {
         use crate::schema_diesel::symbol_instances;
         let own = self
             .rows_of(node)
@@ -1041,28 +1119,81 @@ impl Steps<'_> {
                 "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
             ))
             .filter(symbol_instances::instance_type.eq(InstanceType::Containment as i32));
-        let arm = |keys: &str,
-                   q: CurrentIdQuery<'static>|
-         -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
-            Box::new(
-                relation::Spliced::new()
-                    .sql(format!(
-                        "SELECT {ROW_OF_C} FROM ({keys}) w CROSS JOIN LATERAL ("
-                    ))
-                    .part(Self::select_rows(q))
-                    .sql(" OFFSET 0) c"),
-            )
+        let arm = |keys: &str, q: CurrentIdQuery<'static>| -> relation::Spliced {
+            relation::Spliced::new()
+                .sql(format!(
+                    "SELECT {ROW_OF_C} FROM ({keys}) w CROSS JOIN LATERAL ("
+                ))
+                .part(Self::select_rows(q))
+                .sql(" OFFSET 0) c")
         };
         [
-            arm(
-                &format!("SELECT DISTINCT symbol, thing FROM {walk} WHERE thing <> 0"),
-                own,
+            self.drive_step(
+                Some(node.tag),
+                arm(
+                    &format!("SELECT DISTINCT symbol, thing FROM {walk} WHERE thing <> 0"),
+                    own,
+                ),
             ),
-            arm(
-                &format!("SELECT DISTINCT symbol FROM {walk} WHERE thing = 0"),
-                places,
+            self.drive_step(
+                Some(node.tag),
+                arm(
+                    &format!("SELECT DISTINCT symbol FROM {walk} WHERE thing = 0"),
+                    places,
+                ),
             ),
         ]
+    }
+
+    /// The rows of a step, as an arm of a union.
+    fn rows_from(step: &RelationName) -> Box<dyn diesel::query_builder::QueryFragment<Pg> + Send> {
+        Box::new(relation::Spliced::new().sql(format!("SELECT {ROW_OF_C} FROM {step} c")))
+    }
+
+    /// A STATEMENT'S ROWS KEPT TO THE READ CAP (unit U2, [`SymbolCap`]):
+    /// of the rows of `source` that pass `test` (a condition on its row
+    /// `c`), the rows of at most `cap + 1` SYMBOLS, every such row of each,
+    /// at most the kept-rows budget (10 × the cap) of rows in all.  Two steps: the symbols
+    /// kept, `SELECT DISTINCT c.symbol … LIMIT cap+1`, then the rows of
+    /// those symbols, tested against them by a hash (unit Q3) and bounded
+    /// by the kept-rows budget.  A mark of tag `mark` (negated) says the rows are
+    /// cut: more than `cap` symbols, or rows past the budget.  No order:
+    /// which symbols a cut keeps is the executor's (cut reads stay
+    /// unordered).
+    fn kept_to_cap(
+        &mut self,
+        mark: i64,
+        source: &RelationName,
+        test: Option<String>,
+    ) -> RelationName {
+        let symbols_limit = self.cap.symbols().get();
+        let rows_limit = self.cap.rows().get();
+        let filter = test
+            .as_ref()
+            .map(|t| format!(" WHERE {t}"))
+            .unwrap_or_default();
+        let symbols = self.raw(
+            "kept_symbols",
+            format!(
+                "SELECT DISTINCT c.symbol AS symbol FROM {source} c{filter} LIMIT {symbols_limit}"
+            ),
+        );
+        let and = test.map(|t| format!("{t} AND ")).unwrap_or_default();
+        let out = self.raw(
+            "out",
+            format!(
+                "SELECT {ROW_OF_C} FROM {source} c WHERE {and}{} LIMIT {rows_limit}",
+                symbols.hashed("c.symbol", "symbol")
+            ),
+        );
+        self.marks.push((
+            -mark,
+            format!(
+                "(SELECT count(*) FROM {symbols}) >= {symbols_limit} \
+                 OR (SELECT count(*) FROM {out}) >= {rows_limit}"
+            ),
+        ));
+        out
     }
 
     /// A statement's candidates when nothing is walked to it: its ids when
@@ -1118,7 +1249,8 @@ impl Steps<'_> {
                 let walk = self.push(referred);
                 self.walked
                     .push((node.tag, WalkedArm::Referred, walk.clone()));
-                arms.push(Self::driven(self.rows_of(node), &walk, Drive::Symbol));
+                let rows = self.driven(Some(node.tag), self.rows_of(node), &walk, Drive::Symbol);
+                arms.push(Self::rows_from(&rows));
                 walks.push((PairKind::Referred, walk));
             } else {
                 // A walk from a target: the references to the seed's
@@ -1136,7 +1268,9 @@ impl Steps<'_> {
                     Relation::new(name, references_to::walk_referring_paired(&points, vis));
                 self.push(points);
                 let walk = self.push(around);
-                arms.extend(self.driven_things(node, &walk));
+                for rows in self.driven_things(node, &walk) {
+                    arms.push(Self::rows_from(&rows));
+                }
                 walks.push((PairKind::Referring, walk));
             }
         }
@@ -1155,10 +1289,13 @@ impl Steps<'_> {
             self.walked
                 .push((node.tag, WalkedArm::Contained, walk.clone()));
             if seed_is_parent {
-                arms.push(Self::driven(self.rows_of(node), &walk, Drive::Instance));
+                let rows = self.driven(Some(node.tag), self.rows_of(node), &walk, Drive::Instance);
+                arms.push(Self::rows_from(&rows));
                 walks.push((PairKind::Held, walk));
             } else {
-                arms.extend(self.driven_things(node, &walk));
+                for rows in self.driven_things(node, &walk) {
+                    arms.push(Self::rows_from(&rows));
+                }
                 walks.push((PairKind::Holding, walk));
             }
         }
@@ -1535,8 +1672,10 @@ impl Steps<'_> {
     /// (the rows kept of the nearer statement) to the read cap: what the
     /// outermost of them hold (each held instance is reached from one), then
     /// the instances of what any of them refers to that none of them holds,
-    /// each arm bounded by the extent budget.  A stream cut by its budget
-    /// before the cap cuts the leaf alone (a negative mark).
+    /// each arm (and the drive of the second) bounded by the extent budget,
+    /// the stream kept to the read cap as any statement's rows
+    /// ([`Self::kept_to_cap`]).  A stream cut by its budget cuts the leaf
+    /// alone (a negative mark).
     fn tested_out(&mut self, leaf: &CoreNode, edge: Edge, out: &RelationName) -> RelationName {
         let vis = self.vis;
         let budget = bound(self.budgets.extent_walk);
@@ -1582,10 +1721,12 @@ impl Steps<'_> {
                     crate::db_diesel::fragments::contains("h", "symbol_instances")
                 )));
             }
-            arms.push(Self::driven(q, &referred, Drive::Symbol));
+            let rows = self.driven(None, q, &referred, Drive::Symbol);
+            arms.push(Self::rows_from(&rows));
             walks.push(referred);
+            walks.push(rows);
         }
-        let name = self.name("out");
+        let name = self.name("stream");
         let mut body = relation::Spliced::new().sql(format!("SELECT {ROW_OF_C} FROM ("));
         for (i, arm) in arms.into_iter().enumerate() {
             body = body
@@ -1593,28 +1734,21 @@ impl Steps<'_> {
                 .part(arm)
                 .sql(")");
         }
-        let leaf_out = self.push(Relation::new(
-            name,
-            body.sql(format!(") c LIMIT {}", self.limit.get())),
-        ));
+        let stream = self.push(Relation::new(name, body.sql(") c")));
         let past: Vec<String> = walks
             .iter()
             .map(|w| format!("(SELECT count(*) FROM {w}) > {budget}"))
             .collect();
-        self.marks.push((
-            -(leaf.tag as i64),
-            format!(
-                "(SELECT count(*) FROM {leaf_out}) < {} AND ({})",
-                self.limit.get(),
-                past.join(" OR ")
-            ),
-        ));
-        leaf_out
+        self.marks.push((-(leaf.tag as i64), past.join(" OR ")));
+        // Kept to the read cap as any statement's rows are: the rows of at
+        // most `cap + 1` symbols (unit U2).
+        self.kept_to_cap(leaf.tag as i64, &stream, None)
     }
 
     /// BACK OUT: the rows kept of each statement beyond `near`, whose rows
     /// kept are `out`: its survivors that pair with (or pass the test
-    /// against) them, to the read cap.  Pushes `(tag, out)` in pre-order.
+    /// against) them, kept to the read cap ([`Self::kept_to_cap`]: the rows
+    /// of at most `cap + 1` symbols).  Pushes `(tag, out)` in pre-order.
     fn outward(&mut self, near: Inward, out: RelationName, kept: &mut Vec<(usize, RelationName)>) {
         kept.push((near.tag, out.clone()));
         for (edge, beyond_is_child, read, beyond) in near.lines {
@@ -1648,14 +1782,8 @@ impl Steps<'_> {
                     test
                 }
             };
-            let beyond_out = self.raw(
-                "out",
-                format!(
-                    "SELECT {ROW_OF_C} FROM {} c WHERE {test} LIMIT {}",
-                    beyond.survivors,
-                    self.limit.get()
-                ),
-            );
+            let beyond_out =
+                self.kept_to_cap(beyond.tag as i64, &beyond.survivors.clone(), Some(test));
             self.outward(beyond, beyond_out, kept);
         }
     }
@@ -1696,7 +1824,7 @@ impl CoreRead {
         let mut steps = Steps {
             vis,
             budgets: self.budgets,
-            limit,
+            cap: SymbolCap::of_limit(limit),
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
@@ -1707,16 +1835,18 @@ impl CoreRead {
         };
         let candidates = steps.own_candidates(&self.root);
         let root = steps.inward(&self.root, candidates);
-        let root_out = steps.raw(
-            "out",
-            format!(
-                "SELECT {ROW_OF_C} FROM {} c LIMIT {}",
-                root.survivors,
-                limit.get()
-            ),
-        );
+        let root_out = steps.kept_to_cap(root.tag as i64, &root.survivors.clone(), None);
         let mut kept = Vec::new();
         steps.outward(root, root_out.clone(), &mut kept);
+        // What survives below a statement walked to from its child, kept to
+        // the read cap as a statement's rows are (unit U2), its own mark.
+        let below: Vec<(usize, RelationName)> = std::mem::take(&mut steps.below)
+            .into_iter()
+            .map(|(tag, _, candidates)| {
+                let out = steps.kept_to_cap(BELOW_TAG + tag as i64, &candidates, None);
+                (tag, out)
+            })
+            .collect();
         // The facts, behind the gate: asked only when the root kept no row,
         // the gate first so that a core that is not empty reads none of them.
         let gate = format!("NOT EXISTS (SELECT 1 FROM {root_out})");
@@ -1725,11 +1855,10 @@ impl CoreRead {
                 .map(|(tag, out)| {
                     format!("(SELECT {tag}::bigint AS statement, c.id AS id FROM {out} c)")
                 })
-                .chain(steps.below.iter().map(|(tag, _, candidates)| {
+                .chain(below.iter().map(|(tag, out)| {
                     format!(
-                        "(SELECT {}::bigint AS statement, c.id AS id FROM {candidates} c LIMIT {})",
-                        BELOW_TAG + *tag as i64,
-                        limit.get()
+                        "(SELECT {}::bigint AS statement, c.id AS id FROM {out} c)",
+                        BELOW_TAG + *tag as i64
                     )
                 }))
                 .chain(
@@ -1747,7 +1876,7 @@ impl CoreRead {
                 .chain(steps.walked.iter().map(|(tag, arm, step)| {
                     format!(
                         "(SELECT {}::bigint, count(*) FROM {step})",
-                        WALKED_TAG + 4 * *tag as i64 + arm.code()
+                        WALKED_TAG + ARMS * *tag as i64 + arm.code()
                     )
                 }))
                 .collect::<Vec<_>>()
@@ -1768,9 +1897,11 @@ impl CoreRead {
 }
 
 impl CoreRows {
-    /// What the `(tag, id)` rows of `read` under `limit` say: each
-    /// statement's ids, and whether they are a lower bound.
-    fn of(read: &CoreRead, limit: ReadLimit, rows: &[(i64, i64)]) -> Self {
+    /// What the `(tag, id)` rows of `read` say: each statement's ids, and
+    /// whether they are a lower bound.  Whether a statement's rows ran past
+    /// the read cap is the read's own mark (unit U2: the cap counts
+    /// symbols, which the rows here do not carry, [`Steps::kept_to_cap`]).
+    fn of(read: &CoreRead, rows: &[(i64, i64)]) -> Self {
         // How many rows each bounded step walked, with the statement its
         // walk started from (the neighbour toward the root).
         let mut near_of: HashMap<usize, usize> = HashMap::new();
@@ -1786,8 +1917,8 @@ impl CoreRows {
             .filter(|(tag, _)| *tag >= WALKED_TAG)
             .map(|&(tag, n)| {
                 let code = tag - WALKED_TAG;
-                let arm = WalkedArm::of_code(code % 4);
-                let tag = (code / 4) as usize;
+                let arm = WalkedArm::of_code(code % ARMS);
+                let tag = (code / ARMS) as usize;
                 CoreWalked {
                     tag,
                     from: match arm {
@@ -1804,9 +1935,10 @@ impl CoreRows {
         // A step past its budget cuts the read, as the overflow row (`0,
         // 0`) of a bounded step that is not counted does.
         let overflow = rows.iter().any(|(tag, _)| *tag == 0) || walked.iter().any(|w| w.stopped());
-        // A negative tag with id 0 marks the statement it negates cut by
-        // itself (a tested leaf whose stream ran past its budget); with a
-        // positive id it is a fact of an empty core.
+        // A negative tag with id 0 marks the statement it negates cut (its
+        // rows past the read cap in symbols or past the kept-rows budget, or a
+        // tested leaf whose stream ran past its budget), `BELOW_TAG + t` the
+        // rows below `t`; with a positive id it is a fact of an empty core.
         let marked: HashSet<usize> = rows
             .iter()
             .filter(|(tag, id)| *tag < 0 && *id == 0)
@@ -1833,7 +1965,7 @@ impl CoreRows {
         fn walked_up(
             node: &CoreNode,
             overflow: bool,
-            limit: ReadLimit,
+            marked: &HashSet<usize>,
             below_of: &mut HashMap<usize, Vec<i64>>,
             below: &mut Vec<CoreBelow>,
         ) {
@@ -1843,19 +1975,18 @@ impl CoreRows {
                     below.push(CoreBelow {
                         tag: line.node.tag,
                         from: node.tag,
-                        cut: overflow || limit.is_cut(ids.len()),
+                        cut: overflow || marked.contains(&(BELOW_TAG as usize + line.node.tag)),
                         ids: Set::canonical(SymbolInstanceId::all(ids)),
                     });
                 }
-                walked_up(&line.node, overflow, limit, below_of, below);
+                walked_up(&line.node, overflow, marked, below_of, below);
             }
         }
-        walked_up(&read.root, overflow, limit, &mut below_of, &mut below);
+        walked_up(&read.root, overflow, &marked, &mut below_of, &mut below);
         let mut kept = Vec::new();
         struct Walk<'a> {
             overflow: bool,
             marked: &'a HashSet<usize>,
-            limit: ReadLimit,
         }
         fn walk(
             node: &CoreNode,
@@ -1865,10 +1996,7 @@ impl CoreRows {
             kept: &mut Vec<CoreKept>,
         ) {
             let ids = by_tag.remove(&node.tag).unwrap_or_default();
-            let cut = how.overflow
-                || near_cut
-                || how.limit.is_cut(ids.len())
-                || how.marked.contains(&node.tag);
+            let cut = how.overflow || near_cut || how.marked.contains(&node.tag);
             kept.push(CoreKept {
                 tag: node.tag,
                 ids: Set::canonical(SymbolInstanceId::all(ids)),
@@ -1881,7 +2009,6 @@ impl CoreRows {
         let how = Walk {
             overflow,
             marked: &marked,
-            limit,
         };
         walk(&read.root, false, &how, &mut by_tag, &mut kept);
         let held: HashSet<CoreFact> = rows
@@ -1930,7 +2057,7 @@ impl Index {
         // call a whole read cut.  Each statement's cut is in `CoreRows`.
         let rows: std::sync::Arc<Vec<(i64, i64)>> =
             self.cached_load(read.render(&vis, limit)).await?;
-        Ok(CoreRows::of(read, limit, &rows))
+        Ok(CoreRows::of(read, &rows))
     }
 }
 
@@ -2030,41 +2157,67 @@ mod tests {
             ", core_2_walk_referred AS MATERIALIZED (SELECT pd.id AS near, \
                pd.symbol AS near_symbol, CASE WHEN pd.instance_type = $",
             " THEN 0 ELSE pd.id END AS near_thing, sr.to_symbol AS symbol ",
-            ", core_3_candidates AS MATERIALIZED ((",
-            ", core_4_walk_referred AS MATERIALIZED (SELECT pd.id AS near, ",
-            ", core_5_candidates AS MATERIALIZED ((",
+            // Each statement walked to is driven from its walk, the drive a
+            // step of its own, bounded by the extent budget (unit U2).
+            ", core_3_driven AS MATERIALIZED (SELECT c.symbol AS symbol, ",
+            "FROM (SELECT DISTINCT symbol FROM core_2_walk_referred) w CROSS JOIN LATERAL (SELECT ",
+            " OFFSET 0) c LIMIT 500001) ",
+            ", core_4_candidates AS MATERIALIZED ((SELECT c.symbol AS symbol, c.id AS id, \
+               c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
+               c.nesting_level AS nesting_level, c.thing AS thing FROM core_3_driven c)) ",
+            ", core_5_walk_referred AS MATERIALIZED (SELECT pd.id AS near, ",
+            ", core_7_candidates AS MATERIALIZED ((",
             // A parent is keyed by its thing, the child it refers to by its
             // symbol.
-            ", core_6_kept AS MATERIALIZED (SELECT DISTINCT w.near_symbol AS near_symbol, \
-               w.near_thing AS near_thing, w.symbol AS symbol \
-               FROM core_4_walk_referred w WHERE (w.symbol IN (SELECT symbol FROM core_5_candidates)) IS TRUE)",
-            ", core_7_survivors AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
-               c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
-               c.nesting_level AS nesting_level, c.thing AS thing FROM core_3_candidates c \
-               WHERE (((c.symbol, c.thing) IN (SELECT near_symbol, near_thing FROM core_6_kept)) IS TRUE))",
             ", core_8_kept AS MATERIALIZED (SELECT DISTINCT w.near_symbol AS near_symbol, \
                w.near_thing AS near_thing, w.symbol AS symbol \
-               FROM core_2_walk_referred w WHERE (w.symbol IN (SELECT symbol FROM core_7_survivors)) IS TRUE)",
-            ", core_9_survivors AS MATERIALIZED (",
-            ", core_10_out AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
+               FROM core_5_walk_referred w WHERE (w.symbol IN (SELECT symbol FROM core_7_candidates)) IS TRUE)",
+            ", core_9_survivors AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
                c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
-               c.nesting_level AS nesting_level, c.thing AS thing FROM core_9_survivors c LIMIT 9)",
-            "FROM core_7_survivors c WHERE ((c.symbol IN (SELECT w.symbol FROM core_8_kept w \
-               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_10_out)) IS TRUE)) IS TRUE) LIMIT 9)",
-            "FROM core_5_candidates c WHERE ((c.symbol IN (SELECT w.symbol FROM core_6_kept w \
-               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_11_out)) IS TRUE)) IS TRUE) LIMIT 9)",
-            // Each statement walked to is driven from its walk.
-            "FROM (SELECT DISTINCT symbol FROM core_2_walk_referred) w CROSS JOIN LATERAL (SELECT ",
-            " (SELECT 1::bigint AS statement, c.id AS id FROM core_10_out c) \
-               UNION ALL (SELECT 2::bigint AS statement, c.id AS id FROM core_11_out c) \
-               UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_12_out c) \
-               UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_10_out) ",
+               c.nesting_level AS nesting_level, c.thing AS thing FROM core_4_candidates c \
+               WHERE (((c.symbol, c.thing) IN (SELECT near_symbol, near_thing FROM core_8_kept)) IS TRUE))",
+            ", core_10_kept AS MATERIALIZED (SELECT DISTINCT w.near_symbol AS near_symbol, \
+               w.near_thing AS near_thing, w.symbol AS symbol \
+               FROM core_2_walk_referred w WHERE (w.symbol IN (SELECT symbol FROM core_9_survivors)) IS TRUE)",
+            ", core_11_survivors AS MATERIALIZED (",
+            // THE READ CAP COUNTS SYMBOLS (unit U2): each statement keeps the
+            // rows of at most cap + 1 symbols, every row of each, within the
+            // kept-rows budget (10 × the cap).
+            ", core_12_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_11_survivors c LIMIT 9)",
+            ", core_13_out AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
+               c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
+               c.nesting_level AS nesting_level, c.thing AS thing FROM core_11_survivors c \
+               WHERE (c.symbol IN (SELECT symbol FROM core_12_kept_symbols)) IS TRUE LIMIT 81)",
+            ", core_14_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_9_survivors c WHERE ((c.symbol IN (SELECT w.symbol FROM core_10_kept w \
+               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_13_out)) IS TRUE)) IS TRUE) LIMIT 9)",
+            "FROM core_9_survivors c WHERE ((c.symbol IN (SELECT w.symbol FROM core_10_kept w \
+               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_13_out)) IS TRUE)) IS TRUE) \
+               AND (c.symbol IN (SELECT symbol FROM core_14_kept_symbols)) IS TRUE LIMIT 81)",
+            "FROM core_7_candidates c WHERE ((c.symbol IN (SELECT w.symbol FROM core_8_kept w \
+               WHERE ((w.near_symbol, w.near_thing) IN (SELECT symbol, thing FROM core_15_out)) IS TRUE)) IS TRUE) \
+               AND (c.symbol IN (SELECT symbol FROM core_16_kept_symbols)) IS TRUE LIMIT 81)",
+            " (SELECT 1::bigint AS statement, c.id AS id FROM core_13_out c) \
+               UNION ALL (SELECT 2::bigint AS statement, c.id AS id FROM core_15_out c) \
+               UNION ALL (SELECT 3::bigint AS statement, c.id AS id FROM core_17_out c) ",
+            // Past the cap in symbols, or past the kept-rows budget: the
+            // statement is cut (and what is read out from it).
+            "UNION ALL (SELECT (-1)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_12_kept_symbols) >= 9 \
+               OR (SELECT count(*) FROM core_13_out) >= 81) \
+             UNION ALL (SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_14_kept_symbols) >= 9 \
+               OR (SELECT count(*) FROM core_15_out) >= 81) \
+             UNION ALL (SELECT (-3)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_16_kept_symbols) >= 9 \
+               OR (SELECT count(*) FROM core_17_out) >= 81) ",
+            "UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_13_out) ",
             // Every bounded step says how many rows it walked (unit E8):
-            // the root's own rows, then each walk, tagged by statement and
-            // arm.
-            "UNION ALL (SELECT 1099511627780::bigint, count(*) FROM core_1_candidates) \
-             UNION ALL (SELECT 1099511627785::bigint, count(*) FROM core_2_walk_referred) \
-             UNION ALL (SELECT 1099511627789::bigint, count(*) FROM core_4_walk_referred)",
+            // the root's own rows, then each walk and each drive (unit U2),
+            // tagged by statement and arm.
+            "UNION ALL (SELECT 1099511627784::bigint, count(*) FROM core_1_candidates) \
+             UNION ALL (SELECT 1099511627793::bigint, count(*) FROM core_2_walk_referred) \
+             UNION ALL (SELECT 1099511627796::bigint, count(*) FROM core_3_driven) \
+             UNION ALL (SELECT 1099511627801::bigint, count(*) FROM core_5_walk_referred) \
+             UNION ALL (SELECT 1099511627804::bigint, count(*) FROM core_6_driven)",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -2147,7 +2300,7 @@ mod tests {
                pd.symbol AS symbol, pd.id AS id, CASE WHEN pd.instance_type = $",
             " THEN 0 ELSE pd.id END AS thing FROM core_2_walk_points pt ",
             // Containment walked from the step's own columns (A4d).
-            "core_4_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, \
+            "core_6_walk_holding AS MATERIALIZED (SELECT c.id AS near, c.symbol AS near_symbol, \
                c.thing AS near_thing, o.symbol AS symbol, o.id AS id, \
                CASE WHEN o.instance_type = $",
             " THEN 0 ELSE o.id END AS thing FROM core_1_candidates c JOIN index.symbol_instances o \
@@ -2159,36 +2312,44 @@ mod tests {
                CROSS JOIN LATERAL (",
             "FROM (SELECT DISTINCT symbol FROM core_3_walk_referring WHERE thing = 0) w \
                CROSS JOIN LATERAL (",
-            "FROM (SELECT DISTINCT symbol, thing FROM core_4_walk_holding WHERE thing <> 0) w \
+            "FROM (SELECT DISTINCT symbol, thing FROM core_6_walk_holding WHERE thing <> 0) w \
                CROSS JOIN LATERAL (",
-            "FROM (SELECT DISTINCT symbol FROM core_4_walk_holding WHERE thing = 0) w \
+            "FROM (SELECT DISTINCT symbol FROM core_6_walk_holding WHERE thing = 0) w \
                CROSS JOIN LATERAL (",
             "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol) \
                AND (\"index\".\"symbol_instances\".\"instance_type\" = $",
             // Inward: the middle's candidates against `b`, which is their
             // parent: the per-row tests.
-            "core_7_test_extents AS MATERIALIZED (",
-            "core_7_test_has AS MATERIALIZED (",
-            "core_7_test_refs AS MATERIALIZED (SELECT d.symbol AS symbol ",
+            "core_11_test_extents AS MATERIALIZED (",
+            "core_11_test_has AS MATERIALIZED (",
+            "core_11_test_refs AS MATERIALIZED (SELECT d.symbol AS symbol ",
             // The root against the middle by the pairs.
-            "WHERE ((c.symbol IN (SELECT near_symbol FROM core_9_kept)) IS TRUE \
-               OR (c.id IN (SELECT near FROM core_10_kept)) IS TRUE)",
+            "WHERE ((c.symbol IN (SELECT near_symbol FROM core_13_kept)) IS TRUE \
+               OR (c.id IN (SELECT near FROM core_14_kept)) IS TRUE)",
             // Back out: `b` against the rows kept of the middle, its child:
             // the smaller side.
-            "core_14_test_probes AS MATERIALIZED (SELECT (SELECT count(*) FROM core_6_candidates) \
-               * (SELECT count(DISTINCT symbol) FROM core_14_test_extents) AS probes)",
-            "core_14_test_visits AS MATERIALIZED (SELECT count(*) AS refs FROM (SELECT 1 ",
-            "LIMIT (SELECT probes FROM core_14_test_probes) + 1) x)",
-            "core_14_test_refs AS MATERIALIZED ((SELECT c.id AS id, c.symbol AS symbol, \
-               c.thing AS thing FROM (SELECT DISTINCT symbol FROM core_14_test_extents) n \
-               JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol JOIN core_6_candidates c ON ",
-            "WHERE NOT ((SELECT refs FROM core_14_test_visits) <= (SELECT probes FROM core_14_test_probes))))",
+            "core_20_test_probes AS MATERIALIZED (SELECT (SELECT count(*) FROM core_10_candidates) \
+               * (SELECT count(DISTINCT symbol) FROM core_20_test_extents) AS probes)",
+            "core_20_test_visits AS MATERIALIZED (SELECT count(*) AS refs FROM (SELECT 1 ",
+            "LIMIT (SELECT probes FROM core_20_test_probes) + 1) x)",
+            "core_20_test_refs AS MATERIALIZED ((SELECT c.id AS id, c.symbol AS symbol, \
+               c.thing AS thing FROM (SELECT DISTINCT symbol FROM core_20_test_extents) n \
+               JOIN index.symbol_refs sr ON sr.to_symbol = n.symbol JOIN core_10_candidates c ON ",
+            "WHERE NOT ((SELECT refs FROM core_20_test_visits) <= (SELECT probes FROM core_20_test_probes))))",
             // ... and `b`, a parent, decided per thing.
-            "WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_14_test_has)) IS TRUE \
-               OR ((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_14_test_refs)) IS TRUE) LIMIT 5)",
+            "WHERE (((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_20_test_has)) IS TRUE \
+               OR ((c.symbol, c.thing) IN (SELECT symbol, thing FROM core_20_test_refs)) IS TRUE) \
+               AND (c.symbol IN (SELECT symbol FROM core_21_kept_symbols)) IS TRUE LIMIT 41)",
             // Back out, the middle by its thing.
-            "((c.symbol, c.thing) IN (SELECT w.symbol, w.thing FROM core_9_kept w \
-               WHERE (w.near_symbol IN (SELECT symbol FROM core_12_out)) IS TRUE)) IS TRUE",
+            "((c.symbol, c.thing) IN (SELECT w.symbol, w.thing FROM core_13_kept w \
+               WHERE (w.near_symbol IN (SELECT symbol FROM core_17_out)) IS TRUE)) IS TRUE",
+            // What survives below the middle, walked to from its child, is
+            // kept to the read cap as a statement's rows are (unit U2).
+            "core_23_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_9_candidates c LIMIT 5)",
+            "UNION ALL (SELECT 4294967298::bigint AS statement, c.id AS id FROM core_24_out c)",
+            "UNION ALL (SELECT (-4294967298)::bigint, 0::bigint WHERE \
+               (SELECT count(*) FROM core_23_kept_symbols) >= 5",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
             assert!(sql.contains(&step), "{step}: {sql}");
@@ -2428,9 +2589,10 @@ mod tests {
         let down = text(&reads[0].1.render(&vis, ReadLimit::one_more_than(8)));
         for step in [
             "FROM (SELECT DISTINCT symbol FROM core_2_walk_referred) w CROSS JOIN LATERAL (SELECT ",
-            "AND symbols.id = w.symbol) OFFSET 0) c)",
-            "FROM (SELECT DISTINCT symbol, id FROM core_3_walk_held) w CROSS JOIN LATERAL (SELECT ",
-            "AND symbols.id = w.symbol AND symbol_instances.id = w.id) OFFSET 0) c)",
+            // Each drive a step of its own, bounded (unit U2).
+            "AND symbols.id = w.symbol) OFFSET 0) c LIMIT 500001)",
+            "FROM (SELECT DISTINCT symbol, id FROM core_4_walk_held) w CROSS JOIN LATERAL (SELECT ",
+            "AND symbols.id = w.symbol AND symbol_instances.id = w.id) OFFSET 0) c LIMIT 500001)",
         ] {
             assert!(down.contains(step), "{step}: {down}");
         }
@@ -2440,12 +2602,12 @@ mod tests {
         for step in [
             "FROM (SELECT DISTINCT symbol, thing FROM core_3_walk_referring WHERE thing <> 0) w \
              CROSS JOIN LATERAL (SELECT ",
-            "AND symbols.id = w.symbol AND symbol_instances.id = w.thing) OFFSET 0) c)",
+            "AND symbols.id = w.symbol AND symbol_instances.id = w.thing) OFFSET 0) c LIMIT 500001)",
             "FROM (SELECT DISTINCT symbol FROM core_3_walk_referring WHERE thing = 0) w \
              CROSS JOIN LATERAL (SELECT ",
-            "FROM (SELECT DISTINCT symbol, thing FROM core_4_walk_holding WHERE thing <> 0) w \
+            "FROM (SELECT DISTINCT symbol, thing FROM core_6_walk_holding WHERE thing <> 0) w \
              CROSS JOIN LATERAL (SELECT ",
-            "FROM (SELECT DISTINCT symbol FROM core_4_walk_holding WHERE thing = 0) w \
+            "FROM (SELECT DISTINCT symbol FROM core_6_walk_holding WHERE thing = 0) w \
              CROSS JOIN LATERAL (SELECT ",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -2455,7 +2617,7 @@ mod tests {
         for step in [
             "FROM (SELECT DISTINCT symbol FROM core_3_tested_pairs) d CROSS JOIN LATERAL (SELECT ",
             "AND symbols.id = d.symbol) LIMIT 1) hit)",
-            "FROM (SELECT DISTINCT symbol FROM core_21_stream_referred) w CROSS JOIN LATERAL (SELECT ",
+            "FROM (SELECT DISTINCT symbol FROM core_22_stream_referred) w CROSS JOIN LATERAL (SELECT ",
         ] {
             assert!(tested.contains(step), "{step}: {tested}");
         }
@@ -2719,14 +2881,16 @@ mod tests {
     /// THE ROWS OF A COMPILED READ ARE THOSE OF THE TEXT BEFORE UNIT Q3:
     /// every core of [`fixture_cores`], under the root layer alone and with
     /// the ephemeral layer, read at a cap that keeps every row (100) and at
-    /// two that cut (8, 1), against the rows the text of `54d812f1` returned
-    /// (recorded from it, [`EXPECTED_FIXTURE_ROWS`]: `(tag, id)`, marks and
-    /// facts included, as a multiset).  A read no cap cuts returns exactly
-    /// those rows.  A read the cap cuts keeps WHICH rows its order gives
-    /// (cut reads stay unordered: a new spelling may read them in another
-    /// order), so there the rule is the cut's own: the same marks and facts,
-    /// every statement cut by the cap still holding `cap + 1` rows, and
-    /// every row one of the rows the read returns uncut.
+    /// two that may cut (8, 1), against the rows the text of `54d812f1`
+    /// returned (recorded from it, [`EXPECTED_FIXTURE_ROWS`]: `(tag, id)`,
+    /// marks and facts included, as a multiset).  A read no cap cuts returns
+    /// exactly those rows.  Under a cap that counts SYMBOLS (unit U2) the
+    /// rule is the cut's own: a statement the read does not call cut holds
+    /// exactly the rows the uncut read gives it (one symbol may have more
+    /// rows than the cap: it is whole); a cut statement holds some of them
+    /// (cut reads stay unordered: which ones is the executor's); the facts
+    /// are those recorded; every row is one of the rows the read returns
+    /// uncut.
     #[tokio::test(flavor = "current_thread")]
     async fn the_rows_of_a_core_are_those_of_the_text_before() -> anyhow::Result<()> {
         use crate::db_diesel::sql::agreement::{database, Fixture};
@@ -2734,6 +2898,7 @@ mod tests {
         let (_node, url) = database(&docker).await?;
         let f = Fixture::load(&url).await?;
         let mut seen = String::new();
+        let mut kept_of: HashMap<String, CoreRows> = HashMap::new();
         for (context, eph) in f.contexts() {
             let vis = EphVisibility::combined(eph);
             for (name, read) in fixture_cores() {
@@ -2743,21 +2908,21 @@ mod tests {
                         f.index.cached_load(read.render(&vis, limit)).await?;
                     // What the text before returned: the counts of rows
                     // walked are unit E8's, in place of its overflow row,
-                    // which a step past its budget gave.
+                    // which a step past its budget gave; the marks of a
+                    // statement past the cap are unit U2's, in place of its
+                    // `cap + 1` rows.
                     let rows_all = rows.to_vec();
+                    let kept = CoreRows::of(&read, &rows_all);
                     let mut rows: Vec<(i64, i64)> = rows
                         .iter()
                         .copied()
-                        .filter(|(tag, _)| *tag < WALKED_TAG)
+                        .filter(|(tag, id)| *tag < WALKED_TAG && !(*tag < 0 && *id == 0))
                         .collect();
-                    if CoreRows::of(&read, limit, &rows_all)
-                        .walked
-                        .iter()
-                        .any(|w| w.stopped())
-                    {
+                    if kept.walked.iter().any(|w| w.stopped()) {
                         rows.push((0, relation::PROBE_OVERFLOW));
                     }
                     rows.sort_unstable();
+                    kept_of.insert(format!("{context} | {name} | {cap}"), kept);
                     seen.push_str(&format!("{context} | {name} | {cap} | {rows:?}\n"));
                 }
             }
@@ -2779,50 +2944,58 @@ mod tests {
         assert_eq!(expected.len(), got.len(), "{seen}");
         let mut uncut: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
         let mut cut_reads = 0;
+        let mut whole_past_rows = 0;
+        let of_tag = |rows: &[(i64, i64)], tag: i64| -> Vec<(i64, i64)> {
+            rows.iter().copied().filter(|(t, _)| *t == tag).collect()
+        };
         for ((read, cap, want), (read_got, cap_got, rows)) in expected.iter().zip(&got) {
             assert_eq!((read, cap), (read_got, cap_got));
             let at = format!("{read} at cap {cap}");
-            let per_tag = |rows: &[(i64, i64)]| {
-                let mut n: HashMap<i64, usize> = HashMap::new();
-                for (tag, _) in rows.iter().filter(|(tag, _)| *tag > 0) {
-                    *n.entry(*tag).or_default() += 1;
-                }
-                n
+            let kept = &kept_of[&format!("{read} | {cap}")];
+            let facts = |rows: &[(i64, i64)]| -> Vec<(i64, i64)> {
+                rows.iter().copied().filter(|(tag, _)| *tag <= 0).collect()
             };
-            let cut_tags = |rows: &[(i64, i64)]| -> Vec<i64> {
-                let mut tags: Vec<i64> = per_tag(rows)
-                    .into_iter()
-                    .filter(|(_, n)| *n > *cap)
-                    .map(|(tag, _)| tag)
-                    .collect();
-                tags.sort_unstable();
-                tags
-            };
+            // The marks of a tested leaf whose stream ran past its budget
+            // and the overflow are recorded; the facts are the same.
+            assert_eq!(facts(rows), facts(want), "{at}: marks and facts");
             if *cap == 100 {
-                assert!(cut_tags(want).is_empty(), "{at}: the fixture fits the cap");
+                assert!(
+                    kept.kept.iter().all(|k| !k.cut) || want.contains(&(0, 0)),
+                    "{at}"
+                );
                 assert_eq!(rows, want, "{at}");
                 uncut.insert(read.clone(), rows.clone());
                 continue;
             }
-            if cut_tags(want).is_empty() && cut_tags(rows).is_empty() {
-                assert_eq!(rows, want, "{at}");
-                continue;
-            }
-            cut_reads += 1;
-            let marks = |rows: &[(i64, i64)]| -> Vec<(i64, i64)> {
-                rows.iter().copied().filter(|(tag, _)| *tag <= 0).collect()
-            };
-            assert_eq!(marks(rows), marks(want), "{at}: marks and facts");
-            assert_eq!(cut_tags(rows), cut_tags(want), "{at}: the statements cut");
             let whole = &uncut[read];
-            for row in rows.iter().filter(|(tag, _)| *tag > 0) {
-                assert!(
-                    whole.contains(row),
-                    "{at}: {row:?} is not a row of the read"
-                );
+            let mut any_cut = false;
+            for k in &kept.kept {
+                let tag = k.tag as i64;
+                let mine = of_tag(rows, tag);
+                if k.cut {
+                    any_cut = true;
+                    for row in &mine {
+                        assert!(
+                            whole.contains(row),
+                            "{at}: {row:?} is not a row of the read"
+                        );
+                    }
+                } else {
+                    assert_eq!(mine, of_tag(whole, tag), "{at}: statement {tag} is whole");
+                    if mine.len() > *cap {
+                        whole_past_rows += 1;
+                    }
+                }
+            }
+            if any_cut {
+                cut_reads += 1;
             }
         }
-        assert!(cut_reads > 10, "the caps cut reads: {cut_reads}");
+        assert!(cut_reads > 3, "the caps cut reads: {cut_reads}");
+        assert!(
+            whole_past_rows > 3,
+            "statements with more rows than the cap are whole: {whole_past_rows}"
+        );
         Ok(())
     }
 
@@ -2926,8 +3099,10 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
 ";
 
     /// The overflow row cuts every statement and their rows stay; a
-    /// statement that came back with as many rows as its limit is cut, and
-    /// so is every statement read back out from it, not its siblings.
+    /// statement the read marks past the read cap (unit U2: more symbols
+    /// than the cap, or rows past the kept-rows budget) is cut, and so is every
+    /// statement read back out from it, not its siblings.  How many rows a
+    /// statement came back with says nothing: one symbol may have many.
     #[test]
     fn a_cut_read_keeps_its_rows_as_a_lower_bound() {
         let leaf = |tag| node(tag, named("x"), vec![]);
@@ -2949,9 +3124,8 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             ),
             budgets: BUDGETS,
         };
-        let limit = ReadLimit::one_more_than(2);
         let cuts = |rows: &[(i64, i64)]| {
-            CoreRows::of(&read, limit, rows)
+            CoreRows::of(&read, rows)
                 .kept
                 .iter()
                 .map(|k| (k.tag, k.ids.ids().len(), k.cut))
@@ -2963,6 +3137,10 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         );
         assert_eq!(
             cuts(&[(1, 5), (2, 6), (2, 9), (2, 10), (3, 7), (4, 8)]),
+            vec![(1, 1, false), (2, 3, false), (3, 1, false), (4, 1, false)]
+        );
+        assert_eq!(
+            cuts(&[(1, 5), (2, 6), (2, 9), (2, 10), (3, 7), (4, 8), (-2, 0)]),
             vec![(1, 1, false), (2, 3, true), (3, 1, true), (4, 1, false)]
         );
         assert_eq!(
@@ -2978,7 +3156,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         // The rows a bounded step walked (unit E8): within its budget they
         // cut nothing; one step past it cuts every statement, as the
         // overflow row does.
-        let walked = |tag: i64, arm: WalkedArm, n: i64| (WALKED_TAG + 4 * tag + arm.code(), n);
+        let walked = |tag: i64, arm: WalkedArm, n: i64| (WALKED_TAG + ARMS * tag + arm.code(), n);
         let within = [
             (1, 5),
             (2, 6),
@@ -2987,13 +3165,14 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             walked(1, WalkedArm::Own, 500_000),
             walked(3, WalkedArm::Referred, 12),
             walked(3, WalkedArm::Contained, 0),
+            walked(3, WalkedArm::Driven, 40),
         ];
         assert_eq!(
             cuts(&within),
             vec![(1, 1, false), (2, 1, false), (3, 1, false), (4, 1, false)]
         );
         assert_eq!(
-            CoreRows::of(&read, limit, &within).walked,
+            CoreRows::of(&read, &within).walked,
             vec![
                 CoreWalked {
                     tag: 1,
@@ -3016,6 +3195,13 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                     rows: 0,
                     budget: 500_000
                 },
+                CoreWalked {
+                    tag: 3,
+                    from: 2,
+                    arm: WalkedArm::Driven,
+                    rows: 40,
+                    budget: 500_000
+                },
             ]
         );
         let past = [(1, 5), (4, 8), walked(4, WalkedArm::Referring, 30_001)];
@@ -3023,7 +3209,13 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             cuts(&past),
             vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
         );
-        assert!(CoreRows::of(&read, limit, &past).walked[0].stopped());
+        assert!(CoreRows::of(&read, &past).walked[0].stopped());
+        // A drive past its budget cuts every statement as a walk does.
+        let driven = [(1, 5), (4, 8), walked(2, WalkedArm::Driven, 500_001)];
+        assert_eq!(
+            cuts(&driven),
+            vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
+        );
     }
 
     /// A LEAF TESTED PER ROW (unit A4f): the given parent's rows decided
@@ -3082,9 +3274,14 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                (SELECT symbol, thing FROM core_16_decided)) IS TRUE)",
             "(c.symbol, c.thing) NOT IN (SELECT symbol, thing FROM core_16_decided)",
             " LIMIT 500001)",
-            ") c LIMIT 5)",
+            // The leaf's stream kept to the read cap as any statement's
+            // rows (unit U2), its drive bounded.
+            "core_25_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
+               FROM core_24_stream c LIMIT 5)",
             "(SELECT (0)::bigint, 0::bigint WHERE EXISTS (SELECT 1 FROM core_7_tested c",
-            "(SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_22_out) < 5 AND ",
+            "(SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_21_stream_held) > 500000 \
+               OR (SELECT count(*) FROM core_22_stream_referred) > 500000 \
+               OR (SELECT count(*) FROM core_23_driven) > 500000)",
             "AND NOT symbols.folded, false)",
         ] {
             let step = step.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -3150,11 +3347,13 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             let row = format!("(SELECT ({tag})::bigint, {code}::bigint {gate}");
             assert!(sql.contains(&row), "{row}: {sql}");
         }
+        // (A statement's own mark of a cut, `(-tag, 0)`, is no fact.)
         for absent in [
             "(SELECT (-1)::bigint, 2::bigint",
-            "(SELECT (-3)::bigint",
-            "(SELECT (-4)::bigint",
-            "(SELECT (-5)::bigint",
+            "(SELECT (-3)::bigint, 1::bigint",
+            "(SELECT (-3)::bigint, 2::bigint",
+            "(SELECT (-4)::bigint, 1::bigint",
+            "(SELECT (-5)::bigint, 1::bigint",
         ] {
             assert!(!sql.contains(absent), "{absent}: {sql}");
         }
@@ -3187,9 +3386,8 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             ),
             budgets: BUDGETS,
         };
-        let limit = ReadLimit::one_more_than(8);
         // Not empty: an ephemeral row of 3 and the root's row; no facts.
-        let rows = CoreRows::of(&read, limit, &[(1, 5), (3, -77), (2, 6), (4, 8)]);
+        let rows = CoreRows::of(&read, &[(1, 5), (3, -77), (2, 6), (4, 8)]);
         assert_eq!(rows.facts, None);
         assert_eq!(rows.kept[2].ids.ids().len(), 1);
         assert_eq!(rows.fact_rows, 0);
@@ -3200,7 +3398,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             CoreFact::Alone(1, 0),
         ];
         let raw: Vec<(i64, i64)> = facts.iter().map(|f| f.row()).collect();
-        let rows = CoreRows::of(&read, limit, &raw);
+        let rows = CoreRows::of(&read, &raw);
         assert_eq!(rows.fact_rows, 3);
         assert!(rows.kept.iter().all(|k| k.ids.ids().is_empty() && !k.cut));
         let f = rows.facts.expect("the root kept no row");

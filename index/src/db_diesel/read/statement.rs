@@ -223,6 +223,9 @@ struct StatementReads<'a> {
     /// The limit every read is written with: the caller's
     /// [`ReadBound::limit`].
     limit: ReadLimit,
+    /// The limit the statement's own rows are read with: the caller's
+    /// [`ReadBound::rows_limit`] (by id: one more than the ids, unit U2).
+    rows_limit: ReadLimit,
     eph: &'a EphContext,
     /// How many layers are visible, for the spans.
     eph_count: usize,
@@ -321,10 +324,10 @@ impl StatementReads<'_> {
         let t0 = std::time::Instant::now();
 
         // Driven by the index, testing nothing: the statement's rows.
-        let drive = Drive::own_read(self.filter.clone(), self.limit);
+        let drive = Drive::own_read(self.filter.clone(), self.rows_limit);
         let rows: Vec<CurrentRow> = self
             .index
-            .cached_load_partitioned(self.eph, Some(self.limit), |vis| drive.render(vis))
+            .cached_load_partitioned(self.eph, Some(self.rows_limit), |vis| drive.render(vis))
             .await
             .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
         tracing::info!(
@@ -917,6 +920,7 @@ impl Index {
             index: self,
             filter,
             limit: bound.limit(),
+            rows_limit: bound.rows_limit(),
             eph,
             eph_count: eph.visible_ids().len(),
         };

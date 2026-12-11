@@ -660,7 +660,7 @@ fn an_optional_statement_of_a_cut_neighbour_is_marked_cut() {
         cut.contains("value %2 symbols=1 : Set<Instance, cut> 1\n"),
         "{cut}"
     );
-    assert!(cut.contains("`{ }`: at least 1 in `{ }`: "), "{cut}");
+    assert!(cut.contains("`{ }`: at least 1 symbol in `{ }`: "), "{cut}");
     let whole = explain(TEST_INPUT_ESCALATION, query, None);
     assert!(
         whole.contains("value %2 symbols=1 : Set<Instance, whole> 1\n"),

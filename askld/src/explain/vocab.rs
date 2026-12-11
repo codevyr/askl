@@ -475,10 +475,11 @@ tokens! {
         Total => "total", "how many rows all rows together may read per arm";
         Receiver => "receiver", "the statement the fact is said on";
         Neighbour => "neighbour", "the statement the fact names";
-        Read => "read", "the read cap: the most rows a read returns; a read that reaches it is cut";
+        Read => "read", "the read cap, in symbols: a statement's read keeps the rows of at most this many symbols, every row of each, within keeps= rows; a read past either is cut";
+        Keeps => "keeps", "under limits:, the most rows a statement's read keeps (10 × the read cap); a read past it is cut";
         Probe => "probe", "the probe cap: a probe resolves at most this many instances";
         Target => "target", "the budget of a walk from a target, in references";
-        Extent => "extent", "the budget of an extent walk, in rows";
+        Extent => "extent", "the budget of an extent walk and of each drive from a walk into the tables, in rows";
         All => "all", "the budget of a core nothing names a start of: the most rows its driver and each walk from it read";
         Step => "step", "the step it was issued in";
         Limit => "limit", "the limit its rows are compared with: as many rows as the limit means it was cut";

@@ -958,3 +958,91 @@ fn a_container_walked_to_from_its_child_is_all_its_places() {
     assert_eq!(places, vec![910007, 910008]);
     assert!(!says_incomplete(&res), "{:?}", messages(&res));
 }
+
+// THE READ CAP COUNTS SYMBOLS (`DECISIONS.md` §4g, unit U2).  A read keeps
+// the rows of at most cap symbols, every row of each, within the row
+// budget; a statement is cut when it has more than cap symbols.  One symbol
+// with more rows than the cap is whole.
+
+/// /drivers is one symbol in twelve places, init_module one symbol with ten
+/// declarations (one in each driver file): both over the cap of 8 in rows,
+/// one symbol each.  The directory holds every declaration: whole, every
+/// place and every declaration, nothing said.
+#[test]
+fn one_symbol_with_more_rows_than_the_cap_is_whole() {
+    let res = run_capped(r#"dir("/drivers") { has func("init_module") }"#);
+    assert_eq!(symbols(&res), vec![INIT_MODULE, DRIVERS]);
+    let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 900000).collect();
+    assert_eq!(places.len(), 12, "every place of /drivers: {places:?}");
+    let declarations: Vec<i64> = rows(&res)
+        .into_iter()
+        .filter(|i| (80101..=80110).contains(i))
+        .collect();
+    assert_eq!(declarations, (80101..=80110).collect::<Vec<_>>());
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Case 11b at the cap: /drivers is walked to from its two children and
+/// kept with all twelve of its places, one symbol: whole.
+#[test]
+fn a_container_with_more_places_than_the_cap_is_whole() {
+    let res = run_capped(r#"dir("/drivers") { "__weak" ; "NULL" }"#);
+    let mut want = vec![150, 151, 220, 900003, 900011];
+    want.extend(900101..=900110);
+    assert_eq!(rows(&res), want);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// An optional statement lists by symbol: ksys_read refers to vfs_read,
+/// one symbol with two instances (its definition and the declaration in
+/// fs.h).  At a cap of one symbol the listing is whole, both instances.
+#[test]
+fn an_optional_statement_keeps_every_row_of_its_symbols() {
+    let res = run_query_with_read_cap(FIXTURE, r#"func("ksys_read") { }"#, 1);
+    assert_eq!(rows(&res), vec![10, 11, 60]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// A `some` leaf tested per row of its whole parent streams the rows of its
+/// symbols: ksys_read's one function, vfs_read, with both its instances.
+#[test]
+fn a_tested_leaf_keeps_every_row_of_its_symbols() {
+    let res = run_query_with_read_cap(FIXTURE, r#"func("ksys_read") { some func }"#, 1);
+    assert_eq!(rows(&res), vec![10, 11, 60]);
+    assert!(!says_incomplete(&res), "{:?}", messages(&res));
+}
+
+/// Past the cap in symbols the statement is cut, and says how many SYMBOLS
+/// it found at least: kfree's 24 referrers at a cap of 8 keep 9.
+#[test]
+fn a_statement_past_the_cap_in_symbols_says_how_many_symbols() {
+    let res = run_capped(r#"func { "kfree" }"#);
+    let referrers: Vec<i64> = symbols(&res).into_iter().filter(|s| *s != KFREE).collect();
+    assert_eq!(referrers.len(), 9, "{referrers:?}");
+    assert!(
+        says(&res, "at least 9 symbols in `func`"),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// The rows a statement keeps are bounded too: 10 × the read cap
+/// (`KEPT_ROWS_PER_CAP`), ten rows at a cap of one.  /drivers is ONE symbol
+/// in twelve places: within the cap in symbols, past the budget in rows.
+/// The read keeps eleven of its places (one past the budget, saying there
+/// were more) and is cut, and says so.
+#[test]
+fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
+    let res = run_query_with_read_cap(FIXTURE, r#"dir("/drivers") { "__weak" ; "NULL" }"#, 1);
+    let places: Vec<i64> = rows(&res).into_iter().filter(|i| *i >= 900000).collect();
+    assert_eq!(
+        places.len(),
+        11,
+        "places of /drivers, past the budget: {places:?}"
+    );
+    assert!(
+        says(&res, r#"at least 1 symbol in `dir("/drivers")`"#),
+        "{:?}",
+        messages(&res)
+    );
+}

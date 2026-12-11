@@ -20,7 +20,7 @@ core %1
 core %2
 
 == execution ==
-limits: read=1000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -44,7 +44,7 @@ R3 = read %2 driver=ids from=%3 work=?/500000 kept=? known=unknown,unknown actua
 
 reads of %2:
 given:
-%8 = read %2 step=given cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
+%8 = read %2 step=given cached_read persistent #ec6c7243fd91ff48 limit=4 rows=1 : whole
 
 results:
 value %1 symbols=2 : Set<Instance, whole> 3

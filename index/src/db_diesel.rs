@@ -41,10 +41,10 @@ pub use read::{
     MatchedInstance, MaterialisedLayer, NameSuggestionRow, Order, ProbeOutcome, ProjectStates,
     Related, ResolvedSourceFile, RootShardRef, ScopeContext, SearchMatchRow, ShardRole, SideCount,
     WalkBudgets, WalkedArm, ASK_REFERENCES_PER_CAP, DEFAULT_READ_CAP, DEFAULT_SQL_CACHE_BYTES,
-    DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, POOL_JIT,
-    POOL_PLAN_CACHE_MODE, PROBE_ROLE_ROWS_PER_CAP,
+    DFS_STRIDE, EPH_POOL_IDLE_IN_TXN_TIMEOUT, EPH_POOL_RECYCLING_QUERY, KEPT_ROWS_PER_CAP,
+    POOL_JIT, POOL_PLAN_CACHE_MODE, PROBE_ROLE_ROWS_PER_CAP,
 };
-pub use read_limit::{ReadBound, ReadLimit};
+pub use read_limit::{ReadBound, ReadLimit, SymbolCap};
 pub use references::{
     ContainedInstanceRow, DisplayCursor, EdgeOccurrenceRow, ReferenceCursor, SymbolInstancePageRow,
     SymbolReferenceRow, Witness,

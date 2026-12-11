@@ -21,7 +21,7 @@ query:
 core %1 %2 lines=%4
 
 == execution ==
-limits: read=1000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -46,14 +46,14 @@ core %1 %2 root=%1
 %8 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 4
      kept %2 how=perrow along=%4 from=%1 per=62500 total=500000 : Set<Instance, whole> 5
-%9 = read %1 step=compiled:%8 cached_read plain #2817a035ef64ca3b nolimit
+%9 = read %1 step=compiled:%8 cached_read plain #d6f3bbe1ec69d84c nolimit
 %10 = read %1 step=rows:%8 cached_read persistent #17adc25f033687c1 limit=1001 rows=7 : whole
 %11 = read %1 step=rows:%8 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
-%12 = read %1 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=4 : whole
+%12 = read %1 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=5 rows=4 : whole
 %13 = read %1 step=rows:%8 cached_read plain #455f43fc0dc60017 nolimit
 %14 = read %2 step=rows:%8 cached_read persistent #6dd7c0d42956573b limit=1001 rows=7 : whole
 %15 = read %2 step=rows:%8 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%16 = read %2 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=5 : whole
+%16 = read %2 step=rows:%8 cached_read persistent #ec6c7243fd91ff48 limit=6 rows=5 : whole
 
 results:
 value %1 symbols=4 : Set<Instance, whole> 4

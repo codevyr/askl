@@ -270,6 +270,16 @@ impl RowKey for (Symbol, SymbolInstance, Symbol, SymbolInstance, Object) {
 }
 
 /// find_edges_between rows.
+/// A derive's row kept to the read cap (`read::derive`): its symbol and
+/// instance, then the layers it was read through.  Keyed by the instance
+/// and its symbol (a mark row is all zeros).
+impl RowKey for (i64, i64, i64, i64, i64, i64) {
+    type Key = (i64, i64);
+    fn row_key(&self) -> Self::Key {
+        (self.0, self.1)
+    }
+}
+
 impl RowKey for crate::db_diesel::read::ImplicitEdge {
     type Key = (i64, i64, i64);
     fn row_key(&self) -> Self::Key {

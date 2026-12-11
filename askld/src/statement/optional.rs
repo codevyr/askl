@@ -66,7 +66,7 @@ use crate::execution_context::selector_state_with;
 use crate::plan::place::{Driver, Stage};
 use crate::plan::{Ir, Placed, Value};
 use crate::span::Span;
-use crate::statement::compiled::at_least;
+use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Index;
 use index::db_diesel::Traversal;
@@ -254,7 +254,7 @@ pub(crate) async fn read(
         // A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): every row it
         // shows is a true row, cut by its own read or by its neighbour's, so
         // it says the lower bound a cut core's statement says.
-        warnings.push(at_least(statement, selection.nodes.len()));
+        warnings.push(at_least(statement, symbols_shown(&selection)));
     } else if from.lists && from.mode == TraversalMode::Unfolded {
         // "An optional statement that passes over a folded symbol says so":
         // the same read with the complement of its filter.  Not of a cut

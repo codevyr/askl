@@ -52,7 +52,7 @@ use super::traversal::{ChildTraversal, Traversal};
 
 use super::id_set::{canonical_ids, Operand, Set, Whole};
 use super::mixins::EphSqlFragment;
-use super::read_limit::{ReadBound, ReadLimit};
+use super::read_limit::{ReadBound, ReadLimit, SymbolCap};
 use super::relation::{InstanceSet, Relation, RelationName, SymbolsOf, UnionAll, With};
 use super::sql_trace::{CacheBranch, SqlPath};
 use crate::edge::{Edge, RefTest};
@@ -148,6 +148,16 @@ pub struct Index {
 /// Default per-read safety cap (rows).  Matches `DEFAULT_PROBE_CAP` in askld so
 /// probe and read agree on what "too big" means; see `EphContext::read_cap`.
 pub const DEFAULT_READ_CAP: usize = 1000;
+
+/// HOW MANY ROWS A STATEMENT KEEPS PER SYMBOL OF ITS READ CAP (unit U2,
+/// [`super::read_limit::SymbolCap`]): the read cap counts symbols, every row
+/// of each, and the rows a statement keeps are bounded by `read cap ×` this
+/// (10,000 at the default cap: `init_module`, one symbol with 9,714 rows,
+/// fits).  A budget of its own, not the extent budget: a cut read must not
+/// read 500,000 rows to count its symbols (`{ "u32" }`'s parent derive took
+/// 1,041 ms under the extent budget on dev), and a statement hands what it
+/// keeps to later reads.
+pub const KEPT_ROWS_PER_CAP: usize = 10;
 
 impl Index {
     /// Lookup table of test-fixture file name → embedded SQL.  Kept here so

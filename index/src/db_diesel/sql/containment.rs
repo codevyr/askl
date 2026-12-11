@@ -161,6 +161,14 @@ pub(crate) struct ContainersOf {
 }
 
 impl ContainersOf {
+    /// Select `columns` in place of the four rows (over the same tables):
+    /// the narrow rows a derive kept to the read cap reads (unit U2).  The
+    /// read is then a step's body, not loaded as [`HasParentsRowSqlType`].
+    pub(crate) fn columns(mut self, columns: impl QueryFragment<Pg> + Send + 'static) -> Self {
+        self.columns = vec![Box::new(columns)];
+        self
+    }
+
     /// Keep only the rows `test` holds for; a test over the container
     /// (`container_symbols`, `container_instances`) and the given instance
     /// (`symbol_instances`), applied inside each row's lateral, before its

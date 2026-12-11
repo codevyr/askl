@@ -27,7 +27,7 @@ query:
 core %1 %2 %3 lines=%4,%5
 
 == execution ==
-limits: read=5 probe=5 edge=0
+limits: read=5 keeps=50 probe=5 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -63,19 +63,19 @@ core %1 %2 %3 root=%1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %1 step=compiled:%14 cached_read plain #ed48803cddd619de nolimit
+%15 = read %1 step=compiled:%14 cached_read plain #2b72f52bfd1d4886 nolimit
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=0 : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=1 : whole
-%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %19 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=6 rows=1 : whole
 %20 = read %2 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=0 : whole
 %21 = read %2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=1 : whole
 %22 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=6 rows=0 : whole
-%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%23 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %24 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit
 %25 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=6 rows=1 : whole
 %26 = read %3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=6 rows=0 : whole
-%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=6 rows=1 : whole
+%27 = read %3 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

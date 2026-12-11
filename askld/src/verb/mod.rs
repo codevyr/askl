@@ -1042,6 +1042,9 @@ pub(crate) async fn find_symbol_by_instance_id(
     let mut parts: Vec<CompositeFilter> = predicate.filter_parts().to_vec();
     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(instances)));
     let filter = NodePredicate::and(parts);
+    // The ids are what a read kept to the read cap chose (unit U2): their
+    // rows are read whole, the cut already said by that read.
+    let bound = bound.by_ids(instances.len());
     Ok(index
         .find_symbol(&filter, parent_scope, children_scope, demands, bound, eph)
         .await?

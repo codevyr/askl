@@ -1510,7 +1510,7 @@ fn an_incomplete_warning_quotes_its_statement() {
 }
 
 #[test]
-fn what_a_statement_lists_is_cut_by_instances_not_by_references() {
+fn what_a_statement_lists_is_cut_by_symbols_not_by_references() {
     // `user` refers to `twin` four times and to `solo` once, and `twin` has
     // three instances: `"user" { }` lists four instances.  Both reads behind it
     // -- what the optional statement derives, and what `user` itself refers to
@@ -1535,11 +1535,26 @@ fn what_a_statement_lists_is_cut_by_instances_not_by_references() {
         said
     );
 
-    // Four instances do not fit a cap of three, and there it says so.
+    // THE READ CAP COUNTS SYMBOLS (unit U2): the four instances are two
+    // symbols, `twin` and `solo`, so they fit a cap of three, and of two,
+    // every instance of each; past the cap in symbols (one) it says so.
+    for cap in [3, 2] {
+        let res = run_query_with_read_cap(
+            crate::test_util::TEST_INPUT_MANY_REFS_ONE_TARGET,
+            r#""user" { }"#,
+            cap,
+        );
+        let (said, ids) = incomplete_and_ids(&res);
+        assert_eq!(ids, vec![10, 20, 21, 22, 30], "at a cap of {cap}");
+        assert!(
+            said.is_empty(),
+            "two symbols fit a cap of {cap}, got {said:?}"
+        );
+    }
     let res = run_query_with_read_cap(
         crate::test_util::TEST_INPUT_MANY_REFS_ONE_TARGET,
         r#""user" { }"#,
-        3,
+        1,
     );
     let (said, _) = incomplete_and_ids(&res);
     assert!(said.iter().any(|w| w.contains("`{ }`")), "got {:?}", said);
@@ -7252,9 +7267,10 @@ fn what_a_role_word_passed_over_is_read_from_rows_the_word_did_not_choose() {
     assert_eq!(
         role_said_with_read_cap(q, 2),
         vec![
-            // "at least": three rows carry the name, and the read stops at
-            // three.
-            "`calls` passed over at least 1 symbols matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls them is not known; `refs \"twin\"` in its place lists them"
+            // Three rows carry the name, one symbol: whole at a cap of two
+            // symbols (unit U2; it said "at least 1" when the cap counted
+            // rows).
+            "`calls` passed over 1 symbol matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it"
                 .to_string()
         ]
     );
@@ -8298,22 +8314,16 @@ fn a_container_narrows_a_name_written_in_many_places() {
     assert_eq!(ids, want, "probe_3 and every place of the module");
 
     // At a cap of 5 the child still bounds the module, to one thing, whose
-    // twelve places are past the cap: the module is cut, and what it shows
-    // is places of it.
+    // twelve places are past the cap in rows.  The read cap counts symbols
+    // (unit U2): the module is one, whole, with all twelve places.
     let res = run_query_with_read_cap(
         TEST_INPUT_ONE_NAME_MANY_FILES,
         r#"mod("drivers") { has "probe_3" }"#,
         5,
     );
     let (said, ids) = incomplete_and_ids(&res);
-    assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].contains("`mod(\"drivers\")`"), "{said:?}");
-    assert!(ids.contains(&303), "{ids:?}");
-    let places: Vec<i64> = ids.iter().copied().filter(|i| *i != 303).collect();
-    assert!(
-        places.len() > 5 && places.iter().all(|i| (501..=512).contains(i)),
-        "places of the module, past the cap: {places:?}"
-    );
+    assert!(said.is_empty(), "{said:?}");
+    assert_eq!(ids, want, "probe_3 and every place of the module");
 }
 
 #[test]
@@ -8343,16 +8353,19 @@ fn what_was_left_out_is_counted_by_name() {
         ]
     );
     // The read that finds them is bounded like any other, and says so.
-    assert_eq!(
-        said(&run_query_with_read_cap(
-            TEST_INPUT_HIDDEN_CHILDREN,
-            r#""GEN" { }"#,
-            3
-        )),
-        vec![
-            "`{ }` leaves out at least 4 folded (macro-generated) symbols: `hid_1`, \
-             `hid_2`, `hid_3` and more. Add `unnest` to list them, or name one"
-        ]
+    // Which four symbols a cut read keeps is the executor's (cut reads stay
+    // unordered; unit U2 keeps them by symbol), so the names are not fixed.
+    let capped = said(&run_query_with_read_cap(
+        TEST_INPUT_HIDDEN_CHILDREN,
+        r#""GEN" { }"#,
+        3,
+    ));
+    assert_eq!(capped.len(), 1, "{capped:?}");
+    assert!(
+        capped[0]
+            .starts_with("`{ }` leaves out at least 4 folded (macro-generated) symbols: `hid_")
+            && capped[0].ends_with(" and more. Add `unnest` to list them, or name one"),
+        "{capped:?}"
     );
     // Nothing folded under `wide`.
     assert!(said(&run_query(TEST_INPUT_HIDDEN_CHILDREN, r#""wide" { }"#)).is_empty());

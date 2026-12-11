@@ -35,7 +35,7 @@ core %1
 core %2 %3 lines=%5
 
 == execution ==
-limits: read=1000 probe=1000 edge=0
+limits: read=1000 keeps=10000 probe=1000 edge=0
 budgets: target=30000 extent=500000 all=10000 tests=48 depth=8
 
 preparation:
@@ -56,7 +56,7 @@ probes:
 %11 = probe %2 : Set<Instance, whole> 1
 %12 = read %2 step=probe:%11 cached_read plain #ae555f65db1549f2 limit=1001 rows=1 : whole
 given:
-%13 = read %3 step=given cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
+%13 = read %3 step=given cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
 placement:
 core %2 %3 root=%2 why=cheapest rows=1
      alternative %2 work=1/500000
@@ -76,22 +76,22 @@ core %2 %3 root=%2
 %14 = compiled %2
      kept %2 how=ids : Set<Instance, whole> 1
      kept %3 how=ids along=%5 from=%2 : Set<Instance, whole> 1
-%15 = read %2 step=compiled:%14 cached_read plain #131cd565bf0f622a nolimit
+%15 = read %2 step=compiled:%14 cached_read plain #df69a64a0e326642 nolimit
 %16 = read %2 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=1001 rows=1 : whole
 %17 = read %2 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=1001 rows=0 : whole
-%18 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
+%18 = read %2 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
 %19 = read %2 step=rows:%14 cached_read plain #455f43fc0dc60017 nolimit
 %20 = read %3 step=rows:%14 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
 %21 = read %3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%22 = read %3 step=rows:%14 cached_read persistent #ec6c7243fd91ff48 limit=1001 rows=1 : whole
+%22 = read %3 step=rows:%14 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
 optional statements:
-%23 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%24 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%25 = read %4 step=after:%3 cached_read persistent #9241c2706d7bf773 limit=1001 rows=0 : whole
-%26 = read %4 step=after:%3 cached_read persistent #c48cfce6f4842c1c limit=1001 rows=0 : whole
-%27 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=1001 rows=1 : whole
-%28 = read %4 step=after:%3 cached_read plain #231708285212c6db limit=1001 rows=1 : whole
-%29 = read %4 step=after:%3 cached_read plain #96df4fc8e7220af6 limit=1001 rows=0 : whole
+%23 = read %4 step=after:%3 cached_read persistent #396b76830552e792 nolimit
+%24 = read %4 step=after:%3 cached_read persistent #53c40093e2807e78 nolimit
+%25 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%26 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%27 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
+%28 = read %4 step=after:%3 cached_read plain #241cc50bc8cb59e8 nolimit
+%29 = read %4 step=after:%3 cached_read plain #619822122dc0dad5 nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1
