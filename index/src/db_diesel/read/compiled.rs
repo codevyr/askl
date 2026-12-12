@@ -516,6 +516,36 @@
 //! smaller side's join to the candidates, `outermost`), which test a range,
 //! not a membership, and so have no hashed spelling.  The `NOT IN` of the
 //! marks and the `IN` under the tested `CASE` were never pulled up.
+//!
+//! # A LEAF WHOLE BY ITS WORDS IS READ FROM THE LINE TO IT (unit P1)
+//!
+//! A statement whose own probe resolved it is whole, and its ids are every
+//! row of its words ([`CoreNode::by_words`]).  Given by ids, the read
+//! fetched every one of them before testing them against the line: a merged
+//! name (`init_module`, one symbol, 9,714 rows) under one file made the
+//! read fetch the 9,714 rows by key (a parallel bitmap scan of the primary
+//! key, then `symbols` and `objects` per row: 36 of the 55 ms, 115,465
+//! buffers on dev) and carry them through the union, the instances of the
+//! test and the test back out (the rest), to keep the one row the file
+//! holds.  Spelling the array otherwise does not help (`IN (SELECT
+//! unnest(…))`: 73 ms; a hashed test: 1.8 s, a sequential scan): what
+//! costs is reading the rows.
+//!
+//! So a statement whole by its words with no line beyond it, reached by a
+//! line, is read in the form that reads fewer rows, decided in the read
+//! from bounded counts ([`Steps::words_candidates`]): its ids (`n` rows),
+//! or its words from what the line's walks reach, when they reach at most
+//! `n` rows.  The forms select the same rows of it that relate along the
+//! line, which are all the test of the line reads; the statement stays
+//! whole either way (its count, its rows kept, its witnesses).  Measured on
+//! dev (EXPLAIN ANALYZE, warm, third run): `bt-bmc.c { has
+//! func("init_module") }` 55 -> 0.7 ms (675 buffers), `bt-bmc.c {
+//! "init_module" }` 44 -> 1.3 ms, `dir(…/ipmi) { has file { has
+//! func("init_module") } }` 48 -> 16 ms (the rest is the walk to the
+//! files); a small leaf (one to four rows) pays the planning of the steps
+//! that decide, about 1 ms, and a leaf whose neighbour has more rows than
+//! it is given (`mod("amdgpu") { { "spinlock_t" } }`, 49,901 against 931)
+//! pays a count of them to `n + 1`.
 
 use super::*;
 use crate::symbols::InstanceType;
@@ -554,6 +584,13 @@ pub struct CoreNode {
     /// among them stands for its whole thing: the read reads every place of
     /// it ([`Steps::own_candidates`]), and keeps those that witness a line.
     pub given: Option<Vec<SymbolInstanceId>>,
+    /// The ids given are EVERY ROW OF ITS WORDS (unit P1): its own probe
+    /// read `predicate` whole under the request's visibility, with no fold
+    /// rule.  So the statement can be described to the read in a second way,
+    /// by its words, and a leaf reached by a line is: the read takes its
+    /// rows from what the line reaches when that is smaller than the ids
+    /// ([`Steps::words_candidates`]).
+    pub by_words: bool,
     /// The statement has no children at all (none in its braces, in the
     /// core or not): what it keeps is then decided by the line to its
     /// parent ([`Steps::kept_test`]).
@@ -1175,9 +1212,27 @@ fn relates(
     (relations, format!("({})", tests.join(" OR ")), rows)
 }
 
+/// Which form a leaf whole by its words is read in
+/// ([`Steps::words_candidates`]): [`Self::DECIDED`] in the engine, a form
+/// forced in the tests (unit P1, as unit UE2's `EdgeSide`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum GivenSide {
+    /// The bounded count of the line's walks decides.
+    Decided,
+    /// By its ids, as before unit P1 ([`Steps::own_candidates`]).
+    #[cfg(test)]
+    Ids,
+    /// By its words, from the line, whatever the counts (its walks bounded
+    /// by the extent budget, as any walk).
+    #[cfg(test)]
+    Words,
+}
+
 /// Steps in the making, with a counter for their names.
 struct Steps<'a> {
     vis: &'a EphVisibility,
+    /// How a leaf whole by its words is read (unit P1).
+    side: GivenSide,
     budgets: WalkBudgets,
     /// What a statement's rows are kept to (unit U2): the rows of at most
     /// `cap + 1` symbols, within the kept-rows budget (10 × the cap).
@@ -1358,6 +1413,7 @@ impl Steps<'_> {
         tag: Option<usize>,
         node: &CoreNode,
         walks: &[RelationName],
+        gate: Option<&str>,
     ) -> RelationName {
         let q = self
             .rows_of(node)
@@ -1386,13 +1442,24 @@ impl Steps<'_> {
             ))
             .part(Self::select_rows(q, node.by_symbol))
             .sql(" OFFSET 0) c");
-        self.drive_step(tag, body)
+        self.drive_step(tag, body, gate)
     }
 
     /// A drive into the tables as a step of its own, bounded by the extent
     /// budget: counted as walked for `tag` ([`Self::driven`]), or, for a
-    /// tested leaf's stream (`None`), with its `LIMIT` in its text.
-    fn drive_step(&mut self, tag: Option<usize>, body: relation::Spliced) -> RelationName {
+    /// tested leaf's stream (`None`), with its `LIMIT` in its text.  `gate`:
+    /// a one-time condition the drive runs under (unit P1, the form of a
+    /// leaf whole by its words: [`Steps::words_candidates`]).
+    fn drive_step(
+        &mut self,
+        tag: Option<usize>,
+        body: relation::Spliced,
+        gate: Option<&str>,
+    ) -> RelationName {
+        let body = match gate {
+            Some(gate) => body.sql(format!(" WHERE {gate}")),
+            None => body,
+        };
         let name = self.name("driven");
         let budget = bound(self.budgets.extent_walk);
         match tag {
@@ -1426,6 +1493,7 @@ impl Steps<'_> {
         tag: Option<usize>,
         node: &CoreNode,
         walk: &RelationName,
+        gate: Option<&str>,
     ) -> [RelationName; 2] {
         let own = self
             .rows_of(node)
@@ -1455,6 +1523,7 @@ impl Steps<'_> {
                     &format!("SELECT DISTINCT symbol, thing FROM {walk} WHERE thing <> 0"),
                     own,
                 ),
+                gate,
             ),
             self.drive_step(
                 tag,
@@ -1462,6 +1531,7 @@ impl Steps<'_> {
                     &format!("SELECT DISTINCT symbol FROM {walk} WHERE thing = 0"),
                     places,
                 ),
+                gate,
             ),
         ]
     }
@@ -1543,29 +1613,7 @@ impl Steps<'_> {
     fn own_candidates(&mut self, node: &CoreNode) -> (RelationName, Option<RelationName>) {
         match &node.given {
             Some(ids) => {
-                let q = build_current_id_query(self.vis).filter(
-                    InstanceSet::Ids(canonical_ids(ids.iter().copied()))
-                        .holds("symbol_instances.id"),
-                );
-                let name = self.name("given");
-                let given = self.push(Relation::new(name, Self::select_rows(q, node.by_symbol)));
-                let places = Self::places_of(
-                    node,
-                    self.rows_of(node)
-                        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-                            "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
-                        )),
-                );
-                let expanded = self.drive_step(
-                    Some(node.tag),
-                    relation::Spliced::new()
-                        .sql(format!(
-                            "SELECT {ROW_OF_C} FROM (SELECT DISTINCT symbol FROM {given} \
-                             WHERE thing = 0) w CROSS JOIN LATERAL ("
-                        ))
-                        .part(Self::select_rows(places, node.by_symbol))
-                        .sql(" OFFSET 0) c"),
-                );
+                let (given, expanded) = self.given_rows(node, ids, None);
                 let name = self.name("candidates");
                 let candidates = self.push(Relation::new(
                     name,
@@ -1586,6 +1634,176 @@ impl Steps<'_> {
                 (self.push(relation), None)
             }
         }
+    }
+
+    /// The rows given of `node` (`ids`, bound), and every place of each
+    /// thing 0 among them, driven from them ([`Self::own_candidates`]).
+    /// `gate`: a one-time condition the given rows are read under, outside a
+    /// fence (`OFFSET 0`), so that a false one reads nothing: inside, the
+    /// planner took it into the scan and still started the parallel workers
+    /// its estimate of the ids had planned (unit P1, dev: 46 ms for no row).
+    fn given_rows(
+        &mut self,
+        node: &CoreNode,
+        ids: &[SymbolInstanceId],
+        gate: Option<&str>,
+    ) -> (RelationName, RelationName) {
+        let q = build_current_id_query(self.vis).filter(
+            InstanceSet::Ids(canonical_ids(ids.iter().copied())).holds("symbol_instances.id"),
+        );
+        let name = self.name("given");
+        let rows = Self::select_rows(q, node.by_symbol);
+        let given = match gate {
+            None => self.push(Relation::new(name, rows)),
+            Some(gate) => self.push(Relation::new(
+                name,
+                relation::Spliced::new()
+                    .sql("SELECT g.* FROM (")
+                    .part(rows)
+                    .sql(format!(" OFFSET 0) g WHERE {gate}")),
+            )),
+        };
+        let places = Self::places_of(
+            node,
+            self.rows_of(node)
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                    "symbols.id = w.symbol AND symbol_instances.symbol = w.symbol",
+                )),
+        );
+        let expanded = self.drive_step(
+            Some(node.tag),
+            relation::Spliced::new()
+                .sql(format!(
+                    "SELECT {ROW_OF_C} FROM (SELECT DISTINCT symbol FROM {given} \
+                     WHERE thing = 0) w CROSS JOIN LATERAL ("
+                ))
+                .part(Self::select_rows(places, node.by_symbol))
+                .sql(" OFFSET 0) c"),
+            None,
+        );
+        (given, expanded)
+    }
+
+    /// A LEAF WHOLE BY ITS WORDS, READ FROM THE LINE TO IT (unit P1): the
+    /// candidates of `node` (given, [`CoreNode::by_words`], with no line
+    /// beyond it) reached from `near` (the candidates of the statement
+    /// nearer the root) along `edge`, and its rows as given.
+    ///
+    /// The statement is whole, and its ids are every row of its words, so
+    /// it can be described to the read in two ways that select the same
+    /// rows: by its ids ([`Self::own_candidates`]), or by its words.  Its
+    /// candidates are read by nothing but the test of this line, both ways
+    /// ([`relates`]): a candidate that relates to no candidate of `near`
+    /// fails it, and is kept by nothing (not by the pass back out, which
+    /// tests it against `near`'s rows kept; nor as a witness, which relates
+    /// too).  So only the rows that relate along the line need be read, and
+    /// by its words they are what a walk from `near` reaches: the line's
+    /// walks ([`Self::walks`]), and every row of the things and symbols they
+    /// name that passes the words ([`Self::drives`]; no fold rule, the probe
+    /// had none: every row given is among them).  Reading `init_module`
+    /// (9,714 rows of one symbol) under `bt-bmc.c` that way reads the 80
+    /// rows the file holds, and the one that is the function's.
+    ///
+    /// WHICH FORM: the one that reads fewer rows, decided from what each
+    /// would read (as unit UE2's edge read is): the ids form reads the `n`
+    /// rows given; the words form reads `near`'s rows (every walk starts by
+    /// reading all of its seed) and then what the walks reach.  So the words
+    /// form is taken only when `near` has at most `n` rows and the line's
+    /// walks, read from them to `n + 1` rows, read at most `n` (`side`).
+    /// What is known before the read decides first: a `near` given more
+    /// than `n` ids is read by the ids form with no step of this one
+    /// ([`Self::inward`]).  Otherwise `near`'s rows are counted to `n + 1`
+    /// (`seed`: they are the walks' seed when they number at most `n`, else
+    /// none, and the walks read nothing).  Measured on dev: walked from the
+    /// 49,901 candidates of `mod("amdgpu") { { "spinlock_t" } }`'s middle
+    /// statement, the walks cost 130 ms before their first row; counted
+    /// first, nothing.
+    /// Then every walk was read to its end, and every row driven from it is
+    /// a row given, so no step of this form can reach a budget: the
+    /// statement is read whole either way, and nothing it bounds is cut.
+    /// Otherwise the ids form is read as before.  The counts are decisions,
+    /// never cuts.  Each form's steps run under a one-time condition on
+    /// `side`; the other's read nothing.
+    ///
+    /// The rows given are those of the form taken: the ids, or the rows
+    /// reached (every row given that relates).  Neither form is counted as
+    /// a walk of the line ([`CoreWalked`]): the line is a test both ways.
+    /// A statement with lines beyond it is read by its ids: its candidates
+    /// are read by its own lines and by the facts of an empty core too.
+    fn words_candidates(
+        &mut self,
+        node: &CoreNode,
+        near: &RelationName,
+        near_by_symbol: bool,
+        edge: Edge,
+        near_is_parent: bool,
+    ) -> (RelationName, Option<RelationName>) {
+        let ids = node
+            .given
+            .as_deref()
+            .expect("a statement whole by its words is given");
+        let n = ids.len() as u64;
+        // Its words without the fold rule: the probe that read the ids
+        // had none.
+        let words = CoreNode {
+            unfolded_only: false,
+            given: None,
+            ..node.clone()
+        };
+        // The walks start from `near`'s rows, and read every one of them
+        // before their first row: from more than `n` rows they read more
+        // than the ids form does, so they are read only from at most `n`
+        // (counted to `n + 1`); otherwise from none.
+        let few = format!(
+            "(SELECT count(*) FROM (SELECT 1 FROM {near} LIMIT {}) s) <= {n}",
+            n + 1
+        );
+        let (seed, limit) = match self.side {
+            GivenSide::Decided => (
+                self.raw(
+                    "seed",
+                    format!("SELECT {ROW_OF_C} FROM {near} c WHERE {few}"),
+                ),
+                n,
+            ),
+            #[cfg(test)]
+            GivenSide::Words | GivenSide::Ids => (near.clone(), self.budgets.extent_walk),
+        };
+        let (walks, bounded) = self.walks(
+            &words,
+            &seed,
+            near_by_symbol,
+            edge,
+            near_is_parent,
+            Some(bound(limit)),
+        );
+        let gate = match self.side {
+            GivenSide::Decided => {
+                let read = bounded
+                    .iter()
+                    .map(|w| format!("(SELECT count(*) FROM {w})"))
+                    .collect::<Vec<_>>()
+                    .join(" + ");
+                let side = self.raw("side", format!("SELECT {few} AND ({read}) <= {n} AS words"));
+                format!("(SELECT words FROM {side})")
+            }
+            #[cfg(test)]
+            GivenSide::Words => "TRUE".to_string(),
+            #[cfg(test)]
+            GivenSide::Ids => "FALSE".to_string(),
+        };
+        let reached = self.drives(&words, &walks, near_is_parent, Some(&gate));
+        let (given, expanded) = self.given_rows(node, ids, Some(&format!("NOT {gate}")));
+        let mut rows = vec![Self::rows_from(&given)];
+        rows.extend(reached.iter().map(Self::rows_from));
+        let name = self.name("given");
+        let given = self.push(Relation::new(name, relation::UnionOf::new(rows)));
+        let name = self.name("candidates");
+        let candidates = self.push(Relation::new(
+            name,
+            relation::UnionOf::new(vec![Self::rows_from(&given), Self::rows_from(&expanded)]),
+        ));
+        (candidates, Some(given))
     }
 
     /// The candidates of `node` reached from `seed_rows` (the candidates of
@@ -1610,10 +1828,38 @@ impl Steps<'_> {
         edge: Edge,
         seed_is_parent: bool,
     ) -> (RelationName, Vec<(PairKind, RelationName, bool)>) {
-        let mut arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = Vec::new();
+        let (walks, _) = self.walks(node, seed_rows, seed_by_symbol, edge, seed_is_parent, None);
+        let arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> = self
+            .drives(node, &walks, seed_is_parent, None)
+            .iter()
+            .map(Self::rows_from)
+            .collect();
+        let name = self.name("candidates");
+        let candidates = self.push(Relation::new(name, relation::UnionOf::new(arms)));
+        (candidates, walks)
+    }
+
+    /// The walks of [`Self::walked_candidates`], each with its kind and
+    /// whether it is along containment; and the steps among them that are
+    /// bounded (the walk from a target is bounded on its references, the
+    /// declarations around them follow).  Each is bounded by its budget and
+    /// counted as walked, or, with `decision` (unit P1,
+    /// [`Self::words_candidates`]), read to `decision + 1` rows and not
+    /// counted: a count that decides, never a cut.
+    fn walks(
+        &mut self,
+        node: &CoreNode,
+        seed_rows: &RelationName,
+        seed_by_symbol: bool,
+        edge: Edge,
+        seed_is_parent: bool,
+        decision: Option<i64>,
+    ) -> (Vec<(PairKind, RelationName, bool)>, Vec<RelationName>) {
         let mut walks = Vec::new();
+        let mut bounded = Vec::new();
         let vis = self.vis;
         let seed = &InstanceSet::Of(seed_rows.clone());
+        let budget = |budget: u64| decision.unwrap_or(bound(budget));
         if let Some(test) = edge.refs() {
             if seed_is_parent {
                 // An extent walk: the symbols referred to from within the
@@ -1623,10 +1869,13 @@ impl Steps<'_> {
                     name,
                     references_in::walk_referred_pairs(seed, test, seed_by_symbol, vis),
                 )
-                .counted(bound(self.budgets.extent_walk));
+                .counted(budget(self.budgets.extent_walk));
                 let walk = self.push(referred);
-                self.walked
-                    .push((node.tag, WalkedArm::Referred, walk.clone()));
+                if decision.is_none() {
+                    self.walked
+                        .push((node.tag, WalkedArm::Referred, walk.clone()));
+                }
+                bounded.push(walk.clone());
                 walks.push((PairKind::of(false, true), walk, false));
             } else {
                 // A walk from a target: the references to the seed's
@@ -1636,15 +1885,17 @@ impl Steps<'_> {
                 let name = self.name("walk_points");
                 let points =
                     Relation::new(name, references_to::walk_points_paired(seed, test, vis))
-                        .counted(bound(self.budgets.target_walk));
-                self.walked
-                    .push((node.tag, WalkedArm::Referring, points.name().clone()));
+                        .counted(budget(self.budgets.target_walk));
+                if decision.is_none() {
+                    self.walked
+                        .push((node.tag, WalkedArm::Referring, points.name().clone()));
+                }
                 let name = self.name("walk_referring");
                 let around = Relation::new(
                     name,
                     references_to::walk_referring_paired(&points, node.by_symbol, vis),
                 );
-                self.push(points);
+                bounded.push(self.push(points));
                 let walk = self.push(around);
                 walks.push((PairKind::of(false, false), walk, false));
             }
@@ -1661,18 +1912,33 @@ impl Steps<'_> {
                 name,
                 containment::has_pairs_from_rows(seed_rows, seed_is_parent, node.by_symbol, vis),
             )
-            .counted(bound(self.budgets.extent_walk));
+            .counted(budget(self.budgets.extent_walk));
             let walk = self.push(related);
-            self.walked
-                .push((node.tag, WalkedArm::Contained, walk.clone()));
+            if decision.is_none() {
+                self.walked
+                    .push((node.tag, WalkedArm::Contained, walk.clone()));
+            }
+            bounded.push(walk.clone());
             walks.push((PairKind::of(true, seed_is_parent), walk, true));
         }
+        (walks, bounded)
+    }
+
+    /// The rows of `node` the walks `walks` name ([`Self::walked_candidates`]),
+    /// as the steps of their drives, each under `gate` when there is one.
+    fn drives(
+        &mut self,
+        node: &CoreNode,
+        walks: &[(PairKind, RelationName, bool)],
+        seed_is_parent: bool,
+        gate: Option<&str>,
+    ) -> Vec<RelationName> {
+        let mut arms = Vec::new();
         if seed_is_parent && node.by_symbol {
             // Every thing of a marked statement is its symbol: one drive by
             // symbol, from the union of the arms' symbols.
             let from: Vec<RelationName> = walks.iter().map(|(_, w, _)| w.clone()).collect();
-            let rows = self.driven(Some(node.tag), node, &from);
-            arms.push(Self::rows_from(&rows));
+            arms.push(self.driven(Some(node.tag), node, &from, gate));
         } else if seed_is_parent {
             let referred: Vec<RelationName> = walks
                 .iter()
@@ -1680,24 +1946,17 @@ impl Steps<'_> {
                 .map(|(_, w, _)| w.clone())
                 .collect();
             if !referred.is_empty() {
-                let rows = self.driven(Some(node.tag), node, &referred);
-                arms.push(Self::rows_from(&rows));
+                arms.push(self.driven(Some(node.tag), node, &referred, gate));
             }
-            for (_, walk, _) in walks.clone().into_iter().filter(|(_, _, has)| *has) {
-                for rows in self.driven_things(Some(node.tag), node, &walk) {
-                    arms.push(Self::rows_from(&rows));
-                }
+            for (_, walk, _) in walks.iter().filter(|(_, _, has)| *has) {
+                arms.extend(self.driven_things(Some(node.tag), node, walk, gate));
             }
         } else {
-            for (_, walk, _) in walks.clone() {
-                for rows in self.driven_things(Some(node.tag), node, &walk) {
-                    arms.push(Self::rows_from(&rows));
-                }
+            for (_, walk, _) in walks {
+                arms.extend(self.driven_things(Some(node.tag), node, walk, gate));
             }
         }
-        let name = self.name("candidates");
-        let candidates = self.push(Relation::new(name, relation::UnionOf::new(arms)));
-        (candidates, walks)
+        arms
     }
 
     /// INWARD: the survivors of `node` among its `candidates`: those with a
@@ -1733,8 +1992,33 @@ impl Steps<'_> {
                     },
                 ));
             } else if line.node.given.is_some() {
-                // Read whole by itself: its ids, bound; the line is a test.
-                let (beyond, given) = self.own_candidates(&line.node);
+                // Read whole by itself: its ids, bound, or a leaf whole by
+                // its words from this line (unit P1); the line is a test.
+                // Known before the read: the words form reads from this
+                // statement's rows, which are at least its ids when given,
+                // so it can read fewer rows than the ids form only when they
+                // number at most the `n` ids given (and `n` fits a drive's
+                // budget, so that no drive of it can stop).
+                let by_words = line.node.by_words
+                    && line.node.beyond.is_empty()
+                    && line.node.given.as_ref().is_some_and(|ids| {
+                        let n = ids.len();
+                        u64::try_from(n).is_ok_and(|n| n <= self.budgets.extent_walk)
+                            && node.given.as_ref().is_none_or(|near| near.len() <= n)
+                    });
+                #[cfg(test)]
+                let by_words = by_words && self.side != GivenSide::Ids;
+                let (beyond, given) = if by_words {
+                    self.words_candidates(
+                        &line.node,
+                        &candidates,
+                        node.by_symbol,
+                        line.edge,
+                        line.beyond_is_child,
+                    )
+                } else {
+                    self.own_candidates(&line.node)
+                };
                 let beyond = self.inward(&line.node, beyond, given);
                 let prefix = self.name("test");
                 let (steps, test, rows) = relates(
@@ -2221,19 +2505,19 @@ impl Steps<'_> {
         }
         let mut drives = Vec::new();
         let stream = if leaf.by_symbol || held_walk.is_none() {
-            let stream = self.driven(None, leaf, &walks);
+            let stream = self.driven(None, leaf, &walks, None);
             drives.push(stream.clone());
             stream
         } else {
             let mut arms: Vec<Box<dyn diesel::query_builder::QueryFragment<Pg> + Send>> =
                 Vec::new();
             if let Some(referred) = &referred_walk {
-                let rows = self.driven(None, leaf, std::slice::from_ref(referred));
+                let rows = self.driven(None, leaf, std::slice::from_ref(referred), None);
                 arms.push(Self::rows_from(&rows));
                 drives.push(rows);
             }
             let held = held_walk.clone().expect("a held arm");
-            for rows in self.driven_things(None, leaf, &held) {
+            for rows in self.driven_things(None, leaf, &held, None) {
                 arms.push(Self::rows_from(&rows));
                 drives.push(rows);
             }
@@ -2517,8 +2801,20 @@ impl diesel::query_builder::QueryFragment<Pg> for CoreOut {
 impl CoreRead {
     /// The read as SQL under `vis`, each statement's rows read to `limit`.
     pub(super) fn render(&self, vis: &EphVisibility, limit: ReadLimit) -> With<CoreOut> {
+        self.render_as(vis, limit, GivenSide::Decided)
+    }
+
+    /// [`Self::render`] with the form of a leaf whole by its words given
+    /// (unit P1): [`GivenSide::Decided`] in the engine, forced in the tests.
+    pub(super) fn render_as(
+        &self,
+        vis: &EphVisibility,
+        limit: ReadLimit,
+        side: GivenSide,
+    ) -> With<CoreOut> {
         let mut steps = Steps {
             vis,
+            side,
             budgets: self.budgets,
             cap: SymbolCap::of_limit(limit),
             relations: Vec::new(),
@@ -2616,6 +2912,7 @@ impl CoreRead {
     fn render_match(&self, vis: &EphVisibility, limit: ReadLimit) -> With<CoreOut> {
         let mut steps = Steps {
             vis,
+            side: GivenSide::Decided,
             budgets: self.budgets,
             cap: SymbolCap::of_limit(limit),
             relations: Vec::new(),
@@ -2886,6 +3183,7 @@ mod tests {
             predicate,
             unfolded_only: false,
             given: None,
+            by_words: false,
             childless: beyond.iter().all(|line| !line.beyond_is_child),
             by_symbol: false,
             beyond,
@@ -4496,5 +4794,370 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
         assert_eq!(f.others(1, 1), Some(true));
         assert_eq!(f.reaches(3), None, "a leaf is asked nothing");
         assert_eq!(f.alone(1, 2), None);
+    }
+
+    /// Every row of `predicate` under `vis`, as a probe that resolved reads
+    /// them (no fold rule): the ids of a statement whole by its words.
+    async fn rows_of_words(
+        f: &crate::db_diesel::sql::agreement::Fixture,
+        vis: &EphVisibility,
+        predicate: &NodePredicate,
+    ) -> Vec<SymbolInstanceId> {
+        let mut q = build_current_id_query(vis);
+        if let Some(expr) = predicate.compose_current(vis) {
+            q = q.filter(expr);
+        }
+        let ids: Vec<i64> = f
+            .rows(q.select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                "symbol_instances.id",
+            )))
+            .await;
+        SymbolInstanceId::all(ids)
+    }
+
+    /// `read` with every statement beyond the root that has no line beyond
+    /// it given by its words under `vis` (its ids every row of its
+    /// predicate, [`CoreNode::by_words`]): the leaves unit P1 reads from the
+    /// line to them.
+    async fn leaves_by_words(
+        f: &crate::db_diesel::sql::agreement::Fixture,
+        vis: &EphVisibility,
+        read: &CoreRead,
+    ) -> CoreRead {
+        fn leaves(node: &CoreNode, out: &mut Vec<(usize, NodePredicate)>) {
+            for line in &node.beyond {
+                if line.node.beyond.is_empty() {
+                    out.push((line.node.tag, line.node.predicate.clone()));
+                }
+                leaves(&line.node, out);
+            }
+        }
+        fn mark(node: &mut CoreNode, given: &HashMap<usize, Vec<SymbolInstanceId>>) {
+            if let Some(ids) = given.get(&node.tag) {
+                node.given = Some(ids.clone());
+                node.by_words = true;
+            }
+            for line in &mut node.beyond {
+                mark(&mut line.node, given);
+            }
+        }
+        let mut found = Vec::new();
+        leaves(&read.root, &mut found);
+        let mut given = HashMap::new();
+        for (tag, predicate) in found {
+            given.insert(tag, rows_of_words(f, vis, &predicate).await);
+        }
+        let mut read = read.clone();
+        mark(&mut read.root, &given);
+        read
+    }
+
+    /// Every statement's tag, from the root.
+    fn tags(node: &CoreNode) -> Vec<usize> {
+        let mut out = vec![node.tag];
+        for line in &node.beyond {
+            out.extend(tags(&line.node));
+        }
+        out
+    }
+
+    /// The rows of a read but its counts of rows walked: each statement's
+    /// rows, the marks and the facts, sorted.
+    fn answer_rows(rows: &[(i64, i64)]) -> Vec<(i64, i64)> {
+        let mut rows: Vec<(i64, i64)> = rows
+            .iter()
+            .copied()
+            .filter(|(tag, _)| *tag < WALKED_TAG)
+            .collect();
+        rows.sort_unstable();
+        rows
+    }
+
+    /// UNIT P1, THE AGREEMENT: A LEAF WHOLE BY ITS WORDS READS THE SAME ROWS
+    /// IN EITHER FORM.  Every core of [`fixture_cores`] with each of its
+    /// leaves given by its words ([`leaves_by_words`]: given ids, a
+    /// container's places among them, a walked leaf made a given one), as it
+    /// is and with each statement marked `symbol` in turn, under the root
+    /// layer alone and with the ephemeral layer, at a cap that keeps every
+    /// row and at two that cut: read by the ids (the shape before P1,
+    /// [`GivenSide::Ids`]), by the words whatever the counts
+    /// ([`GivenSide::Words`]) and as the engine reads it
+    /// ([`GivenSide::Decided`]).  Where nothing is cut the three return the
+    /// same rows, marks and facts; at a cap that cuts, the same marks and
+    /// facts, and the same rows of every statement the read does not call
+    /// cut (which rows a cut statement keeps is the executor's).
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_leaf_whole_by_its_words_reads_the_rows_of_its_ids() -> anyhow::Result<()> {
+        use crate::db_diesel::sql::agreement::{database, Fixture};
+        let docker = testcontainers::clients::Cli::default();
+        let (_node, url) = database(&docker).await?;
+        let f = Fixture::load(&url).await?;
+        let (mut compared, mut words_taken, mut marked) = (0, 0, 0);
+        for (context, eph) in f.contexts() {
+            let vis = EphVisibility::combined(eph);
+            for (name, read) in fixture_cores() {
+                let read = leaves_by_words(&f, &vis, &read).await;
+                let mut reads = vec![(name.to_string(), read.clone())];
+                for tag in tags(&read.root) {
+                    reads.push((format!("{name}, {tag} marked"), read.with_symbol(tag)));
+                }
+                for (label, read) in reads {
+                    for cap in [100, 8, 1] {
+                        let limit = ReadLimit::one_more_than(cap);
+                        let at = format!("{context} | {label} | {cap}");
+                        let mut got = Vec::new();
+                        for side in [GivenSide::Ids, GivenSide::Words, GivenSide::Decided] {
+                            let rows: std::sync::Arc<Vec<(i64, i64)>> = f
+                                .index
+                                .cached_load(read.render_as(&vis, limit, side))
+                                .await?;
+                            got.push((side, rows.to_vec()));
+                        }
+                        let (_, ids) = &got[0];
+                        let kept = CoreRows::of(&read, ids);
+                        for (side, rows) in &got[1..] {
+                            let other = CoreRows::of(&read, rows);
+                            assert_eq!(
+                                kept.walked.iter().any(|w| w.stopped()),
+                                other.walked.iter().any(|w| w.stopped()),
+                                "{at} {side:?}: a step past its budget"
+                            );
+                            assert_eq!(kept.facts, other.facts, "{at} {side:?}: facts");
+                            let marks = |rows: &[(i64, i64)]| -> Vec<(i64, i64)> {
+                                answer_rows(rows)
+                                    .into_iter()
+                                    .filter(|(t, _)| *t <= 0)
+                                    .collect()
+                            };
+                            assert_eq!(marks(ids), marks(rows), "{at} {side:?}: marks and facts");
+                            assert_eq!(kept.kept.len(), other.kept.len(), "{at} {side:?}");
+                            for (a, b) in kept.kept.iter().zip(&other.kept) {
+                                assert_eq!(
+                                    (a.tag, a.cut, a.in_part),
+                                    (b.tag, b.cut, b.in_part),
+                                    "{at} {side:?}"
+                                );
+                                if !a.cut && !a.in_part {
+                                    assert_eq!(a.ids, b.ids, "{at} {side:?}: {} is whole", a.tag);
+                                }
+                            }
+                            if kept.kept.iter().all(|k| !k.cut && !k.in_part) {
+                                assert_eq!(answer_rows(ids), answer_rows(rows), "{at} {side:?}");
+                            }
+                        }
+                        compared += 1;
+                        if label.contains("marked") {
+                            marked += 1;
+                        }
+                        // Which form the engine's read took: the ids form's
+                        // given step reads nothing when the words form is.
+                        let text = text(&read.render(&vis, limit));
+                        if text.contains("_side AS MATERIALIZED") {
+                            words_taken += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(compared > 300, "{compared}");
+        assert!(marked > 200, "{marked}");
+        assert!(
+            words_taken > 100,
+            "reads that decide between the forms: {words_taken}"
+        );
+        Ok(())
+    }
+
+    /// `EXPLAIN (ANALYZE)` of a query, as text lines.
+    struct Explained<Q>(Q);
+
+    impl<Q> diesel::query_builder::QueryId for Explained<Q> {
+        type QueryId = ();
+        const HAS_STATIC_QUERY_ID: bool = false;
+    }
+
+    impl<Q> diesel::query_builder::Query for Explained<Q> {
+        type SqlType = diesel::sql_types::Text;
+    }
+
+    impl<Q: diesel::query_builder::QueryFragment<Pg>> diesel::query_builder::QueryFragment<Pg>
+        for Explained<Q>
+    {
+        fn walk_ast<'b>(
+            &'b self,
+            mut out: diesel::query_builder::AstPass<'_, 'b, Pg>,
+        ) -> diesel::QueryResult<()> {
+            out.push_sql("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) ");
+            self.0.walk_ast(out.reborrow())
+        }
+    }
+
+    /// Whether the step `name` read a table, in the lines of an `EXPLAIN
+    /// (ANALYZE)`: some scan of its plan, outside the one-time conditions it
+    /// reads (`InitPlan`), ran (a step under a false one-time condition
+    /// reads nothing: its scans say `never executed`).
+    fn ran(plan: &[String], name: &str) -> bool {
+        let indent = |l: &str| l.len() - l.trim_start().len();
+        let at = plan
+            .iter()
+            .position(|l| l.trim() == format!("CTE {name}"))
+            .unwrap_or_else(|| panic!("no step {name} in\n{}", plan.join("\n")));
+        let mut init: Option<usize> = None;
+        for line in &plan[at + 1..] {
+            let depth = indent(line);
+            if depth <= indent(&plan[at]) {
+                break;
+            }
+            if let Some(i) = init {
+                if depth > i {
+                    continue;
+                }
+                init = None;
+            }
+            if line.trim_start().starts_with("InitPlan") {
+                init = Some(depth);
+                continue;
+            }
+            if line.contains("Scan on") && !line.contains("never executed") {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// UNIT P1, THE FIXTURE CASE: ONE SYMBOL WITH MANY ROWS UNDER A `has`
+    /// LINE FROM A SMALL PARENT.  `many` is one function with 31 rows: one
+    /// in `/b.c`, thirty in `/m.c`.  `/b.c { has many }`, both whole by
+    /// their words: the walk from the file reaches 8 rows, fewer than the 31
+    /// given, so the read takes the words form (the ids form's given step is
+    /// never executed, the drive from the walk is) and keeps the file and
+    /// the one row it holds.  `/m.c { has many }`: the walk reaches 30 rows,
+    /// still fewer, and keeps the thirty.  `/b.c { has helper }`, `helper`
+    /// one row: the walk reaches more than one, so the ids are read (the
+    /// words form's drives never are).  Each answer is the one the ids form
+    /// gives.
+    #[tokio::test(flavor = "current_thread")]
+    async fn one_symbol_with_many_rows_under_a_small_parent_is_read_from_the_parent(
+    ) -> anyhow::Result<()> {
+        use crate::db_diesel::mixins::{SymbolTypeMixin, SYMBOL_TYPE_FUNCTION};
+        use crate::db_diesel::sql::agreement::{database, Fixture};
+        use diesel::connection::SimpleConnection;
+        use diesel::Connection;
+        let docker = testcontainers::clients::Cli::default();
+        let (_node, url) = database(&docker).await?;
+        let f = Fixture::load(&url).await?;
+        let mut many = String::from(
+            "SET search_path TO index, public;
+             INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash, layer)
+             VALUES (3, 1, 'm.c', '/m.c', 'cc', 'hm', 1000001);
+             INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope, layer)
+             VALUES (63, '/m.c', 1, 2, NULL, 1000001), (64, 'many', 1, 1, 1, 1000001);
+             INSERT INTO symbol_instances
+                 (id, symbol, object_id, offset_range, instance_type, layer, nesting_level, dfs_enter, dfs_exit)
+             VALUES (700, 63, 3, int4range(0, 4000), 6, 1000001, 0, 1024, 65536),
+                    (690, 64, 2, int4range(1000, 1050), 1, 1000001, 1, 15360, 16384)",
+        );
+        for k in 0..30 {
+            many.push_str(&format!(
+                ", ({}, 64, 3, int4range({}, {}), 1, 1000001, 1, {}, {})",
+                701 + k,
+                100 * k,
+                100 * k + 50,
+                2048 + 1024 * k,
+                2048 + 1024 * k + 512
+            ));
+        }
+        many.push(';');
+        diesel::pg::PgConnection::establish(&url)?.batch_execute(&many)?;
+        let vis = EphVisibility::combined(&f.roots);
+        let func = |name: &str| {
+            NodePredicate::and(vec![
+                crate::db_diesel::mixins::CompositeFilter::leaf(SymbolTypeMixin::new(
+                    SYMBOL_TYPE_FUNCTION,
+                )),
+                crate::db_diesel::mixins::CompositeFilter::leaf(ExactNameMixin::new(name)),
+            ])
+        };
+        let whole = |tag, predicate: NodePredicate, beyond| CoreNode {
+            by_words: true,
+            ..node(tag, predicate, beyond)
+        };
+        let core = |file: &str, child: &str| CoreRead {
+            root: whole(
+                1,
+                named(file),
+                vec![CoreLine {
+                    edge: Edge::HAS,
+                    beyond_is_child: true,
+                    node: whole(2, func(child), vec![]),
+                    tested: None,
+                }],
+            ),
+            budgets: BUDGETS,
+        };
+        let limit = ReadLimit::one_more_than(100);
+        for (file, child, words, want) in [
+            ("/b.c", "many", true, vec![(1, 600), (2, 690)]),
+            (
+                "/m.c",
+                "many",
+                true,
+                std::iter::once((1, 700))
+                    .chain((701..=730).map(|id| (2, id)))
+                    .collect(),
+            ),
+            ("/b.c", "helper", false, vec![(1, 600), (2, 620)]),
+        ] {
+            let read = leaves_by_words(&f, &vis, &core(file, child)).await;
+            let mut read = read;
+            read.root.given = Some(rows_of_words(&f, &vis, &named(file)).await);
+            let given = read.root.beyond[0].node.given.clone().unwrap_or_default();
+            assert_eq!(given.len(), if child == "many" { 31 } else { 1 }, "{child}");
+            let at = format!("{file} {{ has {child} }}");
+            // The answer, as the ids form gives it.
+            for side in [GivenSide::Decided, GivenSide::Ids] {
+                let rows: std::sync::Arc<Vec<(i64, i64)>> = f
+                    .index
+                    .cached_load(read.render_as(&vis, limit, side))
+                    .await?;
+                assert_eq!(answer_rows(&rows), want, "{at} {side:?}");
+            }
+            // The plan it chose.
+            let plan: Vec<String> = f.rows(Explained(read.render(&vis, limit))).await;
+            let steps: Vec<String> = plan
+                .iter()
+                .filter_map(|l| l.trim().strip_prefix("CTE ").map(str::to_string))
+                .collect();
+            let given_ids = steps
+                .iter()
+                .filter(|s| s.ends_with("_given"))
+                .nth(1)
+                .expect("the leaf's ids step");
+            let side = steps
+                .iter()
+                .position(|s| s.ends_with("_side"))
+                .expect("a side");
+            let drives: Vec<&String> = steps[side..]
+                .iter()
+                .take_while(|s| !s.ends_with("_given"))
+                .filter(|s| s.ends_with("_driven"))
+                .collect();
+            assert!(!drives.is_empty(), "{at}: {steps:?}");
+            assert_eq!(
+                ran(&plan, given_ids),
+                !words,
+                "{at}: the ids\n{}",
+                plan.join("\n")
+            );
+            for drive in drives {
+                assert_eq!(
+                    ran(&plan, drive),
+                    words,
+                    "{at}: {drive}\n{}",
+                    plan.join("\n")
+                );
+            }
+        }
+        Ok(())
     }
 }

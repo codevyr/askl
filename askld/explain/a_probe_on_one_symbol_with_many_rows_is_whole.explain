@@ -47,7 +47,7 @@ core %1 %2 root=%2
 %9 = compiled %2
      kept %2 how=ids : Set<Instance, whole> 10
      kept %1 how=ids along=%3 from=%2 : Set<Instance, whole> 10
-%10 = read %2 step=compiled:%9 cached_read plain #57d5f9292ac99c65 nolimit
+%10 = read %2 step=compiled:%9 cached_read plain #f26e0d8d116068b3 nolimit
 %11 = read %1 step=rows:%9 cached_read persistent #7094a47168d73c64 limit=9 rows=9 unordered : cut
 %12 = read %1 step=rows:%9 cached_read persistent #f943556e336374ce limit=11 rows=10 : whole
 %13 = read %2 step=rows:%9 cached_read persistent #6e27c34ff7f4f9ac limit=9 rows=9 unordered : cut

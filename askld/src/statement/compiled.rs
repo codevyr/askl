@@ -782,14 +782,25 @@ impl Nodes<'_> {
     /// labels gave it when none was cut (unit C1: a whole value, read by
     /// itself, `stage=before`).
     pub(super) fn given(&self, v: Value) -> Option<Vec<SymbolInstanceId>> {
+        self.given_how(v).map(|(ids, _)| ids)
+    }
+
+    /// [`Self::given`], and whether the ids are EVERY ROW OF THE
+    /// STATEMENT'S WORDS (unit P1, [`CoreNode::by_words`]): its own probe
+    /// resolved it (at most the cap in symbols, every row of them read),
+    /// and its node's predicate is that probe's (`one_predicate` is the
+    /// probe when there is one; a label use, a layer and a statement that
+    /// reads `all` are read by other predicates, a stage by the rows it
+    /// kept).
+    fn given_how(&self, v: Value) -> Option<(Vec<SymbolInstanceId>, bool)> {
         let key = statement_key(&self.statements[v - 1]);
         if let Some(given) = self.ctx.compiled.given.get(&key) {
-            return (!given.cut).then(|| given.ids.clone());
+            return (!given.cut).then(|| (given.ids.clone(), false));
         }
         // A whole stage of a core read in stages (unit G1a) gave its ids.
         if let Some(staged) = self.ctx.compiled.staged.get(&key) {
             if staged.how == super::staged::StagedHow::Whole {
-                return Some(staged.ids.clone());
+                return Some((staged.ids.clone(), false));
             }
         }
         if !matches!(self.plan.placed.placement.get(&v), Some(Placement::Read(_))) {
@@ -800,7 +811,11 @@ impl Nodes<'_> {
         if self.budgeted == Some(v) {
             return None;
         }
-        self.ctx.probes.resolved(key).map(|ids| ids.ids().to_vec())
+        let by_words = !self.ctx.compiled.layered.contains_key(&key) && !reads_all(self.plan, v);
+        self.ctx
+            .probes
+            .resolved(key)
+            .map(|ids| (ids.ids().to_vec(), by_words))
     }
 
     /// The rows a CUT label gave `v` (unit C1): bound into the read as a
@@ -917,12 +932,14 @@ impl Nodes<'_> {
                 .expect("a statement with no source is one predicate (`a_layer_is_made_by_a_source_and_every_statement_without_one_is_one_predicate`)")
                 .clone()
         };
+        let given = self.given_how(v);
         CoreNode {
             tag: v,
             predicate,
             unfolded_only: !statement.names_a_start()
                 && statement.listing_mode() != TraversalMode::Unnest,
-            given: self.given(v).or_else(|| self.cut_label(v)),
+            by_words: given.as_ref().is_some_and(|(_, by_words)| *by_words),
+            given: given.map(|(ids, _)| ids).or_else(|| self.cut_label(v)),
             // No statement in its braces (in the core or not): what it keeps
             // is what the line to its parent reaches (unit W1).
             childless: statement.children().all(|c| c.is_context_line()),
