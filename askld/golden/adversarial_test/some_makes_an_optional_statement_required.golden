@@ -119,6 +119,7 @@ query:
 answer:
     node 30 of 3 "rw_verify_area" path=rw_verify_area type=1 scope=Some(1) leaf="rw_verify_area" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[400,500) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "\"rw_verify_area\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 19..24 "func ": "`func` found nothing that relates to `\"rw_verify_area\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"rw_verify_area\" { func }"

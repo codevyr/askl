@@ -1289,6 +1289,7 @@ answer:
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 15..20 "func ": "`func` passed over 1 slot that `\"via\"` calls through: `slot`; follow it: `\"via\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    Note at 0..5 "func ": "`func` found nothing that relates to `\"via\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"via\" { func }"

@@ -11,6 +11,7 @@ answer:
     node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..45 "{{{{}}}}" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 38..44 "{{{}}}": "`{{{}}}` found nothing that relates to `{{{{}}}}`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"a\"{{{{{}}}}}"

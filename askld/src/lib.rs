@@ -50,6 +50,8 @@ mod eph_placement_test;
 #[cfg(test)]
 mod explain_test;
 #[cfg(test)]
+mod found_nothing_test;
+#[cfg(test)]
 mod golden;
 #[cfg(test)]
 mod hiding_notice_test;

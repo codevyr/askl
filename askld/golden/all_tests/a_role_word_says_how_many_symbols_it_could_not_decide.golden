@@ -744,6 +744,7 @@ query:
 answer:
     node 120 of 12 "T" path=T type=5 scope=Some(1) leaf="T" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2300,2310) nest=0 dfs=12288..13312 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..12 "calls \"T\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..13 "{ calls \"T\" }": "`{ calls \"T\" }` found nothing that relates to `calls \"T\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls \"T\" "
@@ -781,6 +782,7 @@ query:
 answer:
     node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..12 "calls \"M\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..13 "{ calls \"M\" }": "`{ calls \"M\" }` found nothing that relates to `calls \"M\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls \"M\" "
@@ -818,6 +820,7 @@ query:
 answer:
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 11..22 "calls type ": "`calls type` found nothing that relates to `\"caller\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { calls type }"
@@ -903,6 +906,7 @@ query:
 answer:
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 11..23 "calls field ": "`calls field` found nothing that relates to `\"caller\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { calls field }"
@@ -1144,6 +1148,7 @@ query:
 answer:
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 11..15 "has ": "`has` found nothing that relates to `\"caller\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { has }"

@@ -56,6 +56,7 @@ query:
 answer:
     node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
 warnings:
+    Note at 14..23 "has data ": "`has data` found nothing that relates to `mod(\"modx\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has data }"

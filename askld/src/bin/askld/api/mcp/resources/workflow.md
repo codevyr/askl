@@ -30,7 +30,8 @@ starting over — re-running an extended query is cheap (results are cached).
    the lines around a `search()` hit). Symbol bodies come from
    `askl_run(projection: "body")`.
 
-If a query returns nothing: **read `warnings` first**, then re-check the name
+If a query returns nothing: **read `warnings` first** ("`func` found nothing
+that relates to `"x"`" is a whole answer: there is none there), then re-check the name
 (case-sensitive), confirm the project with `askl_projects`, and re-read
 `askl://syntax`. Errors almost always mean the query, not the tool — do not
 fall back to grep.

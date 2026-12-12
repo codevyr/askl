@@ -147,6 +147,7 @@ query:
 answer:
     node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [18..32 "calls \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 10..16 "calls ": "`calls` found nothing that relates to `calls \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls \"plain\" "

@@ -857,6 +857,7 @@ answer:
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     LeftOut at 21..24 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
+    Note at 21..24 "{ }": "`{ }` found nothing that relates to `{ }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"flood\" or \"quiet\" { { } ; \"dial\" }"
@@ -1183,6 +1184,7 @@ answer:
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     LeftOut at 21..24 "{ }": "`{ }` leaves out 1 folded (macro-generated) symbol: `hid`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false
+    Note at 21..24 "{ }": "`{ }` found nothing that relates to `{ }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(2) "\"flood\" or \"quiet\" { { } ; \"dial\" }"

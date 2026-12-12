@@ -740,6 +740,7 @@ query:
 answer:
     node 140 of 13 "gen_only" path=gen_only type=6 scope=Some(1) leaf="gen_only" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[2200,2250) nest=0 dfs=15360..16384 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..18 "refs \"gen_only\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..19 "{ refs \"gen_only\" }": "`{ refs \"gen_only\" }` found nothing that relates to `refs \"gen_only\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "refs \"gen_only\" "
@@ -1301,6 +1302,7 @@ query:
 answer:
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
+    Note at 21..31 "refs data ": "`refs data` found nothing that relates to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "field(\"bare_slot\") { refs data }"
@@ -1338,6 +1340,7 @@ query:
 answer:
     node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
 warnings:
+    Note at 21..31 "refs data ": "`refs data` found nothing that relates to `field(\"bare_slot\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "field(\"bare_slot\") { refs data }"

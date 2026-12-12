@@ -128,6 +128,7 @@ answer:
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 15..36 "{ context hide(\"d\") }": "the braces of `func \"b\" { context hide(\"d\") }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    Note at 38..57 "not (func and \"b\") ": "`not (func and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"c\" { func \"b\" { context hide(\"d\") }; not (func and \"b\") { { } } }"
@@ -339,6 +340,7 @@ answer:
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 23..44 "{ context hide(\"d\") }": "the braces of `func or data \"b\" { context hide(\"d\") }` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
+    Note at 46..75 "not ((func or data) and \"b\") ": "`not ((func or data) and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"c\" { func or data \"b\" { context hide(\"d\") }; not ((func or data) and \"b\") { { } } }"

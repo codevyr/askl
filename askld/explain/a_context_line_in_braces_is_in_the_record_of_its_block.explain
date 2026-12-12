@@ -85,4 +85,4 @@ after the statements:
 answer:
      totals instances=3 symbols=3 shown=3 references=1 edges=1 containment=0
 warnings:
-     none
+     Note line 4 `{ context project("other_project") }`: `{ context project("other_project") }` found nothing that relates to `{ context project("other_project") }`

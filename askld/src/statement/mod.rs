@@ -1529,8 +1529,23 @@ impl Statement {
             enrich_no_match_suggestions(&mut warnings, &hiding.emptied, &typed, ctx, cfg),
         )
         .await;
-        warnings.extend(issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await);
+        let edge_notices = issued_for(for_notices, notices::notices(&statements, ctx, cfg)).await;
+        warnings.extend(edge_notices.said);
         warnings.extend(hiding.said);
+        // An optional statement that found nothing says so where no notice
+        // above says why (unit N5).
+        let hidden: Vec<(usize, usize)> = hiding
+            .emptied
+            .iter()
+            .chain(hiding.undecided.iter())
+            .copied()
+            .collect();
+        warnings.extend(optional::found_nothing_notes(
+            &statements,
+            ctx,
+            &edge_notices.edges,
+            &hidden,
+        ));
 
         let _collect_results = tracing::debug_span!("collect_results").entered();
         let mut node_map: HashMap<i64, index::db_diesel::SelectionNode> = HashMap::new();

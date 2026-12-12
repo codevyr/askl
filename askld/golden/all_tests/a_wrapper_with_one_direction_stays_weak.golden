@@ -289,6 +289,7 @@ answer:
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 0..6 "field ": "`field` found nothing that relates to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"a\" "
@@ -358,6 +359,7 @@ answer:
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 0..6 "field ": "`field` found nothing that relates to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"a\" "
@@ -433,6 +435,7 @@ answer:
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 0..6 "field ": "`field` found nothing that relates to `func`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"a\" "

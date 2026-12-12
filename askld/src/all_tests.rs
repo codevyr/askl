@@ -1335,7 +1335,12 @@ fn weak_grandchild_2() {
         res.nodes.as_vec(),
         vec![SymbolInstanceId::new(91), SymbolInstanceId::new(92)]
     );
-    assert_eq!(res.warnings.len(), 0);
+    // `b` calls nothing: the level below it says so, once (unit N5).
+    let said: Vec<&str> = res.warnings.iter().map(|w| w.message.as_str()).collect();
+    assert_eq!(
+        said,
+        vec!["`{{{}}}` found nothing that relates to `{{{{}}}}`"]
+    );
     let edges = format_edges(res.edges);
     assert_eq!(edges, vec!["91-92", "91-92"]);
 }

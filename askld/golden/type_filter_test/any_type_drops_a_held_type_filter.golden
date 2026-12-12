@@ -7,6 +7,7 @@ query:
 answer:
     node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_a\") " sym_lim=None list_lim=None]
 warnings:
+    Note at 17..22 "func ": "`func` found nothing that relates to `func(\"func_a\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "func(\"func_a\") { func }"

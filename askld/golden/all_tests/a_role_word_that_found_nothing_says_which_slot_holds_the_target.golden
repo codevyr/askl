@@ -284,6 +284,7 @@ query:
 answer:
     node 120 of 12 "T" path=T type=5 scope=Some(1) leaf="T" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2300,2310) nest=0 dfs=12288..13312 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..12 "calls \"T\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..13 "{ calls \"T\" }": "`{ calls \"T\" }` found nothing that relates to `calls \"T\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls \"T\" "
@@ -359,6 +360,7 @@ query:
 answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "has \"my_read\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..17 "{ has \"my_read\" }": "`{ has \"my_read\" }` found nothing that relates to `has \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "has \"my_read\" "

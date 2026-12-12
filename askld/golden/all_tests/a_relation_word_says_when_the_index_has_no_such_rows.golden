@@ -147,6 +147,7 @@ query:
 answer:
     node 90 of 9 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1900,2000) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "holds \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..17 "{ holds \"plain\" }": "`{ holds \"plain\" }` found nothing that relates to `holds \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "holds \"plain\" "
@@ -372,6 +373,7 @@ query:
 answer:
     node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..19 "declares \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..20 "{ declares \"plain\" }": "`{ declares \"plain\" }` found nothing that relates to `declares \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "declares \"plain\" "
@@ -405,6 +407,7 @@ query:
 answer:
     node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..16 "holds \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..17 "{ holds \"plain\" }": "`{ holds \"plain\" }` found nothing that relates to `holds \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "holds \"plain\" "

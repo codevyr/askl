@@ -362,6 +362,7 @@ answer:
     stated 10024 -> 71: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 10024 -> 72: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 33..36 "{ }": "`{ }` found nothing that relates to `macro symbol { }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/m/uses.c\") { macro symbol { } }"

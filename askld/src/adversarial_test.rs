@@ -1424,14 +1424,18 @@ fn an_optional_child_keeps_what_its_line_reaches() {
     assert_eq!(rows(&res), vec![10061, 30011, 30021, 30110]);
     assert!(res.warnings.is_empty(), "{:?}", messages(&res));
 
-    for q in [
-        r#"file("/law/inc/lw.h") { has func }"#,
-        r#"file("/law/inc/lw.h") { has func { } }"#,
-        r#"file("/law/inc/lw.h") { has func symbol }"#,
+    // The declarations refer to nothing: `{ }` below them says so (unit N5).
+    for (q, said) in [
+        (r#"file("/law/inc/lw.h") { has func }"#, vec![]),
+        (
+            r#"file("/law/inc/lw.h") { has func { } }"#,
+            vec!["`{ }` found nothing that relates to `has func { }`"],
+        ),
+        (r#"file("/law/inc/lw.h") { has func symbol }"#, vec![]),
     ] {
         let res = run(q);
         assert_eq!(rows(&res), vec![10061, 30011, 30021], "{q}");
-        assert!(res.warnings.is_empty(), "{q}: {:?}", messages(&res));
+        assert_eq!(messages(&res), said, "{q}");
     }
 
     let res = run(r#"file("/law/inc/lw.h") { has func symbol { } }"#);
@@ -1508,14 +1512,24 @@ fn an_optional_parent_holds_the_childs_instance() {
 fn an_optional_child_of_a_marked_parent_is_read_from_every_instance() {
     let res = run(r#"file("/include/fs.h") { has func("vfs_read") { has } }"#);
     assert_eq!(rows(&res), vec![11, 10002]);
-    for q in [
-        r#"file("/include/fs.h") { has func("vfs_read") symbol { has } }"#,
-        r#"file("/include/fs.h") { has func("vfs_read") symbol { has data symbol } }"#,
-        r#"file("/include/fs.h") { has func("vfs_read") symbol { has data symbol { } } }"#,
+    // `ret` holds and refers to nothing: `{ }` below it says so (unit N5).
+    for (q, said) in [
+        (
+            r#"file("/include/fs.h") { has func("vfs_read") symbol { has } }"#,
+            vec![],
+        ),
+        (
+            r#"file("/include/fs.h") { has func("vfs_read") symbol { has data symbol } }"#,
+            vec![],
+        ),
+        (
+            r#"file("/include/fs.h") { has func("vfs_read") symbol { has data symbol { } } }"#,
+            vec!["`{ }` found nothing that relates to `has data symbol { }`"],
+        ),
     ] {
         let res = run(q);
         assert_eq!(rows(&res), vec![10, 11, 20, 10002], "{q}");
-        assert!(res.warnings.is_empty(), "{q}: {:?}", messages(&res));
+        assert_eq!(messages(&res), said, "{q}");
     }
 }
 

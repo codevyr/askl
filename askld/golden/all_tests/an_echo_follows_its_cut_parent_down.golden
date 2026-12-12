@@ -13,6 +13,7 @@ answer:
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 38..41 "{ }": "`{ }` found nothing that relates to `{ }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"in_1\" or \"out_1\" or \"f_1\" or \"d_1\" { { } ; \"lock\" }"
@@ -140,6 +141,7 @@ answer:
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 38..41 "{ }": "`{ }` found nothing that relates to `{ }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"in_1\" or \"out_1\" or \"f_1\" or \"d_1\" { { } ; \"lock\" }"
@@ -206,6 +208,7 @@ answer:
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 38..41 "{ }": "`{ }` found nothing that relates to `{ }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"in_1\" or \"out_1\" or \"f_1\" or \"d_1\" { { } ; \"lock\" }"

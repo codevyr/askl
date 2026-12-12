@@ -44,6 +44,12 @@
 //!   when only its neighbour was cut (unit O1d).
 //! - An optional statement read whole that passed over folded symbols says
 //!   so (the same read with the complement of its filter, as before).
+//! - An optional statement that finds nothing says so (unit N5): "`X` found
+//!   nothing that relates to `P`", `P` its neighbour, when its read kept no
+//!   row and was whole, its neighbour's rows are whole and not empty, and
+//!   nothing folded was passed over: every fact from this read.  Not said
+//!   where a notice says why (hiding, a relationship word);
+//!   [`found_nothing_notes`].
 //!
 //! AN EDGE TO AN OPTIONAL STATEMENT IS READ ONCE, BY THE OPTIONAL STATEMENT
 //! (unit O1c).  The read's families toward the neighbour, bound by the
@@ -203,6 +209,10 @@ impl FromNeighbour {
 pub(crate) struct ReadFrom {
     pub(crate) selection: Selection,
     pub(crate) warnings: Vec<Diagnostic>,
+    /// The read found nothing that relates to the neighbour (unit N5): it
+    /// kept no row, whole, of the neighbour's whole rows, which are not
+    /// empty, and passed no folded symbol over.
+    pub(crate) found_nothing: bool,
 }
 
 /// Read `statement` from its neighbour's final rows ([`FromNeighbour`]): the
@@ -289,6 +299,14 @@ pub(crate) async fn read(
     }
 
     let mut warnings = Vec::new();
+    // FOUND NOTHING THAT RELATES (unit N5), from this read alone: it kept
+    // no row and was not cut, its neighbour's rows are whole and not empty.
+    // Folded symbols passed over are found below, by the read that says so.
+    let mut found_nothing = selection.is_empty()
+        && !selection.cut()
+        && !selection.shown_in_part()
+        && !from.rows.is_cut()
+        && !from.ids().is_empty();
     let span = statement
         .command()
         .selectors()
@@ -347,6 +365,10 @@ pub(crate) async fn read(
             }
         }
         .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
+        // Nothing relates only when nothing folded was passed over either:
+        // that read whole and empty (a cut one that kept nothing may have
+        // stopped short of one).
+        found_nothing &= matches!(&found.ids, Operand::Whole(rows) if rows.ids().is_empty());
         // A notice's read: not every instance read or cut, a lower bound (unit F2).
         let left_out = LeftOut::named(index, found.ids, eph)
             .await
@@ -362,6 +384,7 @@ pub(crate) async fn read(
     Ok(ReadFrom {
         selection,
         warnings,
+        found_nothing,
     })
 }
 
@@ -457,11 +480,68 @@ pub(super) async fn read_optional_statements(
                     .read_from
                     .insert(statement_key(statement), neighbour);
             }
+            if result.found_nothing {
+                ctx.compiled.found_nothing.insert(statement_key(statement));
+            } else {
+                ctx.compiled.found_nothing.remove(&statement_key(statement));
+            }
             apply(ctx, statement, result);
         }
         at = end;
     }
     Ok(())
+}
+
+/// AN OPTIONAL STATEMENT THAT FINDS NOTHING SAYS SO (unit N5; the owner,
+/// 2026-12-13, "generic note, everywhere"): "`X` found nothing that relates
+/// to `P`", at `X`, `P` the neighbour it was read from, the same sentence
+/// under every neighbour.  Decided from what X's own read returned
+/// (`CompiledFacts::found_nothing`) and
+/// from the notes the answer already says, after they are worked out: no
+/// read of its own.
+///
+/// Not said where another note says why X is empty: a hiding emptied it
+/// (`hidden`, the `(start, end)` of the statements a hiding notice was said
+/// of, or could not be decided for), or a note was said of the line X was
+/// read along, which is what a relationship word passed over (`edges`, by
+/// the identity of the line's child).  One note per statement: the facts
+/// are a set.
+pub(super) fn found_nothing_notes(
+    statements: &[Rc<Statement>],
+    ctx: &ExecutionContext,
+    edges: &HashSet<usize>,
+    hidden: &[(usize, usize)],
+) -> Vec<Diagnostic> {
+    let by_key: HashMap<usize, &Rc<Statement>> =
+        statements.iter().map(|s| (statement_key(s), s)).collect();
+    statements
+        .iter()
+        .filter_map(|statement| {
+            let key = statement_key(statement);
+            if !ctx.compiled.found_nothing.contains(&key) {
+                return None;
+            }
+            let neighbour = by_key.get(ctx.compiled.read_from.get(&key)?)?;
+            let own = statement.command().query_statement_span();
+            if hidden.contains(&(own.start(), own.end())) {
+                return None;
+            }
+            // The line X was read along, by its child: X below its parent,
+            // its child above.
+            let below = statement
+                .parent()
+                .and_then(|p| p.upgrade())
+                .is_some_and(|p| Rc::ptr_eq(&p, neighbour));
+            let line = if below { key } else { statement_key(neighbour) };
+            if edges.contains(&line) {
+                return None;
+            }
+            Some(crate::verb::found_nothing_that_relates(
+                own,
+                neighbour.command().query_statement_span(),
+            ))
+        })
+        .collect()
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ answer:
     node 10002 of 10002 "/include/fs.h" path=include.fs_h type=2 scope=None leaf="fs_h" folded=false layer=1000001 | itype=6 obj=2 "/include/fs.h" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/include/fs.h\") " sym_lim=None list_lim=None]
     node 11 of 1 "vfs_read" path=vfs_read type=1 scope=Some(1) leaf="vfs_read" folded=false layer=1000001 | itype=2 obj=2 "/include/fs.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..45 "has func(\"vfs_read\") " sym_lim=None list_lim=None]
 warnings:
+    Note at 47..51 "has ": "`has` found nothing that relates to `has func(\"vfs_read\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/include/fs.h\") { has func(\"vfs_read\") { has } }"
@@ -150,6 +151,7 @@ answer:
     node 20 of 2 "ret" path=ret type=6 scope=Some(1) leaf="ret" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[150,160) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [54..73 "has data symbol { }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Note at 70..73 "{ }": "`{ }` found nothing that relates to `has data symbol { }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/include/fs.h\") { has func(\"vfs_read\") symbol { has data symbol { } } }"

@@ -221,12 +221,22 @@ enum Asked {
     Parent,
 }
 
+/// What a relationship word passed over: the notices, and the lines a
+/// notice was said of (or could not be decided for), by the identity of the
+/// line's child: an optional statement read along one of those is not also
+/// said to have found nothing that relates (unit N5): the notice says why.
+pub(super) struct EdgeNotices {
+    pub said: Vec<Diagnostic>,
+    pub edges: HashSet<usize>,
+}
+
 pub(super) async fn notices(
     statements: &[Rc<Statement>],
     ctx: &ExecutionContext,
     cfg: &ControlFlowGraph,
-) -> Vec<Diagnostic> {
+) -> EdgeNotices {
     let mut said: Vec<Diagnostic> = Vec::new();
+    let mut edges: HashSet<usize> = HashSet::new();
     // Once: an index that states no roles is one fact, however many scopes
     // carry the word that ran into it.
     let mut messages: HashSet<String> = HashSet::new();
@@ -250,6 +260,7 @@ pub(super) async fn notices(
         if test.admits(Roles::CALL.bits(), 0) {
             match slots_passed_over(child, &parent, &mut states, ctx, cfg).await {
                 Ok(Some(message)) => {
+                    edges.insert(statement_key(child));
                     if messages.insert(message.clone()) {
                         said.push(Diagnostic::passed_over(
                             child.command().query_statement_span().clone(),
@@ -258,7 +269,10 @@ pub(super) async fn notices(
                     }
                 }
                 Ok(None) => {}
-                Err(e) => tracing::debug!("the slots an optional statement passed over: {}", e),
+                Err(e) => {
+                    edges.insert(statement_key(child));
+                    tracing::debug!("the slots an optional statement passed over: {}", e)
+                }
             }
         }
         let empty = answered_nothing(child, ctx) || answered_nothing(&parent, ctx);
@@ -299,6 +313,7 @@ pub(super) async fn notices(
         for notice in notices {
             match notice {
                 Ok(Some(message)) => {
+                    edges.insert(statement_key(child));
                     if messages.insert(message.clone()) {
                         said.push(Diagnostic::passed_over(
                             parent.command().query_statement_span().clone(),
@@ -307,11 +322,14 @@ pub(super) async fn notices(
                     }
                 }
                 Ok(None) => {}
-                Err(e) => tracing::debug!("what a relationship word passed over: {}", e),
+                Err(e) => {
+                    edges.insert(statement_key(child));
+                    tracing::debug!("what a relationship word passed over: {}", e)
+                }
             }
         }
     }
-    said
+    EdgeNotices { said, edges }
 }
 
 /// What the hiding notices say ([`hiding`]), and the statements whose empty
@@ -321,6 +339,10 @@ pub(super) async fn notices(
 pub(super) struct HidingNotices {
     pub said: Vec<Diagnostic>,
     pub emptied: Vec<(usize, usize)>,
+    /// The statements whose empty answer hiding may explain and the notice
+    /// could not tell (its read failed), by `(start, end)` of their words:
+    /// nothing else is said of them as if hiding were not why (unit N5).
+    pub undecided: Vec<(usize, usize)>,
 }
 
 pub(super) async fn hiding_notices(
@@ -330,6 +352,7 @@ pub(super) async fn hiding_notices(
 ) -> HidingNotices {
     let mut said: Vec<Diagnostic> = Vec::new();
     let mut emptied: Vec<(usize, usize)> = Vec::new();
+    let mut undecided: Vec<(usize, usize)> = Vec::new();
     let mut messages: HashSet<String> = HashSet::new();
     let mut say = |said: &mut Vec<Diagnostic>, span: crate::span::Span, message: String| {
         if messages.insert(message.clone()) {
@@ -348,7 +371,11 @@ pub(super) async fn hiding_notices(
                 say(&mut said, at.clone(), message);
             }
             Ok(None) => {}
-            Err(e) => tracing::debug!("what hiding emptied: {}", e),
+            Err(e) => {
+                let words = statement.command().query_statement_span();
+                undecided.push((words.start(), words.end()));
+                tracing::debug!("what hiding emptied: {}", e)
+            }
         }
         match hiding::hide_that_cannot_matter(statement, ctx, cfg).await {
             Ok(Some(message)) => say(&mut said, at.clone(), message),
@@ -359,7 +386,11 @@ pub(super) async fn hiding_notices(
             say(&mut said, statement.command().span().clone(), message);
         }
     }
-    HidingNotices { said, emptied }
+    HidingNotices {
+        said,
+        emptied,
+        undecided,
+    }
 }
 
 /// The relation words of an expression, in the order written, with the

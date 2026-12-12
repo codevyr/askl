@@ -489,8 +489,15 @@ fn every_symbol_said_to_be_here_has_a_row_at(query: &str, cap: usize) -> usize {
     };
     let capped = run_query_with_read_cap(FIXTURE, query, cap);
     let whole = run_query(FIXTURE, query);
+    // Uncapped, the answer is whole: nothing is said of it but that an
+    // optional statement found nothing (unit N5, a note of a whole answer).
     assert!(
-        whole.warnings.is_empty(),
+        whole
+            .warnings
+            .iter()
+            .all(|w| w.kind == crate::diagnostic::DiagnosticKind::Note
+                && w.cut.is_none()
+                && w.message.contains(" found nothing that relates to ")),
         "`{query}` uncapped: {:?}",
         messages(&whole)
     );

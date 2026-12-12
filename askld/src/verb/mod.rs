@@ -826,6 +826,24 @@ pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
     )
 }
 
+/// The note of an optional statement that finds nothing (unit N5; the
+/// owner, 2026-12-13, "generic note, everywhere"): "`own` found nothing that
+/// relates to `neighbour`", at the optional statement, `neighbour` the
+/// statement it was read from (its parent below it, its child above its
+/// core).  The same sentence under every neighbour; a note about a complete
+/// answer, the kind of the other "relates to" notes.  Said only where
+/// it is true ([`crate::statement::optional`]).
+pub(crate) fn found_nothing_that_relates(own: &Span, neighbour: &Span) -> Diagnostic {
+    Diagnostic::note(
+        own.clone(),
+        format!(
+            "`{}` found nothing that relates to `{}`",
+            Diagnostic::quote(own.as_str()),
+            Diagnostic::quote(neighbour.as_str()),
+        ),
+    )
+}
+
 pub type SelectorId = usize;
 
 /// A selector's own predicate contribution BEYOND the command's filters —

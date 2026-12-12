@@ -665,6 +665,7 @@ query:
 answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [7..32 "calls or holds \"my_read\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..5 "func ": "`func` found nothing that relates to `calls or holds \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls or holds \"my_read\" "
@@ -702,6 +703,7 @@ query:
 answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [7..32 "calls or holds \"my_read\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..5 "func ": "`func` found nothing that relates to `calls or holds \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "calls or holds \"my_read\" "

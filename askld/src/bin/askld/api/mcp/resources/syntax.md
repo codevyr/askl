@@ -202,7 +202,15 @@ separate statements; a `{` must be on the same line as its verb to attach.
   parent relates to and never removes it: `"main" { data }` is main, with
   the data it relates to if any. `{ not "printf" }` lists what the parent
   relates to that is not named printf. An `or` starts from something only
-  when every part does: `"p" { "x" or macro }` is optional.
+  when every part does: `"p" { "x" or macro }` is optional. An optional
+  statement that finds nothing says so in `warnings`, under any parent:
+  "`data` found nothing that relates to `"main"`" (a bare `"leaf" { }` says
+  it of `{ }`; above its core, `func { "main" }`, of what it was read from).
+  It is a fact about a complete answer: nothing of that kind relates there.
+  It is not said where something else is why: a limit cut the read ("none
+  found in … there may be some"), a `hide` hid the rows, the only matches
+  were folded ("leaves out N folded …"), or a relationship word passed rows
+  over; nor below a level that is itself empty.
 - **A statement between two that start is required too**: in
   `dir("/linux/mm") { has func { calls "kfree" } }` the functions are kept
   only if they call kfree, and the directory only if it has such a function.

@@ -295,6 +295,13 @@ pub struct CompiledFacts {
     /// alone, so through any other edge they are every row it can have
     /// (what the notices read, `notices::rows_not_read_through`).
     pub(crate) read_from: HashMap<usize, usize>,
+    /// The optional statements, by identity, whose read from their
+    /// neighbour ([`super::optional`], unit N5) kept no row, whole, from
+    /// whole rows of that neighbour that are not empty, and passed no folded
+    /// symbol over (its folded read whole and empty, or not made): nothing
+    /// relates to that neighbour.  What is said of them is decided once the
+    /// notices have run ([`super::optional::found_nothing_notes`]).
+    pub(crate) found_nothing: HashSet<usize>,
 }
 
 /// What a compiled read found below a statement it walked to from its child

@@ -47,6 +47,7 @@ query:
 answer:
     node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..30 "project(\"test_project\") \"foo\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 65..92 "project(\"no_such_project\") ": "`project(\"no_such_project\")` found nothing that relates to `project(\"test_project\") \"foo\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "project(\"test_project\") \"foo\" { context project(\"test_project\"); project(\"no_such_project\") }"

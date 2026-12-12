@@ -125,6 +125,7 @@ answer:
     node 7103 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
     node 7201 of 71 "tiny_a" path=tiny_a type=7 scope=Some(1) leaf="tiny_a" folded=false layer=1000001 | itype=1 obj=21 "/m/mix1.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
 warnings:
+    Note at 37..40 "{ }": "`{ }` found nothing that relates to `has macro symbol { }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/m/mix1.h\") { has macro symbol { } }"
@@ -358,6 +359,7 @@ answer:
     node 7103 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
     node 7202 of 72 "tiny_b" path=tiny_b type=7 scope=Some(1) leaf="tiny_b" folded=false layer=1000001 | itype=1 obj=22 "/m/mix2.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
 warnings:
+    Note at 37..40 "{ }": "`{ }` found nothing that relates to `has macro symbol { }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/m/mix2.h\") { has macro symbol { } }"
@@ -591,6 +593,7 @@ answer:
     node 7103 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
     node 7203 of 73 "tiny_c" path=tiny_c type=7 scope=Some(1) leaf="tiny_c" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
 warnings:
+    Note at 37..40 "{ }": "`{ }` found nothing that relates to `has macro symbol { }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/m/mix3.h\") { has macro symbol { } }"

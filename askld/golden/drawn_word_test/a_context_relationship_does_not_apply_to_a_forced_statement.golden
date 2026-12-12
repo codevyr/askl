@@ -242,6 +242,7 @@ answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..48 "forced(calls) \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
+    Note at 50..53 "{ }": "`{ }` found nothing that relates to `\"other\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"other\" { context calls; forced(calls) \"my_read\"; { } }"

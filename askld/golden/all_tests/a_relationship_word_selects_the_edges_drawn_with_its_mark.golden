@@ -451,6 +451,7 @@ query:
 answer:
     node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..16 "holds \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..17 "{ holds \"plain\" }": "`{ holds \"plain\" }` found nothing that relates to `holds \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "holds \"plain\" "
@@ -484,6 +485,7 @@ query:
 answer:
     node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..15 "holds \"lock\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..16 "{ holds \"lock\" }": "`{ holds \"lock\" }` found nothing that relates to `holds \"lock\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "holds \"lock\" "
@@ -622,6 +624,7 @@ query:
 answer:
     node 40 of 4 "plain" path=plain type=1 scope=Some(1) leaf="plain" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[700,800) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..19 "declares \"plain\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..20 "{ declares \"plain\" }": "`{ declares \"plain\" }` found nothing that relates to `declares \"plain\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "declares \"plain\" "
@@ -655,6 +658,7 @@ query:
 answer:
     node 30 of 3 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[500,600) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..21 "declares \"my_read\" " sym_lim=None list_lim=None]
 warnings:
+    Note at 0..22 "{ declares \"my_read\" }": "`{ declares \"my_read\" }` found nothing that relates to `declares \"my_read\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "declares \"my_read\" "
