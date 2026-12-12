@@ -37,7 +37,7 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #d6234e6a6967bcd9 nolimit
+%8 = read %1 step=probe:%7 cached_read plain #0c2fa7333ad4db07 nolimit
 placement:
 core %1 %2 %3 root=%1 why=cheapest rows=1
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
@@ -58,7 +58,7 @@ S1 = read %2 stage=staged driver=walk from=%1 work=~1/500000,~1/500000 kept=? kn
      arm refs kind=extent budget=500000 visits=Reference
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
-%9 = read %2 step=stage:S1 cached_read plain #1ac7e899e856fd52 nolimit
+%9 = read %2 step=stage:S1 cached_read plain #34bd9ae5f49f1938 nolimit
      kept %2 how=perrow along=%4 from=%1 per=500000 total=500000 : Set<Instance, cut> 2
 round 2:
 S2 = read %2 stage=ring driver=walk from=%1 work=~1/500000,~1/500000 kept=? known=guess,unknown actual=1 walked=2/500000,0/500000 : runtime
@@ -66,7 +66,7 @@ S2 = read %2 stage=ring driver=walk from=%1 work=~1/500000,~1/500000 kept=? know
      arm has kind=extent budget=500000 visits=Instance
      test %2 depth=1
      test %3 depth=2
-%10 = read %2 step=stage:S2 cached_read plain #8c1c8d7e00ea3bf6 nolimit
+%10 = read %2 step=stage:S2 cached_read plain #f30e08a958252a92 nolimit
      kept %2 how=walk along=%4 from=%1 : Set<Instance, whole> 1
      kept %3 how=walk along=%5 from=%2 : Set<Instance, whole> 1
 core %1 %2 %3 root=%1

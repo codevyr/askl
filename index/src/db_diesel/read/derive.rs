@@ -209,8 +209,21 @@ fn derived_columns(
 /// computed only when the `CASE` reaches it (a `WITH` step is read as its
 /// reader pulls).
 fn kept_to_cap(
+    relations: Vec<Relation>,
+    rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    other: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    cap: SymbolCap,
+) -> With<KeptOut> {
+    kept_to_cap_of(relations, rows, None, other, cap)
+}
+
+/// [`kept_to_cap`], where the rows ran past the budget when the step
+/// `budget` did (a step read to the budget before a cover, [`covered`]),
+/// or `derived` itself when `None`.
+fn kept_to_cap_of(
     mut relations: Vec<Relation>,
     rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    budget: Option<&str>,
     other: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
     cap: SymbolCap,
 ) -> With<KeptOut> {
@@ -223,14 +236,23 @@ fn kept_to_cap(
         false => steps.join(" AND "),
     };
     let derived = Relation::new("derived", rows);
-    let symbols = Relation::new(
-        KEPT_SYMBOLS,
-        relation::Spliced::new().sql(format!(
+    // The symbols kept: counted over the rows to the budget, as without a
+    // cover, and, through the cover's gate, the cover's (every symbol the
+    // cover is of, fewer than the cap then): which symbols a read cut in
+    // symbols keeps is what it was.
+    let counted = match budget {
+        Some(plain) => format!(
+            "(SELECT DISTINCT d.symbol AS symbol FROM {plain} d LIMIT {}) \
+             UNION (SELECT v.symbol FROM {COVER_SET} v WHERE (SELECT covers FROM {COVER_GATE}))",
+            cap.symbols().get()
+        ),
+        None => format!(
             "SELECT DISTINCT d.symbol AS symbol FROM {} d LIMIT {}",
             derived.name(),
             cap.symbols().get()
-        )),
-    );
+        ),
+    };
+    let symbols = Relation::new(KEPT_SYMBOLS, relation::Spliced::new().sql(counted));
     let other = Relation::new("derived_other", other);
     let past_cap = format!(
         "(SELECT count(*) FROM {}) >= {}",
@@ -239,18 +261,26 @@ fn kept_to_cap(
     );
     let within_budget = format!(
         "(SELECT count(*) FROM {}) < {}",
-        derived.name(),
+        budget.map_or_else(|| derived.name().to_string(), str::to_string),
         cap.rows().get()
     );
+    // The rows kept (unit D2, [`relation::KeptRows`]): the symbols were
+    // counted over `derived`, read to the budget, so every row of it of a
+    // kept symbol is kept, and each symbol counted has one.
+    let kept = relation::KeptRows {
+        counted: &derived.name().to_string(),
+        row: "c.symbol AS symbol, c.id AS id, c.l1 AS l1, c.l2 AS l2, c.l3 AS l3, c.l4 AS l4",
+        test: None,
+        kept: symbols.name(),
+    }
+    .all();
     let sql = format!(
-        "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM {derived} d WHERE {}) \
+        "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM ({kept}) d) \
          UNION ALL (SELECT 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN true WHEN {within_budget} THEN false \
          WHEN NOT ({steps}) THEN false ELSE EXISTS (SELECT 1 FROM {other}) END) \
          UNION ALL (SELECT ({IN_PART})::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN false ELSE NOT ({within_budget}) END)",
-        symbols.name().hashed("d.symbol", "symbol"),
-        derived = derived.name(),
         other = other.name(),
     );
     relations.push(derived);
@@ -258,6 +288,56 @@ fn kept_to_cap(
     relations.push(other);
     With::new(relations, KeptOut { sql })
         .or_overflow_row("0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint")
+}
+
+/// The steps of a derive's rows kept through a cover ([`covered`]).
+const COVER_KEPT: &str = "derived_kept";
+const COVER_ROWS: &str = "derived_rows";
+const COVER_GATE: &str = "derived_gate";
+const COVER_SET: &str = "derived_cover";
+const COVER_FILL: &str = "derived_fill";
+
+/// A DERIVE WHOSE SYMBOLS WERE READ WHOLE KEEPS A ROW OF EACH (unit D2,
+/// [`relation::KeptRows`]).  Where the derive's last step reads every row
+/// of symbols an earlier step found ([`COVER_KEPT`], `symbol`: the held
+/// symbols of a marked child with braces, the symbols referred to of a
+/// child along references), its rows to the budget (`plain`, [`COVER_ROWS`])
+/// hold the symbols the executor happened to reach first: one symbol of
+/// many rows can fill the budget alone.  So past the budget, the symbols
+/// within the cap and one of them without a row among those
+/// ([`relation::cover_gate`]), the rows kept are instead a row of each
+/// (`cover`, [`COVER_SET`]: per symbol, its first row by the same read,
+/// `LIMIT 1`) and the other rows to the budget (`fill`, [`COVER_FILL`]: the
+/// same read without the cover's rows, `LIMIT` the budget less the
+/// cover's), whatever the order.  The cover and the fill are read only
+/// through the gate.  Each row kept is one the read keeps (the same read,
+/// the same layers); a half of a partitioned read covers its own symbols,
+/// and the halves' rows together cover theirs.  Returns the steps, the
+/// rows kept (`derived`'s body) and the step that ran past the budget.
+fn covered(
+    kept: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    plain: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    cover: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    fill: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    cap: SymbolCap,
+) -> (Vec<Relation>, relation::Spliced) {
+    let gate = relation::cover_gate(
+        COVER_KEPT,
+        COVER_ROWS,
+        cap.symbols().get(),
+        cap.rows().get(),
+    );
+    let steps = vec![
+        Relation::new(COVER_KEPT, kept),
+        Relation::new(COVER_ROWS, plain),
+        Relation::new(COVER_GATE, relation::Spliced::new().sql(gate)),
+        Relation::new(COVER_SET, cover),
+        Relation::new(COVER_FILL, fill),
+    ];
+    let rows = relation::Spliced::new().sql(relation::covered_rows(
+        COVER_ROWS, COVER_GATE, COVER_SET, COVER_FILL,
+    ));
+    (steps, rows)
 }
 
 /// What an optional child keeps of what its parent's things reach (the
@@ -558,8 +638,9 @@ pub(crate) fn has_children_derive(
                 cap.rows(),
             );
             // Every visible row of each held symbol (`symbols`, a select of
-            // the distinct held symbols), stopped at `limit`.
-            let rows_of = |symbols: String, limit: i64| {
+            // the distinct held symbols), each symbol's rows stopped at
+            // `each` and the whole at `limit`; without the rows of `not`.
+            let rows_of = |symbols: String, each: Option<i64>, not: Option<&str>, limit: String| {
                 let mut rows = relation::Spliced::new()
                     .sql(format!(
                         "SELECT h.symbol AS symbol, x.id AS id, h.symbol_layer AS l1, \
@@ -572,15 +653,49 @@ pub(crate) fn has_children_derive(
                 if let Some(within) = within {
                     rows = rows.sql(" AND ").part(within.holds("x.id"));
                 }
-                rows.sql(format!(" OFFSET 0) x LIMIT {limit}"))
+                if let Some(not) = not {
+                    rows = rows.sql(format!(
+                        " AND NOT EXISTS (SELECT 1 FROM {not} v \
+                         WHERE v.symbol = h.symbol AND v.id = x.id)"
+                    ));
+                }
+                let each = each.map_or("OFFSET 0".to_string(), |n| format!("LIMIT {n}"));
+                rows.sql(format!(" {each}) x LIMIT {limit}"))
             };
+            // The held symbols, read whole (`held` within its budget): the
+            // symbols the rows cover ([`covered`]).
+            let kept = relation::Spliced::new().sql(format!(
+                "SELECT DISTINCT symbol, symbol_layer FROM {}",
+                held.name()
+            ));
+            let symbols = format!("SELECT symbol, symbol_layer FROM {COVER_KEPT}");
+            let budget = cap.rows().get();
+            // The rows to the budget as before the cover: their order is the
+            // executor's, and a read that needs no cover keeps what it kept.
             let distinct = format!("SELECT DISTINCT symbol, symbol_layer FROM {}", held.name());
-            let rows = rows_of(distinct.clone(), cap.rows().get());
+            let (cover_steps, rows) = covered(
+                kept,
+                rows_of(distinct, None, None, budget.to_string()),
+                rows_of(symbols.clone(), Some(1), None, budget.to_string()),
+                rows_of(
+                    symbols.clone(),
+                    None,
+                    Some(COVER_SET),
+                    format!("({budget} - (SELECT count(*) FROM {COVER_SET}))"),
+                ),
+                cap,
+            );
             // The held symbols not kept, each read until its first row:
             // bounded by `held`, whole when it is read.
-            let other = rows_of(format!("{distinct} WHERE {}", not_kept("symbol")), 1);
+            let other = rows_of(
+                format!("{symbols} WHERE {}", not_kept("symbol")),
+                None,
+                None,
+                "1".to_string(),
+            );
             let steps = [Some(drivers), elsewhere, Some(held)];
-            kept_to_cap(steps.into_iter().flatten().collect(), rows, other, cap)
+            let steps = steps.into_iter().flatten().chain(cover_steps).collect();
+            kept_to_cap_of(steps, rows, Some(COVER_ROWS), other, cap)
         }
     }
 }
@@ -668,10 +783,8 @@ pub(crate) fn refs_children_derive(
             "symbols.id AS symbol",
         ))
         .limit(1);
-    // The instances kept to the read cap (unit U2): those of at most
-    // `cap + 1` symbols, within the kept-rows budget.
-    let instances = instances_of()
-        .select(derived_columns(
+    let columns = || {
+        derived_columns(
             "symbols.id",
             "symbol_instances.id",
             [
@@ -680,12 +793,55 @@ pub(crate) fn refs_children_derive(
                 "symbols.layer",
                 "symbol_instances.layer",
             ],
+        )
+    };
+    // The instances kept to the read cap (unit U2): those of at most
+    // `cap + 1` symbols, within the kept-rows budget, a row of each symbol
+    // referred to first when they pass it ([`covered`]; the symbols
+    // referred to are read whole when `referenced` is within its budget).
+    let budget = cap.rows().get();
+    let kept = relation::Spliced::new().sql(format!(
+        "SELECT DISTINCT to_symbol AS symbol FROM {}{}",
+        referenced.name(),
+        referenced
+            .complete_sql()
+            .map(|complete| format!(" WHERE {complete}"))
+            .unwrap_or_default()
+    ));
+    let plain = instances_of().select(columns()).limit(budget);
+    let cover = relation::Spliced::new()
+        .sql(format!(
+            "SELECT x.* FROM {COVER_KEPT} k CROSS JOIN LATERAL ("
         ))
-        .limit(cap.rows().get());
+        .part(
+            instances_of()
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                    "symbols.id = k.symbol",
+                ))
+                .select(columns())
+                .limit(1),
+        )
+        .sql(") x");
+    let fill = relation::Spliced::new()
+        .sql("SELECT * FROM (")
+        .part(
+            instances_of()
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&format!(
+                    "NOT EXISTS (SELECT 1 FROM {COVER_SET} v \
+                     WHERE v.symbol = symbols.id AND v.id = symbol_instances.id)"
+                )))
+                .select(columns()),
+        )
+        .sql(format!(
+            ") f LIMIT ({budget} - (SELECT count(*) FROM {COVER_SET}))"
+        ));
+    let (cover_steps, instances) = covered(kept, plain, cover, fill, cap);
     let steps = [Some(drivers), elsewhere, Some(referenced)];
-    Ok(kept_to_cap(
-        steps.into_iter().flatten().collect(),
+    let steps = steps.into_iter().flatten().chain(cover_steps).collect();
+    Ok(kept_to_cap_of(
+        steps,
         instances,
+        Some(COVER_ROWS),
         other,
         cap,
     ))
@@ -1207,8 +1363,9 @@ mod tests {
             ", derived AS MATERIALIZED (SELECT 1 AS symbol, 2 AS id LIMIT 81) ",
             ", derived_symbols AS MATERIALIZED (SELECT DISTINCT d.symbol AS symbol FROM derived d LIMIT 9) ",
             ", derived_other AS MATERIALIZED (SELECT 3 AS symbol LIMIT 1) ",
-            "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM derived d \
-             WHERE (d.symbol IN (SELECT symbol FROM derived_symbols)) IS TRUE)",
+            "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM (SELECT c.symbol AS symbol, \
+             c.id AS id, c.l1 AS l1, c.l2 AS l2, c.l3 AS l3, c.l4 AS l4 FROM derived c \
+             WHERE (c.symbol IN (SELECT symbol FROM derived_symbols)) IS TRUE) d)",
             "WHERE CASE WHEN (SELECT count(*) FROM derived_symbols) >= 9 THEN true \
              WHEN (SELECT count(*) FROM derived) < 81 THEN false \
              WHEN NOT ((SELECT count(*) FROM step) <= 4) THEN false \

@@ -29,9 +29,9 @@ preparation:
 start of %1:
 probes:
 %6 = probe %1 : Set<Instance, whole> 1
-%7 = read %1 step=probe:%6 cached_read plain #4249dabdcd52172f nolimit
+%7 = read %1 step=probe:%6 cached_read plain #e17826cfee7072a9 nolimit
 given:
-%8 = read %2 step=given cached_read plain #3610e8b6a1b408cf nolimit
+%8 = read %2 step=given cached_read plain #2f8d26bfd7a81493 nolimit
 placement:
 core %1 %2 root=%1 why=cheapest rows=1
      alternative %1 work=1/500000,~1/500000,~1/500000
@@ -50,7 +50,7 @@ core %1 %2 root=%1
 %9 = compiled %1
      kept %1 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%3 from=%1 : Set<Instance, cut> 21
-%10 = read %1 step=compiled:%9 cached_read plain #3baecdc2bc965f29 nolimit
+%10 = read %1 step=compiled:%9 cached_read plain #8cfb56bd9d8bc18e nolimit
 %11 = read %1 step=rows:%9 cached_read ephemeral #90878b40596dfb9e limit=3 rows=3 unordered : cut
 %12 = read %1 step=rows:%9 cached_read ephemeral #af845d6dd7512393 limit=2 rows=0 : whole
 %13 = read %1 step=rows:%9 cached_read ephemeral #f1c4cc2edd391790 limit=3 rows=0 : whole

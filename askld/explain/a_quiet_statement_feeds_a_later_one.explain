@@ -36,7 +36,7 @@ preparation:
 start of %1:
 probes:
 %6 = probe %1 : Set<Instance, whole> 2
-%7 = read %1 step=probe:%6 cached_read plain #9f605dd2c868d274 nolimit
+%7 = read %1 step=probe:%6 cached_read plain #1cbfe9e02524d41f nolimit
 placement:
 core %1 root=%1 why=cheapest rows=2
 R1 = read %1 driver=own work=2/500000 kept=2 known=measured,measured actual=2 : whole
@@ -46,13 +46,13 @@ own reads:
 
 reads of %1:
 optional statements:
-%9 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%10 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%11 = read %2 step=after:%1 cached_read persistent #a951c09503afb6b4 nolimit
-%12 = read %2 step=after:%1 cached_read persistent #b385981f7cdfcaf8 nolimit
+%9 = read %2 step=after:%1 cached_read persistent #0289a00c4d7f608a nolimit
+%10 = read %2 step=after:%1 cached_read persistent #3f622bd54ec8bf38 nolimit
+%11 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%12 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %13 = read %2 step=after:%1 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%14 = read %2 step=after:%1 cached_read plain #bae3a8df153be7cb nolimit
-%15 = read %2 step=after:%1 cached_read plain #fdbaa41eaf59190b nolimit
+%14 = read %2 step=after:%1 cached_read plain #1631db2b699ada53 nolimit
+%15 = read %2 step=after:%1 cached_read plain #e1894e9090a61f88 nolimit
 
 start of %3:
 placement:
@@ -63,7 +63,7 @@ R3 = read %3 driver=ids from=%4 work=?/500000 kept=? known=unknown,unknown actua
 reads of %3:
 given:
 %16 = read %3 step=given cached_read persistent #f2c7b63ec2544231 limit=10001 rows=1 : whole
-%17 = read %3 step=given cached_read plain #030ae2080fd9c7a3 nolimit
+%17 = read %3 step=given cached_read plain #a3f42578f176a638 nolimit
 
 results:
 value %1 symbols=2 : Set<Instance, whole> 2

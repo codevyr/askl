@@ -974,10 +974,18 @@ impl Command {
             } else if let Some(kept) = &probe_kept {
                 // A capped probe at the read cap kept its symbols (unit
                 // U2b): the read is the rows step of those symbols.
-                filter = NodePredicate::and(vec![
+                let mut parts = vec![
                     filter.filter().clone(),
                     CompositeFilter::leaf(index::db_diesel::KeptSymbolsMixin::new(&kept.ids)),
-                ]);
+                ];
+                // Shown in part (unit D2): the rows its symbols were counted
+                // over, a row of each, are the rows the statement keeps.
+                if let Some(rows) = &kept.rows {
+                    parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(
+                        rows.ids(),
+                    )));
+                }
+                filter = NodePredicate::and(parts);
                 bound = bound.by_kept(kept.cut);
             }
             let _fused_span = tracing::debug_span!("select_fused", n = fused.len()).entered();

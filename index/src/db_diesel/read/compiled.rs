@@ -1553,7 +1553,10 @@ impl Steps<'_> {
     /// symbols kept are shown in part (all of them, when the first mark is
     /// not given: the symbols step counted every survivor).  No order:
     /// which symbols a cut keeps is the executor's (cut reads stay
-    /// unordered).
+    /// unordered).  SHOWN IN PART, IT KEEPS A ROW OF EVERY SYMBOL (unit D2,
+    /// [`relation::KeptRows::covered`]): the symbols are counted over every
+    /// survivor and the rows read to the budget may hold none of some of
+    /// them; then a row of each is kept first, and the budget filled.
     fn kept_to_cap(
         &mut self,
         mark: i64,
@@ -1572,21 +1575,52 @@ impl Steps<'_> {
                 "SELECT DISTINCT c.symbol AS symbol FROM {source} c{filter} LIMIT {symbols_limit}"
             ),
         );
-        let and = test.map(|t| format!("{t} AND ")).unwrap_or_default();
-        let out = self.raw(
-            "out",
-            format!(
-                "SELECT {ROW_OF_C} FROM {source} c WHERE {and}{} LIMIT {rows_limit}",
-                symbols.hashed("c.symbol", "symbol")
-            ),
+        // The rows kept (unit D2, [`relation::KeptRows`]): the survivors
+        // were counted whole, so their rows may pass the budget, and a row
+        // of each kept symbol is kept when they do.
+        let kept = relation::KeptRows {
+            counted: &source.to_string(),
+            row: ROW_OF_C,
+            test: test.as_deref(),
+            kept: &symbols,
+        };
+        let out = self.name("out");
+        let names = [
+            format!("{out}_rows"),
+            format!("{out}_gate"),
+            format!("{out}_cover"),
+            out,
+        ];
+        let [plain_body, gate_body, cover_body, out_body] = kept.covered(
+            &relation::CoveredNames {
+                plain: &names[0],
+                gate: &names[1],
+                cover: &names[2],
+            },
+            symbols_limit,
+            rows_limit,
         );
+        let raw = |name: &str, sql: String| {
+            Relation::new(
+                name.to_string(),
+                EphSqlFragment::<diesel::sql_types::BigInt>::builder()
+                    .sql(sql)
+                    .build(),
+            )
+        };
+        let plain = self.push(raw(&names[0], plain_body));
+        self.push(raw(&names[1], gate_body));
+        self.push(raw(&names[2], cover_body));
+        let out = self.push(raw(&names[3], out_body));
         self.marks.push((
             -mark,
             format!("(SELECT count(*) FROM {symbols}) >= {symbols_limit}"),
         ));
+        // The budget ran out: what `plain` read says so, whichever rows
+        // are kept.
         self.in_part.push((
             -mark,
-            format!("(SELECT count(*) FROM {out}) >= {rows_limit}"),
+            format!("(SELECT count(*) FROM {plain}) >= {rows_limit}"),
         ));
         out
     }
@@ -3341,7 +3375,7 @@ mod tests {
             ", core_13_kept_symbols AS MATERIALIZED (SELECT DISTINCT c.symbol AS symbol \
                FROM core_11_survivors c WHERE (c.thing <> 0 OR \
                (c.id IN (SELECT id FROM core_12_witness)) IS TRUE) LIMIT 9)",
-            ", core_14_out AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
+            ", core_14_out_rows AS MATERIALIZED (SELECT c.symbol AS symbol, c.id AS id, \
                c.object_id AS object_id, c.dfs_enter AS dfs_enter, c.dfs_exit AS dfs_exit, \
                c.nesting_level AS nesting_level, c.thing AS thing FROM core_11_survivors c \
                WHERE (c.thing <> 0 OR (c.id IN (SELECT id FROM core_12_witness)) IS TRUE) \
@@ -3368,9 +3402,9 @@ mod tests {
              UNION ALL (SELECT (-3)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_18_kept_symbols) >= 9) ",
             // Past the kept-rows budget: shown in part (unit U2b), its own
             // mark (what is read out from it is cut).
-            "UNION ALL (SELECT (-1)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_14_out) >= 81) \
-             UNION ALL (SELECT (-2)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_17_out) >= 81) \
-             UNION ALL (SELECT (-3)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_19_out) >= 81) ",
+            "UNION ALL (SELECT (-1)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_14_out_rows) >= 81) \
+             UNION ALL (SELECT (-2)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_17_out_rows) >= 81) \
+             UNION ALL (SELECT (-3)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_19_out_rows) >= 81) ",
             "UNION ALL (SELECT (-2)::bigint, 1::bigint WHERE NOT EXISTS (SELECT 1 FROM core_14_out) ",
             // Every bounded step says how many rows it walked (unit E8):
             // the root's own rows, then each walk and each drive (unit U2),

@@ -343,3 +343,167 @@ mod steps {
         assert_eq!((ids, outcome), (vec![REGS_H, 900014], CapOutcome::InPart));
     }
 }
+
+/// A READ THAT SAYS EVERY SYMBOL IS HERE KEEPS A ROW OF EVERY SYMBOL (unit
+/// D2).  On /c (the fixture's header): tiny_X, one row, and BIG_X,
+/// twenty-five rows, whose rows alone fill the budget of twenty at a read
+/// cap of 2.  For each statement of `query` at that cap that says the
+/// second outcome ("… is here" / "… are here, but not every instance …"),
+/// the symbols it shows a row of are all the symbols it has uncapped.
+/// Returns how many statements said it.
+fn every_symbol_said_to_be_here_has_a_row(query: &str) -> usize {
+    every_symbol_said_to_be_here_has_a_row_at(query, 2)
+}
+
+/// [`every_symbol_said_to_be_here_has_a_row`] at read cap `cap`.
+fn every_symbol_said_to_be_here_has_a_row_at(query: &str, cap: usize) -> usize {
+    use std::collections::{BTreeMap, BTreeSet};
+    let symbols_by_span = |res: &ExecutionResult| {
+        let mut by: BTreeMap<(usize, usize), BTreeSet<String>> = BTreeMap::new();
+        for node in res.nodes.0.iter() {
+            for s in &node.query_statements {
+                by.entry((s.start, s.end))
+                    .or_default()
+                    .insert(node.symbol.name.clone());
+            }
+        }
+        by
+    };
+    let capped = run_query_with_read_cap(FIXTURE, query, cap);
+    let whole = run_query(FIXTURE, query);
+    assert!(
+        whole.warnings.is_empty(),
+        "`{query}` uncapped: {:?}",
+        messages(&whole)
+    );
+    let (shown, all) = (symbols_by_span(&capped), symbols_by_span(&whole));
+    let mut said = 0;
+    for w in &capped.warnings {
+        if !w.message.contains("but not every instance") {
+            continue;
+        }
+        said += 1;
+        let span = (w.span.start(), w.span.end());
+        assert_eq!(shown.get(&span), all.get(&span), "`{query}`: {}", w.message);
+    }
+    said
+}
+
+/// The compiled core: `has macro(g"*_x")` is cut by rows in a core of two
+/// statements.  Its rows were the first twenty of BIG_X's, and the core said
+/// "the 1 symbol … is here" with tiny_X left out.  It keeps a row of each
+/// symbol it counted, and says both.
+#[test]
+fn a_core_statement_shown_in_part_keeps_a_row_of_every_symbol() {
+    let q = r#"file(g"/c/*") { has macro(g"*_x") }"#;
+    assert_eq!(every_symbol_said_to_be_here_has_a_row(q), 1);
+    let res = run_query_with_read_cap(FIXTURE, q, 2);
+    assert!(
+        says(&res, r#"all 2 symbols in `has macro(g"*_x")` are here"#),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// A statement read alone: its rows are the rows it counted its symbols
+/// over (it did not lose tiny_X on this fixture before unit D2 either: its
+/// two statements happened to read the same rows first).
+#[test]
+fn a_lone_statement_shown_in_part_keeps_a_row_of_every_symbol() {
+    let q = r#"macro(g"*_x")"#;
+    assert_eq!(every_symbol_said_to_be_here_has_a_row(q), 1);
+    let res = run_query_with_read_cap(FIXTURE, q, 2);
+    assert!(
+        says(&res, r#"all 2 symbols in `macro(g"*_x")` are here"#),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// A derive keeps every row it counted its symbols over, so it cannot lose
+/// one; when its rows stopped before tiny_X, the look past them finds it and
+/// the derive says "at least" (unit D1), never the second outcome.
+#[test]
+fn a_derive_never_says_a_symbol_is_here_without_a_row_of_it() {
+    for q in [
+        r#"file(g"/c/*") { has macro }"#,
+        r#"file(g"/c/*") { has macro symbol { } }"#,
+    ] {
+        every_symbol_said_to_be_here_has_a_row(q);
+    }
+}
+
+/// A DERIVE WHOSE SYMBOLS WERE READ WHOLE KEEPS A ROW OF EACH, WHATEVER THE
+/// ORDER OF ITS ROWS (unit D2).  On /m (the fixture's header), at a read
+/// cap of 3: BIG_M has forty-three rows, written first, and each mix*.h
+/// holds BIG_M and one tiny macro.  The marked child's held symbols are read
+/// whole first (`held`); its rows, every row of each held symbol, pass the
+/// budget.  Which held symbol the rows step reaches first is the
+/// executor's: of mix1.h and mix3.h BIG_M came first and its rows filled
+/// the budget, the tiny macro had no row, and the derive said "at least 1
+/// symbol".  It keeps a row of each held symbol first, and says both.
+#[test]
+fn a_marked_child_keeps_a_row_of_every_held_symbol_in_any_order() {
+    for file in ["/m/mix1.h", "/m/mix2.h", "/m/mix3.h"] {
+        let q = format!(r#"file("{file}") {{ has macro symbol {{ }} }}"#);
+        assert_eq!(every_symbol_said_to_be_here_has_a_row_at(&q, 3), 1, "{q}");
+        let res = run_query_with_read_cap(FIXTURE, &q, 3);
+        assert!(
+            says(&res, "all 2 symbols in `has macro symbol { }` are here"),
+            "{q}: {:?}",
+            messages(&res)
+        );
+    }
+}
+
+/// The same along references: uses_m refers to BIG_M, tiny_a and tiny_b,
+/// whose rows are read in the order written, BIG_M's first.  The symbols
+/// referred to are read whole first (`referenced`); a row of each is kept.
+#[test]
+fn a_child_along_references_keeps_a_row_of_every_symbol_referred_to() {
+    for q in [
+        r#""uses_m" { }"#,
+        r#"file("/m/uses.c") { macro symbol { } }"#,
+    ] {
+        assert_eq!(every_symbol_said_to_be_here_has_a_row_at(q, 3), 1, "{q}");
+        let res = run_query_with_read_cap(FIXTURE, q, 3);
+        assert!(
+            says(&res, "all 3 symbols in `"),
+            "{q}: {:?}",
+            messages(&res)
+        );
+    }
+}
+
+/// The compiled core in the same order: `has macro(g"*i*")` holds BIG_M's
+/// forty-three rows, written first, and the three tiny macros, four symbols
+/// at a read cap of 4 (a budget of forty).  Its symbols are counted over
+/// every survivor, so a row of each is kept first whatever the order.
+#[test]
+fn a_core_statement_keeps_a_row_of_every_symbol_in_any_order() {
+    let q = r#"file(g"/m/*") { has macro(g"*i*") }"#;
+    assert_eq!(every_symbol_said_to_be_here_has_a_row_at(q, 4), 1, "{q}");
+    let res = run_query_with_read_cap(FIXTURE, q, 4);
+    assert!(
+        says(&res, r#"all 4 symbols in `has macro(g"*i*")` are here"#),
+        "{:?}",
+        messages(&res)
+    );
+}
+
+/// A statement read alone counts its symbols over the rows it read to the
+/// budget, and no step before knows its symbols: when BIG_M's rows come
+/// first and fill the budget, the look past them finds the tiny macros and
+/// the statement is cut ("too many results"), never shown in part without
+/// a row of each symbol.
+#[test]
+fn a_lone_statement_never_says_a_symbol_is_here_without_a_row_of_it() {
+    let q = r#"macro(g"*i*")"#;
+    every_symbol_said_to_be_here_has_a_row_at(q, 4);
+    let res = run_query_with_read_cap(FIXTURE, q, 4);
+    assert!(
+        says(&res, r#"too many results in `macro(g"*i*")`"#),
+        "{:?}",
+        messages(&res)
+    );
+}

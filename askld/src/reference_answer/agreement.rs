@@ -154,6 +154,34 @@ fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
             "    engine rows for a span the oracle has no drawn statement at {span:?}: {got:?}"
         );
     }
+    // A STATEMENT SHOWN IN PART KEEPS A ROW OF EVERY SYMBOL (unit D2): the
+    // second outcome says every symbol is here, so the symbols it draws are
+    // the oracle's.
+    for w in res.warnings.iter() {
+        if w.kind != DiagnosticKind::Truncation || !w.message.contains("but not every instance") {
+            continue;
+        }
+        let span = (w.span.start(), w.span.end());
+        let want: BTreeSet<i64> = oracle
+            .statements
+            .iter()
+            .filter(|s| s.drawn && s.span == span)
+            .flat_map(|s| s.symbols.iter().copied())
+            .collect();
+        let got: BTreeSet<i64> = res
+            .nodes
+            .0
+            .iter()
+            .filter(|n| n.query_statements.iter().any(|q| (q.start, q.end) == span))
+            .map(|n| n.symbol.id.into())
+            .collect();
+        if got != want {
+            let _ = writeln!(
+                details,
+                "    shown in part at {span:?} with symbols {got:?}, the oracle's {want:?}"
+            );
+        }
+    }
     match (details.is_empty(), cut) {
         (true, false) => Outcome::Equal,
         (true, true) => Outcome::WithinUnderCut,

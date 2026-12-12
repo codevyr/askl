@@ -52,9 +52,10 @@ impl Index {
         } else {
             CapOutcome::Whole
         };
+        let rows = || Set::canonical(SymbolInstanceId::all(instances.iter().copied()));
         Ok(SymbolsRead {
-            instances: (outcome == CapOutcome::Whole)
-                .then(|| Set::canonical(SymbolInstanceId::all(instances))),
+            instances: (outcome == CapOutcome::Whole).then(rows),
+            counted: (outcome == CapOutcome::InPart).then(rows),
             symbols,
             outcome,
         })
@@ -74,6 +75,7 @@ impl Index {
         Ok(KeptSymbols {
             cut: read.outcome == CapOutcome::Cut,
             ids: read.symbols,
+            rows: read.counted,
         })
     }
 
@@ -110,6 +112,7 @@ impl Index {
             None => ProbeOutcome::Capped(KeptSymbols {
                 cut: read.outcome == CapOutcome::Cut,
                 ids: read.symbols,
+                rows: read.counted,
             }),
         };
         tracing::info!(
@@ -342,8 +345,10 @@ const SYMBOLS_READ_OTHER: i64 = 4;
 
 /// The statement of [`Index::symbols_of`] under `vis`: `(kind, id)` rows.
 ///
-/// - `(1, instance)`: every row, when within the cap in symbols and the
-///   budget in rows ([`within_cap`]);
+/// - `(1, instance)`: every row read, when within the cap in symbols and
+///   the budget in rows ([`within_cap`]), or past the budget with no symbol
+///   past it (shown in part, unit D2: the rows the symbols were counted
+///   over, so a row of each);
 /// - `(2, symbol)`: the symbols seen ([`streamed_symbols`]), at most
 ///   `cap + 1`;
 /// - `(3, 0)` when the rows ran past the budget with at most `cap` symbols,
@@ -372,6 +377,21 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
         "CASE WHEN {whole} THEN false ELSE (SELECT count(*) FROM sym_seen) < {} END",
         cap.symbols().get()
     );
+    // The rows kept (unit D2, [`relation::KeptRows`]): the symbols were
+    // counted over `sym_rows`, read to the budget, so the rows kept are
+    // those, whole or shown in part (no symbol past the budget).
+    let seen = relation::RelationName::named("sym_seen");
+    let kept = relation::KeptRows {
+        counted: "sym_rows",
+        row: "c.id AS id, c.symbol AS symbol",
+        test: None,
+        kept: &seen,
+    }
+    .all();
+    let kept_when = format!(
+        "CASE WHEN {whole} THEN true WHEN {past} THEN NOT EXISTS (SELECT 1 FROM sym_other) \
+         ELSE false END"
+    );
     streamed_symbols(
         "sym",
         rows,
@@ -380,7 +400,7 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
             .sql(", sym_other AS MATERIALIZED (")
             .part(other)
             .sql(format!(
-                ") (SELECT {SYMBOLS_READ_INSTANCE}::bigint, id FROM sym_rows WHERE {whole}) \
+                ") (SELECT {SYMBOLS_READ_INSTANCE}::bigint, k.id FROM ({kept}) k WHERE {kept_when}) \
                  UNION ALL (SELECT {SYMBOLS_READ_SYMBOL}::bigint, symbol FROM sym_seen) \
                  UNION ALL (SELECT {SYMBOLS_READ_PAST_BUDGET}::bigint, 0::bigint WHERE {past}) \
                  UNION ALL (SELECT {SYMBOLS_READ_OTHER}::bigint, 0::bigint \
@@ -660,6 +680,10 @@ fn ask_statement(
 pub struct SymbolsRead {
     /// Every row's instance id, when whole.
     pub instances: Option<Set<SymbolInstanceId, Whole>>,
+    /// Shown in part (unit D2): the rows the symbols were counted over, to
+    /// the budget, a row of each symbol among them: the rows a statement
+    /// keeps.
+    pub counted: Option<Set<SymbolInstanceId, Whole>>,
     /// The symbols seen, sorted, each once: at most `cap + 1`.
     pub symbols: Vec<SymbolId>,
     pub outcome: CapOutcome,
@@ -673,6 +697,9 @@ pub struct KeptSymbols {
     pub ids: Vec<SymbolId>,
     /// More than `cap` symbols: the read is cut in symbols.
     pub cut: bool,
+    /// Shown in part (unit D2): the rows the symbols were counted over, a
+    /// row of each; the statement keeps these (`relation::KeptRows`).
+    pub rows: Option<Set<SymbolInstanceId, Whole>>,
 }
 
 /// What a capped cardinality probe learned (unit U2b: in symbols).

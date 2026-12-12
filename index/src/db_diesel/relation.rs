@@ -32,6 +32,11 @@ use crate::symbols::{SymbolId, SymbolInstanceId};
 pub(crate) struct RelationName(String);
 
 impl RelationName {
+    /// The name of a step a statement writes itself, by hand.
+    pub(crate) fn named(name: &str) -> Self {
+        Self(name.to_string())
+    }
+
     /// `<outer> IN (SELECT <columns> FROM <name>)`: the outer row is one of
     /// the relation's.  `outer` and `columns` are a column or a parenthesised
     /// / comma-separated list of the same length.
@@ -51,6 +56,131 @@ impl RelationName {
     fn count_sql(&self, cmp: &str, rows: i64) -> String {
         format!("(SELECT count(*) FROM {}) {cmp} {rows}", self.0)
     }
+}
+
+/// THE ROWS A READ KEEPS OF THE SYMBOLS IT COUNTED (unit D2).
+///
+/// A read kept to the read cap ([`super::read_limit::SymbolCap`]) counts
+/// its symbols over some rows (`counted`, read as `c`) and keeps the rows of
+/// the symbols it counted (`kept`, a step with a `symbol` column).  When it
+/// says it was SHOWN IN PART ("all N symbols … are here, but not every
+/// instance of them was read"), every symbol it counted must have a row
+/// kept: the sentence is true only then.  This is the one place that keeps
+/// them, so it holds of every read that says it:
+///
+/// - counted rows WITHIN the budget (a derive's `derived`, a lone
+///   statement's `sym_rows`: read to the budget, the symbols counted over
+///   them): [`Self::all`], every counted row of a kept symbol.  Each
+///   counted symbol has a counted row, so a kept one.  Where an earlier
+///   step of a derive read its symbols whole (the held symbols, the
+///   symbols referred to), `derived` itself is read through a cover of
+///   them (`read::derive::covered`, the same [`cover_gate`] and
+///   [`covered_rows`], a row of each symbol by its own `LIMIT 1`), so the
+///   symbols counted over it are all of them whatever the order; a lone
+///   statement has no such step, and past the budget with a symbol beyond
+///   it is cut;
+/// - counted rows that may PASS the budget (a compiled core's survivors):
+///   [`Self::covered`], the rows to the budget as before (`plain`); and
+///   when those ran out with every symbol within the cap and some kept
+///   symbol without a row among them (`gate`), in their place ONE ROW OF
+///   EACH KEPT SYMBOL (`cover`, `DISTINCT ON (c.symbol)`, no order) and
+///   the other rows to the budget, none twice.  The budget stays the
+///   budget: the cover's rows (at most `cap + 1`) count against it.
+///
+/// Every kept row is a counted row that passes `test` (the rows a statement
+/// keeps are the rows that witness its lines), so the cover keeps no row
+/// the read would not keep.  The cover is read only through the gate (a
+/// one-time filter), so a whole read, or one cut in symbols, or one whose
+/// rows hold every symbol anyway, keeps what it kept before and reads no
+/// cover.  What bounds the cover: the counted rows, read once and sorted
+/// by symbol.
+pub(crate) struct KeptRows<'a> {
+    /// What the symbols were counted over: a step or a subquery, as `c`.
+    pub(crate) counted: &'a str,
+    /// The select list over `c`, with the columns `symbol` and `id`.
+    pub(crate) row: &'a str,
+    /// What a kept row passes besides being of a kept symbol.
+    pub(crate) test: Option<&'a str>,
+    /// The symbols kept (a step with a `symbol` column).
+    pub(crate) kept: &'a RelationName,
+}
+
+/// The steps of [`KeptRows::covered`], by name.
+pub(crate) struct CoveredNames<'a> {
+    pub(crate) plain: &'a str,
+    pub(crate) gate: &'a str,
+    pub(crate) cover: &'a str,
+}
+
+impl KeptRows<'_> {
+    fn of_kept(&self) -> String {
+        let kept = self.kept.hashed("c.symbol", "symbol");
+        match self.test {
+            Some(test) => format!("{test} AND {kept}"),
+            None => kept,
+        }
+    }
+
+    /// Counted rows within the budget: every one of a kept symbol.
+    pub(crate) fn all(&self) -> String {
+        format!(
+            "SELECT {} FROM {} c WHERE {}",
+            self.row,
+            self.counted,
+            self.of_kept()
+        )
+    }
+
+    /// Counted rows that may pass the budget: the bodies of the steps
+    /// `names` (`plain`, the rows to the budget, the read's mark of a
+    /// budget run out counts them; `gate`; `cover`), and of the rows kept,
+    /// at most `rows` (the `LIMIT` of the budget, one more than it) of at
+    /// most `symbols` (one more than the cap) symbols.
+    pub(crate) fn covered(&self, names: &CoveredNames, symbols: i64, rows: i64) -> [String; 4] {
+        let (row, counted, of_kept) = (self.row, self.counted, self.of_kept());
+        let CoveredNames { plain, gate, cover } = names;
+        let kept = &self.kept.0;
+        let plain_body = format!("SELECT {row} FROM {counted} c WHERE {of_kept} LIMIT {rows}");
+        let gate_body = cover_gate(kept, plain, symbols, rows);
+        let cover_body =
+            format!("SELECT DISTINCT ON (c.symbol) {row} FROM {counted} c WHERE {of_kept}");
+        let fill = format!(
+            "(SELECT {row} FROM {counted} c WHERE {of_kept} \
+             AND NOT EXISTS (SELECT 1 FROM {cover} v WHERE v.symbol = c.symbol AND v.id = c.id) \
+             LIMIT ({rows} - (SELECT count(*) FROM {cover})))"
+        );
+        let out_body = covered_rows(plain, gate, cover, &fill);
+        [plain_body, gate_body, cover_body, out_body]
+    }
+}
+
+/// THE GATE OF A COVER ([`KeptRows`]): a step of one column, `covers`,
+/// true when the rows read to the budget (`plain`, `LIMIT rows`) reached it
+/// with the symbols kept (`kept`) within the cap (`LIMIT symbols`) and some
+/// kept symbol without a row among them.  A `CASE`, in that order: the
+/// count of distinct symbols is read only past the budget.
+pub(crate) fn cover_gate(kept: &str, plain: &str, symbols: i64, rows: i64) -> String {
+    format!(
+        "SELECT CASE WHEN (SELECT count(*) FROM {kept}) >= {symbols} THEN false \
+         WHEN (SELECT count(*) FROM {plain}) < {rows} THEN false \
+         ELSE (SELECT count(DISTINCT p.symbol) FROM {plain} p) < (SELECT count(*) FROM {kept}) \
+         END AS covers"
+    )
+}
+
+/// THE ROWS KEPT THROUGH A COVER ([`KeptRows`]): `plain` when the gate
+/// (`gate`, [`cover_gate`]) is false; else a row of each kept symbol
+/// (`cover`) and the other rows to the budget (`fill`, a step or a
+/// subquery: rows of a kept symbol not in `cover`, at most the budget less
+/// the cover's rows).  The gate is a one-time filter of each arm: what an
+/// arm reads is read only when its arm is taken.
+pub(crate) fn covered_rows(plain: &str, gate: &str, cover: &str, fill: &str) -> String {
+    let covers = format!("(SELECT covers FROM {gate})");
+    format!(
+        "(SELECT * FROM {plain} WHERE NOT {covers}) \
+         UNION ALL (SELECT * FROM {cover} WHERE {covers}) \
+         UNION ALL (SELECT * FROM {fill} f WHERE {covers})"
+    )
 }
 
 /// `(<outer> IN (<select>)) IS TRUE`: the outer row is one of `select`'s,
@@ -464,6 +594,57 @@ mod tests {
 
     fn rendered<Q: QueryFragment<Pg>>(query: &Q) -> String {
         diesel::debug_query::<Pg, _>(query).to_string()
+    }
+
+    /// THE ROWS KEPT OF THE SYMBOLS COUNTED (unit D2): counted within the
+    /// budget, all of them; else the rows to the budget, and in their place,
+    /// only through the gate, a row of each kept symbol and the rest to the
+    /// budget, none twice; no order.
+    #[test]
+    fn a_read_keeps_a_row_of_every_symbol_it_counts() {
+        let kept = RelationName::named("k");
+        let rows = KeptRows {
+            counted: "s",
+            row: "c.symbol AS symbol, c.id AS id",
+            test: Some("c.x = 1"),
+            kept: &kept,
+        };
+        assert_eq!(
+            rows.all(),
+            "SELECT c.symbol AS symbol, c.id AS id FROM s c WHERE c.x = 1 AND \
+             (c.symbol IN (SELECT symbol FROM k)) IS TRUE"
+        );
+        let [plain, gate, cover, out] = rows.covered(
+            &CoveredNames {
+                plain: "p",
+                gate: "g",
+                cover: "v",
+            },
+            3,
+            21,
+        );
+        assert!(plain.ends_with("IS TRUE LIMIT 21"), "{plain}");
+        assert_eq!(
+            gate,
+            "SELECT CASE WHEN (SELECT count(*) FROM k) >= 3 THEN false \
+             WHEN (SELECT count(*) FROM p) < 21 THEN false \
+             ELSE (SELECT count(DISTINCT p.symbol) FROM p p) < (SELECT count(*) FROM k) END AS covers"
+        );
+        assert!(
+            cover.starts_with("SELECT DISTINCT ON (c.symbol) "),
+            "{cover}"
+        );
+        for part in [
+            "(SELECT * FROM p WHERE NOT (SELECT covers FROM g))",
+            "UNION ALL (SELECT * FROM v WHERE (SELECT covers FROM g))",
+            "NOT EXISTS (SELECT 1 FROM v v WHERE v.symbol = c.symbol AND v.id = c.id)",
+            "LIMIT (21 - (SELECT count(*) FROM v))) f WHERE (SELECT covers FROM g))",
+        ] {
+            assert!(out.contains(part), "{part}: {out}");
+        }
+        for sql in [&plain, &gate, &cover, &out] {
+            assert!(!sql.contains("ORDER BY"), "{sql}");
+        }
     }
 
     #[test]

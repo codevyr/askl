@@ -27,7 +27,7 @@ preparation:
 start of %1:
 probes:
 %4 = probe %2 : Set<Instance, whole> 1
-%5 = read %2 step=probe:%4 cached_read plain #b70af8de531cff56 nolimit
+%5 = read %2 step=probe:%4 cached_read plain #375ae174aa30053e nolimit
 placement:
 core %2 root=%2 why=cheapest rows=1
 R1 = read %2 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
@@ -39,8 +39,8 @@ reads of %1:
 optional statements:
 %7 = read %1 step=after:%2 cached_read persistent #17adc25f033687c1 limit=4 rows=4 unordered : cut
 %8 = read %1 step=after:%2 cached_read persistent #7094a47168d73c64 limit=4 rows=0 : whole
-%9 = read %1 step=after:%2 cached_read persistent #81bc95eedae6e83a nolimit
-%10 = read %1 step=after:%2 cached_read persistent #969f5b7ea2452402 nolimit
+%9 = read %1 step=after:%2 cached_read persistent #775d25eb989ae958 nolimit
+%10 = read %1 step=after:%2 cached_read persistent #d251439d61d9f6d8 nolimit
 %11 = read %1 step=after:%2 cached_read persistent #f943556e336374ce limit=5 rows=4 : whole
 %12 = read %1 step=after:%2 cached_read plain #455f43fc0dc60017 nolimit
 

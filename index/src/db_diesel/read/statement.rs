@@ -343,13 +343,20 @@ impl StatementReads<'_> {
                 if kept.ids.is_empty() {
                     return Ok((Vec::new(), CapOutcome::Whole));
                 }
-                let predicate = NodePredicate::and(vec![
+                let mut parts = vec![
                     self.filter.filter().clone(),
                     crate::db_diesel::CompositeFilter::leaf(
                         crate::db_diesel::LabelRowsMixin::of_symbols(&kept.ids),
                     ),
-                ]);
-                (predicate, cap.rows(), Some(kept.cut))
+                ];
+                // Shown in part (unit D2): the rows the symbols were counted
+                // over, a row of each, are the rows kept.
+                if let Some(rows) = &kept.rows {
+                    parts.push(crate::db_diesel::CompositeFilter::leaf(
+                        crate::db_diesel::SymbolInstanceIdMixin::new(rows.ids()),
+                    ));
+                }
+                (NodePredicate::and(parts), cap.rows(), Some(kept.cut))
             }
         };
         // Driven by the index, testing nothing: the statement's rows.

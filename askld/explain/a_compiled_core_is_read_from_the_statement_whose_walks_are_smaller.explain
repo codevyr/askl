@@ -36,9 +36,9 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #4f687c53a828479e nolimit
+%8 = read %1 step=probe:%7 cached_read plain #fd2a65544760f2a1 nolimit
 %9 = probe %3 : Set<Instance, whole> 1
-%10 = read %3 step=probe:%9 cached_read plain #ec10b9cced10eca6 nolimit
+%10 = read %3 step=probe:%9 cached_read plain #08aa5539f23d6d98 nolimit
 counts:
 %11 = read %1 step=count cached_read plain #79938617169257aa nolimit
 %12 = read %3 step=count cached_read plain #7c5a071993e7ab1c nolimit
@@ -63,7 +63,7 @@ core %1 %2 %3 root=%3
      kept %3 how=ids : Set<Instance, whole> 1
      kept %2 how=walk along=%5 from=%3 : Set<Instance, whole> 1
      kept %1 how=ids along=%4 from=%2 : Set<Instance, whole> 1
-%15 = read %3 step=compiled:%14 cached_read plain #af695121040850cf nolimit
+%15 = read %3 step=compiled:%14 cached_read plain #5a12af43a1fbc60f nolimit
 %16 = read %1 step=rows:%14 cached_read persistent #17adc25f033687c1 limit=1001 rows=0 : whole
 %17 = read %1 step=rows:%14 cached_read persistent #7094a47168d73c64 limit=1001 rows=1 : whole
 %18 = read %1 step=rows:%14 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole

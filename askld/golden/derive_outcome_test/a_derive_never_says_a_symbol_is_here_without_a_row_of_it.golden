@@ -1,0 +1,341 @@
+# golden answers of derive_outcome_test::a_derive_never_says_a_symbol_is_here_without_a_row_of_it; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::a_derive_never_says_a_symbol_is_here_without_a_row_of_it ) </dev/null
+=== query 1
+funnel: roots=all read_cap=2
+query:
+    file(g"/c/*") { has macro }
+answer:
+    has 10016/10016 > 60/6001
+    has 10016/10016 > 60/6002
+    has 10016/10016 > 60/6003
+    has 10016/10016 > 60/6004
+    has 10016/10016 > 60/6005
+    has 10016/10016 > 60/6006
+    has 10016/10016 > 60/6007
+    has 10016/10016 > 60/6008
+    has 10016/10016 > 60/6009
+    has 10016/10016 > 60/6010
+    has 10016/10016 > 60/6011
+    has 10016/10016 > 60/6012
+    has 10016/10016 > 60/6013
+    has 10016/10016 > 60/6014
+    has 10016/10016 > 60/6015
+    has 10016/10016 > 60/6016
+    has 10016/10016 > 60/6017
+    has 10016/10016 > 60/6018
+    has 10016/10016 > 60/6019
+    has 10016/10016 > 60/6020
+    has 10016/10016 > 60/6021
+    has 10016/10016 > 60/6022
+    has 10016/10016 > 60/6023
+    has 10016/10016 > 60/6024
+    has 10016/10016 > 60/6025
+    node 10015 of 10015 "/c/tiny.h" path=c.tiny_h type=2 scope=None leaf="tiny_h" folded=false layer=1000001 | itype=6 obj=15 "/c/tiny.h" range=[0,100000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 10016 of 10016 "/c/big.h" path=c.big_h type=2 scope=None leaf="big_h" folded=false layer=1000001 | itype=6 obj=16 "/c/big.h" range=[0,100000) nest=0 dfs=1024..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 6001 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6002 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6003 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6004 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6005 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6008 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6009 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6010 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6011 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6012 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1200,1250) nest=1 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6013 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1300,1350) nest=1 dfs=14336..15360 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6014 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6015 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1500,1550) nest=1 dfs=16384..17408 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6016 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1600,1650) nest=1 dfs=17408..18432 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6017 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1700,1750) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6018 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6020 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2000,2050) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6021 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6023 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2300,2350) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6024 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6025 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+warnings:
+    Truncation at 16..26 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(2) "file(g\"/c/*\") { has macro }"
+sql:
+    1x cached/Persistent #16997b47ca7eeb93 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #c4af2ec6b3488bf0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[10015,10016]; int8 3
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8 22
+    1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8 3; int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #e60c35b2aff26c84 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8 1
+=== query 2
+funnel: roots=all
+query:
+    file(g"/c/*") { has macro }
+answer:
+    has 10015/10015 > 61/6100
+    has 10016/10016 > 60/6001
+    has 10016/10016 > 60/6002
+    has 10016/10016 > 60/6003
+    has 10016/10016 > 60/6004
+    has 10016/10016 > 60/6005
+    has 10016/10016 > 60/6006
+    has 10016/10016 > 60/6007
+    has 10016/10016 > 60/6008
+    has 10016/10016 > 60/6009
+    has 10016/10016 > 60/6010
+    has 10016/10016 > 60/6011
+    has 10016/10016 > 60/6012
+    has 10016/10016 > 60/6013
+    has 10016/10016 > 60/6014
+    has 10016/10016 > 60/6015
+    has 10016/10016 > 60/6016
+    has 10016/10016 > 60/6017
+    has 10016/10016 > 60/6018
+    has 10016/10016 > 60/6019
+    has 10016/10016 > 60/6020
+    has 10016/10016 > 60/6021
+    has 10016/10016 > 60/6022
+    has 10016/10016 > 60/6023
+    has 10016/10016 > 60/6024
+    has 10016/10016 > 60/6025
+    node 10015 of 10015 "/c/tiny.h" path=c.tiny_h type=2 scope=None leaf="tiny_h" folded=false layer=1000001 | itype=6 obj=15 "/c/tiny.h" range=[0,100000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 10016 of 10016 "/c/big.h" path=c.big_h type=2 scope=None leaf="big_h" folded=false layer=1000001 | itype=6 obj=16 "/c/big.h" range=[0,100000) nest=0 dfs=1024..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 6001 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6002 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6003 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6004 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6005 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6006 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6007 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6008 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6009 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6010 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6011 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6012 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1200,1250) nest=1 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6013 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1300,1350) nest=1 dfs=14336..15360 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6014 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6015 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1500,1550) nest=1 dfs=16384..17408 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6016 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1600,1650) nest=1 dfs=17408..18432 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6017 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1700,1750) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6018 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6019 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1900,1950) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6020 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2000,2050) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6021 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6022 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2200,2250) nest=1 dfs=23552..24576 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6023 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2300,2350) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6024 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6025 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+    node 6100 of 61 "tiny_X" path=tiny_X type=7 scope=Some(1) leaf="tiny_X" folded=false layer=1000001 | itype=1 obj=15 "/c/tiny.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..26 "has macro " sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    resolved=Some(2) "file(g\"/c/*\") { has macro }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8 1001; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #6eeb7ab65ab78efc "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #c4af2ec6b3488bf0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[10015,10016]; int8 3
+    1x cached/Persistent #eadc45ddf0f9937c "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8 27
+    1x cached/Plain #0b23cffe669a6a49 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all read_cap=2
+query:
+    file(g"/c/*") { has macro symbol { } }
+answer:
+    has 10016/10016 > 60/6001
+    has 10016/10016 > 60/6002
+    has 10016/10016 > 60/6003
+    has 10016/10016 > 60/6004
+    has 10016/10016 > 60/6005
+    has 10016/10016 > 60/6006
+    has 10016/10016 > 60/6007
+    has 10016/10016 > 60/6008
+    has 10016/10016 > 60/6009
+    has 10016/10016 > 60/6010
+    has 10016/10016 > 60/6011
+    has 10016/10016 > 60/6012
+    has 10016/10016 > 60/6013
+    has 10016/10016 > 60/6014
+    has 10016/10016 > 60/6015
+    has 10016/10016 > 60/6016
+    has 10016/10016 > 60/6017
+    has 10016/10016 > 60/6018
+    has 10016/10016 > 60/6019
+    has 10016/10016 > 60/6020
+    has 10016/10016 > 60/6021
+    has 10016/10016 > 60/6022
+    has 10016/10016 > 60/6023
+    has 10016/10016 > 60/6024
+    has 10016/10016 > 60/6025
+    node 10015 of 10015 "/c/tiny.h" path=c.tiny_h type=2 scope=None leaf="tiny_h" folded=false layer=1000001 | itype=6 obj=15 "/c/tiny.h" range=[0,100000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 10016 of 10016 "/c/big.h" path=c.big_h type=2 scope=None leaf="big_h" folded=false layer=1000001 | itype=6 obj=16 "/c/big.h" range=[0,100000) nest=0 dfs=1024..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 6001 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6002 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6003 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6004 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6005 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6008 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6009 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6010 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6011 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6012 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1200,1250) nest=1 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6013 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1300,1350) nest=1 dfs=14336..15360 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6014 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6015 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1500,1550) nest=1 dfs=16384..17408 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6016 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1600,1650) nest=1 dfs=17408..18432 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6017 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1700,1750) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6018 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6020 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2000,2050) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6021 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6023 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2300,2350) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6024 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6025 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+warnings:
+    Truncation at 16..36 "has macro symbol { }": "at least 1 symbol in `has macro symbol { }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 33..36 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(2) "file(g\"/c/*\") { has macro symbol { } }"
+sql:
+    1x cached/Persistent #1a4efbb7eb564a73 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8 3
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6013,6011,6005,6012,6025,6017,6015,6003,6008,6009,6016,6024,6018,6010,6023,6002,6001,6021,6004,6020,6014]; int8 3; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #a89da5bf5db007a1 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #c4af2ec6b3488bf0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[10015,10016]; int8 3
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8 22
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8 3; int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #d52c761618f93ba1 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6020,6021,6023,6024,6025]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6013,6011,6005,6012,6025,6017,6015,6003,6008,6009,6016,6024,6018,6010,6023,6002,6001,6021,6004,6020,6014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #e60c35b2aff26c84 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8 1
+=== query 4
+funnel: roots=all
+query:
+    file(g"/c/*") { has macro symbol { } }
+answer:
+    has 10015/10015 > 61/6100
+    has 10016/10016 > 60/6001
+    has 10016/10016 > 60/6002
+    has 10016/10016 > 60/6003
+    has 10016/10016 > 60/6004
+    has 10016/10016 > 60/6005
+    has 10016/10016 > 60/6006
+    has 10016/10016 > 60/6007
+    has 10016/10016 > 60/6008
+    has 10016/10016 > 60/6009
+    has 10016/10016 > 60/6010
+    has 10016/10016 > 60/6011
+    has 10016/10016 > 60/6012
+    has 10016/10016 > 60/6013
+    has 10016/10016 > 60/6014
+    has 10016/10016 > 60/6015
+    has 10016/10016 > 60/6016
+    has 10016/10016 > 60/6017
+    has 10016/10016 > 60/6018
+    has 10016/10016 > 60/6019
+    has 10016/10016 > 60/6020
+    has 10016/10016 > 60/6021
+    has 10016/10016 > 60/6022
+    has 10016/10016 > 60/6023
+    has 10016/10016 > 60/6024
+    has 10016/10016 > 60/6025
+    node 10015 of 10015 "/c/tiny.h" path=c.tiny_h type=2 scope=None leaf="tiny_h" folded=false layer=1000001 | itype=6 obj=15 "/c/tiny.h" range=[0,100000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 10016 of 10016 "/c/big.h" path=c.big_h type=2 scope=None leaf="big_h" folded=false layer=1000001 | itype=6 obj=16 "/c/big.h" range=[0,100000) nest=0 dfs=1024..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..14 "file(g\"/c/*\") " sym_lim=None list_lim=None]
+    node 6001 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6002 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6003 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6004 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6005 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6006 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6007 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6008 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6009 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6010 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6011 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6012 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1200,1250) nest=1 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6013 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1300,1350) nest=1 dfs=14336..15360 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6014 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6015 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1500,1550) nest=1 dfs=16384..17408 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6016 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1600,1650) nest=1 dfs=17408..18432 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6017 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1700,1750) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6018 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6019 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[1900,1950) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6020 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2000,2050) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6021 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6022 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2200,2250) nest=1 dfs=23552..24576 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6023 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2300,2350) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6024 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6025 of 60 "BIG_X" path=BIG_X type=7 scope=Some(1) leaf="BIG_X" folded=false layer=1000001 | itype=1 obj=16 "/c/big.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 6100 of 61 "tiny_X" path=tiny_X type=7 scope=Some(1) leaf="tiny_X" folded=false layer=1000001 | itype=1 obj=15 "/c/tiny.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..36 "has macro symbol { }" sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    resolved=Some(2) "file(g\"/c/*\") { has macro symbol { } }"
+sql:
+    1x cached/Persistent #223f620b8945cdff "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #32d75ad4004b322b "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #367e82d47bb59323 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #5219cbe4ab54fd85 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10015,10016]; int8 1001; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6100,6013,6011,6005,6012,6025,6017,6015,6003,6008,6009,6016,6024,6018,6010,6023,6002,6001,6021,6004,6020,6014,6007,6022,6006,6019]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100,10015,10016]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #c4af2ec6b3488bf0 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[10015,10016]; int8 3
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8 27
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Plain #0b23cffe669a6a49 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/c/%'; int8 1
+    1x cached/Plain #4824525c5cbe5106 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6100,6013,6011,6005,6012,6025,6017,6015,6003,6008,6009,6016,6024,6018,6010,6023,6002,6001,6021,6004,6020,6014,6007,6022,6006,6019]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #7993e8f349d96208 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[6001,6002,6003,6004,6005,6006,6007,6008,6009,6010,6011,6012,6013,6014,6015,6016,6017,6018,6019,6020,6021,6022,6023,6024,6025,6100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[6100,6013,6011,6005,6012,6025,6017,6015,6003,6008,6009,6016,6024,6018,6010,6023,6002,6001,6021,6004,6020,6014,6007,6022,6006,6019]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

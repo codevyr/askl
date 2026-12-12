@@ -21,6 +21,9 @@
 //! Kept although no test of the suite runs them: ten queries, labelled with
 //! their module only (`all_tests`).
 //!
+//! Added by hand: the queries of `derive_outcome_test` (units D1 and D2),
+//! at their read caps, whose rows run past the budget.
+//!
 //! [`LAW`] is the queries of the oracle's tests of the law (`tests.rs`).
 //!
 //! [`ADVERSARIAL`] is the thirty adversarial cases (`adversarial_test.rs`),
@@ -1373,6 +1376,18 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { unhide("d") { } }"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { unhide("d") } }"#, read_cap: None, probe_cap: None },
     Case { test: r#"unhide_test::unhide_on_a_statement_covers_that_statement_only"#, fixture: test_util::TEST_INPUT_MODULES, query: r#"context hide("d"); "c" { { context unhide("d") } }"#, read_cap: None, probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/k/hook.h") { has func symbol { } }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/k/d1.c") { has func symbol { } }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/k/regs.h") { has macro }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/k/regs.h") { has macro symbol { } }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"func { "helper" }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file { has func("hook") symbol }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#""helper" { }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"dir { has func("helper") ; has macro { } }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"macro(g"*_x")"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro(g"*_x") }"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro }"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro symbol { } }"#, read_cap: Some(2), probe_cap: None },
 ];
 
 /// The queries of the oracle's tests of the law and of what a statement
