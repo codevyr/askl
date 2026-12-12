@@ -392,6 +392,9 @@ fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
 /// own answer, and a lower bound there would make the notice claim too
 /// much: [`Drivers::Things`], as the statement's own derive reads.  The
 /// parents of given rows are read from the children's things either way.
+///
+/// The rows come back cut when the read was cut or shown in part (unit D1):
+/// a notice takes either as a lower bound and says "at least", as before.
 #[allow(clippy::too_many_arguments)]
 async fn related(
     asked: Asked,
@@ -426,6 +429,7 @@ async fn related(
                     eph,
                 )
                 .await
+                .map(|derived| derived.ids)
         }
         Asked::Parent => {
             let traversal = match lists {
@@ -443,6 +447,7 @@ async fn related(
                     eph,
                 )
                 .await
+                .map(|derived| derived.ids)
         }
     }
 }

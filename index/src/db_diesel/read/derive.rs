@@ -46,6 +46,35 @@
 //! so (the mark row), as does the cap ([`kept_to_cap`]); a row kept is
 //! related to a given row's thing, so to a true row of the neighbour when
 //! the neighbour is cut.
+//!
+//! A CUT SAYS WHAT IS MISSING (unit D1; [`Derived`], the [`CapOutcome`] the
+//! lone read and the compiled core say it with).  What running past a
+//! budget leaves out depends on the step:
+//!
+//! - a step BEFORE THE LAST, past its budget, leaves out part of what the
+//!   last step starts from, so possibly symbols: the drivers (the places of
+//!   a given container, the instances of a marked driver's symbol), the
+//!   held step of a marked child with braces (it counts (place, held
+//!   instance) pairs, not symbols), the references read of a child along
+//!   references, the instances of the children's things of a parent along
+//!   containment.  None can be settled without reading on past its budget:
+//!   the read is CUT (the step's overflow row);
+//! - the LAST STEP (the walk of an unmarked child; every row of each held
+//!   symbol; the instances of each symbol referred to; the containers of
+//!   each child instance; the declarations around a reference to the
+//!   children's symbols) past the row budget, every step before it read
+//!   whole: the rows it left out are rows of the same complete input, and
+//!   ONE LOOK settles it ([`kept_to_cap`]'s `other`, the lone read's
+//!   `sym_other`): the step read again for its first row of a symbol not
+//!   kept.  None: SHOWN IN PART, every symbol it reaches is kept with a row.
+//!   One: CUT.  The look stops at its first row; it reads no more than the
+//!   step it repeats would read whole, from the same input, less the rows
+//!   of the symbols kept where the symbol is known before the row is
+//!   (`held`, `referenced`): one probe per held or referred symbol not
+//!   kept.
+//!
+//! What is read from a derive shown in part is still a lower bound, as of a
+//! cut one ([`Operand::Cut`]).
 
 use super::*;
 
@@ -72,9 +101,25 @@ fn derive_sources(from: &Operand<SymbolInstanceId>) -> Vec<SymbolInstanceId> {
 
 /// A row of a derive kept to the read cap: the derived instance's symbol
 /// and id, and the layers of the rows it was read through (what the leak
-/// check reads).  The mark row ([`kept_to_cap`]) is all zeros: no instance
-/// has id 0 ([`relation::PROBE_OVERFLOW`]).
+/// check reads).  The mark rows ([`kept_to_cap`]) have id 0: no instance
+/// has it ([`relation::PROBE_OVERFLOW`]).  The cut mark is all zeros; the
+/// mark of a read shown in part has [`IN_PART`] for its symbol.
 type DerivedRow = (i64, i64, i64, i64, i64, i64);
+
+/// The symbol of the mark row that says a derive is SHOWN IN PART (unit
+/// D1, [`kept_to_cap`]): every symbol found, its rows past the budget.
+/// Negative, so never a symbol's id in the root layers, and with id 0 never
+/// a row's.
+const IN_PART: i64 = -1;
+
+/// The step of [`kept_to_cap`] that holds the symbols a derive kept.
+const KEPT_SYMBOLS: &str = "derived_symbols";
+
+/// SQL that holds when `column`, a symbol, is not one a derive kept: the
+/// test of its look for one more symbol ([`kept_to_cap`]'s `other`).
+fn not_kept(column: &str) -> String {
+    format!("NOT ({column} IN (SELECT symbol FROM {KEPT_SYMBOLS}))")
+}
 
 /// The outer query of [`kept_to_cap`]: [`DerivedRow`]s.
 pub(crate) struct KeptOut {
@@ -139,37 +184,78 @@ fn derived_columns(
 /// ([`With::or_overflow_row`]).  The same rule as a compiled core's
 /// statements (`compiled::Steps::kept_to_cap`); no order.
 ///
-/// ONE MARK, NOT TWO (unit U2b).  The rows a derive counts its symbols over
-/// are themselves read to the row budget (`derived`, by the caller's
-/// `LIMIT`), so a derive past that budget has not seen every symbol: it
-/// cannot tell "every symbol, some in part" from "symbols missing", and is
-/// cut either way ("at least N", as an optional statement says).
+/// A CUT SAYS WHAT IS MISSING (unit D1, after the lone read's
+/// `symbols_read`).  The rows a derive counts its symbols over are read to
+/// the row budget (`derived`, by the caller's `LIMIT`), so a derive past
+/// that budget has not seen every row its last step reaches, and some of
+/// them may be of a symbol it did not keep.  Two mark rows:
+///
+/// - the CUT mark (all zeros): more symbols than the cap; or the rows past
+///   the budget and a row of a symbol not kept lies past it (`other`, the
+///   caller's last step read again for the first row of a symbol not among
+///   [`KEPT_SYMBOLS`], [`not_kept`], stopped at that row); a step before it
+///   that ran past its budget gives the same row ([`With::or_overflow_row`]);
+/// - the IN-PART mark ([`IN_PART`]): the rows past the budget within the cap
+///   in symbols.  Alone (no cut mark), every symbol the derive's last step
+///   reaches is among those kept, each with a row kept: it is SHOWN IN
+///   PART.
+///
+/// The look past the budget is paid only when it can decide: a `CASE`, in
+/// order, so that it runs only when the symbols are within the cap, the
+/// rows past the budget and every step before the last one read whole (a
+/// step past its budget has already made the read cut; its `other` would
+/// read through a part).  `AND` would leave the order to the planner (the
+/// lone read: 29 ms of `g"*_init"` for nothing).  The step `other` is
+/// computed only when the `CASE` reaches it (a `WITH` step is read as its
+/// reader pulls).
 fn kept_to_cap(
     mut relations: Vec<Relation>,
     rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    other: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
     cap: SymbolCap,
 ) -> With<KeptOut> {
+    let steps: Vec<String> = relations
+        .iter()
+        .filter_map(Relation::complete_sql)
+        .collect();
+    let steps = match steps.is_empty() {
+        true => "true".to_string(),
+        false => steps.join(" AND "),
+    };
     let derived = Relation::new("derived", rows);
     let symbols = Relation::new(
-        "derived_symbols",
+        KEPT_SYMBOLS,
         relation::Spliced::new().sql(format!(
             "SELECT DISTINCT d.symbol AS symbol FROM {} d LIMIT {}",
             derived.name(),
             cap.symbols().get()
         )),
     );
+    let other = Relation::new("derived_other", other);
+    let past_cap = format!(
+        "(SELECT count(*) FROM {}) >= {}",
+        symbols.name(),
+        cap.symbols().get()
+    );
+    let within_budget = format!(
+        "(SELECT count(*) FROM {}) < {}",
+        derived.name(),
+        cap.rows().get()
+    );
     let sql = format!(
         "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM {derived} d WHERE {}) \
          UNION ALL (SELECT 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
-         WHERE (SELECT count(*) FROM {symbols}) >= {} OR (SELECT count(*) FROM {derived}) >= {})",
+         WHERE CASE WHEN {past_cap} THEN true WHEN {within_budget} THEN false \
+         WHEN NOT ({steps}) THEN false ELSE EXISTS (SELECT 1 FROM {other}) END) \
+         UNION ALL (SELECT ({IN_PART})::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
+         WHERE CASE WHEN {past_cap} THEN false ELSE NOT ({within_budget}) END)",
         symbols.name().hashed("d.symbol", "symbol"),
-        cap.symbols().get(),
-        cap.rows().get(),
         derived = derived.name(),
-        symbols = symbols.name(),
+        other = other.name(),
     );
     relations.push(derived);
     relations.push(symbols);
+    relations.push(other);
     With::new(relations, KeptOut { sql })
         .or_overflow_row("0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint")
 }
@@ -407,21 +493,39 @@ pub(crate) fn has_children_derive(
     vis: &EphVisibility,
 ) -> With<KeptOut> {
     let (drivers, elsewhere) = drivers(sources, taken, cap.rows(), vis);
-    let mut walk = build_has_children_query(&InstanceSet::Of(drivers.name().clone()), vis);
-    if let Some(expr) = listing.compose_has_children(vis) {
-        walk = walk.filter(expr);
-    }
-    // M4: restrict the held symbols to the receiver's own predicate
-    // (separate channel; see FilterLeaf).
-    if let Some(expr) = filter.compose_derive_has_children(vis) {
-        walk = walk.filter(expr);
-    }
+    let held_by = InstanceSet::Of(drivers.name().clone());
+    let walk_of = || {
+        let mut walk = build_has_children_query(&held_by, vis);
+        if let Some(expr) = listing.compose_has_children(vis) {
+            walk = walk.filter(expr);
+        }
+        // M4: restrict the held symbols to the receiver's own predicate
+        // (separate channel; see FilterLeaf).
+        if let Some(expr) = filter.compose_derive_has_children(vis) {
+            walk = walk.filter(expr);
+        }
+        walk
+    };
     match keeps {
         ChildKeeps::Witnesses => {
-            if let Some(within) = within {
-                walk = walk.filter(within.holds("contained_instances.id"));
-            }
-            let rows = walk
+            let held = || {
+                let mut walk = walk_of();
+                if let Some(within) = within {
+                    walk = walk.filter(within.holds("contained_instances.id"));
+                }
+                walk
+            };
+            // The walk again, for the first held instance of a symbol not
+            // kept: bounded by the drivers, whole when it is read.
+            let other = held()
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
+                    "contained_symbols.id",
+                )))
+                .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                    "contained_symbols.id AS symbol",
+                ))
+                .limit(1);
+            let rows = held()
                 .select(derived_columns(
                     "contained_symbols.id",
                     "contained_instances.id",
@@ -436,6 +540,7 @@ pub(crate) fn has_children_derive(
             kept_to_cap(
                 [Some(drivers), elsewhere].into_iter().flatten().collect(),
                 rows,
+                other,
                 cap,
             )
         }
@@ -443,7 +548,7 @@ pub(crate) fn has_children_derive(
             let held = read_to(
                 Relation::new(
                     "held",
-                    walk.select(diesel::dsl::sql::<(
+                    walk_of().select(diesel::dsl::sql::<(
                         diesel::sql_types::BigInt,
                         diesel::sql_types::BigInt,
                     )>(
@@ -452,22 +557,30 @@ pub(crate) fn has_children_derive(
                 ),
                 cap.rows(),
             );
-            let mut rows = relation::Spliced::new()
-                .sql(format!(
-                    "SELECT h.symbol AS symbol, x.id AS id, h.symbol_layer AS l1, \
-                     x.layer AS l2, h.symbol_layer AS l3, x.layer AS l4 \
-                     FROM (SELECT DISTINCT symbol, symbol_layer FROM {}) h CROSS JOIN LATERAL \
-                     (SELECT x.id, x.layer FROM index.symbol_instances x \
-                     WHERE x.symbol = h.symbol AND ",
-                    held.name()
-                ))
-                .part(vis.pred("x.layer"));
-            if let Some(within) = within {
-                rows = rows.sql(" AND ").part(within.holds("x.id"));
-            }
-            let rows = rows.sql(format!(" OFFSET 0) x LIMIT {}", cap.rows().get()));
+            // Every visible row of each held symbol (`symbols`, a select of
+            // the distinct held symbols), stopped at `limit`.
+            let rows_of = |symbols: String, limit: i64| {
+                let mut rows = relation::Spliced::new()
+                    .sql(format!(
+                        "SELECT h.symbol AS symbol, x.id AS id, h.symbol_layer AS l1, \
+                         x.layer AS l2, h.symbol_layer AS l3, x.layer AS l4 \
+                         FROM ({symbols}) h CROSS JOIN LATERAL \
+                         (SELECT x.id, x.layer FROM index.symbol_instances x \
+                         WHERE x.symbol = h.symbol AND "
+                    ))
+                    .part(vis.pred("x.layer"));
+                if let Some(within) = within {
+                    rows = rows.sql(" AND ").part(within.holds("x.id"));
+                }
+                rows.sql(format!(" OFFSET 0) x LIMIT {limit}"))
+            };
+            let distinct = format!("SELECT DISTINCT symbol, symbol_layer FROM {}", held.name());
+            let rows = rows_of(distinct.clone(), cap.rows().get());
+            // The held symbols not kept, each read until its first row:
+            // bounded by `held`, whole when it is read.
+            let other = rows_of(format!("{distinct} WHERE {}", not_kept("symbol")), 1);
             let steps = [Some(drivers), elsewhere, Some(held)];
-            kept_to_cap(steps.into_iter().flatten().collect(), rows, cap)
+            kept_to_cap(steps.into_iter().flatten().collect(), rows, other, cap)
         }
     }
 }
@@ -532,19 +645,32 @@ pub(crate) fn refs_children_derive(
         0 => referenced,
         cap => referenced.bounded((cap * PROBE_ROLE_ROWS_PER_CAP) as i64),
     };
-    let mut instances =
-        build_current_id_query(vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            &referenced.name().holds("symbols.id", "to_symbol"),
-        ));
-    if let Some(complete) = referenced.complete_sql() {
-        instances = instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
-    }
-    if let Some(within) = within {
-        instances = instances.filter(within.holds("symbol_instances.id"));
-    }
+    let instances_of = || {
+        let mut instances =
+            build_current_id_query(vis).filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                &referenced.name().holds("symbols.id", "to_symbol"),
+            ));
+        if let Some(complete) = referenced.complete_sql() {
+            instances = instances.filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&complete));
+        }
+        if let Some(within) = within {
+            instances = instances.filter(within.holds("symbol_instances.id"));
+        }
+        instances
+    };
+    // The first instance of a symbol referred to and not kept: bounded by
+    // the references read, whole when it is read.
+    let other = instances_of()
+        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
+            "symbols.id",
+        )))
+        .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+            "symbols.id AS symbol",
+        ))
+        .limit(1);
     // The instances kept to the read cap (unit U2): those of at most
     // `cap + 1` symbols, within the kept-rows budget.
-    let instances = instances
+    let instances = instances_of()
         .select(derived_columns(
             "symbols.id",
             "symbol_instances.id",
@@ -560,6 +686,7 @@ pub(crate) fn refs_children_derive(
     Ok(kept_to_cap(
         steps.into_iter().flatten().collect(),
         instances,
+        other,
         cap,
     ))
 }
@@ -662,8 +789,22 @@ pub(crate) fn has_parents_derive(
             .sql(")")
     };
     let instances = read_to(Relation::new("child_instances", body), cap.rows());
-    let mut q = containers_of_rows(
-        instances.name(),
+    let containers = |columns, limit| {
+        let mut q = containers_of_rows(instances.name(), columns, limit, vis);
+        if let Some(expr) = listing.compose_has_parents(vis) {
+            q = q.filter(expr);
+        }
+        // M4: restrict the derived containers to the receiver's own
+        // predicate (`container_symbols` alias).
+        if let Some(expr) = filter.compose_derive_has_parents(vis) {
+            q = q.filter(expr);
+        }
+        if let Some(within) = within {
+            q = q.filter(within.holds("container_instances.id"));
+        }
+        q
+    };
+    let q = containers(
         derived_columns(
             "container_symbols.id",
             "container_instances.id",
@@ -675,40 +816,66 @@ pub(crate) fn has_parents_derive(
             ],
         ),
         cap.rows(),
-        vis,
     );
-    if let Some(expr) = listing.compose_has_parents(vis) {
-        q = q.filter(expr);
+    // The first container of a symbol not kept, read row by row of
+    // `child_instances` (each row's containers stopped at the first such
+    // one): bounded by `child_instances`, whole when it is read.
+    let other = containers(
+        derived_columns(
+            "container_symbols.id",
+            "container_instances.id",
+            ["0", "0", "0", "0"],
+        ),
+        ReadLimit::rows(1),
+    )
+    .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
+        "container_symbols.id",
+    )));
+    kept_to_cap(vec![symbols, instances], q, other, cap)
+}
+
+/// What a derive read (unit D1): the instances it kept, sorted, each once,
+/// cut unless whole, and what its cut says is missing ([`CapOutcome`], as
+/// the lone read and the compiled core say it): symbols (`Cut`), or, every
+/// symbol found, some of their rows (`InPart`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Derived {
+    pub ids: Operand<SymbolInstanceId>,
+    pub outcome: CapOutcome,
+}
+
+impl Derived {
+    fn of(ids: Vec<SymbolInstanceId>, outcome: CapOutcome) -> Self {
+        Self {
+            ids: Operand::canonical(ids, outcome.is_cut()),
+            outcome,
+        }
     }
-    // M4: restrict the derived containers to the receiver's own predicate
-    // (`container_symbols` alias).
-    if let Some(expr) = filter.compose_derive_has_parents(vis) {
-        q = q.filter(expr);
-    }
-    if let Some(within) = within {
-        q = q.filter(within.holds("container_instances.id"));
-    }
-    kept_to_cap(vec![symbols, instances], q, cap)
 }
 
 /// The instances a derive kept ([`kept_to_cap`]'s rows, both halves of a
-/// partitioned read merged) and whether they are cut: a mark row, or more
-/// symbols than the cap or more rows than the budget among them (each half
-/// keeps the rows of at most `cap + 1` symbols; together they may have
-/// more, which only a statement past the cap has).  Fails on a row of a
-/// layer the request does not see.
-fn derived_ids(
+/// partitioned read merged) and what they are: cut by a cut mark, or more
+/// symbols than the cap among them (each half keeps the rows of at most
+/// `cap + 1` symbols; together they may have more, which only a statement
+/// past the cap has); else shown in part by an in-part mark, or more rows
+/// than the budget among them (each half found every symbol it reaches, so
+/// together they have every symbol); else whole.  Fails on a row of a layer
+/// the request does not see.
+pub(crate) fn derived_ids(
     rows: &[DerivedRow],
     cap: SymbolCap,
     eph_ids: &[i64],
     what: &str,
-) -> Result<(Vec<SymbolInstanceId>, bool)> {
-    let mut marked = false;
+) -> Result<(Vec<SymbolInstanceId>, CapOutcome)> {
+    let (mut cut, mut in_part) = (false, false);
     let mut ids = Vec::with_capacity(rows.len());
     let mut symbols = std::collections::HashSet::new();
     for &(symbol, id, l1, l2, l3, l4) in rows {
         if id == relation::PROBE_OVERFLOW {
-            marked = true;
+            match symbol {
+                IN_PART => in_part = true,
+                _ => cut = true,
+            }
             continue;
         }
         if [l1, l2, l3, l4].iter().any(|l| is_eph_leak(*l, eph_ids)) {
@@ -718,8 +885,12 @@ fn derived_ids(
         symbols.insert(symbol);
         ids.push(SymbolInstanceId::from(id));
     }
-    let cut = marked || cap.is_cut(symbols.len(), ids.len());
-    Ok((ids, cut))
+    let outcome = match (cut, in_part) {
+        (true, _) => CapOutcome::Cut,
+        (false, true) => CapOutcome::InPart.and(cap.outcome(symbols.len(), ids.len())),
+        (false, false) => cap.outcome(symbols.len(), ids.len()),
+    };
+    Ok((ids, outcome))
 }
 
 impl Index {
@@ -760,7 +931,7 @@ impl Index {
         drivers: Drivers,
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
-    ) -> Result<Operand<SymbolInstanceId>> {
+    ) -> Result<Derived> {
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
         // Canonical binds: callers pass selection-order ids; the SQL cache
         // keys on rendered binds, so sort+dedup for run-stable keys (see
@@ -779,8 +950,9 @@ impl Index {
         // limit, the id set is truncated.  A downstream filter (applied by
         // `find_symbol_by_instance_id`, which re-reads these ids) can shrink
         // the survivors below the cap, so the by-id re-read alone cannot
-        // re-detect the truncation — carry it out explicitly.
-        let mut derive_capped = false;
+        // re-detect the truncation — carry it out explicitly, with what it
+        // says is missing (unit D1).
+        let mut outcome = CapOutcome::Whole;
 
         if edge.has() {
             let _span = tracing::info_span!(
@@ -816,8 +988,8 @@ impl Index {
                 result_rows = results.len(),
                 "find_child_instance_ids (has) completed",
             );
-            let (ids, cut) = derived_ids(&results, cap, eph_ids, "find_child_instance_ids (has)")?;
-            derive_capped |= cut;
+            let (ids, read) = derived_ids(&results, cap, eph_ids, "find_child_instance_ids (has)")?;
+            outcome = outcome.and(read);
             all_ids.extend(ids);
         }
 
@@ -848,18 +1020,19 @@ impl Index {
                 .cached_load(read)
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-child instance IDs: {}", e))?;
-            let (ids, cut) = derived_ids(&results, cap, eph_ids, "find_child_instance_ids (refs)")?;
+            let (ids, read) =
+                derived_ids(&results, cap, eph_ids, "find_child_instance_ids (refs)")?;
             tracing::info!(
                 elapsed_ms = t0.elapsed().as_millis() as u64,
                 result_rows = results.len(),
-                cut,
+                ?read,
                 "find_child_instance_ids (refs) completed",
             );
-            derive_capped |= cut;
+            outcome = outcome.and(read);
             all_ids.extend(ids);
         }
 
-        Ok(Operand::canonical(all_ids, derive_capped))
+        Ok(Derived::of(all_ids, outcome))
     }
 
     /// Query parent instance IDs directly from DB given child instance IDs;
@@ -880,7 +1053,7 @@ impl Index {
         filter: &NodePredicate,
         within: Option<&Set<SymbolInstanceId, Whole>>,
         eph: &EphContext,
-    ) -> Result<Operand<SymbolInstanceId>> {
+    ) -> Result<Derived> {
         // See `find_child_instance_ids`: what a probe found for the statement
         // being derived, when one did.
         let within: Option<InstanceSet> = within.map(canonical_instance_set);
@@ -899,7 +1072,7 @@ impl Index {
         let mut all_ids: Vec<SymbolInstanceId> = Vec::new();
         // See `find_child_instance_ids`: carry the truncation signal out because
         // a downstream filter can hide it from the by-id re-read.
-        let mut derive_capped = false;
+        let mut outcome = CapOutcome::Whole;
 
         if let Some(test) = edge.refs() {
             let _span = tracing::info_span!(
@@ -916,19 +1089,33 @@ impl Index {
                     // The instances named, not their symbols bound: this
                     // caller holds ids only, and bound symbols planned worse
                     // here (`references_to.rs`, `build_parents_query`).
-                    let mut q = build_parents_query((&sources).into(), test, vis);
-                    if let Some(expr) = traversal.compose_parents(vis) {
-                        q = q.filter(expr);
-                    }
-                    // M4: restrict the derived (ref) parents to the receiver's
-                    // own predicate (`parent_symbols` alias).
-                    if let Some(expr) = filter.compose_derive_parent(vis) {
-                        q = q.filter(expr);
-                    }
-                    if let Some(within) = &within {
-                        q = q.filter(within.holds("parent_decls.id"));
-                    }
-                    let q = q
+                    let parents = || {
+                        let mut q = build_parents_query((&sources).into(), test, vis);
+                        if let Some(expr) = traversal.compose_parents(vis) {
+                            q = q.filter(expr);
+                        }
+                        // M4: restrict the derived (ref) parents to the
+                        // receiver's own predicate (`parent_symbols` alias).
+                        if let Some(expr) = filter.compose_derive_parent(vis) {
+                            q = q.filter(expr);
+                        }
+                        if let Some(within) = &within {
+                            q = q.filter(within.holds("parent_decls.id"));
+                        }
+                        q
+                    };
+                    // The first declaration of a symbol not kept around a
+                    // reference to the children's symbols: bounded by the
+                    // references to them, whole when it is read.
+                    let other = parents()
+                        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
+                            "parent_decls.symbol",
+                        )))
+                        .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                            "parent_decls.symbol AS symbol",
+                        ))
+                        .limit(1);
+                    let q = parents()
                         .select(derived_columns(
                             "parent_decls.symbol",
                             "parent_decls.id",
@@ -940,7 +1127,7 @@ impl Index {
                             ],
                         ))
                         .limit(cap.rows().get());
-                    kept_to_cap(Vec::new(), q, cap)
+                    kept_to_cap(Vec::new(), q, other, cap)
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-parent instance IDs: {}", e))?;
@@ -949,9 +1136,9 @@ impl Index {
                 result_rows = results.len(),
                 "find_parent_instance_ids (refs) completed",
             );
-            let (ids, cut) =
+            let (ids, read) =
                 derived_ids(&results, cap, eph_ids, "find_parent_instance_ids (refs)")?;
-            derive_capped |= cut;
+            outcome = outcome.and(read);
             all_ids.extend(ids);
         }
 
@@ -985,12 +1172,13 @@ impl Index {
                 result_rows = results.len(),
                 "find_parent_instance_ids (has) completed",
             );
-            let (ids, cut) = derived_ids(&results, cap, eph_ids, "find_parent_instance_ids (has)")?;
-            derive_capped |= cut;
+            let (ids, read) =
+                derived_ids(&results, cap, eph_ids, "find_parent_instance_ids (has)")?;
+            outcome = outcome.and(read);
             all_ids.extend(ids);
         }
 
-        Ok(Operand::canonical(all_ids, derive_capped))
+        Ok(Derived::of(all_ids, outcome))
     }
 }
 
@@ -999,45 +1187,69 @@ mod tests {
     use super::*;
 
     /// A DERIVE KEEPS THE ROWS OF AT MOST CAP + 1 SYMBOLS (unit U2): the
-    /// rows read to the kept-rows budget (10 × the cap), the symbols kept to the cap, the rows of
-    /// those symbols, a mark row when either ran past; no order.
+    /// rows read to the kept-rows budget (10 × the cap), the symbols kept
+    /// to the cap, the rows of those symbols; no order.  Two marks (unit
+    /// D1): cut past the cap in symbols, or past the budget in rows with a
+    /// symbol not kept past it, looked for only then and only when every
+    /// step before was read whole, in that order (a `CASE`, not an `AND`);
+    /// in part past the budget within the cap.
     #[test]
     fn a_derive_keeps_the_rows_of_at_most_cap_symbols() {
         let cap = SymbolCap::of_limit(ReadLimit::one_more_than(8));
         let rows = relation::Spliced::new().sql("SELECT 1 AS symbol, 2 AS id LIMIT 81");
+        let other = relation::Spliced::new().sql("SELECT 3 AS symbol LIMIT 1");
+        let step = Relation::new("step", relation::Spliced::new().sql("SELECT 1")).bounded(4);
         let sql = format!(
             "{}",
-            diesel::debug_query::<Pg, _>(&kept_to_cap(Vec::new(), rows, cap))
+            diesel::debug_query::<Pg, _>(&kept_to_cap(vec![step], rows, other, cap))
         );
         for step in [
-            "WITH derived AS MATERIALIZED (SELECT 1 AS symbol, 2 AS id LIMIT 81) ",
+            ", derived AS MATERIALIZED (SELECT 1 AS symbol, 2 AS id LIMIT 81) ",
             ", derived_symbols AS MATERIALIZED (SELECT DISTINCT d.symbol AS symbol FROM derived d LIMIT 9) ",
+            ", derived_other AS MATERIALIZED (SELECT 3 AS symbol LIMIT 1) ",
             "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM derived d \
              WHERE (d.symbol IN (SELECT symbol FROM derived_symbols)) IS TRUE)",
-            "WHERE (SELECT count(*) FROM derived_symbols) >= 9 OR (SELECT count(*) FROM derived) >= 81)",
+            "WHERE CASE WHEN (SELECT count(*) FROM derived_symbols) >= 9 THEN true \
+             WHEN (SELECT count(*) FROM derived) < 81 THEN false \
+             WHEN NOT ((SELECT count(*) FROM step) <= 4) THEN false \
+             ELSE EXISTS (SELECT 1 FROM derived_other) END)",
+            "(SELECT (-1)::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
+             WHERE CASE WHEN (SELECT count(*) FROM derived_symbols) >= 9 THEN false \
+             ELSE NOT ((SELECT count(*) FROM derived) < 81) END)",
+            "WHERE (SELECT count(*) FROM step) > 4)",
         ] {
             assert!(sql.contains(step), "{step}: {sql}");
         }
         assert!(!sql.contains("ORDER BY"), "{sql}");
     }
 
-    /// The instances kept, and whether they are cut: a mark row, more
-    /// symbols than the cap, or more rows than the budget.  Many rows of
-    /// few symbols are whole.
+    /// The instances kept, and what they are (unit D1): cut by the cut mark
+    /// or more symbols than the cap; in part by the in-part mark or more
+    /// rows than the budget (two halves, each of which found every symbol);
+    /// else whole.  Many rows of few symbols are whole.
     #[test]
-    fn a_derive_is_cut_by_symbols_not_rows() {
+    fn a_derive_says_what_is_missing() {
         let cap = SymbolCap::of_limit(ReadLimit::one_more_than(2));
         let row = |symbol, id| (symbol, id, 1, 1, 1, 1);
+        let outcome = |rows: &[DerivedRow]| derived_ids(rows, cap, &[1], "t").unwrap().1;
         let many_rows: Vec<DerivedRow> = (1..=6).map(|id| row(7, id)).collect();
-        let (ids, cut) = derived_ids(&many_rows, cap, &[1], "t").unwrap();
-        assert_eq!((ids.len(), cut), (6, false));
+        let (ids, read) = derived_ids(&many_rows, cap, &[1], "t").unwrap();
+        assert_eq!((ids.len(), read), (6, CapOutcome::Whole));
         let three: Vec<DerivedRow> = vec![row(7, 1), row(8, 2), row(9, 3)];
-        assert!(derived_ids(&three, cap, &[1], "t").unwrap().1);
-        let marked = vec![row(7, 1), (0, 0, 0, 0, 0, 0)];
-        let (ids, cut) = derived_ids(&marked, cap, &[1], "t").unwrap();
-        assert_eq!((ids.len(), cut), (1, true));
+        assert_eq!(outcome(&three), CapOutcome::Cut);
+        let cut = vec![row(7, 1), (0, 0, 0, 0, 0, 0)];
+        let (ids, read) = derived_ids(&cut, cap, &[1], "t").unwrap();
+        assert_eq!((ids.len(), read), (1, CapOutcome::Cut));
+        let in_part = vec![row(7, 1), (IN_PART, 0, 0, 0, 0, 0)];
+        let (ids, read) = derived_ids(&in_part, cap, &[1], "t").unwrap();
+        assert_eq!((ids.len(), read), (1, CapOutcome::InPart));
+        let both = vec![row(7, 1), (IN_PART, 0, 0, 0, 0, 0), (0, 0, 0, 0, 0, 0)];
+        assert_eq!(outcome(&both), CapOutcome::Cut, "the cut mark wins");
+        let mut halves = three.clone();
+        halves.push((IN_PART, 0, 0, 0, 0, 0));
+        assert_eq!(outcome(&halves), CapOutcome::Cut, "past the cap together");
         let past: Vec<DerivedRow> = (1..=21).map(|id| row(7, id)).collect();
-        assert!(derived_ids(&past, cap, &[1], "t").unwrap().1);
+        assert_eq!(outcome(&past), CapOutcome::InPart, "two whole halves");
         assert!(derived_ids(&[row(7, 1)], cap, &[2], "t").is_err(), "a leak");
     }
 }

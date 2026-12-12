@@ -79,8 +79,8 @@ pub use compiled::*;
 pub use connect::*;
 pub use count::*;
 #[cfg(test)]
-pub(crate) use derive::{has_children_derive, has_parents_derive};
-pub use derive::{ChildKeeps, Drivers};
+pub(crate) use derive::{derived_ids, has_children_derive, has_parents_derive};
+pub use derive::{ChildKeeps, Derived, Drivers};
 pub use drive::*;
 pub use layers::*;
 pub use lookup::*;
@@ -224,6 +224,10 @@ impl Index {
         (
             "test_input_one_name_many_files.sql",
             include_str!("../../../sql/test_input_one_name_many_files.sql"),
+        ),
+        (
+            "test_input_derive_outcomes.sql",
+            include_str!("../../../sql/test_input_derive_outcomes.sql"),
         ),
         (
             "test_input_recursive_multi_instance.sql",

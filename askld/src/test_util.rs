@@ -38,6 +38,8 @@ pub const TEST_INPUT_HIDDEN_CHILDREN: &'static str =
     index::db_diesel::Index::TEST_INPUT_HIDDEN_CHILDREN;
 pub const TEST_INPUT_ONE_NAME_MANY_FILES: &'static str =
     index::db_diesel::Index::TEST_INPUT_ONE_NAME_MANY_FILES;
+pub const TEST_INPUT_DERIVE_OUTCOMES: &'static str =
+    index::db_diesel::Index::TEST_INPUT_DERIVE_OUTCOMES;
 pub const TEST_INPUT_SEARCH: &'static str = index::db_diesel::Index::TEST_INPUT_SEARCH;
 pub const TEST_INPUT_ONE_NAME_TWO_PROGRAMS: &'static str =
     index::db_diesel::Index::TEST_INPUT_ONE_NAME_TWO_PROGRAMS;
@@ -129,6 +131,7 @@ const ALL_FIXTURES: &[&str] = &[
     TEST_INPUT_MANY_REFS_ONE_TARGET,
     TEST_INPUT_HIDDEN_CHILDREN,
     TEST_INPUT_ONE_NAME_MANY_FILES,
+    TEST_INPUT_DERIVE_OUTCOMES,
     TEST_INPUT_ADVERSARIAL_CASES,
     TEST_INPUT_EXCLUSIONS,
     TEST_INPUT_RECURSIVE_MULTI_INSTANCE,

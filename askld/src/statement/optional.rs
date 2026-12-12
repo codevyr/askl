@@ -79,7 +79,7 @@ use crate::span::Span;
 use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Traversal;
-use index::db_diesel::{ChildKeeps, Drivers, Index};
+use index::db_diesel::{CapOutcome, ChildKeeps, Drivers, Index};
 
 /// WHAT AN OPTIONAL CHILD KEEPS (the oracle's points 2 and 7, units W2 and
 /// M2): a statement stands for instances, so the rows its parent's line
@@ -260,8 +260,8 @@ pub(crate) async fn read(
         }
     }
     .map_err(|e| failed(statement, "read from its neighbour", e))?;
-    let capped = derived.is_cut();
-    let ids: Vec<SymbolInstanceId> = match derived {
+    let outcome = derived.outcome;
+    let ids: Vec<SymbolInstanceId> = match derived.ids {
         Operand::Whole(rows) => rows.into_ids(),
         Operand::Cut(rows) => rows.legacy_cut_ids().to_vec(),
     };
@@ -278,9 +278,14 @@ pub(crate) async fn read(
     .await
     .map_err(|e| failed(statement, "read its rows by id", e))?;
     // What is read from a cut neighbour is cut: it relates to the rows the
-    // neighbour holds, not to all it means.
-    if capped || from.rows.is_cut() {
+    // neighbour holds, not to all it means, and symbols may be missing
+    // from it whatever the read found (a neighbour shown in part too).  Of
+    // a whole neighbour, the read says what it found missing (unit D1):
+    // symbols, or, every symbol found, rows of some of them.
+    if from.rows.is_cut() || outcome == CapOutcome::Cut {
         selection.mark_cut();
+    } else if outcome == CapOutcome::InPart {
+        selection.mark_in_part();
     }
 
     let mut warnings = Vec::new();
@@ -289,7 +294,15 @@ pub(crate) async fn read(
         .selectors()
         .next()
         .map(|s| Span::from_pest(s.span(), statement.command().span().input()));
-    if selection.cut() {
+    if selection.shown_in_part() {
+        // SHOWN IN PART (unit D1): every symbol the line reaches is here,
+        // some with only some of their rows; the words of a statement read
+        // alone or in a core (unit U2b).
+        warnings.push(Diagnostic::shown_in_part(
+            statement.command().query_statement_span().clone(),
+            symbols_shown(&selection),
+        ));
+    } else if selection.cut() {
         // A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): every row it
         // shows is a true row, cut by its own read or by its neighbour's, so
         // it says the lower bound a cut core's statement says.
@@ -334,7 +347,8 @@ pub(crate) async fn read(
             }
         }
         .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
-        let left_out = LeftOut::named(index, found, eph)
+        // A notice's read: shown in part or cut, a lower bound (unit F2).
+        let left_out = LeftOut::named(index, found.ids, eph)
             .await
             .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
         if let (Some(left_out), Some(span)) = (left_out, &span) {

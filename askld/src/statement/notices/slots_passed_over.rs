@@ -146,7 +146,8 @@ pub(super) async fn slots_passed_over(
             None,
             &ctx.eph,
         )
-        .await?;
+        .await?
+        .ids;
     if called.is_empty() {
         return Ok(None);
     }

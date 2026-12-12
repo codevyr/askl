@@ -38,6 +38,8 @@ mod context_line_test;
 #[cfg(test)]
 mod dependency_test;
 #[cfg(test)]
+mod derive_outcome_test;
+#[cfg(test)]
 mod drawn_word_test;
 #[cfg(test)]
 mod edges_among_shown_test;

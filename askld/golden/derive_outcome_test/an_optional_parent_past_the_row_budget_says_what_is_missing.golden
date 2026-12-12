@@ -1,0 +1,104 @@
+# golden answers of derive_outcome_test::an_optional_parent_past_the_row_budget_says_what_is_missing; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::an_optional_parent_past_the_row_budget_says_what_is_missing ) </dev/null
+=== query 1
+funnel: roots=all read_cap=1
+query:
+    func { "helper" }
+answer:
+    edge 20/2002 -> 40/400 at file 2 150..156
+    edge 20/2003 -> 40/400 at file 3 150..156
+    edge 20/2004 -> 40/400 at file 4 150..156
+    edge 20/2005 -> 40/400 at file 5 150..156
+    edge 20/2006 -> 40/400 at file 6 150..156
+    edge 20/2007 -> 40/400 at file 7 150..156
+    edge 20/2008 -> 40/400 at file 8 150..156
+    edge 20/2009 -> 40/400 at file 9 150..156
+    edge 20/2010 -> 40/400 at file 10 150..156
+    edge 20/2011 -> 40/400 at file 11 150..156
+    edge 20/2012 -> 40/400 at file 12 150..156
+    edge 40/400 -> 20/2002 at file 13 150..154
+    node 2002 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=2 "/k/d1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2003 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=3 "/k/d2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2004 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=4 "/k/d3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2005 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=5 "/k/d4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2006 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=6 "/k/d5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2007 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=7 "/k/d6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2008 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=8 "/k/d7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2009 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=9 "/k/d8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..16 "\"helper\" " sym_lim=None list_lim=None]
+    stated 20 -> 40: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 40 -> 20: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+    Truncation at 0..5 "func ": "the 1 symbol in `func` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "\"helper\" "
+sql:
+    1x cached/Persistent #0aff2ba62feab3bd "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 11; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[400]; int8 2
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 2
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8 12
+    1x cached/Persistent #f1d78ebe1f980186 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1
+    1x cached/Persistent cut unordered #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 2
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #d6234e6a6967bcd9 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8 1
+=== query 2
+funnel: roots=all read_cap=1
+query:
+    file { has func("hook") symbol }
+answer:
+    has 10011/10011 > 20/2011
+    has 10012/10012 > 20/2012
+    node 10011 of 10011 "/k/d10.c" path=k.d10_c type=2 scope=None leaf="d10_c" folded=false layer=1000001 | itype=6 obj=11 "/k/d10.c" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
+    node 10012 of 10012 "/k/d11.c" path=k.d11_c type=2 scope=None leaf="d11_c" folded=false layer=1000001 | itype=6 obj=12 "/k/d11.c" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "file " sym_lim=None list_lim=None]
+    node 2001 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=2 obj=1 "/k/hook.h" range=[100,120) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2002 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=2 "/k/d1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2003 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=3 "/k/d2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2004 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=4 "/k/d3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2005 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=5 "/k/d4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2006 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=6 "/k/d5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2008 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=8 "/k/d7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2009 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=9 "/k/d8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+    node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..31 "has func(\"hook\") symbol " sym_lim=None list_lim=None]
+warnings:
+    Truncation at 0..5 "file ": "at least 2 symbols in `file`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..23 "func(\"hook\")": "the 1 symbol in `func(\"hook\")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=None "has func(\"hook\") symbol "
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2008,2009,2010,2011,2012,10011,10012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2008,2009,2010,2011,2012,10011,10012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #b35d56c606b2b7d8 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT y.symbol"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8 11; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8 1; int8 1
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; int8[] ARRAY[10011,10012]; int8 3
+    1x cached/Persistent cut unordered #4c727e70164d5217 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'hook'; int8[] ARRAY[20]; int8 11
+    1x cached/Persistent cut unordered #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[10011,10012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2008,2009,2010,2011,2012]; int8 2
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f23abbf93e17e24b "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'hook'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; text 'hook'; int8 1

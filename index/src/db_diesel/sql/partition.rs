@@ -770,8 +770,10 @@ fn a_chain_place_of_a_container() -> String {
 /// at the roots (given -590, 500 not given) is the ephemeral half's alone.
 #[tokio::test(flavor = "current_thread")]
 async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
-    use super::super::read::{has_children_derive, has_parents_derive, ChildKeeps, Drivers};
-    use crate::db_diesel::{NodePredicate, SymbolCap};
+    use super::super::read::{
+        derived_ids, has_children_derive, has_parents_derive, ChildKeeps, Drivers,
+    };
+    use crate::db_diesel::{CapOutcome, NodePredicate, SymbolCap};
     type Row = (i64, i64, i64, i64, i64, i64);
     let docker = testcontainers::clients::Cli::default();
     let (_node, url) = database(&docker).await?;
@@ -956,6 +958,110 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
     }
     assert!(marks > 10, "the test marked too little: {marks}");
     assert!(read > 300, "the test read too little: {read}");
+    // UNDER A SMALL CAP (unit D1, a budget of a few rows), what each read
+    // says is missing.  Each
+    // half keeps to its own budget, so the halves can keep more than the
+    // Combined read and do not always say what it says; each says nothing
+    // false: in part, every symbol of the uncapped read is kept, whole,
+    // every row of it.  A Combined read that is whole has whole halves, and
+    // a read with more symbols than the cap is cut, halves and Combined.
+    let mut in_part = 0;
+    let any = &any;
+    for (context, eph) in f.contexts() {
+        let visible = eph.visible_ids();
+        for seed in &seeds {
+            let ids = iids(seed);
+            let ids = &ids;
+            for (which, by_symbol) in [Read::Held, Read::Symbols, Read::Parents]
+                .into_iter()
+                .flat_map(|which| [(which, false), (which, true)])
+            {
+                let taken = Drivers::Things { by_symbol };
+                let build_at = |cap: SymbolCap| {
+                    move |vis: &EphVisibility| match which {
+                        Read::Held | Read::Symbols => has_children_derive(
+                            ids,
+                            &Traversal::default(),
+                            any,
+                            None,
+                            match which {
+                                Read::Held => ChildKeeps::Witnesses,
+                                _ => ChildKeeps::Symbols,
+                            },
+                            taken,
+                            cap,
+                            vis,
+                        ),
+                        Read::Parents => has_parents_derive(
+                            ids,
+                            by_symbol,
+                            &Traversal::default(),
+                            any,
+                            None,
+                            cap,
+                            vis,
+                        ),
+                    }
+                };
+                let outcome = |rows: &[Row], cap| derived_ids(rows, cap, &visible, "t").unwrap();
+                let uncapped: Vec<Row> = f.rows(build_at(cap)(&EphVisibility::combined(eph))).await;
+                let (all, whole) = outcome(&uncapped, cap);
+                assert_eq!(whole, CapOutcome::Whole, "uncapped");
+                let all: BTreeSet<i64> = all.into_iter().map(|i| i.into()).collect();
+                let symbols = |rows: &[Row]| -> BTreeSet<i64> {
+                    rows.iter().filter(|r| r.1 != 0).map(|r| r.0).collect()
+                };
+                let every_symbol = symbols(&uncapped);
+                for (limit, budget) in [1, 2, 3].into_iter().flat_map(|l| [(l, 2), (l, 4), (l, 8)])
+                {
+                    let small = SymbolCap::of_parts(
+                        ReadLimit::one_more_than(limit),
+                        ReadLimit::rows(budget + 1),
+                    );
+                    let build = build_at(small);
+                    let at = format!(
+                        "{which:?} {by_symbol}, cap {limit}, {budget} rows, {context}, {seed:?}"
+                    );
+                    let combined: Vec<Row> = f.rows(build(&EphVisibility::combined(eph))).await;
+                    let mut merged: Vec<Row> = f.rows(build(&EphVisibility::root_only(eph))).await;
+                    merged.extend(
+                        f.rows::<_, Row>(
+                            Index::ephemeral_half(eph, None, &build).expect("members"),
+                        )
+                        .await,
+                    );
+                    merged.sort();
+                    merged.dedup();
+                    for (read, rows) in [("Combined", &combined), ("halves", &merged)] {
+                        let (kept, said) = outcome(rows, small);
+                        let kept: BTreeSet<i64> = kept.into_iter().map(|i| i.into()).collect();
+                        match said {
+                            CapOutcome::Whole => assert_eq!(kept, all, "{read} whole, {at}"),
+                            CapOutcome::InPart => {
+                                in_part += 1;
+                                assert!(
+                                    symbols(rows).is_superset(&every_symbol),
+                                    "{read} in part keeps every symbol, {at}"
+                                );
+                            }
+                            CapOutcome::Cut => {}
+                        }
+                        if every_symbol.len() > limit {
+                            assert_eq!(said, CapOutcome::Cut, "{read} past the cap, {at}");
+                        }
+                    }
+                    if outcome(&combined, small).1 == CapOutcome::Whole {
+                        assert_eq!(
+                            outcome(&merged, small).1,
+                            CapOutcome::Whole,
+                            "whole halves of a whole read, {at}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    assert!(in_part > 5, "the test was in part too little: {in_part}");
     for case in [
         "an instance of a held symbol",
         "a chain place of a given container",

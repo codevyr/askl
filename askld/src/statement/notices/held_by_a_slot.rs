@@ -54,7 +54,8 @@ pub(super) async fn held_by_a_slot(
             None,
             &ctx.eph,
         )
-        .await?;
+        .await?
+        .ids;
     if slots.is_empty() {
         return Ok(None);
     }

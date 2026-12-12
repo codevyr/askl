@@ -1,0 +1,345 @@
+//! A DERIVE SAYS WHAT IS MISSING (unit D1).
+//!
+//! A read that keeps a statement's rows has two cut outcomes: symbols
+//! missing ("at least N symbols … there may be more"), or every symbol
+//! found and the row budget run out ("all N symbols in `X` are here, but
+//! not every instance of them was read").  A statement read alone and a
+//! compiled core told them apart since unit U2b; the derives an optional
+//! statement is read from had one mark and said the first for both.  A
+//! derive now says the second when its read has established that no symbol
+//! lies past what it read, and the first otherwise.
+//!
+//! On `sql/test_input_derive_outcomes.sql` (its header has the map), at a
+//! read cap of 1 (a budget of ten rows): `hook`, one symbol with twelve
+//! instances (the kernel's merged name), `REG`, a macro defined eleven
+//! times in one header, and `/k`, a directory with a place in each of its
+//! fourteen files.
+
+use crate::diagnostic::DiagnosticKind;
+use crate::statement::ExecutionResult;
+use crate::test_util::{run_query, run_query_with_read_cap, TEST_INPUT_DERIVE_OUTCOMES};
+
+const FIXTURE: &str = TEST_INPUT_DERIVE_OUTCOMES;
+
+fn run_at_one(q: &str) -> ExecutionResult {
+    run_query_with_read_cap(FIXTURE, q, 1)
+}
+
+fn messages(res: &ExecutionResult) -> Vec<&str> {
+    res.warnings.iter().map(|w| w.message.as_str()).collect()
+}
+
+/// Whether some warning of the answer says `text`.
+fn says(res: &ExecutionResult, text: &str) -> bool {
+    res.warnings.iter().any(|w| w.message.contains(text))
+}
+
+/// The words of the second outcome for the statement `text` with one
+/// symbol.
+fn one_symbol_here(text: &str) -> String {
+    format!("the 1 symbol in `{text}` is here, but not every instance of it was read")
+}
+
+/// 1. An optional child marked `symbol` whose symbols fit the cap and whose
+///    rows pass the row budget: hook.h declares hook, one symbol of twelve
+///    rows.  Every held symbol was read whole (one), so the rows past the
+///    budget are rows of hook: shown in part.  What is read from part of
+///    hook's rows is a lower bound: `{ }` says there may be more.
+#[test]
+fn an_optional_marked_child_past_the_row_budget_is_shown_in_part() {
+    let res = run_at_one(r#"file("/k/hook.h") { has func symbol { } }"#);
+    assert!(
+        says(&res, &one_symbol_here("has func symbol { }")),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(
+        !says(&res, "symbol in `has func symbol { }`: the read that found"),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(
+        says(&res, "in `{ }`") && says(&res, "there may be"),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "too many results"), "{:?}", messages(&res));
+}
+
+/// 2. The same with more symbols than the cap: d1.c defines hook and
+///    d1_fn, two symbols at a cap of one, as today.  (The rows kept may be
+///    hook's alone: the look for a held symbol not kept finds d1_fn.)
+#[test]
+fn an_optional_marked_child_past_the_cap_says_at_least() {
+    let res = run_at_one(r#"file("/k/d1.c") { has func symbol { } }"#);
+    assert!(
+        says(
+            &res,
+            "in `has func symbol { }`: the read that found them stopped"
+        ) || says(
+            &res,
+            "in `has func symbol { }`: the read that found it stopped"
+        ),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "is here"), "{:?}", messages(&res));
+}
+
+/// 3. An unmarked optional child cut by rows: regs.h defines REG eleven
+///    times.  The child stands for the instances held; the walk from the
+///    file read ten pairs and stopped, and the look past it for a held
+///    instance of another symbol found none: shown in part.  Marked with
+///    braces, the held SYMBOLS are read first and that step counts pairs:
+///    it ran past its budget, so another symbol may be held, and the read
+///    says "at least".
+#[test]
+fn an_unmarked_optional_child_cut_by_rows_is_shown_in_part() {
+    let res = run_at_one(r#"file("/k/regs.h") { has macro }"#);
+    assert!(
+        says(&res, &one_symbol_here("has macro")),
+        "{:?}",
+        messages(&res)
+    );
+    let res = run_at_one(r#"file("/k/regs.h") { has macro symbol { } }"#);
+    assert!(
+        says(&res, "in `has macro symbol { }`") && says(&res, "there may be"),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "is here"), "{:?}", messages(&res));
+}
+
+/// 4. An optional parent through references: eleven definitions of hook
+///    refer to helper.  The parents are those eleven rows of one symbol,
+///    past the budget; the look for a declaration of another symbol around
+///    a reference to helper finds none: shown in part.  Through a marked
+///    child with many instances (hook, twelve): the instances of the
+///    child's symbol ran past their budget before any container was read,
+///    and the read says "at least".
+#[test]
+fn an_optional_parent_past_the_row_budget_says_what_is_missing() {
+    let res = run_at_one(r#"func { "helper" }"#);
+    assert!(says(&res, &one_symbol_here("func")), "{:?}", messages(&res));
+    let res = run_at_one(r#"file { has func("hook") symbol }"#);
+    assert!(
+        says(&res, "in `file`") && says(&res, "there may be"),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "in `file` is here"), "{:?}", messages(&res));
+}
+
+/// An optional child along references: helper refers to hook, one symbol
+/// of twelve rows.  Every symbol referred to was read; the rows past the
+/// budget are hook's: shown in part.
+#[test]
+fn an_optional_child_along_references_past_the_row_budget_is_shown_in_part() {
+    let res = run_at_one(r#""helper" { }"#);
+    assert!(says(&res, &one_symbol_here("{ }")), "{:?}", messages(&res));
+}
+
+/// 5. A driver expansion that runs out: `dir` keeps the one place of /k
+///    that holds helper, and a container is one thing: `has macro { }` is
+///    read from every place of /k, fourteen, past the budget of ten.  The
+///    places not read may hold other symbols: "at least" (or "none found
+///    … there may be some").
+#[test]
+fn a_derive_from_a_driver_expansion_past_its_budget_says_at_least() {
+    let res = run_at_one(r#"dir { has func("helper") ; has macro { } }"#);
+    assert!(
+        says(&res, "in `has macro { }`") && says(&res, "there may be"),
+        "{:?}",
+        messages(&res)
+    );
+    assert!(!says(&res, "is here"), "{:?}", messages(&res));
+}
+
+/// 6. A derive that is whole says nothing: the same reads at the default
+///    cap.
+#[test]
+fn a_whole_derive_says_nothing() {
+    for q in [
+        r#"file("/k/hook.h") { has func symbol { } }"#,
+        r#"file("/k/regs.h") { has macro }"#,
+        r#"func { "helper" }"#,
+        r#""helper" { }"#,
+    ] {
+        let res = run_query(FIXTURE, q);
+        assert!(
+            res.warnings
+                .iter()
+                .all(|w| w.kind != DiagnosticKind::Truncation),
+            "`{q}`: {:?}",
+            messages(&res)
+        );
+    }
+}
+
+/// 6 (cost). A whole derive issues no statement more than before unit D1:
+/// the look past the budget is part of the derive's own statement, and is
+/// read only when the budget ran out (the counts were taken before it).
+#[test]
+fn a_whole_derive_issues_no_extra_statement() {
+    let counts: Vec<usize> = [
+        r#"file("/k/hook.h") { has func symbol { } }"#,
+        r#"file("/k/regs.h") { has macro }"#,
+        r#"func { "helper" }"#,
+        r#""helper" { }"#,
+    ]
+    .into_iter()
+    .map(|q| crate::test_util::run_query_with_records(FIXTURE, q).2.len())
+    .collect();
+    assert_eq!(counts, vec![16, 9, 13, 12]);
+}
+
+/// One derive read on the fixture at read cap `cap`, as an optional
+/// statement reads it (no probe ids): the instances it kept, and what it
+/// says is missing.
+mod steps {
+    use super::FIXTURE;
+    use crate::test_util::get_shared_index;
+    use index::db_diesel::{
+        CapOutcome, ChildKeeps, Derived, Drivers, EphContext, NodePredicate, Operand,
+        SymbolTypeMixin, Traversal,
+    };
+    use index::edge::Edge;
+    use index::symbols::SymbolInstanceId;
+
+    /// Which derive, from which ids.
+    enum Read {
+        /// The children of `ids`, along containment.
+        Held(ChildKeeps, Drivers),
+        /// The containers of `ids`, `by_symbol` when they say `symbol`, of
+        /// the symbol type given when one is.
+        Holders(bool, Option<i32>),
+    }
+
+    fn read(read: Read, ids: &[i64], cap: usize) -> (Vec<i64>, CapOutcome) {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let index = get_shared_index(FIXTURE).await;
+            let mut eph = EphContext::rooted(index.load_root_layers().await.unwrap());
+            eph.set_read_cap(cap);
+            let from = Operand::canonical(ids.iter().map(|&i| SymbolInstanceId::from(i)), false);
+            let any = NodePredicate::and(vec![]);
+            let derived: Derived = match read {
+                Read::Held(keeps, drivers) => {
+                    index
+                        .find_child_instance_ids(
+                            &from,
+                            Edge::HAS,
+                            &Traversal::default().into(),
+                            &any,
+                            keeps,
+                            drivers,
+                            None,
+                            &eph,
+                        )
+                        .await
+                }
+                Read::Holders(by_symbol, of_type) => {
+                    let filter = match of_type {
+                        Some(of_type) => NodePredicate::leaf(SymbolTypeMixin::new(of_type)),
+                        None => NodePredicate::and(vec![]),
+                    };
+                    index
+                        .find_parent_instance_ids(
+                            &from,
+                            by_symbol,
+                            Edge::HAS,
+                            &Traversal::default(),
+                            &filter,
+                            None,
+                            &eph,
+                        )
+                        .await
+                }
+            }
+            .unwrap();
+            assert_eq!(derived.ids.is_cut(), derived.outcome.is_cut());
+            let ids = derived.ids.iter().map(|i| i.into()).collect();
+            (ids, derived.outcome)
+        })
+    }
+
+    const HOOK_H: i64 = 10001;
+    const HOOK_DECLARATION: i64 = 2001;
+    const REGS_H: i64 = 10014;
+    const REG: std::ops::RangeInclusive<i64> = 5001..=5011;
+    const DIRECTORY: i32 = index::db_diesel::SYMBOL_TYPE_DIRECTORY;
+    const UNMARKED: Drivers = Drivers::Things { by_symbol: false };
+
+    /// The children of a given row, marked with braces (`ChildKeeps::
+    /// Symbols`): the held symbols, then every row of each.  hook.h holds
+    /// hook, twelve rows: past the budget of ten, every held symbol kept,
+    /// in part.  At a cap of 2 (twenty rows), whole.
+    #[test]
+    fn held_symbols_read_whole_then_their_rows_past_the_budget_are_in_part() {
+        let (ids, outcome) = read(Read::Held(ChildKeeps::Symbols, UNMARKED), &[HOOK_H], 1);
+        assert_eq!((ids.len(), outcome), (11, CapOutcome::InPart), "{ids:?}");
+        let (ids, outcome) = read(Read::Held(ChildKeeps::Symbols, UNMARKED), &[HOOK_H], 2);
+        assert_eq!((ids.len(), outcome), (12, CapOutcome::Whole), "{ids:?}");
+    }
+
+    /// The held SYMBOLS step counts (place, held instance) pairs: regs.h
+    /// holds eleven instances of REG, past its budget of ten, so another
+    /// symbol may be held: cut.  Unmarked (`Witnesses`), the walk is the
+    /// last step, and the look past it finds no other symbol: in part.
+    #[test]
+    fn a_held_step_past_its_budget_is_cut_and_a_walk_past_it_in_part() {
+        let (_, outcome) = read(Read::Held(ChildKeeps::Symbols, UNMARKED), &[REGS_H], 1);
+        assert_eq!(outcome, CapOutcome::Cut);
+        let (ids, outcome) = read(Read::Held(ChildKeeps::Witnesses, UNMARKED), &[REGS_H], 1);
+        assert_eq!((ids.len(), outcome), (11, CapOutcome::InPart), "{ids:?}");
+    }
+
+    /// 5. A marked driver with more instances than the budget: hook's
+    ///    declaration stands for its twelve instances, past the drivers'
+    ///    budget of ten; the instances not read may hold other symbols:
+    ///    cut.  Unmarked, the declaration is itself, and holds nothing.
+    #[test]
+    fn a_marked_driver_past_its_budget_is_cut() {
+        let marked = Drivers::Things { by_symbol: true };
+        let (_, outcome) = read(
+            Read::Held(ChildKeeps::Witnesses, marked),
+            &[HOOK_DECLARATION],
+            1,
+        );
+        assert_eq!(outcome, CapOutcome::Cut);
+        let (ids, outcome) = read(
+            Read::Held(ChildKeeps::Witnesses, UNMARKED),
+            &[HOOK_DECLARATION],
+            1,
+        );
+        assert_eq!((ids, outcome), (vec![], CapOutcome::Whole));
+    }
+
+    /// 4. Parents through a marked child with many instances: hook's
+    ///    declaration stands for its twelve instances, past the budget of
+    ///    ten before any container is read: cut, though the directories
+    ///    that hold them are one symbol, /k.  Unmarked, its one directory
+    ///    place: whole.
+    #[test]
+    fn parents_of_a_marked_child_past_its_budget_are_cut() {
+        let (_, outcome) = read(Read::Holders(true, Some(DIRECTORY)), &[HOOK_DECLARATION], 1);
+        assert_eq!(outcome, CapOutcome::Cut);
+        let (ids, outcome) = read(
+            Read::Holders(false, Some(DIRECTORY)),
+            &[HOOK_DECLARATION],
+            1,
+        );
+        assert_eq!((ids, outcome), (vec![900001], CapOutcome::Whole));
+    }
+
+    /// The containers of the eleven REG rows: regs.h and the place of /k
+    /// there, two symbols, a row each per REG, twenty-two rows past the
+    /// budget of twenty (a cap of 2).  The rows given were all read, so the
+    /// look for a container of another symbol decides: none, in part.
+    #[test]
+    fn containers_past_the_budget_of_rows_read_whole_are_in_part() {
+        let regs: Vec<i64> = REG.collect();
+        let (ids, outcome) = read(Read::Holders(false, None), &regs, 2);
+        assert_eq!((ids, outcome), (vec![REGS_H, 900014], CapOutcome::InPart));
+    }
+}

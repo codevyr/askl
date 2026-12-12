@@ -77,13 +77,13 @@ given:
 %16 = read %3 step=given cached_read plain #fa0ae96d12263b71 nolimit
 %17 = read %3 step=given cached_read plain #fa0ae96d12263b71 nolimit
 optional statements:
-%18 = read %4 step=after:%3 cached_read persistent #3cb7a2ecb16a88ed nolimit
-%19 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%20 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%21 = read %4 step=after:%3 cached_read persistent #b88e8b3ca86df4f2 nolimit
+%18 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%19 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%20 = read %4 step=after:%3 cached_read persistent #a951c09503afb6b4 nolimit
+%21 = read %4 step=after:%3 cached_read persistent #b385981f7cdfcaf8 nolimit
 %22 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%23 = read %4 step=after:%3 cached_read plain #6d9dafcb37d88327 nolimit
-%24 = read %4 step=after:%3 cached_read plain #ceefe076b3250e0d nolimit
+%23 = read %4 step=after:%3 cached_read plain #bae3a8df153be7cb nolimit
+%24 = read %4 step=after:%3 cached_read plain #fdbaa41eaf59190b nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

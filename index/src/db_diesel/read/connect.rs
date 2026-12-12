@@ -254,6 +254,7 @@ impl Index {
     pub const TEST_INPUT_REF_IDENTITY: &'static str = "test_input_ref_identity.sql";
     pub const TEST_INPUT_HIDDEN_CHILDREN: &'static str = "test_input_hidden_children.sql";
     pub const TEST_INPUT_ONE_NAME_MANY_FILES: &'static str = "test_input_one_name_many_files.sql";
+    pub const TEST_INPUT_DERIVE_OUTCOMES: &'static str = "test_input_derive_outcomes.sql";
     pub const TEST_INPUT_RECURSIVE_MULTI_INSTANCE: &'static str =
         "test_input_recursive_multi_instance.sql";
     pub const TEST_INPUT_MANY_REFS_ONE_TARGET: &'static str = "test_input_many_refs_one_target.sql";

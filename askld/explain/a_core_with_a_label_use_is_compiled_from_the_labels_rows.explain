@@ -85,13 +85,13 @@ core %2 %3 root=%2
 %21 = read %3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %22 = read %3 step=rows:%14 cached_read persistent #ec6c7243fd91ff48 limit=2 rows=1 : whole
 optional statements:
-%23 = read %4 step=after:%3 cached_read persistent #3cb7a2ecb16a88ed nolimit
-%24 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
-%25 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%26 = read %4 step=after:%3 cached_read persistent #b88e8b3ca86df4f2 nolimit
+%23 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
+%24 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
+%25 = read %4 step=after:%3 cached_read persistent #a951c09503afb6b4 nolimit
+%26 = read %4 step=after:%3 cached_read persistent #b385981f7cdfcaf8 nolimit
 %27 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%28 = read %4 step=after:%3 cached_read plain #6d9dafcb37d88327 nolimit
-%29 = read %4 step=after:%3 cached_read plain #ceefe076b3250e0d nolimit
+%28 = read %4 step=after:%3 cached_read plain #bae3a8df153be7cb nolimit
+%29 = read %4 step=after:%3 cached_read plain #fdbaa41eaf59190b nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

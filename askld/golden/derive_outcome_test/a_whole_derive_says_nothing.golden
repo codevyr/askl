@@ -1,0 +1,247 @@
+# golden answers of derive_outcome_test::a_whole_derive_says_nothing; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::a_whole_derive_says_nothing ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    file("/k/hook.h") { has func symbol { } }
+answer:
+    edge 20/2002 -> 40/400 at file 2 150..156
+    edge 20/2003 -> 40/400 at file 3 150..156
+    edge 20/2004 -> 40/400 at file 4 150..156
+    edge 20/2005 -> 40/400 at file 5 150..156
+    edge 20/2006 -> 40/400 at file 6 150..156
+    edge 20/2007 -> 40/400 at file 7 150..156
+    edge 20/2008 -> 40/400 at file 8 150..156
+    edge 20/2009 -> 40/400 at file 9 150..156
+    edge 20/2010 -> 40/400 at file 10 150..156
+    edge 20/2011 -> 40/400 at file 11 150..156
+    edge 20/2012 -> 40/400 at file 12 150..156
+    edge 40/400 -> 20/2001 at file 13 150..154
+    has 10001/10001 > 20/2001
+    node 10001 of 10001 "/k/hook.h" path=k.hook_h type=2 scope=None leaf="hook_h" folded=false layer=1000001 | itype=6 obj=1 "/k/hook.h" range=[0,100000) nest=1 dfs=2048..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "file(\"/k/hook.h\") " sym_lim=None list_lim=None]
+    node 2001 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=2 obj=1 "/k/hook.h" range=[100,120) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2002 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=2 "/k/d1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2003 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=3 "/k/d2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2004 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=4 "/k/d3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2005 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=5 "/k/d4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2006 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=6 "/k/d5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2007 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=7 "/k/d6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2008 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=8 "/k/d7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2009 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=9 "/k/d8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..39 "has func symbol { }" sym_lim=None list_lim=None]
+    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [36..39 "{ }" sym_lim=None list_lim=None]
+    stated 20 -> 40: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 40 -> 20: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(1) "file(\"/k/hook.h\") { has func symbol { } }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,10001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #562eb1d825263670 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10001]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10001]; int8 1001; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2002,2004,2011,2006,2010,2001,2012,2005,2008,2009,2003,2007]; int8 1001; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #8aa2641f971d3a91 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[10001]; int8[] ARRAY[1000001]; int8[] ARRAY[10001]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,10001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/hook.h'; int8[] ARRAY[10001]; int8 2
+    1x cached/Persistent #b3891a255c7185d6 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8 13
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 2
+    1x cached/Persistent #fb3d432d79f90dbe "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #5942ca23da26b55e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/hook.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/hook.h'; int8 1
+    1x cached/Plain #817677b7824bda56 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2002,2004,2011,2006,2010,2001,2012,2005,2008,2009,2003,2007]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #b8b5f7ac3995d450 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2002,2004,2011,2006,2010,2001,2012,2005,2008,2009,2003,2007]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    file("/k/regs.h") { has macro }
+answer:
+    has 10014/10014 > 50/5001
+    has 10014/10014 > 50/5002
+    has 10014/10014 > 50/5003
+    has 10014/10014 > 50/5004
+    has 10014/10014 > 50/5005
+    has 10014/10014 > 50/5006
+    has 10014/10014 > 50/5007
+    has 10014/10014 > 50/5008
+    has 10014/10014 > 50/5009
+    has 10014/10014 > 50/5010
+    has 10014/10014 > 50/5011
+    node 10014 of 10014 "/k/regs.h" path=k.regs_h type=2 scope=None leaf="regs_h" folded=false layer=1000001 | itype=6 obj=14 "/k/regs.h" range=[0,100000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "file(\"/k/regs.h\") " sym_lim=None list_lim=None]
+    node 5001 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[100,150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5002 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[200,250) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5003 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[300,350) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5004 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[400,450) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5005 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[500,550) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5006 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[600,650) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5007 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[700,750) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5008 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[800,850) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5009 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[900,950) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5010 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1000,1050) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5011 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1100,1150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+warnings:
+layers:
+probes:
+    resolved=Some(1) "file(\"/k/regs.h\") { has macro }"
+sql:
+    1x cached/Persistent #3b8e1f113903e63c "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #3e6bc217506f672c "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[10014]; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int8 1001; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[10014]; int8 2
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8 12
+    1x cached/Plain #5942ca23da26b55e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    func { "helper" }
+answer:
+    edge 20/2002 -> 40/400 at file 2 150..156
+    edge 20/2003 -> 40/400 at file 3 150..156
+    edge 20/2004 -> 40/400 at file 4 150..156
+    edge 20/2005 -> 40/400 at file 5 150..156
+    edge 20/2006 -> 40/400 at file 6 150..156
+    edge 20/2007 -> 40/400 at file 7 150..156
+    edge 20/2008 -> 40/400 at file 8 150..156
+    edge 20/2009 -> 40/400 at file 9 150..156
+    edge 20/2010 -> 40/400 at file 10 150..156
+    edge 20/2011 -> 40/400 at file 11 150..156
+    edge 20/2012 -> 40/400 at file 12 150..156
+    edge 40/400 -> 20/2002 at file 13 150..154
+    node 2002 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=2 "/k/d1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2003 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=3 "/k/d2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2004 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=4 "/k/d3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2005 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=5 "/k/d4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2006 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=6 "/k/d5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2007 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=7 "/k/d6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2008 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=8 "/k/d7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2009 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=9 "/k/d8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [7..16 "\"helper\" " sym_lim=None list_lim=None]
+    stated 20 -> 40: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 40 -> 20: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(1) "\"helper\" "
+sql:
+    1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 1001
+    1x cached/Persistent #33c3bb187ddbf09c "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[400]; int8 2
+    1x cached/Persistent #5e172a33903c43cb "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1
+    1x cached/Persistent #6b1b218eb2690e63 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 1001
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8 12
+    1x cached/Persistent #f0dc52a3d2ba43ba "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[40]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8 1
+=== query 4
+funnel: roots=all
+query:
+    "helper" { }
+answer:
+    edge 20/2002 -> 40/400 at file 2 150..156
+    edge 20/2003 -> 40/400 at file 3 150..156
+    edge 20/2004 -> 40/400 at file 4 150..156
+    edge 20/2005 -> 40/400 at file 5 150..156
+    edge 20/2006 -> 40/400 at file 6 150..156
+    edge 20/2007 -> 40/400 at file 7 150..156
+    edge 20/2008 -> 40/400 at file 8 150..156
+    edge 20/2009 -> 40/400 at file 9 150..156
+    edge 20/2010 -> 40/400 at file 10 150..156
+    edge 20/2011 -> 40/400 at file 11 150..156
+    edge 20/2012 -> 40/400 at file 12 150..156
+    edge 40/400 -> 20/2002 at file 13 150..154
+    node 2001 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=2 obj=1 "/k/hook.h" range=[100,120) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2002 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=2 "/k/d1.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2003 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=3 "/k/d2.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2004 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=4 "/k/d3.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2005 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=5 "/k/d4.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2006 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=6 "/k/d5.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2007 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=7 "/k/d6.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2008 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=8 "/k/d7.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2009 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=9 "/k/d8.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
+    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..12 "\"helper\" { }" sym_lim=None list_lim=None]
+    stated 20 -> 40: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+    stated 40 -> 20: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+layers:
+probes:
+    resolved=Some(1) "\"helper\" { }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[400]; int8 2
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 1001
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8 1001; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8 1001
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[400,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #a951c09503afb6b4 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #b385981f7cdfcaf8 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012]; int8 13
+    1x cached/Plain #bae3a8df153be7cb "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #ec10b9cced10eca6 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'helper'; int8 1
+    1x cached/Plain #fdbaa41eaf59190b "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1

@@ -1,0 +1,113 @@
+# golden answers of derive_outcome_test::an_unmarked_optional_child_cut_by_rows_is_shown_in_part; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::an_unmarked_optional_child_cut_by_rows_is_shown_in_part ) </dev/null
+=== query 1
+funnel: roots=all read_cap=1
+query:
+    file("/k/regs.h") { has macro }
+answer:
+    has 10014/10014 > 50/5001
+    has 10014/10014 > 50/5002
+    has 10014/10014 > 50/5003
+    has 10014/10014 > 50/5004
+    has 10014/10014 > 50/5005
+    has 10014/10014 > 50/5006
+    has 10014/10014 > 50/5007
+    has 10014/10014 > 50/5008
+    has 10014/10014 > 50/5009
+    has 10014/10014 > 50/5010
+    has 10014/10014 > 50/5011
+    node 10014 of 10014 "/k/regs.h" path=k.regs_h type=2 scope=None leaf="regs_h" folded=false layer=1000001 | itype=6 obj=14 "/k/regs.h" range=[0,100000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "file(\"/k/regs.h\") " sym_lim=None list_lim=None]
+    node 5001 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[100,150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5002 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[200,250) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5003 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[300,350) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5004 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[400,450) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5005 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[500,550) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5006 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[600,650) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5007 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[700,750) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5008 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[800,850) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5009 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[900,950) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5010 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1000,1050) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 5011 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1100,1150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+warnings:
+    Truncation at 20..30 "has macro ": "the 1 symbol in `has macro` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "file(\"/k/regs.h\") { has macro }"
+sql:
+    1x cached/Persistent #10543f0033b786ed "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[10014]; int8 2
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8 12
+    1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int8 2; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8[] ARRAY[1000001]; int8 2
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f17e1d7b9d42cd0e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8 1
+=== query 2
+funnel: roots=all read_cap=1
+query:
+    file("/k/regs.h") { has macro symbol { } }
+answer:
+    has 10014/10014 > 50/5001
+    has 10014/10014 > 50/5002
+    has 10014/10014 > 50/5003
+    has 10014/10014 > 50/5004
+    has 10014/10014 > 50/5005
+    has 10014/10014 > 50/5006
+    has 10014/10014 > 50/5007
+    has 10014/10014 > 50/5008
+    has 10014/10014 > 50/5009
+    has 10014/10014 > 50/5010
+    has 10014/10014 > 50/5011
+    node 10014 of 10014 "/k/regs.h" path=k.regs_h type=2 scope=None leaf="regs_h" folded=false layer=1000001 | itype=6 obj=14 "/k/regs.h" range=[0,100000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "file(\"/k/regs.h\") " sym_lim=None list_lim=None]
+    node 5001 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[100,150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5002 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[200,250) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5003 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[300,350) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5004 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[400,450) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5005 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[500,550) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5006 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[600,650) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5007 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[700,750) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5008 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[800,850) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5009 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[900,950) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5010 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1000,1050) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+    node 5011 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1100,1150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has macro symbol { }" sym_lim=None list_lim=None]
+warnings:
+    Truncation at 20..40 "has macro symbol { }": "at least 1 symbol in `has macro symbol { }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 37..40 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "file(\"/k/regs.h\") { has macro symbol { } }"
+sql:
+    1x cached/Persistent #285418f765daeb79 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8 2
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[5005,5004,5011,5010,5001,5006,5008,5003,5002,5007,5009]; int8 2; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 2
+    1x cached/Persistent #6e62d0aa6d050092 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011,10014]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[10014]; int8 2
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8 12
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1
+    1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10014]; int8 2; int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8[] ARRAY[1000001]; int8 2
+    1x cached/Plain #83ce34cb70af9b46 "WITH drivers AS MATERIALIZED (SELECT p.id AS id FROM (SELECT"
+        binds: int8[] ARRAY[5001,5002,5003,5004,5005,5006,5007,5008,5009,5010,5011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[5005,5004,5011,5010,5001,5006,5008,5003,5002,5007,5009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #f17e1d7b9d42cd0e "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/k/regs.h'; int8 1

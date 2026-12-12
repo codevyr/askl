@@ -110,6 +110,17 @@ impl CapOutcome {
     pub fn is_cut(self) -> bool {
         !matches!(self, CapOutcome::Whole)
     }
+
+    /// The outcome of two reads whose rows are taken together, each of
+    /// which found what it says: symbols missing from either are missing
+    /// from both; every symbol of each found, every symbol of both is.
+    pub fn and(self, other: CapOutcome) -> CapOutcome {
+        match (self, other) {
+            (CapOutcome::Cut, _) | (_, CapOutcome::Cut) => CapOutcome::Cut,
+            (CapOutcome::InPart, _) | (_, CapOutcome::InPart) => CapOutcome::InPart,
+            (CapOutcome::Whole, CapOutcome::Whole) => CapOutcome::Whole,
+        }
+    }
 }
 
 impl SymbolCap {
@@ -124,6 +135,14 @@ impl SymbolCap {
             let per = super::read::KEPT_ROWS_PER_CAP as i64;
             ReadLimit::rows(cap.saturating_mul(per).saturating_add(1))
         };
+        Self { symbols, rows }
+    }
+
+    /// A cap of `symbols` and `rows` limits of its own, not tied by
+    /// `KEPT_ROWS_PER_CAP`: a test of a small fixture runs past a budget of
+    /// a few rows.
+    #[cfg(test)]
+    pub(crate) fn of_parts(symbols: ReadLimit, rows: ReadLimit) -> Self {
         Self { symbols, rows }
     }
 

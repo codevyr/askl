@@ -26,8 +26,8 @@ fn op(raw: &[i64]) -> Operand<SymbolInstanceId> {
 }
 
 /// What a derive found, and whether it was cut.
-fn derived(derived: Operand<SymbolInstanceId>) -> (Vec<SymbolInstanceId>, bool) {
-    (derived.iter().collect(), derived.is_cut())
+fn derived(derived: crate::db_diesel::Derived) -> (Vec<SymbolInstanceId>, bool) {
+    (derived.ids.iter().collect(), derived.ids.is_cut())
 }
 
 #[test]
