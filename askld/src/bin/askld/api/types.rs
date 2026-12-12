@@ -68,16 +68,16 @@ pub struct Node {
     folded: bool,
     symbol_instances: Vec<NodeSymbolInstance>,
     query_statements: Vec<QueryStatement>,
-    /// True when `symbol_instances` was capped by `instance_cap` — assembly
-    /// capping: the node is complete, its instance LISTING is paged
-    /// (`/v1/symbol/{id}/instances` serves the rest).
+    /// True when `symbol_instances` was capped by `instance_cap`: assembly
+    /// capping.  The node is complete and `total_instances` says how many
+    /// instances the answer holds; `/v1/symbol/{id}/instances` pages the
+    /// symbol's instances (`?parent=` those under a container).
     #[serde(default)]
     pub instances_truncated: bool,
-    /// Exact instance count for this symbol.  For truncated nodes this is
-    /// the symbol's REAL total from an index count (the result's own
-    /// instance list is leaf-budget-bounded and would understate it);
-    /// untruncated nodes report their shipped length.  Exact is fine here:
-    /// a per-symbol count is bounded by the symbol's own size.
+    /// How many instances of the symbol this answer holds: what its
+    /// statements matched, before `symbol_instances` was capped.  Not the
+    /// symbol's own total (a statement stands for instances, and may match
+    /// some of them): `/v1/symbol/{id}/instances` gives that.
     #[serde(default)]
     pub total_instances: usize,
 }
@@ -133,10 +133,6 @@ impl Node {
 
     pub fn query_statements(&self) -> &[QueryStatement] {
         &self.query_statements
-    }
-
-    pub fn total_instances(&self) -> usize {
-        self.total_instances
     }
 
     pub fn instances_truncated(&self) -> bool {

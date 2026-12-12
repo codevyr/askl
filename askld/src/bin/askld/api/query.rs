@@ -331,7 +331,7 @@ pub async fn build_result_graph(
 ) -> Result<Graph, QueryError> {
     let mut prepared = prepare(data, query_text, limit, projects, listing).await?;
     let res = run(data, &mut prepared, query_text).await?;
-    Ok(assemble(data, &prepared, res).await)
+    Ok(assemble(&prepared, res))
 }
 
 /// Parse `query_text` and set up its execution: the visible roots, narrowed
@@ -439,11 +439,9 @@ async fn run(
 /// Assemble the response graph of an executed query: the symbols the engine
 /// decided to show ([`ExecutionResult::shown`]), the per-node listing cap,
 /// the objects the response names.
-async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) -> Graph {
+fn assemble(prepared: &Prepared, res: ExecutionResult) -> Graph {
     let Prepared {
-        ctx,
-        listing_default,
-        ..
+        listing_default, ..
     } = prepared;
     let listing_default = *listing_default;
     info!("Symbols: {:#?}", res.nodes.as_vec().len());
@@ -622,24 +620,13 @@ async fn assemble(data: &AsklData, prepared: &Prepared, res: ExecutionResult) ->
             });
         }
 
-        let (symbol_instances, instances_truncated, result_instances) =
+        // `total_instances` is how many instances of the symbol THIS answer
+        // holds (what the statements matched), before the listing cap; the
+        // symbol's own total is the instances endpoint's to give.  A
+        // statement stands for instances (DECISIONS 4h), so the two differ
+        // whenever a statement matched some of a symbol's instances.
+        let (symbol_instances, instances_truncated, total_instances) =
             cap_instances(symbol_instances, listing_for(symbol.id));
-        // The result's own instance count is bounded by the leaf budget
-        // (limit x 8), so it is NOT the symbol's real total — amdgpu showed
-        // "800" for a symbol with 931 instances. For truncated nodes (the
-        // only ones that display a total) ask the index for the exact
-        // per-symbol count: index-driven and bounded by the symbol's own
-        // size. On error, fall back to the result count rather than failing
-        // the whole response.
-        let total_instances = if instances_truncated {
-            data.cfg
-                .index
-                .count_symbol_instances(symbol.id, &ctx.eph)
-                .await
-                .unwrap_or(result_instances)
-        } else {
-            result_instances
-        };
         for inst in &symbol_instances {
             shipped_objects.insert(inst.object_id.clone());
         }
