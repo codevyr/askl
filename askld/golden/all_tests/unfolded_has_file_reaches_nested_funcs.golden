@@ -35,17 +35,17 @@ sql:
         binds: int8[] ARRAY[20,25,26,30,40,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
     1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8 1001; int8[] ARRAY[20,25,26,30,40]; int8[] ARRAY[1000001]; int8 1001
-    1x cached/Persistent #6eeb7ab65ab78efc "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
-        binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1
+    1x cached/Persistent #9683731001c73db6 "WITH drivers AS MATERIALIZED (SELECT g.id AS id FROM index.s"
+        binds: int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1
     1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,25,26,30,40,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #9b15618a44b302c0 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1
     1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8[] ARRAY[510]; int8 2
-    1x cached/Persistent #eadc45ddf0f9937c "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
-        binds: int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[510]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1
     1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,25,26,30,40]; int8 6
+    1x cached/Plain #89ec9ac7d94fb777 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #d6ed68c9dc8dd0f9 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/main.go'; int8 1

@@ -36,9 +36,9 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #8e8e275586c3be19 nolimit took=256.458ms
+%8 = read %1 step=probe:%7 cached_read plain #35088512fa5d0de8 nolimit took=96.032ms
 %9 = probe %3 : Set<Instance, whole> 1
-%10 = read %3 step=probe:%9 cached_read plain #3bf7ef8be693d0cf nolimit took=109.457ms
+%10 = read %3 step=probe:%9 cached_read plain #bfb32c69a7b27e25 nolimit took=45.525ms
 counts:
 %11 = read %1 step=count cached_read plain #67441becfeb15015 nolimit took=205.052ms
 %12 = read %1 step=count cached_read plain #ca5cc3310392dacb nolimit took=82.628ms
@@ -92,10 +92,10 @@ warnings:
      none
 
 time:
-     request took=880.412ms statements=21 summed=3508.599ms
+     request took=880.412ms statements=21 summed=3284.241ms
 slowest:
      slow %29 took=294.211ms step=answer cached_read persistent #99059e42762a30eb
-     slow %8 took=256.458ms for=%1 step=probe:%7 cached_read plain #8e8e275586c3be19
      slow %17 took=221.740ms for=%1 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %22 took=221.740ms for=%2 step=rows:%14 cached_read persistent #7094a47168d73c64
      slow %21 took=217.393ms for=%2 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac
+     slow %26 took=217.393ms for=%3 step=rows:%14 cached_read persistent #6e27c34ff7f4f9ac

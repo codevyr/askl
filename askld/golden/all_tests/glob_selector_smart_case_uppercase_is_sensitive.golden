@@ -13,7 +13,7 @@ probes:
 sql:
     1x cached/Persistent #eabe46acbd171b15 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'M%N'; int8[] ARRAY[]; int8 1
-    1x cached/Plain #79fb24a34dfc7f97 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'M%N'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'M%N'; int8 1
+    1x cached/Plain #aa9713afa964bc8a "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'M%N'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'M%N'
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

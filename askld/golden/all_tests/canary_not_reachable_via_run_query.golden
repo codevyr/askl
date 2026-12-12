@@ -31,8 +31,8 @@ sql:
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text '__canary__'; int8 1
     1x cached/Persistent #ea6dc55a107572bc "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 8; text '__canary__'; int8 1
-    1x cached/Plain #08aa5539f23d6d98 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8 1
+    1x cached/Plain #229e6c2cee5a5603 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text '__canary__'
     1x cached/Plain #2f3a408803c28b18 "\n            SELECT name, MAX(score)::float8 AS score,\n     "
         binds: text '__canary__'; int4[] ARRAY[1]; int8[] ARRAY[1000001]; int4 5
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"

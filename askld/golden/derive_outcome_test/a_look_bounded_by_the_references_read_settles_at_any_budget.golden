@@ -1,0 +1,102 @@
+# golden answers of derive_outcome_test::a_look_bounded_by_the_references_read_settles_at_any_budget; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::a_look_bounded_by_the_references_read_settles_at_any_budget ) </dev/null
+=== query 1
+funnel: roots=all read_cap=1
+query:
+    "bulk_user" { }
+answer:
+    edge 82/8200 -> 80/8001 at file 31 310..315
+    node 8001 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8002 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8004 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8008 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8010 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8011 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8014 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8018 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8021 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8200 of 82 "bulk_user" path=bulk_user type=1 scope=Some(1) leaf="bulk_user" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[300,400) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..15 "\"bulk_user\" { }" sym_lim=None list_lim=None]
+    stated 82 -> 80: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "\"bulk_user\" { }"
+sql:
+    1x cached/Persistent #0d66e0501dcea0d2 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025,8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'; int8[] ARRAY[8200]; int8 2
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8 2
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8 2; int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8[] ARRAY[1000001]; int8 2
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025,8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8 12
+    1x cached/Plain #438a737523aac67d "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'
+    1x cached/Plain #58d18a2776ecb7c5 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all read_cap=2
+query:
+    "bulk_user" { }
+answer:
+    edge 82/8200 -> 80/8001 at file 31 310..315
+    node 8001 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8002 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8004 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8005 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8007 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8008 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8010 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8011 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8012 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1200,1250) nest=1 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8013 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1300,1350) nest=1 dfs=14336..15360 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8014 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8015 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1500,1550) nest=1 dfs=16384..17408 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8017 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1700,1750) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8018 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8019 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1900,1950) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8020 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2000,2050) nest=1 dfs=21504..22528 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8021 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8022 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2200,2250) nest=1 dfs=23552..24576 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8023 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2300,2350) nest=1 dfs=24576..25600 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [12..15 "{ }" sym_lim=None list_lim=None]
+    node 8200 of 82 "bulk_user" path=bulk_user type=1 scope=Some(1) leaf="bulk_user" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[300,400) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..15 "\"bulk_user\" { }" sym_lim=None list_lim=None]
+    stated 82 -> 80: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "\"bulk_user\" { }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8005,8007,8008,8010,8011,8012,8013,8014,8015,8017,8018,8019,8020,8021,8022,8023,8024,8025,8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'; int8[] ARRAY[8200]; int8 2
+    1x cached/Persistent #6dd7c0d42956573b "SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"to"
+        binds: int8[] ARRAY[80]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8 3
+    1x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8 3; int8[] ARRAY[8001,8002,8004,8005,8007,8008,8010,8011,8012,8013,8014,8015,8017,8018,8019,8020,8021,8022,8023,8024,8025]; int8[] ARRAY[1000001]; int8 3
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8005,8007,8008,8010,8011,8012,8013,8014,8015,8017,8018,8019,8020,8021,8022,8023,8024,8025,8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #e33d40c7a3306a6e "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #f943556e336374ce "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8001,8002,8004,8005,8007,8008,8010,8011,8012,8013,8014,8015,8017,8018,8019,8020,8021,8022,8023,8024,8025]; int8 22
+    1x cached/Plain #1afc6b5099ef49fc "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8200]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+    1x cached/Plain #d4e5a7a356fbb260 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_user'

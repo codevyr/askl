@@ -193,6 +193,77 @@ fn a_whole_derive_issues_no_extra_statement() {
     assert_eq!(counts, vec![16, 9, 13, 12]);
 }
 
+/// EVERY LOOK PAST A BUDGET HAS A BUDGET OF ITS OWN (unit H1).  On /h (the
+/// fixture's header): BULK, one macro of twenty-five rows.  Each read below
+/// runs past its row budget with every symbol found, and a look past the
+/// budget settles whether a symbol lies beyond it: the lone read's look at
+/// its own rows, the walk of an unmarked child, the declarations around a
+/// reference.  Nothing earlier bounds these looks, so each reads at most
+/// twice the row budget: at a read cap of 1 (ten rows) it stops at twenty,
+/// before BULK's last rows, and has settled nothing, so the read says the
+/// coarse sentence that is always true ("at least", "too many results"),
+/// never "is here".  At a read cap of 2 (twenty rows) the look reads all
+/// twenty-five and says "the 1 symbol … is here", as without a budget.
+/// `(query, the statement the sentence is of)`.
+const LOOKS: [(&str, &str); 3] = [
+    (r#"macro("BULK")"#, r#"macro("BULK")"#),
+    (r#"file("/h/bulk.h") { has macro }"#, "has macro"),
+    (r#"macro { "bulk_target" }"#, "macro"),
+];
+
+/// A look an earlier step bounds settles at any budget (unit H1): the
+/// instances of the symbols bulk_user refers to are read past the budget
+/// (BULK's twenty-five), and the look for a symbol referred to and not
+/// kept is driven from the references read, one probe per such symbol,
+/// not from the instances: it finds none, and the read is shown in part.
+#[test]
+fn a_look_bounded_by_the_references_read_settles_at_any_budget() {
+    for cap in [1, 2] {
+        let res = run_query_with_read_cap(FIXTURE, r#""bulk_user" { }"#, cap);
+        assert!(says(&res, &one_symbol_here("{ }")), "{:?}", messages(&res));
+    }
+}
+
+#[test]
+fn a_look_that_runs_out_of_its_budget_says_the_coarse_sentence() {
+    for (q, statement) in LOOKS {
+        let res = run_at_one(q);
+        assert!(
+            !says(&res, "is here") && !says(&res, "are here"),
+            "`{q}`: {:?}",
+            messages(&res)
+        );
+        assert!(
+            says(&res, &format!("too many results in `{statement}`"))
+                || (says(&res, &format!("in `{statement}`")) && says(&res, "there may be")),
+            "`{q}`: {:?}",
+            messages(&res)
+        );
+        // The rows are the read's whatever the look found: BULK is shown.
+        assert!(
+            res.nodes.0.iter().any(|n| n.symbol.name == "BULK"),
+            "`{q}`: {:?}",
+            res.nodes
+                .0
+                .iter()
+                .map(|n| &n.symbol.name)
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+#[test]
+fn a_look_within_its_budget_still_settles() {
+    for (q, statement) in LOOKS {
+        let res = run_query_with_read_cap(FIXTURE, q, 2);
+        assert!(
+            says(&res, &one_symbol_here(statement)),
+            "`{q}`: {:?}",
+            messages(&res)
+        );
+    }
+}
+
 /// One derive read on the fixture at read cap `cap`, as an optional
 /// statement reads it (no probe ids): the instances it kept, and what it
 /// says is missing.
@@ -292,6 +363,26 @@ mod steps {
         assert_eq!(outcome, CapOutcome::Cut);
         let (ids, outcome) = read(Read::Held(ChildKeeps::Witnesses, UNMARKED), &[REGS_H], 1);
         assert_eq!((ids.len(), outcome), (11, CapOutcome::InPart), "{ids:?}");
+    }
+
+    /// THE LOOK HAS A BUDGET (unit H1): bulk.h holds BULK twenty-five
+    /// times.  The walk runs past its budget with one symbol; the look past
+    /// it reads at most twice the budget.  At a cap of 1 (twenty) it stops
+    /// before the walk's end and settles nothing: cut, with the rows the
+    /// read kept.  At a cap of 2 (forty) it reads the walk to its end and
+    /// finds no other symbol: in part.
+    #[test]
+    fn a_walk_whose_look_runs_out_is_cut_and_keeps_its_rows() {
+        const BULK_H: i64 = 10030;
+        let (ids, outcome) = read(Read::Held(ChildKeeps::Witnesses, UNMARKED), &[BULK_H], 1);
+        assert_eq!(outcome, CapOutcome::Cut, "{ids:?}");
+        assert!(
+            ids.len() >= 10 && ids.iter().all(|id| (8001..=8025).contains(id)),
+            "{ids:?}"
+        );
+        let (ids, outcome) = read(Read::Held(ChildKeeps::Witnesses, UNMARKED), &[BULK_H], 2);
+        assert_eq!(outcome, CapOutcome::InPart, "{ids:?}");
+        assert!(ids.iter().all(|id| (8001..=8025).contains(id)), "{ids:?}");
     }
 
     /// 5. A marked driver with more instances than the budget: hook's

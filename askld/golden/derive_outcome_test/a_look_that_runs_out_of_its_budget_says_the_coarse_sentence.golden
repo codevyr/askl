@@ -1,0 +1,155 @@
+# golden answers of derive_outcome_test::a_look_that_runs_out_of_its_budget_says_the_coarse_sentence; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact derive_outcome_test::a_look_that_runs_out_of_its_budget_says_the_coarse_sentence ) </dev/null
+=== query 1
+funnel: roots=all read_cap=1
+query:
+    macro("BULK")
+answer:
+    node 8001 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8002 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8004 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8008 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8010 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8011 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8014 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8018 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8021 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+    node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
+warnings:
+    Truncation at 0..13 "macro(\"BULK\")": "too many results in `macro(\"BULK\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=None "macro(\"BULK\")"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent cut unordered #71d6d60c29a12982 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'BULK'; int8[] ARRAY[80]; int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8 11
+    1x cached/Plain #3c887d669d92925b "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'BULK'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; text 'BULK'
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all read_cap=1
+query:
+    file("/h/bulk.h") { has macro }
+answer:
+    has 10030/10030 > 80/8001
+    has 10030/10030 > 80/8002
+    has 10030/10030 > 80/8003
+    has 10030/10030 > 80/8004
+    has 10030/10030 > 80/8005
+    has 10030/10030 > 80/8006
+    has 10030/10030 > 80/8007
+    has 10030/10030 > 80/8008
+    has 10030/10030 > 80/8009
+    has 10030/10030 > 80/8010
+    has 10030/10030 > 80/8011
+    has 10030/10030 > 80/8012
+    has 10030/10030 > 80/8013
+    has 10030/10030 > 80/8014
+    has 10030/10030 > 80/8015
+    has 10030/10030 > 80/8016
+    has 10030/10030 > 80/8017
+    has 10030/10030 > 80/8018
+    has 10030/10030 > 80/8019
+    has 10030/10030 > 80/8020
+    has 10030/10030 > 80/8021
+    has 10030/10030 > 80/8022
+    has 10030/10030 > 80/8023
+    has 10030/10030 > 80/8024
+    has 10030/10030 > 80/8025
+    node 10030 of 10030 "/h/bulk.h" path=h.bulk_h type=2 scope=None leaf="bulk_h" folded=false layer=1000001 | itype=6 obj=30 "/h/bulk.h" range=[0,100000) nest=0 dfs=1024..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "file(\"/h/bulk.h\") " sym_lim=None list_lim=None]
+    node 8001 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8002 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8004 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8008 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8010 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8011 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8014 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1400,1450) nest=1 dfs=15360..16384 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8018 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1800,1850) nest=1 dfs=19456..20480 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8021 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2100,2150) nest=1 dfs=22528..23552 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+    node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
+warnings:
+    Truncation at 20..30 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "file(\"/h/bulk.h\") { has macro }"
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025,10030]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025,10030]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #a0823b1dd61f58f8 "WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index."
+        binds: int8[] ARRAY[10030]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[10030]; int4 5; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7
+    1x cached/Persistent #b1f83d626e216aa1 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/h/bulk.h'; int8[] ARRAY[10030]; int8 2
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8 12
+    1x cached/Persistent cut unordered #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[10030]; int8 2; int8[] ARRAY[8001,8002,8004,8008,8010,8011,8014,8018,8021,8024,8025]; int8[] ARRAY[1000001]; int8 2
+    1x cached/Plain #319955dd6bde33d4 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/h/bulk.h'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 2; text '/h/bulk.h'
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all read_cap=1
+query:
+    macro { "bulk_target" }
+answer:
+    edge 80/8001 -> 81/8100 at file 30 110..115
+    edge 80/8002 -> 81/8100 at file 30 210..215
+    edge 80/8003 -> 81/8100 at file 30 310..315
+    edge 80/8004 -> 81/8100 at file 30 410..415
+    edge 80/8005 -> 81/8100 at file 30 510..515
+    edge 80/8006 -> 81/8100 at file 30 610..615
+    edge 80/8007 -> 81/8100 at file 30 710..715
+    edge 80/8008 -> 81/8100 at file 30 810..815
+    edge 80/8009 -> 81/8100 at file 30 910..915
+    edge 80/8010 -> 81/8100 at file 30 1010..1015
+    edge 80/8011 -> 81/8100 at file 30 1110..1115
+    node 8001 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8002 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8003 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8004 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8005 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8006 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8007 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8008 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8009 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8010 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8011 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[1100,1150) nest=1 dfs=12288..13312 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..6 "macro " sym_lim=None list_lim=None]
+    node 8100 of 81 "bulk_target" path=bulk_target type=1 scope=Some(1) leaf="bulk_target" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[100,200) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [8..22 "\"bulk_target\" " sym_lim=None list_lim=None]
+    stated 80 -> 81: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
+warnings:
+    Truncation at 0..6 "macro ": "at least 1 symbol in `macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+layers:
+probes:
+    resolved=Some(1) "\"bulk_target\" "
+sql:
+    1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011,8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #40fcba63cf0eafc8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_target'; int8[] ARRAY[8100]; int8 2
+    1x cached/Persistent #7094a47168d73c64 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8 2
+    1x cached/Persistent #7fb07b3463fedc92 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7
+    1x cached/Persistent #99059e42762a30eb "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
+        binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011,8100]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
+    1x cached/Persistent #ec6c7243fd91ff48 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011]; int8 12
+    1x cached/Persistent #f678ee2083a392b5 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
+        binds: int8[] ARRAY[8100]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[8100]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 11; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 7; int8 1; int8 1
+    1x cached/Persistent cut unordered #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
+        binds: int8[] ARRAY[8001,8002,8003,8004,8005,8006,8007,8008,8009,8010,8011]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int8 2
+    1x cached/Plain #438a737523aac67d "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_target'; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; text 'bulk_target'
+    1x cached/Plain #455f43fc0dc60017 "SELECT DISTINCT ON (\"index\".\"symbol_instances\".\"symbol\") \"in"
+        binds: int8[] ARRAY[81]; int8[] ARRAY[1000001]; int8[] ARRAY[8100]; int4 1
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

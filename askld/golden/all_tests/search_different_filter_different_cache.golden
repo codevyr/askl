@@ -33,10 +33,10 @@ sql:
         binds: int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #b2dda41e6a6ddfb5 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]; int8[] ARRAY[S[L:5cd991bbd350 search:foo search.foo 9 foo f]]; int8[] ARRAY[S[L:5cd991bbd350 search:foo search.foo 9 foo f]]; int8 10001
+    1x cached/Plain #3ed7797dc1db70fb "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #d2a9432fe5cb5aa5 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002,L:1b60e3dc3e66,L:5cd991bbd350]; int8[] ARRAY[1000001,1000002]; text 'search_proj_1'; int8[] ARRAY[I:1d12c66d54,I:1d4738c428,I:4ec4ed9c0c,I:5129832fe6,I:a688472679,I:d532e913e2,I:fb88b0211b,I:fe98c14a5f]; int8 1
 === query 2
 funnel: roots=all
 query:
@@ -66,7 +66,7 @@ sql:
         binds: int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
     1x cached/Persistent #b2dda41e6a6ddfb5 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'search_proj_2'; int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]; int8[] ARRAY[S[L:fd153d344f67 search:foo search.foo 9 foo f]]; int8[] ARRAY[S[L:fd153d344f67 search:foo search.foo 9 foo f]]; int8 10001
+    1x cached/Plain #3ed7797dc1db70fb "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
+        binds: int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002]; text 'search_proj_2'; int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002]; text 'search_proj_2'; int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
-    1x cached/Plain #d2a9432fe5cb5aa5 "WITH RECURSIVE sym_rows AS MATERIALIZED (SELECT \"index\".\"sym"
-        binds: int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002]; text 'search_proj_2'; int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002,L:3fd1e68cb354,L:fd153d344f67]; int8[] ARRAY[1000001,1000002]; text 'search_proj_2'; int8[] ARRAY[I:d5a559656f,I:d8568f4a5e,I:e49d1890cd,I:ed4f9a9738]; int8 1

@@ -17,8 +17,11 @@ impl Index {
     /// at its first row, says whether a symbol the budget did not reach
     /// exists: if one does symbols are missing (cut), if none does every
     /// symbol is among those found, and only their rows can be missing
-    /// (shown in part).  No order: which symbols a cut read keeps is the
-    /// executor's.  Combined visibility, through the SQL cache.
+    /// (shown in part).  That look has a budget of its own (unit H1,
+    /// [`SymbolCap::look`]): one that reads to it has settled nothing, and
+    /// the read is cut, with the rows it counted its symbols over.  No
+    /// order: which symbols a cut read keeps is the executor's.  Combined
+    /// visibility, through the SQL cache.
     ///
     /// ONE STATEMENT FOR BOTH ASKS: the probe of a statement and the
     /// symbols step of its own read are the same text with the same binds
@@ -52,10 +55,14 @@ impl Index {
         } else {
             CapOutcome::Whole
         };
+        // Past the budget the counted rows come back unless the look found a
+        // symbol past them: shown in part, or cut by a look that settled
+        // nothing (unit H1), whose rows are the same.
+        let counted = outcome != CapOutcome::Whole && !instances.is_empty();
         let rows = || Set::canonical(SymbolInstanceId::all(instances.iter().copied()));
         Ok(SymbolsRead {
             instances: (outcome == CapOutcome::Whole).then(rows),
-            counted: (outcome == CapOutcome::InPart).then(rows),
+            counted: counted.then(rows),
             symbols,
             outcome,
         })
@@ -347,15 +354,18 @@ const SYMBOLS_READ_OTHER: i64 = 4;
 ///
 /// - `(1, instance)`: every row read, when within the cap in symbols and
 ///   the budget in rows ([`within_cap`]), or past the budget with no symbol
-///   past it (shown in part, unit D2: the rows the symbols were counted
-///   over, so a row of each);
+///   found past it (shown in part, unit D2: the rows the symbols were
+///   counted over, so a row of each; or cut by a look that settled
+///   nothing, unit H1);
 /// - `(2, symbol)`: the symbols seen ([`streamed_symbols`]), at most
 ///   `cap + 1`;
 /// - `(3, 0)` when the rows ran past the budget with at most `cap` symbols,
 ///   and then `(4, 0)` when a row of another symbol lies past the budget
-///   (`sym_other`, read only then, stopped at its first row).  A `CASE`, so
-///   that the planner cannot read it first: 29 ms of `g"*_init"` for
-///   nothing.
+///   (`sym_other`, read only then, stopped at its first row), or the look
+///   read to its limit without finding one (unit H1, [`relation::Look`]:
+///   the statement's rows read to [`SymbolCap::look`], settled nothing).  A
+///   `CASE`, so that the planner cannot read it first: 29 ms of `g"*_init"`
+///   for nothing.
 fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> SymbolsStatement {
     let rows_of = || {
         let mut q = build_current_id_query(vis);
@@ -367,11 +377,23 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
     let rows = rows_of().select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
         "\"index\".\"symbol_instances\".\"id\" AS id, \"index\".\"symbols\".\"id\" AS symbol",
     ));
-    let other = rows_of()
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
-            "NOT (\"index\".\"symbols\".\"id\" IN (SELECT symbol FROM sym_seen))",
-        ))
-        .limit(1);
+    // The look past the budget (unit H1): the statement's rows again, read
+    // to the look's limit, hidden from the planner as the budget is
+    // ([`streamed_symbols`]); a row of a symbol not seen among them cuts,
+    // and so does a look that reads to its limit, having settled nothing.
+    let look = match cap.look() {
+        ReadLimit::UNLIMITED => String::new(),
+        limit => format!(" LIMIT (SELECT {}::bigint)", limit.get()),
+    };
+    let other = rows_of().select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+        "\"index\".\"symbols\".\"id\" AS symbol",
+    ));
+    let not_seen = "NOT (o.symbol IN (SELECT symbol FROM sym_seen))";
+    let looked = relation::Look {
+        look: "sym_other",
+        not_kept: not_seen,
+        limit: cap.look().get(),
+    };
     let whole = within_cap("sym", cap);
     let past = format!(
         "CASE WHEN {whole} THEN false ELSE (SELECT count(*) FROM sym_seen) < {} END",
@@ -388,9 +410,12 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
         kept: &seen,
     }
     .all();
+    // The rows the symbols were counted over are kept unless the look found
+    // a symbol past them: a look that settled nothing keeps them, and the
+    // read is cut (its rows are what it kept whatever the look found).
     let kept_when = format!(
-        "CASE WHEN {whole} THEN true WHEN {past} THEN NOT EXISTS (SELECT 1 FROM sym_other) \
-         ELSE false END"
+        "CASE WHEN {whole} THEN true WHEN {past} THEN NOT {} ELSE false END",
+        looked.found()
     );
     streamed_symbols(
         "sym",
@@ -400,11 +425,12 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
             .sql(", sym_other AS MATERIALIZED (")
             .part(other)
             .sql(format!(
-                ") (SELECT {SYMBOLS_READ_INSTANCE}::bigint, k.id FROM ({kept}) k WHERE {kept_when}) \
+                "{look}) (SELECT {SYMBOLS_READ_INSTANCE}::bigint, k.id FROM ({kept}) k WHERE {kept_when}) \
                  UNION ALL (SELECT {SYMBOLS_READ_SYMBOL}::bigint, symbol FROM sym_seen) \
                  UNION ALL (SELECT {SYMBOLS_READ_PAST_BUDGET}::bigint, 0::bigint WHERE {past}) \
                  UNION ALL (SELECT {SYMBOLS_READ_OTHER}::bigint, 0::bigint \
-                 WHERE CASE WHEN {past} THEN EXISTS (SELECT 1 FROM sym_other) ELSE false END)"
+                 WHERE CASE WHEN {past} THEN {} ELSE false END)",
+                looked.cuts()
             )),
     )
 }
@@ -680,9 +706,10 @@ fn ask_statement(
 pub struct SymbolsRead {
     /// Every row's instance id, when whole.
     pub instances: Option<Set<SymbolInstanceId, Whole>>,
-    /// Shown in part (unit D2): the rows the symbols were counted over, to
+    /// Past the budget (unit D2): the rows the symbols were counted over, to
     /// the budget, a row of each symbol among them: the rows a statement
-    /// keeps.
+    /// keeps, shown in part, or cut by a look that settled nothing (unit
+    /// H1).  `None` when a symbol was found past them.
     pub counted: Option<Set<SymbolInstanceId, Whole>>,
     /// The symbols seen, sorted, each once: at most `cap + 1`.
     pub symbols: Vec<SymbolId>,
@@ -697,8 +724,9 @@ pub struct KeptSymbols {
     pub ids: Vec<SymbolId>,
     /// More than `cap` symbols: the read is cut in symbols.
     pub cut: bool,
-    /// Shown in part (unit D2): the rows the symbols were counted over, a
-    /// row of each; the statement keeps these (`relation::KeptRows`).
+    /// Past the budget (unit D2): the rows the symbols were counted over, a
+    /// row of each; the statement keeps these (`relation::KeptRows`).  With
+    /// `cut`, the look past them settled nothing (unit H1).
     pub rows: Option<Set<SymbolInstanceId, Whole>>,
 }
 
@@ -718,6 +746,41 @@ pub enum ProbeOutcome {
 mod tests {
     use super::*;
     use crate::db_diesel::reference_test::passes;
+
+    /// THE LONE READ'S LOOK HAS A BUDGET (unit H1): the statement's rows
+    /// read again to the look's limit (twice the row budget, one more,
+    /// hidden from the planner as the budget is), the test of a symbol not
+    /// seen outside it; the read is cut when the look finds one or reads to
+    /// its limit, and keeps its counted rows unless it found one.
+    #[test]
+    fn the_lone_reads_look_reads_to_its_own_limit() {
+        let eph = EphContext::rooted(vec![RootLayer {
+            project_id: 1,
+            id: 424242,
+            name: "p1".to_string(),
+            hash: vec![0x42; 32],
+        }]);
+        let vis = EphVisibility::combined(&eph);
+        let cap = SymbolCap::of_limit(ReadLimit::safety(1000));
+        let sql = format!(
+            "{}",
+            diesel::debug_query::<Pg, _>(&symbols_read(&NodePredicate::and(vec![]), cap, &vis))
+        );
+        let found = "EXISTS (SELECT 1 FROM sym_other o \
+                     WHERE NOT (o.symbol IN (SELECT symbol FROM sym_seen)))";
+        for part in [
+            "\"index\".\"symbols\".\"id\" AS symbol FROM".to_string(),
+            " LIMIT (SELECT 20001::bigint)) (SELECT 1::bigint, k.id".to_string(),
+            format!(" THEN NOT {found} ELSE false END"),
+            format!(
+                "THEN CASE WHEN {found} THEN true \
+                 ELSE (SELECT count(*) FROM sym_other) >= 20001 END ELSE false END"
+            ),
+        ] {
+            assert!(sql.contains(&part), "{part}: {sql}");
+        }
+        assert!(!sql.contains("ORDER BY"), "{sql}");
+    }
 
     /// A READ FOR ANY REFERENCE IS THE STATEMENT IT WAS.  Every read that
     /// takes a reference test renders `RefTest::EVERY` as nothing at all, and

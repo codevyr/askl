@@ -36,9 +36,9 @@ preparation:
 start of %1:
 probes:
 %7 = probe %1 : Set<Instance, whole> 1
-%8 = read %1 step=probe:%7 cached_read plain #8e8e275586c3be19 nolimit
+%8 = read %1 step=probe:%7 cached_read plain #35088512fa5d0de8 nolimit
 %9 = probe %3 : Set<Instance, whole> 1
-%10 = read %3 step=probe:%9 cached_read plain #3bf7ef8be693d0cf nolimit
+%10 = read %3 step=probe:%9 cached_read plain #bfb32c69a7b27e25 nolimit
 counts:
 %11 = read %1 step=count cached_read plain #79938617169257aa nolimit
 %12 = read %3 step=count cached_read plain #45726d87bd41c87b nolimit

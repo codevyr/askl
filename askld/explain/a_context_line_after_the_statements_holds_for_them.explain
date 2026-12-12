@@ -33,7 +33,7 @@ preparation:
 start of %1:
 probes:
 %5 = probe %1 : Set<Instance, whole> 1
-%6 = read %1 step=probe:%5 cached_read plain #8df1a118a7b9bfd5 nolimit
+%6 = read %1 step=probe:%5 cached_read plain #2d892c36d7b51c99 nolimit
 placement:
 core %1 root=%1 why=cheapest rows=1
 R1 = read %1 driver=own work=1/500000 kept=1 known=measured,measured actual=1 : whole
@@ -45,11 +45,11 @@ reads of %1:
 optional statements:
 %8 = read %2 step=after:%1 cached_read persistent #6dd7c0d42956573b limit=1001 rows=1 : whole
 %9 = read %2 step=after:%1 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%10 = read %2 step=after:%1 cached_read persistent #91d2dd907bee0a43 nolimit
-%11 = read %2 step=after:%1 cached_read persistent #a78b5a0e1a5cf2d0 limit=2 rows=1 : whole
-%12 = read %2 step=after:%1 cached_read persistent #e960a57dbbd32aa0 nolimit
-%13 = read %2 step=after:%1 cached_read plain #95f4fd8279faefc2 nolimit
-%14 = read %2 step=after:%1 cached_read plain #c32a4531af2ad869 nolimit
+%10 = read %2 step=after:%1 cached_read persistent #8647483b759b1f12 nolimit
+%11 = read %2 step=after:%1 cached_read persistent #a4692a913d4861aa nolimit
+%12 = read %2 step=after:%1 cached_read persistent #a78b5a0e1a5cf2d0 limit=2 rows=1 : whole
+%13 = read %2 step=after:%1 cached_read plain #0cb0571870d31b10 nolimit
+%14 = read %2 step=after:%1 cached_read plain #cb979a32966ee7b3 nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

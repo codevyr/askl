@@ -67,11 +67,20 @@
 //!   ONE LOOK settles it ([`kept_to_cap`]'s `other`, the lone read's
 //!   `sym_other`): the step read again for its first row of a symbol not
 //!   kept.  None: SHOWN IN PART, every symbol it reaches is kept with a row.
-//!   One: CUT.  The look stops at its first row; it reads no more than the
-//!   step it repeats would read whole, from the same input, less the rows
-//!   of the symbols kept where the symbol is known before the row is
-//!   (`held`, `referenced`): one probe per held or referred symbol not
-//!   kept.
+//!   One: CUT.  The look stops at its first row.
+//!
+//! EVERY LOOK HAS A BUDGET (unit H1, [`Other`]).  Where an earlier step
+//! bounds it, it is driven from that step: the held symbols not kept of a
+//! marked child, each to its first row (bounded by `held`); the symbols
+//! referred to and not kept, each to its first instance (bounded by
+//! `referenced`); the containers of each given row, each row's read
+//! stopped at its first (bounded by `child_instances`).  Where nothing does
+//! (the walk of an unmarked child: the extents of up to the budget of
+//! places; every reference to the children's symbols), the look reads
+//! the step's rows to its own limit ([`SymbolCap::look`], twice the row
+//! budget).  One that reads to that limit without finding a symbol not kept
+//! has settled nothing: the derive is CUT, the coarse outcome, which is
+//! always true.  The rows kept are the same either way.
 //!
 //! What is read from a derive shown in part is still a lower bound, as of a
 //! cut one ([`Operand::Cut`]).
@@ -208,25 +217,52 @@ fn derived_columns(
 /// lone read: 29 ms of `g"*_init"` for nothing).  The step `other` is
 /// computed only when the `CASE` reaches it (a `WITH` step is read as its
 /// reader pulls).
-fn kept_to_cap(
+fn kept_to_cap<R, Q>(
     relations: Vec<Relation>,
-    rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
-    other: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    rows: R,
+    other: Other<Q>,
     cap: SymbolCap,
-) -> With<KeptOut> {
+) -> With<KeptOut>
+where
+    R: diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    Q: diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+{
     kept_to_cap_of(relations, rows, None, other, cap)
+}
+
+/// WHAT A DERIVE LOOKS AT PAST ITS ROW BUDGET (units D1, H1): the step
+/// `derived_other` of [`kept_to_cap`].
+enum Other<Q> {
+    /// A look bounded by an earlier step of the read, read as it is: the
+    /// first row of a symbol not kept, the test of not being kept
+    /// ([`not_kept`]) inside it, so that it stops at that row; bounded by
+    /// the step it is driven from (the held symbols not kept, each read to
+    /// its first row; the symbols referred to and not kept, each read to its
+    /// first instance; the containers of each given row, each row's read
+    /// stopped at its first).
+    Probe(Q),
+    /// The last step's rows, with a `symbol` column, which nothing before
+    /// them bounds (the walk of an unmarked child, the declarations around
+    /// the references to the children's symbols): read to the look's limit
+    /// ([`SymbolCap::look`], [`relation::Look`]).  Past it the look has
+    /// settled nothing, and the read is cut.
+    Rows(Q),
 }
 
 /// [`kept_to_cap`], where the rows ran past the budget when the step
 /// `budget` did (a step read to the budget before a cover, [`covered`]),
 /// or `derived` itself when `None`.
-fn kept_to_cap_of(
+fn kept_to_cap_of<R, Q>(
     mut relations: Vec<Relation>,
-    rows: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    rows: R,
     budget: Option<&str>,
-    other: impl diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    other: Other<Q>,
     cap: SymbolCap,
-) -> With<KeptOut> {
+) -> With<KeptOut>
+where
+    R: diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+    Q: diesel::query_builder::QueryFragment<Pg> + Send + 'static,
+{
     let steps: Vec<String> = relations
         .iter()
         .filter_map(Relation::complete_sql)
@@ -253,7 +289,28 @@ fn kept_to_cap_of(
         ),
     };
     let symbols = Relation::new(KEPT_SYMBOLS, relation::Spliced::new().sql(counted));
-    let other = Relation::new("derived_other", other);
+    let (other, look) = match other {
+        Other::Probe(q) => {
+            let other = Relation::new("derived_other", q);
+            let found = format!("EXISTS (SELECT 1 FROM {})", other.name());
+            (other, found)
+        }
+        Other::Rows(q) => {
+            let limit = cap.look();
+            let other = match limit {
+                ReadLimit::UNLIMITED => Relation::new("derived_other", q),
+                limit => Relation::new("derived_other", q).counted(limit.get() - 1),
+            };
+            let not = not_kept("o.symbol");
+            let look = relation::Look {
+                look: &other.name().to_string(),
+                not_kept: &not,
+                limit: limit.get(),
+            }
+            .cuts();
+            (other, look)
+        }
+    };
     let past_cap = format!(
         "(SELECT count(*) FROM {}) >= {}",
         symbols.name(),
@@ -278,10 +335,9 @@ fn kept_to_cap_of(
         "(SELECT DISTINCT d.symbol, d.id, d.l1, d.l2, d.l3, d.l4 FROM ({kept}) d) \
          UNION ALL (SELECT 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN true WHEN {within_budget} THEN false \
-         WHEN NOT ({steps}) THEN false ELSE EXISTS (SELECT 1 FROM {other}) END) \
+         WHEN NOT ({steps}) THEN false ELSE {look} END) \
          UNION ALL (SELECT ({IN_PART})::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN false ELSE NOT ({within_budget}) END)",
-        other = other.name(),
     );
     relations.push(derived);
     relations.push(symbols);
@@ -595,16 +651,12 @@ pub(crate) fn has_children_derive(
                 }
                 walk
             };
-            // The walk again, for the first held instance of a symbol not
-            // kept: bounded by the drivers, whole when it is read.
-            let other = held()
-                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
-                    "contained_symbols.id",
-                )))
-                .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
-                    "contained_symbols.id AS symbol",
-                ))
-                .limit(1);
+            // The walk again, for a held instance of a symbol not kept: the
+            // extents of up to the budget of places, which nothing else
+            // bounds, so read to the look's limit (unit H1).
+            let other = held().select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                "contained_symbols.id AS symbol",
+            ));
             let rows = held()
                 .select(derived_columns(
                     "contained_symbols.id",
@@ -620,7 +672,7 @@ pub(crate) fn has_children_derive(
             kept_to_cap(
                 [Some(drivers), elsewhere].into_iter().flatten().collect(),
                 rows,
-                other,
+                Other::Rows(other),
                 cap,
             )
         }
@@ -695,7 +747,7 @@ pub(crate) fn has_children_derive(
             );
             let steps = [Some(drivers), elsewhere, Some(held)];
             let steps = steps.into_iter().flatten().chain(cover_steps).collect();
-            kept_to_cap_of(steps, rows, Some(COVER_ROWS), other, cap)
+            kept_to_cap_of(steps, rows, Some(COVER_ROWS), Other::Probe(other), cap)
         }
     }
 }
@@ -773,16 +825,27 @@ pub(crate) fn refs_children_derive(
         }
         instances
     };
-    // The first instance of a symbol referred to and not kept: bounded by
-    // the references read, whole when it is read.
-    let other = instances_of()
-        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
-            "symbols.id",
-        )))
-        .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
-            "symbols.id AS symbol",
+    // The symbols referred to and not kept, each read to its first instance
+    // (unit H1): driven from the symbols referred to (`COVER_KEPT`, read
+    // whole when `referenced` is), so bounded by the references read, as
+    // the held symbols of a marked child are; whole when it is read.
+    let other = relation::Spliced::new()
+        .sql(format!(
+            "SELECT x.symbol FROM (SELECT symbol FROM {COVER_KEPT} WHERE {}) k \
+             CROSS JOIN LATERAL (",
+            not_kept("symbol")
         ))
-        .limit(1);
+        .part(
+            instances_of()
+                .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(
+                    "symbols.id = k.symbol",
+                ))
+                .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                    "symbols.id AS symbol",
+                ))
+                .limit(1),
+        )
+        .sql(") x LIMIT 1");
     let columns = || {
         derived_columns(
             "symbols.id",
@@ -842,7 +905,7 @@ pub(crate) fn refs_children_derive(
         steps,
         instances,
         Some(COVER_ROWS),
-        other,
+        Other::Probe(other),
         cap,
     ))
 }
@@ -987,7 +1050,7 @@ pub(crate) fn has_parents_derive(
     .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
         "container_symbols.id",
     )));
-    kept_to_cap(vec![symbols, instances], q, other, cap)
+    kept_to_cap(vec![symbols, instances], q, Other::Probe(other), cap)
 }
 
 /// What a derive read (unit D1): the instances it kept, sorted, each once,
@@ -1260,17 +1323,13 @@ impl Index {
                         }
                         q
                     };
-                    // The first declaration of a symbol not kept around a
-                    // reference to the children's symbols: bounded by the
-                    // references to them, whole when it is read.
-                    let other = parents()
-                        .filter(diesel::dsl::sql::<diesel::sql_types::Bool>(&not_kept(
-                            "parent_decls.symbol",
-                        )))
-                        .select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
-                            "parent_decls.symbol AS symbol",
-                        ))
-                        .limit(1);
+                    // The declarations around the references to the
+                    // children's symbols again, for one of a symbol not
+                    // kept: every reference to them, which nothing else
+                    // bounds, so read to the look's limit (unit H1).
+                    let other = parents().select(diesel::dsl::sql::<diesel::sql_types::BigInt>(
+                        "parent_decls.symbol AS symbol",
+                    ));
                     let q = parents()
                         .select(derived_columns(
                             "parent_decls.symbol",
@@ -1283,7 +1342,7 @@ impl Index {
                             ],
                         ))
                         .limit(cap.rows().get());
-                    kept_to_cap(Vec::new(), q, other, cap)
+                    kept_to_cap(Vec::new(), q, Other::Rows(other), cap)
                 })
                 .await
                 .map_err(|e| anyhow::anyhow!("Failed to find ref-parent instance IDs: {}", e))?;
@@ -1357,7 +1416,7 @@ mod tests {
         let step = Relation::new("step", relation::Spliced::new().sql("SELECT 1")).bounded(4);
         let sql = format!(
             "{}",
-            diesel::debug_query::<Pg, _>(&kept_to_cap(vec![step], rows, other, cap))
+            diesel::debug_query::<Pg, _>(&kept_to_cap(vec![step], rows, Other::Probe(other), cap))
         );
         for step in [
             ", derived AS MATERIALIZED (SELECT 1 AS symbol, 2 AS id LIMIT 81) ",
@@ -1378,6 +1437,44 @@ mod tests {
             assert!(sql.contains(step), "{step}: {sql}");
         }
         assert!(!sql.contains("ORDER BY"), "{sql}");
+    }
+
+    /// A LOOK THAT NOTHING BOUNDS HAS A BUDGET (unit H1): the last step's
+    /// rows read to the look's limit (twice the row budget, one more), the
+    /// test of a symbol not kept outside it; cut when it finds one or reads
+    /// to the limit, the count read only when it found none (a `CASE`).  A
+    /// look bounded by an earlier step is read as it was.
+    #[test]
+    fn a_look_reads_the_last_step_to_its_own_limit() {
+        let cap = SymbolCap::of_limit(ReadLimit::one_more_than(8));
+        let rows = || relation::Spliced::new().sql("SELECT 1 AS symbol, 2 AS id LIMIT 81");
+        let step = relation::Spliced::new().sql("SELECT 3 AS symbol FROM t");
+        let sql = format!(
+            "{}",
+            diesel::debug_query::<Pg, _>(&kept_to_cap(vec![], rows(), Other::Rows(step), cap))
+        );
+        for part in [
+            ", derived_other AS MATERIALIZED (SELECT 3 AS symbol FROM t LIMIT 161) ",
+            "ELSE CASE WHEN EXISTS (SELECT 1 FROM derived_other o \
+             WHERE NOT (o.symbol IN (SELECT symbol FROM derived_symbols))) THEN true \
+             ELSE (SELECT count(*) FROM derived_other) >= 161 END END)",
+        ] {
+            assert!(sql.contains(part), "{part}: {sql}");
+        }
+        assert!(
+            !sql.contains("(SELECT count(*) FROM derived_other) > 160"),
+            "the look is no overflow of the read: {sql}"
+        );
+        let probe = relation::Spliced::new().sql("SELECT 3 AS symbol LIMIT 1");
+        let sql = format!(
+            "{}",
+            diesel::debug_query::<Pg, _>(&kept_to_cap(vec![], rows(), Other::Probe(probe), cap))
+        );
+        assert!(
+            sql.contains(", derived_other AS MATERIALIZED (SELECT 3 AS symbol LIMIT 1) ")
+                && sql.contains("ELSE EXISTS (SELECT 1 FROM derived_other) END)"),
+            "{sql}"
+        );
     }
 
     /// The instances kept, and what they are (unit D1): cut by the cut mark

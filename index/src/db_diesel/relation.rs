@@ -168,6 +168,43 @@ pub(crate) fn cover_gate(kept: &str, plain: &str, symbols: i64, rows: i64) -> St
     )
 }
 
+/// A LOOK PAST A READ'S BUDGET (unit H1, [`super::read_limit::SymbolCap::look`]).
+///
+/// `look` is a step of the rows looked at, with a `symbol` column, read to
+/// `limit` (its `LIMIT`, one row past the look's budget); `not_kept` the
+/// test of a `symbol` column `o.symbol` that it is not among the symbols the
+/// read kept.  [`Look::found`]: SQL that holds when the look read a row of
+/// a symbol not kept.  [`Look::cuts`]: when it found one, or read to its
+/// limit and so settled nothing; then the read says the coarse outcome,
+/// cut.  A `CASE`, in that order, so that a look that finds a row stops at
+/// it and the count is read only when it found none (a `WITH` step is read
+/// as its reader pulls, and the count reads on from where it stopped).
+pub(crate) struct Look<'a> {
+    pub(crate) look: &'a str,
+    pub(crate) not_kept: &'a str,
+    pub(crate) limit: i64,
+}
+
+impl Look<'_> {
+    /// The look read a row of a symbol not kept.
+    pub(crate) fn found(&self) -> String {
+        format!(
+            "EXISTS (SELECT 1 FROM {} o WHERE {})",
+            self.look, self.not_kept
+        )
+    }
+
+    /// The look found a row of a symbol not kept, or settled nothing.
+    pub(crate) fn cuts(&self) -> String {
+        format!(
+            "CASE WHEN {} THEN true ELSE (SELECT count(*) FROM {}) >= {} END",
+            self.found(),
+            self.look,
+            self.limit
+        )
+    }
+}
+
 /// THE ROWS KEPT THROUGH A COVER ([`KeptRows`]): `plain` when the gate
 /// (`gate`, [`cover_gate`]) is false; else a row of each kept symbol
 /// (`cover`) and the other rows to the budget (`fill`, a step or a

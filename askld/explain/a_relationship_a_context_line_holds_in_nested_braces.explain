@@ -35,9 +35,9 @@ preparation:
 start of %1:
 probes:
 %6 = probe %1 : Set<Instance, whole> 1
-%7 = read %1 step=probe:%6 cached_read plain #08aa5539f23d6d98 nolimit
+%7 = read %1 step=probe:%6 cached_read plain #229e6c2cee5a5603 nolimit
 %8 = probe %2 : Set<Instance, whole> 1
-%9 = read %2 step=probe:%8 cached_read plain #08aa5539f23d6d98 nolimit
+%9 = read %2 step=probe:%8 cached_read plain #229e6c2cee5a5603 nolimit
 placement:
 core %1 %2 root=%1 why=cheapest rows=1
      alternative %1 work=1/500000
@@ -64,8 +64,8 @@ core %1 %2 root=%1
 optional statements:
 %17 = read %3 step=after:%2 cached_read persistent #e8c3445b8e058b45 limit=1001 rows=2 : whole
 %18 = read %3 step=after:%2 cached_read persistent #f943556e336374ce limit=2 rows=1 : whole
-%19 = read %3 step=after:%2 cached_read plain #668791bb428e2959 nolimit
-%20 = read %3 step=after:%2 cached_read plain #c31ef2293f50baca nolimit
+%19 = read %3 step=after:%2 cached_read plain #66aea5d956c55864 nolimit
+%20 = read %3 step=after:%2 cached_read plain #7738c321d79e379b nolimit
 
 results:
 value %1 symbols=1 : Set<Instance, whole> 1

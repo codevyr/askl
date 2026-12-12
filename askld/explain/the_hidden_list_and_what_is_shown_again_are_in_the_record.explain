@@ -46,7 +46,7 @@ preparation:
 start of %2:
 probes:
 %6 = probe %2 : Set<Instance, whole> 2
-%7 = read %2 step=probe:%6 cached_read plain #08aa5539f23d6d98 nolimit
+%7 = read %2 step=probe:%6 cached_read plain #229e6c2cee5a5603 nolimit
 placement:
 core %2 root=%2 why=cheapest rows=2
 R1 = read %2 driver=own work=2/500000 kept=2 known=measured,measured actual=2 : whole
@@ -59,18 +59,18 @@ reads of %2:
 optional statements:
 %9 = read %3 step=after:%2 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
 %10 = read %3 step=after:%2 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
-%11 = read %3 step=after:%2 cached_read persistent #77451b082bed64c8 nolimit
+%11 = read %3 step=after:%2 cached_read persistent #6f88251439fa019d nolimit
 %12 = read %3 step=after:%2 cached_read persistent #7b0754f9640adec3 limit=3 rows=2 : whole
-%13 = read %3 step=after:%2 cached_read persistent #c32490e6a6b93c8a nolimit
-%14 = read %3 step=after:%2 cached_read plain #65ba847012a3bb04 nolimit
-%15 = read %3 step=after:%2 cached_read plain #bd0063fca4cd2400 nolimit
-%16 = read %4 step=after:%3 cached_read persistent #0289a00c4d7f608a nolimit
-%17 = read %4 step=after:%3 cached_read persistent #3f622bd54ec8bf38 nolimit
+%13 = read %3 step=after:%2 cached_read persistent #9465a7d8b927c157 nolimit
+%14 = read %3 step=after:%2 cached_read plain #1687683bdac81dc8 nolimit
+%15 = read %3 step=after:%2 cached_read plain #58a9baa195a878a7 nolimit
+%16 = read %4 step=after:%3 cached_read persistent #4199a131335c542f nolimit
+%17 = read %4 step=after:%3 cached_read persistent #49a324f09a357e64 nolimit
 %18 = read %4 step=after:%3 cached_read persistent #6dd7c0d42956573b limit=1001 rows=2 : whole
 %19 = read %4 step=after:%3 cached_read persistent #6e27c34ff7f4f9ac limit=1001 rows=0 : whole
 %20 = read %4 step=after:%3 cached_read persistent #f943556e336374ce limit=3 rows=2 : whole
-%21 = read %4 step=after:%3 cached_read plain #1631db2b699ada53 nolimit
-%22 = read %4 step=after:%3 cached_read plain #e1894e9090a61f88 nolimit
+%21 = read %4 step=after:%3 cached_read plain #3e08e155ecfcd7f8 nolimit
+%22 = read %4 step=after:%3 cached_read plain #7f1b34d5c3c5b9e6 nolimit
 
 results:
 value %2 symbols=2 : Set<Instance, whole> 2

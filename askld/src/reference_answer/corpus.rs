@@ -21,8 +21,8 @@
 //! Kept although no test of the suite runs them: ten queries, labelled with
 //! their module only (`all_tests`).
 //!
-//! Added by hand: the queries of `derive_outcome_test` (units D1 and D2),
-//! at their read caps, whose rows run past the budget.
+//! Added by hand: the queries of `derive_outcome_test` (units D1, D2 and
+//! H1), at their read caps, whose rows run past the budget.
 //!
 //! [`LAW`] is the queries of the oracle's tests of the law (`tests.rs`).
 //!
@@ -1388,6 +1388,14 @@ context project("test_project")"#, read_cap: None, probe_cap: None },
     Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro(g"*_x") }"#, read_cap: Some(2), probe_cap: None },
     Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro }"#, read_cap: Some(2), probe_cap: None },
     Case { test: "unit D1/D2 (what a read past its budget says)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file(g"/c/*") { has macro symbol { } }"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"macro("BULK")"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"macro("BULK")"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/h/bulk.h") { has macro }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"file("/h/bulk.h") { has macro }"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"macro { "bulk_target" }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#"macro { "bulk_target" }"#, read_cap: Some(2), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#""bulk_user" { }"#, read_cap: Some(1), probe_cap: None },
+    Case { test: "unit H1 (a look past the budget has a budget)", fixture: test_util::TEST_INPUT_DERIVE_OUTCOMES, query: r#""bulk_user" { }"#, read_cap: Some(2), probe_cap: None },
 ];
 
 /// The queries of the oracle's tests of the law and of what a statement

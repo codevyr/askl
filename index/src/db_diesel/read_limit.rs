@@ -191,6 +191,33 @@ impl SymbolCap {
     pub fn rows_cut(self, rows: usize) -> bool {
         self.rows.is_cut(rows)
     }
+
+    /// THE `LIMIT` OF A LOOK PAST THE ROW BUDGET (unit H1): one more than
+    /// twice the kept-rows budget (20,000 rows at the default cap); none
+    /// with no row budget.
+    ///
+    /// A read past its row budget with every symbol within the cap looks
+    /// once more at the step that ran past it, for a row of a symbol it did
+    /// not keep ([`CapOutcome`]: found, symbols are missing; none, every
+    /// symbol is kept and only rows are).  Unbounded, that look reads the
+    /// whole step when it finds nothing: every row of the statement's words,
+    /// every reference to the children's symbols, the extents of up to
+    /// 10,000 places.  So it is read to this limit, counted as every read
+    /// here is (the limit is one row past the budget, the overflow seen in
+    /// SQL): it reads the rows the step read once more, and as many again
+    /// past them.  A look that reads its step to the end within the limit
+    /// settles the question as before; one that runs out has settled
+    /// nothing, and the read says the coarse outcome, which is always
+    /// true: CUT ("at least N symbols … there may be more"), never "all N
+    /// symbols … are here".  Its rows are what the read kept either way.
+    pub fn look(self) -> ReadLimit {
+        if self.rows == ReadLimit::UNLIMITED {
+            ReadLimit::UNLIMITED
+        } else {
+            let budget = self.rows.get().saturating_sub(1).max(0);
+            ReadLimit::rows(budget.saturating_mul(2).saturating_add(1))
+        }
+    }
 }
 
 /// The bound a statement's own read runs under, decided by its caller.
@@ -336,6 +363,24 @@ mod tests {
             (ReadLimit::rows(9), ReadLimit::rows(81))
         );
         assert_eq!(SymbolCap::of_probe(0).symbols(), ReadLimit::rows(1));
+    }
+
+    /// A LOOK PAST THE ROW BUDGET HAS A BUDGET (unit H1): twice the
+    /// kept-rows budget, one row more; none with the cap disabled.
+    #[test]
+    fn a_look_reads_at_most_twice_the_row_budget() {
+        let cap = SymbolCap::of_limit(ReadLimit::safety(READ_CAP));
+        assert_eq!(cap.look(), ReadLimit::rows(20_001));
+        assert!(!cap.look().is_cut(20_000));
+        assert!(cap.look().is_cut(20_001));
+        assert_eq!(
+            SymbolCap::of_limit(ReadLimit::safety(1)).look(),
+            ReadLimit::rows(21)
+        );
+        let small = SymbolCap::of_parts(ReadLimit::rows(2), ReadLimit::rows(5));
+        assert_eq!(small.look(), ReadLimit::rows(9));
+        let off = SymbolCap::of_limit(ReadLimit::safety(0));
+        assert_eq!(off.look(), ReadLimit::UNLIMITED);
     }
 
     /// A statement's rows read by the ids a read kept to the cap chose are

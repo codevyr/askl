@@ -30,7 +30,7 @@ preparation:
 start of %1:
 probes:
 %6 = probe %1 : Set<Instance, whole> 8
-%7 = read %1 step=probe:%6 cached_read plain #fea437b49e37a66f nolimit
+%7 = read %1 step=probe:%6 cached_read plain #b4f33bb7abb9ac15 nolimit
 placement:
 core %1 %2 root=%1 why=cheapest rows=8
 R1 = read %1 driver=own work=8/500000 kept=8 known=measured,measured actual=4 : whole

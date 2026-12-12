@@ -130,6 +130,36 @@ VALUES (70, 24, int4range(110, 115)),
        (71, 24, int4range(120, 125)),
        (72, 24, int4range(130, 135));
 
+-- /h (unit H1, a look past the budget has a budget): BULK is one macro
+-- defined twenty-five times in bulk.h, each definition referring to
+-- bulk_target; bulk_user (in bulk.c) refers to BULK.  At a read cap of 1
+-- (a budget of ten rows, a look of twenty) every read of BULK's rows runs
+-- past its budget with one symbol, and the look past it runs out before
+-- the twenty-fifth row: the read says "at least".  At a read cap of 2 (a
+-- budget of twenty, a look of forty) the look reads every row and settles
+-- it: "the 1 symbol … is here".  No name here has an `i` or ends in `_x`,
+-- so the globs of /c and /m do not reach it.
+INSERT INTO objects (id, project_id, module_path, filesystem_path, filetype, content_hash)
+VALUES (30, 1, 'h/bulk.h', '/h/bulk.h', 'cc', 'h30'),
+       (31, 1, 'h/bulk.c', '/h/bulk.c', 'cc', 'h31');
+INSERT INTO symbols (id, name, project_id, symbol_type, symbol_scope)
+VALUES (10030, '/h/bulk.h', 1, 2, NULL),
+       (10031, '/h/bulk.c', 1, 2, NULL),
+       (80, 'BULK',        1, 7, 1),
+       (81, 'bulk_target', 1, 1, 1),
+       (82, 'bulk_user',   1, 1, 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+VALUES (10030, 10030, 30, int4range(0, 100000), 6),
+       (10031, 10031, 31, int4range(0, 100000), 6),
+       (8100, 81, 31, int4range(100, 200), 1),
+       (8200, 82, 31, int4range(300, 400), 1);
+INSERT INTO symbol_instances (id, symbol, object_id, offset_range, instance_type)
+SELECT 8000 + n, 80, 30, int4range(100 * n, 100 * n + 50), 1 FROM generate_series(1, 25) AS n;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+SELECT 81, 30, int4range(100 * n + 10, 100 * n + 15) FROM generate_series(1, 25) AS n;
+INSERT INTO symbol_refs (to_symbol, from_object, from_offset_range)
+VALUES (80, 31, int4range(310, 315));
+
 ALTER TABLE symbols          ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_instances ALTER COLUMN layer DROP DEFAULT;
 ALTER TABLE symbol_refs      ALTER COLUMN layer DROP DEFAULT;
