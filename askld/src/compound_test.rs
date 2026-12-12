@@ -266,13 +266,6 @@ fn operators_continue_across_lines_only_when_trailing() {
         "expected the line-continuation hint, got: {}",
         err
     );
-    // The hint stands on its own: a line-initial operator is not a verb that
-    // failed to build, so it must not wear that frame.
-    assert!(
-        !err.contains("Failed to create a generic verb"),
-        "the hint must not be wrapped in a construction failure: {}",
-        err
-    );
 }
 
 /// An or-group of plain names keeps the "did you mean?" token that the

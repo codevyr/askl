@@ -1401,7 +1401,7 @@ answer:
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "at least 2 symbols in `g\"in_*\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "g\"in_*\""
@@ -1425,7 +1425,7 @@ answer:
     node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "at least 3 symbols in `g\"in_*\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "g\"in_*\""
@@ -1450,7 +1450,7 @@ answer:
     node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "at least 4 symbols in `g\"in_*\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "g\"in_*\""
@@ -1477,7 +1477,7 @@ answer:
     node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
     node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..7 "g\"in_*\"": "too many results in `g\"in_*\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..7 "g\"in_*\"": "at least 6 symbols in `g\"in_*\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "g\"in_*\""

@@ -485,7 +485,7 @@ async fn read_round(
             let Some(k) = rows.kept.iter().find(|k| k.tag == v) else {
                 continue;
             };
-            // Shown in part (unit U2b) is a lower bound of rows: a stage
+            // Not every instance read (unit U2b) is a lower bound of rows: a stage
             // binds it as cut.
             let lower_bound = k.cut || k.in_part || p.cut_by_input;
             if v == p.statement {

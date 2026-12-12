@@ -929,7 +929,8 @@ impl Command {
 
             if let Some(selection) = &mut current_selection {
                 // A cut read must SURFACE, saying what is missing (unit
-                // U2b): every symbol, some shown in part; or symbols.
+                // U2b): every symbol but not every instance of them; or
+                // symbols.
                 if selection.cut() && !capped_warned {
                     capped_warned = true;
                     warnings.push(Diagnostic::cut_read(
@@ -978,7 +979,7 @@ impl Command {
                     filter.filter().clone(),
                     CompositeFilter::leaf(index::db_diesel::KeptSymbolsMixin::new(&kept.ids)),
                 ];
-                // Shown in part (unit D2): the rows its symbols were counted
+                // Not every instance read (unit D2): the rows its symbols were counted
                 // over, a row of each, are the rows the statement keeps.
                 if let Some(rows) = &kept.rows {
                     parts.push(CompositeFilter::leaf(SymbolInstanceIdMixin::new(
@@ -1004,8 +1005,15 @@ impl Command {
                 .into_inner();
 
             if selection.cut() && !capped_warned {
-                warnings.push(Diagnostic::cut_read(
-                    Span::from_pest(fused[0].span(), self.span().input()),
+                // Said at the first term, of all the terms the read fused:
+                // what it kept matches one of them, not the first alone.
+                let input = self.span().input();
+                let start = fused.iter().map(|s| s.span().start()).min().unwrap_or(0);
+                let end = fused.iter().map(|s| s.span().end()).max().unwrap_or(0);
+                let all = Diagnostic::quote(&input[start..end]);
+                warnings.push(Diagnostic::cut_read_of(
+                    Span::from_pest(fused[0].span(), input.clone()),
+                    &all,
                     &selection,
                 ));
             }

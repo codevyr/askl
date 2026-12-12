@@ -10,7 +10,7 @@ error:
     1 | search("foo", case="maybe")
       | ^----^
       |
-      = Failed to create a generic verb: search: case must be "smart", "sensitive", or "insensitive", got: "maybe"
+      = search: case must be "smart", "sensitive", or "insensitive", got: "maybe"
 layers:
 probes:
 sql:

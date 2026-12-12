@@ -8831,11 +8831,7 @@ fn search_truncation_warning_surfaces_on_cache_miss() {
         res.nodes.as_vec().len(),
     );
 
-    let truncation_warns: Vec<_> = res
-        .warnings
-        .iter()
-        .filter(|w| format!("{}", w).contains("truncated"))
-        .collect();
+    let truncation_warns: Vec<_> = res.warnings.iter().filter(|w| w.cut.is_some()).collect();
     assert_eq!(
         truncation_warns.len(),
         1,
@@ -8879,11 +8875,7 @@ fn search_truncation_warning_surfaces_on_cache_hit() {
         acts2[0]
     );
 
-    let truncation_warns: Vec<_> = second
-        .warnings
-        .iter()
-        .filter(|w| format!("{}", w).contains("truncated"))
-        .collect();
+    let truncation_warns: Vec<_> = second.warnings.iter().filter(|w| w.cut.is_some()).collect();
     assert_eq!(
         truncation_warns.len(),
         1,
@@ -8899,11 +8891,7 @@ fn search_no_truncation_warning_when_under_cap() {
     const QUERY: &str = r#"search("foo", limit=500)"#;
     let res = run_query(TEST_INPUT_SEARCH, QUERY);
 
-    let truncation_warns: Vec<_> = res
-        .warnings
-        .iter()
-        .filter(|w| format!("{}", w).contains("truncated"))
-        .collect();
+    let truncation_warns: Vec<_> = res.warnings.iter().filter(|w| w.cut.is_some()).collect();
     assert!(
         truncation_warns.is_empty(),
         "no truncation expected with ample limit, got {:?}",
@@ -9343,10 +9331,7 @@ fn search_truncated_flag_persists_on_layer_row() {
         acts2
     );
     assert!(
-        second
-            .warnings
-            .iter()
-            .any(|w| format!("{}", w).contains("truncated")),
+        second.warnings.iter().any(|w| w.cut.is_some()),
         "cache hit must still surface the truncation warning, got {:?}",
         second.warnings,
     );
@@ -9693,10 +9678,7 @@ fn search_truncation_on_root_shard_survives_eph_change() {
         acts_b
     );
     assert!(
-        res_b
-            .warnings
-            .iter()
-            .any(|w| format!("{}", w).contains("truncated")),
+        res_b.warnings.iter().any(|w| w.cut.is_some()),
         "warning must surface on a root shard hit under a different prefix, got {:?}",
         res_b.warnings,
     );

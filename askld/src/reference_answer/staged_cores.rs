@@ -297,9 +297,7 @@ fn a_cut_stage_makes_every_statement_a_lower_bound() {
     // One notice per statement; the two `some func` say their own counts.
     for text in [r#"`file("/lib/users.c")`"#, "`some func`"] {
         assert!(
-            staged.notices.iter().any(|n| (n.contains("at least ")
-                || n.contains("none found in "))
-                && n.contains(text)),
+            staged.lower_bounds.iter().any(|n| n.contains(text)),
             "`{query}`: {text} is a lower bound: {staged:?}"
         );
     }
@@ -515,17 +513,11 @@ fn a_ring_past_the_limits_of_one_read_is_not_read() {
         None,
         "staged {staged:?} oracle {oracle:?}"
     );
-    let lower_bounds = staged
-        .notices
-        .iter()
-        .filter(|n| n.contains("at least ") || n.contains("none found in "))
-        .count();
+    let lower_bounds = staged.lower_bounds.len();
     assert!(lower_bounds >= 2, "{staged:?}");
     for text in [r#"`"main"`"#, "`some func`"] {
         assert!(
-            staged.notices.iter().any(|n| (n.contains("at least ")
-                || n.contains("none found in "))
-                && n.contains(text)),
+            staged.lower_bounds.iter().any(|n| n.contains(text)),
             "{text} is a lower bound: {staged:?}"
         );
     }

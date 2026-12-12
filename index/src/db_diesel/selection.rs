@@ -546,7 +546,7 @@ pub struct Selection {
     /// results" and left un-narrowed because the list of everything that
     /// contains those instances ran to 1,001 rows.
     pub capped: bool,
-    /// SHOWN IN PART (unit U2b): `capped` only because a read kept to the
+    /// NOT EVERY INSTANCE READ (unit U2b): `capped` only because a read kept to the
     /// read cap ran past its row budget with every symbol found
     /// ([`super::read_limit::CapOutcome::InPart`]).  Its symbols are all
     /// there ([`Self::symbol_ids`] is whole); its rows are a lower bound, so
@@ -595,7 +595,7 @@ impl Selection {
     }
 
     /// Whether this selection is cut only in rows: every symbol is here,
-    /// some shown in part.
+    /// not every instance of some read.
     pub fn shown_in_part(&self) -> bool {
         self.capped && self.in_part
     }
@@ -683,7 +683,7 @@ impl Selection {
     /// The symbols of the nodes, in their order, one per node (a symbol
     /// with two instances in the selection is there twice), with the mode
     /// of the selection.
-    /// A selection shown in part has every symbol (unit U2b): whole here.
+    /// A selection with not every instance read has every symbol (unit U2b): whole here.
     pub fn symbol_ids(&self) -> Operand<SymbolId> {
         Operand::as_given(
             self.nodes.iter().map(SelectionNode::symbol_id).collect(),
@@ -1090,7 +1090,7 @@ mod tests {
         assert_eq!(a.has_children.len(), 1);
     }
 
-    /// SHOWN IN PART (unit U2b): a selection whose every symbol is there,
+    /// NOT EVERY INSTANCE READ (unit U2b): a selection whose every symbol is there,
     /// some in part, is a lower bound of rows and whole in symbols; a union
     /// stays in part only while no operand is cut in symbols.
     #[test]

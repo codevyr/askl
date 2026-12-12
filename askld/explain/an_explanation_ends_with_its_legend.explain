@@ -131,7 +131,7 @@ legend:
      key   how=walk             walked along the condition along=, read back out from what was kept of from=
      key   in=                  the statement it is reached from
      key   instances=           how many instances the answer holds
-     key   keeps=               under limits:, the most rows a statement's read keeps (10 × the read cap; a probe's, 10 × the probe cap); a read past it with every symbol found is shown in part, a lower bound of rows
+     key   keeps=               under limits:, the most rows a statement's read keeps (10 × the read cap; a probe's, 10 × the probe cap); a read past it with every symbol found has not read every instance of them, a lower bound of rows
      key   kept=                on a placed read, what the estimator said it keeps of the statement it reads (a walk: the statement it reaches) before it ran: n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      key   kind=                the kind of the walk
      key   kind=extent          a walk of an extent: its budget is in the rows it visits
@@ -142,7 +142,7 @@ legend:
      key   line=                the line of the query it is written on, as numbered under query:
      key   lines=               the conditions that join the statements of the core
      key   probe=               the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this
-     key   read=                the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found it is shown in part (a derive, which counts its symbols over rows read to keeps=, is cut)
+     key   read=                the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found not every instance of them is read (a derive, which counts its symbols over rows read to keeps=, is cut)
      key   references=          how many references
      key   root=                the statement the core is read from
      key   rows=                how many rows: on a placed core, its root's; on a read, how many it returned (?: it never returned)

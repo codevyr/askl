@@ -17,7 +17,7 @@ answer:
     node I:e398bd704f of S[L:2cace065077b search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:2cace065077b | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "search(\"foo\") { }" sym_lim=None list_lim=None]
     node I:f1081bb6f8 of S[L:a4df709961f4 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:a4df709961f4 | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..17 "search(\"foo\") { }" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "search(\"foo\")": "too many results in `search(\"foo\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "search(\"foo\")": "at least 2 symbols in `search(\"foo\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 14..17 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=false L:2cace065077b

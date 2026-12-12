@@ -46,12 +46,15 @@ impl fmt::Display for ClientText<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.text.char_indices().nth(self.max_chars) {
             None => write!(f, "{:?}", self.text),
-            Some((cut, _)) => write!(
-                f,
-                "{:?}... ({} more characters)",
-                &self.text[..cut],
-                self.text[cut..].chars().count()
-            ),
+            Some((cut, _)) => {
+                let more = self.text[cut..].chars().count();
+                write!(
+                    f,
+                    "{:?}... ({more} more {})",
+                    &self.text[..cut],
+                    askld::diagnostic::noun(more, "character", "characters")
+                )
+            }
         }
     }
 }
@@ -95,6 +98,6 @@ mod tests {
         let query = "q".repeat(QUERY_CHARS + 1);
         assert!(ClientText::query(&query)
             .to_string()
-            .ends_with("... (1 more characters)"));
+            .ends_with("... (1 more character)"));
     }
 }

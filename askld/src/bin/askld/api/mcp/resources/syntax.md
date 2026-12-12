@@ -122,7 +122,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   between two names, where what `unnest` lets in must still relate to them.)
   Heed it in a call chain: a generated function nobody names breaks the chain
   there (`"__x64_sys_read" { }` lists no callee), and `unnest` on that
-  statement shows the hop.  An optional statement a limit cut says "incomplete" instead.
+  statement shows the hop.  An optional statement a limit cut says "at least N symbols in …" instead.
 - **Macros (C).** Using a macro is an edge from whoever typed the use:
   `f -> BUILD_BUG_ON`. What is typed in a macro's arguments belongs to that
   same function, not to a declaration the macro generated
@@ -144,20 +144,23 @@ separate statements; a `{` must be on the same line as its verb to attach.
   declared `d`, so do not read a path through a macro as a call chain.
   (`declares` asks for exactly these edges; see Relationship words for what
   today's indices record.)
-- "too many results in `<statement>`: this part of the graph is incomplete"
-  (a statement read by itself), "at least N in `<statement>`: …" (a
-  statement of a nested query, or an optional statement whose read or whose
-  neighbour was cut: each row shown is a true match) and "none found in
-  `<statement>` within the read's limit; there may be some" (the same, with
-  no row kept) mean a limit cut that statement's answer.  "the 1 symbol in
-  `<statement>` is shown in part: …" / "all N symbols in `<statement>` are
-  here, some shown in part: …" mean every symbol was found and the read
-  stopped at its limit of rows: some instances are missing (the node's
-  popup lists them all), and a line from them may be.  Folded symbols an
-  optional statement leaves out never cause them.  Counts then read "N of at least M" (M is how far the
-  reading got, not a total) and JSON carries `"incomplete": true`;
-  `"truncated"` alone means everything was found and `limits(symbols=)`
-  shows more of it.
+- "at least N symbols in `<statement>`: the read that found them stopped at
+  its limit, so each is a true match and there may be more" (any statement:
+  one read by itself, a label use, a statement of a nested query, an
+  optional statement whose read or whose neighbour was cut) and "none found
+  in `<statement>` within the read's limit; there may be some" (the same,
+  with no row kept) mean a limit cut that statement's answer; a `search`
+  says it of its matches ("at least N matches in `search(…)`: …").  "the 1
+  symbol in `<statement>` is here, but not every instance of it was read:
+  …" / "all N symbols in `<statement>` are here, but not every instance of
+  them was read: …" mean every symbol was found and the read stopped at its
+  limit of rows: some instances are missing (the node's popup lists them
+  all), and a line from them may be.  Folded symbols an optional statement
+  leaves out never cause them.  Counts then read "at least N symbols", or
+  "N of at least M symbols" (M is how far the reading got, not a total), and
+  JSON carries `"incomplete": true`; `"truncated"` alone ("N of M symbols
+  are shown") means everything was found and `limits(symbols=)` shows more
+  of it.
 
 ## Instances and `symbol` — what a statement stands for
 - **A statement stands for instances.** A symbol can have several: a

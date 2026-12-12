@@ -10,7 +10,7 @@ error:
     1 | ephemeral_instance(symbol_id=1, object_id=1, start=50000, end=50100, instance_type=1); "foo"
       | ^----------------^
       |
-      = Failed to create a generic verb: 'ephemeral_instance' can only be used inside a layer { } block
+      = 'ephemeral_instance' can only be used inside a layer { } block
 layers:
 probes:
 sql:

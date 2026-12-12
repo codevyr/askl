@@ -47,7 +47,7 @@ answer:
     node 7102 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=22 "/m/mix2.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(g\"*i*\")" sym_lim=None list_lim=None]
     node 7103 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(g\"*i*\")" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "macro(g\"*i*\")": "too many results in `macro(g\"*i*\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "macro(g\"*i*\")": "at least 3 symbols in `macro(g\"*i*\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "macro(g\"*i*\")"
@@ -201,7 +201,7 @@ answer:
     node 7102 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=22 "/m/mix2.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(g\"*i*\")" sym_lim=None list_lim=None]
     node 7103 of 70 "BIG_M" path=BIG_M type=7 scope=Some(1) leaf="BIG_M" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(g\"*i*\")" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "macro(g\"*i*\")": "too many results in `macro(g\"*i*\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "macro(g\"*i*\")": "at least 3 symbols in `macro(g\"*i*\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "macro(g\"*i*\")"

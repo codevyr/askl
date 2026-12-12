@@ -270,7 +270,7 @@ tokens! {
     /// A statement's role.
     Role (At::Role) {
         Required => "required", "it must have rows for its parent to keep a row: it names a start, is written with some, or lies between two that do";
-        Optional => "optional", "shown with what its parent kept; it removes nothing from it";
+        Optional => "optional", "shown with what the statement next to it toward its core kept: its parent, or, when it stands above its core, its child; it removes nothing from it";
     }
 }
 
@@ -476,8 +476,8 @@ tokens! {
         Total => "total", "how many rows all rows together may read per arm";
         Receiver => "receiver", "the statement the fact is said on";
         Neighbour => "neighbour", "the statement the fact names";
-        Read => "read", "the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found it is shown in part (a derive, which counts its symbols over rows read to keeps=, is cut)";
-        Keeps => "keeps", "under limits:, the most rows a statement's read keeps (10 × the read cap; a probe's, 10 × the probe cap); a read past it with every symbol found is shown in part, a lower bound of rows";
+        Read => "read", "the read cap, in symbols: every read that keeps a statement's rows (its own read, a compiled core's, a derive's) keeps the rows of at most this many symbols, every row of each, within keeps= rows; past the cap in symbols it is cut, past keeps= with every symbol found not every instance of them is read (a derive, which counts its symbols over rows read to keeps=, is cut)";
+        Keeps => "keeps", "under limits:, the most rows a statement's read keeps (10 × the read cap; a probe's, 10 × the probe cap); a read past it with every symbol found has not read every instance of them, a lower bound of rows";
         Probe => "probe", "the probe cap, in symbols: a probe resolves a statement of at most this many symbols whose rows fit 10 × this";
         Target => "target", "the budget of a walk from a target, in references";
         Extent => "extent", "the budget of an extent walk and of each drive from a walk into the tables, in rows";

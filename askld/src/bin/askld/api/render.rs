@@ -19,6 +19,7 @@
 //! (`Edge::kinds`, `Edge::refers`, the containment edges), not worked out
 //! again here.
 
+use askld::diagnostic::counted;
 use askld::line_index::LineIndex;
 use index::roles::RefKind;
 use index::symbols::{InstanceType, SymbolId, SymbolType};
@@ -201,8 +202,8 @@ pub fn render_markdown(
         out.push_str("# Warnings\n");
         if graph.truncated {
             out.push_str(&format!(
-                "- Result truncated to {} of {} symbols — narrow with a type filter \
-                 (`{{ func }}`), `hide(...)`, `project(...)`, or fewer hops.\n",
+                "- {} of {} are shown — narrow with a type filter (`{{ func }}`), \
+                 `hide(...)`, `project(...)`, or fewer hops.\n",
                 graph.nodes.len(),
                 total_symbols_text(graph),
             ));
@@ -458,21 +459,20 @@ impl<'a> RenderCtx<'a> {
         let mut parts = Vec::new();
         if symbols > 0 || matches == 0 {
             if graph.truncated {
-                parts.push(format!(
-                    "{symbols} of {} symbols",
-                    total_symbols_text(graph)
-                ));
-            } else if graph.incomplete {
-                parts.push(format!("{symbols} symbols (incomplete)"));
+                parts.push(format!("{symbols} of {}", total_symbols_text(graph)));
+            } else if graph.incomplete && symbols == 0 {
+                // "at least 0" would count what was not found.
+                parts.push("no symbols found; there may be some".to_string());
             } else {
-                parts.push(format!("{symbols} symbols"));
+                // A cut answer's count is a lower bound (unit K2).
+                parts.push(counted(symbols, graph.incomplete, "symbol", "symbols"));
             }
         }
         if matches > 0 {
-            parts.push(format!("{matches} matches"));
+            parts.push(counted(matches, false, "match", "matches"));
         }
         if !graph.edges.is_empty() {
-            parts.push(format!("{} refs", graph.edges.len()));
+            parts.push(counted(graph.edges.len(), false, "ref", "refs"));
         }
         if !graph.has_edges.is_empty() {
             parts.push(format!("{} contains", graph.has_edges.len()));
@@ -776,15 +776,14 @@ impl<'a> RenderCtx<'a> {
     }
 }
 
-/// How many symbols the query found, as far as anyone knows.  A count that a
-/// limit cut is a lower bound, and is never printed as a total: "101 of 930"
-/// read as "930 exist" when 930 was where the reading stopped.
+/// How many symbols the query found, as far as anyone knows, with their
+/// noun.  A count that a limit cut is a lower bound, and is never printed as
+/// a total: "101 of 930" read as "930 exist" when 930 was where the reading
+/// stopped ("101 of at least 930 symbols").  A count of an answer read whole
+/// is exact, and the symbol cap only showed part of it ("100 of 427
+/// symbols"): not a hazard, an invitation to page.
 fn total_symbols_text(graph: &Graph) -> String {
-    if graph.incomplete {
-        format!("at least {}", graph.total_symbols)
-    } else {
-        graph.total_symbols.to_string()
-    }
+    counted(graph.total_symbols, graph.incomplete, "symbol", "symbols")
 }
 
 /// One clean markdown bullet for a runtime warning: the semantic message, its
@@ -916,7 +915,7 @@ mod tests {
         assert!(md.contains("# Query"), "{md}");
         assert!(md.contains("```askl\n\"f\"\n```"), "{md}");
         assert!(md.contains("# Stats"), "{md}");
-        assert!(md.contains("1 symbols"), "{md}");
+        assert!(md.contains("\n1 symbol\n"), "{md}");
         assert!(md.contains("# Results"), "{md}");
         // no warnings section when there are none
         assert!(!md.contains("# Warnings"), "{md}");
@@ -1010,7 +1009,7 @@ mod tests {
         ));
 
         let md = render_markdown("\"f\" { func }", &g, &src, Projection::Names);
-        assert!(md.contains("1 refs"), "{md}");
+        assert!(md.contains("1 ref"), "{md}");
         // f is a source (top-level); g appears as an arrow child, not top-level
         assert!(md.contains("f  (func)  /a.c:2"), "{md}");
         assert!(md.contains("  → g  (func)  /b.c:1"), "{md}");
@@ -1383,21 +1382,42 @@ mod tests {
         g.total_symbols = 42;
 
         let md = render_markdown("\"f\"", &g, &src, Projection::Names);
-        assert!(md.contains("1 of 42 symbols"), "{md}");
+        // Every symbol found, the cap showed one of them: an exact total,
+        // never "at least".
+        assert!(md.contains("\n1 of 42 symbols\n"), "{md}");
         assert!(md.contains("# Warnings"), "{md}");
-        assert!(md.contains("truncated to 1 of 42 symbols"), "{md}");
+        assert!(
+            md.contains(
+                "- 1 of 42 symbols are shown — narrow with a type filter (`{ func }`), \
+                 `hide(...)`, `project(...)`, or fewer hops.\n"
+            ),
+            "{md}"
+        );
+        assert!(!md.contains("at least"), "{md}");
 
         // The same answer when a limit cut the reading as well: 42 is how
         // far it got, not how many there are.
         g.incomplete = true;
         let md = render_markdown("\"f\"", &g, &src, Projection::Names);
-        assert!(md.contains("1 of at least 42 symbols"), "{md}");
-        assert!(md.contains("truncated to 1 of at least 42 symbols"), "{md}");
+        assert!(md.contains("\n1 of at least 42 symbols\n"), "{md}");
+        assert!(
+            md.contains("- 1 of at least 42 symbols are shown — "),
+            "{md}"
+        );
 
         // Cut while reading, and everything read is shown.
         g.truncated = false;
         let md = render_markdown("\"f\"", &g, &src, Projection::Names);
-        assert!(md.contains("1 symbols (incomplete)"), "{md}");
+        assert!(md.contains("\nat least 1 symbol\n"), "{md}");
+        assert!(!md.contains("# Warnings"), "{md}");
+
+        // Cut while reading, and nothing kept: no "at least 0".
+        g.nodes.clear();
+        let md = render_markdown("\"f\"", &g, &src, Projection::Names);
+        assert!(
+            md.contains("\nno symbols found; there may be some\n"),
+            "{md}"
+        );
     }
 
     #[test]
@@ -1405,13 +1425,17 @@ mod tests {
         let mut g = Graph::new();
         for _ in 0..2 {
             g.warnings
-                .push(warning("too many results in `{ }`", 1, None, &[]));
+                .push(warning("at least 2 symbols in `{ }`", 1, None, &[]));
         }
         g.warnings
-            .push(warning("too many results in `func`", 1, None, &[]));
+            .push(warning("at least 2 symbols in `func`", 1, None, &[]));
         let md = render_markdown("{ }", &g, &SourceMap::new(), Projection::Names);
-        assert_eq!(md.matches("too many results in `{ }`").count(), 1, "{md}");
-        assert_eq!(md.matches("too many results in `func`").count(), 1, "{md}");
+        assert_eq!(md.matches("at least 2 symbols in `{ }`").count(), 1, "{md}");
+        assert_eq!(
+            md.matches("at least 2 symbols in `func`").count(),
+            1,
+            "{md}"
+        );
     }
 
     #[test]

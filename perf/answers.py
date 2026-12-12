@@ -394,7 +394,7 @@ def sent_prefix(q) -> str:
 
 def capped(answer) -> bool:
     """A limit cut a read of the answer: while it was computed
-    (`incomplete`, the server's own flag, set with its "too many results"
+    (`incomplete`, the server's own flag, set with its "at least N … in"
     warning), or under a node whose edges are paged (`edges_truncated` not
     empty: the occurrences it shows are those a cut read returned).  The cut
     reads are unordered, so another start may keep other rows.  `truncated`

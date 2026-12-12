@@ -12,7 +12,7 @@ answer:
     node 80 of 8 "ga" path=ga type=1 scope=Some(1) leaf="ga" folded=false layer=1000001 | itype=1 obj=1 "/k/a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..29 "has func(\"ga\") " sym_lim=None list_lim=None] [31..36 "func " sym_lim=None list_lim=None]
     node 90001 of 900 "kmod" path=kmod type=3 scope=None leaf="kmod" folded=false layer=1000001 | itype=5 obj=1 "/k/a.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [0..12 "mod(\"kmod\") " sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 31..36 "func ": "`func` passed over at least 1 slots that `mod(\"kmod\")` calls through: `s1`; follow them: `mod(\"kmod\") { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 31..36 "func ": "`func` passed over at least 1 slot that `mod(\"kmod\")` calls through: `s1`; follow them: `mod(\"kmod\") { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(2) "mod(\"kmod\") { has func(\"ga\") ; func }"

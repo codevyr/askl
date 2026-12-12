@@ -17,7 +17,7 @@ impl Index {
     /// at its first row, says whether a symbol the budget did not reach
     /// exists: if one does symbols are missing (cut), if none does every
     /// symbol is among those found, and only their rows can be missing
-    /// (shown in part).  That look has a budget of its own (unit H1,
+    /// (not every instance read).  That look has a budget of its own (unit H1,
     /// [`SymbolCap::look`]): one that reads to it has settled nothing, and
     /// the read is cut, with the rows it counted its symbols over.  No
     /// order: which symbols a cut read keeps is the executor's.  Combined
@@ -56,7 +56,7 @@ impl Index {
             CapOutcome::Whole
         };
         // Past the budget the counted rows come back unless the look found a
-        // symbol past them: shown in part, or cut by a look that settled
+        // symbol past them: not every instance read, or cut by a look that settled
         // nothing (unit H1), whose rows are the same.
         let counted = outcome != CapOutcome::Whole && !instances.is_empty();
         let rows = || Set::canonical(SymbolInstanceId::all(instances.iter().copied()));
@@ -354,7 +354,7 @@ const SYMBOLS_READ_OTHER: i64 = 4;
 ///
 /// - `(1, instance)`: every row read, when within the cap in symbols and
 ///   the budget in rows ([`within_cap`]), or past the budget with no symbol
-///   found past it (shown in part, unit D2: the rows the symbols were
+///   found past it (not every instance read, unit D2: the rows the symbols were
 ///   counted over, so a row of each; or cut by a look that settled
 ///   nothing, unit H1);
 /// - `(2, symbol)`: the symbols seen ([`streamed_symbols`]), at most
@@ -401,7 +401,7 @@ fn symbols_read(filter: &NodePredicate, cap: SymbolCap, vis: &EphVisibility) -> 
     );
     // The rows kept (unit D2, [`relation::KeptRows`]): the symbols were
     // counted over `sym_rows`, read to the budget, so the rows kept are
-    // those, whole or shown in part (no symbol past the budget).
+    // those, whole or not every instance read (no symbol past the budget).
     let seen = relation::RelationName::named("sym_seen");
     let kept = relation::KeptRows {
         counted: "sym_rows",
@@ -708,7 +708,7 @@ pub struct SymbolsRead {
     pub instances: Option<Set<SymbolInstanceId, Whole>>,
     /// Past the budget (unit D2): the rows the symbols were counted over, to
     /// the budget, a row of each symbol among them: the rows a statement
-    /// keeps, shown in part, or cut by a look that settled nothing (unit
+    /// keeps, not every instance read, or cut by a look that settled nothing (unit
     /// H1).  `None` when a symbol was found past them.
     pub counted: Option<Set<SymbolInstanceId, Whole>>,
     /// The symbols seen, sorted, each once: at most `cap + 1`.

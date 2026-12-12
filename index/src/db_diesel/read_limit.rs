@@ -84,7 +84,7 @@ impl ReadLimit {
 ///
 /// A CUT SAYS WHAT IS MISSING ([`CapOutcome`]): past the cap in symbols,
 /// symbols are missing; past the row budget with every symbol found, rows
-/// of some symbols are ("shown in part").
+/// of some symbols are ("not every instance read").
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SymbolCap {
     symbols: ReadLimit,

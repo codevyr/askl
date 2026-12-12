@@ -3,7 +3,7 @@
 //!
 //! THE RULE (`4-roadmap.md`, under the Part A table; the rule A4 and A5 will
 //! use): where the engine's answer is whole (no `Truncation` warning: no
-//! cut, no "too many results", no "at least"), every drawn statement's rows
+//! cut, no "at least N", no "not every instance"), every drawn statement's rows
 //! equal the oracle's; where the engine is cut or warns, every row the
 //! engine draws for a statement is in the oracle's rows for it.  Rows are
 //! instances, matched to statements by the span every answer node names
@@ -25,7 +25,7 @@
 use super::corpus::{Case, ADVERSARIAL, CORPUS, LAW};
 use super::{made_layers, reference_answer, reference_answer_layered, MadeLayers, ReferenceAnswer};
 use crate::cfg::ControlFlowGraph;
-use crate::diagnostic::DiagnosticKind;
+use crate::diagnostic::{Cut, DiagnosticKind};
 use crate::execution_context::ExecutionContext;
 use crate::statement::ExecutionResult;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -154,11 +154,11 @@ fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
             "    engine rows for a span the oracle has no drawn statement at {span:?}: {got:?}"
         );
     }
-    // A STATEMENT SHOWN IN PART KEEPS A ROW OF EVERY SYMBOL (unit D2): the
+    // A STATEMENT WITH NOT EVERY INSTANCE READ KEEPS A ROW OF EVERY SYMBOL (unit D2): the
     // second outcome says every symbol is here, so the symbols it draws are
     // the oracle's.
     for w in res.warnings.iter() {
-        if w.kind != DiagnosticKind::Truncation || !w.message.contains("but not every instance") {
+        if !matches!(w.cut, Some(Cut::NotEveryInstance(_))) {
             continue;
         }
         let span = (w.span.start(), w.span.end());
@@ -178,7 +178,7 @@ fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
         if got != want {
             let _ = writeln!(
                 details,
-                "    shown in part at {span:?} with symbols {got:?}, the oracle's {want:?}"
+                "    not every instance read at {span:?} with symbols {got:?}, the oracle's {want:?}"
             );
         }
     }

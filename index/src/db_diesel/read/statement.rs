@@ -349,7 +349,7 @@ impl StatementReads<'_> {
                         crate::db_diesel::LabelRowsMixin::of_symbols(&kept.ids),
                     ),
                 ];
-                // Shown in part (unit D2): the rows the symbols were counted
+                // Not every instance read (unit D2): the rows the symbols were counted
                 // over, a row of each, are the rows kept.
                 if let Some(rows) = &kept.rows {
                     parts.push(crate::db_diesel::CompositeFilter::leaf(

@@ -10,7 +10,7 @@ error:
     1 | search("")
       | ^----^
       |
-      = Failed to create a generic verb: search: query must be non-empty
+      = search: query must be non-empty
 layers:
 probes:
 sql:

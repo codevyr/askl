@@ -860,7 +860,7 @@ answer:
     node 70 of 6 "lock" path=lock type=6 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1100,1150) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"bare_slot\" or \"kept\" or \"lock\"" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
-    Truncation at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "too many results in `\"bare_slot\" or \"kept\" or \"lock\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..31 "\"bare_slot\" or \"kept\" or \"lock\"": "at least 3 symbols in `\"bare_slot\" or \"kept\" or \"lock\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 34..39 "refs ": "none found in `refs` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:

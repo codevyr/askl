@@ -10,7 +10,7 @@ error:
     1 | search("foo", limit="3")
       | ^----^
       |
-      = Failed to create a generic verb: search: 'limit' expects an integer, found the string "3" — write limit=3
+      = search: 'limit' expects an integer, found the string "3" — write limit=3
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | search("foo", whole_word="true")
       | ^----^
       |
-      = Failed to create a generic verb: search: 'whole_word' expects a boolean (true or false), found the string "true" — write whole_word=true
+      = search: 'whole_word' expects a boolean (true or false), found the string "true" — write whole_word=true
 layers:
 probes:
 sql:

@@ -145,15 +145,10 @@ fn what_a_role_word_passed_over_is_the_same() {
     );
 }
 
-/// A cut statement of a compiled core says "at least N", not "too many
-/// results".
+/// A cut statement of a compiled core says "at least N".
 #[test]
 fn a_cut_compiled_statement_says_at_least() {
     let said = compiled_says(TEST_INPUT_ESCALATION, r#"mod("modx") { g"in_*" }"#, Some(2));
-    assert!(
-        said.iter().all(|w| !w.contains("too many results")),
-        "{said:?}"
-    );
     let at_least: Vec<&String> = said.iter().filter(|w| w.contains("at least")).collect();
     assert_eq!(at_least.len(), 1, "{said:?}");
     assert!(
@@ -455,7 +450,7 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
             r#""multi" { func }"#,
             Some(1),
             &[
-                r#"`func` passed over at least 1 slots that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
+                r#"`func` passed over at least 1 slot that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
             ],
         ),
         (
@@ -463,7 +458,7 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
             r#""multi" { func }"#,
             Some(2),
             &[
-                r#"`func` passed over at least 1 slots that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
+                r#"`func` passed over at least 1 slot that `"multi"` calls through: `slot_b`; follow them: `"multi" { calls field { holds func } }`"#,
             ],
         ),
         (
