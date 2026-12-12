@@ -250,3 +250,42 @@ const BEFORE_NO_SUCH_NAME: usize = 20;
 const BEFORE_CONTAINER: usize = 8;
 const BEFORE_MARKED_HEADER: usize = 17;
 const BEFORE_LW_READ: usize = 13;
+
+/// THE MARK SENTENCE QUOTES A QUERY THAT RUNS (unit K2): the statement it
+/// names, with `symbol` after it, put in that statement's place, parses and
+/// finds what the note says another instance finds.  `project("…")` is one
+/// of the statement's words, before it or after it, and is quoted with it.
+#[test]
+fn the_rewrite_the_mark_sentence_quotes_parses_and_finds_the_match() {
+    for query in [
+        r#"project("linux") func("lw_two") { "lw_a" ; "lw_b" }"#,
+        r#"func("lw_two") project("linux") { "lw_a" ; "lw_b" }"#,
+        r#"file("/include/fs.h") { has func("vfs_read") project("linux") { "rw_verify_area" } }"#,
+        r#"file("/include/fs.h") { project("linux") has func("vfs_read") { "rw_verify_area" } }"#,
+        r#"context project("linux"); func("lw_two") { "lw_a" ; "lw_b" }"#,
+        r#"@a project("linux") func("lw_two") { "lw_a" } ; #a { "lw_b" }"#,
+        "func(\"lw_two\") or\n func(\"zzz_none\") { \"lw_a\" ; \"lw_b\" }",
+    ] {
+        let (res, _) = run(query);
+        let notes = notes(&res);
+        assert_eq!(notes.len(), 1, "`{query}`: {notes:?}");
+        let quoted = notes[0]
+            .rsplit_once(". Another instance of the same symbol does: write `")
+            .and_then(|(_, rest)| rest.strip_suffix("`."))
+            .unwrap_or_else(|| panic!("`{query}`: {notes:?}"));
+        let statement = quoted
+            .strip_suffix(" symbol")
+            .unwrap_or_else(|| panic!("`{query}`: {quoted}"));
+        assert!(
+            statements_of(query).iter().any(|s| s == statement),
+            "`{query}`: `{statement}` is not one of its statements"
+        );
+        let rewritten = query.replacen(statement, quoted, 1);
+        assert!(
+            crate::parser::parse(&rewritten).is_ok(),
+            "`{rewritten}` does not parse"
+        );
+        let (marked, _) = run(&rewritten);
+        assert!(!marked.nodes.0.is_empty(), "`{rewritten}` finds nothing");
+    }
+}

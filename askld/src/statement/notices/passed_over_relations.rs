@@ -10,7 +10,7 @@ use super::{
     answered_nothing, bound, ids_leaf, predicate, recorded_by, related, rows, words, Asked,
 };
 use crate::cfg::ControlFlowGraph;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::ExecutionContext;
 use crate::relationship::Relationship;
 use crate::statement::Statement;
@@ -185,16 +185,7 @@ fn clause(found: &Found, asked: Asked, parent: Option<&str>, child: Option<&str>
             listed.push_str(&format!(" and {} more", count - SHOWN));
         }
     }
-    let how_many = format!(
-        "{}{} symbol{}",
-        if found.at_least { "at least " } else { "" },
-        count,
-        if count == 1 && !found.at_least {
-            ""
-        } else {
-            "s"
-        },
-    );
+    let how_many = counted(count, found.at_least, "symbol", "symbols");
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let matching = |text: Option<&str>| match text {
         Some(text) => format!(" that {} matches", quoted(text)),

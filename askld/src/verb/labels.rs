@@ -174,7 +174,7 @@ impl Selector for UserVerb {
             .await?
             .into_inner();
         // A cut label gives what it has, a lower bound: what comes of it is
-        // cut ([`Held::cut`]: a label shown in part, unit U2b, has every
+        // cut ([`Held::cut`]: a label with not every instance read, unit U2b, has every
         // symbol, so a use that says `symbol` is read whole).
         if held.cut(user.stands_for_symbols()) {
             selection.mark_cut();
@@ -225,7 +225,7 @@ pub(crate) struct Held {
     /// of the symbols, and of all it holds.
     cut: bool,
     /// A statement that stands for instances, whose instances it holds, was
-    /// shown in part (unit U2b): every symbol is here, some of the instances
+    /// not every instance read (unit U2b): every symbol is here, some of the instances
     /// are not.
     in_part: bool,
 }
@@ -257,7 +257,7 @@ impl Held {
     /// Whether what a use reads from it is a lower bound: a use that says
     /// `symbol` (`marked`) stands for the symbols, so it is when a symbol may
     /// be missing; an unmarked use stands for the instances, so it is too
-    /// when one of them may be (a statement shown in part, unit U2b).
+    /// when one of them may be (a statement with not every instance read, unit U2b).
     pub(crate) fn cut(&self, marked: bool) -> bool {
         self.cut || (!marked && self.in_part)
     }

@@ -14,7 +14,7 @@ answer:
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..16 "\"multi\" or \"via\"": "too many results in `\"multi\" or \"via\"`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..16 "\"multi\" or \"via\"": "at least 2 symbols in `\"multi\" or \"via\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 19..24 "func ": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
@@ -50,7 +50,7 @@ answer:
     node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 1 slots that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..15 "func ": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"
@@ -105,7 +105,7 @@ answer:
     node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 1 slots that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..15 "func ": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"

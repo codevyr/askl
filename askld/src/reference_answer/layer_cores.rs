@@ -323,12 +323,7 @@ fn a_union_with_a_cut_label_is_cut_and_shows_only_true_rows() {
         let case = case(TEST_INPUT_SEARCH, query, Some(2));
         let on = compiled_and_held(&case, 1);
         assert!(on.cut, "`{query}`: {on:?}");
-        assert!(
-            on.notices
-                .iter()
-                .any(|n| n.contains("at least") || n.contains("none found")),
-            "`{query}`: {on:?}"
-        );
+        assert!(!on.lower_bounds.is_empty(), "`{query}`: {on:?}");
         let whole = run(&self::case(TEST_INPUT_SEARCH, query, None));
         assert_eq!(
             within(&on.rows, &whole.rows, false),

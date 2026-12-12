@@ -66,7 +66,7 @@
 //!   whole: the rows it left out are rows of the same complete input, and
 //!   ONE LOOK settles it ([`kept_to_cap`]'s `other`, the lone read's
 //!   `sym_other`): the step read again for its first row of a symbol not
-//!   kept.  None: SHOWN IN PART, every symbol it reaches is kept with a row.
+//!   kept.  None: NOT EVERY INSTANCE READ, every symbol it reaches is kept with a row.
 //!   One: CUT.  The look stops at its first row.
 //!
 //! EVERY LOOK HAS A BUDGET (unit H1, [`Other`]).  Where an earlier step
@@ -82,7 +82,7 @@
 //! has settled nothing: the derive is CUT, the coarse outcome, which is
 //! always true.  The rows kept are the same either way.
 //!
-//! What is read from a derive shown in part is still a lower bound, as of a
+//! What is read from a derive with not every instance read is still a lower bound, as of a
 //! cut one ([`Operand::Cut`]).
 
 use super::*;
@@ -112,10 +112,10 @@ fn derive_sources(from: &Operand<SymbolInstanceId>) -> Vec<SymbolInstanceId> {
 /// and id, and the layers of the rows it was read through (what the leak
 /// check reads).  The mark rows ([`kept_to_cap`]) have id 0: no instance
 /// has it ([`relation::PROBE_OVERFLOW`]).  The cut mark is all zeros; the
-/// mark of a read shown in part has [`IN_PART`] for its symbol.
+/// mark of a read with not every instance read has [`IN_PART`] for its symbol.
 type DerivedRow = (i64, i64, i64, i64, i64, i64);
 
-/// The symbol of the mark row that says a derive is SHOWN IN PART (unit
+/// The symbol of the mark row that says a derive has NOT EVERY INSTANCE READ (unit
 /// D1, [`kept_to_cap`]): every symbol found, its rows past the budget.
 /// Negative, so never a symbol's id in the root layers, and with id 0 never
 /// a row's.
@@ -1076,7 +1076,7 @@ impl Derived {
 /// partitioned read merged) and what they are: cut by a cut mark, or more
 /// symbols than the cap among them (each half keeps the rows of at most
 /// `cap + 1` symbols; together they may have more, which only a statement
-/// past the cap has); else shown in part by an in-part mark, or more rows
+/// past the cap has); else not every instance read by an in-part mark, or more rows
 /// than the budget among them (each half found every symbol it reaches, so
 /// together they have every symbol); else whole.  Fails on a row of a layer
 /// the request does not see.

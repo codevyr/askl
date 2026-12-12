@@ -14,7 +14,7 @@ use super::{
     bound, ids_leaf, predicate, related, role_words, rows_not_read_through, Asked, RoleWords,
 };
 use crate::cfg::ControlFlowGraph;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::{statement_key, ExecutionContext};
 use crate::hierarchy::Hierarchy;
 use crate::relationship::Relationship;
@@ -507,12 +507,7 @@ fn undecided(
             listed.push_str(&format!(" and {} more", count - SHOWN));
         }
     }
-    let how_many = format!(
-        "{}{} symbol{}",
-        if at_least { "at least " } else { "" },
-        count,
-        if one { "" } else { "s" },
-    );
+    let how_many = counted(count, at_least, "symbol", "symbols");
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let matching = |text: Option<&str>| match text {
         Some(text) => format!(" matching {}", quoted(text)),

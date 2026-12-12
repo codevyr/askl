@@ -15,7 +15,7 @@ answer:
     node 4080 of 408 "drv8_probe" path=drv8_probe type=1 scope=Some(1) leaf="drv8_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[800,850) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
     node 4090 of 409 "drv9_probe" path=drv9_probe type=1 scope=Some(1) leaf="drv9_probe" folded=false layer=1000001 | itype=1 obj=11 "/drivers/probes.c" range=[900,950) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "func(g\"drv*\")" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "func(g\"drv*\")": "too many results in `func(g\"drv*\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "func(g\"drv*\")": "at least 9 symbols in `func(g\"drv*\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "func(g\"drv*\")"

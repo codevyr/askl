@@ -285,7 +285,7 @@ class Respelled(unittest.TestCase):
         return {"nodes": [{"id": node, "query_statements": [
                     {"start": 3, "end": 9, "text": statement_text}]}],
                 "edges": [],
-                "warnings": [{"message": f"too many results in `{message_quote}`: narrow it",
+                "warnings": [{"message": f"at least 2 symbols in `{message_quote}`: narrow it",
                               "location": {"Span": [0, 9]}, "line": message_quote}]}
 
     def test_without_the_file_the_two_spellings_are_two_queries(self):
@@ -336,7 +336,7 @@ class AnotherPrefix(unittest.TestCase):
 
     def answer(self, prefix, statement_text, message=None):
         n = len(prefix)
-        quoted = (message or "too many results in `{}`").format(prefix + self.LINE)
+        quoted = (message or "at least 2 symbols in `{}`").format(prefix + self.LINE)
         return {"nodes": [{"id": "1", "query_statements": [
                     {"start": 0 if prefix == self.OLD else n,
                      "end": n + len(self.LINE), "text": statement_text}]}],

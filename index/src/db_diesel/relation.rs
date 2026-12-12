@@ -63,7 +63,7 @@ impl RelationName {
 /// A read kept to the read cap ([`super::read_limit::SymbolCap`]) counts
 /// its symbols over some rows (`counted`, read as `c`) and keeps the rows of
 /// the symbols it counted (`kept`, a step with a `symbol` column).  When it
-/// says it was SHOWN IN PART ("all N symbols … are here, but not every
+/// says NOT EVERY INSTANCE WAS READ ("all N symbols … are here, but not every
 /// instance of them was read"), every symbol it counted must have a row
 /// kept: the sentence is true only then.  This is the one place that keeps
 /// them, so it holds of every read that says it:

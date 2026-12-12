@@ -391,16 +391,17 @@ impl Selector for SearchSelector {
     /// truncated=true.  Cache hits and misses both reach here because
     /// `layers.truncated` is read on both paths.  The verb owns the
     /// wording and uses its own span, so the warning UX is identical
-    /// across calls.
+    /// across calls.  The words are the one text for a lower bound
+    /// ([`crate::diagnostic::Diagnostic::lower_bound`], unit K2): the read
+    /// of a project that stopped at its limit kept `limit` matches.
     fn make_truncation_warning(&self) -> Option<crate::diagnostic::Diagnostic> {
-        Some(crate::diagnostic::Diagnostic::truncation(
+        let text = crate::diagnostic::Diagnostic::quote(self.span.as_str());
+        Some(crate::diagnostic::Diagnostic::lower_bound(
             self.span.clone(),
-            format!(
-                "search({:?}): result truncated at {} matches in at least one \
-                 project; narrow the query (more specific text, \
-                 project(\"name\"), whole_word=true)",
-                self.query, self.limit,
-            ),
+            &text,
+            self.limit,
+            ("match", "matches"),
+            "more specific text, `whole_word=true`, or `where project(\"name\")`",
         ))
     }
 }

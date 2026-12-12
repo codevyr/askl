@@ -32,6 +32,9 @@ pub(super) struct Answer {
     pub(super) staged: usize,
     /// Every warning and notice, as `kind: message` (unit A5 compares them).
     pub(super) notices: BTreeSet<String>,
+    /// The messages of the warnings that say a lower bound
+    /// ([`crate::diagnostic::Cut::AtLeast`]: "at least N", "none found").
+    pub(super) lower_bounds: Vec<String>,
     /// The layers the run made, per statement: what the oracle reads a
     /// layer query over (unit L1).
     pub(super) layers: MadeLayers,
@@ -81,6 +84,12 @@ pub(super) async fn run_with(
             .warnings
             .iter()
             .map(|w| format!("{:?}: {}", w.kind, w.message))
+            .collect(),
+        lower_bounds: res
+            .warnings
+            .iter()
+            .filter(|w| matches!(w.cut, Some(crate::diagnostic::Cut::AtLeast(_))))
+            .map(|w| w.message.clone())
             .collect(),
         layers: made_layers(&ast, &ctx),
     })

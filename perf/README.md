@@ -156,8 +156,8 @@ What it compares, and what it cannot tell:
   cut when it carries `incomplete: true` or a non-empty `edges_truncated`
   (either one in either run).  `incomplete` is the
   server's own flag (`askld/src/bin/askld/api/types.rs`,
-  `Graph::incomplete`, set together with the "too many results in ...: this
-  part of the graph is incomplete" warning): a limit cut a read while the
+  `Graph::incomplete`, set together with the "at least N symbols in ...:
+  the read that found them stopped at its limit" warning): a limit cut a read while the
   answer was computed, and cut reads are unordered by decision, so another
   server start may keep other rows (p1-plain against p2-plain: `{ "printk"
   }`, `{ { "kfree" } }`, each stable within its run).  `edges_truncated` (a

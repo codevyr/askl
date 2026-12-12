@@ -8,7 +8,7 @@ answer:
     node I:21da942a94 of S[L:153d7961e1c2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:153d7961e1c2 | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..39 "search(\"foo\", whole_word=true, limit=1)" sym_lim=None list_lim=None]
     node I:3fdbbbbf5c of S[L:ed9fe045ba23 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:ed9fe045ba23 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..39 "search(\"foo\", whole_word=true, limit=1)" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..39 "search(\"foo\", whole_word=true, limit=1)": "search(\"foo\"): result truncated at 1 matches in at least one project; narrow the query (more specific text, project(\"name\"), whole_word=true)" token=None suggestions=[] name_exists=false
+    Truncation at 0..39 "search(\"foo\", whole_word=true, limit=1)": "at least 1 match in `search(\"foo\", whole_word=true, limit=1)`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with more specific text, `whole_word=true`, or `where project(\"name\")`" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=true L:ed9fe045ba23
     Root root=1000002 truncated=true L:153d7961e1c2
@@ -40,7 +40,7 @@ answer:
     node I:21da942a94 of S[L:153d7961e1c2 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:153d7961e1c2 | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..39 "search(\"foo\", whole_word=true, limit=1)" sym_lim=None list_lim=None]
     node I:3fdbbbbf5c of S[L:ed9fe045ba23 search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:ed9fe045ba23 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..39 "search(\"foo\", whole_word=true, limit=1)" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..39 "search(\"foo\", whole_word=true, limit=1)": "search(\"foo\"): result truncated at 1 matches in at least one project; narrow the query (more specific text, project(\"name\"), whole_word=true)" token=None suggestions=[] name_exists=false
+    Truncation at 0..39 "search(\"foo\", whole_word=true, limit=1)": "at least 1 match in `search(\"foo\", whole_word=true, limit=1)`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with more specific text, `whole_word=true`, or `where project(\"name\")`" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=true L:ed9fe045ba23
     Root root=1000002 truncated=true L:153d7961e1c2

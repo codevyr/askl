@@ -20,7 +20,7 @@ use super::{
     rows_read_from_below, Asked,
 };
 use crate::cfg::ControlFlowGraph;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
 use crate::relationship::Word;
@@ -591,12 +591,7 @@ fn slots_message(
             listed.push_str(&format!(" and {} more", count - SHOWN));
         }
     }
-    let how_many = format!(
-        "{}{} slot{}",
-        if at_least { "at least " } else { "" },
-        count,
-        if one { "" } else { "s" },
-    );
+    let how_many = counted(count, at_least, "slot", "slots");
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let filter = child
         .map(quoted)

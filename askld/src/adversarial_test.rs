@@ -75,6 +75,28 @@ fn says_incomplete(res: &ExecutionResult) -> bool {
         .any(|w| w.kind == DiagnosticKind::Truncation)
 }
 
+/// Whether the answer says a lower bound ("at least N", "none found") of
+/// the statement or term written `text`: the typed fact, not the words.
+fn says_a_lower_bound_of(res: &ExecutionResult, text: &str) -> bool {
+    res.warnings.iter().any(|w| {
+        matches!(w.cut, Some(crate::diagnostic::Cut::AtLeast(_))) && w.span.as_str().trim() == text
+    })
+}
+
+/// The lower bound a statement alone says when its read keeps the
+/// answer's symbols ([`crate::diagnostic::Diagnostic::at_least`]).
+fn at_least_of_the_answer(res: &ExecutionResult, statement: &str) -> String {
+    let symbols = res
+        .nodes
+        .0
+        .iter()
+        .map(|n| n.symbol.id)
+        .collect::<std::collections::HashSet<_>>()
+        .len();
+    crate::diagnostic::Diagnostic::at_least(crate::span::Span::synthetic(statement), symbols)
+        .message
+}
+
 /// Whether some warning of the answer says `text`.
 fn says(res: &ExecutionResult, text: &str) -> bool {
     res.warnings.iter().any(|w| w.message.contains(text))
@@ -1038,7 +1060,7 @@ fn a_statement_past_the_cap_in_symbols_says_how_many_symbols() {
 /// NULL, each driver file holds init_module): within the cap in symbols,
 /// past the budget in rows.  The read keeps eleven of its places (one past
 /// the budget, saying there were more) and is cut, and says so: every
-/// symbol is there, shown in part (unit U2b; before it, "at least 1
+/// symbol is there, not every instance read (unit U2b; before it, "at least 1
 /// symbol").  (Before unit W1 the query was case 11b, whose twelve places
 /// it kept; it keeps two now.)
 #[test]
@@ -1062,7 +1084,7 @@ fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
         "{:?}",
         messages(&res)
     );
-    // Every symbol of /drivers is there (unit U2b): it is shown in part,
+    // Every symbol of /drivers is there (unit U2b): not every instance of it is read,
     // not "at least".  What is read out from part of its rows is a lower
     // bound: `"NULL"` says there may be more.
     assert!(
@@ -1082,7 +1104,7 @@ fn one_symbol_past_the_kept_rows_budget_is_cut_by_rows() {
 // symbols, every row of each, within the row budget (10 × the cap), as the
 // compiled core and the derives do (unit U2).  A cut says what is missing:
 // past the cap in symbols, symbols; past the row budget with every symbol
-// found, rows of some of them ("shown in part").
+// found, rows of some of them ("not every instance read").
 
 /// init_module is ONE symbol with ten declarations: past the cap of 8 in
 /// rows, within it in symbols, within the row budget of 80.  Alone it is
@@ -1102,16 +1124,15 @@ fn a_statement_alone_on_one_symbol_with_more_rows_than_the_cap_is_whole() {
 fn a_statement_alone_on_more_symbols_than_the_cap_is_cut() {
     let res = run_capped(r#"func(g"drv*")"#);
     assert_eq!(symbols(&res).len(), CAP + 1, "{:?}", symbols(&res));
-    assert!(
-        says(&res, r#"too many results in `func(g"drv*")`"#),
-        "{:?}",
-        messages(&res)
+    assert_eq!(
+        messages(&res),
+        vec![at_least_of_the_answer(&res, r#"func(g"drv*")"#)],
     );
     assert!(!says(&res, "not every instance"), "{:?}", messages(&res));
 }
 
 /// /drivers is one symbol in twelve places; at a cap of one its rows pass
-/// the row budget (ten).  Alone it is shown in part: its one symbol is
+/// the row budget (ten).  Alone not every instance of it is read: its one symbol is
 /// there, eleven of its places.  What is read from those places is a lower
 /// bound, so the optional statement below it says there may be more.
 #[test]
@@ -1128,7 +1149,11 @@ fn a_statement_alone_past_the_row_budget_is_shown_in_part() {
         "{:?}",
         messages(&res)
     );
-    assert!(!says(&res, "too many results"), "{:?}", messages(&res));
+    assert!(
+        !says_a_lower_bound_of(&res, r#"dir("/drivers")"#),
+        "{:?}",
+        messages(&res)
+    );
     assert!(
         says(&res, "in `{ }`") && says(&res, "there may be"),
         "{:?}",

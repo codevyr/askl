@@ -10,7 +10,7 @@ error:
     1 | layer { ephemeral_instance(symbol_id="1", object_id=1, start=60700, end=60800, instance_type=1) }
       |         ^----------------^
       |
-      = Failed to create a generic verb: 'symbol_id' expects a symbol id or a label reference, found the string "1" — write an id unquoted (symbol_id=1), or reference a label as "@name"
+      = 'symbol_id' expects a symbol id or a label reference, found the string "1" — write an id unquoted (symbol_id=1), or reference a label as "@name"
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | layer { ephemeral_instance(symbol_id="@", object_id=1, start=60700, end=60800, instance_type=1) }
       |         ^----------------^
       |
-      = Failed to create a generic verb: 'symbol_id' label reference must not be empty
+      = 'symbol_id' label reference must not be empty
 layers:
 probes:
 sql:

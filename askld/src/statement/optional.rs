@@ -279,7 +279,7 @@ pub(crate) async fn read(
     .map_err(|e| failed(statement, "read its rows by id", e))?;
     // What is read from a cut neighbour is cut: it relates to the rows the
     // neighbour holds, not to all it means, and symbols may be missing
-    // from it whatever the read found (a neighbour shown in part too).  Of
+    // from it whatever the read found (a neighbour with not every instance read too).  Of
     // a whole neighbour, the read says what it found missing (unit D1):
     // symbols, or, every symbol found, rows of some of them.
     if from.rows.is_cut() || outcome == CapOutcome::Cut {
@@ -295,10 +295,10 @@ pub(crate) async fn read(
         .next()
         .map(|s| Span::from_pest(s.span(), statement.command().span().input()));
     if selection.shown_in_part() {
-        // SHOWN IN PART (unit D1): every symbol the line reaches is here,
+        // NOT EVERY INSTANCE READ (unit D1): every symbol the line reaches is here,
         // some with only some of their rows; the words of a statement read
         // alone or in a core (unit U2b).
-        warnings.push(Diagnostic::shown_in_part(
+        warnings.push(Diagnostic::not_every_instance(
             statement.command().query_statement_span().clone(),
             symbols_shown(&selection),
         ));
@@ -347,7 +347,7 @@ pub(crate) async fn read(
             }
         }
         .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
-        // A notice's read: shown in part or cut, a lower bound (unit F2).
+        // A notice's read: not every instance read or cut, a lower bound (unit F2).
         let left_out = LeftOut::named(index, found.ids, eph)
             .await
             .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
@@ -467,7 +467,7 @@ pub(super) async fn read_optional_statements(
 #[cfg(test)]
 mod tests {
     use crate::cfg::ControlFlowGraph;
-    use crate::diagnostic::DiagnosticKind;
+    use crate::diagnostic::{Cut, DiagnosticKind};
     use crate::execution_context::{statement_key, ExecutionContext};
     use crate::hierarchy::Hierarchy;
     use crate::statement::compiled::at_least;
@@ -588,8 +588,9 @@ mod tests {
         assert_eq!(statements, 19, "`\"main\" {{ {{ }} }}`");
     }
 
-    /// One warning as a test reads it: its span's start, its kind, its words.
-    type Said = (usize, DiagnosticKind, String);
+    /// One warning as a test reads it: its span's start, its kind, its
+    /// words, and the cut outcome it says.
+    type Said = (usize, DiagnosticKind, String, Option<Cut>);
 
     /// What `query` says on `fixture` at read cap `cap`: each warning's span start, kind and message, and how many
     /// rows of the answer each statement shows (by the start of its span).
@@ -604,7 +605,7 @@ mod tests {
         let said = res
             .warnings
             .iter()
-            .map(|w| (w.span.start(), w.kind.clone(), w.message.clone()))
+            .map(|w| (w.span.start(), w.kind.clone(), w.message.clone(), w.cut))
             .collect();
         (said, rows)
     }
@@ -625,9 +626,10 @@ mod tests {
     /// A CUT OPTIONAL STATEMENT SAYS AT LEAST N (unit O1d): what the `n`th
     /// statement of `query` says on `fixture` at read cap `cap` is one notice, the lower bound [`at_least`] writes for the
     /// rows it shows, said as a truncation (what marks the answer
-    /// incomplete), and no statement of the query says "too many results"
-    /// unless it is listed in `lone` (a core of one cut by its own read,
-    /// which keeps that notice).  Returns the rows it shows.
+    /// incomplete), and no statement of the query says a lower bound of
+    /// other than the rows it shows unless it is listed in `lone` (a core of
+    /// one cut by its own read, which keeps the count that read kept).
+    /// Returns the rows it shows.
     fn says_at_least(fixture: &str, query: &str, cap: usize, n: usize, lone: &[usize]) -> usize {
         let statement = statement_at(query, n);
         let start = statement.command().query_statement_span().start();
@@ -637,7 +639,12 @@ mod tests {
         let expected = at_least(&statement, shown);
         assert_eq!(
             own,
-            vec![&(start, DiagnosticKind::Truncation, expected.message)],
+            vec![&(
+                start,
+                DiagnosticKind::Truncation,
+                expected.message,
+                expected.cut
+            )],
             "`{query}` at a read cap of {cap}: {said:?}"
         );
         let lone: Vec<usize> = lone
@@ -650,8 +657,12 @@ mod tests {
             })
             .collect();
         assert!(
-            said.iter()
-                .all(|w| !w.2.contains("too many results") || lone.contains(&w.0)),
+            said.iter().all(|w| match w.3 {
+                Some(Cut::AtLeast(n)) => {
+                    lone.contains(&w.0) || n == rows.get(&w.0).copied().unwrap_or(0)
+                }
+                _ => true,
+            }),
             "`{query}` at a read cap of {cap}: {said:?}"
         );
         shown

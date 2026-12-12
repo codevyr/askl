@@ -17,7 +17,7 @@ answer:
     node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
     node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "macro(\"BULK\")": "too many results in `macro(\"BULK\")`: this part of the graph is incomplete. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "macro(\"BULK\")": "at least 1 symbol in `macro(\"BULK\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "macro(\"BULK\")"

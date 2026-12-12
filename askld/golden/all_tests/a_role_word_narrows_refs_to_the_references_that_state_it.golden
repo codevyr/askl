@@ -1714,7 +1714,7 @@ error:
     1 | { calls(inherit=true) "hook" }
       |   ^---^
       |
-      = Failed to create a generic verb: calls: takes no named arguments, found 'inherit'
+      = calls: takes no named arguments, found 'inherit'
 layers:
 probes:
 sql:
@@ -1730,7 +1730,7 @@ error:
     1 | { writes("x") "hook" }
       |   ^----^
       |
-      = Failed to create a generic verb: writes: takes no positional arguments, found 1
+      = writes: takes no positional arguments, found 1
 layers:
 probes:
 sql:
@@ -1746,7 +1746,7 @@ error:
     1 | { reads(inherit=false) "hook" }
       |   ^---^
       |
-      = Failed to create a generic verb: reads: takes no named arguments, found 'inherit'
+      = reads: takes no named arguments, found 'inherit'
 layers:
 probes:
 sql:

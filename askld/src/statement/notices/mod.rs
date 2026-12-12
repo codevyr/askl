@@ -393,7 +393,7 @@ fn relation_words(asked: &Relationship) -> Vec<(Word, Relation)> {
 /// much: [`Drivers::Things`], as the statement's own derive reads.  The
 /// parents of given rows are read from the children's things either way.
 ///
-/// The rows come back cut when the read was cut or shown in part (unit D1):
+/// The rows come back cut when the read was cut or not every instance read (unit D1):
 /// a notice takes either as a lower bound and says "at least", as before.
 #[allow(clippy::too_many_arguments)]
 async fn related(

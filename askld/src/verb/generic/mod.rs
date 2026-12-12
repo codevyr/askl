@@ -196,10 +196,7 @@ pub(crate) fn build_generic_verb(
             }),
         // An operator in verb position means the line began with it: the
         // grammar continues an expression across a newline only after a
-        // TRAILING operator, so say that instead of "unknown verb".  The
-        // span error is returned DIRECTLY rather than through the
-        // construction wrapper below: nothing failed to build here, and
-        // "Failed to create a generic verb" would misdescribe it.
+        // TRAILING operator, so say that instead of "unknown verb".
         op @ ("or" | "and") => {
             return Err(Error::new_from_span(
                 CustomError {
@@ -215,11 +212,14 @@ pub(crate) fn build_generic_verb(
         unknown => Err(anyhow::anyhow!("unknown verb : {}", unknown)),
     };
 
+    // A word the query wrote wrongly (an argument, a place, a word the
+    // language does not have) is said in the cause's own words, at the word:
+    // the query is what is wrong, not the engine's building of it (unit K2).
     match res {
         Ok(res) => Ok(res),
         Err(err) => Err(Error::new_from_span(
             CustomError {
-                message: format!("Failed to create a generic verb: {}", err),
+                message: err.to_string(),
             },
             span,
         )),

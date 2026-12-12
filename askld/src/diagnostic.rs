@@ -49,6 +49,19 @@ impl DiagnosticKind {
     }
 }
 
+/// What a cut read says of what it kept (unit K2): the typed fact its
+/// words say, so that nothing has to recognise a warning by its text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cut {
+    /// "at least N … there may be more" ([`Diagnostic::at_least`]), "none
+    /// found … there may be some" when N is 0: what was kept is a lower
+    /// bound.
+    AtLeast(usize),
+    /// "all N symbols … are here, but not every instance of them was read"
+    /// ([`Diagnostic::not_every_instance`]).
+    NotEveryInstance(usize),
+}
+
 #[derive(Debug, Clone)]
 pub struct Diagnostic {
     /// Where in the query this diagnostic applies (owns its source text).
@@ -71,6 +84,8 @@ pub struct Diagnostic {
     /// `project(...)` or the scope can be the reason.  Structured (not baked
     /// into `message`) so JSON consumers can distinguish the cases.
     pub name_exists: bool,
+    /// Set on the warning of a cut read: which of the two outcomes it says.
+    pub cut: Option<Cut>,
 }
 
 impl Diagnostic {
@@ -85,6 +100,7 @@ impl Diagnostic {
             token,
             suggestions: Vec::new(),
             name_exists: false,
+            cut: None,
         }
     }
 
@@ -97,6 +113,7 @@ impl Diagnostic {
             token: None,
             suggestions: Vec::new(),
             name_exists: false,
+            cut: None,
         }
     }
 
@@ -110,44 +127,86 @@ impl Diagnostic {
             token: None,
             suggestions: Vec::new(),
             name_exists: false,
+            cut: None,
         }
     }
 
-    /// A limit cut this statement's answer.  The message quotes the statement,
-    /// because a query can hold several and each is warned about separately:
-    /// two such warnings used to read identically, down to "(line 1)".
-    pub fn incomplete(span: Span) -> Self {
-        let message = format!(
-            "too many results in `{}`: this part of the graph is incomplete. Narrow it \
-             with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops",
-            Self::quote(span.as_str())
-        );
-        Self::truncation(span, message)
+    /// A LOWER BOUND, the one text for it (unit K2): a read that kept
+    /// `symbols` symbols of the statement or term at `span` stopped at its
+    /// limit, so each is a true match and there may be more.  Said by a
+    /// statement read alone, a label use, a compiled core's statement, a
+    /// derive and an optional statement alike.  A read that kept nothing says
+    /// that nothing was found and that there may be some: "at least 0"
+    /// would count what was not found (the owner's wording, 2026-12-04).
+    pub fn at_least(span: Span, symbols: usize) -> Self {
+        let text = Self::quote(span.as_str());
+        Self::lower_bound(span, &text, symbols, ("symbol", "symbols"), Self::NARROW)
+    }
+
+    /// The words that say how to narrow a statement's read.
+    const NARROW: &'static str =
+        "a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops";
+
+    /// [`Self::at_least`] of any read: `count` of what the read kept (`noun`,
+    /// singular and plural) in `text`, the read cut at its limit, and how to
+    /// narrow it.
+    pub(crate) fn lower_bound(
+        span: Span,
+        text: &str,
+        count: usize,
+        noun: (&str, &str),
+        narrow: &str,
+    ) -> Self {
+        let found = if count == 0 {
+            format!("none found in `{text}` within the read's limit; there may be some")
+        } else {
+            format!(
+                "{} in `{text}`: the read that found them stopped at its limit, so each is a \
+                 true match and there may be more",
+                counted(count, true, noun.0, noun.1)
+            )
+        };
+        let mut said = Self::truncation(span, format!("{found}. Narrow it with {narrow}"));
+        said.cut = Some(Cut::AtLeast(count));
+        said
     }
 
     /// What a statement read on its own says of its cut selection (unit
-    /// U2b): every symbol there, some shown in part ([`Self::shown_in_part`]),
-    /// or symbols missing ([`Self::incomplete`]).
+    /// U2b): every symbol there but not every instance of them read
+    /// ([`Self::not_every_instance`]), or symbols missing
+    /// ([`Self::at_least`]).
     pub fn cut_read(span: Span, selection: &index::db_diesel::Selection) -> Self {
+        let text = Self::quote(span.as_str());
+        Self::cut_read_of(span, &text, selection)
+    }
+
+    /// [`Self::cut_read`] quoting `text`: a read of several terms of one
+    /// statement is said at the first, of all of them.
+    pub fn cut_read_of(span: Span, text: &str, selection: &index::db_diesel::Selection) -> Self {
+        let symbols = selection
+            .nodes
+            .iter()
+            .map(|n| n.symbol_id())
+            .collect::<std::collections::HashSet<_>>()
+            .len();
         if selection.shown_in_part() {
-            let symbols = selection
-                .nodes
-                .iter()
-                .map(|n| n.symbol_id())
-                .collect::<std::collections::HashSet<_>>()
-                .len();
-            Self::shown_in_part(span, symbols)
+            Self::not_every_instance_of(span, text, symbols)
         } else {
-            Self::incomplete(span)
+            Self::lower_bound(span, text, symbols, ("symbol", "symbols"), Self::NARROW)
         }
     }
 
-    /// SHOWN IN PART (unit U2b): a read kept to the read cap found every
-    /// symbol of the statement at `span` (`symbols` of them) and ran past its
-    /// limit of rows, so some symbols are shown with only some of their
-    /// rows, and what is read from those rows may be missing lines.
-    pub fn shown_in_part(span: Span, symbols: usize) -> Self {
+    /// NOT EVERY INSTANCE READ (unit U2b): a read kept to the read cap found
+    /// every symbol of the statement at `span` (`symbols` of them) and ran
+    /// past its limit of rows, so some symbols come with only some of their
+    /// instances, and what is read from those instances may be missing
+    /// lines.
+    pub fn not_every_instance(span: Span, symbols: usize) -> Self {
         let text = Self::quote(span.as_str());
+        Self::not_every_instance_of(span, &text, symbols)
+    }
+
+    fn not_every_instance_of(span: Span, text: &str, symbols: usize) -> Self {
         let found = if symbols == 1 {
             format!(
                 "the 1 symbol in `{text}` is here, but not every instance of it was read: the \
@@ -161,17 +220,12 @@ impl Diagnostic {
                  left out may be missing"
             )
         };
-        Self::truncation(
-            span,
-            format!(
-                "{found}. Narrow it with a name or glob, a type filter, `hide(...)`, \
-                 `project(...)`, or fewer hops"
-            ),
-        )
+        let mut said = Self::truncation(span, format!("{found}. Narrow it with {}", Self::NARROW));
+        said.cut = Some(Cut::NotEveryInstance(symbols));
+        said
     }
 
-    /// A statement's text on one line, cut to a length that still tells it from
-    /// its neighbours. "An optional statement that passes over a folded symbol
+    /// "An optional statement that passes over a folded symbol
     /// says so." `names` are the symbols the statement at `span` would also
     /// have listed were they not folded; `at_least` when the read that found
     /// them was itself cut.
@@ -192,12 +246,14 @@ impl Diagnostic {
         }
         let one = names.len() == 1 && !at_least;
         let message = format!(
-            "`{}` leaves out {}{} folded (macro-generated) symbol{}: {}. Add `unnest` to \
-             list {}, or name {}",
+            "`{}` leaves out {}: {}. Add `unnest` to list {}, or name {}",
             Self::quote(span.as_str()),
-            if at_least { "at least " } else { "" },
-            names.len(),
-            if one { "" } else { "s" },
+            counted(
+                names.len(),
+                at_least,
+                "folded (macro-generated) symbol",
+                "folded (macro-generated) symbols"
+            ),
             listed,
             if one { "it" } else { "them" },
             if one { "it" } else { "one" },
@@ -209,6 +265,7 @@ impl Diagnostic {
             token: None,
             suggestions: Vec::new(),
             name_exists: false,
+            cut: None,
         }
     }
 
@@ -224,9 +281,12 @@ impl Diagnostic {
             token: None,
             suggestions: Vec::new(),
             name_exists: false,
+            cut: None,
         }
     }
 
+    /// A statement's text on one line, cut to a length that still tells it from
+    /// its neighbours.
     pub(crate) fn quote(text: &str) -> String {
         const MAX: usize = 48;
         let one_line = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -252,6 +312,26 @@ impl Diagnostic {
 impl std::fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.message)
+    }
+}
+
+/// A count and its noun, the noun agreeing with the number: "1 slot", "3
+/// slots", "at least 1 symbol" (`at_least`: the count is a lower bound).
+/// Every counted sentence the engine prints goes through here.
+pub fn counted(count: usize, at_least: bool, one: &str, many: &str) -> String {
+    format!(
+        "{}{count} {}",
+        if at_least { "at least " } else { "" },
+        noun(count, one, many)
+    )
+}
+
+/// The noun of a count, agreeing with it: `one` for 1, `many` otherwise.
+pub fn noun<'a>(count: usize, one: &'a str, many: &'a str) -> &'a str {
+    if count == 1 {
+        one
+    } else {
+        many
     }
 }
 

@@ -10,7 +10,7 @@ error:
     1 | func(filter="false")
       | ^--^
       |
-      = Failed to create a generic verb: func: unknown argument 'filter' (allowed: match)
+      = func: unknown argument 'filter' (allowed: match)
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | mod("test", filter="true") "a"
       | ^-^
       |
-      = Failed to create a generic verb: mod: unknown argument 'filter' (allowed: match)
+      = mod: unknown argument 'filter' (allowed: match)
 layers:
 probes:
 sql:

@@ -10,7 +10,7 @@ error:
     1 | search("ab")
       | ^----^
       |
-      = Failed to create a generic verb: search: query must be at least 3 characters (pg_trgm needs one full trigram for the GIN index)
+      = search: query must be at least 3 characters (pg_trgm needs one full trigram for the GIN index)
 layers:
 probes:
 sql:

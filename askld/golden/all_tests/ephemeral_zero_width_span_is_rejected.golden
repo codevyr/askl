@@ -10,7 +10,7 @@ error:
     1 | layer { ephemeral_instance(symbol_id=1, object_id=1, start=50000, end=50000, instance_type=1) }; "foo"
       |         ^----------------^
       |
-      = Failed to create a generic verb: ephemeral_instance needs end > start (got start=50000, end=50000); a zero-width range is empty, and an empty range is contained by every instance in the object, so the row would be placed under an arbitrary owner
+      = ephemeral_instance needs end > start (got start=50000, end=50000); a zero-width range is empty, and an empty range is contained by every instance in the object, so the row would be placed under an arbitrary owner
 layers:
 probes:
 sql:
@@ -26,7 +26,7 @@ error:
     1 | layer { ephemeral_ref(to_symbol=1, from_object=1, start=50000, end=50000) }; "foo"
       |         ^-----------^
       |
-      = Failed to create a generic verb: ephemeral_ref needs end > start (got start=50000, end=50000); a zero-width range is empty, and an empty range is contained by every instance in the object, so the row would be placed under an arbitrary owner
+      = ephemeral_ref needs end > start (got start=50000, end=50000); a zero-width range is empty, and an empty range is contained by every instance in the object, so the row would be placed under an arbitrary owner
 layers:
 probes:
 sql:

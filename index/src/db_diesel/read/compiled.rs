@@ -199,7 +199,7 @@
 //! the rows returned carry no symbol, so the engine cannot count them.  A
 //! CUT SAYS WHAT IS MISSING (unit U2b): when its rows ran past the budget
 //! with every symbol found (the symbols are counted over all its
-//! survivors), it is SHOWN IN PART, a second mark, `(-tag, IN_PART)`
+//! survivors), it has NOT EVERY INSTANCE READ, a second mark, `(-tag, IN_PART)`
 //! ([`CoreKept::in_part`]): every symbol is there, some with only some of
 //! their rows, and what is read out from it is cut.  A symbol can still bring many rows (a name
 //! referred to brings every row of it: `init_module`, 9,714), and a cap on
@@ -671,7 +671,7 @@ pub struct CoreKept {
     /// that neighbour's): the ids are true rows but not necessarily all of
     /// them.
     pub cut: bool,
-    /// SHOWN IN PART (unit U2b): not cut, but its rows ran past the
+    /// NOT EVERY INSTANCE READ (unit U2b): not cut, but its rows ran past the
     /// kept-rows budget with every symbol found (at most `cap`, counted
     /// over all its survivors): every symbol is here, some with only some
     /// of their rows.  What is read out from it is cut.
@@ -1249,7 +1249,7 @@ struct Steps<'a> {
     marks: Vec<(i64, String)>,
     /// Rows `(-tag, IN_PART)` the outer query returns when the statement
     /// tagged `tag` (or `BELOW_TAG + t`) kept every symbol and ran past the
-    /// kept-rows budget ([`Steps::kept_to_cap`], unit U2b): shown in part.
+    /// kept-rows budget ([`Steps::kept_to_cap`], unit U2b): not every instance read.
     in_part: Vec<(i64, String)>,
     /// What the read returns when the root kept no row (unit A5c), each
     /// `(fact, condition)`: see [`CoreFact`].
@@ -1265,7 +1265,7 @@ struct Steps<'a> {
     walked: Vec<(usize, WalkedArm, RelationName)>,
 }
 
-/// The id of a mark row that says a statement is shown in part (unit U2b):
+/// The id of a mark row that says a statement has not every instance read (unit U2b):
 /// `(-tag, IN_PART)`.  Negative, so never a fact's code (positive) nor the
 /// cut mark's (0).
 const IN_PART: i64 = -1;
@@ -1550,10 +1550,10 @@ impl Steps<'_> {
     /// by the kept-rows budget.  Two marks of tag `mark` (negated), unit
     /// U2b: `(-mark, 0)` says symbols are missing (more than `cap`);
     /// `(-mark, IN_PART)` that the rows ran past the budget, so some of the
-    /// symbols kept are shown in part (all of them, when the first mark is
+    /// symbols kept have not every instance read (all of them, when the first mark is
     /// not given: the symbols step counted every survivor).  No order:
     /// which symbols a cut keeps is the executor's (cut reads stay
-    /// unordered).  SHOWN IN PART, IT KEEPS A ROW OF EVERY SYMBOL (unit D2,
+    /// unordered).  NOT EVERY INSTANCE READ, IT KEEPS A ROW OF EVERY SYMBOL (unit D2,
     /// [`relation::KeptRows::covered`]): the symbols are counted over every
     /// survivor and the rows read to the budget may hold none of some of
     /// them; then a row of each is kept first, and the budget filled.
@@ -3106,7 +3106,7 @@ impl CoreRows {
         ) {
             let ids = by_tag.remove(&node.tag).unwrap_or_default();
             let cut = how.overflow || near_cut || how.marked.contains(&node.tag);
-            // Shown in part (unit U2b): every symbol kept, rows past the
+            // Not every instance read (unit U2b): every symbol kept, rows past the
             // budget.  What is read out from part of its rows is a lower
             // bound: cut.
             let in_part = !cut && how.in_part.contains(&node.tag);
@@ -3400,7 +3400,7 @@ mod tests {
             "UNION ALL (SELECT (-1)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_13_kept_symbols) >= 9) \
              UNION ALL (SELECT (-2)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_16_kept_symbols) >= 9) \
              UNION ALL (SELECT (-3)::bigint, 0::bigint WHERE (SELECT count(*) FROM core_18_kept_symbols) >= 9) ",
-            // Past the kept-rows budget: shown in part (unit U2b), its own
+            // Past the kept-rows budget: not every instance read (unit U2b), its own
             // mark (what is read out from it is cut).
             "UNION ALL (SELECT (-1)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_14_out_rows) >= 81) \
              UNION ALL (SELECT (-2)::bigint, (-1)::bigint WHERE (SELECT count(*) FROM core_17_out_rows) >= 81) \
@@ -4335,7 +4335,7 @@ mod tests {
             for k in &kept.kept {
                 let tag = k.tag as i64;
                 let mine = of_tag(rows, tag);
-                // Shown in part (unit U2b) holds some of its rows, as a cut
+                // Not every instance read (unit U2b) holds some of its rows, as a cut
                 // statement does.
                 if k.cut || k.in_part {
                     any_cut = true;
@@ -4512,7 +4512,7 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             cuts(&[(1, 5), (0, relation::PROBE_OVERFLOW), (4, 8)]),
             vec![(1, 1, true), (2, 0, true), (3, 0, true), (4, 1, true)]
         );
-        // SHOWN IN PART (unit U2b): every symbol, rows past the budget.  The
+        // NOT EVERY INSTANCE READ (unit U2b): every symbol, rows past the budget.  The
         // statement is not cut, it is in part; what is read out from it is
         // cut; its siblings are not.  A cut mark of the same statement wins.
         let parts = |rows: &[(i64, i64)]| {

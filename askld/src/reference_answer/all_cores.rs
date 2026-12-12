@@ -105,7 +105,7 @@ fn a_walk_to_all_keeps_the_rows_a_cut_read_of_all_loses() {
     let (on, oracle) = runs(&case(TEST_INPUT_ESCALATION, query, Some(3), Some(3)));
     assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
     assert!(on.cut, "`{query}`: the walk past the cap is cut: {on:?}");
-    assert!(on.notices.iter().any(|n| n.contains("at least")), "{on:?}");
+    assert!(!on.lower_bounds.is_empty(), "{on:?}");
     assert_eq!(
         within(&on.rows, &oracle, false),
         None,
@@ -182,7 +182,7 @@ fn a_core_read_from_all_cut_at_its_budget_is_a_lower_bound() {
         assert_eq!(on.compiled, on.cores, "`{query}`: not compiled: {on:?}");
         assert_eq!(on.compiled, 1, "`{query}`: {on:?}");
         assert!(on.cut, "`{query}`: the read of `all` is cut: {on:?}");
-        let at_least = on.notices.iter().filter(|n| n.contains("at least")).count();
+        let at_least = on.lower_bounds.len();
         assert_eq!(at_least, 2, "`{query}`: each statement: {on:?}");
         assert!(on.rows.values().any(|r| !r.is_empty()), "`{query}`: {on:?}");
         assert_eq!(

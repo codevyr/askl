@@ -29,6 +29,28 @@ fn messages(res: &ExecutionResult) -> Vec<&str> {
     res.warnings.iter().map(|w| w.message.as_str()).collect()
 }
 
+/// Whether the answer says a lower bound ("at least N", "none found") of
+/// the statement or term written `text`: the typed fact, not the words.
+fn says_a_lower_bound_of(res: &ExecutionResult, text: &str) -> bool {
+    res.warnings.iter().any(|w| {
+        matches!(w.cut, Some(crate::diagnostic::Cut::AtLeast(_))) && w.span.as_str().trim() == text
+    })
+}
+
+/// The lower bound a statement alone says when its read keeps the
+/// answer's symbols ([`crate::diagnostic::Diagnostic::at_least`]).
+fn at_least_of_the_answer(res: &ExecutionResult, statement: &str) -> String {
+    let symbols = res
+        .nodes
+        .0
+        .iter()
+        .map(|n| n.symbol.id)
+        .collect::<std::collections::HashSet<_>>()
+        .len();
+    crate::diagnostic::Diagnostic::at_least(crate::span::Span::synthetic(statement), symbols)
+        .message
+}
+
 /// Whether some warning of the answer says `text`.
 fn says(res: &ExecutionResult, text: &str) -> bool {
     res.warnings.iter().any(|w| w.message.contains(text))
@@ -43,7 +65,7 @@ fn one_symbol_here(text: &str) -> String {
 /// 1. An optional child marked `symbol` whose symbols fit the cap and whose
 ///    rows pass the row budget: hook.h declares hook, one symbol of twelve
 ///    rows.  Every held symbol was read whole (one), so the rows past the
-///    budget are rows of hook: shown in part.  What is read from part of
+///    budget are rows of hook: not every instance read.  What is read from part of
 ///    hook's rows is a lower bound: `{ }` says there may be more.
 #[test]
 fn an_optional_marked_child_past_the_row_budget_is_shown_in_part() {
@@ -63,7 +85,11 @@ fn an_optional_marked_child_past_the_row_budget_is_shown_in_part() {
         "{:?}",
         messages(&res)
     );
-    assert!(!says(&res, "too many results"), "{:?}", messages(&res));
+    assert!(
+        !says_a_lower_bound_of(&res, "has func symbol { }"),
+        "{:?}",
+        messages(&res)
+    );
 }
 
 /// 2. The same with more symbols than the cap: d1.c defines hook and
@@ -89,7 +115,7 @@ fn an_optional_marked_child_past_the_cap_says_at_least() {
 /// 3. An unmarked optional child cut by rows: regs.h defines REG eleven
 ///    times.  The child stands for the instances held; the walk from the
 ///    file read ten pairs and stopped, and the look past it for a held
-///    instance of another symbol found none: shown in part.  Marked with
+///    instance of another symbol found none: not every instance read.  Marked with
 ///    braces, the held SYMBOLS are read first and that step counts pairs:
 ///    it ran past its budget, so another symbol may be held, and the read
 ///    says "at least".
@@ -113,7 +139,7 @@ fn an_unmarked_optional_child_cut_by_rows_is_shown_in_part() {
 /// 4. An optional parent through references: eleven definitions of hook
 ///    refer to helper.  The parents are those eleven rows of one symbol,
 ///    past the budget; the look for a declaration of another symbol around
-///    a reference to helper finds none: shown in part.  Through a marked
+///    a reference to helper finds none: not every instance read.  Through a marked
 ///    child with many instances (hook, twelve): the instances of the
 ///    child's symbol ran past their budget before any container was read,
 ///    and the read says "at least".
@@ -132,7 +158,7 @@ fn an_optional_parent_past_the_row_budget_says_what_is_missing() {
 
 /// An optional child along references: helper refers to hook, one symbol
 /// of twelve rows.  Every symbol referred to was read; the rows past the
-/// budget are hook's: shown in part.
+/// budget are hook's: not every instance read.
 #[test]
 fn an_optional_child_along_references_past_the_row_budget_is_shown_in_part() {
     let res = run_at_one(r#""helper" { }"#);
@@ -201,7 +227,7 @@ fn a_whole_derive_issues_no_extra_statement() {
 /// reference.  Nothing earlier bounds these looks, so each reads at most
 /// twice the row budget: at a read cap of 1 (ten rows) it stops at twenty,
 /// before BULK's last rows, and has settled nothing, so the read says the
-/// coarse sentence that is always true ("at least", "too many results"),
+/// coarse sentence that is always true ("at least N", "none found"),
 /// never "is here".  At a read cap of 2 (twenty rows) the look reads all
 /// twenty-five and says "the 1 symbol … is here", as without a budget.
 /// `(query, the statement the sentence is of)`.
@@ -215,7 +241,7 @@ const LOOKS: [(&str, &str); 3] = [
 /// instances of the symbols bulk_user refers to are read past the budget
 /// (BULK's twenty-five), and the look for a symbol referred to and not
 /// kept is driven from the references read, one probe per such symbol,
-/// not from the instances: it finds none, and the read is shown in part.
+/// not from the instances: it finds none, and the read has not read every instance.
 #[test]
 fn a_look_bounded_by_the_references_read_settles_at_any_budget() {
     for cap in [1, 2] {
@@ -234,8 +260,9 @@ fn a_look_that_runs_out_of_its_budget_says_the_coarse_sentence() {
             messages(&res)
         );
         assert!(
-            says(&res, &format!("too many results in `{statement}`"))
-                || (says(&res, &format!("in `{statement}`")) && says(&res, "there may be")),
+            says_a_lower_bound_of(&res, statement)
+                && says(&res, &format!("in `{statement}`"))
+                && says(&res, "there may be"),
             "`{q}`: {:?}",
             messages(&res)
         );
@@ -585,16 +612,12 @@ fn a_core_statement_keeps_a_row_of_every_symbol_in_any_order() {
 /// A statement read alone counts its symbols over the rows it read to the
 /// budget, and no step before knows its symbols: when BIG_M's rows come
 /// first and fill the budget, the look past them finds the tiny macros and
-/// the statement is cut ("too many results"), never shown in part without
+/// the statement is cut ("at least N"), never with not every instance read without
 /// a row of each symbol.
 #[test]
 fn a_lone_statement_never_says_a_symbol_is_here_without_a_row_of_it() {
     let q = r#"macro(g"*i*")"#;
     every_symbol_said_to_be_here_has_a_row_at(q, 4);
     let res = run_query_with_read_cap(FIXTURE, q, 4);
-    assert!(
-        says(&res, r#"too many results in `macro(g"*i*")`"#),
-        "{:?}",
-        messages(&res)
-    );
+    assert_eq!(messages(&res), vec![at_least_of_the_answer(&res, q)],);
 }

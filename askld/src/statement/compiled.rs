@@ -181,9 +181,9 @@
 //! # Readings the design does not settle
 //!
 //! - A4's reading "phase R still runs" is replaced (unit A4c, above).  A
-//!   "too many results" (`Truncation`) warning of a compiled statement that
-//!   kept its own read is still dropped: the compiled read says its own
-//!   (the "at least N" notice).
+//!   `Truncation` warning of a compiled statement that kept its own read
+//!   is still dropped: the compiled read says its own (the "at least N"
+//!   notice).
 //! - The notes of a neighbour that empties a statement ("matched symbols,
 //!   but none of them relate to …", "`some …` found nothing that relates to
 //!   …") are said for a compiled core of two
@@ -1323,30 +1323,10 @@ async fn mark_that_matches(
 
 /// The "at least N" notice of a statement a cut walk left a lower bound of,
 /// N the SYMBOLS it shows (unit U2: the read cap counts symbols, each with
-/// every row the statement has of it).  OPEN (A4): the design gives the
-/// words "at least N" and no sentence.
+/// every row the statement has of it): [`Diagnostic::at_least`], the one
+/// text for a lower bound, at the statement.
 pub(crate) fn at_least(statement: &Statement, symbols: usize) -> Diagnostic {
-    let span = statement.command().query_statement_span().clone();
-    let text = span.as_str().trim().to_string();
-    // A cut statement that kept nothing: "at least 0" would count what was
-    // not found, so it says that nothing was found and that there may be
-    // some (the owner's wording, 2026-12-04).
-    let found = if symbols == 0 {
-        format!("none found in `{text}` within the read's limit; there may be some")
-    } else {
-        format!(
-            "at least {symbols} {} in `{text}`: the read that found them stopped at its limit, \
-             so each is a true match and there may be more",
-            if symbols == 1 { "symbol" } else { "symbols" }
-        )
-    };
-    Diagnostic::truncation(
-        span,
-        format!(
-            "{found}. Narrow it with a name or glob, a type filter, `hide(...)`, \
-             `project(...)`, or fewer hops"
-        ),
-    )
+    Diagnostic::at_least(statement.command().query_statement_span().clone(), symbols)
 }
 
 /// How many symbols a selection shows: what [`at_least`] counts.
@@ -1523,7 +1503,7 @@ async fn compile_core(
             let k = by_tag
                 .remove(&v)
                 .expect("the read keeps every statement of the core");
-            // Shown in part (unit U2b): every symbol, rows past the budget.
+            // Not every instance read (unit U2b): every symbol, rows past the budget.
             // A lower bound of rows for whatever binds it, said as such.
             let lower_bound = k.cut || k.in_part || core_cut_by_label;
             let in_part = k.in_part && !core_cut_by_label;
@@ -1657,7 +1637,7 @@ async fn compile_core(
                     .retain(|w| w.kind != DiagnosticKind::Truncation);
             }
             if in_part {
-                state.warnings.push(Diagnostic::shown_in_part(
+                state.warnings.push(Diagnostic::not_every_instance(
                     statement.command().query_statement_span().clone(),
                     symbols_shown(&selection),
                 ));
