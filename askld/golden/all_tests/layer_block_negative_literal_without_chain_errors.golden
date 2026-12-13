@@ -8,7 +8,7 @@ error:
      --> 1:1
       |
     1 | layer { ephemeral_instance(symbol_id=-5, object_id=1, start=76000, end=76100, instance_type=1) }
-      | ^----------------------------------------------------------------------------------------------^
+      | ^----^
       |
       = layer block references ephemeral (negative) ids but no ephemeral context exists before this statement
 layers:

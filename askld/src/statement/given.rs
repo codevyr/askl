@@ -359,12 +359,9 @@ enum SourceRows {
 }
 
 fn failed_to_read(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
-    pest::error::Error::new_from_span(
-        pest::error::ErrorVariant::CustomError {
-            message: format!("Failed to read {what}: {e}"),
-        },
-        statement.command().place().as_pest_span(),
-    )
+    statement
+        .command()
+        .failed(format!("Failed to read {what}: {e}"))
 }
 
 /// THE READ OF A MATERIALISED SOURCE'S LAYER (unit C3): the instances of the

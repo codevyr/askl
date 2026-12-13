@@ -8,7 +8,7 @@ error:
      --> 1:1
       |
     1 | layer { ephemeral_symbol(name="ghost", project_id=424242, symbol_type=1) }
-      | ^------------------------------------------------------------------------^
+      | ^----^
       |
       = ephemeral_symbol: project_id 424242 does not match any visible project
 layers:

@@ -162,3 +162,111 @@ fn a_time_limit_that_runs_out_names_the_statement_it_stopped_in() {
         assert_eq!(stands_at(&err), ((2, 3), (2, 10)), "at `\"main\"`: {err}");
     });
 }
+
+// ---- Unit N10: an error of a statement's own work (its read, its
+// materialisation, its probe) stands at the statement's words, where every
+// message about a statement stands (`Command::place`), not at its whole text
+// with its braces. ----
+
+/// Run `query` on fixture A over connections whose PostgreSQL statement
+/// timeout is 1 ms, so the first read that reaches the database fails.  The
+/// reads of `warm`, run first on an ordinary pool sharing the same SQL result
+/// cache, are answered from that cache and do not fail.  The error.
+fn first_failed_read(warm: &str, query: &str) -> pest::error::Error<crate::parser::Rule> {
+    let mut rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let url = get_shared_db_url(TEST_INPUT_A);
+        let roots = crate::test_util::get_shared_index(TEST_INPUT_A)
+            .await
+            .load_root_layers()
+            .await
+            .unwrap();
+        let cache =
+            index::db_diesel::SqlResultCache::new(index::db_diesel::DEFAULT_SQL_CACHE_BYTES);
+        if !warm.is_empty() {
+            let index = index::db_diesel::Index::connect(url)
+                .await
+                .unwrap()
+                .with_sql_cache(cache.clone());
+            let cfg = ControlFlowGraph::from_symbols(index);
+            let mut ctx = ExecutionContext::new(roots.clone());
+            let warmed = parse(warm).unwrap().execute(&mut ctx, &cfg).await;
+            assert!(warmed.is_ok(), "`{warm}` runs");
+        }
+        let index = create_index_with_timeout(url, 1)
+            .await
+            .with_sql_cache(cache);
+        let cfg = ControlFlowGraph::from_symbols(index);
+        let mut ctx = ExecutionContext::new(roots);
+        match parse(query).unwrap().execute(&mut ctx, &cfg).await {
+            Err(err) => err,
+            Ok(_) => panic!("`{query}` fails on its first read"),
+        }
+    })
+}
+
+/// Where `words`, written once on the one line of `query`, stand.  A
+/// statement's words run up to its braces, the space before them included.
+fn the_words(query: &str, words: &str) -> ((usize, usize), (usize, usize)) {
+    assert_eq!(
+        query.matches(words).count(),
+        1,
+        "`{words}` once in `{query}`"
+    );
+    let start = query.find(words).unwrap();
+    ((1, start + 1), (1, start + words.len() + 1))
+}
+
+/// A probe that fails stands at the words of its statement: a top-level
+/// statement, not its braces.
+#[test]
+fn a_failed_probe_stands_at_the_words_of_a_top_level_statement() {
+    let query = r#""main" { "b" }"#;
+    let err = first_failed_read("", query);
+    assert!(
+        err.to_string().contains("cardinality probe failed"),
+        "{err}"
+    );
+    assert_eq!(stands_at(&err), the_words(query, r#""main" "#), "{err}");
+}
+
+/// The same for a nested statement: the words of `"b"`, not `"b" { "c" }`
+/// (the probe of `"main"` is answered from the cache).
+#[test]
+fn a_failed_probe_stands_at_the_words_of_a_nested_statement() {
+    let query = r#""main" { "b" { "c" } }"#;
+    let err = first_failed_read(r#""main""#, query);
+    assert!(
+        err.to_string().contains("cardinality probe failed"),
+        "{err}"
+    );
+    assert_eq!(stands_at(&err), the_words(query, r#""b" "#), "{err}");
+}
+
+/// A materialisation that fails stands at the words of its statement, at
+/// the top level and nested.
+#[test]
+fn a_failed_materialisation_stands_at_the_words_of_its_statement() {
+    for (query, words) in [
+        (r#"search("n10_top") { }"#, r#"search("n10_top") "#),
+        (
+            r#"{ search("n10_nested") { } }"#,
+            r#"search("n10_nested") "#,
+        ),
+    ] {
+        let err = first_failed_read("", query);
+        assert_eq!(stands_at(&err), the_words(query, words), "{err}");
+    }
+}
+
+/// A statement that wrote no words stands at its whole text: the read of
+/// `{ }` from its neighbour (the reads of `"main"` are answered from the
+/// cache).
+#[test]
+fn a_failed_read_of_a_statement_without_words_stands_at_its_text() {
+    let query = r#""main" { { } }"#;
+    let err = first_failed_read(r#""main""#, query);
+    assert!(err.to_string().contains("Failed to read"), "{err}");
+    assert_eq!(stands_at(&err), ((1, 10), (1, 13)), "{err}");
+}

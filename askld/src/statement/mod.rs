@@ -1618,14 +1618,7 @@ impl Statement {
             Self::collect_has_edges(ctx, &shown, &shown_nodes, &cfg.index),
         )
         .await
-        .map_err(|e| {
-            pest::error::Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: e.to_string(),
-                },
-                self.command.place().as_pest_span(),
-            )
-        })?;
+        .map_err(|e| self.command.failed(e.to_string()))?;
 
         Ok(ExecutionResult::new(
             NodeList(node_map.into_values().collect()),

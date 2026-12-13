@@ -385,12 +385,7 @@ pub(crate) async fn read(
 }
 
 fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::Error<Rule> {
-    pest::error::Error::new_from_span(
-        pest::error::ErrorVariant::CustomError {
-            message: format!("Failed to {what}: {e}"),
-        },
-        statement.command().place().as_pest_span(),
-    )
+    statement.command().failed(format!("Failed to {what}: {e}"))
 }
 
 /// Install what a read gave `statement`: its selection, on each of its

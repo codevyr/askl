@@ -328,6 +328,19 @@ impl Command {
         self.words.as_ref().unwrap_or_else(|| self.span())
     }
 
+    /// THE ERROR OF THE STATEMENT'S OWN WORK (unit N10): its read, its
+    /// materialisation, its probe failed with `message`.  It stands where
+    /// every message about the statement stands ([`Self::place`]), not at
+    /// its whole text with its braces and the statements in them.
+    pub fn failed(&self, message: impl Into<String>) -> pest::error::Error<Rule> {
+        pest::error::Error::new_from_span(
+            pest::error::ErrorVariant::CustomError {
+                message: message.into(),
+            },
+            self.place().as_pest_span(),
+        )
+    }
+
     /// THE NAME OF A STATEMENT IN A MESSAGE (unit N6), the one function every
     /// message that names a statement calls: its words; a statement that
     /// wrote none is named by its text as written (`{ }`, `{ "lock" }`,
@@ -705,14 +718,7 @@ impl Command {
             return Ok(MaterialiseOutcome::empty());
         }
 
-        let to_pest = |e: anyhow::Error| {
-            pest::error::Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: e.to_string(),
-                },
-                self.span().as_pest_span(),
-            )
-        };
+        let to_pest = |e: anyhow::Error| self.failed(e.to_string());
 
         // The statement's filter conjunction, so layer-aware selectors can
         // mix it into their cache key and apply its `compose_objects` to
@@ -845,14 +851,7 @@ impl Command {
         let mut warnings = phase1_warnings;
         let mut selections = vec![];
 
-        let to_pest = |e: anyhow::Error| {
-            pest::error::Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: e.to_string(),
-                },
-                self.span().as_pest_span(),
-            )
-        };
+        let to_pest = |e: anyhow::Error| self.failed(e.to_string());
 
         // Layer-aware selectors (those whose `has_layer_spec()` was true)
         // read from the Phase-M-materialised layer's contents; all other
@@ -1184,14 +1183,7 @@ impl Command {
                         .index
                         .has_symbol_matching(probe, eph)
                         .await
-                        .map_err(|e| {
-                            pest::error::Error::new_from_span(
-                                pest::error::ErrorVariant::CustomError {
-                                    message: e.to_string(),
-                                },
-                                self.span().as_pest_span(),
-                            )
-                        })?;
+                        .map_err(|e| self.failed(e.to_string()))?;
                     if !found {
                         warnings.push(Diagnostic::no_match(
                             Span::from_pest(sel.span(), self.span().input()),

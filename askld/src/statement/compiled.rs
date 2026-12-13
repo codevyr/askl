@@ -1353,12 +1353,7 @@ pub(super) fn failed(
     what: &str,
     e: anyhow::Error,
 ) -> pest::error::Error<Rule> {
-    pest::error::Error::new_from_span(
-        pest::error::ErrorVariant::CustomError {
-            message: format!("Failed to {what}: {e}"),
-        },
-        statement.command().place().as_pest_span(),
-    )
+    statement.command().failed(format!("Failed to {what}: {e}"))
 }
 
 /// Compile the cores of one top-level statement ([`TreePlan`]): read each,

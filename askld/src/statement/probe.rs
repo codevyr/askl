@@ -112,12 +112,9 @@ pub(super) async fn wave_zero(
     let outcomes = futures::future::join_all(futs).await;
     for ((statement, _), outcome) in probed.iter().zip(outcomes) {
         let outcome = outcome.map_err(|e| {
-            pest::error::Error::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: format!("cardinality probe failed: {e}"),
-                },
-                statement.command().span().as_pest_span(),
-            )
+            statement
+                .command()
+                .failed(format!("cardinality probe failed: {e}"))
         })?;
         let text = statement
             .command()
