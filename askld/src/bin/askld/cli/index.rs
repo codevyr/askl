@@ -152,7 +152,7 @@ fn resolve_project_selector(id: Option<i32>, name: Option<String>) -> Result<Pro
         (Some(_), Some(_)) => Err(anyhow!("Use either --id or --name")),
         (Some(id), None) => Ok(ProjectSelector::Id(id)),
         (None, Some(name)) => Ok(ProjectSelector::Name(name)),
-        (None, None) => Err(anyhow!("Missing project selector; use --id or --name")),
+        (None, None) => Err(anyhow!("Missing project: use --id or --name")),
     }
 }
 

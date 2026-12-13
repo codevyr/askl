@@ -1,0 +1,34 @@
+# golden answers of leftover_wordings_test::a_layer_label_refusal_stands_at_the_words; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact leftover_wordings_test::a_layer_label_refusal_stands_at_the_words ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
+error:
+     --> 1:1
+      |
+    1 | layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
+      | ^----^
+      |
+      = label `nolabel` is not defined: define it with `@nolabel` on an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    layer { ephemeral_ref(to_symbol="@c", from_object=1, start=1, end=2) }; @c search("foo")
+error:
+     --> 1:1
+      |
+    1 | layer { ephemeral_ref(to_symbol="@c", from_object=1, start=1, end=2) }; @c search("foo")
+      | ^----^
+      |
+      = label `c` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

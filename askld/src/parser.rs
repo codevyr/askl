@@ -235,20 +235,67 @@ impl PositionalArgument {
 
 /// Rename grammar rules to what a query author would call them, so pest's
 /// "expected ..." lists read as the language rather than as grammar
-/// internals — `expected a quoted string, a glob string, an integer, or a
-/// boolean`, not `expected prefixed_string, integer, or boolean`.
-fn name_rules_for_humans(err: Error<Rule>) -> Error<Rule> {
-    err.renamed_rules(|rule| match rule {
-        Rule::quoted_string => "a quoted string".to_string(),
-        Rule::prefixed_string | Rule::string_prefix => "a glob string (g\"...\")".to_string(),
-        Rule::integer => "an integer".to_string(),
-        Rule::boolean => "a boolean (true or false)".to_string(),
-        Rule::ident => "a verb name".to_string(),
-        Rule::named_argument => "a named argument".to_string(),
-        Rule::positional_argument => "a positional argument".to_string(),
-        Rule::statement => "a statement".to_string(),
-        other => format!("{:?}", other),
-    })
+/// internals -- `expected a quoted string, a glob string, an integer, or a
+/// boolean`, not `expected prefixed_string, integer, or boolean`.  THE ONE
+/// PLACE a rule's name becomes words: a rule a list can name has its words
+/// here, and a name two rules share is listed once.
+fn name_rules_for_humans(mut err: Error<Rule>) -> Error<Rule> {
+    fn named(rule: &Rule) -> String {
+        match rule {
+            Rule::quoted_string => "a quoted string".to_string(),
+            Rule::prefixed_string | Rule::string_prefix => "a glob string (g\"...\")".to_string(),
+            Rule::integer => "an integer".to_string(),
+            Rule::boolean => "a boolean (true or false)".to_string(),
+            Rule::ident => "a word".to_string(),
+            Rule::verb | Rule::compound_filter => "a word or a name".to_string(),
+            Rule::group => "a group (`( … )`)".to_string(),
+            Rule::scope => "braces (`{ … }`)".to_string(),
+            Rule::forced_word => "a relationship word".to_string(),
+            Rule::named_argument => "a named argument".to_string(),
+            Rule::positional_argument => "a positional argument".to_string(),
+            Rule::statement => "a statement".to_string(),
+            Rule::not_kw => "`not`".to_string(),
+            Rule::or_kw => "`or`".to_string(),
+            Rule::and_kw => "`and`".to_string(),
+            Rule::union_kw => "`union`".to_string(),
+            Rule::where_kw => "`where`".to_string(),
+            Rule::EOI => "the end of the query".to_string(),
+            other => format!("{:?}", other),
+        }
+    }
+    fn listed(rules: &[Rule]) -> String {
+        let mut names: Vec<String> = Vec::new();
+        for rule in rules {
+            let name = named(rule);
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        match names.as_slice() {
+            [one] => one.clone(),
+            [a, b] => format!("{a} or {b}"),
+            [first @ .., last] => format!("{}, or {last}", first.join(", ")),
+            [] => String::new(),
+        }
+    }
+    if let pest::error::ErrorVariant::ParsingError {
+        positives,
+        negatives,
+    } = &err.variant
+    {
+        let message = match (positives.is_empty(), negatives.is_empty()) {
+            (false, false) => format!(
+                "unexpected {}; expected {}",
+                listed(negatives),
+                listed(positives)
+            ),
+            (true, false) => format!("unexpected {}", listed(negatives)),
+            (false, true) => format!("expected {}", listed(positives)),
+            (true, true) => "unknown parsing error".to_string(),
+        };
+        err.variant = pest::error::ErrorVariant::CustomError { message };
+    }
+    err
 }
 
 /// How deep a query may nest: the scopes (`{ }`) and groups (`( )`) open at

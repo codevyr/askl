@@ -494,7 +494,7 @@ fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
         let what = if other.is_type_word() {
             "a type"
         } else if other.as_selector().is_some() {
-            "a selector"
+            "a name"
         } else {
             "a filter"
         };

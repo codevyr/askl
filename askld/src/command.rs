@@ -973,8 +973,10 @@ impl Command {
                 if selection.cut() && !capped_warned {
                     capped_warned = true;
                     warnings.push(Diagnostic::cut_read(
-                        Span::from_pest(selector.span(), self.span().input()),
+                        self.place().clone(),
+                        &self.name(),
                         &selection,
+                        selector.narrowed_by(),
                     ));
                 }
                 if selection.is_empty() {
@@ -1044,16 +1046,13 @@ impl Command {
                 .into_inner();
 
             if selection.cut() && !capped_warned {
-                // Said at the first term, of all the terms the read fused:
-                // what it kept matches one of them, not the first alone.
-                let input = self.span().input();
-                let start = fused.iter().map(|s| s.span().start()).min().unwrap_or(0);
-                let end = fused.iter().map(|s| s.span().end()).max().unwrap_or(0);
-                let all = Diagnostic::quote(&input[start..end]);
-                warnings.push(Diagnostic::cut_read_of(
-                    Span::from_pest(fused[0].span(), input.clone()),
-                    &all,
+                // Of the statement, at its words: what the read kept matches
+                // one of the terms it fused, not the first alone.
+                warnings.push(Diagnostic::cut_read(
+                    self.place().clone(),
+                    &self.name(),
                     &selection,
+                    Diagnostic::NARROW,
                 ));
             }
 

@@ -1,8 +1,5 @@
+use crate::span::Span;
 use crate::verb::Args;
-use crate::{
-    execution_state::{DependencyKind, DependencyRole},
-    span::Span,
-};
 use anyhow::{bail, Result};
 use async_trait::async_trait;
 use index::db_diesel::{CompositeFilter, EphContext, Index, ScopeContext, Selection};
@@ -111,13 +108,6 @@ impl Verb for UserVerb {
 
 #[async_trait(?Send)]
 impl Selector for UserVerb {
-    fn dependency_kind(&self, role: DependencyRole) -> DependencyKind {
-        match role {
-            DependencyRole::User => DependencyKind::Necessary,
-            _ => DependencyKind::Sufficient,
-        }
-    }
-
     async fn select_from_all_impl(
         &self,
         _cfg: &ControlFlowGraph,
@@ -227,17 +217,17 @@ pub(crate) struct Held {
     /// A statement that stands for instances, whose instances it holds, was
     /// not every instance read (unit U2b): every symbol is here, some of the instances
     /// are not.
-    in_part: bool,
+    not_every_instance_read: bool,
 }
 
 impl Held {
     /// Add what `provider` ended with, `rows`.
     pub(crate) fn add(&mut self, provider: &Statement, rows: &Selection) {
         let marked = provider.stands_for_symbols();
-        if rows.shown_in_part() {
+        if rows.not_every_instance_read() {
             // Every symbol is here: a marked statement's rows stand for
             // every instance of them, so only an unmarked one's are short.
-            self.in_part |= !marked;
+            self.not_every_instance_read |= !marked;
         } else {
             self.cut |= rows.cut();
         }
@@ -259,7 +249,7 @@ impl Held {
     /// be missing; an unmarked use stands for the instances, so it is too
     /// when one of them may be (a statement with not every instance read, unit U2b).
     pub(crate) fn cut(&self, marked: bool) -> bool {
-        self.cut || (!marked && self.in_part)
+        self.cut || (!marked && self.not_every_instance_read)
     }
 
     /// Whether it holds nothing.

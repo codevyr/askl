@@ -60,6 +60,8 @@ mod hiding_order_test;
 #[cfg(test)]
 mod label_order_test;
 #[cfg(test)]
+mod leftover_wordings_test;
+#[cfg(test)]
 mod listing_exclusion_test;
 #[cfg(test)]
 mod listing_mode_test;

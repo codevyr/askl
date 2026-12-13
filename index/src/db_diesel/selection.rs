@@ -551,8 +551,8 @@ pub struct Selection {
     /// ([`super::read_limit::CapOutcome::InPart`]).  Its symbols are all
     /// there ([`Self::symbol_ids`] is whole); its rows are a lower bound, so
     /// what is read from them is too.  Never true unless `capped` is: set
-    /// by [`Self::mark_in_part`], cleared by [`Self::mark_cut`].
-    in_part: bool,
+    /// by [`Self::mark_not_every_instance_read`], cleared by [`Self::mark_cut`].
+    not_every_instance_read: bool,
     /// How far each family was read; see [`FamilyRead`].
     pub families: FamilyReads,
 }
@@ -566,7 +566,7 @@ impl Selection {
             has_parents: Vec::new(),
             has_children: Vec::new(),
             capped: false,
-            in_part: false,
+            not_every_instance_read: false,
             families: FamilyReads::default(),
         }
     }
@@ -581,23 +581,23 @@ impl Selection {
     /// symbols may be missing.
     pub fn mark_cut(&mut self) {
         self.capped = true;
-        self.in_part = false;
+        self.not_every_instance_read = false;
     }
 
     /// Record that every symbol of the statement is here and some are shown
     /// in part (unit U2b): a lower bound of rows, whole in symbols.  A
     /// selection already cut in symbols stays so.
-    pub fn mark_in_part(&mut self) {
+    pub fn mark_not_every_instance_read(&mut self) {
         if !self.capped {
             self.capped = true;
-            self.in_part = true;
+            self.not_every_instance_read = true;
         }
     }
 
     /// Whether this selection is cut only in rows: every symbol is here,
     /// not every instance of some read.
-    pub fn shown_in_part(&self) -> bool {
-        self.capped && self.in_part
+    pub fn not_every_instance_read(&self) -> bool {
+        self.capped && self.not_every_instance_read
     }
 
     /// Set-union merge: `extend` is idempotent, so a selection stored under
@@ -613,8 +613,8 @@ impl Selection {
     /// the same instances remain two rows.
     pub fn extend(&mut self, other: Selection) {
         // In part while every operand that is cut is cut in rows only.
-        let in_part = |s: &Selection| !s.capped || s.in_part;
-        let part = in_part(self) && in_part(&other);
+        let not_every_instance_read = |s: &Selection| !s.capped || s.not_every_instance_read;
+        let part = not_every_instance_read(self) && not_every_instance_read(&other);
         let other_capped = other.capped;
         // A selection with no rows makes no claim about any row, so it is the
         // identity of the union: the other side's reads stand as they are.
@@ -673,7 +673,7 @@ impl Selection {
             (hc.parent_instance.id, hc.child_instance.id)
         });
         self.capped |= other_capped;
-        self.in_part = self.capped && part;
+        self.not_every_instance_read = self.capped && part;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -687,7 +687,7 @@ impl Selection {
     pub fn symbol_ids(&self) -> Operand<SymbolId> {
         Operand::as_given(
             self.nodes.iter().map(SelectionNode::symbol_id).collect(),
-            self.cut() && !self.shown_in_part(),
+            self.cut() && !self.not_every_instance_read(),
         )
     }
 
@@ -1096,28 +1096,28 @@ mod tests {
     #[test]
     fn a_selection_shown_in_part_is_whole_in_symbols() {
         let mut part = Selection::new();
-        part.mark_in_part();
-        assert!(part.cut() && part.shown_in_part());
+        part.mark_not_every_instance_read();
+        assert!(part.cut() && part.not_every_instance_read());
         assert!(!part.symbol_ids().is_cut());
         assert!(part.instance_ids().is_cut());
 
         let mut whole = Selection::new();
         whole.extend(part.clone());
-        assert!(whole.cut() && whole.shown_in_part());
+        assert!(whole.cut() && whole.not_every_instance_read());
 
         let mut cut = Selection::new();
         cut.mark_cut();
         let mut both = part.clone();
         both.extend(cut.clone());
-        assert!(both.cut() && !both.shown_in_part());
+        assert!(both.cut() && !both.not_every_instance_read());
         assert!(both.symbol_ids().is_cut());
 
         // A symbol-level cut is not undone by a later "in part".
-        cut.mark_in_part();
-        assert!(!cut.shown_in_part());
+        cut.mark_not_every_instance_read();
+        assert!(!cut.not_every_instance_read());
         // And a cut said of an in-part selection makes it cut in symbols.
         part.mark_cut();
-        assert!(!part.shown_in_part());
+        assert!(!part.not_every_instance_read());
     }
 
     /// A family read under its limit is whole; one read to its limit is cut.

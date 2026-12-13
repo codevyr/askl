@@ -1974,8 +1974,9 @@ fn legend_lines(text: &str) -> Vec<(usize, &str)> {
 /// context entry's kind at seven spaces), the role after `role`, a bare word
 /// (a flag, a path, a cache branch or outcome), a key (`k=`) and the word
 /// after it (`k=w`; a flag after a key, `root=none`, is the flag), the mode
-/// in the type.  The query's words are not tokens: what is quoted, the
-/// relationship words, the row types, numbers and value names.
+/// in the type; a relationship word, `has` of `has|refs`, a bare word too
+/// (unit N12).  The query's words are not tokens: what is quoted, the row
+/// types, numbers and value names.
 fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
     use crate::explain::vocab::Flag;
     let relationship = |w: &str| {
@@ -1987,6 +1988,11 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
     let mut add = |group: &str, token: String| {
         tokens.insert((group.to_string(), token));
     };
+    let words = |w: &str, add: &mut dyn FnMut(&str, String)| {
+        for word in w.split('|') {
+            add("word", word.to_string());
+        }
+    };
     let attr_tokens = |part: &str, add: &mut dyn FnMut(&str, String)| {
         if let Some((key, value)) = part.split_once('=') {
             add("key", format!("{key}="));
@@ -1995,7 +2001,11 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
             }
             for atom in value.split(',') {
                 let word = atom.split_once(':').map_or(atom, |(w, _)| w);
-                if !is_word(word) || relationship(word) {
+                if relationship(word) {
+                    words(word, add);
+                    continue;
+                }
+                if !is_word(word) {
                     continue;
                 }
                 if flag(word) {
@@ -2004,7 +2014,9 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
                     add("key", format!("{key}={word}"));
                 }
             }
-        } else if is_word(part) && !relationship(part) {
+        } else if relationship(part) {
+            words(part, add);
+        } else if is_word(part) {
             add("word", part.to_string());
         }
     };
@@ -2070,7 +2082,12 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
                     let word = parts.next().unwrap();
                     if op_group == "field" && op == "role" {
                         add("role", word.clone());
-                    } else if !relationship(word) {
+                    } else if op_group == "op" && op == "arm" {
+                        // The relation an arm walks (`refs`, `has`), which
+                        // the operation's own meaning names.
+                    } else if relationship(word) {
+                        words(word, &mut add);
+                    } else {
                         add("word", word.clone());
                     }
                 }

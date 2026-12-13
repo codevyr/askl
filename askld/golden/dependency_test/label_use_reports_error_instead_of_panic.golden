@@ -14,7 +14,7 @@ error:
     4 |         {use("a")}
       |          ^------^
       |
-      = Label 'a' not found for user selector
+      = label `a` is not defined: define it with `@a` on an earlier statement, separated by `;`
 layers:
 probes:
 sql:

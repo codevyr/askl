@@ -546,8 +546,10 @@ pub(super) async fn give_lone(
                         .get_state_mut()
                         .warnings
                         .push(Diagnostic::cut_read(
-                            crate::span::Span::from_pest(selector.span(), command.span().input()),
+                            command.place().clone(),
+                            &command.name(),
                             sel,
+                            selector.narrowed_by(),
                         ));
                 }
                 selector_state_with(&mut ctx.registry, selector, |state| {

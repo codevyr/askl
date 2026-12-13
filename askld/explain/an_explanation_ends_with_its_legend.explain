@@ -165,10 +165,14 @@ legend:
      key   work=                on a placed read, what the estimator said it reads before it ran: per arm of a walk (one for an own read), in order; on an alternative, per read its way would make (its own rows first when it reads them, then each arm of each walk from rows in hand, outward), in order; the rows over the budget they are a share of, rows/budget; the rows n measured, l..h or ..h a bound, l.. at least l, ~g a guess, ? unknown
      word  bare                 no relationship word was written: the edge read is the bare one
      word  cached_read          a read through the result cache
+     word  declares             the relationship word declares: asks for what the invocations of a macro declared
      word  fenced               read apart, as a materialised part of the SQL statement: on an arm, read no further than its budget
+     word  has                  the relationship word has: asks for containment, the parent contains the child
+     word  holds                the relationship word holds: asks for what a slot holds, the functions stored in a struct field or the implementations of an interface method
      word  nolimit              no limit: it returns what it asks for
      word  none                 nothing: no statement, no term, no relationship, no walk counted
      word  persistent           the persistent half of a layered read
      word  plain                the plain branch: no layer
+     word  refs                 the relationship word refs: asks for ordinary references, a token of the parent names the child (not what a macro declares or a slot holds)
      word  top                  at the top level: in no statement's braces
      mode  whole                it holds every row it asks for

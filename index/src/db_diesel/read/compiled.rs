@@ -199,8 +199,8 @@
 //! the rows returned carry no symbol, so the engine cannot count them.  A
 //! CUT SAYS WHAT IS MISSING (unit U2b): when its rows ran past the budget
 //! with every symbol found (the symbols are counted over all its
-//! survivors), it has NOT EVERY INSTANCE READ, a second mark, `(-tag, IN_PART)`
-//! ([`CoreKept::in_part`]): every symbol is there, some with only some of
+//! survivors), it has NOT EVERY INSTANCE READ, a second mark, `(-tag, NOT_EVERY_INSTANCE_READ)`
+//! ([`CoreKept::not_every_instance_read`]): every symbol is there, some with only some of
 //! their rows, and what is read out from it is cut.  A symbol can still bring many rows (a name
 //! referred to brings every row of it: `init_module`, 9,714), and a cap on
 //! rows cut answers whole in symbols.
@@ -675,7 +675,7 @@ pub struct CoreKept {
     /// kept-rows budget with every symbol found (at most `cap`, counted
     /// over all its survivors): every symbol is here, some with only some
     /// of their rows.  What is read out from it is cut.
-    pub in_part: bool,
+    pub not_every_instance_read: bool,
 }
 
 /// WHAT SURVIVES BELOW A STATEMENT WALKED TO FROM ITS CHILD (unit N2): its
@@ -1247,10 +1247,10 @@ struct Steps<'a> {
     /// past its budget; `-(BELOW_TAG + t)` the rows below `t`
     /// ([`CoreBelow`]) past the cap.
     marks: Vec<(i64, String)>,
-    /// Rows `(-tag, IN_PART)` the outer query returns when the statement
+    /// Rows `(-tag, NOT_EVERY_INSTANCE_READ)` the outer query returns when the statement
     /// tagged `tag` (or `BELOW_TAG + t`) kept every symbol and ran past the
     /// kept-rows budget ([`Steps::kept_to_cap`], unit U2b): not every instance read.
-    in_part: Vec<(i64, String)>,
+    not_every_instance_read: Vec<(i64, String)>,
     /// What the read returns when the root kept no row (unit A5c), each
     /// `(fact, condition)`: see [`CoreFact`].
     facts: Vec<(CoreFact, String)>,
@@ -1266,9 +1266,9 @@ struct Steps<'a> {
 }
 
 /// The id of a mark row that says a statement has not every instance read (unit U2b):
-/// `(-tag, IN_PART)`.  Negative, so never a fact's code (positive) nor the
+/// `(-tag, NOT_EVERY_INSTANCE_READ)`.  Negative, so never a fact's code (positive) nor the
 /// cut mark's (0).
-const IN_PART: i64 = -1;
+const NOT_EVERY_INSTANCE_READ: i64 = -1;
 
 /// The rows of [`CoreBelow`] are tagged by their statement's tag plus this:
 /// a statement's rows have its tag (a plan value, far smaller), the marks
@@ -1549,7 +1549,7 @@ impl Steps<'_> {
     /// those symbols, tested against them by a hash (unit Q3) and bounded
     /// by the kept-rows budget.  Two marks of tag `mark` (negated), unit
     /// U2b: `(-mark, 0)` says symbols are missing (more than `cap`);
-    /// `(-mark, IN_PART)` that the rows ran past the budget, so some of the
+    /// `(-mark, NOT_EVERY_INSTANCE_READ)` that the rows ran past the budget, so some of the
     /// symbols kept have not every instance read (all of them, when the first mark is
     /// not given: the symbols step counted every survivor).  No order:
     /// which symbols a cut keeps is the executor's (cut reads stay
@@ -1618,7 +1618,7 @@ impl Steps<'_> {
         ));
         // The budget ran out: what `plain` read says so, whichever rows
         // are kept.
-        self.in_part.push((
+        self.not_every_instance_read.push((
             -mark,
             format!("(SELECT count(*) FROM {plain}) >= {rows_limit}"),
         ));
@@ -2854,7 +2854,7 @@ impl CoreRead {
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
-            in_part: Vec::new(),
+            not_every_instance_read: Vec::new(),
             facts: Vec::new(),
             root: self.root.tag,
             below: Vec::new(),
@@ -2894,8 +2894,10 @@ impl CoreRead {
                         format!("(SELECT ({tag})::bigint, 0::bigint WHERE {when})")
                     }),
                 )
-                .chain(steps.in_part.iter().map(|(tag, when)| {
-                    format!("(SELECT ({tag})::bigint, ({IN_PART})::bigint WHERE {when})")
+                .chain(steps.not_every_instance_read.iter().map(|(tag, when)| {
+                    format!(
+                    "(SELECT ({tag})::bigint, ({NOT_EVERY_INSTANCE_READ})::bigint WHERE {when})"
+                )
                 }))
                 .chain(steps.facts.iter().map(|(fact, when)| {
                     let (tag, code) = fact.row();
@@ -2952,7 +2954,7 @@ impl CoreRead {
             relations: Vec::new(),
             next: 0,
             marks: Vec::new(),
-            in_part: Vec::new(),
+            not_every_instance_read: Vec::new(),
             facts: Vec::new(),
             root: self.root.tag,
             below: Vec::new(),
@@ -3035,12 +3037,12 @@ impl CoreRows {
             .filter(|(tag, id)| *tag < 0 && *id == 0)
             .map(|(tag, _)| tag.unsigned_abs() as usize)
             .collect();
-        // `(-tag, IN_PART)`: every symbol kept, rows past the budget (unit
+        // `(-tag, NOT_EVERY_INSTANCE_READ)`: every symbol kept, rows past the budget (unit
         // U2b).  Below a statement it cuts, as it did before it had a mark
         // of its own: those rows are read from, never shown.
-        let in_part: HashSet<usize> = rows
+        let not_every_instance_read: HashSet<usize> = rows
             .iter()
-            .filter(|(tag, id)| *tag < 0 && *id == IN_PART)
+            .filter(|(tag, id)| *tag < 0 && *id == NOT_EVERY_INSTANCE_READ)
             .map(|(tag, _)| tag.unsigned_abs() as usize)
             .collect();
         let mut by_tag: HashMap<usize, Vec<i64>> = HashMap::new();
@@ -3065,7 +3067,7 @@ impl CoreRows {
             node: &CoreNode,
             overflow: bool,
             marked: &HashSet<usize>,
-            in_part: &HashSet<usize>,
+            not_every_instance_read: &HashSet<usize>,
             below_of: &mut HashMap<usize, Vec<i64>>,
             below: &mut Vec<CoreBelow>,
         ) {
@@ -3076,18 +3078,27 @@ impl CoreRows {
                     below.push(CoreBelow {
                         tag: line.node.tag,
                         from: node.tag,
-                        cut: overflow || marked.contains(&mark) || in_part.contains(&mark),
+                        cut: overflow
+                            || marked.contains(&mark)
+                            || not_every_instance_read.contains(&mark),
                         ids: Set::canonical(SymbolInstanceId::all(ids)),
                     });
                 }
-                walked_up(&line.node, overflow, marked, in_part, below_of, below);
+                walked_up(
+                    &line.node,
+                    overflow,
+                    marked,
+                    not_every_instance_read,
+                    below_of,
+                    below,
+                );
             }
         }
         walked_up(
             &read.root,
             overflow,
             &marked,
-            &in_part,
+            &not_every_instance_read,
             &mut below_of,
             &mut below,
         );
@@ -3095,7 +3106,7 @@ impl CoreRows {
         struct Walk<'a> {
             overflow: bool,
             marked: &'a HashSet<usize>,
-            in_part: &'a HashSet<usize>,
+            not_every_instance_read: &'a HashSet<usize>,
         }
         fn walk(
             node: &CoreNode,
@@ -3109,21 +3120,27 @@ impl CoreRows {
             // Not every instance read (unit U2b): every symbol kept, rows past the
             // budget.  What is read out from part of its rows is a lower
             // bound: cut.
-            let in_part = !cut && how.in_part.contains(&node.tag);
+            let not_every_instance_read = !cut && how.not_every_instance_read.contains(&node.tag);
             kept.push(CoreKept {
                 tag: node.tag,
                 ids: Set::canonical(SymbolInstanceId::all(ids)),
                 cut,
-                in_part,
+                not_every_instance_read,
             });
             for line in &node.beyond {
-                walk(&line.node, cut || in_part, how, by_tag, kept);
+                walk(
+                    &line.node,
+                    cut || not_every_instance_read,
+                    how,
+                    by_tag,
+                    kept,
+                );
             }
         }
         let how = Walk {
             overflow,
             marked: &marked,
-            in_part: &in_part,
+            not_every_instance_read: &not_every_instance_read,
         };
         walk(&read.root, false, &how, &mut by_tag, &mut kept);
         let held: HashSet<CoreFact> = rows
@@ -4278,7 +4295,8 @@ mod tests {
                         .iter()
                         .copied()
                         .filter(|(tag, id)| {
-                            *tag < WALKED_TAG && !(*tag < 0 && (*id == 0 || *id == IN_PART))
+                            *tag < WALKED_TAG
+                                && !(*tag < 0 && (*id == 0 || *id == NOT_EVERY_INSTANCE_READ))
                         })
                         .collect();
                     if kept.walked.iter().any(|w| w.stopped()) {
@@ -4337,7 +4355,7 @@ mod tests {
                 let mine = of_tag(rows, tag);
                 // Not every instance read (unit U2b) holds some of its rows, as a cut
                 // statement does.
-                if k.cut || k.in_part {
+                if k.cut || k.not_every_instance_read {
                     any_cut = true;
                     for row in &mine {
                         assert!(
@@ -4519,11 +4537,17 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             CoreRows::of(&read, rows)
                 .kept
                 .iter()
-                .map(|k| (k.tag, k.cut, k.in_part))
+                .map(|k| (k.tag, k.cut, k.not_every_instance_read))
                 .collect::<Vec<_>>()
         };
         assert_eq!(
-            parts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-2, IN_PART)]),
+            parts(&[
+                (1, 5),
+                (2, 6),
+                (3, 7),
+                (4, 8),
+                (-2, NOT_EVERY_INSTANCE_READ)
+            ]),
             vec![
                 (1, false, false),
                 (2, false, true),
@@ -4532,7 +4556,14 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
             ]
         );
         assert_eq!(
-            parts(&[(1, 5), (2, 6), (3, 7), (4, 8), (-2, IN_PART), (-2, 0)]),
+            parts(&[
+                (1, 5),
+                (2, 6),
+                (3, 7),
+                (4, 8),
+                (-2, NOT_EVERY_INSTANCE_READ),
+                (-2, 0)
+            ]),
             vec![
                 (1, false, false),
                 (2, true, false),
@@ -4967,15 +4998,19 @@ chained | empty | 1 | [(-1, 1), (-1, 3)]
                             assert_eq!(kept.kept.len(), other.kept.len(), "{at} {side:?}");
                             for (a, b) in kept.kept.iter().zip(&other.kept) {
                                 assert_eq!(
-                                    (a.tag, a.cut, a.in_part),
-                                    (b.tag, b.cut, b.in_part),
+                                    (a.tag, a.cut, a.not_every_instance_read),
+                                    (b.tag, b.cut, b.not_every_instance_read),
                                     "{at} {side:?}"
                                 );
-                                if !a.cut && !a.in_part {
+                                if !a.cut && !a.not_every_instance_read {
                                     assert_eq!(a.ids, b.ids, "{at} {side:?}: {} is whole", a.tag);
                                 }
                             }
-                            if kept.kept.iter().all(|k| !k.cut && !k.in_part) {
+                            if kept
+                                .kept
+                                .iter()
+                                .all(|k| !k.cut && !k.not_every_instance_read)
+                            {
                                 assert_eq!(answer_rows(ids), answer_rows(rows), "{at} {side:?}");
                             }
                         }

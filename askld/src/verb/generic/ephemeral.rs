@@ -561,7 +561,7 @@ impl Selector for LayerVerb {
         let (input_hash, selection_extra, root_batch, sel_batch) = {
             let ops = self.ops.lock().unwrap();
             if ops.is_empty() {
-                bail!("layer block must contain at least one ephemeral verb");
+                bail!(crate::verb::words::an_empty_layer());
             }
 
             // Classify each op by the ROWS it will actually emit, not by a

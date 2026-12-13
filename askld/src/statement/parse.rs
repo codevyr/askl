@@ -1,7 +1,5 @@
 use crate::command::LabeledStatements;
-use crate::execution_state::{
-    DependencyKind, DependencyRole, StatementDependency, StatementDependent,
-};
+use crate::execution_state::{DependencyRole, StatementDependency, StatementDependent};
 use crate::hierarchy::Hierarchy;
 use crate::parser::Rule;
 use crate::parser_context::ParserContext;
@@ -853,23 +851,12 @@ pub fn build_dependency_graph(
         ));
 
         // Add ourself as a dependency to the child
-        let child_dep_kind = if child
-            .command()
-            .selectors()
-            .any(|s| s.dependency_kind(DependencyRole::Child) == DependencyKind::Necessary)
-        {
-            DependencyKind::Necessary
-        } else {
-            DependencyKind::Sufficient
-        };
-
         child
             .get_state_mut()
             .dependencies
-            .push(StatementDependency::new_with_kind(
+            .push(StatementDependency::new(
                 statement.clone(),
                 DependencyRole::Child,
-                child_dep_kind,
             ));
     }
 
@@ -882,12 +869,7 @@ pub fn build_dependency_graph(
             if let Some(labeled_statements) = labeled_statements_map.get_statements(&label) {
                 labeled_statements
             } else {
-                return Err(Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!("Label '{}' not found for user selector", label),
-                    },
-                    user.span(),
-                ));
+                return Err(label_not_defined(&label, user.span()));
             };
 
         refuse_out_of_order(&statement, labeled_statements, &label, tree_of, user.span())?;
@@ -902,10 +884,9 @@ pub fn build_dependency_graph(
                 ));
 
             // Add ourself as a dependency to the labeled statement
-            state.dependencies.push(StatementDependency::new_with_kind(
+            state.dependencies.push(StatementDependency::new(
                 labeled_statement.clone(),
                 DependencyRole::User,
-                user.dependency_kind(DependencyRole::User),
             ));
         }
     }
@@ -930,25 +911,23 @@ pub fn build_dependency_graph(
             if let Some(labeled_statements) = labeled_statements_map.get_statements(&label) {
                 labeled_statements
             } else {
-                return Err(Error::new_from_span(
-                    pest::error::ErrorVariant::CustomError {
-                        message: format!(
-                            "Label '{}' not found for layer-creating verb argument",
-                            label
-                        ),
-                    },
-                    statement.command().span().as_pest_span(),
+                return Err(label_not_defined(
+                    &label,
+                    statement.command().place().as_pest_span(),
                 ));
             };
 
         // The one label order (`refuse_out_of_order`): a layer's `@label`
-        // is used as every label is.
+        // is used as every label is.  Its refusals stand at the statement's
+        // words, as every message about a statement does: the `@label` is
+        // written inside an argument of a literal, which keeps no place of
+        // its own.
         refuse_out_of_order(
             &statement,
             labeled_statements,
             &label,
             tree_of,
-            statement.command().span().as_pest_span(),
+            statement.command().place().as_pest_span(),
         )?;
 
         let label_rc: Rc<str> = Rc::from(label.as_str());
@@ -970,15 +949,27 @@ pub fn build_dependency_graph(
                 .get_state_mut()
                 .dependents
                 .push(StatementDependent::new(statement.clone(), role.clone()));
-            state.dependencies.push(StatementDependency::new_with_kind(
-                labeled_statement.clone(),
-                role,
-                DependencyKind::Necessary,
-            ));
+            state
+                .dependencies
+                .push(StatementDependency::new(labeled_statement.clone(), role));
         }
     }
 
     Ok(())
+}
+
+/// THE REFUSAL OF A LABEL USED AND NOT DEFINED, the one sentence for `#l`,
+/// `use("l")` and a `@l` in a `layer { }` block, at `span`.
+fn label_not_defined(label: &str, span: pest::Span<'_>) -> pest::error::Error<Rule> {
+    Error::new_from_span(
+        pest::error::ErrorVariant::CustomError {
+            message: format!(
+                "label `{label}` is not defined: define it with `@{label}` on an earlier \
+                 statement, separated by `;`"
+            ),
+        },
+        span,
+    )
 }
 
 /// THE LABEL ORDER (roadmap unit L3; `1-semantics.md` law 12): a label is

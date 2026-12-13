@@ -67,6 +67,10 @@ pub(in crate::verb) struct SearchSelector {
 
 impl SearchSelector {
     pub(in crate::verb) const NAME: &'static str = "search";
+    /// How to narrow a search, by its own words: a name or a test beside it
+    /// is refused (it takes `where`), and its matches are never of a type.
+    const NARROW: &'static str =
+        "more specific text, `whole_word=true`, or `where project(\"name\")`";
 
     pub fn new(span: Span, args: &Args) -> Result<Arc<dyn Verb>> {
         // Reject unknown named args so typos surface at parse time rather
@@ -128,6 +132,10 @@ impl SearchSelector {
 impl Verb for SearchSelector {
     fn name(&self) -> &str {
         SearchSelector::NAME
+    }
+
+    fn narrowed_by(&self) -> &'static str {
+        Self::NARROW
     }
 
     fn span(&self) -> pest::Span<'_> {
@@ -401,7 +409,7 @@ impl Selector for SearchSelector {
             &text,
             self.limit,
             ("match", "matches"),
-            "more specific text, `whole_word=true`, or `where project(\"name\")`",
+            Self::NARROW,
         ))
     }
 }

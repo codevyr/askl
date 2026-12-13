@@ -10,7 +10,7 @@ error:
     1 | search()
       |        ^---
       |
-      = expected a verb name, a positional argument, verb, not_kw, or group
+      = expected a word, a positional argument, a word or a name, `not`, or a group (`( … )`)
 layers:
 probes:
 sql:

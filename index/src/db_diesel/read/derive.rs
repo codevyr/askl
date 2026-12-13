@@ -112,14 +112,14 @@ fn derive_sources(from: &Operand<SymbolInstanceId>) -> Vec<SymbolInstanceId> {
 /// and id, and the layers of the rows it was read through (what the leak
 /// check reads).  The mark rows ([`kept_to_cap`]) have id 0: no instance
 /// has it ([`relation::PROBE_OVERFLOW`]).  The cut mark is all zeros; the
-/// mark of a read with not every instance read has [`IN_PART`] for its symbol.
+/// mark of a read with not every instance read has [`NOT_EVERY_INSTANCE_READ`] for its symbol.
 type DerivedRow = (i64, i64, i64, i64, i64, i64);
 
 /// The symbol of the mark row that says a derive has NOT EVERY INSTANCE READ (unit
 /// D1, [`kept_to_cap`]): every symbol found, its rows past the budget.
 /// Negative, so never a symbol's id in the root layers, and with id 0 never
 /// a row's.
-const IN_PART: i64 = -1;
+const NOT_EVERY_INSTANCE_READ: i64 = -1;
 
 /// The step of [`kept_to_cap`] that holds the symbols a derive kept.
 const KEPT_SYMBOLS: &str = "derived_symbols";
@@ -204,7 +204,7 @@ fn derived_columns(
 ///   caller's last step read again for the first row of a symbol not among
 ///   [`KEPT_SYMBOLS`], [`not_kept`], stopped at that row); a step before it
 ///   that ran past its budget gives the same row ([`With::or_overflow_row`]);
-/// - the IN-PART mark ([`IN_PART`]): the rows past the budget within the cap
+/// - the IN-PART mark ([`NOT_EVERY_INSTANCE_READ`]): the rows past the budget within the cap
 ///   in symbols.  Alone (no cut mark), every symbol the derive's last step
 ///   reaches is among those kept, each with a row kept: it is SHOWN IN
 ///   PART.
@@ -336,7 +336,7 @@ where
          UNION ALL (SELECT 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN true WHEN {within_budget} THEN false \
          WHEN NOT ({steps}) THEN false ELSE {look} END) \
-         UNION ALL (SELECT ({IN_PART})::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
+         UNION ALL (SELECT ({NOT_EVERY_INSTANCE_READ})::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint, 0::bigint \
          WHERE CASE WHEN {past_cap} THEN false ELSE NOT ({within_budget}) END)",
     );
     relations.push(derived);
@@ -1086,13 +1086,13 @@ pub(crate) fn derived_ids(
     eph_ids: &[i64],
     what: &str,
 ) -> Result<(Vec<SymbolInstanceId>, CapOutcome)> {
-    let (mut cut, mut in_part) = (false, false);
+    let (mut cut, mut not_every_instance_read) = (false, false);
     let mut ids = Vec::with_capacity(rows.len());
     let mut symbols = std::collections::HashSet::new();
     for &(symbol, id, l1, l2, l3, l4) in rows {
         if id == relation::PROBE_OVERFLOW {
             match symbol {
-                IN_PART => in_part = true,
+                NOT_EVERY_INSTANCE_READ => not_every_instance_read = true,
                 _ => cut = true,
             }
             continue;
@@ -1104,7 +1104,7 @@ pub(crate) fn derived_ids(
         symbols.insert(symbol);
         ids.push(SymbolInstanceId::from(id));
     }
-    let outcome = match (cut, in_part) {
+    let outcome = match (cut, not_every_instance_read) {
         (true, _) => CapOutcome::Cut,
         (false, true) => CapOutcome::InPart.and(cap.outcome(symbols.len(), ids.len())),
         (false, false) => cap.outcome(symbols.len(), ids.len()),
@@ -1494,13 +1494,17 @@ mod tests {
         let cut = vec![row(7, 1), (0, 0, 0, 0, 0, 0)];
         let (ids, read) = derived_ids(&cut, cap, &[1], "t").unwrap();
         assert_eq!((ids.len(), read), (1, CapOutcome::Cut));
-        let in_part = vec![row(7, 1), (IN_PART, 0, 0, 0, 0, 0)];
-        let (ids, read) = derived_ids(&in_part, cap, &[1], "t").unwrap();
+        let not_every_instance_read = vec![row(7, 1), (NOT_EVERY_INSTANCE_READ, 0, 0, 0, 0, 0)];
+        let (ids, read) = derived_ids(&not_every_instance_read, cap, &[1], "t").unwrap();
         assert_eq!((ids.len(), read), (1, CapOutcome::InPart));
-        let both = vec![row(7, 1), (IN_PART, 0, 0, 0, 0, 0), (0, 0, 0, 0, 0, 0)];
+        let both = vec![
+            row(7, 1),
+            (NOT_EVERY_INSTANCE_READ, 0, 0, 0, 0, 0),
+            (0, 0, 0, 0, 0, 0),
+        ];
         assert_eq!(outcome(&both), CapOutcome::Cut, "the cut mark wins");
         let mut halves = three.clone();
-        halves.push((IN_PART, 0, 0, 0, 0, 0));
+        halves.push((NOT_EVERY_INSTANCE_READ, 0, 0, 0, 0, 0));
         assert_eq!(outcome(&halves), CapOutcome::Cut, "past the cap together");
         let past: Vec<DerivedRow> = (1..=21).map(|id| row(7, id)).collect();
         assert_eq!(outcome(&past), CapOutcome::InPart, "two whole halves");

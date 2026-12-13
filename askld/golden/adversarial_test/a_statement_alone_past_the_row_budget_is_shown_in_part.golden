@@ -21,7 +21,7 @@ answer:
     node 900109 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=109 "/drivers/net/n6.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..19 "dir(\"/drivers\") { }" sym_lim=None list_lim=None]
     node 900110 of 9001 "/drivers" path=drivers type=4 scope=None leaf="drivers" folded=false layer=1000001 | itype=5 obj=110 "/drivers/net/n7.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..19 "dir(\"/drivers\") { }" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..15 "dir(\"/drivers\")": "the 1 symbol in `dir(\"/drivers\")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..16 "dir(\"/drivers\") ": "the 1 symbol in `dir(\"/drivers\")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 16..19 "{ }": "at least 2 symbols in `{ }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:

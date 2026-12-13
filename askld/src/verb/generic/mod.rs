@@ -81,14 +81,11 @@ pub(crate) fn build_generic_verb(
         ));
     };
 
-    // Reject non-ephemeral verbs inside layer blocks.
+    // A `layer { }` block holds only its literals.
     if ctx.get_eph_ops().is_some() && word.kind() != WordKind::LayerLiteral {
         return Err(Error::new_from_span(
             CustomError {
-                message: format!(
-                    "only ephemeral verbs are allowed inside layer blocks, found '{}'",
-                    ident_name
-                ),
+                message: words::not_in_a_layer(&ident_name),
             },
             span,
         ));
@@ -142,21 +139,26 @@ pub(crate) fn build_generic_verb(
                 eph_ops.lock().unwrap().push(op);
                 Ok(UnitVerb::new(verb_span))
             }),
-        // An operator in verb position means the line began with it: the
-        // grammar continues an expression across a newline only after a
-        // TRAILING operator, so say that instead of "not a word of the language".
+        // An operator where a term stands: no term before it (`(or)`), or
+        // another operator (`func or or`).  When it begins a line after
+        // another, that is why: the grammar continues an expression across a
+        // newline only after a TRAILING operator.
         Means::Or | Means::And | Means::Union => {
             let op = word.text;
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: format!(
-                        "`{op}` starts this line, but an expression continues \
-                         across lines only from a trailing operator — move `{op}` to \
-                         the end of the previous line"
-                    ),
-                },
-                span,
-            ));
+            let before = &span.get_input()[..span.start()];
+            let starts_a_line = before
+                .rfind('\n')
+                .is_some_and(|newline| before[newline..].chars().all(char::is_whitespace));
+            let message = if starts_a_line {
+                format!(
+                    "`{op}` starts this line, but an expression continues \
+                     across lines only from a trailing operator — move `{op}` to \
+                     the end of the previous line"
+                )
+            } else {
+                format!("`{op}` stands between two terms, and no term comes before it here: `\"a\" {op} \"b\"`")
+            };
+            return Err(Error::new_from_span(CustomError { message }, span));
         }
         // `where` where a test stands: `"a" (where)`, `func or where`.
         Means::Where => Err(anyhow::anyhow!(super::where_needs_a_source())),

@@ -32,7 +32,7 @@ fn is_statement_timeout(err: &pest::error::Error<askld::parser::Rule>) -> bool {
 
 /// One-line hint appended to markdown parse/exec errors so the agent can
 /// self-correct rather than fall back to grep.
-const SYNTAX_HINT: &str = "Check query syntax: selectors `\"name\"`, callees `\"x\" { }`, \
+const SYNTAX_HINT: &str = "Check query syntax: names `\"name\"`, callees `\"x\" { }`, \
 callers `{ \"x\" }`, filters like `func`/`file(\"p\")`, scope `project(\"p\")`.";
 
 /// Build an error response in the caller's requested format. JSON mode is

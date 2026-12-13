@@ -241,6 +241,38 @@ pub(crate) fn unknown_word(text: &str) -> String {
     }
 }
 
+/// The literals of a `layer { }` block, as a message lists them: "`a`, `b`
+/// or `c`".
+fn layer_literals() -> String {
+    let quoted: Vec<String> = words()
+        .iter()
+        .filter(|word| word.kind() == WordKind::LayerLiteral)
+        .map(|word| format!("`{}`", word.text))
+        .collect();
+    match quoted.as_slice() {
+        [first @ .., last] if !first.is_empty() => format!("{} or {last}", first.join(", ")),
+        _ => quoted.concat(),
+    }
+}
+
+/// THE REFUSAL OF A TERM IN A `layer { }` BLOCK that is none of its literals,
+/// `written` as the query wrote it: the one sentence, wherever the term is
+/// built.
+pub(crate) fn not_in_a_layer(written: &str) -> String {
+    format!(
+        "`{written}` cannot stand in a `layer {{ }}` block, which holds only its literals: {}",
+        layer_literals()
+    )
+}
+
+/// The refusal of a `layer { }` block that holds none of its literals.
+pub(crate) fn an_empty_layer() -> String {
+    format!(
+        "a `layer {{ }}` block holds at least one of its literals: {}",
+        layer_literals()
+    )
+}
+
 /// A WRITTEN WORD IS CLOSE TO A WORD WHEN AT MOST TWO STEPS TURN ONE INTO THE
 /// OTHER, AND FEWER THAN HALF AS MANY AS THE WRITTEN WORD HAS LETTERS; a step
 /// adds, drops or changes one letter or swaps two neighbours.  The nearest

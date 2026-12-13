@@ -965,7 +965,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
     // false: in part, every symbol of the uncapped read is kept, whole,
     // every row of it.  A Combined read that is whole has whole halves, and
     // a read with more symbols than the cap is cut, halves and Combined.
-    let mut in_part = 0;
+    let mut not_every_instance_read = 0;
     let any = &any;
     for (context, eph) in f.contexts() {
         let visible = eph.visible_ids();
@@ -1038,7 +1038,7 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
                         match said {
                             CapOutcome::Whole => assert_eq!(kept, all, "{read} whole, {at}"),
                             CapOutcome::InPart => {
-                                in_part += 1;
+                                not_every_instance_read += 1;
                                 assert!(
                                     symbols(rows).is_superset(&every_symbol),
                                     "{read} in part keeps every symbol, {at}"
@@ -1061,7 +1061,10 @@ async fn the_halves_of_a_derive_are_its_combined_read() -> anyhow::Result<()> {
             }
         }
     }
-    assert!(in_part > 5, "the test was in part too little: {in_part}");
+    assert!(
+        not_every_instance_read > 5,
+        "the test was in part too little: {not_every_instance_read}"
+    );
     for case in [
         "an instance of a held symbol",
         "a chain place of a given container",

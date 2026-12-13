@@ -53,7 +53,7 @@ fn non_predicate_verbs_are_rejected_in_expressions() {
     assert!(err.contains("`unnest` is a traversal mode"), "{}", err);
 
     let err = parse_err(r#"@l or "a""#);
-    assert!(err.contains("label verb"), "{}", err);
+    assert!(err.contains("`@l` labels its statement"), "{}", err);
 }
 
 /// `nested` and `unnest` are traversal modes (the syntax page's "Traversal
@@ -744,7 +744,7 @@ fn a_relationship_and_a_predicate_are_written_side_by_side() {
     let err = parse_err(r#"{ unnest or calls "x" }"#);
     assert!(err.contains("`unnest` is a traversal mode"), "{err}");
     let err = parse_err(r#"{ @l or calls "x" }"#);
-    assert!(err.contains("label verb"), "{err}");
+    assert!(err.contains("`@l` labels its statement"), "{err}");
     // A relationship word takes no arguments, in an expression as outside.
     let err = parse_err(r#"{ calls("x") or has "x" }"#);
     assert!(err.contains("takes no positional arguments"), "{err}");

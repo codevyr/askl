@@ -294,7 +294,7 @@ pub(crate) async fn read(
     if from.rows.is_cut() || outcome == CapOutcome::Cut {
         selection.mark_cut();
     } else if outcome == CapOutcome::InPart {
-        selection.mark_in_part();
+        selection.mark_not_every_instance_read();
     }
 
     let mut warnings = Vec::new();
@@ -303,10 +303,10 @@ pub(crate) async fn read(
     // Folded symbols passed over are found below, by the read that says so.
     let mut found_nothing = selection.is_empty()
         && !selection.cut()
-        && !selection.shown_in_part()
+        && !selection.not_every_instance_read()
         && !from.rows.is_cut()
         && !from.ids().is_empty();
-    if selection.shown_in_part() {
+    if selection.not_every_instance_read() {
         // NOT EVERY INSTANCE READ (unit D1): every symbol the line reaches is here,
         // some with only some of their rows; the words of a statement read
         // alone or in a core (unit U2b).

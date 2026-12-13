@@ -1,0 +1,50 @@
+# golden answers of leftover_wordings_test::a_label_no_statement_defines_is_refused_with_one_sentence; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact leftover_wordings_test::a_label_no_statement_defines_is_refused_with_one_sentence ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    "a" { #nolabel }
+error:
+     --> 1:7
+      |
+    1 | "a" { #nolabel }
+      |       ^------^
+      |
+      = label `nolabel` is not defined: define it with `@nolabel` on an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    use("nolabel")
+error:
+     --> 1:1
+      |
+    1 | use("nolabel")
+      | ^------------^
+      |
+      = label `nolabel` is not defined: define it with `@nolabel` on an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
+error:
+     --> 1:1
+      |
+    1 | layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
+      | ^----^
+      |
+      = label `nolabel` is not defined: define it with `@nolabel` on an earlier statement, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

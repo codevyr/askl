@@ -936,7 +936,7 @@ fn assemble_selection(
     selection.families = families;
     match outcome {
         CapOutcome::Whole => {}
-        CapOutcome::InPart => selection.mark_in_part(),
+        CapOutcome::InPart => selection.mark_not_every_instance_read(),
         CapOutcome::Cut => selection.mark_cut(),
     }
     selection

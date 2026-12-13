@@ -2,7 +2,6 @@ use crate::cfg::ControlFlowGraph;
 use crate::command::Command;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
-use crate::execution_state::{DependencyKind, DependencyRole};
 use crate::parser::{Rule, Value};
 use crate::parser_context::ParserContext;
 use crate::relationship::Relationship;
@@ -235,6 +234,17 @@ use self::labels::{LabelVerb, UserVerb};
 /// command.  Shared by [`build_verb`] (which then applies both) and by
 /// compound-expression atoms, where the suppression rule says only the
 /// predicate contribution of a verb is read.
+/// The refusal of a term in a `layer { }` block that is none of its
+/// literals ([`words::not_in_a_layer`]), at the term.
+fn not_in_a_layer(term: &Span) -> Error<Rule> {
+    Error::new_from_span(
+        CustomError {
+            message: words::not_in_a_layer(&crate::diagnostic::Diagnostic::quote(term.as_str())),
+        },
+        term.as_pest_span(),
+    )
+}
+
 pub(super) fn construct_verb(
     ctx: &Rc<ParserContext>,
     pair: pest::iterators::Pair<Rule>,
@@ -256,54 +266,29 @@ pub(super) fn construct_verb(
         build_generic_verb(ctx.clone(), verb)?
     } else if let Rule::forced_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
+            return Err(not_in_a_layer(&verb_span));
         }
         ForcedWord::build(verb_span.clone(), verb).map_err(|message| {
             Error::new_from_span(CustomError { message }, verb_span.as_pest_span())
         })?
     } else if let Rule::hide_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
+            return Err(not_in_a_layer(&verb_span));
         }
         hiding::build_hide(ctx, verb_span.clone(), verb)?
     } else if let Rule::unhide_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
+            return Err(not_in_a_layer(&verb_span));
         }
         hiding::build_unhide(ctx, verb_span.clone(), verb)?
     } else if let Rule::any_kind_verb = verb.as_rule() {
         if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
+            return Err(not_in_a_layer(&verb_span));
         }
         hiding::build_any_kind(verb_span.clone(), verb)?
     } else {
         if ctx.get_eph_ops().is_some() {
-            return Err(Error::new_from_span(
-                CustomError {
-                    message: "Only ephemeral verbs are allowed inside layer blocks".into(),
-                },
-                verb_span.as_pest_span(),
-            ));
+            return Err(not_in_a_layer(&verb_span));
         }
         match verb.as_rule() {
             Rule::label_shortcut => {
@@ -612,19 +597,29 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
                  expression: write it beside the expression",
                 self.name()
             ),
+            // A label is named as written (`@l`, `label("l")`).
             VerbClass::Binding => format!(
-                "`{}` is a label verb and cannot appear in a filter expression",
-                self.name()
+                "`{}` labels its statement and cannot appear in a filter expression: \
+                 write it beside the expression",
+                self.span().as_str().trim()
             ),
             VerbClass::Env => format!(
-                "`{}` configures the query environment and cannot appear in a \
-                 filter expression",
+                "`{}` is a word of its statement and cannot appear in a filter \
+                 expression: write it beside the expression",
                 self.name()
             ),
             VerbClass::Predicate | VerbClass::Hiding => {
                 format!("`{}` cannot appear in a filter expression", self.name())
             }
         })
+    }
+
+    /// How to narrow the read of a statement this term is the source of, in
+    /// the words a cut notice ends with ("Narrow it with …"): by default
+    /// its names, tests and hops ([`crate::diagnostic::Diagnostic::NARROW`]);
+    /// a source that takes no name or test beside it says its own.
+    fn narrowed_by(&self) -> &'static str {
+        crate::diagnostic::Diagnostic::NARROW
     }
 
     /// What this verb says of its statement's hidden set, if it is a hiding
@@ -898,13 +893,6 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// ([`crate::statement::StatementPredicate::filter_parts`]).
     fn build_composite_filter(&self, _filters: &[CompositeFilter]) -> Option<CompositeFilter> {
         None
-    }
-
-    /// The kind of dependency this selector imposes on the given role.
-    /// Default: Sufficient — the selector can produce initial output without this input.
-    /// Override to Necessary when the selector cannot produce any output without it.
-    fn dependency_kind(&self, _role: DependencyRole) -> DependencyKind {
-        DependencyKind::Sufficient
     }
 
     fn get_selection_mut<'a>(&'a self, state: &'a mut SelectorState) -> Option<&'a mut Selection> {

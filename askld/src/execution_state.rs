@@ -32,21 +32,10 @@ pub enum DependencyRole {
     PreSeedLabel(Rc<str>),
 }
 
-/// Whether a dependency must be satisfied before any output can be produced,
-/// or whether any one satisfied dep in the set is enough to enable initial output.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DependencyKind {
-    /// Statement cannot produce any output until this dep has a selection.
-    Necessary,
-    /// Any one satisfied sufficient dep enables initial output; others constrain further.
-    Sufficient,
-}
-
 #[derive(Debug)]
 pub struct StatementDependency {
     pub dependency: Rc<Statement>,
     pub dependency_role: DependencyRole,
-    pub kind: DependencyKind,
 }
 
 impl StatementDependency {
@@ -54,19 +43,6 @@ impl StatementDependency {
         Self {
             dependency: statement,
             dependency_role,
-            kind: DependencyKind::Sufficient,
-        }
-    }
-
-    pub fn new_with_kind(
-        statement: Rc<Statement>,
-        dependency_role: DependencyRole,
-        kind: DependencyKind,
-    ) -> Self {
-        Self {
-            dependency: statement,
-            dependency_role,
-            kind,
         }
     }
 }

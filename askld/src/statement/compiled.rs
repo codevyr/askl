@@ -367,8 +367,8 @@ pub struct Kept {
     /// A lower bound: the statement is cut ([`CompiledStatement::lower_bound`]).
     pub lower_bound: bool,
     /// Of which only in rows (unit U2b): every symbol is here, some shown
-    /// in part ([`index::db_diesel::CoreKept::in_part`]).
-    pub in_part: bool,
+    /// in part ([`index::db_diesel::CoreKept::not_every_instance_read`]).
+    pub not_every_instance_read: bool,
 }
 
 impl CompiledFacts {
@@ -1509,8 +1509,8 @@ async fn compile_core(
                 .expect("the read keeps every statement of the core");
             // Not every instance read (unit U2b): every symbol, rows past the budget.
             // A lower bound of rows for whatever binds it, said as such.
-            let lower_bound = k.cut || k.in_part || core_cut_by_label;
-            let in_part = k.in_part && !core_cut_by_label;
+            let lower_bound = k.cut || k.not_every_instance_read || core_cut_by_label;
+            let not_every_instance_read = k.not_every_instance_read && !core_cut_by_label;
             let cut_label = ctx
                 .compiled
                 .given
@@ -1534,7 +1534,7 @@ async fn compile_core(
                 Kept {
                     ids: k.ids.into_ids(),
                     lower_bound,
-                    in_part,
+                    not_every_instance_read,
                 },
             );
         }
@@ -1614,11 +1614,16 @@ async fn compile_core(
         for ((statement, kept, ..), selection) in staged.iter().zip(selections) {
             let selection =
                 selection.map_err(|e| failed(statement, "read a compiled core's rows", e))?;
-            read_back.push((statement.clone(), kept.lower_bound, kept.in_part, selection));
+            read_back.push((
+                statement.clone(),
+                kept.lower_bound,
+                kept.not_every_instance_read,
+                selection,
+            ));
         }
-        for (statement, lower_bound, in_part, mut selection) in read_back {
-            if in_part {
-                selection.mark_in_part();
+        for (statement, lower_bound, not_every_instance_read, mut selection) in read_back {
+            if not_every_instance_read {
+                selection.mark_not_every_instance_read();
             } else if lower_bound {
                 selection.mark_cut();
             }
@@ -1640,7 +1645,7 @@ async fn compile_core(
                     .warnings
                     .retain(|w| w.kind != DiagnosticKind::Truncation);
             }
-            if in_part {
+            if not_every_instance_read {
                 state.warnings.push(Diagnostic::not_every_instance(
                     statement.command().place().clone(),
                     &statement.command().name(),

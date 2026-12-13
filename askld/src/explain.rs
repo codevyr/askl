@@ -197,7 +197,8 @@
 //! - **A statement** (`%n = statement `…` line=N : Set<Instance>`), every
 //!   statement of the query in pre-order (a statement, then the statements
 //!   of its braces): its own words (`{ … }` stands for its braces), the
-//!   line they start on, and its row type, with no mode (a mode says what a
+//!   line they start on, and its row type (`Set<Symbol>` for a statement
+//!   written with `symbol`, which stands for symbols), with no mode (a mode says what a
 //!   read returned; nothing of the IR has been read).  Then its record, one
 //!   field per line:
 //!   - `in %p`, the statement whose braces hold it, or `in top`;
@@ -527,7 +528,7 @@ use crate::statement::{ExecutionResult, Role, Statement};
 use crate::verb::{Dimension, Hiding};
 use vocab::{
     Branch, Cache, Driver as DriverWord, Entry, Field, Flag, KeptHow, Key, Known as KnownWord,
-    Mode, Op, Path, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
+    Mode, Op, Path, Relation, Role as RoleWord, RoleWhy, RootWhy as RootWord, Source as SourceWord,
     Stage as StageWord, Step as StepWord, WalkKind as WalkWord,
 };
 
@@ -877,7 +878,18 @@ fn kind_entry(kind: Dimension) -> Entry {
 /// An edge: the relationship words it admits, joined by `|`
 /// ([`Edge::words`]).
 fn edge_words(edge: Edge) -> String {
-    edge.words().join("|")
+    edge.words()
+        .into_iter()
+        .map(relation_word)
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
+/// A relationship word as the explanation prints it: through its token, so
+/// that the legend has its line ([`Relation`]).  A word of an edge that is
+/// no relationship word (`unstated`) is printed as it is.
+fn relation_word(text: &'static str) -> &'static str {
+    Relation::of(text).map_or(text, Relation::word)
 }
 
 /// An attribute, `key=value`.
@@ -961,9 +973,16 @@ fn statement(
 ) {
     let command = statement.command();
     let words = command.place();
+    // What the statement stands for: its instances, or, written with
+    // `symbol`, its symbols.
+    let rows = if statement.stands_for_symbols() {
+        "Symbol"
+    } else {
+        "Instance"
+    };
     let _ = writeln!(
         out,
-        "%{n} = {} {} {} : Set<Instance>",
+        "%{n} = {} {} {} : Set<{rows}>",
         Op::Statement,
         quoted(&crate::plan::build::statement_text(statement)),
         kv(Key::Line, line(words))
@@ -1035,7 +1054,7 @@ fn statement(
                 value
                     .words()
                     .iter()
-                    .map(|w| w.text())
+                    .map(|w| relation_word(w.text()))
                     .collect::<Vec<_>>()
                     .join("|")
             };

@@ -423,6 +423,31 @@ tokens! {
 }
 
 tokens! {
+    /// A relationship word, as a statement's record (`relates`) and a
+    /// condition (`edge=`) print it: the query's word, standing for it.
+    Relation (At::Word) {
+        Has => "has", "the relationship word has: asks for containment, the parent contains the child";
+        Refs => "refs", "the relationship word refs: asks for ordinary references, a token of the parent names the child (not what a macro declares or a slot holds)";
+        Declares => "declares", "the relationship word declares: asks for what the invocations of a macro declared";
+        Holds => "holds", "the relationship word holds: asks for what a slot holds, the functions stored in a struct field or the implementations of an interface method";
+        Calls => "calls", "the relationship word calls: asks for the references whose token is the callee of a call, a call through a struct field too";
+        Writes => "writes", "the relationship word writes: asks for the references whose token is assigned or initialised";
+        Takes => "takes", "the relationship word takes: asks for the references whose token is used without being called or written, a function's address passed, stored or returned";
+        Reads => "reads", "the relationship word reads, the same as takes as it reads for data and fields: asks for the references whose value is used";
+    }
+}
+
+impl Relation {
+    /// The token of the relationship word spelled `text`.
+    pub fn of(text: &str) -> Option<Relation> {
+        Relation::ALL
+            .iter()
+            .copied()
+            .find(|word| word.spelled() == text)
+    }
+}
+
+tokens! {
     /// The path a SQL statement took (the trace log's word).
     Path (At::Word) {
         CachedRead => "cached_read", "a read through the result cache";
@@ -567,6 +592,7 @@ pub fn every_token() -> BTreeSet<Token> {
         of(Known::ALL, Known::token),
         of(Step::ALL, Step::token),
         of(Flag::ALL, Flag::token),
+        of(Relation::ALL, Relation::token),
         of(Path::ALL, Path::token),
         of(Branch::ALL, Branch::token),
         of(Cache::ALL, Cache::token),
@@ -619,6 +645,10 @@ pub fn families() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         ("known", of(Known::ALL, Known::word, Known::meaning)),
         ("step", of(Step::ALL, Step::word, Step::meaning)),
         ("flag", of(Flag::ALL, Flag::word, Flag::meaning)),
+        (
+            "relation",
+            of(Relation::ALL, Relation::word, Relation::meaning),
+        ),
         ("path", of(Path::ALL, Path::word, Path::meaning)),
         ("branch", of(Branch::ALL, Branch::word, Branch::meaning)),
         ("cache", of(Cache::ALL, Cache::word, Cache::meaning)),
@@ -735,6 +765,14 @@ mod tests {
         ("all", "the source `all`, the setting `all` writes"),
         ("label", "a label, which `label` (`@`) writes"),
         ("limits", "the setting `limits(…)` writes"),
+        ("has", "the relationship word `has`"),
+        ("refs", "the relationship word `refs`"),
+        ("declares", "the relationship word `declares`"),
+        ("holds", "the relationship word `holds`"),
+        ("calls", "the relationship word `calls`"),
+        ("writes", "the relationship word `writes`"),
+        ("takes", "the relationship word `takes`"),
+        ("reads", "the relationship word `reads`"),
     ];
 
     #[test]

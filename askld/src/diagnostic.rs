@@ -145,8 +145,10 @@ impl Diagnostic {
         Self::lower_bound(place, name, symbols, ("symbol", "symbols"), Self::NARROW)
     }
 
-    /// The words that say how to narrow a statement's read.
-    const NARROW: &'static str =
+    /// The words that say how to narrow a statement's read: of its names,
+    /// tests and hops.  A source narrowed by words of its own says them
+    /// ([`crate::verb::Verb::narrowed_by`]).
+    pub(crate) const NARROW: &'static str =
         "a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops";
 
     /// [`Self::at_least`] of any read: `count` of what the read kept (`noun`,
@@ -176,25 +178,25 @@ impl Diagnostic {
     /// What a statement read on its own says of its cut selection (unit
     /// U2b): every symbol there but not every instance of them read
     /// ([`Self::not_every_instance`]), or symbols missing
-    /// ([`Self::at_least`]).
-    pub fn cut_read(span: Span, selection: &index::db_diesel::Selection) -> Self {
-        let text = Self::quote(span.as_str());
-        Self::cut_read_of(span, &text, selection)
-    }
-
-    /// [`Self::cut_read`] quoting `text`: a read of several terms of one
-    /// statement is said at the first, of all of them.
-    pub fn cut_read_of(span: Span, text: &str, selection: &index::db_diesel::Selection) -> Self {
+    /// ([`Self::at_least`]).  `place` and `name` are the statement's, as for
+    /// [`Self::at_least`]; `narrow`, how to narrow its read
+    /// ([`crate::verb::Verb::narrowed_by`]).
+    pub fn cut_read(
+        place: Span,
+        name: &str,
+        selection: &index::db_diesel::Selection,
+        narrow: &str,
+    ) -> Self {
         let symbols = selection
             .nodes
             .iter()
             .map(|n| n.symbol_id())
             .collect::<std::collections::HashSet<_>>()
             .len();
-        if selection.shown_in_part() {
-            Self::not_every_instance_of(span, text, symbols)
+        if selection.not_every_instance_read() {
+            Self::not_every_instance_of(place, name, symbols, narrow)
         } else {
-            Self::lower_bound(span, text, symbols, ("symbol", "symbols"), Self::NARROW)
+            Self::lower_bound(place, name, symbols, ("symbol", "symbols"), narrow)
         }
     }
 
@@ -205,10 +207,10 @@ impl Diagnostic {
     /// lines.
     /// `place` and `name` are the statement's, as for [`Self::at_least`].
     pub fn not_every_instance(place: Span, name: &str, symbols: usize) -> Self {
-        Self::not_every_instance_of(place, name, symbols)
+        Self::not_every_instance_of(place, name, symbols, Self::NARROW)
     }
 
-    fn not_every_instance_of(span: Span, text: &str, symbols: usize) -> Self {
+    fn not_every_instance_of(span: Span, text: &str, symbols: usize, narrow: &str) -> Self {
         let found = if symbols == 1 {
             format!(
                 "the 1 symbol in `{text}` is here, but not every instance of it was read: the \
@@ -222,7 +224,7 @@ impl Diagnostic {
                  left out may be missing"
             )
         };
-        let mut said = Self::truncation(span, format!("{found}. Narrow it with {}", Self::NARROW));
+        let mut said = Self::truncation(span, format!("{found}. Narrow it with {narrow}"));
         said.cut = Some(Cut::NotEveryInstance(symbols));
         said
     }
