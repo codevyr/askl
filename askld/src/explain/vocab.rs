@@ -703,8 +703,8 @@ mod tests {
         }
     }
 
-    /// The words of the query language: the keywords of `askl.pest`, the
-    /// verb names and the relationship words.
+    /// The words of the query language: the keywords of `askl.pest` and the
+    /// engine's list of its words (`verb/words.rs`).
     fn query_words() -> BTreeSet<String> {
         let grammar = include_str!("../askl.pest");
         let mut words: BTreeSet<String> = grammar
@@ -715,12 +715,7 @@ mod tests {
             .filter(|w| w.len() > 1 && w.chars().all(|c| c.is_ascii_lowercase()))
             .map(str::to_string)
             .collect();
-        words.extend(crate::verb::verb_names().into_iter().map(str::to_string));
-        words.extend(
-            crate::relationship::Word::ALL
-                .iter()
-                .map(|w| w.text().to_string()),
-        );
+        words.extend(crate::verb::words().iter().map(|w| w.text.to_string()));
         words
     }
 

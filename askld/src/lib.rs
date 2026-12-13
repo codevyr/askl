@@ -97,3 +97,5 @@ mod tree_browser_test;
 mod type_filter_test;
 #[cfg(test)]
 mod unhide_test;
+#[cfg(test)]
+mod word_list_test;

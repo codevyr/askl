@@ -207,12 +207,17 @@ impl Args {
                 if named.is_empty() {
                     bail!("{}: takes no named arguments, found '{}'", self.verb, key);
                 }
-                bail!(
+                let message = format!(
                     "{}: unknown argument '{}' (allowed: {})",
                     self.verb,
                     key,
                     named.join(", ")
                 );
+                match super::words::did_you_mean(&super::words::nearest(key, named.iter().copied()))
+                {
+                    Some(offer) => bail!("{message}; {offer}"),
+                    None => bail!("{message}"),
+                }
             }
         }
         Ok(())
@@ -403,7 +408,8 @@ mod tests {
             .to_string();
         assert_eq!(
             msg,
-            "search: unknown argument 'limt' (allowed: case, whole_word, limit)"
+            "search: unknown argument 'limt' (allowed: case, whole_word, limit); \
+             did you mean `limit`?"
         );
     }
 
