@@ -2239,3 +2239,119 @@ fn legend_is_true_or_false() {
         );
     }
 }
+
+// ---- Unit N8: the record lists what holds for the statement, not what its
+// own terms replaced. ----
+
+/// The `context` entries of the IR record of the statement printed as
+/// `` statement `{text}` `` in `query`'s IR from a fresh parse, each
+/// without its indent; empty for `context none`.
+fn context_entries(query: &str, text: &str) -> Vec<String> {
+    let ir = fresh_ir(query).expect("the query is not refused");
+    let head = format!(" = statement `{text}` ");
+    let mut lines = ir.lines().skip_while(|l| !l.contains(&head));
+    assert!(
+        lines.next().is_some(),
+        "`{query}` has a statement `{text}`:\n{ir}"
+    );
+    let mut lines = lines.skip_while(|l| !l.trim_start().starts_with("context"));
+    let field = lines.next().expect("a record has a context field");
+    if field.trim() == "context  none" {
+        return Vec::new();
+    }
+    lines
+        .take_while(|l| l.starts_with("       "))
+        .map(|l| l.trim().to_string())
+        .collect()
+}
+
+#[test]
+fn a_type_replaced_by_a_type_is_not_listed() {
+    let q = r#""x" { context func; data "y" }"#;
+    assert_eq!(context_entries(q, r#"data "y""#), Vec::<String>::new());
+    // The line's own statement is no statement of the block.
+    let q = r#""x" { context func; "z"; data "y" }"#;
+    assert_eq!(context_entries(q, r#""z""#), ["type `func` line=1"]);
+}
+
+#[test]
+fn a_project_replaced_by_a_project_is_not_listed() {
+    let q = r#""x" { context project("a"); project("b") "y" }"#;
+    assert_eq!(
+        context_entries(q, r#"project("b") "y""#),
+        Vec::<String>::new()
+    );
+}
+
+/// A name branch beside a type writes the type (`Verb::writes`) without
+/// holding it: the statement is read without the line's type, and the
+/// record says so.
+#[test]
+fn a_name_branch_that_writes_the_type_replaces_it() {
+    let q = r#""x" { context func; "y" or data }"#;
+    assert_eq!(context_entries(q, r#""y" or data"#), Vec::<String>::new());
+    let q = r#""vfs_read" { context func; data or macro }"#;
+    assert_eq!(context_entries(q, "data or macro"), Vec::<String>::new());
+}
+
+#[test]
+fn any_type_replaces_the_type() {
+    let q = r#""x" { context func; any(type) "y" }"#;
+    assert_eq!(context_entries(q, r#"any(type) "y""#), Vec::<String>::new());
+    // On a `context` line it is the setting of the type for the block.
+    let q = r#""x" { context any(type); "y" }"#;
+    assert_eq!(context_entries(q, r#""y""#), ["type `any(type)` line=1"]);
+}
+
+/// A statement's own relationship word replaces the line's for it: its
+/// record does not list the line's, its `relates` names its own.
+#[test]
+fn a_relationship_word_replaces_the_lines_relationship() {
+    let q = r#""x" { context has; refs "y" { "z" } }"#;
+    assert_eq!(
+        context_entries(q, r#"refs "y" { … }"#),
+        Vec::<String>::new()
+    );
+    assert_eq!(context_entries(q, r#""z""#), ["relationship `has` line=1"]);
+}
+
+#[test]
+fn a_setting_not_replaced_stays_listed() {
+    let q = r#""x" { context func project("a"); project("b") "y" }"#;
+    assert_eq!(
+        context_entries(q, r#"project("b") "y""#),
+        ["type `func` line=1"]
+    );
+    let q = r#""x" { context func hide("a"); data "y" }"#;
+    assert_eq!(
+        context_entries(q, r#"data "y""#),
+        [r#"hidden `hide("a")` line=1"#]
+    );
+}
+
+#[test]
+fn a_nearer_context_line_replaces_a_farther_one() {
+    let q = r#""x" { context func; "y" { context data; "z" } }"#;
+    assert_eq!(context_entries(q, r#""z""#), ["type `data` line=1"]);
+    assert_eq!(context_entries(q, r#""y" { … }"#), ["type `func` line=1"]);
+}
+
+/// A limit holds while it sets a field no nearer term sets; a nesting
+/// marker while no nearer one replaces it.
+#[test]
+fn a_limit_or_a_nesting_replaced_is_not_listed() {
+    let q = r#""x" { context limits(symbols=5); limits(symbols=3) "y" }"#;
+    assert_eq!(
+        context_entries(q, r#"limits(symbols=3) "y""#),
+        Vec::<String>::new()
+    );
+    let q = r#""x" { context limits(symbols=5, listing=9); limits(symbols=3) "y" }"#;
+    assert_eq!(
+        context_entries(q, r#"limits(symbols=3) "y""#),
+        ["limits `limits(symbols=5, listing=9)` line=1"]
+    );
+    let q = r#""x" { context nested; unnest "y" }"#;
+    assert_eq!(context_entries(q, r#"unnest "y""#), Vec::<String>::new());
+    let q = r#""x" { context nested; "y" }"#;
+    assert_eq!(context_entries(q, r#""y""#), ["nesting `nested` line=1"]);
+}

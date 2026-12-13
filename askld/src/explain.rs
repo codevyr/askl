@@ -223,7 +223,11 @@
 //!     `type`, `all`, `relationship`; a setting cancelled by `any(kind)` is
 //!     the setting of its kind), then the hidden list and what is shown
 //!     again, outside in (`hidden`, `shown`), the `limits`, the `label`s and
-//!     a `nesting` marker; `context none` when nothing is carried.
+//!     a `nesting` marker; only what holds for the statement, so not a
+//!     setting its own term of the kind, its own relationship word, its own
+//!     limit or nesting marker replaced
+//!     ([`crate::statement::context::BlockContext::holding`]); `context
+//!     none` when nothing holds for it.
 //! - **A `context` line** (`%n = context `…` line=N`): numbered among the
 //!   statements, where it is written, and no instruction of the IR: no
 //!   record, no role, no type.  What it holds shows in the records of the
@@ -870,14 +874,6 @@ fn kind_entry(kind: Dimension) -> Entry {
     }
 }
 
-/// Every kind, in the order the record is printed.
-const KINDS: [Dimension; 4] = [
-    Dimension::Project,
-    Dimension::Package,
-    Dimension::Type,
-    Dimension::All,
-];
-
 /// An edge: the relationship words it admits, joined by `|`
 /// ([`Edge::words`]).
 fn edge_words(edge: Edge) -> String {
@@ -1062,32 +1058,35 @@ fn statement(
             kv(Key::Line, line(place))
         ));
     };
-    for kind in KINDS {
-        for setting in context.settings(kind) {
-            entry(kind_entry(kind), setting.place());
+    // What holds for the statement, and not what its own terms replaced
+    // (unit N8).
+    let holding = context.holding(statement.command());
+    for (kind, settings) in &holding.kinds {
+        for setting in settings {
+            entry(kind_entry(*kind), setting.place());
         }
     }
-    if let Some(setting) = context.line_relationship() {
+    if let Some(setting) = holding.line_relationship {
         entry(Entry::Relationship, setting.place());
     }
     // The hidden list and what is shown again, in the order they apply
     // (farther out first, then as written): what a statement selects
     // under is folded from them in this order (`crate::statement::
     // hidden`).
-    for setting in context.hiding() {
+    for setting in holding.hiding {
         match setting.value().hiding() {
             Some(Hiding::Hide { .. }) => entry(Entry::Hidden, setting.place()),
             Some(Hiding::Unhide { .. }) => entry(Entry::Shown, setting.place()),
             None => {}
         }
     }
-    for setting in context.limits() {
+    for setting in holding.limits {
         entry(Entry::Limits, setting.place());
     }
-    for setting in context.labels() {
+    for setting in holding.labels {
         entry(Entry::Label, setting.place());
     }
-    if let Some(setting) = context.nesting() {
+    if let Some(setting) = holding.nesting {
         entry(Entry::Nesting, setting.place());
     }
     if entries.is_empty() {

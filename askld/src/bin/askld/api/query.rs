@@ -418,19 +418,7 @@ async fn run(
                 "Query timed out (tokio timeout after {:?})",
                 data.query_timeout
             );
-            let span = ctx
-                .current_statement_span
-                .clone()
-                .unwrap_or_else(|| askld::span::Span::synthetic(query_text));
-            let err = pest::error::Error::<askld::parser::Rule>::new_from_span(
-                pest::error::ErrorVariant::CustomError {
-                    message: format!(
-                        "Query exceeded the {:?} time limit while executing this statement",
-                        data.query_timeout
-                    ),
-                },
-                span.as_pest_span(),
-            );
+            let err = ctx.timeout_error(query_text, data.query_timeout);
             Err(QueryError::Timeout(err))
         }
     }

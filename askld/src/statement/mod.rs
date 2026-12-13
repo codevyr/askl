@@ -826,6 +826,9 @@ impl Statement {
 
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
         for (position, top) in top_level.into_iter().enumerate() {
+            // The statement in progress (unit N8): the tree's top-level
+            // statement, whose tree is answered whole before the next.
+            ctx.working_on(&top);
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
                 bool,
@@ -1051,6 +1054,8 @@ impl Statement {
             // a label use in no core is then given its labels' rows
             // ([`given::give_lone`]). ----
             compiled::compile_tree(ctx, cfg, all_statements, self, &tree_plan).await?;
+            // The cores are read: the tree's statements again.
+            ctx.working_on(&top);
             given::give_lone(ctx, cfg, &tree).await?;
             // AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS
             // (unit O1b): last, once every core of the tree is final,
@@ -1167,6 +1172,8 @@ impl Statement {
         // edges installed above — each dependency lives in an earlier tree,
         // answered whole, so its final selection is simply read.
         self.run_trees(ctx, cfg, &statements).await?;
+        // The trees are answered; the rest is for the whole query (N8).
+        ctx.working_on_the_whole_query();
 
         // EVERY READ IS CHECKED AGAINST ITS ESTIMATE (unit E6): a measured
         // or bound size the executed read exceeded is a false claim of the

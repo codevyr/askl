@@ -100,7 +100,9 @@ pub struct ProbeActivation {
 
 pub struct ExecutionContext {
     pub registry: SelectorRegistry,
-    pub current_statement_span: Option<Span>,
+    /// Where the statement the execution is working on stands
+    /// ([`Self::working_on`]): `None` until it starts one.
+    statement_in_progress: Option<Span>,
     /// Ephemeral visibility chain for the current request.
     pub eph: EphContext,
     /// Every eph-layer touch made while executing this request, in statement
@@ -149,7 +151,7 @@ impl ExecutionContext {
     pub fn new(roots: Vec<index::db_diesel::RootLayer>) -> Self {
         Self {
             registry: SelectorRegistry::new(),
-            current_statement_span: None,
+            statement_in_progress: None,
             eph: EphContext::rooted(roots),
             layer_activations: Vec::new(),
             probe_cap: DEFAULT_PROBE_CAP,
@@ -159,5 +161,62 @@ impl ExecutionContext {
             ir: None,
             symbol_cap: 0,
         }
+    }
+
+    /// THE STATEMENT IN PROGRESS (unit N8): the execution is working on
+    /// `statement`, so a time limit that runs out now stands at it, where
+    /// every message about a statement stands ([`Command::place`]).
+    /// The execution answers one top-level statement's tree at a time, and
+    /// in it the work of its statements runs at once (the materialisations,
+    /// the probes, the own reads, the optional statements' levels), except
+    /// the reads of its cores, one core after another: the statement in
+    /// progress is the tree's top-level statement, and, while a core is
+    /// read, the core's root, the statement its read is issued for
+    /// (`crate::statement::run_trees`, `compiled::compile_tree`).
+    ///
+    /// [`Command::place`]: crate::command::Command::place
+    pub fn working_on(&mut self, statement: &crate::statement::Statement) {
+        self.statement_in_progress = Some(statement.command().place().clone());
+    }
+
+    /// The trees are answered: what the execution does from here on (the
+    /// notices, the lines, the answer) is for the whole query, so a time
+    /// limit that runs out now stands at the whole query again.
+    pub fn working_on_the_whole_query(&mut self) {
+        self.statement_in_progress = None;
+    }
+
+    /// Where the statement the execution is working on stands: `None` until
+    /// it starts one, and after the last one's tree is answered.
+    pub fn statement_in_progress(&self) -> Option<&Span> {
+        self.statement_in_progress.as_ref()
+    }
+
+    /// The error of an execution of `query_text` stopped by the whole
+    /// execution's time limit `limit`: it stands at the statement in
+    /// progress ([`Self::working_on`]), and at the whole query when none is
+    /// (before the first tree, and after the last).
+    pub fn timeout_error(
+        &self,
+        query_text: &str,
+        limit: std::time::Duration,
+    ) -> pest::error::Error<crate::parser::Rule> {
+        let whole;
+        let span = match &self.statement_in_progress {
+            Some(span) => span,
+            None => {
+                whole = Span::synthetic(query_text);
+                &whole
+            }
+        };
+        pest::error::Error::new_from_span(
+            pest::error::ErrorVariant::CustomError {
+                message: format!(
+                    "Query exceeded the {:?} time limit while executing this statement",
+                    limit
+                ),
+            },
+            span.as_pest_span(),
+        )
     }
 }

@@ -279,6 +279,31 @@ impl BlockRelationship {
     }
 }
 
+/// Every kind, in the order a record is printed (`askl explain`).
+pub const KINDS: [Dimension; 4] = [
+    Dimension::Project,
+    Dimension::Package,
+    Dimension::Type,
+    Dimension::All,
+];
+
+/// What of a block's record holds for one statement of it
+/// ([`BlockContext::holding`]).
+pub struct Holding<'a> {
+    /// The settings of each kind the statement is executed under, in the
+    /// order the record is printed.
+    pub kinds: [(Dimension, Vec<&'a Setting<Arc<dyn Verb>>>); 4],
+    /// The relationship of a `context` line, when it is the one in force.
+    pub line_relationship: Option<&'a Setting<Relationship>>,
+    /// The hidden list and what is shown again, outside in: all of it.
+    pub hiding: &'a [Setting<Arc<dyn Verb>>],
+    /// The limits that set a field of the statement's limits.
+    pub limits: Vec<&'a Setting<Arc<dyn Verb>>>,
+    pub labels: &'a [Setting<Arc<dyn Verb>>],
+    /// The nesting of a `context` line, when it is the one in force.
+    pub nesting: Option<&'a Setting<Arc<dyn Verb>>>,
+}
+
 /// The record of one block: what every statement written in it inherits.
 #[derive(Clone, Debug)]
 pub struct BlockContext {
@@ -438,6 +463,65 @@ impl BlockContext {
 
     pub fn nesting(&self) -> Option<&Setting<Arc<dyn Verb>>> {
         self.nesting.as_ref()
+    }
+
+    /// WHAT HOLDS FOR THE STATEMENT (unit N8): the record's settings that
+    /// `command`, the command of a statement written in the block, is
+    /// executed under, by what the command reads of each aspect, so that
+    /// whatever the command does, this says: a setting of a kind while the
+    /// command still holds it (its own term of the kind replaced it
+    /// otherwise, [`Command::extend`]); the relationship of a `context` line
+    /// while it is the one in force (the statement's own word replaced it
+    /// otherwise); a limit while it sets a field no later term sets
+    /// ([`Command::limits`]); the nesting while no later marker replaces it
+    /// ([`Command::traversal_mode`]); the hidden list and what is shown
+    /// again always (they add up).  In the order of the record.
+    pub fn holding<'a>(&'a self, command: &'a Command) -> Holding<'a> {
+        let held = |kind: Dimension| -> Vec<&'a Setting<Arc<dyn Verb>>> {
+            self.settings(kind)
+                .filter(|setting| command.inherited_predicate().iter().any(|t| setting.is(t)))
+                .collect()
+        };
+        let line_relationship = self.line_relationship().filter(|line| {
+            self.relationship.setting().is_some_and(|in_force| {
+                in_force.identity == line.identity
+                    && (in_force.place.start(), in_force.place.end())
+                        == (line.place.start(), line.place.end())
+            })
+        });
+        // The last term of the command that sets a field of a limit, for
+        // each field ([`Command::limits`]).
+        let last_setting = |field: fn(&crate::verb::Limits) -> bool| {
+            command
+                .all_verbs()
+                .filter(|v| v.as_limits().is_some_and(|l| field(&l)))
+                .last()
+        };
+        let symbols = last_setting(|l| l.symbols.is_some());
+        let listing = last_setting(|l| l.listing.is_some());
+        let limits = self
+            .limits
+            .iter()
+            .filter(|setting| {
+                symbols.is_some_and(|t| setting.is(t)) || listing.is_some_and(|t| setting.is(t))
+            })
+            .collect();
+        let marker = command
+            .all_verbs()
+            .filter(|v| v.traversal_mode().is_some())
+            .last();
+        let nesting = self
+            .nesting
+            .as_ref()
+            .filter(|setting| marker.is_some_and(|t| setting.is(t)));
+        Holding {
+            kinds: KINDS.map(|kind| (kind, held(kind))),
+            line_relationship,
+            hiding: &self.hiding,
+            limits,
+            labels: &self.labels,
+            nesting,
+        }
     }
 
     /// Whether this record describes what `command` inherited: every term
