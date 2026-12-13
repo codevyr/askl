@@ -34,12 +34,36 @@ fn filter_is_an_unknown_word() {
         r#"filter"#,
     ] {
         let err = refusal(query);
-        assert!(err.contains("unknown verb : filter"), "`{query}`: {err}");
+        assert!(
+            err.contains("`filter` is not a word of the language"),
+            "`{query}`: {err}"
+        );
         assert!(
             !err.contains("compound_name") || query.contains("compound_name"),
             "`{query}` says nothing of the old word: {err}"
         );
     }
+}
+
+/// A word the language does not have is said in backquotes, as every
+/// refusal quotes the query, and the refusal stands at the word (unit N7).
+#[test]
+fn an_unknown_word_is_named_at_the_word() {
+    let query = r#""ucp_init" { frobnicate }"#;
+    let err = match parse(query) {
+        Ok(_) => panic!("`{query}` must be refused"),
+        Err(e) => e,
+    };
+    assert_eq!(
+        err.variant.message(),
+        "`frobnicate` is not a word of the language",
+        "{err}"
+    );
+    assert_eq!(
+        err.line_col,
+        pest::error::LineColLocation::Span((1, 14), (1, 24)),
+        "{err}"
+    );
 }
 
 /// `filter=` on a type word was removed long ago; it is an argument the

@@ -603,9 +603,12 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
     /// with a reason derived from the verb's class.
     fn compound_admission(&self) -> Result<(), String> {
         Err(match self.class() {
+            // Said of `nested` and `unnest` alone: a relationship word is an
+            // atom of the other kind of expression and never asks
+            // (`crate::verb::compound`), and `forced` says its own.
             VerbClass::Relationship => format!(
-                "`{}` is a relationship verb and cannot appear in a filter \
-                 expression; write it outside the expression",
+                "`{}` is a traversal mode and cannot appear in a filter \
+                 expression: write it beside the expression",
                 self.name()
             ),
             VerbClass::Binding => format!(

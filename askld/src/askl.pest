@@ -23,7 +23,8 @@ integer = @{ "-"? ~ ASCII_DIGIT+ }
 boolean = @{ ("true" | "false") ~ !XID_CONTINUE }
 // String-only value.  Statement-position uses of a value (a bare selector)
 // take THIS, not `value`: a bare `42` or `true` is not a name,
-// and "unknown verb" beats a NameSelector over a boolean.
+// and "`true` is not a word of the language" beats a NameSelector over a
+// boolean.
 string_value = _{ prefixed_string | quoted_string }
 // Typed argument value.  Groundwork for a richer type system: future
 // alternatives (list) slot in here.

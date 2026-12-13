@@ -34,10 +34,10 @@ impl SelectorRegistry {
     /// The selections contributing to one statement, in selector order,
     /// borrowed rather than cloned.
     ///
-    /// Applies the same accumulation rule as [`crate::statement::Statement::
-    /// get_selection`]: a selector that has no selection RESETS the
-    /// accumulation (the statement is not ready), and a later selector with
-    /// one starts it again.  `None` means the statement has no selection;
+    /// The accumulation rule [`crate::statement::Statement::get_selection`]
+    /// merges by: a selector that has no selection RESETS the accumulation
+    /// (the statement is not ready), and a later selector with one starts it
+    /// again.  `None` means the statement has no selection;
     /// a returned vector is never empty.
     pub fn contributing_selections<'a, S>(&'a self, selectors: S) -> Option<Vec<&'a Rc<Selection>>>
     where
@@ -114,11 +114,14 @@ pub struct ExecutionContext {
     /// only ([`crate::statement::probe`]).
     pub probes: ProbeFacts,
     /// The budgets the plan is placed under ([`crate::plan::Budgets`]): the
-    /// defaults unless a caller sets them.  Read by `askl explain`; nothing
-    /// in the execution reads them yet (unit A4 will).
+    /// defaults unless a caller sets them.  Read where the execution places
+    /// a tree's reads (`crate::statement::compiled`, `plan::place_reads`)
+    /// and by `askl explain`.
     pub budgets: crate::plan::Budgets,
     /// What the compiled cores read and kept, and what the stages of a core
-    /// too big for one read found: for `askl explain` and the tests.
+    /// too big for one read found: read again by the execution itself
+    /// (`crate::statement::compiled`, `crate::plan::build`), and by `askl
+    /// explain` and the tests.
     pub compiled: crate::statement::compiled::CompiledFacts,
     /// The IR the execution started from, as [`crate::plan::build::of_query`]
     /// built it from the parse: for `askl explain`, which prints it as the
@@ -133,7 +136,8 @@ pub struct ExecutionContext {
     pub symbol_cap: usize,
 }
 
-/// Key for [`ProbeFacts`]: statement identity by `Rc` pointer.
+/// Statement identity by `Rc` pointer: the key of [`ProbeFacts`], of the
+/// compiled facts, and of `askl explain`'s value numbers.
 pub fn statement_key<T>(statement: &std::rc::Rc<T>) -> usize {
     std::rc::Rc::as_ptr(statement) as usize
 }

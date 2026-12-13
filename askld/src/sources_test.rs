@@ -282,12 +282,21 @@ fn all_replaces_the_top_level_select() {
     assert_eq!(answer(TEST_INPUT_B, r#"all where macro"#), names(&["M"]));
     // `select` at top level is gone, with no message of its own.
     let err = refusal("func select");
-    assert!(err.contains("unknown verb : select"), "{err}");
+    assert!(
+        err.contains("`select` is not a word of the language"),
+        "{err}"
+    );
     let err = refusal("select");
-    assert!(err.contains("unknown verb : select"), "{err}");
+    assert!(
+        err.contains("`select` is not a word of the language"),
+        "{err}"
+    );
     // In braces too (unit L4): there it was `some`.
     let err = refusal(r#""e" { select }"#);
-    assert!(err.contains("unknown verb : select"), "{err}");
+    assert!(
+        err.contains("`select` is not a word of the language"),
+        "{err}"
+    );
     accepted(r#""e" { some }"#);
     accepted(r#"all { some ; "g" }"#);
     // `all` stands at top level only.

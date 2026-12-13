@@ -9,8 +9,9 @@
 //! - only predicate-classed verbs are admitted; a relationship, binding, or
 //!   env verb in expression position is a type error with a span;
 //! - each atom must pass [`Verb::compound_admission`] — it denotes one
-//!   concrete predicate, so the compiled tree never meets the IR's "no
-//!   constraint" case under `Not`/`Or` (the IR has no `false`);
+//!   concrete predicate, so every atom compiles to a filter and the tree
+//!   never holds a verb that constrains nothing (`all`, a unit) under
+//!   `Not`/`Or`, where it would be no test of a candidate at all;
 //! - `or` and `and` join atoms of any kinds (name, type, project, package):
 //!   an expression takes every kind its atoms are, and its statement holds
 //!   no other expression of those kinds ([`super::kind`]).  An expression
@@ -724,9 +725,17 @@ fn construct_atom(ctx: &Rc<ParserContext>, pair: Pair<Rule>) -> Result<Predicate
         return Ok(PredicateExpr::Atom(verb));
     }
     // One gate, one source of truth: the verb itself says whether it may be
-    // an atom and, if not, why (see [`Verb::compound_admission`]).
+    // an atom and, if not, why (see [`Verb::compound_admission`]).  The
+    // refusal stands at the word, without the blank the grammar reads after
+    // it.
+    let at_word = pest::Span::new(
+        pest_span.get_input(),
+        pest_span.start(),
+        pest_span.start() + pest_span.as_str().trim_end().len(),
+    )
+    .unwrap_or(pest_span);
     verb.compound_admission()
-        .map_err(|reason| span_err(reason, pest_span))?;
+        .map_err(|reason| span_err(reason, at_word))?;
     Ok(PredicateExpr::Atom(verb))
 }
 

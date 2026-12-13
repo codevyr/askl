@@ -1304,7 +1304,12 @@ fn scope_isolated_stub_is_gone() {
     // resets fall out of the slot cascade instead (see the
     // filter-expressions design).
     let err = crate::parser::parse(r#"scope(isolated="true")"#).unwrap_err();
-    assert!(err.to_string().contains("unknown verb"), "{}", err);
+    assert!(
+        err.to_string()
+            .contains("`scope` is not a word of the language"),
+        "{}",
+        err
+    );
 }
 
 #[test]

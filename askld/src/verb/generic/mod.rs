@@ -196,7 +196,7 @@ pub(crate) fn build_generic_verb(
             }),
         // An operator in verb position means the line began with it: the
         // grammar continues an expression across a newline only after a
-        // TRAILING operator, so say that instead of "unknown verb".
+        // TRAILING operator, so say that instead of "not a word of the language".
         op @ ("or" | "and") => {
             return Err(Error::new_from_span(
                 CustomError {
@@ -209,7 +209,7 @@ pub(crate) fn build_generic_verb(
                 span,
             ))
         }
-        unknown => Err(anyhow::anyhow!("unknown verb : {}", unknown)),
+        unknown => Err(anyhow::anyhow!("`{unknown}` is not a word of the language")),
     };
 
     // A word the query wrote wrongly (an argument, a place, a word the

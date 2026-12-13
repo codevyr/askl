@@ -28,6 +28,7 @@ use index::symbols::SymbolInstanceId;
 
 use super::{answered_nothing, bound, ids_leaf, names_nothing, related, rows, Asked};
 use crate::cfg::ControlFlowGraph;
+use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
 use crate::span::Span;
@@ -179,11 +180,15 @@ fn selecting_words(statement: &Statement) -> Option<String> {
 
 /// How a hiding notice quotes a statement: the words it selects with,
 /// without its hiding words (`"main"` of `"main" hide(package("fmt"))`: the
-/// notice says what a `hide` on it does, and names the `hide` beside it), or,
-/// for one that selects with no word, its name in a message
-/// ([`crate::command::Command::name`]).
+/// notice says what a `hide` on it does, and names the `hide` beside it).
+/// For this notice hiding words select nothing, so a statement that selects
+/// with no word is a statement without words, and is named as
+/// [`crate::command::Command::name`] names one: by its text as written, on
+/// one line (`{ { } }`, and `hide("b") { }` -- never `hide("b")`, which is
+/// what the notice names as the hide).
 fn quoted_statement(statement: &Statement) -> String {
-    selecting_words(statement).unwrap_or_else(|| statement.command().name())
+    selecting_words(statement)
+        .unwrap_or_else(|| Diagnostic::quote(statement.command().span().as_str()))
 }
 
 /// Notice 7: the statement's answer is empty, and the hiding is why.

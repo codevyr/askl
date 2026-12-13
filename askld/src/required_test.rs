@@ -214,8 +214,8 @@ fn some_at_top_level_is_refused() {
 /// Sentence 6: `select` is no word, at top level or in braces.
 #[test]
 fn select_is_no_word() {
-    assert!(refusal(r#""e" { select }"#).contains("unknown verb : select"));
-    assert!(refusal(r#""foo" { dir select }"#).contains("unknown verb : select"));
+    assert!(refusal(r#""e" { select }"#).contains("`select` is not a word of the language"));
+    assert!(refusal(r#""foo" { dir select }"#).contains("`select` is not a word of the language"));
 }
 
 /// `some` is a word of its statement: written once, in front, never beside

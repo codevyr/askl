@@ -232,9 +232,18 @@ fn two_context_lines_of_one_kind_in_one_block_are_refused() {
 /// The words that carried by themselves are no words of the language.
 #[test]
 fn the_carrying_words_are_gone() {
-    refused_saying(r#"func inherit(type) "a" { }"#, "unknown verb");
-    refused_saying(r#""a" { calls inherit(relationship) { } }"#, "unknown verb");
-    refused_saying(r#""a" inherit { }"#, "unknown verb");
+    refused_saying(
+        r#"func inherit(type) "a" { }"#,
+        "`inherit` is not a word of the language",
+    );
+    refused_saying(
+        r#""a" { calls inherit(relationship) { } }"#,
+        "`inherit` is not a word of the language",
+    );
+    refused_saying(
+        r#""a" inherit { }"#,
+        "`inherit` is not a word of the language",
+    );
     refused_saying(r#""a" @@x { }"#, "expected");
     refused_saying(
         r#""a" label("x", inherit=true) { }"#,
@@ -244,8 +253,14 @@ fn the_carrying_words_are_gone() {
         r#""a" limits(symbols=5, inherit=false) { }"#,
         "unknown argument 'inherit'",
     );
-    refused_saying(r#""a" ignore("b") { }"#, "unknown verb");
-    refused_saying(r#"ignore(package="p") "a""#, "unknown verb");
+    refused_saying(
+        r#""a" ignore("b") { }"#,
+        "`ignore` is not a word of the language",
+    );
+    refused_saying(
+        r#"ignore(package="p") "a""#,
+        "`ignore` is not a word of the language",
+    );
 }
 
 /// A `limits(…)` on a statement limits that statement; a `context` line holds

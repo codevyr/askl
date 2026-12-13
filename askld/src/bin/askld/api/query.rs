@@ -409,7 +409,7 @@ async fn run(
                 warn!("Query timed out (PG statement_timeout)");
                 return Err(QueryError::Timeout(err));
             }
-            // A usage error (unknown verb, bad params …).
+            // A usage error (a word the language does not have, bad params …).
             Err(QueryError::Exec(err))
         }
         Ok(Ok(res)) => Ok(res),

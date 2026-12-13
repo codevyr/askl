@@ -211,7 +211,10 @@ fn what_a_context_line_cannot_hold_is_refused() {
         "write `hide(\"len\")`",
     );
     // `ignore` is no word.
-    refused_saying(r#"context ignore("b"); "a""#, "unknown verb");
+    refused_saying(
+        r#"context ignore("b"); "a""#,
+        "`ignore` is not a word of the language",
+    );
     // Statement words.
     refused_saying(
         r#"context quiet; "a""#,
@@ -241,10 +244,13 @@ fn hide_takes_tests() {
 /// `preamble` is no word of the language.
 #[test]
 fn preamble_is_an_unknown_word() {
-    refused_saying(r#"preamble project("test_project"); "a""#, "unknown verb");
+    refused_saying(
+        r#"preamble project("test_project"); "a""#,
+        "`preamble` is not a word of the language",
+    );
     refused_saying(
         r#"preamble { project("test_project") }; "a""#,
-        "unknown verb",
+        "`preamble` is not a word of the language",
     );
 }
 

@@ -116,8 +116,10 @@ fn a_lower_bound_names_the_words() {
     );
 }
 
-/// A hiding notice names a statement with empty braces by its words, and
-/// one without words by its text.
+/// A hiding notice names a statement by the words it selects with; one that
+/// selects with none -- no words, or only hiding words -- by its text as
+/// written, so a statement whose only word is a `hide` is not named as the
+/// `hide` is (unit N7).
 #[test]
 fn a_hiding_notice_names_the_statement() {
     one(
@@ -125,7 +127,7 @@ fn a_hiding_notice_names_the_statement() {
         r#""c" { hide("b") { } }"#,
         None,
         "hide(\"b\")",
-        "`hide(\"b\")` is empty because `hide(\"b\")` (line 1) hides what it would find: \
+        "`hide(\"b\") { }` is empty because `hide(\"b\")` (line 1) hides what it would find: \
          `test.b`",
     );
     one(

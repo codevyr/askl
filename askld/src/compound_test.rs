@@ -32,13 +32,13 @@ fn compound_expressions_parse() {
 
 #[test]
 fn keywords_do_not_split_identifiers() {
-    // `order`, `android`, `notation` must stay ordinary (unknown) verb
+    // `order`, `android`, `notation` must stay ordinary (unknown) word
     // idents rather than parse as `or`/`and`/`not` + fragment.
     for q in ["order", "android", "notation"] {
         let err = parse_err(q);
         assert!(
-            err.contains("unknown verb"),
-            "`{}` should be an unknown verb, got: {}",
+            err.contains(&format!("`{q}` is not a word of the language")),
+            "`{}` should be a word the language does not have, got: {}",
             q,
             err
         );
@@ -50,10 +50,39 @@ fn non_predicate_verbs_are_rejected_in_expressions() {
     // (A relationship WORD is an atom of the other kind of expression: see
     // "Relationship expressions" below.  `unnest` is not one.)
     let err = parse_err(r#"not unnest "a""#);
-    assert!(err.contains("relationship verb"), "{}", err);
+    assert!(err.contains("`unnest` is a traversal mode"), "{}", err);
 
     let err = parse_err(r#"@l or "a""#);
     assert!(err.contains("label verb"), "{}", err);
+}
+
+/// `nested` and `unnest` are traversal modes (the syntax page's "Traversal
+/// modes: `nested` and `unnest`"), not relationship words: the refusal
+/// calls them what they are, and stands at the word (unit N7).
+#[test]
+fn a_traversal_mode_in_an_expression_is_called_one() {
+    for (query, word, (from, to)) in [
+        (r#""ucp_init" { nested or func }"#, "nested", (14, 20)),
+        (r#""ucp_init" { func or unnest }"#, "unnest", (22, 28)),
+    ] {
+        let err = match parse(query) {
+            Ok(_) => panic!("`{query}` must be refused"),
+            Err(e) => e,
+        };
+        assert_eq!(
+            err.variant.message(),
+            format!(
+                "`{word}` is a traversal mode and cannot appear in a filter expression: \
+                 write it beside the expression"
+            ),
+            "{err}"
+        );
+        assert_eq!(
+            err.line_col,
+            pest::error::LineColLocation::Span((1, from), (1, to)),
+            "{err}"
+        );
+    }
 }
 
 #[test]
@@ -713,7 +742,7 @@ fn a_relationship_and_a_predicate_are_written_side_by_side() {
 
     // What is not a predicate either says so itself.
     let err = parse_err(r#"{ unnest or calls "x" }"#);
-    assert!(err.contains("`unnest` is a relationship verb"), "{err}");
+    assert!(err.contains("`unnest` is a traversal mode"), "{err}");
     let err = parse_err(r#"{ @l or calls "x" }"#);
     assert!(err.contains("label verb"), "{err}");
     // A relationship word takes no arguments, in an expression as outside.
@@ -898,7 +927,10 @@ fn inherit_is_no_word() {
         r#"data inherit(type) { "b" }"#,
     ] {
         let err = parse_err(q);
-        assert!(err.contains("unknown verb"), "{q}: {err}");
+        assert!(
+            err.contains("`inherit` is not a word of the language"),
+            "{q}: {err}"
+        );
     }
     for q in [
         r#"type("relationship") { "x" }"#,
