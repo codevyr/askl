@@ -13,7 +13,6 @@ use log::{debug, info, warn};
 use serde::Deserialize;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
-use tokio::time::timeout;
 
 use super::client_text::ClientText;
 use super::render::{render_markdown, Projection, SourceMap};
@@ -402,8 +401,14 @@ async fn run(
 ) -> Result<ExecutionResult, QueryError> {
     let Prepared { root: ast, ctx, .. } = prepared;
     let _query_execute = tracing::info_span!("query_execute").entered();
+    // The limit's error is made while the execution is alive, at the read in
+    // flight (`Progress::within`, unit N11).
+    let progress = ctx.progress();
     let execute_future = ast.execute(ctx, &data.cfg);
-    match timeout(data.query_timeout, execute_future).await {
+    match progress
+        .within(data.query_timeout, query_text, execute_future)
+        .await
+    {
         Ok(Err(err)) => {
             if is_statement_timeout(&err) {
                 warn!("Query timed out (PG statement_timeout)");
@@ -413,12 +418,11 @@ async fn run(
             Err(QueryError::Exec(err))
         }
         Ok(Ok(res)) => Ok(res),
-        Err(_) => {
+        Err(err) => {
             warn!(
                 "Query timed out (tokio timeout after {:?})",
                 data.query_timeout
             );
-            let err = ctx.timeout_error(query_text, data.query_timeout);
             Err(QueryError::Timeout(err))
         }
     }

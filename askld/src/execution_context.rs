@@ -1,5 +1,7 @@
 use std::collections::HashMap;
+use std::future::Future;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 
 use index::db_diesel::{EphContext, Selection};
 
@@ -100,9 +102,10 @@ pub struct ProbeActivation {
 
 pub struct ExecutionContext {
     pub registry: SelectorRegistry,
-    /// Where the statement the execution is working on stands
-    /// ([`Self::working_on`]): `None` until it starts one.
-    statement_in_progress: Option<Span>,
+    /// Where the execution stands: the statement whose read is in flight,
+    /// else the statement whose tree it answers ([`Progress`]).  A clone is
+    /// the same record, read by whoever stops the execution.
+    progress: Progress,
     /// Ephemeral visibility chain for the current request.
     pub eph: EphContext,
     /// Every eph-layer touch made while executing this request, in statement
@@ -151,7 +154,7 @@ impl ExecutionContext {
     pub fn new(roots: Vec<index::db_diesel::RootLayer>) -> Self {
         Self {
             registry: SelectorRegistry::new(),
-            statement_in_progress: None,
+            progress: Progress::default(),
             eph: EphContext::rooted(roots),
             layer_activations: Vec::new(),
             probe_cap: DEFAULT_PROBE_CAP,
@@ -163,52 +166,136 @@ impl ExecutionContext {
         }
     }
 
-    /// THE STATEMENT IN PROGRESS (unit N8): the execution is working on
-    /// `statement`, so a time limit that runs out now stands at it, where
-    /// every message about a statement stands ([`Command::place`]).
-    /// The execution answers one top-level statement's tree at a time, and
-    /// in it the work of its statements runs at once (the materialisations,
-    /// the probes, the own reads, the optional statements' levels), except
-    /// the reads of its cores, one core after another: the statement in
-    /// progress is the tree's top-level statement, and, while a core is
-    /// read, the core's root, the statement its read is issued for
-    /// (`crate::statement::run_trees`, `compiled::compile_tree`).
-    ///
-    /// [`Command::place`]: crate::command::Command::place
+    /// The record of where the execution stands: a clone of it, the same
+    /// record, read by whoever stops the execution while it is alive
+    /// ([`Progress::within`]).
+    pub fn progress(&self) -> Progress {
+        self.progress.clone()
+    }
+
+    /// The execution answers the tree of `statement`, a top-level statement
+    /// ([`Progress::working_on`]).
     pub fn working_on(&mut self, statement: &crate::statement::Statement) {
-        self.statement_in_progress = Some(statement.command().place().clone());
+        self.progress.working_on(statement);
     }
 
-    /// The trees are answered: what the execution does from here on (the
-    /// notices, the lines, the answer) is for the whole query, so a time
-    /// limit that runs out now stands at the whole query again.
+    /// The trees are answered ([`Progress::working_on_the_whole_query`]).
     pub fn working_on_the_whole_query(&mut self) {
-        self.statement_in_progress = None;
+        self.progress.working_on_the_whole_query();
     }
 
-    /// Where the statement the execution is working on stands: `None` until
-    /// it starts one, and after the last one's tree is answered.
-    pub fn statement_in_progress(&self) -> Option<&Span> {
-        self.statement_in_progress.as_ref()
+    /// Where the statement in progress stands ([`Progress::statement_in_progress`]).
+    pub fn statement_in_progress(&self) -> Option<Span> {
+        self.progress.statement_in_progress()
     }
 
-    /// The error of an execution of `query_text` stopped by the whole
-    /// execution's time limit `limit`: it stands at the statement in
-    /// progress ([`Self::working_on`]), and at the whole query when none is
-    /// (before the first tree, and after the last).
+    /// The error of a time limit that ran out now ([`Progress::timeout_error`]).
     pub fn timeout_error(
         &self,
         query_text: &str,
         limit: std::time::Duration,
     ) -> pest::error::Error<crate::parser::Rule> {
-        let whole;
-        let span = match &self.statement_in_progress {
-            Some(span) => span,
-            None => {
-                whole = Span::synthetic(query_text);
-                &whole
-            }
-        };
+        self.progress.timeout_error(query_text, limit)
+    }
+}
+
+/// THE STATEMENT IN PROGRESS (units N8, N11): where an execution stands, so
+/// that a time limit that runs out stands there, where every message about a
+/// statement stands ([`Command::place`]).
+///
+/// It is the statement whose read is running: every piece of a statement's
+/// work (its materialisation, its probes, its own read, the given rows of a
+/// label use, a count, a compiled core's read and its read-backs, a stage,
+/// an optional statement's read) is issued for that statement through
+/// `sql_trace::issued_for`, which records it in flight
+/// ([`index::db_diesel::sql_trace::ReadsInFlight`]) from its first poll
+/// until it ends.  A compiled core's one read, which reads every statement of
+/// the core, is issued for the core's root and stands there, as its error
+/// does; each stage of a staged core is issued for, and stands at, the
+/// statement it reads.  The work of one phase runs at once: when several
+/// reads are in flight the one that STARTED FIRST is named, which is the
+/// first in substatement pre-order of those still running.
+///
+/// When no read is running (between reads, while rows are applied) it is
+/// the top-level statement whose tree the execution answers (`run_trees`);
+/// once the trees are answered, and before the first, it is the whole query.
+///
+/// [`Command::place`]: crate::command::Command::place
+#[derive(Clone, Default)]
+pub struct Progress {
+    reads: index::db_diesel::sql_trace::ReadsInFlight,
+    at: Arc<Mutex<At>>,
+}
+
+#[derive(Default)]
+struct At {
+    /// The top-level statement whose tree is answered, if any.
+    tree: Option<Span>,
+    /// Where each statement of the query stands, by [`statement_key`]: what
+    /// a read in flight, which names its statement by that key, stands at.
+    places: HashMap<usize, Span>,
+}
+
+impl Progress {
+    fn at(&self) -> std::sync::MutexGuard<'_, At> {
+        self.at.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The reads in flight: installed around the execution
+    /// ([`crate::statement::Statement::execute`]).
+    pub fn reads(&self) -> &index::db_diesel::sql_trace::ReadsInFlight {
+        &self.reads
+    }
+
+    /// The statements of the query, which reads are issued for.
+    pub fn know(&self, statements: &[Rc<crate::statement::Statement>]) {
+        let mut at = self.at();
+        for statement in statements {
+            at.places.insert(
+                statement_key(statement),
+                statement.command().place().clone(),
+            );
+        }
+    }
+
+    /// The execution answers the tree of `statement`, a top-level statement:
+    /// where it stands when no read is in flight.
+    pub fn working_on(&self, statement: &crate::statement::Statement) {
+        self.at().tree = Some(statement.command().place().clone());
+    }
+
+    /// The trees are answered: what the execution does from here on (the
+    /// notices, the lines, the answer) is for the whole query, so when no
+    /// read is in flight it stands at the whole query again.
+    pub fn working_on_the_whole_query(&self) {
+        self.at().tree = None;
+    }
+
+    /// Where the statement in progress stands: the statement of the read in
+    /// flight that started first, else the top-level statement whose tree is
+    /// answered; `None` for the whole query.
+    pub fn statement_in_progress(&self) -> Option<Span> {
+        let at = self.at();
+        self.reads
+            .first()
+            .and_then(|issuer| issuer.statement)
+            .and_then(|key| at.places.get(&key).cloned())
+            .or_else(|| at.tree.clone())
+    }
+
+    /// The error of an execution of `query_text` stopped now by the whole
+    /// execution's time limit `limit`: it stands at the statement in
+    /// progress ([`Self::statement_in_progress`]), and at the whole query
+    /// when there is none.  Made while the execution is alive: once it is
+    /// dropped no read is in flight.
+    pub fn timeout_error(
+        &self,
+        query_text: &str,
+        limit: std::time::Duration,
+    ) -> pest::error::Error<crate::parser::Rule> {
+        let span = self
+            .statement_in_progress()
+            .unwrap_or_else(|| Span::synthetic(query_text));
         pest::error::Error::new_from_span(
             pest::error::ErrorVariant::CustomError {
                 message: format!(
@@ -219,4 +306,36 @@ impl ExecutionContext {
             span.as_pest_span(),
         )
     }
+
+    /// Run `execution` (the one this record follows) for at most `limit`:
+    /// its output, or, when the limit runs out first, the error of the time
+    /// limit, made while the execution is still alive and its reads in
+    /// flight, and only then dropped.  The execution is polled before the
+    /// limit is asked, as `tokio::time::timeout` does.
+    pub async fn within<F: Future>(
+        &self,
+        limit: std::time::Duration,
+        query_text: &str,
+        execution: F,
+    ) -> Result<F::Output, pest::error::Error<crate::parser::Rule>> {
+        first_of(execution, async {
+            tokio::time::sleep(limit).await;
+            self.timeout_error(query_text, limit)
+        })
+        .await
+    }
+}
+
+/// Run `work` until it ends, or until `stop` does first: `work` is polled
+/// before `stop` each time, and is dropped only after `stop` ended.
+pub async fn first_of<F: Future, S: Future>(work: F, stop: S) -> Result<F::Output, S::Output> {
+    let mut work = std::pin::pin!(work);
+    let mut stop = std::pin::pin!(stop);
+    std::future::poll_fn(|cx| {
+        if let std::task::Poll::Ready(out) = work.as_mut().poll(cx) {
+            return std::task::Poll::Ready(Ok(out));
+        }
+        stop.as_mut().poll(cx).map(Err)
+    })
+    .await
 }

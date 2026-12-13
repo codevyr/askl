@@ -68,6 +68,17 @@
 //! Futures joined in one task each see their own issuer: a task-local
 //! scope is set for each poll of the future it wraps.
 //!
+//! ## The reads in flight
+//!
+//! [`issued_for`] is also the one place every piece of a statement's work
+//! passes through, so it keeps the record of which of them are running
+//! ([`ReadsInFlight`], unit N11): a future issued for a statement is in
+//! flight from its first poll until it returns or is dropped.  The record is
+//! a task-local of its own, installed by the execution
+//! ([`ReadsInFlight::scope`]) whether a trace is collected or not; with none
+//! in scope nothing is recorded.  Work issued for no statement (the notices,
+//! the answer) is not recorded.
+//!
 //! ## Cost when off
 //!
 //! With no collector in scope a site costs one thread-local read
@@ -91,6 +102,7 @@ tokio::task_local! {
     static COLLECTOR: SqlTrace;
     static IN_LAYER_POPULATE: ();
     static ISSUER: Issuer;
+    static IN_FLIGHT: ReadsInFlight;
 }
 
 /// What the engine was doing, and for which statement of the query, when
@@ -155,11 +167,122 @@ pub enum Step {
 /// fn`: one would hold `fut` twice, as its argument and inside the scope, and
 /// so double every future it wraps, and the frame of each poll that makes
 /// one, in a debug build (all_tests's `a_query_at_the_nesting_limit_runs`).
+///
+/// Work issued for a statement is also recorded in flight while it runs,
+/// when a record is in scope ([`ReadsInFlight`]).
 pub fn issued_for<F: Future>(issuer: Issuer, fut: F) -> impl Future<Output = F::Output> {
-    if is_on() {
+    let traced = if is_on() {
         futures::future::Either::Left(ISSUER.scope(issuer, fut))
     } else {
         futures::future::Either::Right(fut)
+    };
+    let record = issuer
+        .statement
+        .and_then(|_| IN_FLIGHT.try_with(ReadsInFlight::clone).ok());
+    match record {
+        Some(record) => futures::future::Either::Left(InFlight {
+            record,
+            issuer,
+            started: None,
+            fut: Box::pin(traced),
+        }),
+        None => futures::future::Either::Right(traced),
+    }
+}
+
+/// THE READS IN FLIGHT (unit N11): the work issued for a statement of one
+/// execution ([`issued_for`]) that has started and not ended, in the order
+/// it started.  The reads of one phase run at once (joined, not spawned), so
+/// several can be in flight; one that returned, failed or was dropped is
+/// not.  A clone is the same record: the execution installs one
+/// ([`Self::scope`]) and whoever stops it reads it.
+#[derive(Debug, Clone, Default)]
+pub struct ReadsInFlight(Arc<Mutex<InFlightReads>>);
+
+#[derive(Debug, Default)]
+struct InFlightReads {
+    /// The number the next read to start is given.
+    next: u64,
+    /// The reads in flight, by the number they started with: ascending.
+    reads: Vec<(u64, Issuer)>,
+}
+
+impl ReadsInFlight {
+    /// Run `fut` with this record installed: the work issued for a statement
+    /// while `fut` is polled is recorded here while it runs.  Not an `async
+    /// fn`, for the reason [`issued_for`] is not.
+    pub fn scope<F: Future>(&self, fut: F) -> impl Future<Output = F::Output> {
+        IN_FLIGHT.scope(self.clone(), fut)
+    }
+
+    /// The work in flight, in the order it started.
+    pub fn issuers(&self) -> Vec<Issuer> {
+        self.lock()
+            .reads
+            .iter()
+            .map(|(_, issuer)| *issuer)
+            .collect()
+    }
+
+    /// The work in flight that started first.
+    pub fn first(&self) -> Option<Issuer> {
+        self.lock().reads.first().map(|(_, issuer)| *issuer)
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, InFlightReads> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn start(&self, issuer: Issuer) -> u64 {
+        let mut reads = self.lock();
+        let number = reads.next;
+        reads.next += 1;
+        reads.reads.push((number, issuer));
+        number
+    }
+
+    fn end(&self, number: u64) {
+        self.lock().reads.retain(|(n, _)| *n != number);
+    }
+}
+
+/// A future issued for a statement, in [`ReadsInFlight`] from its first poll
+/// until it returns or is dropped.  The work is boxed, so this future is
+/// `Unpin` and is polled without unsafe code.
+struct InFlight<F: Future> {
+    record: ReadsInFlight,
+    issuer: Issuer,
+    /// Its number in the record while it is in flight.
+    started: Option<u64>,
+    fut: std::pin::Pin<Box<F>>,
+}
+
+impl<F: Future> Future for InFlight<F> {
+    type Output = F::Output;
+
+    fn poll(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<F::Output> {
+        if self.started.is_none() {
+            let number = self.record.start(self.issuer);
+            self.started = Some(number);
+        }
+        let polled = self.fut.as_mut().poll(cx);
+        if polled.is_ready() {
+            if let Some(number) = self.started.take() {
+                self.record.end(number);
+            }
+        }
+        polled
+    }
+}
+
+impl<F: Future> Drop for InFlight<F> {
+    fn drop(&mut self) {
+        if let Some(number) = self.started.take() {
+            self.record.end(number);
+        }
     }
 }
 

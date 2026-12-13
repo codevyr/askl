@@ -270,3 +270,153 @@ fn a_failed_read_of_a_statement_without_words_stands_at_its_text() {
     assert!(err.to_string().contains("Failed to read"), "{err}");
     assert_eq!(stands_at(&err), ((1, 10), (1, 13)), "{err}");
 }
+
+// ---- Unit N11: a time limit that runs out inside a tree stands at the
+// statement whose read is running, not at the tree's top-level statement. ----
+
+use index::db_diesel::sql_trace::{Issuer, Step};
+
+/// Run `query` on `fixture` over connections whose PostgreSQL statement
+/// timeout is far off, sharing an SQL result cache with an ordinary pool
+/// that ran `warm` first (its reads are then answered from the cache and do
+/// not wait), with K and D `tests_and_depth` if given, until `stop` holds
+/// of the reads in flight (asked each time the execution waits) or, with no
+/// `stop`, until the server's time limit of zero runs out.  The error of the
+/// time limit, made while the execution is alive.
+fn stopped(
+    fixture: &str,
+    warm: &str,
+    query: &str,
+    tests_and_depth: Option<(usize, usize)>,
+    stop: Option<fn(&[Issuer]) -> bool>,
+) -> pest::error::Error<crate::parser::Rule> {
+    let mut rt = Runtime::new().unwrap();
+    let local = task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let url = get_shared_db_url(fixture);
+        let roots = crate::test_util::get_shared_index(fixture)
+            .await
+            .load_root_layers()
+            .await
+            .unwrap();
+        let cache =
+            index::db_diesel::SqlResultCache::new(index::db_diesel::DEFAULT_SQL_CACHE_BYTES);
+        if !warm.is_empty() {
+            let index = index::db_diesel::Index::connect(url)
+                .await
+                .unwrap()
+                .with_sql_cache(cache.clone());
+            let cfg = ControlFlowGraph::from_symbols(index);
+            let mut ctx = ExecutionContext::new(roots.clone());
+            let warmed = parse(warm).unwrap().execute(&mut ctx, &cfg).await;
+            assert!(warmed.is_ok(), "`{warm}` runs");
+        }
+        let index = create_index_with_timeout(url, 60_000)
+            .await
+            .with_sql_cache(cache);
+        let cfg = ControlFlowGraph::from_symbols(index);
+        let mut ctx = ExecutionContext::new(roots);
+        if let Some((tests, depth)) = tests_and_depth {
+            ctx.budgets.tests = tests;
+            ctx.budgets.depth = depth;
+        }
+        let progress = ctx.progress();
+        let ast = parse(query).unwrap();
+        let limit = std::time::Duration::ZERO;
+        let outcome = match stop {
+            None => {
+                progress
+                    .within(limit, query, ast.execute(&mut ctx, &cfg))
+                    .await
+            }
+            Some(stop) => {
+                let stopped = std::future::poll_fn(|_| {
+                    if stop(&progress.reads().issuers()) {
+                        std::task::Poll::Ready(progress.timeout_error(query, limit))
+                    } else {
+                        std::task::Poll::Pending
+                    }
+                });
+                crate::execution_context::first_of(ast.execute(&mut ctx, &cfg), stopped).await
+            }
+        };
+        match outcome {
+            Err(err) => {
+                assert!(err.to_string().contains("time limit"), "{err}");
+                err
+            }
+            Ok(_) => panic!("`{query}` is stopped"),
+        }
+    })
+}
+
+/// THREE LEVELS DEEP: the probes of `"main"` and `"b"` are answered from the
+/// cache, those of `"c"` and `"d"` wait on the database when the limit runs
+/// out, and the one that started first, `"c"`'s, is named.
+const DEEP: &str = r#""main" { "b" { "c" { "d" } } }"#;
+const DEEP_WARM: &str = "\"main\"\n\"b\"";
+
+#[test]
+fn a_time_limit_names_the_nested_statement_whose_read_is_running() {
+    let err = stopped(TEST_INPUT_A, DEEP_WARM, DEEP, None, None);
+    assert_eq!(stands_at(&err), the_words(DEEP, r#""c" "#), "{err}");
+}
+
+/// THE TWO TIMEOUT PATHS AGREE: PostgreSQL's statement timeout in the same
+/// situation fails the same read first, and its error stands at the same
+/// words.
+#[test]
+fn the_statement_timeout_stands_where_the_time_limit_does() {
+    let limit = stopped(TEST_INPUT_A, DEEP_WARM, DEEP, None, None);
+    let statement_timeout = first_failed_read(DEEP_WARM, DEEP);
+    assert_eq!(
+        stands_at(&statement_timeout),
+        stands_at(&limit),
+        "{statement_timeout}\n{limit}"
+    );
+}
+
+/// A top-level statement whose own work is running is named, as in N8.
+#[test]
+fn a_time_limit_names_a_top_level_statement_whose_read_is_running() {
+    let query = r#""main" { "b" }"#;
+    let err = stopped(TEST_INPUT_A, "", query, None, None);
+    assert_eq!(stands_at(&err), the_words(query, r#""main" "#), "{err}");
+}
+
+fn a_core_read_in_flight(reads: &[Issuer]) -> bool {
+    reads.iter().any(|r| matches!(r.step, Step::Compiled(_)))
+}
+
+fn a_stage_in_flight(reads: &[Issuer]) -> bool {
+    reads.iter().any(|r| matches!(r.step, Step::Stage(_)))
+}
+
+/// A COMPILED CORE'S READ, which reads every statement of the core in one
+/// SQL statement, is issued for the core's root, and a limit that runs out
+/// while it runs stands there, where its error stands: `"e"`, the smaller,
+/// roots this core (`explain_test::a_core_with_all_is_read_as_any_core`),
+/// not the top-level statement.
+#[test]
+fn a_time_limit_in_a_core_read_names_the_cores_root() {
+    let query = r#"all where func { "e" }"#;
+    let err = stopped(TEST_INPUT_A, "", query, None, Some(a_core_read_in_flight));
+    assert_eq!(stands_at(&err), the_words(query, r#""e" "#), "{err}");
+}
+
+/// A core read in stages (K = D = 1): each stage is issued for the statement
+/// it reads, and stands there.  The stages of a round run at once; the one
+/// named is the first started of those running, here the first `some func`,
+/// not the top-level `"top"`.
+#[test]
+fn a_time_limit_in_a_stage_names_the_statement_the_stage_reads() {
+    let query = r#""top" { some func { some func { some func { some func { "bottom" } } } } }"#;
+    let err = stopped(
+        crate::test_util::TEST_INPUT_SLOT_CHAIN,
+        "",
+        query,
+        Some((1, 1)),
+        Some(a_stage_in_flight),
+    );
+    assert_eq!(stands_at(&err), ((1, 9), (1, 19)), "{err}");
+}

@@ -826,8 +826,9 @@ impl Statement {
 
         let top_level: Vec<Rc<Statement>> = self.scope().statements().collect();
         for (position, top) in top_level.into_iter().enumerate() {
-            // The statement in progress (unit N8): the tree's top-level
-            // statement, whose tree is answered whole before the next.
+            // The statement in progress (units N8, N11) when no read is in
+            // flight: the tree's top-level statement, whose tree is answered
+            // whole before the next.  A read in flight names its own.
             ctx.working_on(&top);
             let mut tree: Vec<Rc<Statement>> = vec![top.clone()];
             crate::scope::visit(top.scope(), &mut |s| -> Result<
@@ -1054,8 +1055,6 @@ impl Statement {
             // a label use in no core is then given its labels' rows
             // ([`given::give_lone`]). ----
             compiled::compile_tree(ctx, cfg, all_statements, self, &tree_plan).await?;
-            // The cores are read: the tree's statements again.
-            ctx.working_on(&top);
             given::give_lone(ctx, cfg, &tree).await?;
             // AN OPTIONAL STATEMENT IS READ FROM ITS NEIGHBOUR'S FINAL ROWS
             // (unit O1b): last, once every core of the tree is final,
@@ -1166,6 +1165,8 @@ impl Statement {
         // records.
         let (statements, ir, _) = crate::plan::build::of_query(self)?;
         ctx.ir = Some(ir);
+        // The statements the reads in flight name (unit N11).
+        ctx.progress().know(&statements);
 
         // Each top-level statement answered whole, in the order written.
         // `run_trees` resolves `@label` references via the `PreSeedLabel`
@@ -1509,12 +1510,16 @@ impl Statement {
     /// and a caller that made it would carry it, in a debug build, in the
     /// frame of each poll of its own, up to the server's handler or the
     /// tests' runtime (all_tests's `a_query_at_the_nesting_limit_runs`).
+    ///
+    /// The reads in flight are recorded in the context's progress while it
+    /// runs (unit N11, [`crate::execution_context::Progress`]).
     pub fn execute<'a>(
         &'a self,
         ctx: &'a mut ExecutionContext,
         cfg: &'a ControlFlowGraph,
     ) -> Pin<Box<dyn Future<Output = Result<ExecutionResult, pest::error::Error<Rule>>> + 'a>> {
-        Box::pin(self.execute_here(ctx, cfg))
+        let progress = ctx.progress();
+        Box::pin(progress.reads().scope(self.execute_here(ctx, cfg)))
     }
 
     async fn execute_here(

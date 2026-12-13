@@ -1370,9 +1370,6 @@ pub(super) async fn compile_tree(
 ) -> Result<(), pest::error::Error<Rule>> {
     let tree = tree_plan.tree;
     for core in &tree_plan.cores {
-        // The statement in progress (unit N8): the core's root, the
-        // statement its read is issued for, its stages too.
-        ctx.working_on(&statements[core.root - 1]);
         if tree_plan.staged(core) {
             let (plan, core, ended, covered) =
                 super::staged::stage_core(ctx, cfg, statements, root, core).await?;
