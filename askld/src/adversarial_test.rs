@@ -93,8 +93,12 @@ fn at_least_of_the_answer(res: &ExecutionResult, statement: &str) -> String {
         .map(|n| n.symbol.id)
         .collect::<std::collections::HashSet<_>>()
         .len();
-    crate::diagnostic::Diagnostic::at_least(crate::span::Span::synthetic(statement), symbols)
-        .message
+    crate::diagnostic::Diagnostic::at_least(
+        crate::span::Span::synthetic(statement),
+        statement,
+        symbols,
+    )
+    .message
 }
 
 /// Whether some warning of the answer says `text`.
@@ -1429,7 +1433,7 @@ fn an_optional_child_keeps_what_its_line_reaches() {
         (r#"file("/law/inc/lw.h") { has func }"#, vec![]),
         (
             r#"file("/law/inc/lw.h") { has func { } }"#,
-            vec!["`{ }` found nothing that relates to `has func { }`"],
+            vec!["`{ }` found nothing that relates to `has func`"],
         ),
         (r#"file("/law/inc/lw.h") { has func symbol }"#, vec![]),
     ] {
@@ -1524,7 +1528,7 @@ fn an_optional_child_of_a_marked_parent_is_read_from_every_instance() {
         ),
         (
             r#"file("/include/fs.h") { has func("vfs_read") symbol { has data symbol { } } }"#,
-            vec!["`{ }` found nothing that relates to `has data symbol { }`"],
+            vec!["`{ }` found nothing that relates to `has data symbol`"],
         ),
     ] {
         let res = run(q);
@@ -1622,7 +1626,7 @@ fn an_optional_child_of_a_symbol_with_many_rows_is_whole_in_symbols() {
 
     let res = run_capped(r#"dir("/drivers") { has func symbol { } }"#);
     assert!(
-        says(&res, "symbols in `has func symbol { }`"),
+        says(&res, "symbols in `has func symbol`"),
         "{:?}",
         messages(&res)
     );

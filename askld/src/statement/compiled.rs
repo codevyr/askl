@@ -1143,17 +1143,18 @@ pub(super) fn emptiness_note(
     let none_relate = |own: Value, neighbour: Value, conjoined: bool| -> Vec<Diagnostic> {
         let receiver = statement(own);
         let command = receiver.command();
-        let own_span = command.query_statement_span();
-        let neighbour = statement(neighbour).command().query_statement_span();
+        let neighbour = statement(neighbour).command();
         command
             .selectors()
             .map(|selector| {
-                crate::verb::none_of_them_relate(
-                    crate::span::Span::from_pest(selector.span(), command.span().input()),
-                    own_span,
-                    neighbour,
-                    conjoined,
-                )
+                // A unit selector is written nowhere: it stands for the
+                // statement, and the note stands where the statement does.
+                let at = if selector.is_unit() {
+                    command.place().clone()
+                } else {
+                    crate::span::Span::from_pest(selector.span(), command.span().input())
+                };
+                crate::verb::none_of_them_relate(at, command, neighbour, conjoined)
             })
             .collect()
     };
@@ -1209,8 +1210,8 @@ pub(super) fn emptiness_note(
                         && matches!(statement(v.tag).kind(), ChildKind::Some) =>
                 {
                     let note = crate::verb::a_failed_some(
-                        statement(v.tag).command().query_statement_span(),
-                        statement(p.tag).command().query_statement_span(),
+                        statement(v.tag).command(),
+                        statement(p.tag).command(),
                     );
                     return Some((emptied(v.tag, p.tag), vec![note]));
                 }
@@ -1333,7 +1334,8 @@ async fn mark_that_matches(
 /// every row the statement has of it): [`Diagnostic::at_least`], the one
 /// text for a lower bound, at the statement.
 pub(crate) fn at_least(statement: &Statement, symbols: usize) -> Diagnostic {
-    Diagnostic::at_least(statement.command().query_statement_span().clone(), symbols)
+    let command = statement.command();
+    Diagnostic::at_least(command.place().clone(), &command.name(), symbols)
 }
 
 /// How many symbols a selection shows: what [`at_least`] counts.
@@ -1355,7 +1357,7 @@ pub(super) fn failed(
         pest::error::ErrorVariant::CustomError {
             message: format!("Failed to {what}: {e}"),
         },
-        statement.command().query_statement_span().as_pest_span(),
+        statement.command().place().as_pest_span(),
     )
 }
 
@@ -1559,9 +1561,9 @@ async fn compile_core(
                 )
                 .await?;
                 if let Some(v) = marked {
-                    let span = statements[v - 1].command().query_statement_span();
+                    let marked = statements[v - 1].command();
                     for note in &mut notes {
-                        crate::verb::another_instance_does(note, span);
+                        crate::verb::another_instance_does(note, marked);
                     }
                 }
                 Some((emptied, notes))
@@ -1645,7 +1647,8 @@ async fn compile_core(
             }
             if in_part {
                 state.warnings.push(Diagnostic::not_every_instance(
-                    statement.command().query_statement_span().clone(),
+                    statement.command().place().clone(),
+                    &statement.command().name(),
                     symbols_shown(&selection),
                 ));
             } else if lower_bound {

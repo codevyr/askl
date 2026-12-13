@@ -44,17 +44,16 @@ use crate::statement::role::word_names_a_start;
 use crate::statement::{ChildKind, Role, Statement};
 use crate::verb::Verb;
 
-/// A statement's words as `askl explain` prints them: up to its braces,
-/// with `{ … }` for braces that hold statements.
+/// A statement as `askl explain` prints it: its words, with `{ … }` for
+/// braces that hold statements, else its text as written (`"g" { }`).  Not
+/// its name in a message ([`crate::command::Command::name`]): the IR shows
+/// the statement's braces, and a message names the statement by its words.
 pub(crate) fn statement_text(statement: &Statement) -> String {
     let command = statement.command();
-    let words = command.query_statement_span();
-    let braces = if words.end() < command.span().end() {
-        " { … }"
-    } else {
-        ""
-    };
-    format!("{}{braces}", words.as_str().trim())
+    match (command.words(), command.holds_statements()) {
+        (Some(words), true) => format!("{} {{ … }}", words.as_str().trim()),
+        _ => command.span().as_str().trim().to_string(),
+    }
 }
 
 /// The IR of `statements` (in pre-order, the query's own root left out),

@@ -191,7 +191,7 @@ answer:
     stated 1 -> 2: Stated { roles: Roles(7), plain: true, declares: false, holds: false }
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Note at 31..34 "{ }": "`{ }` found nothing that relates to `refs { }`" token=None suggestions=[] name_exists=false
+    Note at 31..34 "{ }": "`{ }` found nothing that relates to `refs`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { context calls; refs { } }"

@@ -189,7 +189,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   instances** (the kernel's `init_module`, `cleanup_module`: one per
   driver). `symbol` on it asks for all of them, and the answer may be cut:
   `file("/linux/drivers/char/ipmi/bt-bmc.c") { has func symbol { } }` says
-  "at least 27 symbols in `has func symbol { }`: …"; without the word it is
+  "at least 27 symbols in `has func symbol`: …"; without the word it is
   the file's own functions, whole.
 
 ## Required and optional statements — which children filter, `some`

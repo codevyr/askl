@@ -161,7 +161,14 @@ fn compare(oracle: &ReferenceAnswer, res: &ExecutionResult) -> Outcome {
         if !matches!(w.cut, Some(Cut::NotEveryInstance(_))) {
             continue;
         }
-        let span = (w.span.start(), w.span.end());
+        // The warning stands at the statement's place; its nodes name it by
+        // its span on the wire.
+        let place = (w.span.start(), w.span.end());
+        let span = oracle
+            .statements
+            .iter()
+            .find(|s| s.place == place)
+            .map_or(place, |s| s.span);
         let want: BTreeSet<i64> = oracle
             .statements
             .iter()

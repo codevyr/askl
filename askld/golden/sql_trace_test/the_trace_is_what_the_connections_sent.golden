@@ -274,7 +274,7 @@ answer:
     node I:a2717afae5 of S[L:ac85e5e6044e loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:ac85e5e6044e | itype=1 obj=1 "/main.c" range=[0,24) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..20 "loc(\"main.c\", 1) { }" sym_lim=None list_lim=None]
     node I:ec11608e8a of S[L:1d0a1ad8701a loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:1d0a1ad8701a | itype=1 obj=3 "/src/main.c" range=[0,15) nest=1 dfs=- name=- sig=- content=- | project=2 "test_project_2" root=1000002 | [0..20 "loc(\"main.c\", 1) { }" sym_lim=None list_lim=None]
 warnings:
-    Note at 17..20 "{ }": "`{ }` found nothing that relates to `loc(\"main.c\", 1) { }`" token=None suggestions=[] name_exists=false
+    Note at 17..20 "{ }": "`{ }` found nothing that relates to `loc(\"main.c\", 1)`" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=false L:ac85e5e6044e
     Root root=1000002 truncated=false L:1d0a1ad8701a

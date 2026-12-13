@@ -28,7 +28,6 @@ use index::symbols::SymbolInstanceId;
 
 use super::{answered_nothing, bound, ids_leaf, names_nothing, related, rows, Asked};
 use crate::cfg::ControlFlowGraph;
-use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
 use crate::span::Span;
@@ -178,11 +177,13 @@ fn selecting_words(statement: &Statement) -> Option<String> {
     })
 }
 
-/// How a statement is quoted: its words, or, for one that wrote none, its
-/// text (`{ }`).
+/// How a hiding notice quotes a statement: the words it selects with,
+/// without its hiding words (`"main"` of `"main" hide(package("fmt"))`: the
+/// notice says what a `hide` on it does, and names the `hide` beside it), or,
+/// for one that selects with no word, its name in a message
+/// ([`crate::command::Command::name`]).
 fn quoted_statement(statement: &Statement) -> String {
-    selecting_words(statement)
-        .unwrap_or_else(|| Diagnostic::quote(statement.command().span().as_str()))
+    selecting_words(statement).unwrap_or_else(|| statement.command().name())
 }
 
 /// Notice 7: the statement's answer is empty, and the hiding is why.
@@ -363,10 +364,7 @@ pub(super) async fn emptied_by_hiding(
     // written in them.
     let (subject, it) = match (&parent, implied) {
         (Some(parent), true) => (
-            format!(
-                "the braces of `{}` show nothing",
-                Diagnostic::quote(parent.command().span().as_str())
-            ),
+            format!("the braces of `{}` show nothing", parent.command().name()),
             "they",
         ),
         _ => (format!("`{}` is empty", quoted_statement(statement)), "it"),
@@ -653,7 +651,7 @@ pub(super) fn listed_by_a_general_sibling(
              in its braces{offer}",
             named_list(&names),
             if names.len() == 1 { "is" } else { "are" },
-            Diagnostic::quote(general.command().span().as_str()),
+            general.command().name(),
             general.command().span().line(),
             differs.join(" or "),
         ));

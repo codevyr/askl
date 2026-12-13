@@ -268,7 +268,7 @@ answer:
     stated 10024 -> 71: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 10024 -> 72: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 20..36 "macro symbol { }": "all 3 symbols in `macro symbol { }` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 20..33 "macro symbol ": "all 3 symbols in `macro symbol` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 33..36 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
@@ -362,7 +362,7 @@ answer:
     stated 10024 -> 71: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 10024 -> 72: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Note at 33..36 "{ }": "`{ }` found nothing that relates to `macro symbol { }`" token=None suggestions=[] name_exists=false
+    Note at 33..36 "{ }": "`{ }` found nothing that relates to `macro symbol`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/m/uses.c\") { macro symbol { } }"
@@ -451,7 +451,7 @@ answer:
     stated 10024 -> 71: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 10024 -> 72: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 20..36 "macro symbol { }": "all 3 symbols in `macro symbol { }` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 20..33 "macro symbol ": "all 3 symbols in `macro symbol` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
     Truncation at 33..36 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:

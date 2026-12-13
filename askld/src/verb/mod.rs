@@ -1,4 +1,5 @@
 use crate::cfg::ControlFlowGraph;
+use crate::command::Command;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::ExecutionContext;
 use crate::execution_state::{DependencyKind, DependencyRole};
@@ -782,17 +783,17 @@ impl SelectorState {
 /// a compiled core (`statement::compiled`, unit A5b).
 pub(crate) fn none_of_them_relate(
     span: Span,
-    own: &Span,
-    neighbour: &Span,
+    own: &Command,
+    neighbour: &Command,
     conjoined: bool,
 ) -> Diagnostic {
     Diagnostic::note(
         span,
         format!(
             "`{}` matched symbols, but none of them {}relate to `{}`",
-            own.as_str().trim(),
+            own.name(),
             if conjoined { "also " } else { "" },
-            neighbour.as_str().trim(),
+            neighbour.name(),
         ),
     )
 }
@@ -802,12 +803,13 @@ pub(crate) fn none_of_them_relate(
 /// (unit M4; `DECISIONS.md` §4h, the owner's text of 2026-12-11): "`own`
 /// matched symbols, but none of them relate to `neighbour`. Another
 /// instance of the same symbol does: write `<marked> symbol`.", the
-/// statement's text as the note prints a statement.  Said only after the
-/// engine has read that match (`statement::compiled`).
-pub(crate) fn another_instance_does(note: &mut Diagnostic, marked: &Span) {
+/// statement's words with `symbol` after them: an offer, query text that
+/// runs, so the words as written and not the statement's name in a message.
+/// Said only after the engine has read that match (`statement::compiled`).
+pub(crate) fn another_instance_does(note: &mut Diagnostic, marked: &Command) {
     note.message.push_str(&format!(
         ". Another instance of the same symbol does: write `{} symbol`.",
-        marked.as_str().trim()
+        marked.place().as_str().trim()
     ));
 }
 
@@ -815,13 +817,13 @@ pub(crate) fn another_instance_does(note: &mut Diagnostic, marked: &Span) {
 /// found nothing that relates to `parent`, so `parent` is left out", at
 /// the `some` statement.  Said by a compiled core (`statement::compiled`,
 /// unit A5b).
-pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
-    let parent = parent.as_str().trim();
+pub(crate) fn a_failed_some(own: &Command, parent: &Command) -> Diagnostic {
+    let parent = parent.name();
     Diagnostic::note(
-        own.clone(),
+        own.place().clone(),
         format!(
             "`{}` found nothing that relates to `{parent}`, so `{parent}` is left out",
-            own.as_str().trim(),
+            own.name(),
         ),
     )
 }
@@ -833,13 +835,13 @@ pub(crate) fn a_failed_some(own: &Span, parent: &Span) -> Diagnostic {
 /// core).  The same sentence under every neighbour; a note about a complete
 /// answer, the kind of the other "relates to" notes.  Said only where
 /// it is true ([`crate::statement::optional`]).
-pub(crate) fn found_nothing_that_relates(own: &Span, neighbour: &Span) -> Diagnostic {
+pub(crate) fn found_nothing_that_relates(own: &Command, neighbour: &Command) -> Diagnostic {
     Diagnostic::note(
-        own.clone(),
+        own.place().clone(),
         format!(
             "`{}` found nothing that relates to `{}`",
-            Diagnostic::quote(own.as_str()),
-            Diagnostic::quote(neighbour.as_str()),
+            own.name(),
+            neighbour.name(),
         ),
     )
 }

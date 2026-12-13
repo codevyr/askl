@@ -151,7 +151,7 @@ answer:
     node 20 of 2 "ret" path=ret type=6 scope=Some(1) leaf="ret" folded=false layer=1000001 | itype=1 obj=1 "/fs/read_write.c" range=[150,160) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [54..73 "has data symbol { }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Note at 70..73 "{ }": "`{ }` found nothing that relates to `has data symbol { }`" token=None suggestions=[] name_exists=false
+    Note at 70..73 "{ }": "`{ }` found nothing that relates to `has data symbol`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/include/fs.h\") { has func(\"vfs_read\") symbol { has data symbol { } } }"

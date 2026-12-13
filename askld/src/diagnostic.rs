@@ -138,9 +138,11 @@ impl Diagnostic {
     /// derive and an optional statement alike.  A read that kept nothing says
     /// that nothing was found and that there may be some: "at least 0"
     /// would count what was not found (the owner's wording, 2026-12-04).
-    pub fn at_least(span: Span, symbols: usize) -> Self {
-        let text = Self::quote(span.as_str());
-        Self::lower_bound(span, &text, symbols, ("symbol", "symbols"), Self::NARROW)
+    ///
+    /// `place` and `name` are the statement's ([`crate::command::Command::place`],
+    /// [`crate::command::Command::name`]).
+    pub fn at_least(place: Span, name: &str, symbols: usize) -> Self {
+        Self::lower_bound(place, name, symbols, ("symbol", "symbols"), Self::NARROW)
     }
 
     /// The words that say how to narrow a statement's read.
@@ -201,9 +203,9 @@ impl Diagnostic {
     /// past its limit of rows, so some symbols come with only some of their
     /// instances, and what is read from those instances may be missing
     /// lines.
-    pub fn not_every_instance(span: Span, symbols: usize) -> Self {
-        let text = Self::quote(span.as_str());
-        Self::not_every_instance_of(span, &text, symbols)
+    /// `place` and `name` are the statement's, as for [`Self::at_least`].
+    pub fn not_every_instance(place: Span, name: &str, symbols: usize) -> Self {
+        Self::not_every_instance_of(place, name, symbols)
     }
 
     fn not_every_instance_of(span: Span, text: &str, symbols: usize) -> Self {
@@ -226,10 +228,11 @@ impl Diagnostic {
     }
 
     /// "An optional statement that passes over a folded symbol
-    /// says so." `names` are the symbols the statement at `span` would also
+    /// says so." `names` are the symbols the statement would also
     /// have listed were they not folded; `at_least` when the read that found
     /// them was itself cut.
-    pub fn left_out(span: Span, names: &[String], at_least: bool) -> Self {
+    /// `place` and `name` are the statement's, as for [`Self::at_least`].
+    pub fn left_out(place: Span, name: &str, names: &[String], at_least: bool) -> Self {
         const SHOWN: usize = 3;
         let mut listed = names
             .iter()
@@ -247,7 +250,7 @@ impl Diagnostic {
         let one = names.len() == 1 && !at_least;
         let message = format!(
             "`{}` leaves out {}: {}. Add `unnest` to list {}, or name {}",
-            Self::quote(span.as_str()),
+            name,
             counted(
                 names.len(),
                 at_least,
@@ -259,7 +262,7 @@ impl Diagnostic {
             if one { "it" } else { "one" },
         );
         Diagnostic {
-            span,
+            span: place,
             kind: DiagnosticKind::LeftOut,
             message,
             token: None,
@@ -285,8 +288,9 @@ impl Diagnostic {
         }
     }
 
-    /// A statement's text on one line, cut to a length that still tells it from
-    /// its neighbours.
+    /// A text on one line, cut to a length that still tells it from its
+    /// neighbours: what a message quotes of the query (a statement's words,
+    /// [`crate::command::Command::name`]; a term).
     pub(crate) fn quote(text: &str) -> String {
         const MAX: usize = 48;
         let one_line = text.split_whitespace().collect::<Vec<_>>().join(" ");

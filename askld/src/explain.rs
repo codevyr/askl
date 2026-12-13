@@ -745,7 +745,7 @@ impl IrPart {
         let mut out = String::from("== IR ==\n");
         for (i, s) in self.statements.iter().enumerate() {
             if s.is_context_line() {
-                let words = s.command().query_statement_span();
+                let words = s.command().place();
                 let _ = writeln!(
                     out,
                     "%{} = {} {} {}",
@@ -964,7 +964,7 @@ fn statement(
     name: &dyn Fn(usize) -> String,
 ) {
     let command = statement.command();
-    let words = command.query_statement_span();
+    let words = command.place();
     let _ = writeln!(
         out,
         "%{n} = {} {} {} : Set<Instance>",

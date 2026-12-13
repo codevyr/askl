@@ -363,7 +363,7 @@ fn failed_to_read(statement: &Statement, what: &str, e: anyhow::Error) -> pest::
         pest::error::ErrorVariant::CustomError {
             message: format!("Failed to read {what}: {e}"),
         },
-        statement.command().query_statement_span().as_pest_span(),
+        statement.command().place().as_pest_span(),
     )
 }
 

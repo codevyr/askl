@@ -116,7 +116,12 @@ pub struct Command {
     /// filter ([`crate::statement::hidden::hidden_set`]).
     hiding: Vec<Arc<dyn Verb>>,
     span: Option<Span>,
-    verb_span: Option<Span>,
+    /// The statement's words: its text up to its braces (`None` for a
+    /// statement that wrote none).  Set by the parser.
+    words: Option<Span>,
+    /// Whether the statement's braces hold statements (`context` lines are
+    /// no statements).  Set by the parser.
+    holds_statements: bool,
     /// How many leading `predicate` verbs hold for the block the statement
     /// is written in (set by `context` lines).  A statement's own term of a
     /// kind replaces those of the kind, for this statement only; so does a
@@ -184,7 +189,8 @@ impl Command {
             env,
             hiding,
             span: Some(span),
-            verb_span: None,
+            words: None,
+            holds_statements: false,
         }
     }
 
@@ -297,16 +303,50 @@ impl Command {
         (start < end).then(|| whole.input()[start..end].trim().to_string())
     }
 
-    pub fn set_verb_span(&mut self, span: Span) {
-        self.verb_span = Some(span);
+    /// What the parser read of the statement's shape: its words (`None`
+    /// when it wrote none) and whether its braces hold statements.
+    pub fn set_shape(&mut self, words: Option<Span>, holds_statements: bool) {
+        self.words = words;
+        self.holds_statements = holds_statements;
     }
 
-    /// Returns the verb-only span if available (for statements with non-empty scopes),
-    /// otherwise falls back to the full statement span.
+    /// The statement's words: its text up to its braces.  `None` for a
+    /// statement that wrote none (`{ }`, `{ { } }`).
+    pub fn words(&self) -> Option<&Span> {
+        self.words.as_ref()
+    }
+
+    /// Whether the statement's braces hold statements (`context` lines are
+    /// none).
+    pub fn holds_statements(&self) -> bool {
+        self.holds_statements
+    }
+
+    /// Where a message about the statement stands: its words, or, for a
+    /// statement that wrote none, its whole text.
+    pub fn place(&self) -> &Span {
+        self.words.as_ref().unwrap_or_else(|| self.span())
+    }
+
+    /// THE NAME OF A STATEMENT IN A MESSAGE (unit N6), the one function every
+    /// message that names a statement calls: its words; a statement that
+    /// wrote none is named by its text as written (`{ }`, `{ "lock" }`,
+    /// `{ { } }`: the owner, 2026-12-13, so that such statements are told
+    /// apart in the text itself).  Either way on one line and cut to a
+    /// length a message can quote ([`Diagnostic::quote`]).
+    pub fn name(&self) -> String {
+        Diagnostic::quote(self.place().as_str())
+    }
+
+    /// The span a node of the answer names the statement by (its
+    /// `query_statements`, on the wire): the words of a statement whose
+    /// braces hold statements, otherwise its whole text.  Not where a
+    /// message stands ([`Self::place`]).
     pub fn query_statement_span(&self) -> &Span {
-        self.verb_span
-            .as_ref()
-            .unwrap_or_else(|| self.span.as_ref().unwrap())
+        match &self.words {
+            Some(words) if self.holds_statements => words,
+            _ => self.span(),
+        }
     }
 
     /// The effective result limits for this command: per-field last-wins

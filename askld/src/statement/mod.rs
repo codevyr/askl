@@ -297,7 +297,7 @@ struct TypedStatement {
 
 impl TypedStatement {
     fn of(statement: &Statement) -> TypedStatement {
-        let span = statement.command().query_statement_span();
+        let span = statement.command().place();
         TypedStatement {
             words: (span.start(), span.end()),
             types: statement
@@ -1616,7 +1616,7 @@ impl Statement {
                 pest::error::ErrorVariant::CustomError {
                     message: e.to_string(),
                 },
-                self.command.query_statement_span().as_pest_span(),
+                self.command.place().as_pest_span(),
             )
         })?;
 

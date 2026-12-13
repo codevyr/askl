@@ -246,6 +246,8 @@ pub(crate) struct StatementAnswer {
     /// The span the engine's answer names the statement by
     /// (`Command::query_statement_span`).
     pub(crate) span: (usize, usize),
+    /// Where a message about it stands (`Command::place`).
+    pub(crate) place: (usize, usize),
     /// Its text, for messages.
     pub(crate) text: String,
     pub(crate) part: Part,
@@ -576,7 +578,7 @@ impl Layers {
                 at.get(&Rc::as_ptr(&top)).copied().ok_or_else(|| {
                     NotSupported(format!(
                         "`{}` is written in a statement the evaluator does not see",
-                        s.command().query_statement_span().as_str().trim()
+                        s.command().name()
                     ))
                 })
             })
@@ -800,9 +802,12 @@ impl<'a> Evaluation<'a> {
                         .iter()
                         .map(|&at| self.data.instances[at].symbol)
                         .collect();
-                    let span = self.statements[s].command().query_statement_span();
+                    let command = self.statements[s].command();
+                    let span = command.query_statement_span();
+                    let place = command.place();
                     StatementAnswer {
                         span: (span.start(), span.end()),
+                        place: (place.start(), place.end()),
                         text: span.as_str().to_string(),
                         part: parts[s],
                         drawn: self.statements[s].is_drawn(),
@@ -814,13 +819,10 @@ impl<'a> Evaluation<'a> {
         })
     }
 
+    /// The statement's name in a message ([`crate::command::Command::name`]):
+    /// what a note names it by.
     fn text(&self, s: usize) -> String {
-        self.statements[s]
-            .command()
-            .query_statement_span()
-            .as_str()
-            .trim()
-            .to_string()
+        self.statements[s].command().name()
     }
 
     /// The statements of the tree rooted at `root`, root first.
@@ -1174,7 +1176,7 @@ impl Reached {
 /// them ([`Branch::Layer`]).
 fn shape(statement: &Statement, layered: bool) -> Result<Shape, NotSupported> {
     let command = statement.command();
-    let text = command.query_statement_span().as_str().trim().to_string();
+    let text = command.name();
     let limits = command.limits();
     if limits.symbols.is_some() || limits.listing.is_some() {
         return Err(NotSupported(format!(

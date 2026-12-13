@@ -47,8 +47,12 @@ fn at_least_of_the_answer(res: &ExecutionResult, statement: &str) -> String {
         .map(|n| n.symbol.id)
         .collect::<std::collections::HashSet<_>>()
         .len();
-    crate::diagnostic::Diagnostic::at_least(crate::span::Span::synthetic(statement), symbols)
-        .message
+    crate::diagnostic::Diagnostic::at_least(
+        crate::span::Span::synthetic(statement),
+        statement,
+        symbols,
+    )
+    .message
 }
 
 /// Whether some warning of the answer says `text`.
@@ -71,12 +75,12 @@ fn one_symbol_here(text: &str) -> String {
 fn an_optional_marked_child_past_the_row_budget_is_shown_in_part() {
     let res = run_at_one(r#"file("/k/hook.h") { has func symbol { } }"#);
     assert!(
-        says(&res, &one_symbol_here("has func symbol { }")),
+        says(&res, &one_symbol_here("has func symbol")),
         "{:?}",
         messages(&res)
     );
     assert!(
-        !says(&res, "symbol in `has func symbol { }`: the read that found"),
+        !says(&res, "symbol in `has func symbol`: the read that found"),
         "{:?}",
         messages(&res)
     );
@@ -101,11 +105,8 @@ fn an_optional_marked_child_past_the_cap_says_at_least() {
     assert!(
         says(
             &res,
-            "in `has func symbol { }`: the read that found them stopped"
-        ) || says(
-            &res,
-            "in `has func symbol { }`: the read that found it stopped"
-        ),
+            "in `has func symbol`: the read that found them stopped"
+        ) || says(&res, "in `has func symbol`: the read that found it stopped"),
         "{:?}",
         messages(&res)
     );
@@ -129,7 +130,7 @@ fn an_unmarked_optional_child_cut_by_rows_is_shown_in_part() {
     );
     let res = run_at_one(r#"file("/k/regs.h") { has macro symbol { } }"#);
     assert!(
-        says(&res, "in `has macro symbol { }`") && says(&res, "there may be"),
+        says(&res, "in `has macro symbol`") && says(&res, "there may be"),
         "{:?}",
         messages(&res)
     );
@@ -174,7 +175,7 @@ fn an_optional_child_along_references_past_the_row_budget_is_shown_in_part() {
 fn a_derive_from_a_driver_expansion_past_its_budget_says_at_least() {
     let res = run_at_one(r#"dir { has func("helper") ; has macro { } }"#);
     assert!(
-        says(&res, "in `has macro { }`") && says(&res, "there may be"),
+        says(&res, "in `has macro`") && says(&res, "there may be"),
         "{:?}",
         messages(&res)
     );
@@ -574,7 +575,7 @@ fn a_marked_child_keeps_a_row_of_every_held_symbol_in_any_order() {
         assert_eq!(every_symbol_said_to_be_here_has_a_row_at(&q, 3), 1, "{q}");
         let res = run_query_with_read_cap(FIXTURE, &q, 3);
         assert!(
-            says(&res, "all 2 symbols in `has macro symbol { }` are here"),
+            says(&res, "all 2 symbols in `has macro symbol` are here"),
             "{q}: {:?}",
             messages(&res)
         );

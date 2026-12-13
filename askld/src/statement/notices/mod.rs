@@ -263,7 +263,7 @@ pub(super) async fn notices(
                     edges.insert(statement_key(child));
                     if messages.insert(message.clone()) {
                         said.push(Diagnostic::passed_over(
-                            child.command().query_statement_span().clone(),
+                            child.command().place().clone(),
                             message,
                         ));
                     }
@@ -316,7 +316,7 @@ pub(super) async fn notices(
                     edges.insert(statement_key(child));
                     if messages.insert(message.clone()) {
                         said.push(Diagnostic::passed_over(
-                            parent.command().query_statement_span().clone(),
+                            parent.command().place().clone(),
                             message,
                         ));
                     }
@@ -363,16 +363,16 @@ pub(super) async fn hiding_notices(
         say(&mut said, span, message);
     }
     for statement in statements {
-        let at = statement.command().query_statement_span().clone();
+        let at = statement.command().place().clone();
         match hiding::emptied_by_hiding(statement, ctx, cfg).await {
             Ok(Some(message)) => {
-                let words = statement.command().query_statement_span();
+                let words = statement.command().place();
                 emptied.push((words.start(), words.end()));
                 say(&mut said, at.clone(), message);
             }
             Ok(None) => {}
             Err(e) => {
-                let words = statement.command().query_statement_span();
+                let words = statement.command().place();
                 undecided.push((words.start(), words.end()));
                 tracing::debug!("what hiding emptied: {}", e)
             }

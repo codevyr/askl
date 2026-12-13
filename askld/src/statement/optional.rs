@@ -81,7 +81,6 @@ use super::*;
 use crate::execution_context::selector_state_with;
 use crate::plan::place::{Driver, Stage};
 use crate::plan::{Ir, Placed, Value};
-use crate::span::Span;
 use crate::statement::compiled::{at_least, symbols_shown};
 use crate::verb::{find_symbol_by_instance_id, LeftOut};
 use index::db_diesel::Traversal;
@@ -307,17 +306,13 @@ pub(crate) async fn read(
         && !selection.shown_in_part()
         && !from.rows.is_cut()
         && !from.ids().is_empty();
-    let span = statement
-        .command()
-        .selectors()
-        .next()
-        .map(|s| Span::from_pest(s.span(), statement.command().span().input()));
     if selection.shown_in_part() {
         // NOT EVERY INSTANCE READ (unit D1): every symbol the line reaches is here,
         // some with only some of their rows; the words of a statement read
         // alone or in a core (unit U2b).
         warnings.push(Diagnostic::not_every_instance(
-            statement.command().query_statement_span().clone(),
+            statement.command().place().clone(),
+            &statement.command().name(),
             symbols_shown(&selection),
         ));
     } else if selection.cut() {
@@ -373,9 +368,10 @@ pub(crate) async fn read(
         let left_out = LeftOut::named(index, found.ids, eph)
             .await
             .map_err(|e| failed(statement, "read what an optional statement left out", e))?;
-        if let (Some(left_out), Some(span)) = (left_out, &span) {
+        if let Some(left_out) = left_out {
             warnings.push(Diagnostic::left_out(
-                span.clone(),
+                statement.command().place().clone(),
+                &statement.command().name(),
                 &left_out.names,
                 left_out.at_least,
             ));
@@ -393,7 +389,7 @@ fn failed(statement: &Statement, what: &str, e: anyhow::Error) -> pest::error::E
         pest::error::ErrorVariant::CustomError {
             message: format!("Failed to {what}: {e}"),
         },
-        statement.command().query_statement_span().as_pest_span(),
+        statement.command().place().as_pest_span(),
     )
 }
 
@@ -522,7 +518,7 @@ pub(super) fn found_nothing_notes(
                 return None;
             }
             let neighbour = by_key.get(ctx.compiled.read_from.get(&key)?)?;
-            let own = statement.command().query_statement_span();
+            let own = statement.command().place();
             if hidden.contains(&(own.start(), own.end())) {
                 return None;
             }
@@ -537,8 +533,8 @@ pub(super) fn found_nothing_notes(
                 return None;
             }
             Some(crate::verb::found_nothing_that_relates(
-                own,
-                neighbour.command().query_statement_span(),
+                statement.command(),
+                neighbour.command(),
             ))
         })
         .collect()

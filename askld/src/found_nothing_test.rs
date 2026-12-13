@@ -124,7 +124,7 @@ fn a_bare_scope_under_a_leaf_says_so() {
     says(
         TEST_INPUT_A,
         r#""g" { }"#,
-        &["`{ }` found nothing that relates to `\"g\" { }`"],
+        &["`{ }` found nothing that relates to `\"g\"`"],
     );
 }
 

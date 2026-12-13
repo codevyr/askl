@@ -315,7 +315,7 @@ fn a_general_child_that_lists_what_a_named_sibling_hides_below_says_so() {
         q,
         &[
             // What `"b" { }` lists, with `test.d` hidden: true, and said.
-            "the braces of `\"b\" { context hide(\"d\") }` show nothing because \
+            "the braces of `\"b\"` show nothing because \
              `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in \
              them, as a statement, to find it here",
             "`test.b` is also listed by `{ { } }` (line 1), which does not hide `\"d\"` as \

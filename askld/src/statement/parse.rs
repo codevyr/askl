@@ -323,11 +323,10 @@ fn finish_statement(
     // The statement's relationship to its parent is its block's, in the
     // record beside the command.
     let (mut command, context) = sub_ctx.command(statement_span.clone());
-    if scope_has_real_children {
-        if let Some(end) = last_verb_end {
-            command.set_verb_span(statement_span.sub_span(statement_span.start(), end));
-        }
-    }
+    command.set_shape(
+        last_verb_end.map(|end| statement_span.sub_span(statement_span.start(), end)),
+        scope_has_real_children,
+    );
     if let ChildKind::Drawn(line) = &kind {
         refuse_a_word_beside_forced(&sub_ctx, line, &command)?;
     }

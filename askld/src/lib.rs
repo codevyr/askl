@@ -86,6 +86,8 @@ mod sources_test;
 #[cfg(test)]
 mod sql_trace_test;
 #[cfg(test)]
+mod statement_name_test;
+#[cfg(test)]
 mod test_util;
 #[cfg(test)]
 mod timeout_test;

@@ -32,7 +32,7 @@ fn symbols(res: &ExecutionResult) -> usize {
 #[test]
 fn the_sentence_of_a_lower_bound() {
     let span = crate::span::Span::synthetic(r#"g"*alloc*""#);
-    let said = Diagnostic::at_least(span.clone(), 3);
+    let said = Diagnostic::at_least(span.clone(), span.as_str(), 3);
     assert_eq!(
         said.message,
         "at least 3 symbols in `g\"*alloc*\"`: the read that found them stopped at its limit, \
@@ -41,10 +41,10 @@ fn the_sentence_of_a_lower_bound() {
     );
     assert_eq!(said.kind, DiagnosticKind::Truncation);
     assert_eq!(said.cut, Some(Cut::AtLeast(3)));
-    assert!(Diagnostic::at_least(span.clone(), 1)
+    assert!(Diagnostic::at_least(span.clone(), span.as_str(), 1)
         .message
         .starts_with("at least 1 symbol in `g\"*alloc*\"`: "));
-    let none = Diagnostic::at_least(span, 0);
+    let none = Diagnostic::at_least(span.clone(), span.as_str(), 0);
     assert!(
         none.message
             .starts_with("none found in `g\"*alloc*\"` within the read's limit; there may be some"),
@@ -73,7 +73,7 @@ fn a_lone_statement_cut_by_its_read_says_at_least_what_it_kept() {
     assert_eq!(
         cuts(&res),
         vec![(
-            Diagnostic::at_least(span, symbols(&res)).message,
+            Diagnostic::at_least(span.clone(), q, symbols(&res)).message,
             Cut::AtLeast(symbols(&res))
         )],
     );
