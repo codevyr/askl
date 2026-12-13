@@ -5,7 +5,7 @@ members = ["index", "askld"]
 [workspace.dependencies]
 pest="2.8"
 pest_derive="2.8"
-clap = { version = "3.2", features = ["derive", "env"] }
+clap = { version = "4.5", features = ["derive", "env"] }
 tokio = { version = "1.48", features = ["process", "io-std", "io-util", "macros", "rt", "rt-multi-thread", "sync", "fs"] }
 anyhow = "1.0"
 url = "2.2"
@@ -15,7 +15,7 @@ serde_json = {version = "1.0", features = ["unbounded_depth"]}
 serde_stacker = "0.1"
 jsonrpc-core = "18.0"
 log = "0.4"
-env_logger = "0.9"
+env_logger = "0.11"
 console = "0.15"
 indicatif = "0.17"
 itertools = "0.10"
@@ -23,7 +23,9 @@ shell-words = "1.1"
 #clang-ast = "0.1"
 clang-ast = "0.1"
 futures = "0.3"
-actix-web = "4"
+# The default features without `cookies` (askld sets none) and `http2` (it
+# speaks HTTP/1 only): the two that brought in cookie 0.16 and h2 0.3.
+actix-web = { version = "4", default-features = false, features = ["macros", "compress-brotli", "compress-gzip", "compress-zstd", "unicode", "compat", "ws"] }
 rand = "0.8"
 diesel = { version = "2.3", features = ["postgres", "r2d2", "chrono", "uuid"] }
 diesel-async = { version = "0.9", features = ["postgres", "bb8"] }

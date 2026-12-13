@@ -1,10 +1,10 @@
-use clap::{ArgEnum, Args as ClapArgs, Parser, Subcommand};
+use clap::{Args as ClapArgs, Parser, Subcommand, ValueEnum};
 
 /// Indexer for askl
 #[derive(Parser, Debug)]
-#[clap(author, version, about, long_about = None)]
+#[command(author, version, about, long_about = None)]
 pub struct Args {
-    #[clap(subcommand)]
+    #[command(subcommand)]
     pub command: Command,
 }
 
@@ -18,38 +18,39 @@ pub enum Command {
 #[derive(ClapArgs, Debug)]
 pub struct ServeArgs {
     /// Postgres connection string for the auth and index DB
-    #[clap(long, env = "ASKL_DATABASE_URL")]
+    // It holds the password: `--help` names the variable, not its value.
+    #[arg(long, env = "ASKL_DATABASE_URL", hide_env_values = true)]
     pub database_url: String,
 
     /// Port to listen on
-    #[clap(short, long, default_value = "80")]
+    #[arg(short, long, default_value = "80")]
     pub port: u16,
 
     /// Host to bind to
-    #[clap(short = 'H', long, default_value = "127.0.0.1")]
+    #[arg(short = 'H', long, default_value = "127.0.0.1")]
     pub host: String,
 
     /// Enable tracing. Provide a file path to write the trace to.
-    #[clap(short, long, action)]
+    #[arg(short, long)]
     pub trace: Option<String>,
 
     /// Query timeout in seconds (PG statement_timeout + tokio timeout)
-    #[clap(long, default_value = "5", env = "ASKL_QUERY_TIMEOUT")]
+    #[arg(long, default_value = "5", env = "ASKL_QUERY_TIMEOUT")]
     pub query_timeout: u64,
 
     /// In-RAM SQL result cache budget in bytes (0 disables the cache)
-    #[clap(long, default_value = "268435456", env = "ASKL_SQL_CACHE_BYTES")]
+    #[arg(long, default_value = "268435456", env = "ASKL_SQL_CACHE_BYTES")]
     pub sql_cache_bytes: usize,
 
     /// Max distinct symbols PER COMMAND (each selecting command gets its
     /// own budget; 0 = unlimited); per-request `?limit=` overrides the
     /// default, the `limits(symbols=N)` verb overrides per command
-    #[clap(long, default_value = "100", env = "ASKL_MAX_RESULT_SYMBOLS")]
+    #[arg(long, default_value = "100", env = "ASKL_MAX_RESULT_SYMBOLS")]
     pub max_result_symbols: usize,
 
     /// Cardinality-probe cap: statements whose probe returns at most this
     /// many instance ids are resolved exactly and read by id
-    #[clap(long, default_value = "1000", env = "ASKL_PROBE_CAP")]
+    #[arg(long, default_value = "1000", env = "ASKL_PROBE_CAP")]
     pub probe_cap: usize,
 
     /// Per-node listing cap (assembly capping): the most rows any single
@@ -61,7 +62,7 @@ pub struct ServeArgs {
     /// per-request `?listing=` overrides; the `limits(listing=N)` verb
     /// overrides per command. Without a cap a single hub node's instance or
     /// edge listing can blow the 1 MB response ceiling (amdgpu: 931).
-    #[clap(long, default_value = "100", env = "ASKL_LISTING_CAP")]
+    #[arg(long, default_value = "100", env = "ASKL_LISTING_CAP")]
     pub listing_cap: usize,
 
     /// Boot-time planner-statistics refresh.
@@ -71,7 +72,7 @@ pub struct ServeArgs {
     /// the wrong distribution, the failure that motivated this.  `auto` only
     /// refreshes tables whose catalog entries look implausible; `off`
     /// disables the pass.  Never fatal in any mode.
-    #[clap(long, arg_enum, default_value = "force", env = "ASKL_BOOT_ANALYZE")]
+    #[arg(long, value_enum, default_value = "force", env = "ASKL_BOOT_ANALYZE")]
     pub boot_analyze: BootAnalyzeArg,
 
     /// Wall-clock budget for the boot-time refresh, in seconds (0 = no bound).
@@ -83,7 +84,7 @@ pub struct ServeArgs {
     /// reads per table, which is tens of seconds for a large deployment.  The
     /// budget is generous because expiring it means the boot pass silently
     /// stops happening on exactly the deployments that need it most.
-    #[clap(long, default_value = "300", env = "ASKL_BOOT_ANALYZE_TIMEOUT")]
+    #[arg(long, default_value = "300", env = "ASKL_BOOT_ANALYZE_TIMEOUT")]
     pub boot_analyze_timeout: u64,
 
     /// Write every statement each `/query` and "load more" request issues
@@ -92,13 +93,17 @@ pub struct ServeArgs {
     /// data) after a line naming the request.  Off by default; read once at
     /// start-up.  For the kernel plan corpus (`perf/README.md`); the format
     /// is described in `sql_trace_log.rs`.
-    #[clap(long, env = "ASKL_SQL_TRACE_LOG")]
+    #[arg(
+        long,
+        env = "ASKL_SQL_TRACE_LOG",
+        value_parser = clap::builder::FalseyValueParser::new()
+    )]
     pub sql_trace_log: bool,
 }
 
 /// CLI mirror of [`index::db_diesel::BootAnalyze`].  Kept here so the `index`
 /// crate does not grow a clap dependency for one enum.
-#[derive(ArgEnum, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BootAnalyzeArg {
     Off,
     Auto,
@@ -118,43 +123,43 @@ impl From<BootAnalyzeArg> for index::db_diesel::BootAnalyze {
 #[derive(ClapArgs, Debug)]
 pub struct AuthArgs {
     /// Port to call on localhost
-    #[clap(short, long, default_value = "80")]
+    #[arg(short, long, default_value = "80")]
     pub port: u16,
 
-    #[clap(subcommand)]
+    #[command(subcommand)]
     pub command: AuthCommand,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum AuthCommand {
     CreateApiKey {
-        #[clap(long)]
+        #[arg(long)]
         email: String,
-        #[clap(long)]
+        #[arg(long)]
         name: Option<String>,
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
         /// RFC3339 timestamp, e.g. 2026-01-01T00:00:00Z
-        #[clap(long)]
+        #[arg(long)]
         expires_at: Option<String>,
     },
     RevokeApiKey {
-        #[clap(long)]
+        #[arg(long)]
         token_id: String,
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
     },
     ListApiKeys {
-        #[clap(long)]
+        #[arg(long)]
         email: String,
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
     },
 }
 
 #[derive(ClapArgs, Debug)]
 pub struct IndexArgs {
-    #[clap(subcommand)]
+    #[command(subcommand)]
     pub command: IndexCommand,
 }
 
@@ -164,79 +169,79 @@ pub enum IndexCommand {
         /// Path to index: a file (single Project .pb) or directory (multi-file output)
         index: String,
         /// askld base URL
-        #[clap(long, default_value = "http://127.0.0.1:80")]
+        #[arg(long, default_value = "http://127.0.0.1:80")]
         url: String,
         /// Bearer token (falls back to ASKL_TOKEN)
-        #[clap(long)]
+        #[arg(long)]
         token: Option<String>,
         /// Override project name from the protobuf payload
-        #[clap(long)]
+        #[arg(long)]
         project: Option<String>,
         /// Request timeout in seconds (0 disables timeout)
-        #[clap(long, default_value = "180")]
+        #[arg(long, default_value = "180")]
         timeout: u64,
         /// Print JSON response only
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
         /// Max concurrent in-flight chunk uploads (1 = sequential)
-        #[clap(long, default_value = "1")]
+        #[arg(long, default_value = "1")]
         window: usize,
         /// Delete any existing project with the same name and start fresh
-        #[clap(long, action)]
+        #[arg(long)]
         force: bool,
     },
     ListProjects {
         /// askld base URL
-        #[clap(long, default_value = "http://127.0.0.1:80")]
+        #[arg(long, default_value = "http://127.0.0.1:80")]
         url: String,
         /// Bearer token (falls back to ASKL_TOKEN)
-        #[clap(long)]
+        #[arg(long)]
         token: Option<String>,
         /// Request timeout in seconds (0 disables timeout)
-        #[clap(long, default_value = "180")]
+        #[arg(long, default_value = "180")]
         timeout: u64,
         /// Print JSON response only
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
     },
     GetProject {
         /// Project id to fetch
-        #[clap(long)]
+        #[arg(long)]
         id: Option<i32>,
         /// Project name to fetch
-        #[clap(long)]
+        #[arg(long)]
         name: Option<String>,
         /// askld base URL
-        #[clap(long, default_value = "http://127.0.0.1:80")]
+        #[arg(long, default_value = "http://127.0.0.1:80")]
         url: String,
         /// Bearer token (falls back to ASKL_TOKEN)
-        #[clap(long)]
+        #[arg(long)]
         token: Option<String>,
         /// Request timeout in seconds (0 disables timeout)
-        #[clap(long, default_value = "180")]
+        #[arg(long, default_value = "180")]
         timeout: u64,
         /// Print JSON response only
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
     },
     DeleteProject {
         /// Project id to delete
-        #[clap(long)]
+        #[arg(long)]
         id: Option<i32>,
         /// Project name to delete
-        #[clap(long)]
+        #[arg(long)]
         name: Option<String>,
         /// askld base URL
-        #[clap(long, default_value = "http://127.0.0.1:80")]
+        #[arg(long, default_value = "http://127.0.0.1:80")]
         url: String,
         /// Bearer token (falls back to ASKL_TOKEN)
-        #[clap(long)]
+        #[arg(long)]
         token: Option<String>,
         /// Request timeout in seconds (0 disables timeout)
-        #[clap(long, default_value = "180")]
+        #[arg(long, default_value = "180")]
         timeout: u64,
         /// Print JSON response only
-        #[clap(long, action)]
+        #[arg(long)]
         json: bool,
     },
 }
@@ -267,6 +272,22 @@ mod tests {
             Command::Serve(serve) => serve,
             other => panic!("not serve: {other:?}"),
         }
+    }
+
+    /// `--help` prints the value of a setting's environment variable beside
+    /// it.  The connection string holds the database password, so its value
+    /// is not printed.
+    #[test]
+    fn help_does_not_print_the_connection_string() {
+        use clap::CommandFactory;
+        const VAR: &str = "ASKL_DATABASE_URL";
+        std::env::set_var(VAR, "postgres://user:not-printed@host/db");
+        let mut command = Args::command();
+        let serve = command.find_subcommand_mut("serve").unwrap();
+        let help = serve.render_long_help().to_string();
+        std::env::remove_var(VAR);
+        assert!(help.contains(VAR), "{help}");
+        assert!(!help.contains("not-printed"), "{help}");
     }
 
     /// The SQL trace log is decided when the arguments are parsed, once, at
