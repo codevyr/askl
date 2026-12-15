@@ -35,6 +35,12 @@ pub enum DiagnosticKind {
     /// for the reason `LeftOut` is not: it is the only thing saying that the
     /// empty answer is the word's doing.
     PassedOver,
+    /// A statement had more symbols than the result budget (its symbol cap),
+    /// and the answer shows the first of them ([`Diagnostic::budget`]).
+    /// Never collapsed, for the reason `LeftOut` is not.  Not a truncation:
+    /// every symbol was found, so the answer is complete, and a larger
+    /// `limits(symbols=…)` shows the rest.
+    Budget,
 }
 
 impl DiagnosticKind {
@@ -44,7 +50,10 @@ impl DiagnosticKind {
     pub fn always_surfaces(&self) -> bool {
         matches!(
             self,
-            DiagnosticKind::Truncation | DiagnosticKind::LeftOut | DiagnosticKind::PassedOver
+            DiagnosticKind::Truncation
+                | DiagnosticKind::LeftOut
+                | DiagnosticKind::PassedOver
+                | DiagnosticKind::Budget
         )
     }
 }
@@ -274,6 +283,28 @@ impl Diagnostic {
         }
     }
 
+    /// THE RESULT BUDGET, the one text for it: the statement at `place` has
+    /// `total` symbols, more than its symbol cap, and the answer shows
+    /// `shown` of them.  `at_least` when a limit cut the reading of the
+    /// answer's symbols, so `total` is how far the reading got.  `place`
+    /// and `name` are the statement's, as for [`Self::at_least`]: an answer
+    /// with two cut statements says two sentences, and each names its own.
+    pub fn budget(place: Span, name: &str, shown: usize, total: usize, at_least: bool) -> Self {
+        Diagnostic {
+            span: place,
+            kind: DiagnosticKind::Budget,
+            message: format!(
+                "{shown} of {} in `{name}` are shown — narrow with a type filter \
+                 (`{{ func }}`), `hide(...)`, `project(...)`, or fewer hops",
+                counted(total, at_least, "symbol", "symbols")
+            ),
+            token: None,
+            suggestions: Vec::new(),
+            name_exists: false,
+            cut: None,
+        }
+    }
+
     /// "A filter that passed over what it would otherwise have answered says
     /// so."  `message` is the whole sentence; see
     /// `crate::statement::passed_over`, which is the one place that writes
@@ -353,6 +384,33 @@ mod tests {
         assert_eq!(d.message, "`\"vfs_rea\"` matched no symbols");
         assert_eq!(d.token.as_deref(), Some("vfs_rea"));
         assert!(d.suggestions.is_empty());
+    }
+
+    /// THE RESULT BUDGET'S SENTENCE, the one text for it: how many of a
+    /// statement's symbols the answer shows, of how many it has ("at least"
+    /// when a limit cut the reading), and how to narrow the statement.  Not a
+    /// cut read: the answer is complete, and the warning is not a
+    /// truncation.
+    #[test]
+    fn the_budget_says_how_many_of_a_statements_symbols_are_shown() {
+        let d = Diagnostic::budget(Span::synthetic("g\"t_*\""), "g\"t_*\"", 1, 42, false);
+        assert_eq!(d.kind, DiagnosticKind::Budget);
+        assert_eq!(d.span.as_str(), "g\"t_*\"");
+        assert_eq!(
+            d.message,
+            "1 of 42 symbols in `g\"t_*\"` are shown — narrow with a type filter \
+             (`{ func }`), `hide(...)`, `project(...)`, or fewer hops"
+        );
+        assert!(d.kind.always_surfaces());
+        assert_eq!(d.cut, None);
+
+        let d = Diagnostic::budget(Span::synthetic("x"), "{ }", 100, 140, true);
+        assert!(
+            d.message
+                .starts_with("100 of at least 140 symbols in `{ }` are shown — "),
+            "{}",
+            d.message
+        );
     }
 
     #[test]

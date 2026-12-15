@@ -54,7 +54,7 @@ pub use self::drawn::ChildKind;
 pub use self::parse::{build_dependency_graph, build_empty_statement, build_statement};
 pub(crate) use self::parse::{is_context_line, CONTEXT_BEGINS_ITS_LINE};
 pub use self::predicate::StatementPredicate;
-pub use self::shown::Shown;
+pub use self::shown::{Shown, StatementCut};
 
 use self::scope_helpers::{build_children_scope, build_family_demands, build_parent_scope};
 use index::db_diesel::sql_trace::{issued_for, Issuer, Step};
@@ -1216,6 +1216,7 @@ impl Statement {
             DiagnosticKind::Truncation => 2u8,
             DiagnosticKind::LeftOut => 3u8,
             DiagnosticKind::PassedOver => 4u8,
+            DiagnosticKind::Budget => 5u8,
         };
         all_warnings.sort_by_key(|d| (d.start(), kind_rank(d)));
 
@@ -1601,6 +1602,27 @@ impl Statement {
         // keeps a source's window of `edge_cap` references from filling with
         // references to symbols that are not shown.
         let shown = Shown::of(node_map.values(), ctx.symbol_cap);
+        // Each statement the cap cut says so at its words, with its own
+        // counts ([`Diagnostic::budget`]); its count is a lower bound when a
+        // limit cut a read of the statements.
+        let at_least = warnings
+            .iter()
+            .any(|w| w.kind == DiagnosticKind::Truncation);
+        for cut in shown.cuts() {
+            let statement = statements.iter().filter(|s| s.is_drawn()).find(|s| {
+                let span = s.command.query_statement_span();
+                (span.start(), span.end()) == (cut.start, cut.end)
+            });
+            if let Some(statement) = statement {
+                warnings.push(Diagnostic::budget(
+                    statement.command.place().clone(),
+                    &statement.command.name(),
+                    cut.shown,
+                    cut.total,
+                    at_least,
+                ));
+            }
+        }
         let shown_nodes = HashSet::<SymbolInstanceId>::from_iter(
             node_map
                 .values()

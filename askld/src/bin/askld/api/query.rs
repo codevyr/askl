@@ -1024,6 +1024,42 @@ mod tests {
         );
     }
 
+    /// THE BUDGET IS A WARNING OF THE ANSWER.  A statement cut to the
+    /// result budget is said by the engine's warning at the statement's
+    /// words, in the answer's `warnings` like every other: a reader of the
+    /// JSON reads the same sentence the Report prints, and `truncated`,
+    /// `total_symbols` stay as they were.  The budget leaves the answer
+    /// complete: `incomplete` is not set by it.
+    #[test]
+    fn the_budget_is_a_warning_of_the_answer() {
+        let text = "\"hub\";\ng\"t_*\"";
+        let words =
+            askld::span::Span::entire(std::sync::Arc::new(text.to_string())).sub_span(7, 13);
+        let mut g = Graph::new();
+        g.truncated = true;
+        g.total_symbols = 5;
+        g.add_warnings(vec![askld::diagnostic::Diagnostic::budget(
+            words, "g\"t_*\"", 2, 4, false,
+        )]);
+        let json = serde_json::to_value(&g).unwrap();
+        assert_eq!(json["truncated"], true);
+        assert_eq!(json["total_symbols"], 5);
+        assert!(json.get("incomplete").is_none(), "{json}");
+        assert_eq!(
+            json["warnings"],
+            serde_json::json!([{
+                "message": "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type filter \
+                            (`{ func }`), `hide(...)`, `project(...)`, or fewer hops",
+                "location": {"Span": [7, 13]},
+                "line_col": {"Span": [[2, 1], [2, 7]]},
+                "path": null,
+                "line": "g\"t_*\"",
+            }]),
+            "{}",
+            serde_json::to_string(&json["warnings"]).unwrap()
+        );
+    }
+
     #[test]
     fn a_node_says_its_type_and_whether_it_is_folded() {
         use index::symbols::InstanceType::Definition;

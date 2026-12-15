@@ -15,6 +15,7 @@ answer:
     stated 5 -> 501: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 5 -> 503: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
+    Budget at 14..20 "g\"t_*\"": "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type filter (`{ func }`), `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"hub\""

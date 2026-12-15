@@ -64,6 +64,7 @@ answer:
     node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..32 "file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
+    Budget at 34..49 "g\"testmodule.*\"": "1 of 3 symbols in `g\"testmodule.*\"` are shown — narrow with a type filter (`{ func }`), `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"testmodule\" "
@@ -100,6 +101,8 @@ answer:
     node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..50 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "\"testmodule\" or file(\"/main.go\") " sym_lim=None list_lim=None]
 warnings:
+    Budget at 0..32 "\"testmodule\" or file(\"/main.go\")": "1 of 2 symbols in `\"testmodule\" or file(\"/main.go\")` are shown — narrow with a type filter (`{ func }`), `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Budget at 35..50 "g\"testmodule.*\"": "1 of 3 symbols in `g\"testmodule.*\"` are shown — narrow with a type filter (`{ func }`), `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(2) "\"testmodule\" or file(\"/main.go\") "

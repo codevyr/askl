@@ -196,18 +196,11 @@ pub fn render_markdown(
     out.push_str(&ctx.counts_line(graph));
     out.push('\n');
 
-    // Warnings section — truncation notice + any engine warnings, before
-    // results so caveats are seen first. Omitted when there are none.
-    if graph.truncated || !graph.warnings.is_empty() {
+    // Warnings section — the engine's warnings (the result budget's among
+    // them), before results so caveats are seen first. Omitted when there
+    // are none.
+    if !graph.warnings.is_empty() {
         out.push_str("# Warnings\n");
-        if graph.truncated {
-            out.push_str(&format!(
-                "- {} of {} are shown — narrow with a type filter (`{{ func }}`), \
-                 `hide(...)`, `project(...)`, or fewer hops.\n",
-                graph.nodes.len(),
-                total_symbols_text(graph),
-            ));
-        }
         // Two statements can earn the same words; said once is enough.
         let mut said: Vec<String> = Vec::new();
         for w in &graph.warnings {
@@ -1381,29 +1374,49 @@ mod tests {
         g.truncated = true;
         g.total_symbols = 42;
 
+        // The cap alone: the counts line says it, and the Report composes
+        // no sentence of its own for it (the engine's warning says it).
         let md = render_markdown("\"f\"", &g, &src, Projection::Names);
+        assert!(md.contains("\n1 of 42 symbols\n"), "{md}");
+        assert!(!md.contains("# Warnings"), "{md}");
+        assert!(!md.contains("are shown"), "{md}");
+
+        // The budget's warning of the answer, at the statement's words, is
+        // printed as every warning is: once, with its line.
+        let query = "\"g\";\n\"f\"";
+        let words =
+            askld::span::Span::entire(std::sync::Arc::new(query.to_string())).sub_span(5, 8);
+        let budget = || askld::diagnostic::Diagnostic::budget(words.clone(), "\"f\"", 1, 42, false);
+        g.add_warnings(vec![budget(), budget()]);
+        let md = render_markdown(query, &g, &src, Projection::Names);
         // Every symbol found, the cap showed one of them: an exact total,
         // never "at least".
         assert!(md.contains("\n1 of 42 symbols\n"), "{md}");
         assert!(md.contains("# Warnings"), "{md}");
-        assert!(
-            md.contains(
-                "- 1 of 42 symbols are shown — narrow with a type filter (`{ func }`), \
-                 `hide(...)`, `project(...)`, or fewer hops.\n"
-            ),
-            "{md}"
-        );
+        let bullet = "- 1 of 42 symbols in `\"f\"` are shown — narrow with a type filter \
+                      (`{ func }`), `hide(...)`, `project(...)`, or fewer hops (line 2)\n";
+        assert_eq!(md.matches(bullet).count(), 1, "{md}");
+        assert_eq!(md.matches("are shown").count(), 1, "{md}");
         assert!(!md.contains("at least"), "{md}");
 
         // The same answer when a limit cut the reading as well: 42 is how
         // far it got, not how many there are.
         g.incomplete = true;
-        let md = render_markdown("\"f\"", &g, &src, Projection::Names);
+        g.warnings.clear();
+        g.add_warnings(vec![askld::diagnostic::Diagnostic::budget(
+            words.clone(),
+            "\"f\"",
+            1,
+            42,
+            true,
+        )]);
+        let md = render_markdown(query, &g, &src, Projection::Names);
         assert!(md.contains("\n1 of at least 42 symbols\n"), "{md}");
         assert!(
-            md.contains("- 1 of at least 42 symbols are shown — "),
+            md.contains("- 1 of at least 42 symbols in `\"f\"` are shown — "),
             "{md}"
         );
+        g.warnings.clear();
 
         // Cut while reading, and everything read is shown.
         g.truncated = false;

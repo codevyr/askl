@@ -15,7 +15,9 @@
 //! go through) ships the shown symbols: both read the one [`Shown`] the engine
 //! puts on its result.  This is assembly, not discovery: it never narrows
 //! what a statement selects, and hitting the cap is an invitation to page
-//! (`?limit=`, `limits(symbols=…)`), never a warning.
+//! (`?limit=`, `limits(symbols=…)`), never a cut read: each cut statement is
+//! said by the budget's note at its words ([`crate::diagnostic::Diagnostic::
+//! budget`]), which leaves the answer complete.
 
 use std::collections::{HashMap, HashSet};
 
@@ -28,7 +30,19 @@ use crate::offset_range::range_bounds_to_offsets;
 #[derive(Debug, Clone, Default)]
 pub struct Shown {
     symbols: HashSet<i64>,
-    truncated: bool,
+    cuts: Vec<StatementCut>,
+}
+
+/// A statement that had more symbols than its cap: where it is (its span as
+/// the answer's nodes name it, `query_statements`), how many symbols it has,
+/// and how many of them the answer shows (its first `cap`, and any of its
+/// symbols another statement shows).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StatementCut {
+    pub start: usize,
+    pub end: usize,
+    pub shown: usize,
+    pub total: usize,
 }
 
 impl Shown {
@@ -60,16 +74,16 @@ impl Shown {
                 })
                 .or_insert(key);
         }
-        let (symbols, truncated) =
+        let (symbols, cuts) =
             select_kept_per_command(&sym_key, &stmt_symbols, &stmt_limit, default);
-        Shown { symbols, truncated }
+        Shown { symbols, cuts }
     }
 
     /// Every symbol of `symbols` shown, nothing truncated.
     pub fn all(symbols: impl IntoIterator<Item = i64>) -> Shown {
         Shown {
             symbols: symbols.into_iter().collect(),
-            truncated: false,
+            cuts: Vec::new(),
         }
     }
 
@@ -85,7 +99,13 @@ impl Shown {
 
     /// Whether any statement had more symbols than its cap.
     pub fn truncated(&self) -> bool {
-        self.truncated
+        !self.cuts.is_empty()
+    }
+
+    /// The statements that had more symbols than their cap, in the order
+    /// they are written.
+    pub fn cuts(&self) -> &[StatementCut] {
+        &self.cuts
     }
 }
 
@@ -97,22 +117,23 @@ impl Shown {
 /// its `limits(symbols=)` value (from `stmt_limit`) or `default` when unset.
 /// Within a command, the first `cap` symbols by `(path, offset, symbol id)`
 /// are kept; a symbol kept by ANY command survives.  `cap == 0` = unlimited.
-/// Returns the kept id set and whether ANY command was truncated.
+/// Returns the kept id set and the commands that were truncated, each with
+/// its own counts, in the order they are written.
 fn select_kept_per_command(
     sym_key: &HashMap<i64, (String, i32)>,
     stmt_symbols: &HashMap<(usize, usize), HashSet<i64>>,
     stmt_limit: &HashMap<(usize, usize), Option<usize>>,
     default: usize,
-) -> (HashSet<i64>, bool) {
+) -> (HashSet<i64>, Vec<StatementCut>) {
     let mut kept: HashSet<i64> = HashSet::new();
-    let mut truncated = false;
+    let mut cut: Vec<(usize, usize)> = Vec::new();
     for (span, symbols) in stmt_symbols.iter() {
         let cap = stmt_limit.get(span).copied().flatten().unwrap_or(default);
         if cap == 0 || symbols.len() <= cap {
             kept.extend(symbols.iter().copied());
             continue;
         }
-        truncated = true;
+        cut.push(*span);
         let mut ids: Vec<i64> = symbols.iter().copied().collect();
         ids.sort_by(|a, b| {
             let ka = &sym_key[a];
@@ -122,7 +143,22 @@ fn select_kept_per_command(
         ids.truncate(cap);
         kept.extend(ids);
     }
-    (kept, truncated)
+    // Counted once every statement has kept its own: a symbol of a cut
+    // statement that another statement shows is shown.
+    cut.sort_unstable();
+    let cuts = cut
+        .into_iter()
+        .map(|span| {
+            let symbols = &stmt_symbols[&span];
+            StatementCut {
+                start: span.0,
+                end: span.1,
+                shown: symbols.iter().filter(|s| kept.contains(s)).count(),
+                total: symbols.len(),
+            }
+        })
+        .collect();
+    (kept, cuts)
 }
 
 #[cfg(test)]
@@ -152,12 +188,12 @@ mod tests {
         m.insert(2, key("/b", 0));
         let st = stmts(&[(0, &[1, 2])]);
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &no_limits(), 0); // 0 = unlimited
-        assert!(!trunc);
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 0); // 0 = unlimited
+        assert!(cuts.is_empty());
         assert_eq!(kept.len(), 2);
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &no_limits(), 5); // total <= cap
-        assert!(!trunc);
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 5); // total <= cap
+        assert!(cuts.is_empty());
         assert_eq!(kept.len(), 2);
     }
 
@@ -174,8 +210,8 @@ mod tests {
         m.insert(4, key("/fs/sysfs", 0));
         let st = stmts(&[(0, &[1, 2, 3]), (10, &[4])]);
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &no_limits(), 2);
-        assert!(trunc, "statement 0 overflowed its budget");
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 2);
+        assert!(!cuts.is_empty(), "statement 0 overflowed its budget");
         assert!(kept.contains(&4), "the dedicated selector keeps its node");
         assert!(
             kept.contains(&1) && kept.contains(&2) && !kept.contains(&3),
@@ -193,8 +229,8 @@ mod tests {
         m.insert(3, key("/c", 0));
         let st = stmts(&[(0, &[1, 2, 3]), (10, &[3])]);
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &no_limits(), 2);
-        assert!(trunc);
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 2);
+        assert!(!cuts.is_empty());
         assert!(
             kept.contains(&3),
             "statement 1 keeps what statement 0 dropped"
@@ -216,8 +252,8 @@ mod tests {
         let mut limits = HashMap::new();
         limits.insert((0usize, 1usize), Some(3usize));
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &limits, 1);
-        assert!(trunc);
+        let (kept, cuts) = select_kept_per_command(&m, &st, &limits, 1);
+        assert!(!cuts.is_empty());
         assert!(
             kept.contains(&1) && kept.contains(&2) && kept.contains(&3) && !kept.contains(&4),
             "the verb command keeps its own first 3"
@@ -226,6 +262,39 @@ mod tests {
             kept.contains(&5),
             "the other command keeps its 1 (the default)"
         );
+    }
+
+    /// A CUT STATEMENT IS NAMED WITH ITS OWN COUNTS: how many of its symbols
+    /// it has, and how many of them the answer shows (its first `cap`, and
+    /// any another statement shows).  A statement within its cap is not
+    /// named.
+    #[test]
+    fn each_cut_statement_is_named_with_its_own_counts() {
+        let mut m = HashMap::new();
+        m.insert(1i64, key("/a", 0));
+        m.insert(2, key("/b", 0));
+        m.insert(3, key("/c", 0));
+        m.insert(4, key("/d", 0));
+        m.insert(5, key("/e", 0));
+        let st = stmts(&[(0, &[1, 2, 3, 4]), (10, &[3, 5])]);
+
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 2);
+        // Statement 0 keeps 1 and 2 by its cap; statement 10 keeps 3 and 5,
+        // and 3 is one of statement 0's symbols too: three of its four are
+        // shown.
+        assert_eq!(kept.len(), 4);
+        assert_eq!(
+            cuts,
+            vec![StatementCut {
+                start: 0,
+                end: 1,
+                shown: 3,
+                total: 4,
+            }]
+        );
+
+        let (_, cuts) = select_kept_per_command(&m, &st, &no_limits(), 0);
+        assert!(cuts.is_empty(), "nothing is cut under no cap");
     }
 
     #[test]
@@ -237,8 +306,8 @@ mod tests {
         m.insert(12, key("/a", 10)); // 1st
         let st = stmts(&[(0, &[10, 11, 12])]);
 
-        let (kept, trunc) = select_kept_per_command(&m, &st, &no_limits(), 2);
-        assert!(trunc);
+        let (kept, cuts) = select_kept_per_command(&m, &st, &no_limits(), 2);
+        assert!(!cuts.is_empty());
         assert_eq!(kept.len(), 2);
         assert!(kept.contains(&12) && kept.contains(&11));
         assert!(!kept.contains(&10));

@@ -241,3 +241,58 @@ fn equal_spans_pick_the_tightest_shown_container() {
         "the tightest shown container holds foo"
     );
 }
+
+/// (4) THE BUDGET IS SAID AT THE WORDS OF THE STATEMENT IT CUT, with that
+/// statement's own counts.  `g"t_*"` keeps four symbols and shows `t_1` by
+/// its cap of one, and `t_3`, which `"t_3"` shows: two of four.  `"hub"` and
+/// `"t_3"` are within their cap and say nothing.  The note is not a cut
+/// read: nothing says the answer is incomplete.
+#[test]
+fn the_budget_is_said_at_the_statement_it_cut() {
+    use crate::diagnostic::DiagnosticKind;
+    let query = r#""hub"; "t_3"; g"t_*""#;
+    let res = run_query_with_caps_unrecorded(TEST_INPUT_ESCALATION, query, 1, 0);
+    let budget: Vec<_> = res
+        .warnings
+        .iter()
+        .filter(|w| w.kind == DiagnosticKind::Budget)
+        .collect();
+    assert_eq!(budget.len(), 1, "{:#?}", res.warnings);
+    let w = budget[0];
+    assert_eq!(w.span.as_str(), r#"g"t_*""#);
+    assert_eq!(w.start(), query.find("g\"").unwrap());
+    assert_eq!(
+        w.message,
+        "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type filter \
+         (`{ func }`), `hide(...)`, `project(...)`, or fewer hops"
+    );
+    assert!(
+        res.warnings
+            .iter()
+            .all(|w| w.kind != DiagnosticKind::Truncation),
+        "a budget is not a cut read: {:#?}",
+        res.warnings
+    );
+
+    // Two statements cut: one note each, in the order they are written.
+    let query = r#"g"t_*"; g"*_1""#;
+    let res = run_query_with_caps_unrecorded(TEST_INPUT_ESCALATION, query, 1, 0);
+    let at: Vec<&str> = res
+        .warnings
+        .iter()
+        .filter(|w| w.kind == DiagnosticKind::Budget)
+        .map(|w| w.span.as_str())
+        .collect();
+    // `g"*_1"` keeps `in_1`, `out_1` and `t_1`.
+    assert_eq!(at, vec![r#"g"t_*""#, r#"g"*_1""#], "{:#?}", res.warnings);
+
+    // Within the cap: no note.
+    let res = run_query_with_caps_unrecorded(TEST_INPUT_ESCALATION, query, 0, 0);
+    assert!(
+        res.warnings
+            .iter()
+            .all(|w| w.kind != DiagnosticKind::Budget),
+        "{:#?}",
+        res.warnings
+    );
+}
