@@ -1,0 +1,92 @@
+{
+  "defaultToken": "text",
+  "tokenPostfix": ".askl",
+  "brackets": [
+    {"open": "{", "close": "}", "token": "delimiter.bracket"},
+    {"open": "(", "close": ")", "token": "delimiter.parenthesis"},
+    {"open": "[", "close": "]", "token": "delimiter.array"}
+  ],
+  "escapes": "\\\\(?:[\\\\\\\"nrt])",
+  "ident": "[A-Za-z_][A-Za-z0-9_]*",
+  "booleans": ["true", "false"],
+  "tokenizer": {
+    "root": [
+      {"include": "@whitespace"},
+      ["\\/\\/.*$", "comment"],
+      ["\\/\\*", "comment", "@comment"],
+      ["\\{", "delimiter.bracket", "@pushScope"],
+      ["\\}", "delimiter.bracket"],
+      ["\\(", "delimiter.parenthesis"],
+      ["\\)", "delimiter.parenthesis"],
+      ["[,;=]", "delimiter"],
+      ["g(?=\\\")", "type"],
+      ["[a-zA-Z]+(?=\\\")", "invalid"],
+      ["\\\"", {"token": "string.quote", "bracket": "@open", "next": "@string"}],
+      ["@[a-zA-Z_]\\w*", {"token": "keyword", "next": "@maybeCall"}],
+      ["#[a-zA-Z_]\\w*", {"token": "keyword", "next": "@maybeCall"}],
+      ["@ident", { "cases": {
+        "@logicalWords": "keyword.operator",
+        "@setWords": "keyword.operator",
+        "@typeWords": {"token": "keyword", "next": "@maybeCall"},
+        "@projectWords": {"token": "keyword", "next": "@maybeCall"},
+        "@packageWords": {"token": "keyword", "next": "@maybeCall"},
+        "@relationshipWords": {"token": "keyword", "next": "@maybeCall"},
+        "@sourceWords": {"token": "keyword", "next": "@maybeCall"},
+        "@hidingWords": {"token": "keyword", "next": "@maybeCall"},
+        "@statementWords": {"token": "keyword", "next": "@maybeCall"},
+        "@layerLiteralWords": {"token": "keyword", "next": "@maybeCall"},
+        "@default": "identifier"
+      } }]
+    ],
+    "pushScope": [
+      {"include": "root"},
+      ["\\}", "delimiter.bracket", "@pop"]
+    ],
+    "maybeCall": [
+      {"include": "@whitespace"},
+      ["\\(", "delimiter.parenthesis", "@inCall"],
+      ["", "", "@pop"]
+    ],
+    "inCall": [
+      {"include": "@whitespace"},
+      ["@logicalWords\\b", "keyword.operator"],
+      ["@relationshipWords\\b(?!\\s*=)", "keyword"],
+      ["@anyKinds\\b(?!\\s*[=(])", "keyword"],
+      ["@ident(?=\\s*=)", "variable", "@namedArg"],
+      ["@booleans\\b", "keyword"],
+      ["-?\\d+", "number"],
+      ["g(?=\\\")", "type"],
+      ["[a-zA-Z]+(?=\\\")", "invalid"],
+      ["\\\"", {"token": "string.quote", "next": "@string"}],
+      ["[,]", "delimiter"],
+      ["\\)", "delimiter.parenthesis", "@pop"]
+    ],
+    "namedArg": [
+      {"include": "@whitespace"},
+      ["=", "delimiter"],
+      {"include": "@whitespace"},
+      ["@booleans\\b", {"token": "keyword", "next": "@pop"}],
+      ["-?\\d+", {"token": "number", "next": "@pop"}],
+      ["g(?=\\\")", "type"],
+      ["[a-zA-Z]+(?=\\\")", "invalid"],
+      ["\\\"", {"token": "string.quote", "next": "@string", "nextEmbedded": ""}],
+      ["", "", "@pop"]
+    ],
+    "string": [
+      ["[^\\\\\\\"]+", "string"],
+      ["@escapes", "string.escape"],
+      ["\\\"", {"token": "string.quote", "bracket": "@close", "next": "@pop"}]
+    ],
+    "comment": [
+      ["[^\\*]+", "comment"],
+      ["\\*\\/", "comment", "@pop"],
+      ["\\*", "comment"]
+    ],
+    "whitespace": [
+      ["\\s+", "white"]
+    ],
+    "ident": [
+      ["@ident", "identifier"]
+    ]
+  }
+}

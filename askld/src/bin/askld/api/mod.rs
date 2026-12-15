@@ -4,6 +4,7 @@ use askld::index_store::IndexStore;
 pub mod auth;
 pub mod client_text;
 pub mod index;
+pub mod language;
 pub mod mcp;
 pub mod query;
 pub mod references;
@@ -118,5 +119,6 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .service(references::symbol_instances)
         .service(references::edge_occurrences)
         .service(query::file)
+        .service(language::language)
         .service(web::resource("/mcp").route(web::post().to(mcp::mcp_handler)));
 }

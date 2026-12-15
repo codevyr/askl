@@ -44,6 +44,12 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// The kinds `any( … )` cancels the setting of (`any(type)`, …): every
+    /// kind a `context` line sets, which is every kind but the name
+    /// (`verb/hiding.rs`, `build_any_kind`).
+    pub(crate) const CANCELLED_BY_ANY: [Kind; 4] =
+        [Kind::Type, Kind::Project, Kind::Package, Kind::Relationship];
+
     /// The kind's name, as a message says it.
     pub fn word(self) -> &'static str {
         match self {

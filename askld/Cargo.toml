@@ -47,6 +47,7 @@ diesel_migrations = { version = "2.2", features = ["postgres"] }
 prost = { workspace = true }
 sha2 = "0.10"
 rand = { workspace = true }
+indexmap = { version = "2", features = ["serde"] }
 
 [dev-dependencies]
 testcontainers = "0.15"

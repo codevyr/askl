@@ -54,6 +54,23 @@ pub(crate) enum WordKind {
     LayerLiteral,
 }
 
+impl WordKind {
+    /// The kind's name, as the editor's document (`GET /v1/language`,
+    /// [`crate::language`]) serves it: a test by the kind it tests (`type`,
+    /// `project`, `package`, `relationship`), every other kind by its own.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            WordKind::Test(kind) => kind.word(),
+            WordKind::Source => "source",
+            WordKind::Hiding => "hiding",
+            WordKind::Statement => "statement",
+            WordKind::Logical => "logical",
+            WordKind::SetWord => "set",
+            WordKind::LayerLiteral => "layerLiteral",
+        }
+    }
+}
+
 /// What a word means: one case per word, or per family of words that is
 /// built alike (the type words, the relationship words).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

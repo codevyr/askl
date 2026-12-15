@@ -8,6 +8,7 @@ pub mod explain;
 pub mod group;
 pub mod hierarchy;
 pub mod index_store;
+pub mod language;
 pub mod line_index;
 pub mod name_pattern;
 pub mod offset_range;
