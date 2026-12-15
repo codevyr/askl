@@ -297,27 +297,35 @@ impl Edge {
 
     /// The relationship words the edge admits, in the order the marks are
     /// drawn: `has` when it accepts containment, then its test's words
-    /// ([`RefTest::words`]).
-    pub fn words(self) -> Vec<&'static str> {
+    /// ([`RefTest::words`]).  `None` for an edge no words make: one that
+    /// admits the unstated references without every role.
+    pub fn words(self) -> Option<Vec<&'static str>> {
         let mut words = Vec::new();
         if self.has {
             words.push("has");
         }
         if let Some(test) = self.refs {
-            words.extend(test.words());
+            words.extend(test.words()?);
         }
-        words
+        Some(words)
     }
 }
 
 impl RefTest {
     /// The relationship words the test admits, in the order the marks are
     /// drawn: `refs` when every ordinary reference passes, else the role
-    /// words of the roles it asks for (`calls`, `writes`, `takes`) and
-    /// `unstated` for the references that state none; then the relations
-    /// (`declares`, `holds`).  A role bit this engine does not name is left
-    /// out.
-    pub fn words(self) -> Vec<&'static str> {
+    /// words of the roles it asks for (`calls`, `writes`, `takes`); then the
+    /// relations (`declares`, `holds`).  A role bit this engine does not
+    /// name is left out.
+    ///
+    /// `None` when the test admits the references that state no role and
+    /// not every ordinary reference ([`RefTest::UNSTATED`]): no relationship
+    /// word asks for those, so no words make this test.  Only an answer's
+    /// own read of what a role word passed over is such a test.
+    pub fn words(self) -> Option<Vec<&'static str>> {
+        if self.unstated {
+            return None;
+        }
         let mut words = Vec::new();
         if self.any {
             words.push("refs");
@@ -331,9 +339,6 @@ impl RefTest {
                     words.push(word);
                 }
             }
-            if self.unstated {
-                words.push("unstated");
-            }
         }
         for relation in self.relations.iter() {
             words.push(match relation {
@@ -341,7 +346,7 @@ impl RefTest {
                 Relation::Holds => "holds",
             });
         }
-        words
+        Some(words)
     }
 }
 
@@ -421,23 +426,41 @@ mod tests {
     }
 
     /// An edge says the relationship words it admits: a bare `{ }` all
-    /// four, a role word itself, and what no word asks for `unstated`.
+    /// four, a role word itself.
     #[test]
     fn an_edge_says_the_words_it_admits() {
-        assert_eq!(Edge::ALL.words(), ["has", "refs", "declares", "holds"]);
-        assert_eq!(Edge::HAS.words(), ["has"]);
-        assert_eq!(Edge::references(RefTest::ORDINARY).words(), ["refs"]);
-        assert_eq!(Edge::references(calls()).words(), ["calls"]);
+        let words = |edge: Edge| edge.words().expect("words make it");
+        assert_eq!(words(Edge::ALL), ["has", "refs", "declares", "holds"]);
+        assert_eq!(words(Edge::HAS), ["has"]);
+        assert_eq!(words(Edge::references(RefTest::ORDINARY)), ["refs"]);
+        assert_eq!(words(Edge::references(calls())), ["calls"]);
         assert_eq!(
             calls().or(RefTest::relation(Relation::Holds)).words(),
-            ["calls", "holds"]
+            Some(vec!["calls", "holds"])
         );
         assert_eq!(
             RefTest::stating(Roles::WRITE | Roles::TAKE)
                 .unwrap()
-                .or(RefTest::UNSTATED)
                 .words(),
-            ["writes", "takes", "unstated"]
+            Some(vec!["writes", "takes"])
+        );
+    }
+
+    /// No relationship word asks for the references that state no role, so
+    /// an edge that admits them has no words: what an explanation prints
+    /// of an edge is relationship words, each with its legend entry.
+    #[test]
+    fn an_edge_of_the_unstated_references_has_no_words() {
+        assert_eq!(Edge::references(RefTest::UNSTATED).words(), None);
+        assert_eq!(
+            Edge::references(calls().or(RefTest::UNSTATED)).words(),
+            None
+        );
+        // Every role asked for, and the unstated ones: every ordinary
+        // reference, which is `refs`.
+        assert_eq!(
+            Edge::references(RefTest::stating(Roles::ALL).unwrap().or(RefTest::UNSTATED)).words(),
+            Some(vec!["refs"])
         );
     }
 

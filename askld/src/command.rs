@@ -7,8 +7,8 @@ use crate::statement::context::BlockContext;
 use crate::statement::predicate::StatementPredicate;
 use crate::statement::Statement;
 use crate::verb::{
-    Filter, LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, RootShardPopulate,
-    SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
+    Filter, LabelResolutions, Labeler, LayerShardPopulate, LayerSpec, LiteralFailed,
+    RootShardPopulate, SelectionShardPopulate, Selector, SelectorId, Verb, VerbClass,
 };
 use anyhow::Result;
 use core::fmt::Debug;
@@ -718,7 +718,17 @@ impl Command {
             return Ok(MaterialiseOutcome::empty());
         }
 
-        let to_pest = |e: anyhow::Error| self.failed(e.to_string());
+        // A failure of one literal of a `layer { }` block stands at that
+        // literal; any other, at the statement's words.
+        let to_pest = |e: anyhow::Error| match e.downcast_ref::<LiteralFailed>() {
+            Some(failed) => pest::error::Error::new_from_span(
+                pest::error::ErrorVariant::CustomError {
+                    message: failed.message.clone(),
+                },
+                failed.at.as_pest_span(),
+            ),
+            None => self.failed(e.to_string()),
+        };
 
         // The statement's filter conjunction, so layer-aware selectors can
         // mix it into their cache key and apply its `compose_objects` to

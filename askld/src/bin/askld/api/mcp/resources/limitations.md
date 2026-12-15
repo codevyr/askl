@@ -54,7 +54,7 @@
   (`search("a") union search("b")`) and filter them with `where`
   (`search("a") where project("linux")`). `intersect` and `minus` do not
   exist yet.
-- **Result caps.** Results are capped per command (default 100 distinct
+- **Result caps.** Results are capped per statement (default 100 distinct
   symbols). The `limit` argument raises the default for the whole request;
   `limits(symbols=N, listing=M)` written on a statement raises it for that
   statement (on a `context` line, for every statement of its block),

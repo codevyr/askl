@@ -311,11 +311,19 @@ fn anchor_group_forwards_a_suggestion_token() {
 }
 
 /// Layer blocks build their ops during construction, so expressions are
-/// refused there outright rather than leaving half-built ops behind.
+/// refused there outright rather than leaving half-built ops behind: an
+/// expression is a term the block cannot hold, like any other.
 #[test]
 fn expressions_are_rejected_inside_layer_blocks() {
     let err = parse_err(r#"layer { ephemeral_symbol(name="a") or ephemeral_symbol(name="b") }"#);
-    assert!(err.contains("not allowed inside layer blocks"), "{}", err);
+    assert!(
+        err.contains(
+            "`ephemeral_symbol(name=\"a\") or ephemeral_symbol(n …` cannot stand in a \
+             `layer { }` block, which holds only its literals"
+        ),
+        "{}",
+        err
+    );
 }
 
 // ---------------------------------------------------------------------------

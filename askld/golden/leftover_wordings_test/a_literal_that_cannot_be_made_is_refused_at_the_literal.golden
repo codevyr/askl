@@ -1,0 +1,52 @@
+# golden answers of leftover_wordings_test::a_literal_that_cannot_be_made_is_refused_at_the_literal; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact leftover_wordings_test::a_literal_that_cannot_be_made_is_refused_at_the_literal ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_symbol(name="ghost", project_id=424242, symbol_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_symbol(name="ghost", project_id=424242, symbol_type=1) }
+      |         ^--------------------------------------------------------------^
+      |
+      = ephemeral_symbol: project_id 424242 does not match any visible project
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 2
+funnel: roots=all
+query:
+    layer { ephemeral_symbol(name="fine", project_id=1, symbol_type=1); ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
+error:
+     --> 1:69
+      |
+    1 | layer { ephemeral_symbol(name="fine", project_id=1, symbol_type=1); ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
+      |                                                                     ^--------------------------------------------------------------------------------^
+      |
+      = layer block references unknown object_id 99999
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[99999]
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0
+=== query 3
+funnel: roots=all
+query:
+    layer { ephemeral_instance(symbol_id=-5, object_id=1, start=76000, end=76100, instance_type=1); ephemeral_symbol(name="fine", project_id=1, symbol_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id=-5, object_id=1, start=76000, end=76100, instance_type=1); ephemeral_symbol(name="fine", project_id=1, symbol_type=1) }
+      |         ^------------------------------------------------------------------------------------^
+      |
+      = layer block references ephemeral (negative) ids but no ephemeral context exists before this statement
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

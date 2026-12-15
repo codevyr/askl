@@ -17,7 +17,7 @@ starting over — re-running an extended query is cheap (results are cached).
      (containment), `refs` (references). `calls`, `writes`, `takes`,
      `declares` and `holds` ask for more than today's indices state — see
      the last paragraph.
-4. **Narrow the noise.** Add filters as you learn: `func` to keep functions,
+4. **Narrow the noise.** Add words as you learn: `func` to keep functions,
    `project("…")` to stay in one tree, `hide(…)` to drop helpers (what is hidden is not found, even by name;
    `unhide` on a statement or a `context` line shows it again). A typed
    caller scope `func { "x" }` is far less noisy than a bare `{ "x" }`.

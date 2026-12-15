@@ -295,3 +295,77 @@ fn a_layer_label_refusal_stands_at_the_words() {
     );
     assert_eq!(at.trim_end(), "layer", "`{query}`");
 }
+
+// ==== THE LEFTOVER WORDINGS, SECOND UNIT. ====
+
+/// The parser's refusal of `query`: its message and the text it stands at.
+fn refusal_at(query: &str) -> (String, String) {
+    let e = match parse(query) {
+        Ok(_) => panic!("`{query}` must be refused"),
+        Err(e) => e,
+    };
+    let at = match e.location {
+        pest::error::InputLocation::Span((start, end)) => query[start..end].to_string(),
+        pest::error::InputLocation::Pos(at) => query[at..].to_string(),
+    };
+    (e.variant.message().to_string(), at)
+}
+
+// ---- Item 3: an expression in a `layer { }` block is a term of it. ----
+
+/// An expression in a `layer { }` block is refused by the one law of the
+/// block (it holds only its literals), at the expression, naming it: a
+/// logical expression and a set expression alike.
+#[test]
+fn an_expression_in_a_layer_block_is_refused_as_any_term_is() {
+    for written in [
+        r#"ephemeral_symbol(name="a") or ephemeral_symbol(name="b")"#,
+        r#"search("a") union search("b")"#,
+        r#"func and "a""#,
+    ] {
+        let query = format!("layer {{ {written} }}");
+        let (message, at) = refusal_at(&query);
+        assert_eq!(
+            message,
+            crate::verb::words::not_in_a_layer(&crate::diagnostic::Diagnostic::quote(written)),
+            "`{query}`"
+        );
+        assert_eq!(at.trim_end(), written, "`{query}`");
+    }
+}
+
+// ---- Item 4: a literal's materialisation failure stands at the literal. ----
+
+/// A literal of a `layer { }` block whose rows cannot be made -- a project
+/// no root shows, an object that does not exist, an ephemeral id with no
+/// ephemeral context -- is refused at that literal, not at `layer`.
+#[test]
+fn a_literal_that_cannot_be_made_is_refused_at_the_literal() {
+    let symbol = r#"ephemeral_symbol(name="ghost", project_id=424242, symbol_type=1)"#;
+    let object =
+        r#"ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1)"#;
+    let negative =
+        r#"ephemeral_instance(symbol_id=-5, object_id=1, start=76000, end=76100, instance_type=1)"#;
+    let fine = r#"ephemeral_symbol(name="fine", project_id=1, symbol_type=1)"#;
+    for (query, literal, says) in [
+        (
+            format!("layer {{ {symbol} }}"),
+            symbol,
+            "does not match any visible project",
+        ),
+        (
+            format!("layer {{ {fine}; {object} }}"),
+            object,
+            "unknown object_id 99999",
+        ),
+        (
+            format!("layer {{ {negative}; {fine} }}"),
+            negative,
+            "no ephemeral context",
+        ),
+    ] {
+        let (message, at) = run_refusal(crate::test_util::VERB_TEST, &query);
+        assert!(message.contains(says), "`{query}`: {message}");
+        assert_eq!(at.trim_end(), literal, "`{query}`");
+    }
+}

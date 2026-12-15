@@ -526,8 +526,10 @@ pub(crate) fn build_source_term(
     let pest_span = pair.as_span();
     let text = pest_span.as_str().trim().to_string();
     if ctx.get_eph_ops().is_some() {
+        // A `layer { }` block holds only its literals: an expression is a
+        // term of it like any other.
         return Err(span_err(
-            "boolean expressions are not allowed inside layer blocks".to_string(),
+            super::words::not_in_a_layer(&crate::diagnostic::Diagnostic::quote(pest_span.as_str())),
             pest_span,
         ));
     }

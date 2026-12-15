@@ -26,7 +26,7 @@ pub use self::selectors::{GenericSelector, NameSelector, UnitVerb};
 
 pub(super) use self::ephemeral::LayerVerb;
 pub(super) use self::ephemeral::{EphemeralInstanceVerb, EphemeralRefVerb, EphemeralSymbolVerb};
-pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions};
+pub(crate) use self::ephemeral::{EphemeralOps, LabelResolutions, LiteralFailed};
 pub(super) use self::filters::{PackageFilter, ProjectFilter};
 pub(super) use self::loc::LocSelector;
 pub(super) use self::modifiers::{

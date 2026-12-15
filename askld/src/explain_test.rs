@@ -1975,7 +1975,8 @@ fn legend_lines(text: &str) -> Vec<(usize, &str)> {
 /// (a flag, a path, a cache branch or outcome), a key (`k=`) and the word
 /// after it (`k=w`; a flag after a key, `root=none`, is the flag), the mode
 /// in the type; a relationship word, `has` of `has|refs`, a bare word too
-/// (unit N12).  The query's words are not tokens: what is quoted, the row
+/// (unit N12), and every word of `edge=` and of `relates` is one, whatever
+/// it is spelled.  The query's words are not tokens: what is quoted, the row
 /// types, numbers and value names.
 fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
     use crate::explain::vocab::Flag;
@@ -1997,6 +1998,11 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
         if let Some((key, value)) = part.split_once('=') {
             add("key", format!("{key}="));
             if is_quoted(value) {
+                return;
+            }
+            // A condition's edge is relationship words, by its place.
+            if key == "edge" && is_word(value) {
+                words(value, add);
                 return;
             }
             for atom in value.split(',') {
@@ -2082,6 +2088,10 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
                     let word = parts.next().unwrap();
                     if op_group == "field" && op == "role" {
                         add("role", word.clone());
+                    } else if op_group == "field" && op == "relates" {
+                        // A statement's relationship is relationship words
+                        // (or `none`), by its place.
+                        words(word, &mut add);
                     } else if op_group == "op" && op == "arm" {
                         // The relation an arm walks (`refs`, `has`), which
                         // the operation's own meaning names.
@@ -2098,6 +2108,31 @@ fn printed_tokens(text: &str) -> std::collections::BTreeSet<(String, String)> {
         }
     }
     tokens
+}
+
+/// An edge is read off its line by position: every word of `edge=` and of a
+/// record's `relates` is a word of its own, in the group `word`, whatever
+/// it is spelled -- so a word the legend lacks (`unstated`, which no
+/// relationship word asks for) is a printed token the legend's law sees.
+#[test]
+fn the_words_of_an_edge_are_tokens_by_their_place() {
+    let condition =
+        "%3 = condition %2 in=%1 edge=calls|unstated visits=Reference : Set<Instance>\n";
+    let record =
+        "%2 = statement `\"x\"` line=1 : Set<Instance>\n     relates  calls|unstated line=1\n";
+    for text in [condition, record] {
+        let printed = printed_tokens(text);
+        for word in ["calls", "unstated"] {
+            assert!(
+                printed.contains(&("word".to_string(), word.to_string())),
+                "`{word}` is no word token of {text}: {printed:?}"
+            );
+        }
+        assert!(
+            printed.iter().all(|(_, token)| !token.contains('|')),
+            "{text}: {printed:?}"
+        );
+    }
 }
 
 /// THE LEGEND'S LAW, for one explanation printed with its legend: its

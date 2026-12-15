@@ -68,9 +68,10 @@ fn resource_definitions() -> Vec<ResourceDefinition> {
         ResourceDefinition {
             uri: "askl://syntax",
             name: "Askl syntax reference",
-            description: "The askl query language: selectors, scopes (callers/callees), \
-relationship words (has/refs/declares/holds, calls/writes/takes/reads) and what today's indices state, \
-filters, paths, search(). Read this before writing queries.",
+            description: "The askl query language: statements and their words — names, type words, \
+scopes (callers/callees), relationship words (has/refs/declares/holds, calls/writes/takes/reads) and \
+what today's indices state, sources and `where`, tests, paths, search(). Read this before writing \
+queries.",
             mime_type: MIME_MARKDOWN,
         },
         ResourceDefinition {

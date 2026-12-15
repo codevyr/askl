@@ -5,10 +5,10 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
 error:
-     --> 1:1
+     --> 1:9
       |
     1 | layer { ephemeral_instance(symbol_id=1, object_id=99999, start=0, end=10, instance_type=1) }
-      | ^----^
+      |         ^--------------------------------------------------------------------------------^
       |
       = layer block references unknown object_id 99999
 layers:

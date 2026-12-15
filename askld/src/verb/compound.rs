@@ -920,8 +920,10 @@ pub(crate) fn build_compound_filter(
     // constructing anything, which also keeps the module's suppression rule
     // ("atoms contribute only their predicate") literally true.
     if ctx.get_eph_ops().is_some() {
+        // A `layer { }` block holds only its literals: an expression is a
+        // term of it like any other.
         return Err(span_err(
-            "boolean expressions are not allowed inside layer blocks".to_string(),
+            super::words::not_in_a_layer(&crate::diagnostic::Diagnostic::quote(pest_span.as_str())),
             pest_span,
         ));
     }

@@ -54,11 +54,41 @@ impl LabelResolutions {
     }
 }
 
+/// THE FAILURE OF ONE LITERAL of a `layer { }` block: the rows it writes
+/// cannot be made (a project no root shows, an object that does not exist
+/// or is not shown, an ephemeral id with no ephemeral context).  It stands at
+/// that literal, where every other failure of the block's materialisation
+/// stands at the statement's words (`Command::materialise_layers`).
+#[derive(Debug)]
+pub(crate) struct LiteralFailed {
+    pub(crate) at: Span,
+    pub(crate) message: String,
+}
+
+impl Display for LiteralFailed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for LiteralFailed {}
+
+/// The failure of the literal written at `at`.
+fn literal_failed(at: &Span, message: String) -> anyhow::Error {
+    LiteralFailed {
+        at: at.clone(),
+        message,
+    }
+    .into()
+}
+
 /// Trait for ephemeral operations that can be batched into a layer block.
 ///
 /// Ephemeral verbs are only available inside `layer { }` blocks — this trait
 /// is the only interface through which they execute.
 pub(crate) trait EphemeralOp: std::fmt::Debug + Send + Sync {
+    /// The literal as written: where a failure of its rows stands.
+    fn span(&self) -> &Span;
     /// Contribute this operation's parameters to a combined hash.  Ops that
     /// reference `@label` arguments hash the *resolved* IDs (not the label
     /// string) so the cache key reflects the actual rows the op will emit.
@@ -126,6 +156,7 @@ pub(crate) type EphemeralOps = Arc<Mutex<Vec<Arc<dyn EphemeralOp>>>>;
 /// Usage: ephemeral_symbol(name="sym", project_id=1, symbol_type=1)
 #[derive(Debug)]
 pub(in crate::verb) struct EphemeralSymbolVerb {
+    span: Span,
     name: String,
     project_id: i32,
     symbol_type: i32,
@@ -135,7 +166,7 @@ pub(in crate::verb) struct EphemeralSymbolVerb {
 impl EphemeralSymbolVerb {
     pub(in crate::verb) const NAME: &'static str = "ephemeral_symbol";
 
-    fn create(args: &Args) -> Result<Self> {
+    fn create(span: Span, args: &Args) -> Result<Self> {
         args.accepts(0, &["name", "project_id", "symbol_type", "scope"])?;
         let name = args.req_str("name")?.to_string();
         let project_id = args.req_i32("project_id")?;
@@ -151,6 +182,7 @@ impl EphemeralSymbolVerb {
         let scope = args.named_i32("scope")?;
 
         Ok(Self {
+            span,
             name,
             project_id,
             symbol_type,
@@ -158,12 +190,16 @@ impl EphemeralSymbolVerb {
         })
     }
 
-    pub(crate) fn new_op(_span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
-        Ok(Arc::new(Self::create(args)?))
+    pub(crate) fn new_op(span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
+        Ok(Arc::new(Self::create(span, args)?))
     }
 }
 
 impl EphemeralOp for EphemeralSymbolVerb {
+    fn span(&self) -> &Span {
+        &self.span
+    }
+
     fn hash_params(&self, h: &mut Sha256, _resolved: &LabelResolutions) {
         h.update(b"ephemeral_symbol");
         h.update((self.name.len() as u64).to_le_bytes());
@@ -296,6 +332,7 @@ fn check_span(start: i64, end: i64, verb: &str) -> Result<()> {
 ///        label-resolved (`N`-row) input.
 #[derive(Debug)]
 pub(in crate::verb) struct EphemeralInstanceVerb {
+    span: Span,
     symbol: SymbolRef,
     object_id: i32,
     start: i64,
@@ -306,7 +343,7 @@ pub(in crate::verb) struct EphemeralInstanceVerb {
 impl EphemeralInstanceVerb {
     pub(in crate::verb) const NAME: &'static str = "ephemeral_instance";
 
-    fn create(args: &Args) -> Result<Self> {
+    fn create(span: Span, args: &Args) -> Result<Self> {
         args.accepts(
             0,
             &["symbol_id", "object_id", "start", "end", "instance_type"],
@@ -327,6 +364,7 @@ impl EphemeralInstanceVerb {
         }
 
         Ok(Self {
+            span,
             symbol,
             object_id,
             start,
@@ -335,12 +373,16 @@ impl EphemeralInstanceVerb {
         })
     }
 
-    pub(crate) fn new_op(_span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
-        Ok(Arc::new(Self::create(args)?))
+    pub(crate) fn new_op(span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
+        Ok(Arc::new(Self::create(span, args)?))
     }
 }
 
 impl EphemeralOp for EphemeralInstanceVerb {
+    fn span(&self) -> &Span {
+        &self.span
+    }
+
     fn hash_params(&self, h: &mut Sha256, resolved: &LabelResolutions) {
         h.update(b"ephemeral_instance");
         // Hash the *resolved* symbol IDs (not the label string), so the
@@ -390,6 +432,7 @@ impl EphemeralOp for EphemeralInstanceVerb {
 ///        input.
 #[derive(Debug)]
 pub(in crate::verb) struct EphemeralRefVerb {
+    span: Span,
     to_symbol: SymbolRef,
     from_object: i32,
     start: i64,
@@ -399,7 +442,7 @@ pub(in crate::verb) struct EphemeralRefVerb {
 impl EphemeralRefVerb {
     pub(in crate::verb) const NAME: &'static str = "ephemeral_ref";
 
-    fn create(args: &Args) -> Result<Self> {
+    fn create(span: Span, args: &Args) -> Result<Self> {
         args.accepts(0, &["to_symbol", "from_object", "start", "end"])?;
         let to_symbol = SymbolRef::from_value(args.required_named("to_symbol")?, "to_symbol")?;
         let from_object = args.req_i32("from_object")?;
@@ -408,6 +451,7 @@ impl EphemeralRefVerb {
         check_span(start, end, Self::NAME)?;
 
         Ok(Self {
+            span,
             to_symbol,
             from_object,
             start,
@@ -415,12 +459,16 @@ impl EphemeralRefVerb {
         })
     }
 
-    pub(crate) fn new_op(_span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
-        Ok(Arc::new(Self::create(args)?))
+    pub(crate) fn new_op(span: Span, args: &Args) -> Result<Arc<dyn EphemeralOp>> {
+        Ok(Arc::new(Self::create(span, args)?))
     }
 }
 
 impl EphemeralOp for EphemeralRefVerb {
+    fn span(&self) -> &Span {
+        &self.span
+    }
+
     fn hash_params(&self, h: &mut Sha256, resolved: &LabelResolutions) {
         h.update(b"ephemeral_ref");
         let ids = self.to_symbol.resolve_vec(resolved);
@@ -449,6 +497,30 @@ impl EphemeralOp for EphemeralRefVerb {
             .label()
             .map(|l| vec![l.to_string()])
             .unwrap_or_default()
+    }
+}
+
+/// One literal of a `layer { }` block, with what its rows name that the
+/// block checks before it makes them: the projects of its symbols, the
+/// objects of its instances and references.
+struct Literal {
+    at: Span,
+    projects: Vec<i32>,
+    objects: Vec<i32>,
+}
+
+impl Literal {
+    fn of(at: &Span, rows: &LayerBatch) -> Literal {
+        Literal {
+            at: at.clone(),
+            projects: rows.symbols.iter().map(|r| r.project_id).collect(),
+            objects: rows
+                .instances
+                .iter()
+                .map(|r| r.object_id)
+                .chain(rows.refs.iter().map(|r| r.from_object))
+                .collect(),
+        }
     }
 }
 
@@ -558,7 +630,7 @@ impl Selector for LayerVerb {
         // synchronously, then release the lock before any .await points.
         // The `Mutex` is uncontended at this point — see `EphemeralOps`
         // rustdoc for why the lock exists at all.
-        let (input_hash, selection_extra, root_batch, sel_batch) = {
+        let (input_hash, selection_extra, root_batch, sel_batch, literals) = {
             let ops = self.ops.lock().unwrap();
             if ops.is_empty() {
                 bail!(crate::verb::words::an_empty_layer());
@@ -582,9 +654,13 @@ impl Selector for LayerVerb {
             let mut sel_ops = Vec::new();
             let mut root_batch = LayerBatch::new();
             let mut sel_batch = LayerBatch::new();
+            // Each literal with what its rows name, for a failure to stand
+            // at the literal that wrote it.
+            let mut literals: Vec<Literal> = Vec::with_capacity(ops.len());
             for op in ops.iter() {
                 let mut probe = LayerBatch::new();
                 op.collect_rows(&mut probe, resolved);
+                literals.push(Literal::of(op.span(), &probe));
                 if batch_references_eph(&probe) {
                     sel_ops.push(op);
                     merge_batch(&mut sel_batch, probe);
@@ -594,15 +670,17 @@ impl Selector for LayerVerb {
                 }
             }
 
-            if !sel_ops.is_empty() && !eph.has_chain() {
+            if let (Some(first), false) = (sel_ops.first(), eph.has_chain()) {
                 // Only reachable via a literal negative id: labels cannot
                 // resolve to eph rows without chain layers to supply them.
                 // Without a chain the executor creates no selection shard, so
                 // these rows would be silently dropped — error instead.
-                bail!(
+                return Err(literal_failed(
+                    first.span(),
                     "layer block references ephemeral (negative) ids but no \
                      ephemeral context exists before this statement"
-                );
+                        .to_string(),
+                ));
             }
 
             let mut h = Sha256::new();
@@ -635,7 +713,7 @@ impl Selector for LayerVerb {
                 he.finalize().to_vec()
             };
 
-            (input_hash, selection_extra, root_batch, sel_batch)
+            (input_hash, selection_extra, root_batch, sel_batch, literals)
         }; // lock released here
 
         // Validate op references against the visible root set BEFORE any
@@ -646,41 +724,39 @@ impl Selector for LayerVerb {
         // the pre-scoping inserts raised a loud FK error.
         let visible_projects: std::collections::HashSet<i32> =
             eph.roots().iter().map(|r| r.project_id).collect();
-        for row in root_batch.symbols.iter().chain(sel_batch.symbols.iter()) {
-            if !visible_projects.contains(&row.project_id) {
-                bail!(
-                    "ephemeral_symbol: project_id {} does not match any visible project",
-                    row.project_id
-                );
+        for literal in &literals {
+            if let Some(project) = literal
+                .projects
+                .iter()
+                .find(|p| !visible_projects.contains(p))
+            {
+                return Err(literal_failed(
+                    &literal.at,
+                    format!(
+                        "ephemeral_symbol: project_id {project} does not match any visible project"
+                    ),
+                ));
             }
         }
-        let mut object_ids: Vec<i32> = root_batch
-            .instances
+        let mut object_ids: Vec<i32> = literals
             .iter()
-            .chain(sel_batch.instances.iter())
-            .map(|r| r.object_id)
-            .chain(
-                root_batch
-                    .refs
-                    .iter()
-                    .chain(sel_batch.refs.iter())
-                    .map(|r| r.from_object),
-            )
+            .flat_map(|literal| literal.objects.iter().copied())
             .collect();
         object_ids.sort_unstable();
         object_ids.dedup();
         if !object_ids.is_empty() {
             let known = cfg.index.load_object_projects(&object_ids).await?;
-            for id in &object_ids {
-                match known.get(id) {
-                    None => bail!("layer block references unknown object_id {}", id),
-                    Some(p) if !visible_projects.contains(p) => bail!(
-                        "layer block references object_id {} in project {}, \
-                         which is not a visible project",
-                        id,
-                        p
-                    ),
-                    Some(_) => {}
+            for literal in &literals {
+                for id in &literal.objects {
+                    let message = match known.get(id) {
+                        None => format!("layer block references unknown object_id {id}"),
+                        Some(p) if !visible_projects.contains(p) => format!(
+                            "layer block references object_id {id} in project {p}, \
+                             which is not a visible project"
+                        ),
+                        Some(_) => continue,
+                    };
+                    return Err(literal_failed(&literal.at, message));
                 }
             }
         }

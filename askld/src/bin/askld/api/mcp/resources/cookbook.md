@@ -12,7 +12,7 @@ Call graph
 - What X calls (callees):     `"vfs_read" { }`
 - Who calls X (callers):      `{ "vfs_read" }`
 - Typed, less noisy callers:  `func { "vfs_read" }`
-- Indirect calls (fn pointer):`func { method "color_adjust" { func } }`  (calls that dispatch through a struct fn-pointer field to its implementations; `method` = `field`, a type filter)
+- Indirect calls (fn pointer):`func { method "color_adjust" { func } }`  (calls that dispatch through a struct fn-pointer field to its implementations; `method` = `field`, a type word)
 - Implementations of an ops field: `"reg_mr" { func }`  (a struct field's children are the functions assigned to it in initializers — ONE query lists every `.reg_mr = xxx_reg_mr` implementation across providers; no grep needed)
 - Two levels of callees:      `"vfs_read" { { } }`
 - A call across an ops table: `"vfs_read" { field { func } }`  (`vfs_read` calls the slot `file_operations.read`; the functions stored in it are one hop further. Name the field or a function to narrow: `"vfs_read" { field("file_operations.read") { g"bt_bmc*" } }`. `"vfs_read" { func { func } }` skips the slot — a field is not a function — and drops every function behind it)

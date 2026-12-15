@@ -210,7 +210,7 @@ mod kind;
 mod labels;
 pub(crate) use labels::Held;
 mod source;
-mod words;
+pub(crate) mod words;
 #[cfg(test)]
 pub(crate) use self::words::{words, WordKind};
 
@@ -218,7 +218,7 @@ pub(crate) use self::args::Args;
 pub(crate) use self::compound::{build_compound_filter, Place};
 pub(crate) use self::generic::{
     name_filter, typed_selector_text, typed_selectors_for, word_a_bare_name_cannot_replace,
-    EphemeralOps, LabelResolutions,
+    EphemeralOps, LabelResolutions, LiteralFailed,
 };
 pub use self::generic::{GenericSelector, NameSelector, UnitVerb};
 pub use self::hiding::Hiding;

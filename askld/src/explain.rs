@@ -876,9 +876,13 @@ fn kind_entry(kind: Dimension) -> Entry {
 }
 
 /// An edge: the relationship words it admits, joined by `|`
-/// ([`Edge::words`]).
+/// ([`Edge::words`]).  The edges an explanation prints are a statement's
+/// relationship, which words make (a written word, the bare braces); the
+/// one edge no words make, the unstated references an answer reads for what
+/// a role word passed over, is no statement's and never printed.
 fn edge_words(edge: Edge) -> String {
     edge.words()
+        .expect("a statement's edge is made of relationship words")
         .into_iter()
         .map(relation_word)
         .collect::<Vec<_>>()
@@ -886,10 +890,11 @@ fn edge_words(edge: Edge) -> String {
 }
 
 /// A relationship word as the explanation prints it: through its token, so
-/// that the legend has its line ([`Relation`]).  A word of an edge that is
-/// no relationship word (`unstated`) is printed as it is.
-fn relation_word(text: &'static str) -> &'static str {
-    Relation::of(text).map_or(text, Relation::word)
+/// that the legend has its line ([`Relation`]).
+fn relation_word(text: &str) -> &'static str {
+    Relation::of(text)
+        .expect("every relationship word has its token")
+        .word()
 }
 
 /// An attribute, `key=value`.

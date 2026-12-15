@@ -1,11 +1,12 @@
 # Askl query syntax
 
 Askl is a pattern-matching language over an indexed code graph. A query is one or
-more **statements**. A statement has selector/filter verbs and an optional `{ }`
-**scope** that expresses a relationship to nested statements. Newlines or `;`
-separate statements; a `{` must be on the same line as its verb to attach.
+more **statements**. A statement is written with **words** — names, type
+words, sources, relationship words, tests — and an optional `{ }` **scope**
+that expresses a relationship to nested statements. Newlines or `;` separate
+statements; a `{` must be on the same line as its words to attach.
 
-## Selectors — add symbols to the result
+## Names — where a statement starts
 - `"name"` — exact, **case-sensitive**. With no separator it matches the **last
   path component** (leaf): `"main"` matches `main`, not `domain` or `main_helper`.
   With `.` `/` `:` it is a token pattern over the full symbol path
@@ -14,8 +15,9 @@ separate statements; a `{` must be on the same line as its verb to attach.
   `*` = any run. Anchored to the whole leaf, so use `*x*` for "contains".
   Smart-case: all-lowercase = case-insensitive, any uppercase = case-sensitive.
   Needs a run of >=3 literal characters to use the index.
-- Typed selectors: `func("n")`, `type("n")`, `data("n")`, `macro("n")`,
-  `field("n")`/`method("n")`, `mod("n")`, `file("n")`, `dir("n")`.
+- A type word with a name: `func("n")` (= `func "n"`), `type("n")`,
+  `data("n")`, `macro("n")`, `field("n")`/`method("n")`, `mod("n")`,
+  `file("n")`, `dir("n")`.
 - `search("literal")` — full-text over raw source bytes; one result symbol per
   match. **Literal only — no regex** (`search("a|b")` matches the text `a|b`; to OR
   literals, `search("a") union search("b")` or `search("a"); search("b")`). It
@@ -28,8 +30,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   in any order: `func "main"` = `"main" func`, `project("p") func("main")`.
   Two of one kind side by side are an error that prints both ways to join
   them: `"a" "b"` → `"a" and "b"` or `"a" or "b"`; `macro func` → `macro or
-  func`; `"main" not "len"` → `"main" and not "len"`. A typed selector is
-  the type and the name together, so `func("a") func("b")` and `func("a")
+  func`; `"main" not "len"` → `"main" and not "len"`. A type word with a
+  name is the type and the name together, so `func("a") func("b")` and `func("a")
   data` are two types too: write `func("a") or func("b")`. Several names
   at once: `"a" or "b"` (one branch, one no-match warning for the group).
   `or` may join kinds: `"main" or func`, `project("a") or package("b")`.
@@ -189,8 +191,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
   instances** (the kernel's `init_module`, `cleanup_module`: one per
   driver). `symbol` on it asks for all of them, and the answer may be cut:
   `file("/linux/drivers/char/ipmi/bt-bmc.c") { has func symbol { } }` says
-  "at least 27 symbols in `has func symbol`: …"; without the word it is
-  the file's own functions, whole.
+  "all 27 symbols in `has func symbol` are here, but not every instance of
+  them was read: …"; without the word it is the file's own functions, whole.
 
 ## Required and optional statements — which children filter, `some`
 - **A child is required when it starts from something
@@ -342,9 +344,9 @@ separate statements; a `{` must be on the same line as its verb to attach.
   a relationship word beside it, `or` / `not` / `has` inside `forced( … )`,
   `forced` inside a filter expression, `forced` twice in one statement.
 
-## Filters — constrain, add nothing
-- A **bare** type verb is a filter: `func`, `type`, `data`, `macro`, `field`,
-  `mod`, `file`, `dir`. **It filters the statement it is written
+## Tests — constrain, add nothing
+- A **bare** type word is a test: `func`, `type`, `data`, `macro`, `field`,
+  `mod`, `file`, `dir`. **It holds for the statement it is written
   in, and no other.** `func { "x" }` is the functions that use `x`, whatever
   `x` is (data, a macro, a type); `"x" { func { } }` leaves the innermost
   scope open to every type. To hold a type for every statement of a block,
@@ -354,8 +356,10 @@ separate statements; a `{` must be on the same line as its verb to attach.
   function, the macro and the struct (the same as `"ioctl"`). `any` always
   takes its argument; `any(type)` drops for its statement a type a `context`
   line holds.
-- **Duality:** `func("x")` (with a name) is a *selector* that queries; bare `func`
-  is a *filter* that constrains. This is the most common point of confusion.
+- **A name starts, a type word narrows:** `func("x")` names something, so its
+  statement starts from it; bare `func` names nothing and only narrows its
+  statement (in braces it is optional: see Required and optional
+  statements). This is the most common point of confusion.
 - `project("name")` restrict to one project (list names with the `askl_projects`
   tool). `package("path")` keep only symbols under a package path.
   `hide(E)` leaves out what `E` selects (`hide("x")`: what the name `"x"`
@@ -413,11 +417,12 @@ separate statements; a `{` must be on the same line as its verb to attach.
     reaches only what is hidden before it in that order.
   - "`hide(package("fmt"))` on `"main"` hides nothing `"main"` would find: a
     word on a statement covers that statement alone. To hide it in its
-    braces, write `"main" { context hide(package("fmt")); … }`".
+    braces, take it off `"main"` and write `context hide(package("fmt"))` on
+    a line of them".
   - "`setupProbes` is also listed by `{ { } }` (line 3), which does not hide
     `package("net/http")` as `"setupProbes"` does in its braces: write `not
     "setupProbes"` there": sibling statements are independent.
-- **Scoping to a project is cheaper as an argument than as a verb:** pass
+- **Scoping to a project is cheaper as an argument than as a word:** pass
   `projects: ["linux"]` to `askl_run` and the other projects stop existing for
   that call, instead of being filtered out of the results afterwards. Use
   `project("name")` inside the query when a single query must span projects and
@@ -425,8 +430,8 @@ separate statements; a `{` must be on the same line as its verb to attach.
 
 ## Boolean operators — or / and / not / ( )
 - Precedence `not` > `and` > `or`; parentheses group. Operators bind tighter
-  than whitespace: `func or method "foo"` is the type group plus a separate,
-  juxtaposed selector `"foo"`.
+  than whitespace: `func or method "foo"` is the type group and, beside it,
+  the name `"foo"`.
 - `"open" or "close"` is ONE branch: one no-match warning for the group
   (two names side by side are an error: one name expression per statement).
 - `or` and `and` join any kinds: `project("a") or project("b")`, `func or
@@ -435,7 +440,7 @@ separate statements; a `{` must be on the same line as its verb to attach.
   An `or` starts from something only when every part does: `"main" or func`
   is every function and main, and alone at the top it selects nothing, as
   `func` alone does.
-- `not` excludes by negating the SAME predicate the positive verb uses:
+- `not` excludes by negating the SAME test the term without it makes:
   `not "test"` excludes symbols whose **leaf** is `test` (so `not "foo"`
   keeps `foo.bar`). `func and not g"test_*"` = functions except test_*.
   Beside a name, `not` joins with `and`: `"main" and not "len"`. `not E`
@@ -448,13 +453,12 @@ separate statements; a `{` must be on the same line as its verb to attach.
   of a line continues onto the next (`"a" or` ⏎ `"b"`), but a line STARTING
   with `or`/`and` is a new statement and errors. Newlines are free inside
   `( )`.
-- Not allowed inside expressions: `search`/`loc`/`layer` (not a single
-  predicate query), labels (not predicates), `all` (constrains
-  nothing), `some`, `forced` and `symbol` (words of the statement: write
-  them beside the expression). Sources join with `union` instead:
-  `search("a") union search("b")` (see Sources).
+- Not allowed inside expressions: the sources (`search`, `loc`, `layer`,
+  `#x`, `all`: they join with `union`, `search("a") union search("b")`, see
+  Sources), a label `@x`, and `some`, `forced`, `symbol` and `limits` (words
+  of the statement: write them beside the expression).
 - Relationship words are an expression of their own, joined with `or` only
-  (`{ has or refs "x" }` = either), never mixed with a filter in one
+  (`{ has or refs "x" }` = either), never mixed with a test in one
   expression: see Relationship words.
 
 ## Paths
