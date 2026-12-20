@@ -16,8 +16,8 @@ probes:
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[987654]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[987654]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
 === query 2
@@ -36,7 +36,7 @@ probes:
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[987655]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[987655]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0

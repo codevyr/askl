@@ -786,9 +786,11 @@ impl Selector for LayerVerb {
                 }
             }
         }
-        // A symbol id the block writes that does not exist would fail the
-        // insert's foreign key for the whole batch, which names no literal:
-        // one read by id, as the key reads, finds the literal first.
+        // A symbol id the block writes must be one the statement sees: in
+        // its visible layers, as every read of the statement.  One that
+        // exists in a layer the request does not see is refused as one that
+        // exists nowhere (which would also fail the insert's foreign key for
+        // the whole batch, naming no literal).
         let mut symbol_ids: Vec<i64> = literals
             .iter()
             .flat_map(|literal| literal.symbols.iter().copied())
@@ -796,7 +798,7 @@ impl Selector for LayerVerb {
         symbol_ids.sort_unstable();
         symbol_ids.dedup();
         if !symbol_ids.is_empty() {
-            let known = cfg.index.load_existing_symbols(&symbol_ids).await?;
+            let known = cfg.index.load_visible_symbols(&symbol_ids, eph).await?;
             for literal in &literals {
                 if let Some(id) = literal.symbols.iter().find(|id| !known.contains(id)) {
                     return Err(literal_failed(

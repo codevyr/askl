@@ -1,0 +1,74 @@
+# golden answers of positions_test::a_symbol_id_of_a_project_the_request_does_not_see_is_an_unknown_symbol; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact positions_test::a_symbol_id_of_a_project_the_request_does_not_see_is_an_unknown_symbol ) </dev/null
+=== query 1
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_instance(symbol_id=13, object_id=1, start=0, end=10, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id=13, object_id=1, start=0, end=10, instance_type=1) }
+      |         ^-----------------------------------------------------------------------------^
+      |
+      = layer block references unknown symbol 13
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[13]; int8[] ARRAY[1000001]
+=== query 2
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_ref(to_symbol=13, from_object=1, start=0, end=10) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_ref(to_symbol=13, from_object=1, start=0, end=10) }
+      |         ^---------------------------------------------------------^
+      |
+      = layer block references unknown symbol 13
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[13]; int8[] ARRAY[1000001]
+=== query 3
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_instance(symbol_id=987654, object_id=1, start=0, end=10, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id=987654, object_id=1, start=0, end=10, instance_type=1) }
+      |         ^---------------------------------------------------------------------------------^
+      |
+      = layer block references unknown symbol 987654
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[987654]; int8[] ARRAY[1000001]
+=== query 4
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_ref(to_symbol=987654, from_object=1, start=0, end=10) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_ref(to_symbol=987654, from_object=1, start=0, end=10) }
+      |         ^-------------------------------------------------------------^
+      |
+      = layer block references unknown symbol 987654
+layers:
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[987654]; int8[] ARRAY[1000001]

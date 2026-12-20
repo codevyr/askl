@@ -31,8 +31,8 @@ sql:
         binds: int4[] ARRAY[2]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:2ef08d1429bd]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[50]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[50]; int8[] ARRAY[1000001]
     1x cached/Ephemeral #13a20cafa2eff534 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4; int8[] ARRAY[1000001]; int8[] ARRAY[L:2ef08d1429bd]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4; int8 4
     1x cached/Ephemeral #56e9bd45994e6678 "(WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index"
@@ -112,8 +112,8 @@ sql:
         binds: int4[] ARRAY[2]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:b098751153aa]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[50]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[50]; int8[] ARRAY[1000001]
     1x cached/Ephemeral #13a20cafa2eff534 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4; int8[] ARRAY[1000001]; int8[] ARRAY[L:b098751153aa]; int8[] ARRAY[1000001]; int4 1; int8[] ARRAY[20,30,40]; int8 4; int8 4
     1x cached/Ephemeral #56e9bd45994e6678 "(WITH drivers AS MATERIALIZED ((SELECT g.id AS id FROM index"
@@ -195,8 +195,8 @@ sql:
         binds: int4[] ARRAY[2]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:2ef08d1429bd]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[50]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[50]; int8[] ARRAY[1000001]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:2ef08d1429bd]; int8[] ARRAY[1000001,L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[I:d66d7f82fd]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[L:2ef08d1429bd]; int8[] ARRAY[1000001]; int8[] ARRAY[I:d66d7f82fd]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001; int8 10001
     1x cached/Ephemeral #6381cf4eccc019cf "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
@@ -282,8 +282,8 @@ sql:
         binds: int4[] ARRAY[2]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:b098751153aa]
-    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
-        binds: int8[] ARRAY[50]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[50]; int8[] ARRAY[1000001]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:b098751153aa]; int8[] ARRAY[1000001,L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e175428f06]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[L:b098751153aa]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e175428f06]; int8[] ARRAY[50]; int8[] ARRAY[50]; int8 10001; int8 10001
     1x cached/Ephemeral #6381cf4eccc019cf "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"

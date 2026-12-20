@@ -114,13 +114,17 @@ impl Index {
         Ok(rows.into_iter().collect())
     }
 
-    /// The symbol ids among `symbol_ids` that exist, in any layer.  Used by
-    /// `layer { … }` validation to refuse, at the literal that wrote it, a
-    /// symbol id the insert's foreign key would refuse for the whole batch:
-    /// it reads by id alone, as the foreign key does.
-    pub async fn load_existing_symbols(
+    /// The symbol ids among `symbol_ids` that `eph` sees: in its visible
+    /// layers (the roots and their chains, as every read of the statement).
+    /// Used by `layer { … }` validation to refuse, at the literal that wrote
+    /// it, a symbol id the request does not see, whether it exists in a
+    /// layer the request does not see or nowhere: the answer is the same, so
+    /// it tells nothing of the other layers, and a literal cannot attach a
+    /// row to a symbol the request does not see.
+    pub async fn load_visible_symbols(
         &self,
         symbol_ids: &[i64],
+        eph: &EphContext,
     ) -> Result<std::collections::HashSet<i64>> {
         use crate::schema_diesel::symbols;
 
@@ -132,6 +136,7 @@ impl Index {
 
         let query = symbols::table
             .filter(symbols::id.eq_any(symbol_ids))
+            .filter(symbols::layer.eq_any(eph.visible_ids()))
             .select(symbols::id);
         let rows: Vec<i64> = super::sql_trace::record(SqlPath::DirectLoad, &query)
             .time(query.load(&mut *connection))

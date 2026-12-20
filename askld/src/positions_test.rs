@@ -79,6 +79,99 @@ fn a_symbol_id_that_does_not_exist_stands_at_the_literal() {
     }
 }
 
+/// `query` run on the two-project fixture with only project `project`
+/// visible, as a request narrowed to it is: its outcome and the layers it
+/// made.
+fn run_seeing_one_project(
+    project: i32,
+    query: &str,
+) -> anyhow::Result<(
+    crate::statement::ExecutionResult,
+    Vec<crate::command::LayerActivation>,
+)> {
+    use crate::test_util::{get_shared_index, run_query_traced_with_roots};
+    let mut rt = tokio::runtime::Runtime::new().unwrap();
+    let local = tokio::task::LocalSet::new();
+    local.block_on(&mut rt, async {
+        let index = get_shared_index(TEST_INPUT_SEARCH).await;
+        let roots: Vec<_> = index
+            .load_root_layers()
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|r| r.project_id == project)
+            .collect();
+        assert_eq!(roots.len(), 1, "project {project} has one root");
+        run_query_traced_with_roots(index, roots, query).await
+    })
+}
+
+/// The refusal of `query` seeing project 1 only: its message and the text
+/// it stands at.
+fn refusal_seeing_project_1(query: &str) -> (String, String) {
+    let err = match run_seeing_one_project(1, query) {
+        Ok(_) => panic!("`{query}` must be refused"),
+        Err(e) => e,
+    };
+    let pest = err
+        .downcast_ref::<pest::error::Error<Rule>>()
+        .unwrap_or_else(|| panic!("`{query}`: not a refusal of the query: {err}"));
+    let at = match pest.location {
+        pest::error::InputLocation::Span((start, end)) => query[start..end].to_string(),
+        pest::error::InputLocation::Pos(at) => query[at..].to_string(),
+    };
+    (pest.variant.message().to_string(), at)
+}
+
+/// A symbol id of a project the request does not see is refused at its
+/// literal exactly as an id that exists nowhere: the request is told
+/// nothing about a layer it does not see.  (Symbol 13 is project 2's, the
+/// only one; 987654 exists in no project.)
+#[test]
+fn a_symbol_id_of_a_project_the_request_does_not_see_is_an_unknown_symbol() {
+    let refusal = |symbol: i64| {
+        [
+            format!(
+                "ephemeral_instance(symbol_id={symbol}, object_id=1, start=0, end=10, \
+                 instance_type=1)"
+            ),
+            format!("ephemeral_ref(to_symbol={symbol}, from_object=1, start=0, end=10)"),
+        ]
+        .map(|literal| {
+            let query = format!("layer {{ {literal} }}");
+            let (message, at) = refusal_seeing_project_1(&query);
+            assert_eq!(at, literal, "`{query}`");
+            message
+        })
+    };
+    let elsewhere = refusal(13);
+    let nowhere = refusal(987654);
+    for (elsewhere, nowhere) in elsewhere.iter().zip(&nowhere) {
+        assert_eq!(elsewhere, "layer block references unknown symbol 13");
+        assert_eq!(elsewhere.replace("13", "987654"), *nowhere);
+    }
+}
+
+/// A symbol id of a project the request sees is accepted, and the layer is
+/// made: symbol 10 seeing project 1, and symbol 13 seeing project 2.
+#[test]
+fn a_symbol_id_of_a_project_the_request_sees_makes_the_layer() {
+    for (project, symbol) in [(1, 10), (2, 13)] {
+        let query = format!(
+            "layer {{ ephemeral_ref(to_symbol={symbol}, from_object=1, start=0, end=10) }}"
+        );
+        // The object must be the request's too: project 2's file is 4.
+        let query = if project == 2 {
+            query.replace("from_object=1", "from_object=4")
+        } else {
+            query
+        };
+        let (_, layers) = run_seeing_one_project(project, &query)
+            .unwrap_or_else(|e| panic!("`{query}` seeing project {project}: {e}"));
+        assert_eq!(layers.len(), 1, "`{query}`: {layers:?}");
+    }
+}
+
 // ---- Part 2: a statement has one range. ----
 
 /// The text by which the nodes of `query`'s answer name their statements,

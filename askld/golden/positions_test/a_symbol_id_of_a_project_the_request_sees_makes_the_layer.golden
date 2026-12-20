@@ -1,0 +1,36 @@
+# golden answers of positions_test::a_symbol_id_of_a_project_the_request_sees_makes_the_layer; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact positions_test::a_symbol_id_of_a_project_the_request_sees_makes_the_layer ) </dev/null
+=== query 1
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_ref(to_symbol=10, from_object=1, start=0, end=10) }
+answer:
+warnings:
+    NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
+layers:
+    Root root=1000001 truncated=false L:22442ebc7701
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[1]
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:22442ebc7701]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]
+=== query 2
+funnel: roots=[1000002]
+query:
+    layer { ephemeral_ref(to_symbol=13, from_object=4, start=0, end=10) }
+answer:
+warnings:
+    NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
+layers:
+    Root root=1000002 truncated=false L:14aa210effe9
+probes:
+sql:
+    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
+        binds: int4[] ARRAY[4]
+    1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
+        binds: int8[] ARRAY[L:14aa210effe9]
+    1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[13]; int8[] ARRAY[1000002]
