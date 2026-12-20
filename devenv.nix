@@ -10,6 +10,8 @@
   packages = with pkgs ; [
     git
     diesel-cli
+    # `cargo audit`, as CI runs it (.github/workflows/test.yml).
+    cargo-audit
 
     libpq
 
