@@ -7,8 +7,8 @@ query:
 answer:
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_Y\") " sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..25 "refs " sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_Y\")" sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..24 "refs" sym_lim=None list_lim=None]
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
@@ -40,8 +40,8 @@ query:
 answer:
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_Y\") " sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..29 "declares " sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_Y\")" sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..28 "declares" sym_lim=None list_lim=None]
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
@@ -73,7 +73,7 @@ query:
 answer:
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "macro(\"DEFINE_Y\") { }" sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_Y\")" sym_lim=None list_lim=None]
     node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
@@ -120,14 +120,14 @@ answer:
     node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/ops.h" range=[0,2000) nest=0 dfs=1024..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
     node 510 of 51 "/ops.h" path=ops_h type=2 scope=None leaf="ops_h" folded=false layer=1000001 | itype=6 obj=1 "/ops.h" range=[0,2000) nest=1 dfs=2048..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
     node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "{ refs \"both\" }" sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..14 "refs \"both\" " sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..13 "refs \"both\"" sym_lim=None list_lim=None]
     stated 50 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 51 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "refs \"both\" "
+    resolved=Some(1) "refs \"both\""
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[80,500,510]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[90]; int8 1001
@@ -157,12 +157,12 @@ answer:
     edge 7/80 -> 8/90 at file 1 1310..1320
     edge 7/80 -> 8/90 at file 1 1330..1340
     node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "{ declares \"both\" }" sym_lim=None list_lim=None]
-    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..18 "declares \"both\" " sym_lim=None list_lim=None]
+    node 90 of 8 "both" path=both type=6 scope=Some(1) leaf="both" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1500,1550) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..17 "declares \"both\"" sym_lim=None list_lim=None]
     stated 7 -> 8: Stated { roles: Roles(0), plain: true, declares: true, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "declares \"both\" "
+    resolved=Some(1) "declares \"both\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[80,90]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -189,9 +189,9 @@ funnel: roots=all
 query:
     macro("DEFINE_Y") { holds }
 answer:
-    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "macro(\"DEFINE_Y\") " sym_lim=None list_lim=None]
+    node 80 of 7 "DEFINE_Y" path=DEFINE_Y type=7 scope=Some(1) leaf="DEFINE_Y" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1300,1400) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "macro(\"DEFINE_Y\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..18 "macro(\"DEFINE_Y\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `macro(\"DEFINE_Y\")` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 0..17 "macro(\"DEFINE_Y\")": "`holds` related nothing: only a slot holds (a field, or an interface method), and `macro(\"DEFINE_Y\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "macro(\"DEFINE_Y\") { holds }"

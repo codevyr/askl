@@ -7,14 +7,14 @@ query:
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "\"testmodule\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "\"testmodule\"" sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..50 "\"testmodule.foo\"" sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..32 "file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..31 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"testmodule\" "
-    resolved=Some(1) "file(\"/main.go\") "
+    resolved=Some(1) "\"testmodule\""
+    resolved=Some(1) "file(\"/main.go\")"
     resolved=Some(1) "\"testmodule.foo\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -42,14 +42,14 @@ query:
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..41 "has \"testmodule.foo\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "mod(\"testmodule\")" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..40 "has \"testmodule.foo\"" sym_lim=None list_lim=None]
     node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [45..61 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"testmodule\") { has \"testmodule.foo\" }"
-    resolved=Some(1) "has \"testmodule.foo\" "
+    resolved=Some(1) "has \"testmodule.foo\""
     resolved=Some(1) "file(\"/main.go\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -84,13 +84,13 @@ answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
     node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..56 "\"testmodule\"" sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..40 "has \"testmodule.foo\" " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..39 "has \"testmodule.foo\"" sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "file(\"/main.go\") { has \"testmodule.foo\" }"
-    resolved=Some(1) "has \"testmodule.foo\" "
+    resolved=Some(1) "has \"testmodule.foo\""
     resolved=Some(1) "\"testmodule\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
@@ -124,14 +124,14 @@ query:
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "mod(\"testmodule\") " sym_lim=None list_lim=None]
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..37 "\"testmodule.foo\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "mod(\"testmodule\")" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..36 "\"testmodule.foo\"" sym_lim=None list_lim=None]
     node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [41..57 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"testmodule\") { \"testmodule.foo\" }"
-    resolved=Some(1) "\"testmodule.foo\" "
+    resolved=Some(1) "\"testmodule.foo\""
     resolved=Some(1) "file(\"/main.go\")"
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"

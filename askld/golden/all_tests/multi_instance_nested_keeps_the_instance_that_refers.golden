@@ -7,9 +7,9 @@ query:
 answer:
     edge 4/94 -> 6/86 at file 1 942..943
     edge 6/86 -> 8/88 at file 2 861..863
-    node 86 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[860,869) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..10 "\"f\" " sym_lim=None list_lim=None]
-    node 88 of 8 "h" path=h type=1 scope=Some(1) leaf="h" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[880,889) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..16 "\"h\" " sym_lim=None list_lim=None]
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"d\" " sym_lim=None list_lim=None]
+    node 86 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[860,869) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..9 "\"f\"" sym_lim=None list_lim=None]
+    node 88 of 8 "h" path=h type=1 scope=Some(1) leaf="h" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[880,889) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..15 "\"h\"" sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"d\"" sym_lim=None list_lim=None]
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 6 -> 8: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -17,7 +17,7 @@ layers:
 probes:
     resolved=Some(1) "\"d\" { \"f\" { \"h\" } }"
     resolved=Some(2) "\"f\" { \"h\" }"
-    resolved=Some(1) "\"h\" "
+    resolved=Some(1) "\"h\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[86]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[88]; int8 1001

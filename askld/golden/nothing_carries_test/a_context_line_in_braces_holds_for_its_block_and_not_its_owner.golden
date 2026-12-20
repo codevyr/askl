@@ -6,9 +6,9 @@ query:
     "a" { context package("test") }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"a\" { context package(\"test\") }" sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..31 "\"a\" { context package(\"test\") }" sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..31 "\"a\" { context package(\"test\") }" sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
     node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [4..31 "{ context package(\"test\") }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -48,7 +48,7 @@ query:
     context package("test")
     "a" { context package("other") }
 answer:
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..56 "\"a\" { context package(\"other\") }" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..27 "\"a\"" sym_lim=None list_lim=None]
 warnings:
     Note at 28..56 "{ context package(\"other\") }": "`{ context package(\"other\") }` found nothing that relates to `\"a\"`" token=None suggestions=[] name_exists=false
 layers:
@@ -87,10 +87,10 @@ query:
     "a" { context package("test"); package("other") { } }
 answer:
     edge 101/201 -> 102/202 at file 3 2011..2012
-    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
-    node 202 of 102 "other.b" path=other.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2020,2029) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..51 "package(\"other\") { }" sym_lim=None list_lim=None]
-    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..4 "\"a\" " sym_lim=None list_lim=None]
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
+    node 201 of 101 "other.a" path=other.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2010,2019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 202 of 102 "other.b" path=other.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=3 "/other_main.c" range=[2020,2029) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [31..47 "package(\"other\")" sym_lim=None list_lim=None]
+    node 301 of 301 "project_only.a" path=project_only.a type=1 scope=Some(1) leaf="a" folded=false layer=1000002 | itype=1 obj=4 "/project_only_main.c" range=[3010,3019) nest=2 dfs=3072..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
     stated 101 -> 102: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     Note at 48..51 "{ }": "`{ }` found nothing that relates to `package(\"other\")`" token=None suggestions=[] name_exists=false
@@ -144,7 +144,7 @@ query:
     package("test") "a" { }
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
-    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..23 "package(\"test\") \"a\" { }" sym_lim=None list_lim=None]
+    node 91 of 1 "test.a" path=test.a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "package(\"test\") \"a\"" sym_lim=None list_lim=None]
     node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [20..23 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

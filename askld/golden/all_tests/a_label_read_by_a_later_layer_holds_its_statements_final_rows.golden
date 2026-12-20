@@ -6,16 +6,16 @@ query:
     "guard" { @x "lockf" }; layer { ephemeral_instance(symbol_id="@x", object_id=1, start=50000, end=50100, instance_type=1) }
 answer:
     edge 30/300 -> 11/201 at file 1 9010..9015
-    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..21 "@x \"lockf\" " sym_lim=None list_lim=None]
-    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"guard\" " sym_lim=None list_lim=None]
-    node I:e857ea7d81 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[50000,50100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..30 "layer " sym_lim=None list_lim=None]
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..20 "@x \"lockf\"" sym_lim=None list_lim=None]
+    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"guard\"" sym_lim=None list_lim=None]
+    node I:e857ea7d81 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[50000,50100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [24..29 "layer" sym_lim=None list_lim=None]
     stated 30 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
     Root root=1000001 truncated=false L:3be8361566ec
 probes:
     resolved=Some(1) "\"guard\" { @x \"lockf\" }"
-    resolved=Some(8) "@x \"lockf\" "
+    resolved=Some(8) "@x \"lockf\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
@@ -63,14 +63,14 @@ query:
     "guard" { @x "lockf" }; #x
 answer:
     edge 30/300 -> 11/201 at file 1 9010..9015
-    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..21 "@x \"lockf\" " sym_lim=None list_lim=None] [24..26 "#x" sym_lim=None list_lim=None]
-    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"guard\" " sym_lim=None list_lim=None]
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..20 "@x \"lockf\"" sym_lim=None list_lim=None] [24..26 "#x" sym_lim=None list_lim=None]
+    node 300 of 30 "guard" path=guard type=6 scope=None leaf="guard" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[9000,9100) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"guard\"" sym_lim=None list_lim=None]
     stated 30 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"guard\" { @x \"lockf\" }"
-    resolved=Some(8) "@x \"lockf\" "
+    resolved=Some(8) "@x \"lockf\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[300]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201]; int8 1001

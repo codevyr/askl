@@ -8,7 +8,7 @@ error:
      --> 1:1
       |
     1 | layer { }
-      | ^----^
+      | ^---^
       |
       = a `layer { }` block holds at least one of its literals: `ephemeral_symbol`, `ephemeral_instance` or `ephemeral_ref`
 layers:

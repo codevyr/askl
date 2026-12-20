@@ -15,17 +15,17 @@ answer:
     has 1/10 > 108/1008
     has 1/10 > 109/1009
     has 1/10 > 110/1010
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -54,9 +54,9 @@ funnel: roots=all
 query:
     mod("modx") { has data }
 answer:
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
 warnings:
-    Note at 14..23 "has data ": "`has data` found nothing that relates to `mod(\"modx\")`" token=None suggestions=[] name_exists=false
+    Note at 14..22 "has data": "`has data` found nothing that relates to `mod(\"modx\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has data }"

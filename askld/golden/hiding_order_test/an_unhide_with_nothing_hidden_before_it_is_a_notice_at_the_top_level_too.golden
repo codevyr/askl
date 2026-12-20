@@ -74,7 +74,7 @@ answer:
     edge 2/92 -> 4/94 at file 1 921..922
     edge 3/93 -> 2/92 at file 1 931..932
     node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [37..40 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -131,7 +131,7 @@ answer:
     edge 2/92 -> 4/94 at file 1 921..922
     edge 3/93 -> 2/92 at file 1 931..932
     node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..47 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..47 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

@@ -8,15 +8,15 @@ answer:
     edge 3/103 -> 5/105 at file 1 200..210
     has 3/103 > 5/105
     has 5/105 > 7/107
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_a\") " sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
     node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..38 "{ \"data_macro_only\" }" sym_lim=None list_lim=None]
-    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..37 "\"data_macro_only\" " sym_lim=None list_lim=None]
+    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..36 "\"data_macro_only\"" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_a\") { { \"data_macro_only\" } }"
-    resolved=Some(1) "\"data_macro_only\" "
+    resolved=Some(1) "\"data_macro_only\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[105]; int8 1001

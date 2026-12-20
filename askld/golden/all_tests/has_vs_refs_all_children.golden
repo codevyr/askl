@@ -15,12 +15,12 @@ answer:
     has 51/510 > 2/20
     has 51/510 > 3/30
     has 51/510 > 4/40
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..31 "has func " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..31 "has func " sym_lim=None list_lim=None]
-    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..31 "has func " sym_lim=None list_lim=None]
-    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=2 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
-    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..20 "has file " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..30 "has func" sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..30 "has func" sym_lim=None list_lim=None]
+    node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [22..30 "has func" sym_lim=None list_lim=None]
+    node 500 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=4 obj=2 "/" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 501 of 50 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..19 "has file" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 50 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -64,8 +64,8 @@ query:
     "foo" { refs func }
 answer:
     edge 2/20 -> 3/30 at file 1 150..160
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"foo\" " sym_lim=None list_lim=None]
-    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..18 "refs func " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"foo\"" sym_lim=None list_lim=None]
+    node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..17 "refs func" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

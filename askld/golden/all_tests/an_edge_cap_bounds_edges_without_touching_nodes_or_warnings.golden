@@ -79,14 +79,14 @@ query:
     g"in_*" { "lock" }
 answer:
     edge 101/1001 -> 2/3000 at file 1 110..120
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "g\"in_*\" " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..17 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(10) "g\"in_*\" { \"lock\" }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -120,14 +120,14 @@ query:
     g"in_*" { "lock" }
 answer:
     edge 101/1001 -> 2/3000 at file 1 110..120
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "g\"in_*\" " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..17 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "g\"in_*\"" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [10..16 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(10) "g\"in_*\" { \"lock\" }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #0e0632e67cad4ea2 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1001,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 2

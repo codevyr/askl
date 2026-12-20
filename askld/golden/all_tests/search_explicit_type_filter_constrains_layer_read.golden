@@ -8,7 +8,7 @@ error:
      --> 1:1
       |
     1 | func search("foo")
-      | ^---^
+      | ^--^
       |
       = a match of `search("foo")` is never `func`: for the `func` holding one, write `func { has search("foo") }`
 layers:

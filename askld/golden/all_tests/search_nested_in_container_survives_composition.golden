@@ -6,8 +6,8 @@ query:
     func("fn_basic") { search("foo") }
 answer:
     has 10/110 > S[L:5d10672a758d search:foo search.foo 9 foo f]/I:75a914723a
-    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "func(\"fn_basic\") " sym_lim=None list_lim=None]
-    node I:75a914723a of S[L:5d10672a758d search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:5d10672a758d | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [19..33 "search(\"foo\") " sym_lim=None list_lim=None]
+    node 110 of 10 "fn_basic" path=fn_basic type=1 scope=Some(1) leaf="fn_basic" folded=false layer=1000001 | itype=1 obj=1 "/p1/basic.c" range=[0,16) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..16 "func(\"fn_basic\")" sym_lim=None list_lim=None]
+    node I:75a914723a of S[L:5d10672a758d search:foo search.foo 9 foo f] "search:foo" path=search.foo type=9 scope=None leaf="foo" folded=false layer=L:5d10672a758d | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [19..32 "search(\"foo\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:5d10672a758d

@@ -81,15 +81,27 @@ struct Allowed {
     why: &'static str,
 }
 
-const ALLOWED: &[Allowed] = &[Allowed {
-    sql: "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id\" \
+const ALLOWED: &[Allowed] = &[
+    Allowed {
+        sql: "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id\" \
           FROM \"index\".\"objects\" WHERE (\"index\".\"objects\".\"id\" = ANY($1))",
-    occurrences: 1,
-    why: "`Index::load_object_projects`, the validation of a `layer { }` block: it \
+        occurrences: 1,
+        why: "`Index::load_object_projects`, the validation of a `layer { }` block: it \
           looks up the objects the user named by id to refuse one that does not exist \
           and, by name, one of a project the request does not see; restricted to the \
           visible layers it could no longer tell the second from the first",
-}];
+    },
+    Allowed {
+        sql: "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" \
+              WHERE (\"index\".\"symbols\".\"id\" = ANY($1))",
+        occurrences: 1,
+        why: "`Index::load_existing_symbols`, the validation of a `layer { }` block: it \
+              looks up the symbol ids the user wrote to refuse, at the literal, one that \
+              does not exist; the insert's foreign key, which it stands in front of, \
+              reads by id in every layer, and a layer condition would refuse ids the \
+              insert accepts",
+    },
+];
 
 /// The occurrences of layered tables in `sql` that have no layer condition,
 /// as `table alias`.

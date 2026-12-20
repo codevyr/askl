@@ -8,8 +8,8 @@ answer:
     edge 101/1010 -> 103/1030 at file 101 1..0
     edge 101/1010 -> 104/1040 at file 101 1..0
     has 101/1011 > 201/2010
-    node 1010 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=4 obj=101 "/src" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "dir(\"/src\") {}" sym_lim=None list_lim=None]
-    node 1011 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=5 obj=1 "/src/main.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "dir(\"/src\") {}" sym_lim=None list_lim=None]
+    node 1010 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=4 obj=101 "/src" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "dir(\"/src\")" sym_lim=None list_lim=None]
+    node 1011 of 101 "/src" path=src type=4 scope=None leaf="src" folded=false layer=1000001 | itype=5 obj=1 "/src/main.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "dir(\"/src\")" sym_lim=None list_lim=None]
     node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..14 "{}" sym_lim=None list_lim=None]
     node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..14 "{}" sym_lim=None list_lim=None]
     node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [12..14 "{}" sym_lim=None list_lim=None]

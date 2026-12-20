@@ -9,16 +9,16 @@ answer:
     edge 2/102 -> 6/106 at file 1 150..160
     has 1/101 > 2/102
     has 2/102 > 6/106
-    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"dir_root\") " sym_lim=None list_lim=None]
-    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..27 "has file " sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [29..42 "has \"data_d\" " sym_lim=None list_lim=None]
+    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "dir(\"dir_root\")" sym_lim=None list_lim=None]
+    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..26 "has file" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [29..41 "has \"data_d\"" sym_lim=None list_lim=None]
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(2) "dir(\"dir_root\") { has file { has \"data_d\" } }"
-    resolved=Some(1) "has \"data_d\" "
+    resolved=Some(1) "has \"data_d\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[101,102,106]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -59,16 +59,16 @@ answer:
     edge 2/102 -> 6/106 at file 1 150..160
     has 1/101 > 2/102
     has 2/102 > 6/106
-    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"dir_root\") " sym_lim=None list_lim=None]
-    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..34 "has nested file " sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [36..49 "has \"data_d\" " sym_lim=None list_lim=None]
+    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "dir(\"dir_root\")" sym_lim=None list_lim=None]
+    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..33 "has nested file" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [36..48 "has \"data_d\"" sym_lim=None list_lim=None]
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(2) "dir(\"dir_root\") { has nested file { has \"data_d\" } }"
-    resolved=Some(1) "has \"data_d\" "
+    resolved=Some(1) "has \"data_d\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[101,102,106]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -109,16 +109,16 @@ answer:
     edge 2/102 -> 6/106 at file 1 150..160
     has 1/101 > 2/102
     has 2/102 > 6/106
-    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"dir_root\") " sym_lim=None list_lim=None]
-    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..43 "has file " sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [45..58 "has \"data_d\" " sym_lim=None list_lim=None]
+    node 101 of 1 "dir_root" path=dir_root type=4 scope=None leaf="dir_root" folded=false layer=1000001 | itype=5 obj=1 "/file_x.c" range=[0,20000) nest=0 dfs=1024..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "dir(\"dir_root\")" sym_lim=None list_lim=None]
+    node 102 of 2 "file_x" path=file_x type=2 scope=None leaf="file_x" folded=false layer=1000001 | itype=6 obj=1 "/file_x.c" range=[0,10000) nest=1 dfs=2048..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..42 "has file" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [45..57 "has \"data_d\"" sym_lim=None list_lim=None]
     stated 1 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(2) "dir(\"dir_root\") { context nested; has file { has \"data_d\" } }"
-    resolved=Some(1) "has \"data_d\" "
+    resolved=Some(1) "has \"data_d\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[101,102,106]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]

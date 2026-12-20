@@ -115,7 +115,7 @@
 //! query, and returns per statement (in the order written, `context` lines
 //! left out) the rows it keeps (point 7): instance ids and their symbol ids, keyed
 //! by the span the engine's answer names a statement by
-//! (`Command::query_statement_span`, carried in every node's
+//! (`Command::place`, carried in every node's
 //! `query_statements`).  Instances are what the engine's answer draws, so
 //! they are what A4 compares; the symbols are there for reading.  Left out:
 //! the edges the answer draws between rows, notices and warnings (A5
@@ -244,7 +244,7 @@ pub(crate) enum Part {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StatementAnswer {
     /// The span the engine's answer names the statement by
-    /// (`Command::query_statement_span`).
+    /// (`Command::place`).
     pub(crate) span: (usize, usize),
     /// Where a message about it stands (`Command::place`).
     pub(crate) place: (usize, usize),
@@ -289,7 +289,7 @@ pub(crate) fn reference_answer(
 
 /// The layers one engine run of a query made, per statement that makes
 /// one, by the span the answer names the statement by
-/// (`Command::query_statement_span`): every shard (root, layer, selection)
+/// (`Command::place`): every shard (root, layer, selection)
 /// of every visible root (unit L1).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MadeLayers(pub(crate) BTreeMap<(usize, usize), Vec<i64>>);
@@ -318,7 +318,7 @@ pub(crate) fn made_layers(
             .layers_made
             .get(&crate::execution_context::statement_key(&s))
         {
-            let span = s.command().query_statement_span();
+            let span = s.command().place();
             made.0.insert((span.start(), span.end()), layers.clone());
         }
         Ok(true)
@@ -544,7 +544,7 @@ impl Layers {
             .map(|(i, s)| (Rc::as_ptr(s), i))
             .collect();
         let span = |s: &Statement| {
-            let span = s.command().query_statement_span();
+            let span = s.command().place();
             (span.start(), span.end())
         };
         let own: Vec<HashSet<i64>> = statements
@@ -803,7 +803,7 @@ impl<'a> Evaluation<'a> {
                         .map(|&at| self.data.instances[at].symbol)
                         .collect();
                     let command = self.statements[s].command();
-                    let span = command.query_statement_span();
+                    let span = command.place();
                     let place = command.place();
                     StatementAnswer {
                         span: (span.start(), span.end()),

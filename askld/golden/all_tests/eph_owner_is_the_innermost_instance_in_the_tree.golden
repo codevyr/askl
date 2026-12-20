@@ -6,8 +6,8 @@ query:
     func("coext_assert") { search("wq9") }
 answer:
     has 18/118 > S[L:9f0112ff45d5 search:wq9 search.wq9 9 wq9 f]/I:3348d3ee13
-    node 118 of 18 "coext_assert" path=coext_assert type=1 scope=Some(2) leaf="coext_assert" folded=false layer=1000001 | itype=2 obj=11 "/p1/coext.c" range=[0,21) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..21 "func(\"coext_assert\") " sym_lim=None list_lim=None]
-    node I:3348d3ee13 of S[L:9f0112ff45d5 search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:9f0112ff45d5 | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..37 "search(\"wq9\") " sym_lim=None list_lim=None]
+    node 118 of 18 "coext_assert" path=coext_assert type=1 scope=Some(2) leaf="coext_assert" folded=false layer=1000001 | itype=2 obj=11 "/p1/coext.c" range=[0,21) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..20 "func(\"coext_assert\")" sym_lim=None list_lim=None]
+    node I:3348d3ee13 of S[L:9f0112ff45d5 search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:9f0112ff45d5 | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..36 "search(\"wq9\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:9f0112ff45d5
@@ -61,8 +61,8 @@ query:
     func("coext_show") { search("wq9") }
 answer:
     has 17/117 > S[L:05e5d895ab9c search:wq9 search.wq9 9 wq9 f]/I:922f2d5e7d
-    node 117 of 17 "coext_show" path=coext_show type=1 scope=Some(2) leaf="coext_show" folded=false layer=1000001 | itype=1 obj=11 "/p1/coext.c" range=[0,21) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..19 "func(\"coext_show\") " sym_lim=None list_lim=None]
-    node I:922f2d5e7d of S[L:05e5d895ab9c search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:05e5d895ab9c | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [21..35 "search(\"wq9\") " sym_lim=None list_lim=None]
+    node 117 of 17 "coext_show" path=coext_show type=1 scope=Some(2) leaf="coext_show" folded=false layer=1000001 | itype=1 obj=11 "/p1/coext.c" range=[0,21) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..18 "func(\"coext_show\")" sym_lim=None list_lim=None]
+    node I:922f2d5e7d of S[L:05e5d895ab9c search:wq9 search.wq9 9 wq9 f] "search:wq9" path=search.wq9 type=9 scope=None leaf="wq9" folded=false layer=L:05e5d895ab9c | itype=1 obj=11 "/p1/coext.c" range=[11,14) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [21..34 "search(\"wq9\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:05e5d895ab9c

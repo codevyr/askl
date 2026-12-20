@@ -7,16 +7,16 @@ query:
 answer:
     has 3202/320265 > 3021/30210
     has 3202/320266 > 3022/30220
-    node 30210 of 3021 "go_alpha" path=go_alpha type=1 scope=Some(1) leaf="go_alpha" folded=false layer=1000001 | itype=1 obj=65 "/law/gopkg/a.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [15..36 "has func(\"go_alpha\") " sym_lim=None list_lim=None]
-    node 30220 of 3022 "go_beta" path=go_beta type=1 scope=Some(1) leaf="go_beta" folded=false layer=1000001 | itype=1 obj=66 "/law/gopkg/b.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [38..58 "has func(\"go_beta\") " sym_lim=None list_lim=None]
-    node 320265 of 3202 "gopkg" path=gopkg type=3 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=65 "/law/gopkg/a.go" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "mod(\"gopkg\") " sym_lim=None list_lim=None]
-    node 320266 of 3202 "gopkg" path=gopkg type=3 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=66 "/law/gopkg/b.go" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "mod(\"gopkg\") " sym_lim=None list_lim=None]
+    node 30210 of 3021 "go_alpha" path=go_alpha type=1 scope=Some(1) leaf="go_alpha" folded=false layer=1000001 | itype=1 obj=65 "/law/gopkg/a.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [15..35 "has func(\"go_alpha\")" sym_lim=None list_lim=None]
+    node 30220 of 3022 "go_beta" path=go_beta type=1 scope=Some(1) leaf="go_beta" folded=false layer=1000001 | itype=1 obj=66 "/law/gopkg/b.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [38..57 "has func(\"go_beta\")" sym_lim=None list_lim=None]
+    node 320265 of 3202 "gopkg" path=gopkg type=3 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=65 "/law/gopkg/a.go" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..12 "mod(\"gopkg\")" sym_lim=None list_lim=None]
+    node 320266 of 3202 "gopkg" path=gopkg type=3 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=66 "/law/gopkg/b.go" range=[0,100000) nest=1 dfs=2048..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..12 "mod(\"gopkg\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(2) "mod(\"gopkg\") { has func(\"go_alpha\") ; has func(\"go_beta\") }"
-    resolved=Some(1) "has func(\"go_alpha\") "
-    resolved=Some(1) "has func(\"go_beta\") "
+    resolved=Some(1) "has func(\"go_alpha\")"
+    resolved=Some(1) "has func(\"go_beta\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30210,30220,320265,320266]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -51,16 +51,16 @@ query:
 answer:
     has 3104/310465 > 3021/30210
     has 3104/310466 > 3022/30220
-    node 30210 of 3021 "go_alpha" path=go_alpha type=1 scope=Some(1) leaf="go_alpha" folded=false layer=1000001 | itype=1 obj=65 "/law/gopkg/a.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..41 "has func(\"go_alpha\") " sym_lim=None list_lim=None]
-    node 30220 of 3022 "go_beta" path=go_beta type=1 scope=Some(1) leaf="go_beta" folded=false layer=1000001 | itype=1 obj=66 "/law/gopkg/b.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [43..63 "has func(\"go_beta\") " sym_lim=None list_lim=None]
-    node 310465 of 3104 "/law/gopkg" path=law.gopkg type=4 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=65 "/law/gopkg/a.go" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "dir(\"/law/gopkg\") " sym_lim=None list_lim=None]
-    node 310466 of 3104 "/law/gopkg" path=law.gopkg type=4 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=66 "/law/gopkg/b.go" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..18 "dir(\"/law/gopkg\") " sym_lim=None list_lim=None]
+    node 30210 of 3021 "go_alpha" path=go_alpha type=1 scope=Some(1) leaf="go_alpha" folded=false layer=1000001 | itype=1 obj=65 "/law/gopkg/a.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..40 "has func(\"go_alpha\")" sym_lim=None list_lim=None]
+    node 30220 of 3022 "go_beta" path=go_beta type=1 scope=Some(1) leaf="go_beta" folded=false layer=1000001 | itype=1 obj=66 "/law/gopkg/b.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [43..62 "has func(\"go_beta\")" sym_lim=None list_lim=None]
+    node 310465 of 3104 "/law/gopkg" path=law.gopkg type=4 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=65 "/law/gopkg/a.go" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "dir(\"/law/gopkg\")" sym_lim=None list_lim=None]
+    node 310466 of 3104 "/law/gopkg" path=law.gopkg type=4 scope=None leaf="gopkg" folded=false layer=1000001 | itype=5 obj=66 "/law/gopkg/b.go" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "dir(\"/law/gopkg\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(2) "dir(\"/law/gopkg\") { has func(\"go_alpha\") ; has func(\"go_beta\") }"
-    resolved=Some(1) "has func(\"go_alpha\") "
-    resolved=Some(1) "has func(\"go_beta\") "
+    resolved=Some(1) "has func(\"go_alpha\")"
+    resolved=Some(1) "has func(\"go_beta\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30210,30220,310465,310466]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]

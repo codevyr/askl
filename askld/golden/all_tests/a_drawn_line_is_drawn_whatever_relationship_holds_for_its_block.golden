@@ -6,14 +6,14 @@ query:
     "other" {  forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..28 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..27 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" {  forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -35,14 +35,14 @@ query:
     "other" { context refs; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [24..41 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [24..40 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context refs; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -64,14 +64,14 @@ query:
     "other" { context has; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [23..40 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [23..39 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context has; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -93,14 +93,14 @@ query:
     "other" { context holds; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..41 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context holds; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -122,14 +122,14 @@ query:
     "other" { context declares; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [28..45 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [28..44 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context declares; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -151,14 +151,14 @@ query:
     "other" { context calls; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..41 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context calls; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -180,14 +180,14 @@ query:
     "other" { context writes; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [26..43 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [26..42 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context writes; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -209,14 +209,14 @@ query:
     "other" { context takes; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..41 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context takes; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -238,14 +238,14 @@ query:
     "other" { context reads; forced "my_read" }
 answer:
     edge 2/20 -> 6/60 at file 1 600..700
-    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"other\" " sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..42 "forced \"my_read\" " sym_lim=None list_lim=None]
+    node 20 of 2 "other" path=other type=1 scope=Some(1) leaf="other" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,700) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"other\"" sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [25..41 "forced \"my_read\"" sym_lim=None list_lim=None]
     stated 2 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { context reads; forced \"my_read\" }"
-    resolved=Some(1) "forced \"my_read\" "
+    resolved=Some(1) "forced \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[20,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -390,7 +390,7 @@ answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     Note at 30..32 "#l": "`holds #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
-    PassedOver at 14..22 "\"other\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"other\"` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 14..21 "\"other\"": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"other\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "@l \"my_read\""
@@ -432,7 +432,7 @@ answer:
     node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "@l \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     Note at 33..35 "#l": "`declares #l` matched symbols, but none of them relate to `\"other\"`" token=None suggestions=[] name_exists=false
-    PassedOver at 14..22 "\"other\" ": "`declares` related nothing: only a macro declares, and `\"other\"` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 14..21 "\"other\"": "`declares` related nothing: only a macro declares, and `\"other\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "@l \"my_read\""
@@ -632,7 +632,7 @@ warnings:
 layers:
 probes:
     resolved=Some(1) "\"other\" { \"my_read\" }"
-    resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"my_read\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[]; int8 1001

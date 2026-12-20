@@ -6,14 +6,14 @@ query:
     "a" { forced "g" }
 answer:
     edge 1/91 -> 7/97 at file 1 910..919
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..17 "forced \"g\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..16 "forced \"g\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"a\" { forced \"g\" }"
-    resolved=Some(1) "forced \"g\" "
+    resolved=Some(1) "forced \"g\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -35,14 +35,14 @@ query:
     "a" { "g" forced }
 answer:
     edge 1/91 -> 7/97 at file 1 910..919
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..17 "\"g\" forced " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..16 "\"g\" forced" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"a\" { \"g\" forced }"
-    resolved=Some(1) "\"g\" forced "
+    resolved=Some(1) "\"g\" forced"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -64,14 +64,14 @@ query:
     "a" { func forced "g" }
 answer:
     edge 1/91 -> 7/97 at file 1 910..919
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..22 "func forced \"g\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..21 "func forced \"g\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"a\" { func forced \"g\" }"
-    resolved=Some(1) "func forced \"g\" "
+    resolved=Some(1) "func forced \"g\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[91,97]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -94,7 +94,7 @@ query:
 answer:
     edge 1/91 -> 3/93 at file 1 910..919
     edge 1/91 -> 7/97 at file 1 910..919
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
     node 93 of 3 "c" path=c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..23 "forced \"g\" or \"c\"" sym_lim=None list_lim=None]
     node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..23 "forced \"g\" or \"c\"" sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

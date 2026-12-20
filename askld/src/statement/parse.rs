@@ -121,7 +121,7 @@ fn read_terms<'i>(
             }
             Rule::compound_filter => {
                 last_verb_end = Some(pair.as_span().end());
-                let term_span = pair.as_span();
+                let term_span = crate::span::written(pair.as_span());
                 let place = match phase {
                     Placed::Filter => Place::Filter,
                     Placed::BeforeWhere | Placed::AfterFilter => Place::Head,
@@ -322,7 +322,11 @@ fn finish_statement(
     // record beside the command.
     let (mut command, context) = sub_ctx.command(statement_span.clone());
     command.set_shape(
-        last_verb_end.map(|end| statement_span.sub_span(statement_span.start(), end)),
+        last_verb_end.map(|end| {
+            statement_span
+                .sub_span(statement_span.start(), end)
+                .trimmed()
+        }),
         scope_has_real_children,
     );
     if let ChildKind::Drawn(line) = &kind {
@@ -468,7 +472,7 @@ fn refuse_context_after_a_term(statement: &pest::iterators::Pair<Rule>) -> Resul
             pest::error::ErrorVariant::CustomError {
                 message: CONTEXT_BEGINS_ITS_LINE.to_string(),
             },
-            term.as_span(),
+            crate::span::written(term.as_span()),
         )),
         None => Ok(()),
     }
@@ -915,28 +919,23 @@ pub fn build_dependency_graph(
     // selection is determined once the layer materialises, and a `User`
     // edge would make it a label use, given its label's rows
     // (`given::give_lone`).  `PreSeedLabel` is the right semantic name for "bring this label's IDs from an earlier tree."
-    for label in statement.command().layer_label_refs() {
+    for (label, literal) in statement.command().layer_label_refs() {
         let labeled_statements =
             if let Some(labeled_statements) = labeled_statements_map.get_statements(&label) {
                 labeled_statements
             } else {
-                return Err(label_not_defined(
-                    &label,
-                    statement.command().place().as_pest_span(),
-                ));
+                return Err(label_not_defined(&label, literal.as_pest_span()));
             };
 
         // The one label order (`refuse_out_of_order`): a layer's `@label`
-        // is used as every label is.  Its refusals stand at the statement's
-        // words, as every message about a statement does: the `@label` is
-        // written inside an argument of a literal, which keeps no place of
-        // its own.
+        // is used as every label is.  Its refusals stand at the literal that
+        // uses the label: the words they are about.
         refuse_out_of_order(
             &statement,
             labeled_statements,
             &label,
             tree_of,
-            statement.command().place().as_pest_span(),
+            literal.as_pest_span(),
         )?;
 
         let label_rc: Rc<str> = Rc::from(label.as_str());

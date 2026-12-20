@@ -11,8 +11,8 @@ answer:
     edge 4/94 -> 6/86 at file 1 942..943
     edge 5/95 -> 6/86 at file 1 951..952
     node 86 of 6 "test.f" path=test.f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[860,869) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..36 "func \"b\" { context hide(\"d\") }" sym_lim=None list_lim=None] [38..45 "{ { } }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..14 "func \"b\"" sym_lim=None list_lim=None] [38..45 "{ { } }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
     node 95 of 5 "test.e" path=test.e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
     node 96 of 6 "test.f" path=test.f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
@@ -123,12 +123,12 @@ query:
     "c" { func "b" { context hide("d") }; not (func and "b") { { } } }
 answer:
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..36 "func \"b\" { context hide(\"d\") }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..14 "func \"b\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 15..36 "{ context hide(\"d\") }": "the braces of `func \"b\"` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
-    Note at 38..57 "not (func and \"b\") ": "`not (func and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
+    Note at 38..56 "not (func and \"b\")": "`not (func and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"c\" { func \"b\" { context hide(\"d\") }; not (func and \"b\") { { } } }"
@@ -223,8 +223,8 @@ answer:
     edge 4/94 -> 6/86 at file 1 942..943
     edge 5/95 -> 6/86 at file 1 951..952
     node 86 of 6 "test.f" path=test.f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[860,869) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..51 "{ }" sym_lim=None list_lim=None]
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..44 "func or data \"b\" { context hide(\"d\") }" sym_lim=None list_lim=None] [46..53 "{ { } }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..22 "func or data \"b\"" sym_lim=None list_lim=None] [46..53 "{ { } }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     node 94 of 4 "test.d" path=test.d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..51 "{ }" sym_lim=None list_lim=None]
     node 95 of 5 "test.e" path=test.e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..51 "{ }" sym_lim=None list_lim=None]
     node 96 of 6 "test.f" path=test.f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [48..51 "{ }" sym_lim=None list_lim=None]
@@ -335,12 +335,12 @@ query:
     "c" { func or data "b" { context hide("d") }; not ((func or data) and "b") { { } } }
 answer:
     edge 3/93 -> 2/92 at file 1 931..932
-    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..44 "func or data \"b\" { context hide(\"d\") }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"c\" " sym_lim=None list_lim=None]
+    node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..22 "func or data \"b\"" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"c\"" sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 23..44 "{ context hide(\"d\") }": "the braces of `func or data \"b\"` show nothing because `hide(\"d\")` (line 1) hides what they would find: `test.d`. Write `unhide` in them, as a statement, to find it here" token=None suggestions=[] name_exists=false
-    Note at 46..75 "not ((func or data) and \"b\") ": "`not ((func or data) and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
+    Note at 46..74 "not ((func or data) and \"b\")": "`not ((func or data) and \"b\")` found nothing that relates to `\"c\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"c\" { func or data \"b\" { context hide(\"d\") }; not ((func or data) and \"b\") { { } } }"

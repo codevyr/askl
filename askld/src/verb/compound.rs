@@ -717,7 +717,7 @@ pub(super) fn span_err(message: String, span: pest::Span<'_>) -> Error<Rule> {
 }
 
 fn construct_atom(ctx: &Rc<ParserContext>, pair: Pair<Rule>) -> Result<PredicateExpr, Error<Rule>> {
-    let pest_span = pair.as_span();
+    let pest_span = crate::span::written(pair.as_span());
     let verb = construct_verb(ctx, pair)?;
     // A relationship word is an atom of the other kind of expression: what
     // it may stand beside is decided over the whole tree (`relationship_of`).
@@ -726,16 +726,9 @@ fn construct_atom(ctx: &Rc<ParserContext>, pair: Pair<Rule>) -> Result<Predicate
     }
     // One gate, one source of truth: the verb itself says whether it may be
     // an atom and, if not, why (see [`Verb::compound_admission`]).  The
-    // refusal stands at the word, without the blank the grammar reads after
-    // it.
-    let at_word = pest::Span::new(
-        pest_span.get_input(),
-        pest_span.start(),
-        pest_span.start() + pest_span.as_str().trim_end().len(),
-    )
-    .unwrap_or(pest_span);
+    // refusal stands at the word.
     verb.compound_admission()
-        .map_err(|reason| span_err(reason, at_word))?;
+        .map_err(|reason| span_err(reason, pest_span))?;
     Ok(PredicateExpr::Atom(verb))
 }
 
@@ -749,14 +742,14 @@ pub(super) fn build_expr<'i>(
             Rule::group => build_expr(ctx, primary.into_inner()),
             rule => Err(span_err(
                 format!("unexpected rule {:?} in an expression", rule),
-                primary.as_span(),
+                crate::span::written(primary.as_span()),
             )),
         })
         .map_prefix(|op, rhs| match op.as_rule() {
             Rule::not_kw => Ok(PredicateExpr::Not(Box::new(rhs?))),
             rule => Err(span_err(
                 format!("unexpected prefix {:?}", rule),
-                op.as_span(),
+                crate::span::written(op.as_span()),
             )),
         })
         .map_infix(|lhs, op, rhs| {
@@ -778,7 +771,7 @@ pub(super) fn build_expr<'i>(
                 }),
                 rule => Err(span_err(
                     format!("unexpected operator {:?}", rule),
-                    op.as_span(),
+                    crate::span::written(op.as_span()),
                 )),
             }
         })
@@ -800,7 +793,10 @@ fn refuse_repeated_not(filter: &Pair<Rule>) -> Result<(), Error<Rule>> {
     for pair in filter.clone().into_inner().flatten() {
         let is_not = pair.as_rule() == Rule::not_kw;
         if is_not && after_not {
-            return Err(span_err(DOUBLE_NEGATION.to_string(), filter.as_span()));
+            return Err(span_err(
+                DOUBLE_NEGATION.to_string(),
+                crate::span::written(filter.as_span()),
+            ));
         }
         after_not = is_not;
     }
@@ -870,7 +866,7 @@ pub(crate) fn build_compound_filter(
     if super::source::involves_sources(&pair) {
         return super::source::build_source_term(ctx, pair, place);
     }
-    let pest_span = pair.as_span();
+    let pest_span = crate::span::written(pair.as_span());
     let span = Span::from_pest(pest_span, ctx.source());
     let text = pest_span.as_str().trim().to_string();
     // A group is one atom, so an `or` among the term's own pairs is its top

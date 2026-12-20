@@ -56,7 +56,8 @@ impl LabelResolutions {
 
 /// THE FAILURE OF ONE LITERAL of a `layer { }` block: the rows it writes
 /// cannot be made (a project no root shows, an object that does not exist
-/// or is not shown, an ephemeral id with no ephemeral context).  It stands at
+/// or is not shown, a symbol id that does not exist, an ephemeral id with no
+/// ephemeral context).  It stands at
 /// that literal, where every other failure of the block's materialisation
 /// stands at the statement's words (`Command::materialise_layers`).
 #[derive(Debug)]
@@ -95,10 +96,17 @@ pub(crate) trait EphemeralOp: std::fmt::Debug + Send + Sync {
     fn hash_params(&self, h: &mut Sha256, resolved: &LabelResolutions);
     /// Collect this operation's rows into the batch for bulk insert.
     fn collect_rows(&self, batch: &mut LayerBatch, resolved: &LabelResolutions);
-    /// Labels referenced by this op's arguments, if any.  Used by
+    /// Labels referenced by this op's arguments, if any, each with the
+    /// literal that uses it (where a refusal of the label stands).  Used by
     /// `build_dependency_graph` to add User edges so the labelled statement
     /// runs before this op's enclosing layer materialises.  Default empty.
-    fn label_refs(&self) -> Vec<String> {
+    fn label_refs(&self) -> Vec<(String, Span)> {
+        Vec::new()
+    }
+    /// The symbol ids this op's arguments write as integers (not those a
+    /// label resolves to: those are rows an earlier statement read).  The
+    /// block checks they exist before it makes the rows.  Default empty.
+    fn written_symbols(&self) -> Vec<i64> {
         Vec::new()
     }
 }
@@ -295,6 +303,14 @@ impl SymbolRef {
             SymbolRef::Label(l) => Some(l.as_str()),
         }
     }
+
+    /// The id written as an integer, if it is one.
+    fn written(&self) -> Vec<i64> {
+        match self {
+            SymbolRef::Literal(id) => vec![*id],
+            SymbolRef::Label(_) => Vec::new(),
+        }
+    }
 }
 
 /// EphemeralInstanceVerb - creates ephemeral instance rows.
@@ -413,11 +429,15 @@ impl EphemeralOp for EphemeralInstanceVerb {
         }
     }
 
-    fn label_refs(&self) -> Vec<String> {
+    fn label_refs(&self) -> Vec<(String, Span)> {
         self.symbol
             .label()
-            .map(|l| vec![l.to_string()])
+            .map(|l| vec![(l.to_string(), self.span.clone())])
             .unwrap_or_default()
+    }
+
+    fn written_symbols(&self) -> Vec<i64> {
+        self.symbol.written()
     }
 }
 
@@ -492,27 +512,33 @@ impl EphemeralOp for EphemeralRefVerb {
         }
     }
 
-    fn label_refs(&self) -> Vec<String> {
+    fn label_refs(&self) -> Vec<(String, Span)> {
         self.to_symbol
             .label()
-            .map(|l| vec![l.to_string()])
+            .map(|l| vec![(l.to_string(), self.span.clone())])
             .unwrap_or_default()
+    }
+
+    fn written_symbols(&self) -> Vec<i64> {
+        self.to_symbol.written()
     }
 }
 
 /// One literal of a `layer { }` block, with what its rows name that the
 /// block checks before it makes them: the projects of its symbols, the
-/// objects of its instances and references.
+/// objects of its instances and references, the symbol ids it writes.
 struct Literal {
     at: Span,
     projects: Vec<i32>,
     objects: Vec<i32>,
+    symbols: Vec<i64>,
 }
 
 impl Literal {
-    fn of(at: &Span, rows: &LayerBatch) -> Literal {
+    fn of(op: &dyn EphemeralOp, rows: &LayerBatch) -> Literal {
         Literal {
-            at: at.clone(),
+            at: op.span().clone(),
+            symbols: op.written_symbols(),
             projects: rows.symbols.iter().map(|r| r.project_id).collect(),
             objects: rows
                 .instances
@@ -612,7 +638,7 @@ impl Selector for LayerVerb {
         true
     }
 
-    fn layer_label_refs(&self) -> Vec<String> {
+    fn layer_label_refs(&self) -> Vec<(String, Span)> {
         // Uncontended — see EphemeralOps rustdoc.
         let ops = self.ops.lock().unwrap();
         ops.iter().flat_map(|op| op.label_refs()).collect()
@@ -660,7 +686,7 @@ impl Selector for LayerVerb {
             for op in ops.iter() {
                 let mut probe = LayerBatch::new();
                 op.collect_rows(&mut probe, resolved);
-                literals.push(Literal::of(op.span(), &probe));
+                literals.push(Literal::of(op.as_ref(), &probe));
                 if batch_references_eph(&probe) {
                     sel_ops.push(op);
                     merge_batch(&mut sel_batch, probe);
@@ -757,6 +783,26 @@ impl Selector for LayerVerb {
                         Some(_) => continue,
                     };
                     return Err(literal_failed(&literal.at, message));
+                }
+            }
+        }
+        // A symbol id the block writes that does not exist would fail the
+        // insert's foreign key for the whole batch, which names no literal:
+        // one read by id, as the key reads, finds the literal first.
+        let mut symbol_ids: Vec<i64> = literals
+            .iter()
+            .flat_map(|literal| literal.symbols.iter().copied())
+            .collect();
+        symbol_ids.sort_unstable();
+        symbol_ids.dedup();
+        if !symbol_ids.is_empty() {
+            let known = cfg.index.load_existing_symbols(&symbol_ids).await?;
+            for literal in &literals {
+                if let Some(id) = literal.symbols.iter().find(|id| !known.contains(id)) {
+                    return Err(literal_failed(
+                        &literal.at,
+                        format!("layer block references unknown symbol {id}"),
+                    ));
                 }
             }
         }

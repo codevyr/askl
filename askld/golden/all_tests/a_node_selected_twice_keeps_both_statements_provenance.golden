@@ -5,11 +5,11 @@ funnel: roots=all
 query:
     "testmodule.foo" ; func("testmodule.foo")
 answer:
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "\"testmodule.foo\" " sym_lim=None list_lim=None] [19..41 "func(\"testmodule.foo\")" sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "\"testmodule.foo\"" sym_lim=None list_lim=None] [19..41 "func(\"testmodule.foo\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"testmodule.foo\" "
+    resolved=Some(1) "\"testmodule.foo\""
     resolved=Some(1) "func(\"testmodule.foo\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

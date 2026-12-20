@@ -277,23 +277,23 @@ fn the_full_legend_has_every_relationship_word() {
     }
 }
 
-// ---- Item 11: a layer's label refusals stand at the statement's words. ----
+// ---- Item 11: a layer's label refusals stand at the words that use the
+// label: the literal (unit "positions"). ----
 
 #[test]
 fn a_layer_label_refusal_stands_at_the_words() {
-    let query = r#"layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }"#;
-    let (_, at) = run_refusal(TEST_INPUT_SEARCH, query);
-    assert_eq!(at.trim_end(), "layer", "`{query}`");
-    let query = concat!(
-        r#"layer { ephemeral_ref(to_symbol="@c", from_object=1, start=1, end=2) }; "#,
-        r#"@c search("foo")"#
-    );
-    let (message, at) = run_refusal(TEST_INPUT_SEARCH, query);
+    let literal = r#"ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2)"#;
+    let query = format!("layer {{ {literal} }}");
+    let (_, at) = run_refusal(TEST_INPUT_SEARCH, &query);
+    assert_eq!(at, literal, "`{query}`");
+    let literal = r#"ephemeral_ref(to_symbol="@c", from_object=1, start=1, end=2)"#;
+    let query = format!(r#"layer {{ {literal} }}; @c search("foo")"#);
+    let (message, at) = run_refusal(TEST_INPUT_SEARCH, &query);
     assert!(
         message.contains("label `c` is defined by a later statement"),
         "{message}"
     );
-    assert_eq!(at.trim_end(), "layer", "`{query}`");
+    assert_eq!(at, literal, "`{query}`");
 }
 
 // ==== THE LEFTOVER WORDINGS, SECOND UNIT. ====
@@ -330,7 +330,7 @@ fn an_expression_in_a_layer_block_is_refused_as_any_term_is() {
             crate::verb::words::not_in_a_layer(&crate::diagnostic::Diagnostic::quote(written)),
             "`{query}`"
         );
-        assert_eq!(at.trim_end(), written, "`{query}`");
+        assert_eq!(at, written, "`{query}`");
     }
 }
 
@@ -366,7 +366,7 @@ fn a_literal_that_cannot_be_made_is_refused_at_the_literal() {
     ] {
         let (message, at) = run_refusal(crate::test_util::VERB_TEST, &query);
         assert!(message.contains(says), "`{query}`: {message}");
-        assert_eq!(at.trim_end(), literal, "`{query}`");
+        assert_eq!(at, literal, "`{query}`");
     }
 }
 

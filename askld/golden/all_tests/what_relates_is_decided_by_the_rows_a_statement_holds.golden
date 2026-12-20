@@ -258,8 +258,8 @@ answer:
     edge 1/10 -> 15/150 at file 1 16000..16004
     edge 2/20 -> 11/110 at file 1 30010..30014
     node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
-    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..36 "\"hid\" or \"knob\"" sym_lim=None list_lim=None]
+    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..36 "\"hid\" or \"knob\"" sym_lim=None list_lim=None]
     node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -268,7 +268,7 @@ warnings:
 layers:
 probes:
     resolved=None "\"flood\" or \"quiet\" { \"hid\" or \"knob\" }"
-    resolved=None "\"hid\" or \"knob\" "
+    resolved=None "\"hid\" or \"knob\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[110,150]; int8 9223372036854775807
@@ -554,8 +554,8 @@ answer:
     edge 1/10 -> 15/150 at file 1 16000..16004
     edge 2/20 -> 11/110 at file 1 30010..30014
     node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
-    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
-    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..37 "\"hid\" or \"knob\" " sym_lim=None list_lim=None]
+    node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..36 "\"hid\" or \"knob\"" sym_lim=None list_lim=None]
+    node 150 of 15 "hid" path=hid type=6 scope=None leaf="hid" folded=true layer=1000001 | itype=1 obj=1 "/big.c" range=[500,510) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..36 "\"hid\" or \"knob\"" sym_lim=None list_lim=None]
     node 20 of 2 "quiet" path=quiet type=1 scope=None leaf="quiet" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[30000,31000) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 15: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -564,7 +564,7 @@ warnings:
 layers:
 probes:
     resolved=Some(2) "\"flood\" or \"quiet\" { \"hid\" or \"knob\" }"
-    resolved=Some(2) "\"hid\" or \"knob\" "
+    resolved=Some(2) "\"hid\" or \"knob\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[10,20,110,150]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -852,7 +852,7 @@ answer:
     edge 1/10 -> 12/120 at file 1 15030..15034
     node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None]
-    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..34 "\"dial\" " sym_lim=None list_lim=None]
+    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..33 "\"dial\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -861,7 +861,7 @@ warnings:
 layers:
 probes:
     resolved=None "\"flood\" or \"quiet\" { { } ; \"dial\" }"
-    resolved=None "\"dial\" "
+    resolved=None "\"dial\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int8 9223372036854775807
@@ -1179,7 +1179,7 @@ answer:
     edge 1/10 -> 12/120 at file 1 15030..15034
     node 10 of 1 "flood" path=flood type=1 scope=None leaf="flood" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[10000,20000) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "\"flood\" or \"quiet\"" sym_lim=None list_lim=None]
     node 110 of 11 "knob" path=knob type=6 scope=None leaf="knob" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[100,110) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None]
-    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..34 "\"dial\" " sym_lim=None list_lim=None]
+    node 120 of 12 "dial" path=dial type=6 scope=None leaf="dial" folded=false layer=1000001 | itype=1 obj=1 "/big.c" range=[200,210) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..24 "{ }" sym_lim=None list_lim=None] [27..33 "\"dial\"" sym_lim=None list_lim=None]
     stated 1 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 12: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -1188,7 +1188,7 @@ warnings:
 layers:
 probes:
     resolved=Some(2) "\"flood\" or \"quiet\" { { } ; \"dial\" }"
-    resolved=Some(1) "\"dial\" "
+    resolved=Some(1) "\"dial\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[120]; int8 31

@@ -9,13 +9,13 @@ answer:
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 11..17 "calls ": "at least 2 symbols in `calls`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..16 "calls": "at least 2 symbols in `calls`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { calls }"
@@ -55,13 +55,13 @@ answer:
     edge 1/10 -> 7/70 at file 1 130..134
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
-    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..17 "calls " sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 70 of 7 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1500,1600) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [11..16 "calls" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(5), plain: true, declares: false, holds: false }
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 11..17 "calls ": "at least 2 symbols in `calls`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 11..16 "calls": "at least 2 symbols in `calls`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { calls }"
@@ -97,9 +97,9 @@ funnel: roots=all
 query:
     "noisy" { calls }
 answer:
-    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
+    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"noisy\"" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..7 "\"noisy\"": "`calls` passed over 1 symbol that `\"noisy\"` names without stating a role: `maybe`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"noisy\" { calls }"
@@ -141,9 +141,9 @@ funnel: roots=all read_cap=1
 query:
     "noisy" { calls }
 answer:
-    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"noisy\" " sym_lim=None list_lim=None]
+    node 180 of 18 "noisy" path=noisy type=1 scope=Some(1) leaf="noisy" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3000,3100) nest=0 dfs=18432..19456 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"noisy\"" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..8 "\"noisy\" ": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..7 "\"noisy\"": "`calls` passed over more references than could be read here, which `\"noisy\"` makes without stating a role. Whether they are what `calls` asks for is not known; `refs` in its place lists them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"noisy\" { calls }"

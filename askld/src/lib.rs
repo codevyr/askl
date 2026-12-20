@@ -79,6 +79,8 @@ mod one_expression_test;
 #[cfg(test)]
 mod parser_test;
 #[cfg(test)]
+mod positions_test;
+#[cfg(test)]
 mod reference_answer;
 #[cfg(test)]
 mod removed_words_test;

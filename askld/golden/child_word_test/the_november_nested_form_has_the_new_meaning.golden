@@ -7,12 +7,12 @@ query:
 answer:
 warnings:
     Note at 0..5 "\"ops\"": "`\"ops\"` matched symbols, but none of them also relate to `\"slot\" holds`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..6 "\"ops\" ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"ops\"` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 0..5 "\"ops\"": "`holds` related nothing: only a slot holds (a field, or an interface method), and `\"ops\"` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"ops\" { \"slot\" holds { \"my_read\" } }"
     resolved=Some(1) "\"slot\" holds { \"my_read\" }"
-    resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"my_read\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -53,16 +53,16 @@ query:
 answer:
     edge 3/30 -> 4/40 at file 1 712..716
     has 6/60 > 3/30
-    node 30 of 3 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[710,730) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..15 "\"slot\" " sym_lim=None list_lim=None]
-    node 40 of 4 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1000,1100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..33 "holds \"my_read\" " sym_lim=None list_lim=None]
-    node 60 of 6 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[700,900) nest=0 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"ops\" " sym_lim=None list_lim=None]
+    node 30 of 3 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[710,730) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..14 "\"slot\"" sym_lim=None list_lim=None]
+    node 40 of 4 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1000,1100) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..32 "holds \"my_read\"" sym_lim=None list_lim=None]
+    node 60 of 6 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[700,900) nest=0 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"ops\"" sym_lim=None list_lim=None]
     stated 3 -> 4: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"ops\" { \"slot\" { holds \"my_read\" } }"
     resolved=Some(1) "\"slot\" { holds \"my_read\" }"
-    resolved=Some(1) "holds \"my_read\" "
+    resolved=Some(1) "holds \"my_read\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[60]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[30]; int8 1001

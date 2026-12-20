@@ -29,7 +29,7 @@ answer:
     node 2010 of 210 "vis_10" path=vis_10 type=1 scope=Some(1) leaf="vis_10" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9000,9050) nest=1 dfs=40960..41984 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2011 of 211 "vis_11" path=vis_11 type=1 scope=Some(1) leaf="vis_11" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9100,9150) nest=1 dfs=41984..43008 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2012 of 212 "vis_12" path=vis_12 type=1 scope=Some(1) leaf="vis_12" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9200,9250) nest=1 dfs=43008..44032 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "\"wide\" { }" sym_lim=None list_lim=None]
+    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"wide\"" sym_lim=None list_lim=None]
     stated 4 -> 201: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 202: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 203: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -84,7 +84,7 @@ answer:
     node 2004 of 204 "vis_4" path=vis_4 type=1 scope=Some(1) leaf="vis_4" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8400,8450) nest=1 dfs=34816..35840 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2007 of 207 "vis_7" path=vis_7 type=1 scope=Some(1) leaf="vis_7" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8700,8750) nest=1 dfs=37888..38912 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2009 of 209 "vis_9" path=vis_9 type=1 scope=Some(1) leaf="vis_9" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8900,8950) nest=1 dfs=39936..40960 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "\"wide\" { }" sym_lim=None list_lim=None]
+    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"wide\"" sym_lim=None list_lim=None]
     stated 4 -> 202: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 204: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 207: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

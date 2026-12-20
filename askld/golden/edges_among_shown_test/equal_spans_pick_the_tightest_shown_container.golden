@@ -15,11 +15,11 @@ answer:
     has 51/510 > 2/20
     has 51/510 > 3/30
     has 51/510 > 4/40
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "\"testmodule\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "\"testmodule\"" sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..32 "file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..31 "file(\"/main.go\")" sym_lim=None list_lim=None]
     stated 1 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 1 -> 4: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -29,8 +29,8 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"testmodule\" "
-    resolved=Some(1) "file(\"/main.go\") "
+    resolved=Some(1) "\"testmodule\""
+    resolved=Some(1) "file(\"/main.go\")"
     resolved=Some(3) "g\"testmodule.*\""
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -58,17 +58,17 @@ query:
 answer:
     has 1/10 > 51/510
     has 51/510 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..13 "\"testmodule\" " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "\"testmodule\"" sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [34..49 "g\"testmodule.*\"" sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..32 "file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..31 "file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
     Budget at 34..49 "g\"testmodule.*\"": "1 of 3 symbols in `g\"testmodule.*\"` are shown — narrow with a type word (`func`), `hide(...)`, or `project(...)`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"testmodule\" "
-    resolved=Some(1) "file(\"/main.go\") "
+    resolved=Some(1) "\"testmodule\""
+    resolved=Some(1) "file(\"/main.go\")"
     resolved=Some(3) "g\"testmodule.*\""
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
@@ -95,17 +95,17 @@ query:
     "testmodule" or file("/main.go") ; g"testmodule.*"
 answer:
     has 1/10 > 2/20
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "\"testmodule\" or file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..32 "\"testmodule\" or file(\"/main.go\")" sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..50 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 30 of 3 "testmodule.bar" path=testmodule.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[200,300) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..50 "g\"testmodule.*\"" sym_lim=None list_lim=None]
     node 40 of 4 "testmodule.baz" path=testmodule.baz type=1 scope=Some(1) leaf="baz" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[300,400) nest=3 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..50 "g\"testmodule.*\"" sym_lim=None list_lim=None]
-    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..33 "\"testmodule\" or file(\"/main.go\") " sym_lim=None list_lim=None]
+    node 510 of 51 "/main.go" path=main_go type=2 scope=None leaf="main_go" folded=false layer=1000001 | itype=6 obj=1 "/main.go" range=[0,1000) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..32 "\"testmodule\" or file(\"/main.go\")" sym_lim=None list_lim=None]
 warnings:
     Budget at 0..32 "\"testmodule\" or file(\"/main.go\")": "1 of 2 symbols in `\"testmodule\" or file(\"/main.go\")` are shown — narrow with `hide(...)` or `project(...)`" token=None suggestions=[] name_exists=false
     Budget at 35..50 "g\"testmodule.*\"": "1 of 3 symbols in `g\"testmodule.*\"` are shown — narrow with a type word (`func`), `hide(...)`, or `project(...)`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(2) "\"testmodule\" or file(\"/main.go\") "
+    resolved=Some(2) "\"testmodule\" or file(\"/main.go\")"
     resolved=Some(3) "g\"testmodule.*\""
 sql:
     1x cached/Persistent #0e8cb354896bf1e8 "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"

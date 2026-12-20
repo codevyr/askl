@@ -5,9 +5,9 @@ funnel: roots=all
 query:
     "old_caller" { calls }
 answer:
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..13 "\"old_caller\" " sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..13 "\"old_caller\" ": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"old_caller\" { calls }"
@@ -43,12 +43,12 @@ funnel: roots=all
 query:
     { calls "old_target" }
 answer:
-    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..21 "calls \"old_target\" " sym_lim=None list_lim=None]
+    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..20 "calls \"old_target\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..22 "{ calls \"old_target\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "calls \"old_target\" "
+    resolved=Some(1) "calls \"old_target\""
 sql:
     1x cached/Persistent #1d73ce03fefb4b3a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -81,12 +81,12 @@ funnel: roots=all
 query:
     { writes "old_target" }
 answer:
-    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..22 "writes \"old_target\" " sym_lim=None list_lim=None]
+    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..21 "writes \"old_target\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..23 "{ writes \"old_target\" }": "the `silent` index states no roles; `writes` cannot match there. `refs` in place of `writes` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "writes \"old_target\" "
+    resolved=Some(1) "writes \"old_target\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -120,11 +120,11 @@ query:
     "old_caller" { calls { calls "old_target" } }
 answer:
 warnings:
-    PassedOver at 0..13 "\"old_caller\" ": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
+    PassedOver at 0..12 "\"old_caller\"": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"old_caller\" { calls { calls \"old_target\" } }"
-    resolved=Some(1) "calls \"old_target\" "
+    resolved=Some(1) "calls \"old_target\""
 sql:
     1x cached/Persistent #516e1aa0250498ee "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 11; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1030]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -162,15 +162,15 @@ answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
+    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
     PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(2) "calls \"shared\" "
+    resolved=Some(2) "calls \"shared\""
 sql:
     1x cached/Persistent #1d73ce03fefb4b3a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80,1020]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80,1020]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -216,15 +216,15 @@ answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..18 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "calls \"shared\" " sym_lim=None list_lim=None]
+    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 0..18 "{ calls \"shared\" }": "the `silent` index states no roles; `calls` cannot match there. `refs` in place of `calls` lists its references" token=None suggestions=[] name_exists=false
     PassedOver at 0..18 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(2) "calls \"shared\" "
+    resolved=Some(2) "calls \"shared\""
 sql:
     1x cached/Persistent #1d73ce03fefb4b3a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80,1020]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[80,1020]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -270,13 +270,13 @@ answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [27..45 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [29..44 "calls \"shared\" " sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [29..43 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 27..45 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "calls \"shared\" "
+    resolved=Some(1) "calls \"shared\""
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'stated'; int8[] ARRAY[10,20]; int8 1001
@@ -318,13 +318,13 @@ answer:
     edge 1/10 -> 8/80 at file 1 120..126
     edge 1/10 -> 8/80 at file 1 240..246
     node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "stated" root=1000001 | [27..45 "{ calls \"shared\" }" sym_lim=None list_lim=None]
-    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [29..44 "calls \"shared\" " sym_lim=None list_lim=None]
+    node 80 of 8 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1700,1800) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "stated" root=1000001 | [29..43 "calls \"shared\"" sym_lim=None list_lim=None]
     stated 1 -> 8: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     PassedOver at 27..45 "{ calls \"shared\" }": "`calls` passed over 1 symbol that names `\"shared\"` without stating a role: `other`. Whether it calls `\"shared\"` is not known; `refs \"shared\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "calls \"shared\" "
+    resolved=Some(1) "calls \"shared\""
 sql:
     1x cached/Persistent #0144aabe1e390ccb "SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"in"
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; text 'stated'; int8[] ARRAY[10,20]; int8 1001
@@ -363,12 +363,12 @@ funnel: roots=all
 query:
     { calls "OLD_DEFINE" }
 answer:
-    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..21 "calls \"OLD_DEFINE\" " sym_lim=None list_lim=None]
+    node 1040 of 104 "OLD_DEFINE" path=OLD_DEFINE type=7 scope=Some(1) leaf="OLD_DEFINE" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[800,850) nest=0 dfs=4096..5120 name=- sig=- content=- | project=2 "silent" root=1000002 | [2..20 "calls \"OLD_DEFINE\"" sym_lim=None list_lim=None]
 warnings:
     Note at 0..22 "{ calls \"OLD_DEFINE\" }": "`{ calls \"OLD_DEFINE\" }` found nothing that relates to `calls \"OLD_DEFINE\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "calls \"OLD_DEFINE\" "
+    resolved=Some(1) "calls \"OLD_DEFINE\""
 sql:
     1x cached/Persistent #1d73ce03fefb4b3a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1040]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1040]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -403,9 +403,9 @@ funnel: roots=all
 query:
     "old_target" { calls }
 answer:
-    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..13 "\"old_target\" " sym_lim=None list_lim=None]
+    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_target\"" sym_lim=None list_lim=None]
 warnings:
-    Note at 15..21 "calls ": "`calls` found nothing that relates to `\"old_target\"`" token=None suggestions=[] name_exists=false
+    Note at 15..20 "calls": "`calls` found nothing that relates to `\"old_target\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"old_target\" { calls }"
@@ -454,9 +454,9 @@ answer:
     edge 101/1010 -> 103/1030 at file 2 236..246
     edge 101/1010 -> 103/1030 at file 2 248..258
     edge 101/1010 -> 103/1030 at file 2 260..270
-    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..13 "\"old_caller\" " sym_lim=None list_lim=None]
-    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [15..20 "refs " sym_lim=None list_lim=None]
-    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [15..20 "refs " sym_lim=None list_lim=None]
+    node 1010 of 101 "old_caller" path=old_caller type=1 scope=Some(1) leaf="old_caller" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[100,300) nest=0 dfs=1024..2048 name=- sig=- content=- | project=2 "silent" root=1000002 | [0..12 "\"old_caller\"" sym_lim=None list_lim=None]
+    node 1020 of 102 "shared" path=shared type=1 scope=Some(1) leaf="shared" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[400,500) nest=0 dfs=2048..3072 name=- sig=- content=- | project=2 "silent" root=1000002 | [15..19 "refs" sym_lim=None list_lim=None]
+    node 1030 of 103 "old_target" path=old_target type=1 scope=Some(1) leaf="old_target" folded=false layer=1000002 | itype=1 obj=2 "/b.c" range=[600,700) nest=0 dfs=3072..4096 name=- sig=- content=- | project=2 "silent" root=1000002 | [15..19 "refs" sym_lim=None list_lim=None]
     stated 101 -> 102: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 103: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

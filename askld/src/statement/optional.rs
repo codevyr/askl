@@ -703,7 +703,7 @@ mod tests {
     /// Returns the rows it shows.
     fn says_at_least(fixture: &str, query: &str, cap: usize, n: usize, lone: &[usize]) -> usize {
         let statement = statement_at(query, n);
-        let start = statement.command().query_statement_span().start();
+        let start = statement.command().place().start();
         let (said, rows) = notices(fixture, query, cap);
         let shown = rows.get(&start).copied().unwrap_or(0);
         let own: Vec<&Said> = said.iter().filter(|w| w.0 == start).collect();
@@ -720,12 +720,7 @@ mod tests {
         );
         let lone: Vec<usize> = lone
             .iter()
-            .map(|&l| {
-                statement_at(query, l)
-                    .command()
-                    .query_statement_span()
-                    .start()
-            })
+            .map(|&l| statement_at(query, l).command().place().start())
             .collect();
         assert!(
             said.iter().all(|w| match w.3 {

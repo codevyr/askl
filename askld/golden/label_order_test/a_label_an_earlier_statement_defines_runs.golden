@@ -11,7 +11,7 @@ warnings:
 layers:
 probes:
     resolved=Some(1) "@c \"e\""
-    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -64,9 +64,9 @@ answer:
     edge 1/91 -> 2/92 at file 1 912..913
     edge 42/942 -> 1/91 at file 1 9421..9422
     edge 42/942 -> 2/92 at file 1 9422..9423
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..19 "\"a\" " sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@c \"b\"" sym_lim=None list_lim=None] [21..24 "#c " sym_lim=None list_lim=None]
-    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..13 "func " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..18 "\"a\"" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@c \"b\"" sym_lim=None list_lim=None] [21..23 "#c" sym_lim=None list_lim=None]
+    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..12 "func" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 42 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -74,7 +74,7 @@ warnings:
 layers:
 probes:
     resolved=Some(1) "@c \"b\""
-    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[942]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91,92]; int8 1001
@@ -125,8 +125,8 @@ query:
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..12 "\"a\" " sym_lim=None list_lim=None]
-    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@c \"b\"" sym_lim=None list_lim=None] [14..17 "#c " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [8..11 "\"a\"" sym_lim=None list_lim=None]
+    node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "@c \"b\"" sym_lim=None list_lim=None] [14..16 "#c" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -171,8 +171,8 @@ query:
 answer:
     edge 3/103 -> 6/106 at file 1 150..160
     has 3/103 > 6/106
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..28 "func(\"func_a\") " sym_lim=None list_lim=None]
-    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "@d \"data_d\"" sym_lim=None list_lim=None] [30..33 "#d " sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [13..27 "func(\"func_a\")" sym_lim=None list_lim=None]
+    node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "@d \"data_d\"" sym_lim=None list_lim=None] [30..32 "#d" sym_lim=None list_lim=None]
     stated 3 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:

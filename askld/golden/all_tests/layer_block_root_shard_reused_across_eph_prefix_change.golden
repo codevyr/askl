@@ -5,8 +5,8 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=1, object_id=1, start=71000, end=71100, instance_type=1) }; layer { ephemeral_instance(symbol_id=2, object_id=1, start=72000, end=72100, instance_type=1) }
 answer:
-    node I:155f9a54c2 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[71000,71100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "layer " sym_lim=None list_lim=None]
-    node I:a028ef92b0 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[72000,72100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [97..103 "layer " sym_lim=None list_lim=None]
+    node I:155f9a54c2 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[71000,71100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None]
+    node I:a028ef92b0 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[72000,72100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [97..102 "layer" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:a37b693be912
@@ -23,6 +23,10 @@ sql:
         binds: int8[] ARRAY[L:011a1828d625,L:22b11b1c9de8,L:2d5d7caa28ef,L:c42cb31b334a]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:a37b693be912,L:c77b7a98dd42]
+    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[1]
+    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[2]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:011a1828d625,L:22b11b1c9de8,L:2d5d7caa28ef,L:a37b693be912,L:c42cb31b334a,L:c77b7a98dd42]; int8[] ARRAY[1000001,1000002,L:011a1828d625,L:22b11b1c9de8,L:2d5d7caa28ef,L:a37b693be912,L:c42cb31b334a,L:c77b7a98dd42]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:a028ef92b0]; int8[] ARRAY[2]; int8[] ARRAY[2]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:011a1828d625,L:22b11b1c9de8,L:2d5d7caa28ef,L:a37b693be912,L:c42cb31b334a,L:c77b7a98dd42]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:a028ef92b0]; int8[] ARRAY[2]; int8[] ARRAY[2]; int8 10001; int8 10001
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -50,8 +54,8 @@ funnel: roots=all
 query:
     layer { ephemeral_instance(symbol_id=1, object_id=1, start=71500, end=71600, instance_type=1) }; layer { ephemeral_instance(symbol_id=2, object_id=1, start=72000, end=72100, instance_type=1) }
 answer:
-    node I:5164613c1e of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[71500,71600) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "layer " sym_lim=None list_lim=None]
-    node I:a028ef92b0 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[72000,72100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [97..103 "layer " sym_lim=None list_lim=None]
+    node I:5164613c1e of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[71500,71600) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "layer" sym_lim=None list_lim=None]
+    node I:a028ef92b0 of 2 "foo.bar" path=foo.bar type=1 scope=Some(1) leaf="bar" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[72000,72100) nest=1 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [97..102 "layer" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:393b53a78aa2
@@ -68,6 +72,10 @@ sql:
         binds: int8[] ARRAY[L:22b11b1c9de8,L:6f783ede90cd,L:74e92b0e4d97,L:c42cb31b334a]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:393b53a78aa2,L:7af743c7f85a]
+    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[1]
+    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[2]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:22b11b1c9de8,L:393b53a78aa2,L:6f783ede90cd,L:74e92b0e4d97,L:7af743c7f85a,L:c42cb31b334a]; int8[] ARRAY[1000001,1000002,L:22b11b1c9de8,L:393b53a78aa2,L:6f783ede90cd,L:74e92b0e4d97,L:7af743c7f85a,L:c42cb31b334a]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:a028ef92b0]; int8[] ARRAY[2]; int8[] ARRAY[2]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:22b11b1c9de8,L:393b53a78aa2,L:6f783ede90cd,L:74e92b0e4d97,L:7af743c7f85a,L:c42cb31b334a]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:a028ef92b0]; int8[] ARRAY[2]; int8[] ARRAY[2]; int8 10001; int8 10001
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"

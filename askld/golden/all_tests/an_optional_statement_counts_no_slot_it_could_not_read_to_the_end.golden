@@ -7,15 +7,15 @@ query:
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
     edge 3/30 -> 14/140 at file 1 820..826
-    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..24 "func " sym_lim=None list_lim=None]
+    node 140 of 14 "direct" path=direct type=1 scope=Some(1) leaf="direct" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2500,2550) nest=0 dfs=14336..15360 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..23 "func" sym_lim=None list_lim=None]
     node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "\"multi\" or \"via\"" sym_lim=None list_lim=None]
     node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..16 "\"multi\" or \"via\"" sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..24 "func " sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [19..23 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
     Truncation at 0..16 "\"multi\" or \"via\"": "at least 2 symbols in `\"multi\" or \"via\"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
-    Truncation at 19..24 "func ": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 19..23 "func": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "\"multi\" or \"via\" { func }"
@@ -46,11 +46,11 @@ query:
     "multi" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..14 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..14 "func": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"
@@ -101,11 +101,11 @@ query:
     "multi" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..14 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..14 "func": "`func` passed over at least 1 slot that `\"multi\"` calls through: `slot_b`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"
@@ -156,11 +156,11 @@ query:
     "multi" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..14 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 2 slots that `\"multi\"` calls through: `slot_b`, `slot_c`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..14 "func": "`func` passed over at least 2 slots that `\"multi\"` calls through: `slot_b`, `slot_c`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"
@@ -211,11 +211,11 @@ query:
     "multi" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..14 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over at least 3 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, `slot_e`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..14 "func": "`func` passed over at least 3 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, `slot_e`; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"
@@ -266,11 +266,11 @@ query:
     "multi" { func }
 answer:
     edge 21/210 -> 30/300 at file 1 4070..4076
-    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..8 "\"multi\" " sym_lim=None list_lim=None]
-    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..15 "func " sym_lim=None list_lim=None]
+    node 210 of 21 "multi" path=multi type=1 scope=Some(1) leaf="multi" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4000,4200) nest=0 dfs=22528..23552 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..7 "\"multi\"" sym_lim=None list_lim=None]
+    node 300 of 30 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[4600,4650) nest=0 dfs=31744..32768 name=- sig=- content=- | project=1 "stated" root=1000001 | [10..14 "func" sym_lim=None list_lim=None]
     stated 21 -> 30: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 10..15 "func ": "`func` passed over 4 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, `slot_e` and 1 more; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 10..14 "func": "`func` passed over 4 slots that `\"multi\"` calls through: `slot_b`, `slot_c`, `slot_e` and 1 more; follow them: `\"multi\" { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"multi\" { func }"

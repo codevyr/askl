@@ -6,7 +6,7 @@ query:
     "GEN" { }
 answer:
     edge 2/20 -> 3/30 at file 1 110..115
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "\"GEN\" { }" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
     node 30 of 3 "shown" path=shown type=1 scope=Some(1) leaf="shown" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[5000,5050) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..9 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -47,7 +47,7 @@ query:
     "host" { }
 answer:
     has 5/50 > 6/60
-    node 50 of 5 "host" path=host type=1 scope=Some(1) leaf="host" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2000,4000) nest=1 dfs=4096..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "\"host\" { }" sym_lim=None list_lim=None]
+    node 50 of 5 "host" path=host type=1 scope=Some(1) leaf="host" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2000,4000) nest=1 dfs=4096..18432 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"host\"" sym_lim=None list_lim=None]
     node 60 of 6 "inner" path=inner type=1 scope=Some(1) leaf="inner" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[2010,2050) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 7..10 "{ }": "`{ }` leaves out 12 folded (macro-generated) symbols: `g_1`, `g_10`, `g_11` and 9 more. Add `unnest` to list them, or name one" token=None suggestions=[] name_exists=false
@@ -87,7 +87,7 @@ query:
     "GEN" { }
 answer:
     edge 2/20 -> 3/30 at file 1 110..115
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "\"GEN\" { }" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "\"GEN\"" sym_lim=None list_lim=None]
     node 30 of 3 "shown" path=shown type=1 scope=Some(1) leaf="shown" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[5000,5050) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..9 "{ }" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -151,7 +151,7 @@ answer:
     node 2010 of 210 "vis_10" path=vis_10 type=1 scope=Some(1) leaf="vis_10" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9000,9050) nest=1 dfs=40960..41984 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2011 of 211 "vis_11" path=vis_11 type=1 scope=Some(1) leaf="vis_11" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9100,9150) nest=1 dfs=41984..43008 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
     node 2012 of 212 "vis_12" path=vis_12 type=1 scope=Some(1) leaf="vis_12" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9200,9250) nest=1 dfs=43008..44032 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..10 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "\"wide\" { }" sym_lim=None list_lim=None]
+    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"wide\"" sym_lim=None list_lim=None]
     stated 4 -> 201: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 202: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 203: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -211,7 +211,7 @@ answer:
     edge 4/40 -> 210/2010 at file 1 1120..1125
     edge 4/40 -> 211/2011 at file 1 1130..1135
     edge 4/40 -> 212/2012 at file 1 1140..1145
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "\"GEN\" or \"wide\" { }" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "\"GEN\" or \"wide\"" sym_lim=None list_lim=None]
     node 2001 of 201 "vis_1" path=vis_1 type=1 scope=Some(1) leaf="vis_1" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8100,8150) nest=1 dfs=31744..32768 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2002 of 202 "vis_2" path=vis_2 type=1 scope=Some(1) leaf="vis_2" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8200,8250) nest=1 dfs=32768..33792 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2003 of 203 "vis_3" path=vis_3 type=1 scope=Some(1) leaf="vis_3" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8300,8350) nest=1 dfs=33792..34816 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
@@ -225,7 +225,7 @@ answer:
     node 2011 of 211 "vis_11" path=vis_11 type=1 scope=Some(1) leaf="vis_11" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9100,9150) nest=1 dfs=41984..43008 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2012 of 212 "vis_12" path=vis_12 type=1 scope=Some(1) leaf="vis_12" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[9200,9250) nest=1 dfs=43008..44032 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 30 of 3 "shown" path=shown type=1 scope=Some(1) leaf="shown" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[5000,5050) nest=1 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "\"GEN\" or \"wide\" { }" sym_lim=None list_lim=None]
+    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "\"GEN\" or \"wide\"" sym_lim=None list_lim=None]
     stated 2 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 201: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 202: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -280,12 +280,12 @@ answer:
     edge 4/40 -> 204/2004 at file 1 1060..1065
     edge 4/40 -> 207/2007 at file 1 1090..1095
     edge 4/40 -> 209/2009 at file 1 1110..1115
-    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "\"GEN\" or \"wide\" { }" sym_lim=None list_lim=None]
+    node 20 of 2 "GEN" path=GEN type=1 scope=Some(1) leaf="GEN" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[100,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "\"GEN\" or \"wide\"" sym_lim=None list_lim=None]
     node 2002 of 202 "vis_2" path=vis_2 type=1 scope=Some(1) leaf="vis_2" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8200,8250) nest=1 dfs=32768..33792 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2004 of 204 "vis_4" path=vis_4 type=1 scope=Some(1) leaf="vis_4" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8400,8450) nest=1 dfs=34816..35840 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2007 of 207 "vis_7" path=vis_7 type=1 scope=Some(1) leaf="vis_7" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8700,8750) nest=1 dfs=37888..38912 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
     node 2009 of 209 "vis_9" path=vis_9 type=1 scope=Some(1) leaf="vis_9" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[8900,8950) nest=1 dfs=39936..40960 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..19 "{ }" sym_lim=None list_lim=None]
-    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "\"GEN\" or \"wide\" { }" sym_lim=None list_lim=None]
+    node 40 of 4 "wide" path=wide type=1 scope=Some(1) leaf="wide" folded=false layer=1000001 | itype=1 obj=1 "/gen.c" range=[1000,2000) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "\"GEN\" or \"wide\"" sym_lim=None list_lim=None]
     stated 4 -> 202: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 204: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 207: Stated { roles: Roles(0), plain: true, declares: false, holds: false }

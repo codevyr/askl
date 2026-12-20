@@ -36,8 +36,8 @@ query:
     func("h14") { search("zk5") }
 answer:
     has 29/129 > S[L:0e3f48aa49e3 search:zk5 search.zk5 9 zk5 f]/I:b1d9059dcd
-    node 129 of 29 "h14" path=h14 type=1 scope=Some(2) leaf="h14" folded=false layer=1000001 | itype=1 obj=14 "/p1/chain.go" range=[11,26) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..12 "func(\"h14\") " sym_lim=None list_lim=None]
-    node I:b1d9059dcd of S[L:0e3f48aa49e3 search:zk5 search.zk5 9 zk5 f] "search:zk5" path=search.zk5 type=9 scope=None leaf="zk5" folded=false layer=L:0e3f48aa49e3 | itype=1 obj=14 "/p1/chain.go" range=[21,24) nest=4 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [14..28 "search(\"zk5\") " sym_lim=None list_lim=None]
+    node 129 of 29 "h14" path=h14 type=1 scope=Some(2) leaf="h14" folded=false layer=1000001 | itype=1 obj=14 "/p1/chain.go" range=[11,26) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..11 "func(\"h14\")" sym_lim=None list_lim=None]
+    node I:b1d9059dcd of S[L:0e3f48aa49e3 search:zk5 search.zk5 9 zk5 f] "search:zk5" path=search.zk5 type=9 scope=None leaf="zk5" folded=false layer=L:0e3f48aa49e3 | itype=1 obj=14 "/p1/chain.go" range=[21,24) nest=4 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [14..27 "search(\"zk5\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:0e3f48aa49e3
@@ -91,8 +91,8 @@ query:
     file("/p1/chain.go") { search("zk5") }
 answer:
     has 28/128 > S[L:731e82f5b6fb search:zk5 search.zk5 9 zk5 f]/I:41cd011d16
-    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..21 "file(\"/p1/chain.go\") " sym_lim=None list_lim=None]
-    node I:41cd011d16 of S[L:731e82f5b6fb search:zk5 search.zk5 9 zk5 f] "search:zk5" path=search.zk5 type=9 scope=None leaf="zk5" folded=false layer=L:731e82f5b6fb | itype=1 obj=14 "/p1/chain.go" range=[21,24) nest=4 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..37 "search(\"zk5\") " sym_lim=None list_lim=None]
+    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..20 "file(\"/p1/chain.go\")" sym_lim=None list_lim=None]
+    node I:41cd011d16 of S[L:731e82f5b6fb search:zk5 search.zk5 9 zk5 f] "search:zk5" path=search.zk5 type=9 scope=None leaf="zk5" folded=false layer=L:731e82f5b6fb | itype=1 obj=14 "/p1/chain.go" range=[21,24) nest=4 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..36 "search(\"zk5\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:731e82f5b6fb
@@ -176,8 +176,8 @@ query:
     file("/p1/chain.go") { search("zk4") }
 answer:
     has 28/128 > S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f]/I:a6924265ff
-    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..21 "file(\"/p1/chain.go\") " sym_lim=None list_lim=None]
-    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..37 "search(\"zk4\") " sym_lim=None list_lim=None]
+    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..20 "file(\"/p1/chain.go\")" sym_lim=None list_lim=None]
+    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..36 "search(\"zk4\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:087f141a9610
@@ -231,8 +231,8 @@ query:
     file("/p1/chain.go") { unnest search("zk4") }
 answer:
     has 28/128 > S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f]/I:a6924265ff
-    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..21 "file(\"/p1/chain.go\") " sym_lim=None list_lim=None]
-    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..44 "unnest search(\"zk4\") " sym_lim=None list_lim=None]
+    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..20 "file(\"/p1/chain.go\")" sym_lim=None list_lim=None]
+    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..43 "unnest search(\"zk4\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:087f141a9610
@@ -286,8 +286,8 @@ query:
     file("/p1/chain.go") { nested search("zk4") }
 answer:
     has 28/128 > S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f]/I:a6924265ff
-    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..21 "file(\"/p1/chain.go\") " sym_lim=None list_lim=None]
-    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..44 "nested search(\"zk4\") " sym_lim=None list_lim=None]
+    node 128 of 28 "/p1/chain.go" path=p1.chain_go type=2 scope=Some(2) leaf="chain_go" folded=false layer=1000001 | itype=9 obj=14 "/p1/chain.go" range=[0,27) nest=2 dfs=3072..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..20 "file(\"/p1/chain.go\")" sym_lim=None list_lim=None]
+    node I:a6924265ff of S[L:087f141a9610 search:zk4 search.zk4 9 zk4 f] "search:zk4" path=search.zk4 type=9 scope=None leaf="zk4" folded=false layer=L:087f141a9610 | itype=1 obj=14 "/p1/chain.go" range=[7,10) nest=3 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [23..43 "nested search(\"zk4\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:087f141a9610

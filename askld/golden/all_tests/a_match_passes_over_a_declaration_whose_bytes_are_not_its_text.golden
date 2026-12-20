@@ -6,8 +6,8 @@ query:
     func("blah_send") { search("yq7") }
 answer:
     has 32/132 > S[L:ddbed03a6c7e search:yq7 search.yq7 9 yq7 f]/I:ea40247be1
-    node 132 of 32 "blah_send" path=blah_send type=1 scope=Some(2) leaf="blah_send" folded=false layer=1000001 | itype=1 obj=15 "/p1/sibling.c" range=[0,34) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..18 "func(\"blah_send\") " sym_lim=None list_lim=None]
-    node I:ea40247be1 of S[L:ddbed03a6c7e search:yq7 search.yq7 9 yq7 f] "search:yq7" path=search.yq7 type=9 scope=None leaf="yq7" folded=false layer=L:ddbed03a6c7e | itype=1 obj=15 "/p1/sibling.c" range=[14,17) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..34 "search(\"yq7\") " sym_lim=None list_lim=None]
+    node 132 of 32 "blah_send" path=blah_send type=1 scope=Some(2) leaf="blah_send" folded=false layer=1000001 | itype=1 obj=15 "/p1/sibling.c" range=[0,34) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "func(\"blah_send\")" sym_lim=None list_lim=None]
+    node I:ea40247be1 of S[L:ddbed03a6c7e search:yq7 search.yq7 9 yq7 f] "search:yq7" path=search.yq7 type=9 scope=None leaf="yq7" folded=false layer=L:ddbed03a6c7e | itype=1 obj=15 "/p1/sibling.c" range=[14,17) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..33 "search(\"yq7\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:ddbed03a6c7e
@@ -61,8 +61,8 @@ query:
     func("blah_send") { search("vq3") }
 answer:
     has 32/132 > S[L:47b214ca3b59 search:vq3 search.vq3 9 vq3 f]/I:ff0b958296
-    node 132 of 32 "blah_send" path=blah_send type=1 scope=Some(2) leaf="blah_send" folded=false layer=1000001 | itype=1 obj=15 "/p1/sibling.c" range=[0,34) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..18 "func(\"blah_send\") " sym_lim=None list_lim=None]
-    node I:ff0b958296 of S[L:47b214ca3b59 search:vq3 search.vq3 9 vq3 f] "search:vq3" path=search.vq3 type=9 scope=None leaf="vq3" folded=false layer=L:47b214ca3b59 | itype=1 obj=15 "/p1/sibling.c" range=[28,31) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..34 "search(\"vq3\") " sym_lim=None list_lim=None]
+    node 132 of 32 "blah_send" path=blah_send type=1 scope=Some(2) leaf="blah_send" folded=false layer=1000001 | itype=1 obj=15 "/p1/sibling.c" range=[0,34) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "func(\"blah_send\")" sym_lim=None list_lim=None]
+    node I:ff0b958296 of S[L:47b214ca3b59 search:vq3 search.vq3 9 vq3 f] "search:vq3" path=search.vq3 type=9 scope=None leaf="vq3" folded=false layer=L:47b214ca3b59 | itype=1 obj=15 "/p1/sibling.c" range=[28,31) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..33 "search(\"vq3\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:47b214ca3b59
@@ -161,8 +161,8 @@ query:
     file("sibling.c") { search("yq7") }
 answer:
     has 30/130 > S[L:1f862260de26 search:yq7 search.yq7 9 yq7 f]/I:b270ae9d14
-    node 130 of 30 "/p1/sibling.c" path=p1.sibling_c type=2 scope=Some(2) leaf="sibling_c" folded=false layer=1000001 | itype=9 obj=15 "/p1/sibling.c" range=[0,35) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..18 "file(\"sibling.c\") " sym_lim=None list_lim=None]
-    node I:b270ae9d14 of S[L:1f862260de26 search:yq7 search.yq7 9 yq7 f] "search:yq7" path=search.yq7 type=9 scope=None leaf="yq7" folded=false layer=L:1f862260de26 | itype=1 obj=15 "/p1/sibling.c" range=[14,17) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..34 "search(\"yq7\") " sym_lim=None list_lim=None]
+    node 130 of 30 "/p1/sibling.c" path=p1.sibling_c type=2 scope=Some(2) leaf="sibling_c" folded=false layer=1000001 | itype=9 obj=15 "/p1/sibling.c" range=[0,35) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..17 "file(\"sibling.c\")" sym_lim=None list_lim=None]
+    node I:b270ae9d14 of S[L:1f862260de26 search:yq7 search.yq7 9 yq7 f] "search:yq7" path=search.yq7 type=9 scope=None leaf="yq7" folded=false layer=L:1f862260de26 | itype=1 obj=15 "/p1/sibling.c" range=[14,17) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [20..33 "search(\"yq7\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:1f862260de26
@@ -216,8 +216,8 @@ query:
     func("fam_in") { search("zr2") }
 answer:
     has 35/135 > S[L:adbaa3b1d040 search:zr2 search.zr2 9 zr2 f]/I:e516cafc88
-    node 135 of 35 "fam_in" path=fam_in type=1 scope=Some(2) leaf="fam_in" folded=false layer=1000001 | itype=2 obj=16 "/p1/family.c" range=[0,7) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..15 "func(\"fam_in\") " sym_lim=None list_lim=None]
-    node I:e516cafc88 of S[L:adbaa3b1d040 search:zr2 search.zr2 9 zr2 f] "search:zr2" path=search.zr2 type=9 scope=None leaf="zr2" folded=false layer=L:adbaa3b1d040 | itype=1 obj=16 "/p1/family.c" range=[3,6) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [17..31 "search(\"zr2\") " sym_lim=None list_lim=None]
+    node 135 of 35 "fam_in" path=fam_in type=1 scope=Some(2) leaf="fam_in" folded=false layer=1000001 | itype=2 obj=16 "/p1/family.c" range=[0,7) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..14 "func(\"fam_in\")" sym_lim=None list_lim=None]
+    node I:e516cafc88 of S[L:adbaa3b1d040 search:zr2 search.zr2 9 zr2 f] "search:zr2" path=search.zr2 type=9 scope=None leaf="zr2" folded=false layer=L:adbaa3b1d040 | itype=1 obj=16 "/p1/family.c" range=[3,6) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [17..30 "search(\"zr2\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:adbaa3b1d040
@@ -271,8 +271,8 @@ query:
     func("fam_a") { search("zr2") }
 answer:
     has 33/133 > S[L:1d31800658d5 search:zr2 search.zr2 9 zr2 f]/I:21eeae8f3d
-    node 133 of 33 "fam_a" path=fam_a type=1 scope=Some(2) leaf="fam_a" folded=false layer=1000001 | itype=2 obj=16 "/p1/family.c" range=[0,13) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..14 "func(\"fam_a\") " sym_lim=None list_lim=None]
-    node I:21eeae8f3d of S[L:1d31800658d5 search:zr2 search.zr2 9 zr2 f] "search:zr2" path=search.zr2 type=9 scope=None leaf="zr2" folded=false layer=L:1d31800658d5 | itype=1 obj=16 "/p1/family.c" range=[3,6) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [16..30 "search(\"zr2\") " sym_lim=None list_lim=None]
+    node 133 of 33 "fam_a" path=fam_a type=1 scope=Some(2) leaf="fam_a" folded=false layer=1000001 | itype=2 obj=16 "/p1/family.c" range=[0,13) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..13 "func(\"fam_a\")" sym_lim=None list_lim=None]
+    node I:21eeae8f3d of S[L:1d31800658d5 search:zr2 search.zr2 9 zr2 f] "search:zr2" path=search.zr2 type=9 scope=None leaf="zr2" folded=false layer=L:1d31800658d5 | itype=1 obj=16 "/p1/family.c" range=[3,6) nest=2 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [16..29 "search(\"zr2\")" sym_lim=None list_lim=None]
 warnings:
 layers:
     Root root=1000001 truncated=false L:1d31800658d5

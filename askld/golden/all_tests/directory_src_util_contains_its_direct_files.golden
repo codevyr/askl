@@ -7,11 +7,11 @@ query:
 answer:
     has 103/1031 > 202/2020
     has 103/1032 > 203/2030
-    node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
-    node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
-    node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "dir(\"/src/util\") " sym_lim=None list_lim=None]
-    node 2020 of 202 "/src/util/util.go" path=src.util.util_go type=2 scope=None leaf="util_go" folded=false layer=1000001 | itype=6 obj=2 "/src/util/util.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..28 "has file " sym_lim=None list_lim=None]
-    node 2030 of 203 "/src/util/helper.go" path=src.util.helper_go type=2 scope=None leaf="helper_go" folded=false layer=1000001 | itype=6 obj=3 "/src/util/helper.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..28 "has file " sym_lim=None list_lim=None]
+    node 1030 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=4 obj=103 "/src/util" range=(0,0) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"/src/util\")" sym_lim=None list_lim=None]
+    node 1031 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=2 "/src/util/util.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"/src/util\")" sym_lim=None list_lim=None]
+    node 1032 of 103 "/src/util" path=src.util type=4 scope=None leaf="util" folded=false layer=1000001 | itype=5 obj=3 "/src/util/helper.go" range=[0,1000) nest=0 dfs=1024..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "dir(\"/src/util\")" sym_lim=None list_lim=None]
+    node 2020 of 202 "/src/util/util.go" path=src.util.util_go type=2 scope=None leaf="util_go" folded=false layer=1000001 | itype=6 obj=2 "/src/util/util.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..27 "has file" sym_lim=None list_lim=None]
+    node 2030 of 203 "/src/util/helper.go" path=src.util.helper_go type=2 scope=None leaf="helper_go" folded=false layer=1000001 | itype=6 obj=3 "/src/util/helper.go" range=[0,1000) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [19..27 "has file" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:

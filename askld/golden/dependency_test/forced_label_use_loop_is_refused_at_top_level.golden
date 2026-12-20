@@ -12,7 +12,7 @@ error:
      --> 3:22
       |
     3 |         label("foo") forced #a union #bar;
-      |                      ^-----^
+      |                      ^----^
       |
       = `forced` draws a line from its parent, and a top-level statement has none: write it inside the braces of the statement to draw from (`"p" { forced "x" }`)
 layers:

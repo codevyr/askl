@@ -5,7 +5,7 @@ funnel: roots=all
 query:
     "a" {hide("b")}
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 5..14 "hide(\"b\")": "the braces of `\"a\"` show nothing because `hide(\"b\")` (line 1) hides what they would find: `b`" token=None suggestions=[] name_exists=false
 layers:
@@ -51,7 +51,7 @@ funnel: roots=all
 query:
     "a" {not "b"}
 answer:
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"a\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
 warnings:
     Note at 5..12 "not \"b\"": "`not \"b\"` found nothing that relates to `\"a\"`" token=None suggestions=[] name_exists=false
 layers:
@@ -90,7 +90,7 @@ query:
     "d" {hide("e")}
 answer:
     edge 4/94 -> 6/96 at file 1 942..943
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"d\" " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"d\"" sym_lim=None list_lim=None]
     node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [5..14 "hide(\"e\")" sym_lim=None list_lim=None]
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -130,7 +130,7 @@ query:
     "d" {not "e"}
 answer:
     edge 4/94 -> 6/96 at file 1 942..943
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"d\" " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"d\"" sym_lim=None list_lim=None]
     node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [5..12 "not \"e\"" sym_lim=None list_lim=None]
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

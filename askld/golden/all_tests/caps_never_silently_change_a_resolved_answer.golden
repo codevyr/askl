@@ -7,15 +7,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=None "\"hot\" "
+    resolved=None "\"hot\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[3201,3202]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3001]; int8 9223372036854775807
@@ -50,16 +50,16 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..5 "func ": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..4 "func": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[3001,3201,3202]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -90,15 +90,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\""
 sql:
     1x cached/Persistent #0544f185bcd160c7 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[3001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 21; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
@@ -133,15 +133,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\""
 sql:
     1x cached/Persistent #1211408953f15c98 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[3001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 31; int8 31; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
@@ -176,15 +176,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\""
 sql:
     1x cached/Persistent #151b961534f77236 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 51; int8[] ARRAY[1000001]; int8[] ARRAY[3001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1
@@ -219,15 +219,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"hot\" "
+    resolved=Some(1) "\"hot\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[3201,3202]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3001]; int8 1001
@@ -262,15 +262,15 @@ query:
 answer:
     edge 401/3201 -> 3/3001 at file 3 110..120
     edge 402/3202 -> 3/3001 at file 3 210..220
-    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"hot\" " sym_lim=None list_lim=None]
-    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
+    node 3001 of 3 "hot" path=hot type=1 scope=Some(1) leaf="hot" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[0,50) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..12 "\"hot\"" sym_lim=None list_lim=None]
+    node 3201 of 401 "f_1" path=f_1 type=1 scope=Some(1) leaf="f_1" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[100,150) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3202 of 402 "f_2" path=f_2 type=1 scope=Some(1) leaf="f_2" folded=false layer=1000001 | itype=1 obj=3 "/hot.c" range=[200,250) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
     stated 401 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 402 -> 3: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=None "\"hot\" "
+    resolved=None "\"hot\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[3201,3202]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3001]; int8 9223372036854775807
@@ -313,17 +313,17 @@ answer:
     edge 207/2007 -> 2/3000 at file 2 710..720
     edge 208/2008 -> 2/3000 at file 2 810..820
     edge 209/2009 -> 2/3000 at file 2 910..920
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -337,7 +337,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -372,16 +372,16 @@ query:
 answer:
     edge 203/2003 -> 2/3000 at file 2 310..320
     edge 208/2008 -> 2/3000 at file 2 810..820
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 208 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..5 "func ": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..4 "func": "at least 2 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[2003,2008,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -413,18 +413,18 @@ answer:
     edge 201/2001 -> 2/3000 at file 2 110..120
     edge 203/2003 -> 2/3000 at file 2 310..320
     edge 208/2008 -> 2/3000 at file 2 810..820
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 208 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..5 "func ": "at least 3 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..4 "func": "at least 3 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #0544f185bcd160c7 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[3000]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 21; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
@@ -457,20 +457,20 @@ answer:
     edge 202/2002 -> 2/3000 at file 2 210..220
     edge 203/2003 -> 2/3000 at file 2 310..320
     edge 208/2008 -> 2/3000 at file 2 810..820
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 208 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..5 "func ": "at least 4 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..4 "func": "at least 4 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[2001,2002,2003,2008,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -505,13 +505,13 @@ answer:
     edge 203/2003 -> 2/3000 at file 2 310..320
     edge 208/2008 -> 2/3000 at file 2 810..820
     edge 209/2009 -> 2/3000 at file 2 910..920
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -519,10 +519,10 @@ answer:
     stated 208 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 209 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..5 "func ": "at least 6 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..4 "func": "at least 6 symbols in `func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #363f50abefb8b0c9 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 51; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1
@@ -561,17 +561,17 @@ answer:
     edge 207/2007 -> 2/3000 at file 2 710..720
     edge 208/2008 -> 2/3000 at file 2 810..820
     edge 209/2009 -> 2/3000 at file 2 910..920
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -585,7 +585,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -628,17 +628,17 @@ answer:
     edge 207/2007 -> 2/3000 at file 2 710..720
     edge 208/2008 -> 2/3000 at file 2 810..820
     edge 209/2009 -> 2/3000 at file 2 910..920
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..14 "\"lock\" " sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2001 of 201 "out_1" path=out_1 type=1 scope=Some(1) leaf="out_1" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[100,150) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2002 of 202 "out_2" path=out_2 type=1 scope=Some(1) leaf="out_2" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[200,250) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2003 of 203 "out_3" path=out_3 type=1 scope=Some(1) leaf="out_3" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[300,350) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2004 of 204 "out_4" path=out_4 type=1 scope=Some(1) leaf="out_4" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[400,450) nest=0 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..13 "\"lock\"" sym_lim=None list_lim=None]
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 202 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -652,7 +652,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -708,7 +708,7 @@ answer:
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -723,7 +723,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -760,14 +760,14 @@ answer:
     edge 207/2007 -> 2/3000 at file 2 710..720
     node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 206 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 207 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 2 symbols in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #1cd7be4d67fd9076 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 11; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -802,7 +802,7 @@ answer:
     node 2005 of 205 "out_5" path=out_5 type=1 scope=Some(1) leaf="out_5" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[500,550) nest=0 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 206 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 207 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -810,7 +810,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 3 symbols in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #352e37e5b0f7e583 "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[3000]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 21; int8 21; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 1; int8 1
@@ -847,7 +847,7 @@ answer:
     node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 206 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 207 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -856,7 +856,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 4 symbols in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[2005,2006,2007,2008,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -897,7 +897,7 @@ answer:
     node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 203 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -908,7 +908,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 6 symbols in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #0564414b53191d83 "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 51; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -960,7 +960,7 @@ answer:
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -975,7 +975,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -1031,7 +1031,7 @@ answer:
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -1046,7 +1046,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -1089,17 +1089,17 @@ answer:
     has 1/10 > 108/1008
     has 1/10 > 109/1009
     has 1/10 > 110/1010
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -1130,11 +1130,11 @@ query:
 answer:
     has 1/10 > 101/1001
     has 1/10 > 103/1003
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "at least 2 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..22 "has func": "at least 2 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1163,12 +1163,12 @@ answer:
     has 1/10 > 101/1001
     has 1/10 > 103/1003
     has 1/10 > 105/1005
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "at least 3 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..22 "has func": "at least 3 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1198,13 +1198,13 @@ answer:
     has 1/10 > 103/1003
     has 1/10 > 105/1005
     has 1/10 > 106/1006
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "at least 4 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..22 "has func": "at least 4 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1236,15 +1236,15 @@ answer:
     has 1/10 > 105/1005
     has 1/10 > 106/1006
     has 1/10 > 110/1010
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 14..23 "has func ": "at least 6 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 14..22 "has func": "at least 6 symbols in `has func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { has func }"
@@ -1280,17 +1280,17 @@ answer:
     has 1/10 > 108/1008
     has 1/10 > 109/1009
     has 1/10 > 110/1010
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -1329,17 +1329,17 @@ answer:
     has 1/10 > 108/1008
     has 1/10 > 109/1009
     has 1/10 > 110/1010
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
-    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
-    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..23 "has func " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
+    node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1002 of 102 "in_2" path=in_2 type=1 scope=Some(1) leaf="in_2" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1003 of 103 "in_3" path=in_3 type=1 scope=Some(1) leaf="in_3" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[300,350) nest=1 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1004 of 104 "in_4" path=in_4 type=1 scope=Some(1) leaf="in_4" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[400,450) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1005 of 105 "in_5" path=in_5 type=1 scope=Some(1) leaf="in_5" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[500,550) nest=1 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1006 of 106 "in_6" path=in_6 type=1 scope=Some(1) leaf="in_6" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[600,650) nest=1 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1007 of 107 "in_7" path=in_7 type=1 scope=Some(1) leaf="in_7" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[700,750) nest=1 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1008 of 108 "in_8" path=in_8 type=1 scope=Some(1) leaf="in_8" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[800,850) nest=1 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1009 of 109 "in_9" path=in_9 type=1 scope=Some(1) leaf="in_9" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[900,950) nest=1 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
+    node 1010 of 110 "in_10" path=in_10 type=1 scope=Some(1) leaf="in_10" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[1000,1050) nest=1 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..22 "has func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -1560,16 +1560,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=None "mod(\"modx\") { { \"lock\" } }"
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807
@@ -1615,16 +1615,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 2
@@ -1676,16 +1676,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 3
@@ -1737,16 +1737,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 4
@@ -1798,16 +1798,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 6
@@ -1859,16 +1859,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "mod(\"modx\") { { \"lock\" } }"
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001
@@ -1920,16 +1920,16 @@ answer:
     edge 1/10 -> 2/3000 at file 1 110..120
     edge 101/1001 -> 2/3000 at file 1 110..120
     has 1/10 > 101/1001
-    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "mod(\"modx\") " sym_lim=None list_lim=None]
+    node 10 of 1 "modx" path=modx type=3 scope=None leaf="modx" folded=false layer=1000001 | itype=5 obj=1 "/modx.c" range=[0,10000) nest=0 dfs=1024..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "mod(\"modx\")" sym_lim=None list_lim=None]
     node 1001 of 101 "in_1" path=in_1 type=1 scope=Some(1) leaf="in_1" folded=false layer=1000001 | itype=1 obj=1 "/modx.c" range=[100,150) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [14..24 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..23 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [16..22 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=None "mod(\"modx\") { { \"lock\" } }"
-    resolved=None "\"lock\" "
+    resolved=None "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[1001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 9223372036854775807

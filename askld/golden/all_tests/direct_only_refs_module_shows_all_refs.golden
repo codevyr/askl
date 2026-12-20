@@ -18,7 +18,7 @@ answer:
     has 51/510 > 2/20
     has 51/510 > 3/30
     has 51/510 > 4/40
-    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..21 "mod(\"testmodule\") { }" sym_lim=None list_lim=None]
+    node 10 of 1 "testmodule" path=testmodule type=3 scope=None leaf="testmodule" folded=false layer=1000001 | itype=5 obj=1 "/main.go" range=[0,1000) nest=1 dfs=2048..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "mod(\"testmodule\")" sym_lim=None list_lim=None]
     node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,500) nest=3 dfs=4096..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
     node 25 of 5 "testmodule.foo:<anon150>" path=testmodule.foo.anon150 type=1 scope=Some(2) leaf="anon150" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[150,300) nest=4 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]
     node 26 of 6 "testmodule.foo:<anon350>" path=testmodule.foo.anon350 type=1 scope=Some(2) leaf="anon350" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[350,490) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..21 "{ }" sym_lim=None list_lim=None]

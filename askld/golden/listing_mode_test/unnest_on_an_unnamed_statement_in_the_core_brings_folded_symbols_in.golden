@@ -9,7 +9,7 @@ warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_b\") { has func { has \"data_g\" } }"
-    resolved=Some(1) "has \"data_g\" "
+    resolved=Some(1) "has \"data_g\""
 sql:
     2x cached/Persistent #6e27c34ff7f4f9ac "SELECT containers.* FROM index.symbol_instances CROSS JOIN L"
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001; int8[] ARRAY[]; int8[] ARRAY[1000001]; int8 1001
@@ -38,14 +38,14 @@ query:
 answer:
     has 4/104 > 8/108
     has 8/108 > 9/109
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_b\") " sym_lim=None list_lim=None]
-    node 108 of 8 "gen_g" path=gen_g type=1 scope=None leaf="gen_g" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[820,880) nest=3 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..33 "has unnest func " sym_lim=None list_lim=None]
-    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..48 "has \"data_g\" " sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
+    node 108 of 8 "gen_g" path=gen_g type=1 scope=None leaf="gen_g" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[820,880) nest=3 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..32 "has unnest func" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [35..47 "has \"data_g\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_b\") { has unnest func { has \"data_g\" } }"
-    resolved=Some(1) "has \"data_g\" "
+    resolved=Some(1) "has \"data_g\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[104,108,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -84,14 +84,14 @@ query:
 answer:
     has 4/104 > 8/108
     has 8/108 > 9/109
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_b\") " sym_lim=None list_lim=None]
-    node 108 of 8 "gen_g" path=gen_g type=1 scope=None leaf="gen_g" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[820,880) nest=3 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..42 "has func " sym_lim=None list_lim=None]
-    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..57 "has \"data_g\" " sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
+    node 108 of 8 "gen_g" path=gen_g type=1 scope=None leaf="gen_g" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[820,880) nest=3 dfs=8192..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [33..41 "has func" sym_lim=None list_lim=None]
+    node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [44..56 "has \"data_g\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_b\") { context unnest; has func { has \"data_g\" } }"
-    resolved=Some(1) "has \"data_g\" "
+    resolved=Some(1) "has \"data_g\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[104,108,109]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]

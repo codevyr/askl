@@ -953,7 +953,8 @@ pub trait Selector: std::fmt::Debug + Verb {
 
     /// Labels referenced by this selector's layer-creation inputs
     /// (e.g. an `ephemeral_instance(symbol="@foo", …)` inside a
-    /// `layer { … }` block exposes `["foo"]` here).  Used by
+    /// `layer { … }` block exposes `"foo"` here, with that literal: where a
+    /// refusal of the label stands).  Used by
     /// `build_dependency_graph` to add `PreSeedLabel` edges from the
     /// labelled statement to this selector's enclosing statement so
     /// the labelled statement runs first.
@@ -961,7 +962,7 @@ pub trait Selector: std::fmt::Debug + Verb {
     /// Only meaningful for selectors whose `layer_spec` ever returns
     /// `Some` and whose layer inputs can reference `@label`s.  Default
     /// empty.
-    fn layer_label_refs(&self) -> Vec<String> {
+    fn layer_label_refs(&self) -> Vec<(String, crate::span::Span)> {
         Vec::new()
     }
 

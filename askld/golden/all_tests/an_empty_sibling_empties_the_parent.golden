@@ -10,8 +10,8 @@ warnings:
 layers:
 probes:
     resolved=None "all { \"b\" ; \"nonexistent\" }"
-    resolved=None "\"b\" "
-    resolved=Some(0) "\"nonexistent\" "
+    resolved=None "\"b\""
+    resolved=Some(0) "\"nonexistent\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -63,8 +63,8 @@ warnings:
 layers:
 probes:
     resolved=None "all { \"b\" ; \"nonexistent\" }"
-    resolved=Some(1) "\"b\" "
-    resolved=Some(0) "\"nonexistent\" "
+    resolved=Some(1) "\"b\""
+    resolved=Some(0) "\"nonexistent\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -120,8 +120,8 @@ warnings:
 layers:
 probes:
     resolved=Some(11) "all { \"b\" ; \"nonexistent\" }"
-    resolved=Some(1) "\"b\" "
-    resolved=Some(0) "\"nonexistent\" "
+    resolved=Some(1) "\"b\""
+    resolved=Some(0) "\"nonexistent\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001

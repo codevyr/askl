@@ -7,13 +7,13 @@ query:
 answer:
     has 10101/10101 > 800/80101
     node 10011 of 10011 "/drivers/probes.c" path=drivers.probes_c type=2 scope=None leaf="probes_c" folded=false layer=1000001 | itype=6 obj=11 "/drivers/probes.c" range=[0,100000) nest=1 dfs=2048..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [57..82 "file(\"/drivers/probes.c\")" sym_lim=None list_lim=None]
-    node 10101 of 10101 "/drivers/char/c1.c" path=drivers.char.c1_c type=2 scope=None leaf="c1_c" folded=false layer=1000001 | itype=6 obj=101 "/drivers/char/c1.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..27 "file(\"/drivers/char/c1.c\") " sym_lim=None list_lim=None]
-    node 80101 of 800 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=2 obj=101 "/drivers/char/c1.c" range=[100,120) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [29..53 "has func(\"init_module\") " sym_lim=None list_lim=None]
+    node 10101 of 10101 "/drivers/char/c1.c" path=drivers.char.c1_c type=2 scope=None leaf="c1_c" folded=false layer=1000001 | itype=6 obj=101 "/drivers/char/c1.c" range=[0,100000) nest=1 dfs=2048..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..26 "file(\"/drivers/char/c1.c\")" sym_lim=None list_lim=None]
+    node 80101 of 800 "init_module" path=init_module type=1 scope=Some(1) leaf="init_module" folded=false layer=1000001 | itype=2 obj=101 "/drivers/char/c1.c" range=[100,120) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [29..52 "has func(\"init_module\")" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "file(\"/drivers/char/c1.c\") { has func(\"init_module\") }"
-    resolved=Some(10) "has func(\"init_module\") "
+    resolved=Some(10) "has func(\"init_module\")"
     resolved=Some(1) "file(\"/drivers/probes.c\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"

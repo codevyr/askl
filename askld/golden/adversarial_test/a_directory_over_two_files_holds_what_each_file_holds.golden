@@ -10,18 +10,18 @@ answer:
     edge 3102/310263 -> 3005/30050 at file 63 510..515
     has 3102/310262 > 3003/30030
     has 3102/310263 > 3005/30050
-    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..40 "has func(\"lw_check\") " sym_lim=None list_lim=None]
-    node 30050 of 3005 "lw_a" path=lw_a type=1 scope=Some(1) leaf="lw_a" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [42..59 "has func(\"lw_a\") " sym_lim=None list_lim=None]
-    node 310262 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "dir(\"/law/core\") " sym_lim=None list_lim=None]
-    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..17 "dir(\"/law/core\") " sym_lim=None list_lim=None]
+    node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [19..39 "has func(\"lw_check\")" sym_lim=None list_lim=None]
+    node 30050 of 3005 "lw_a" path=lw_a type=1 scope=Some(1) leaf="lw_a" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [42..58 "has func(\"lw_a\")" sym_lim=None list_lim=None]
+    node 310262 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=62 "/law/core/lw_read.c" range=[0,100000) nest=0 dfs=1024..8192 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
+    node 310263 of 3102 "/law/core" path=law.core type=4 scope=None leaf="core" folded=false layer=1000001 | itype=5 obj=63 "/law/core/lw_two_a.c" range=[0,100000) nest=0 dfs=1024..7168 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..16 "dir(\"/law/core\")" sym_lim=None list_lim=None]
     stated 3102 -> 3003: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 3102 -> 3005: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(2) "dir(\"/law/core\") { has func(\"lw_check\") ; has func(\"lw_a\") }"
-    resolved=Some(1) "has func(\"lw_check\") "
-    resolved=Some(1) "has func(\"lw_a\") "
+    resolved=Some(1) "has func(\"lw_check\")"
+    resolved=Some(1) "has func(\"lw_a\")"
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[30030,30050,310262,310263]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]

@@ -114,6 +114,33 @@ impl Index {
         Ok(rows.into_iter().collect())
     }
 
+    /// The symbol ids among `symbol_ids` that exist, in any layer.  Used by
+    /// `layer { … }` validation to refuse, at the literal that wrote it, a
+    /// symbol id the insert's foreign key would refuse for the whole batch:
+    /// it reads by id alone, as the foreign key does.
+    pub async fn load_existing_symbols(
+        &self,
+        symbol_ids: &[i64],
+    ) -> Result<std::collections::HashSet<i64>> {
+        use crate::schema_diesel::symbols;
+
+        let connection = &mut self
+            .pool
+            .get()
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to get connection: {}", e))?;
+
+        let query = symbols::table
+            .filter(symbols::id.eq_any(symbol_ids))
+            .select(symbols::id);
+        let rows: Vec<i64> = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .time(query.load(&mut *connection))
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to load symbols: {}", e))?;
+
+        Ok(rows.into_iter().collect())
+    }
+
     pub async fn get_file_contents(&self, object_id: FileId) -> Result<String> {
         let connection = &mut self
             .pool

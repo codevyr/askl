@@ -9,7 +9,7 @@ answer:
     edge 3/103 -> 6/106 at file 1 150..160
     has 3/103 > 5/105
     has 3/103 > 6/106
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "func(\"func_a\") { }" sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
     node 105 of 5 "macro_m" path=macro_m type=7 scope=None leaf="macro_m" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[500,600) nest=3 dfs=5120..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
     node 106 of 6 "data_d" path=data_d type=6 scope=None leaf="data_d" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[300,400) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..18 "{ }" sym_lim=None list_lim=None]
     stated 3 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -52,13 +52,13 @@ query:
     func("func_a") { "data_macro_only" }
 answer:
     has 3/103 > 7/107
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_a\") " sym_lim=None list_lim=None]
-    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..35 "\"data_macro_only\" " sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
+    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..34 "\"data_macro_only\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_a\") { \"data_macro_only\" }"
-    resolved=Some(1) "\"data_macro_only\" "
+    resolved=Some(1) "\"data_macro_only\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]; int8 1001
@@ -90,13 +90,13 @@ query:
     func("func_a") { g"data_macro_*" }
 answer:
     has 3/103 > 7/107
-    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..15 "func(\"func_a\") " sym_lim=None list_lim=None]
-    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..33 "g\"data_macro_*\" " sym_lim=None list_lim=None]
+    node 103 of 3 "func_a" path=func_a type=1 scope=None leaf="func_a" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[100,700) nest=2 dfs=3072..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_a\")" sym_lim=None list_lim=None]
+    node 107 of 7 "data_macro_only" path=data_macro_only type=6 scope=None leaf="data_macro_only" folded=true layer=1000001 | itype=1 obj=1 "/file_x.c" range=[510,550) nest=4 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [17..32 "g\"data_macro_*\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
     resolved=Some(1) "func(\"func_a\") { g\"data_macro_*\" }"
-    resolved=Some(1) "g\"data_macro_*\" "
+    resolved=Some(1) "g\"data_macro_*\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[103]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[107]; int8 1001

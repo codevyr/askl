@@ -7,10 +7,10 @@ query:
 answer:
     edge 3/93 -> 2/92 at file 1 931..932
     node 92 of 2 "test.b" path=test.b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [27..30 "{ }" sym_lim=None list_lim=None]
-    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..30 "\"c\" hide(package(\"other\")) { }" sym_lim=None list_lim=None]
+    node 93 of 3 "test.c" path=test.c type=1 scope=Some(1) leaf="c" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[930,939) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..26 "\"c\" hide(package(\"other\"))" sym_lim=None list_lim=None]
     stated 3 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..27 "\"c\" hide(package(\"other\")) ": "`hide(package(\"other\"))` on `\"c\"` hides nothing `\"c\"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `\"c\"` and write `context hide(package(\"other\"))` on a line of them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..26 "\"c\" hide(package(\"other\"))": "`hide(package(\"other\"))` on `\"c\"` hides nothing `\"c\"` would find: a word on a statement covers that statement alone. To hide it in its braces, take it off `\"c\"` and write `context hide(package(\"other\"))` on a line of them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"c\" hide(package(\"other\")) { }"

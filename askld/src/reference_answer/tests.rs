@@ -201,16 +201,13 @@ fn a_declaration_and_a_definition_are_two_things_of_one_symbol() {
 #[test]
 fn optional_statements_list_from_their_neighbours_rows() {
     let a = adversarial(r#""vfs_read" { }"#);
-    expect(
-        &a,
-        &[(r#""vfs_read" { }"#, &[10, 11]), ("{ }", &[20, 30, 80])],
-    );
+    expect(&a, &[(r#""vfs_read""#, &[10, 11]), ("{ }", &[20, 30, 80])]);
     let a = adversarial(r#""ksys_read" { func { } }"#);
     expect(
         &a,
         &[
             (r#""ksys_read""#, &[60]),
-            ("func { }", &[10, 11]),
+            ("func", &[10, 11]),
             ("{ }", &[20, 30, 80]),
         ],
     );
@@ -350,10 +347,10 @@ fn a_label_use_reaches_another_instance_of_its_symbol_only_through_symbol() {
 fn a_label_use_keeps_its_labels_instances_or_with_symbol_every_row_of_them() {
     let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r { }"#);
     assert_eq!(a.of(r#"has @r func("lw_read")"#).instances, set(&[30011]));
-    assert_eq!(a.of("#r { }").instances, set(&[30011]));
+    assert_eq!(a.of("#r").instances, set(&[30011]));
     assert_eq!(a.of("{ }").instances, set(&[]));
     let a = adversarial(r#"file("/law/inc/lw.h") { has @r func("lw_read") } ; #r symbol { }"#);
-    assert_eq!(a.of("#r symbol { }").instances, set(&[30010, 30011]));
+    assert_eq!(a.of("#r symbol").instances, set(&[30010, 30011]));
     assert_eq!(a.of("{ }").instances, set(&[30030]));
     let a = adversarial(r#"file("/drivers/char/c1.c") { has @i func("init_module") } ; #i"#);
     assert_eq!(
@@ -399,7 +396,7 @@ fn a_label_on_a_marked_statement_holds_every_instance_of_its_symbols() {
         a.of(r#"has @r func("lw_read") symbol"#).instances,
         set(&[30010])
     );
-    assert_eq!(a.of("#r { }").instances, set(&[30010, 30011]));
+    assert_eq!(a.of("#r").instances, set(&[30010, 30011]));
 }
 
 /// A label on a container holds the container, one thing in all its places,
@@ -461,7 +458,7 @@ fn a_label_use_joined_with_a_name() {
 #[test]
 fn an_optional_statement_leaves_folded_symbols_out_unless_it_says_unnest() {
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""host" { }"#);
-    expect(&a, &[(r#""host" { }"#, &[50]), ("{ }", &[60])]);
+    expect(&a, &[(r#""host""#, &[50]), ("{ }", &[60])]);
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""host" { unnest }"#);
     let mut all = vec![60];
     all.extend(3001..=3012);
@@ -469,7 +466,7 @@ fn an_optional_statement_leaves_folded_symbols_out_unless_it_says_unnest() {
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""host" { "g_1" }"#);
     expect(&a, &[(r#""host""#, &[50]), (r#""g_1""#, &[3001])]);
     let a = answer(TEST_INPUT_HIDDEN_CHILDREN, r#""GEN" { }"#);
-    expect(&a, &[(r#""GEN" { }"#, &[20]), ("{ }", &[30])]);
+    expect(&a, &[(r#""GEN""#, &[20]), ("{ }", &[30])]);
 }
 
 /// What the evaluator does not answer, it says.
@@ -662,9 +659,9 @@ fn symbol_on_a_container_or_a_childless_leaf_changes_nothing() {
 #[test]
 fn a_files_functions_are_its_instances_unless_symbol() {
     let a = adversarial(r#"file("/drivers/char/c1.c") { func { } }"#);
-    assert_eq!(a.of("func { }").instances, set(&[80101]));
+    assert_eq!(a.of("func").instances, set(&[80101]));
     let a = adversarial(r#"file("/drivers/char/c1.c") { func symbol { } }"#);
-    assert_eq!(a.of("func symbol { }").instances.len(), 10);
+    assert_eq!(a.of("func symbol").instances.len(), 10);
 }
 
 /// A module over two files in two directories holds a function of each:
@@ -1046,12 +1043,9 @@ fn a_kept_container_keeps_the_places_that_witness_its_lines() {
 #[test]
 fn optional_lines_do_not_narrow_what_a_statement_keeps() {
     let a = adversarial(r#"mod("lwmod") { }"#);
-    assert_eq!(
-        a.of(r#"mod("lwmod") { }"#).instances,
-        set(&[320162, 320164])
-    );
+    assert_eq!(a.of(r#"mod("lwmod")"#).instances, set(&[320162, 320164]));
     let a = adversarial(r#""vfs_read" { }"#);
-    assert_eq!(a.of(r#""vfs_read" { }"#).instances, set(&[10, 11]));
+    assert_eq!(a.of(r#""vfs_read""#).instances, set(&[10, 11]));
 }
 
 /// Point 3: a leaf reached by `has` keeps the instances the parent holds:

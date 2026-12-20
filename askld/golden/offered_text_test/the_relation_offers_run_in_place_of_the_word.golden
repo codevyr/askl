@@ -5,12 +5,12 @@ funnel: roots=all
 query:
     { refs "my_read" }
 answer:
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "refs \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..16 "refs \"my_read\"" sym_lim=None list_lim=None]
 warnings:
     PassedOver at 0..18 "{ refs \"my_read\" }": "`refs` lists only ordinary references (`→`); 1 symbol holds `\"my_read\"` (`⇢`): `slot`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "refs \"my_read\" "
+    resolved=Some(1) "refs \"my_read\""
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]; int8 1001
@@ -45,12 +45,12 @@ query:
 answer:
     edge 5/50 -> 6/60 at file 1 1012..1019
     node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..19 "{ holds \"my_read\" }" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..18 "holds \"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..17 "holds \"my_read\"" sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "holds \"my_read\" "
+    resolved=Some(1) "holds \"my_read\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[50,60]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]
@@ -79,12 +79,12 @@ query:
 answer:
     edge 5/50 -> 6/60 at file 1 1012..1019
     node 50 of 5 "slot" path=slot type=8 scope=Some(1) leaf="slot" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1010,1030) nest=1 dfs=5120..6144 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..13 "{ \"my_read\" }" sym_lim=None list_lim=None]
-    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..12 "\"my_read\" " sym_lim=None list_lim=None]
+    node 60 of 6 "my_read" path=my_read type=1 scope=Some(1) leaf="my_read" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[1300,1400) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "stated" root=1000001 | [2..11 "\"my_read\"" sym_lim=None list_lim=None]
     stated 5 -> 6: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"my_read\" "
+    resolved=Some(1) "\"my_read\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[50]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[60]; int8 1001
@@ -117,9 +117,9 @@ funnel: roots=all
 query:
     field("bare_slot") { refs unnest }
 answer:
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "field(\"bare_slot\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..19 "field(\"bare_slot\") ": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `holds unnest` or `unnest` in its place list them" token=None suggestions=[] name_exists=false
+    PassedOver at 0..18 "field(\"bare_slot\")": "`refs` lists only ordinary references (`→`); `field(\"bare_slot\")` holds 2 symbols (`⇢`): `hidden`, `kept`. `holds unnest` or `unnest` in its place list them" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "field(\"bare_slot\") { refs unnest }"
@@ -155,9 +155,9 @@ query:
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
     edge 9/100 -> 11/120 at file 1 1630..1640
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..34 "holds unnest " sym_lim=None list_lim=None]
-    node 120 of 11 "hidden" path=hidden type=1 scope=Some(1) leaf="hidden" folded=true layer=1000001 | itype=1 obj=1 "/ops.h" range=[1900,1950) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..34 "holds unnest " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "field(\"bare_slot\")" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..33 "holds unnest" sym_lim=None list_lim=None]
+    node 120 of 11 "hidden" path=hidden type=1 scope=Some(1) leaf="hidden" folded=true layer=1000001 | itype=1 obj=1 "/ops.h" range=[1900,1950) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..33 "holds unnest" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 9 -> 11: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:
@@ -188,9 +188,9 @@ query:
 answer:
     edge 9/100 -> 10/110 at file 1 1610..1620
     edge 9/100 -> 11/120 at file 1 1630..1640
-    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..19 "field(\"bare_slot\") " sym_lim=None list_lim=None]
-    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..28 "unnest " sym_lim=None list_lim=None]
-    node 120 of 11 "hidden" path=hidden type=1 scope=Some(1) leaf="hidden" folded=true layer=1000001 | itype=1 obj=1 "/ops.h" range=[1900,1950) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..28 "unnest " sym_lim=None list_lim=None]
+    node 100 of 9 "bare_slot" path=bare_slot type=8 scope=Some(1) leaf="bare_slot" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1600,1650) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..18 "field(\"bare_slot\")" sym_lim=None list_lim=None]
+    node 110 of 10 "kept" path=kept type=1 scope=Some(1) leaf="kept" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[1700,1800) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..27 "unnest" sym_lim=None list_lim=None]
+    node 120 of 11 "hidden" path=hidden type=1 scope=Some(1) leaf="hidden" folded=true layer=1000001 | itype=1 obj=1 "/ops.h" range=[1900,1950) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "test_project" root=1000001 | [21..27 "unnest" sym_lim=None list_lim=None]
     stated 9 -> 10: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
     stated 9 -> 11: Stated { roles: Roles(0), plain: false, declares: false, holds: true }
 warnings:

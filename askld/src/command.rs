@@ -322,8 +322,11 @@ impl Command {
         self.holds_statements
     }
 
-    /// Where a message about the statement stands: its words, or, for a
-    /// statement that wrote none, its whole text.
+    /// THE RANGE OF A STATEMENT: its words, first character to last, never
+    /// its braces; for a statement that wrote none, its whole text.  Where a
+    /// message about the statement stands, and what a node of the answer
+    /// names the statement by (its `query_statements`, on the wire), so the
+    /// two agree.
     pub fn place(&self) -> &Span {
         self.words.as_ref().unwrap_or_else(|| self.span())
     }
@@ -349,17 +352,6 @@ impl Command {
     /// length a message can quote ([`Diagnostic::quote`]).
     pub fn name(&self) -> String {
         Diagnostic::quote(self.place().as_str())
-    }
-
-    /// The span a node of the answer names the statement by (its
-    /// `query_statements`, on the wire): the words of a statement whose
-    /// braces hold statements, otherwise its whole text.  Not where a
-    /// message stands ([`Self::place`]).
-    pub fn query_statement_span(&self) -> &Span {
-        match &self.words {
-            Some(words) if self.holds_statements => words,
-            _ => self.span(),
-        }
     }
 
     /// The effective result limits for this command: per-field last-wins
@@ -543,7 +535,7 @@ impl Command {
     /// (filters, markers, labelers) don't carry the API.  The default
     /// `Selector::layer_label_refs()` returns an empty `Vec`, so the
     /// iteration cost is negligible for the common no-label case.
-    pub fn layer_label_refs(&self) -> Vec<String> {
+    pub fn layer_label_refs(&self) -> Vec<(String, Span)> {
         self.selectors()
             .flat_map(|s| s.layer_label_refs())
             .collect()

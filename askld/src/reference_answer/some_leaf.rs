@@ -74,7 +74,7 @@ fn run(fixture: &str, query: &str, read_cap: Option<usize>, budgets: Option<(u64
             for k in &core.kept {
                 let text = statements[k.statement - 1]
                     .command()
-                    .query_statement_span()
+                    .place()
                     .as_str()
                     .to_string();
                 kept.push((text, k.clone()));

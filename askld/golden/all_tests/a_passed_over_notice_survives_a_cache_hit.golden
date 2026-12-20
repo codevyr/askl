@@ -7,11 +7,11 @@ query:
 answer:
 warnings:
     Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..13 "field(\"slot\")": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
-    resolved=Some(1) "refs \"my_read\" "
+    resolved=Some(1) "refs \"my_read\""
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -46,11 +46,11 @@ query:
 answer:
 warnings:
     Note at 21..30 "\"my_read\"": "`refs \"my_read\"` matched symbols, but none of them relate to `field(\"slot\")`" token=None suggestions=[] name_exists=false
-    PassedOver at 0..14 "field(\"slot\") ": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..13 "field(\"slot\")": "`refs` lists only ordinary references (`→`); `field(\"slot\")` holds 1 symbol that `\"my_read\"` matches (`⇢`): `my_read`. `holds \"my_read\"` or `\"my_read\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "field(\"slot\") { refs \"my_read\" }"
-    resolved=Some(1) "refs \"my_read\" "
+    resolved=Some(1) "refs \"my_read\""
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[]; int8 1001
@@ -83,9 +83,9 @@ funnel: roots=all
 query:
     type("ops") { holds }
 answer:
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "type(\"ops\") " sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 0..11 "type(\"ops\")": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "type(\"ops\") { holds }"
@@ -115,9 +115,9 @@ funnel: roots=all
 query:
     type("ops") { holds }
 answer:
-    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..12 "type(\"ops\") " sym_lim=None list_lim=None]
+    node 10 of 1 "ops" path=ops type=5 scope=Some(1) leaf="ops" folded=false layer=1000001 | itype=1 obj=1 "/ops.h" range=[100,400) nest=2 dfs=3072..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..11 "type(\"ops\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 0..12 "type(\"ops\") ": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
+    PassedOver at 0..11 "type(\"ops\")": "`holds` related nothing: only a slot holds (a field, or an interface method), and `type(\"ops\")` selects none" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "type(\"ops\") { holds }"

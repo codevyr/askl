@@ -28,7 +28,7 @@ query:
 answer:
     edge 1/91 -> 2/92 at file 1 911..912
     edge 1/91 -> 2/92 at file 1 912..913
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"a\" { }" sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"a\"" sym_lim=None list_lim=None]
     node 92 of 2 "b" path=b type=1 scope=Some(1) leaf="b" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[920,929) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [4..7 "{ }" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -73,7 +73,7 @@ answer:
     has 101/1003 > 100/1001
     node 1001 of 100 "/main.c" path=main_c type=2 scope=None leaf="main_c" folded=false layer=1000001 | itype=6 obj=1 "/main.c" range=[0,10000) nest=1 dfs=2048..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
     node 1003 of 101 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..6 "\"a\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..5 "\"a\"" sym_lim=None list_lim=None]
     node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "{ \"a\" }" sym_lim=None list_lim=None]
     stated 100 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -81,7 +81,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"a\" "
+    resolved=Some(1) "\"a\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[942,1001,1003]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[91]; int8 1001
@@ -115,13 +115,13 @@ query:
     func { "config.Debug" }
 answer:
     edge 1/91 -> 7/97 at file 1 915..916
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..22 "\"config.Debug\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 97 of 7 "config.Debug" path=config.Debug type=6 scope=Some(2) leaf="Debug" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=18432..19456 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..21 "\"config.Debug\"" sym_lim=None list_lim=None]
     stated 1 -> 7: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"config.Debug\" "
+    resolved=Some(1) "\"config.Debug\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[91]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[97]; int8 1001
@@ -156,16 +156,16 @@ query:
 answer:
     edge 20/200 -> 21/210 at file 1 110..115
     edge 21/210 -> 22/220 at file 1 210..215
-    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "\"driver\" " sym_lim=None list_lim=None]
-    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..16 "data " sym_lim=None list_lim=None]
-    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..27 "\"info_a\" " sym_lim=None list_lim=None]
+    node 200 of 20 "driver" path=driver type=6 scope=Some(2) leaf="driver" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[100,120) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"driver\"" sym_lim=None list_lim=None]
+    node 210 of 21 "id_table" path=id_table type=6 scope=Some(2) leaf="id_table" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[200,300) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..15 "data" sym_lim=None list_lim=None]
+    node 220 of 22 "info_a" path=info_a type=6 scope=Some(2) leaf="info_a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[300,320) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [18..26 "\"info_a\"" sym_lim=None list_lim=None]
     stated 20 -> 21: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 21 -> 22: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"driver\" { data { \"info_a\" } }"
-    resolved=Some(1) "\"info_a\" "
+    resolved=Some(1) "\"info_a\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[210]; int8 1001
@@ -271,8 +271,8 @@ funnel: roots=all
 query:
     loc("main.c", 1) { }
 answer:
-    node I:a2717afae5 of S[L:ac85e5e6044e loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:ac85e5e6044e | itype=1 obj=1 "/main.c" range=[0,24) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..20 "loc(\"main.c\", 1) { }" sym_lim=None list_lim=None]
-    node I:ec11608e8a of S[L:1d0a1ad8701a loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:1d0a1ad8701a | itype=1 obj=3 "/src/main.c" range=[0,15) nest=1 dfs=- name=- sig=- content=- | project=2 "test_project_2" root=1000002 | [0..20 "loc(\"main.c\", 1) { }" sym_lim=None list_lim=None]
+    node I:a2717afae5 of S[L:ac85e5e6044e loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:ac85e5e6044e | itype=1 obj=1 "/main.c" range=[0,24) nest=3 dfs=- name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..16 "loc(\"main.c\", 1)" sym_lim=None list_lim=None]
+    node I:ec11608e8a of S[L:1d0a1ad8701a loc:main.c:1 loc.main.c.1 9 1 f] "loc:main.c:1" path=loc.main.c.1 type=9 scope=None leaf="1" folded=false layer=L:1d0a1ad8701a | itype=1 obj=3 "/src/main.c" range=[0,15) nest=1 dfs=- name=- sig=- content=- | project=2 "test_project_2" root=1000002 | [0..16 "loc(\"main.c\", 1)" sym_lim=None list_lim=None]
 warnings:
     Note at 17..20 "{ }": "`{ }` found nothing that relates to `loc(\"main.c\", 1)`" token=None suggestions=[] name_exists=false
 layers:
@@ -408,16 +408,16 @@ funnel: roots=all
 query:
     search("Foo", case="insensitive", whole_word=true) { }
 answer:
-    node I:00f179c2a3 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:22400745a7 of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:290373b418 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:2ff8bdf08f of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:3fef600ade of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=5 "/p2/README.md" range=[22,25) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:53d0140224 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:77e36d125f of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:b505fb5c2b of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:d4e64de3f3 of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
-    node I:fd8398f9f2 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..54 "search(\"Foo\", case=\"insensitive\", whole_word=true) { }" sym_lim=None list_lim=None]
+    node I:00f179c2a3 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:22400745a7 of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:290373b418 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:2ff8bdf08f of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[8,11) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:3fef600ade of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=5 "/p2/README.md" range=[22,25) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:53d0140224 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=1 "/p1/basic.c" range=[6,9) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:77e36d125f of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=3 "/p1/boundary.c" range=[7,10) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:b505fb5c2b of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=2 "/p1/multi.c" range=[0,3) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:d4e64de3f3 of S[L:860a6b3c066f search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:860a6b3c066f | itype=1 obj=4 "/p2/case.c" range=[4,7) nest=1 dfs=- name=- sig=- content=- | project=2 "search_proj_2" root=1000002 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
+    node I:fd8398f9f2 of S[L:d42d46c39764 search:Foo search.Foo 9 Foo f] "search:Foo" path=search.Foo type=9 scope=None leaf="Foo" folded=false layer=L:d42d46c39764 | itype=1 obj=3 "/p1/boundary.c" range=[19,22) nest=1 dfs=- name=- sig=- content=- | project=1 "search_proj_1" root=1000001 | [0..50 "search(\"Foo\", case=\"insensitive\", whole_word=true)" sym_lim=None list_lim=None]
 warnings:
     Note at 51..54 "{ }": "`{ }` found nothing that relates to `search(\"Foo\", case=\"insensitive\", whole_word=tru …`" token=None suggestions=[] name_exists=false
 layers:
@@ -472,12 +472,12 @@ funnel: roots=all
 query:
     dir("/") { has mod { has file { has func } } }
 answer:
-    node 5100 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
-    node 5101 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=2 "/bar.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
-    node 5102 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=3 "/other_main.c" range=[0,10000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
-    node 5110 of 511 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000002 | itype=5 obj=4 "/project_only_main.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..9 "dir(\"/\") " sym_lim=None list_lim=None]
+    node 5100 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=1 "/main.c" range=[0,10000) nest=0 dfs=1024..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5101 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=2 "/bar.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5102 of 510 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000001 | itype=5 obj=3 "/other_main.c" range=[0,10000) nest=0 dfs=1024..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
+    node 5110 of 511 "/" path=unknown type=4 scope=None leaf="unknown" folded=false layer=1000002 | itype=5 obj=4 "/project_only_main.c" range=[0,10000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=2 "other_project" root=1000002 | [0..8 "dir(\"/\")" sym_lim=None list_lim=None]
 warnings:
-    Note at 11..19 "has mod ": "`has mod` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false
+    Note at 11..18 "has mod": "`has mod` found nothing that relates to `dir(\"/\")`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(4) "dir(\"/\") { has mod { has file { has func } } }"
@@ -522,11 +522,11 @@ answer:
     edge 1/10 -> 2/20 at file 1 110..114
     edge 1/10 -> 2/20 at file 1 120..124
     edge 1/10 -> 2/20 at file 1 130..134
-    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..9 "\"caller\" " sym_lim=None list_lim=None]
-    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..24 "has or calls " sym_lim=None list_lim=None]
+    node 10 of 1 "caller" path=caller type=1 scope=Some(1) leaf="caller" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[100,500) nest=0 dfs=1024..2048 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..8 "\"caller\"" sym_lim=None list_lim=None]
+    node 20 of 2 "hook" path=hook type=6 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[600,620) nest=0 dfs=2048..3072 name=- sig=- content=- | project=1 "test_project" root=1000001 | [11..23 "has or calls" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(7), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 0..9 "\"caller\" ": "`has or calls` passed over 1 symbol that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 0..8 "\"caller\"": "`has or calls` passed over 1 symbol that `\"caller\"` names without stating a role: `plain`. Whether it calls it is not known; `refs` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { has or calls }"
@@ -581,7 +581,7 @@ warnings:
 layers:
 probes:
     resolved=Some(1) "\"caller\" { refs { calls \"hook\" } }"
-    resolved=Some(1) "calls \"hook\" "
+    resolved=Some(1) "calls \"hook\""
 sql:
     1x cached/Persistent #32e3f84350d89c8a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[20]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]

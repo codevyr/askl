@@ -134,7 +134,7 @@ fn the_time_limits_error_stands_at_the_statement_in_progress() {
     let root = parse(query).unwrap();
     ctx.working_on(&top_level(&root, r#""a""#));
     let err = ctx.timeout_error(query, limit);
-    assert_eq!(stands_at(&err), ((2, 3), (2, 7)), "at `\"a\"`: {err}");
+    assert_eq!(stands_at(&err), ((2, 3), (2, 6)), "at `\"a\"`: {err}");
 }
 
 /// A real time limit, through the combinator the server wraps the execution
@@ -159,7 +159,7 @@ fn a_time_limit_that_runs_out_names_the_statement_it_stopped_in() {
         let outcome = tokio::time::timeout(limit, ast.execute(&mut ctx, &cfg)).await;
         assert!(outcome.is_err(), "the limit ran out");
         let err = ctx.timeout_error(query, limit);
-        assert_eq!(stands_at(&err), ((2, 3), (2, 10)), "at `\"main\"`: {err}");
+        assert_eq!(stands_at(&err), ((2, 3), (2, 9)), "at `\"main\"`: {err}");
     });
 }
 
@@ -207,7 +207,8 @@ fn first_failed_read(warm: &str, query: &str) -> pest::error::Error<crate::parse
 }
 
 /// Where `words`, written once on the one line of `query`, stand.  A
-/// statement's words run up to its braces, the space before them included.
+/// statement's words run from its first written character to its last,
+/// before its braces and without the space before them.
 fn the_words(query: &str, words: &str) -> ((usize, usize), (usize, usize)) {
     assert_eq!(
         query.matches(words).count(),
@@ -228,7 +229,7 @@ fn a_failed_probe_stands_at_the_words_of_a_top_level_statement() {
         err.to_string().contains("cardinality probe failed"),
         "{err}"
     );
-    assert_eq!(stands_at(&err), the_words(query, r#""main" "#), "{err}");
+    assert_eq!(stands_at(&err), the_words(query, r#""main""#), "{err}");
 }
 
 /// The same for a nested statement: the words of `"b"`, not `"b" { "c" }`
@@ -241,7 +242,7 @@ fn a_failed_probe_stands_at_the_words_of_a_nested_statement() {
         err.to_string().contains("cardinality probe failed"),
         "{err}"
     );
-    assert_eq!(stands_at(&err), the_words(query, r#""b" "#), "{err}");
+    assert_eq!(stands_at(&err), the_words(query, r#""b""#), "{err}");
 }
 
 /// A materialisation that fails stands at the words of its statement, at
@@ -249,11 +250,8 @@ fn a_failed_probe_stands_at_the_words_of_a_nested_statement() {
 #[test]
 fn a_failed_materialisation_stands_at_the_words_of_its_statement() {
     for (query, words) in [
-        (r#"search("n10_top") { }"#, r#"search("n10_top") "#),
-        (
-            r#"{ search("n10_nested") { } }"#,
-            r#"search("n10_nested") "#,
-        ),
+        (r#"search("n10_top") { }"#, r#"search("n10_top")"#),
+        (r#"{ search("n10_nested") { } }"#, r#"search("n10_nested")"#),
     ] {
         let err = first_failed_read("", query);
         assert_eq!(stands_at(&err), the_words(query, words), "{err}");
@@ -359,7 +357,7 @@ const DEEP_WARM: &str = "\"main\"\n\"b\"";
 #[test]
 fn a_time_limit_names_the_nested_statement_whose_read_is_running() {
     let err = stopped(TEST_INPUT_A, DEEP_WARM, DEEP, None, None);
-    assert_eq!(stands_at(&err), the_words(DEEP, r#""c" "#), "{err}");
+    assert_eq!(stands_at(&err), the_words(DEEP, r#""c""#), "{err}");
 }
 
 /// THE TWO TIMEOUT PATHS AGREE: PostgreSQL's statement timeout in the same
@@ -381,7 +379,7 @@ fn the_statement_timeout_stands_where_the_time_limit_does() {
 fn a_time_limit_names_a_top_level_statement_whose_read_is_running() {
     let query = r#""main" { "b" }"#;
     let err = stopped(TEST_INPUT_A, "", query, None, None);
-    assert_eq!(stands_at(&err), the_words(query, r#""main" "#), "{err}");
+    assert_eq!(stands_at(&err), the_words(query, r#""main""#), "{err}");
 }
 
 fn a_core_read_in_flight(reads: &[Issuer]) -> bool {
@@ -401,7 +399,7 @@ fn a_stage_in_flight(reads: &[Issuer]) -> bool {
 fn a_time_limit_in_a_core_read_names_the_cores_root() {
     let query = r#"all where func { "e" }"#;
     let err = stopped(TEST_INPUT_A, "", query, None, Some(a_core_read_in_flight));
-    assert_eq!(stands_at(&err), the_words(query, r#""e" "#), "{err}");
+    assert_eq!(stands_at(&err), the_words(query, r#""e""#), "{err}");
 }
 
 /// A core read in stages (K = D = 1): each stage is issued for the statement
@@ -418,5 +416,5 @@ fn a_time_limit_in_a_stage_names_the_statement_the_stage_reads() {
         Some((1, 1)),
         Some(a_stage_in_flight),
     );
-    assert_eq!(stands_at(&err), ((1, 9), (1, 19)), "{err}");
+    assert_eq!(stands_at(&err), ((1, 9), (1, 18)), "{err}");
 }

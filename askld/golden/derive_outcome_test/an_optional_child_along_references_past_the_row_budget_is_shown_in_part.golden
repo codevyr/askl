@@ -27,7 +27,7 @@ answer:
     node 2010 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=10 "/k/d9.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
     node 2011 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=11 "/k/d10.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
     node 2012 of 20 "hook" path=hook type=1 scope=Some(1) leaf="hook" folded=false layer=1000001 | itype=1 obj=12 "/k/d11.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [9..12 "{ }" sym_lim=None list_lim=None]
-    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..12 "\"helper\" { }" sym_lim=None list_lim=None]
+    node 400 of 40 "helper" path=helper type=1 scope=Some(1) leaf="helper" folded=false layer=1000001 | itype=1 obj=13 "/k/helper.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..8 "\"helper\"" sym_lim=None list_lim=None]
     stated 20 -> 40: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 40 -> 20: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

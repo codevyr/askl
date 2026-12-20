@@ -6,7 +6,7 @@ query:
     func("func_b") {}
 answer:
     has 4/104 > 9/109
-    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..17 "func(\"func_b\") {}" sym_lim=None list_lim=None]
+    node 104 of 4 "func_b" path=func_b type=1 scope=None leaf="func_b" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[800,900) nest=2 dfs=7168..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..14 "func(\"func_b\")" sym_lim=None list_lim=None]
     node 109 of 9 "data_g" path=data_g type=6 scope=None leaf="data_g" folded=false layer=1000001 | itype=1 obj=1 "/file_x.c" range=[830,840) nest=4 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [15..17 "{}" sym_lim=None list_lim=None]
 warnings:
     LeftOut at 15..17 "{}": "`{}` leaves out 1 folded (macro-generated) symbol: `gen_g`. Add `unnest` to list it, or name it" token=None suggestions=[] name_exists=false

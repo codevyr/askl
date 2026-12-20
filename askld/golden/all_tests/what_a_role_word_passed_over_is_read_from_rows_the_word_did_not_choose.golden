@@ -7,18 +7,18 @@ query:
 answer:
     edge 13/130 -> 16/160 at file 1 2402..2404
     edge 20/200 -> 13/130 at file 1 3310..3311
-    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..19 "refs " sym_lim=None list_lim=None]
-    node 160 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2700,2750) nest=0 dfs=16384..17408 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..34 "calls \"twin\" " sym_lim=None list_lim=None]
-    node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..34 "calls \"twin\" " sym_lim=None list_lim=None]
-    node 200 of 20 "user_of_m" path=user_of_m type=1 scope=Some(1) leaf="user_of_m" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3300,3400) nest=0 dfs=20480..21504 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"user_of_m\" " sym_lim=None list_lim=None]
+    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..18 "refs" sym_lim=None list_lim=None]
+    node 160 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2700,2750) nest=0 dfs=16384..17408 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..33 "calls \"twin\"" sym_lim=None list_lim=None]
+    node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..33 "calls \"twin\"" sym_lim=None list_lim=None]
+    node 200 of 20 "user_of_m" path=user_of_m type=1 scope=Some(1) leaf="user_of_m" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3300,3400) nest=0 dfs=20480..21504 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..11 "\"user_of_m\"" sym_lim=None list_lim=None]
     stated 13 -> 16: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 20 -> 13: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 14..19 "refs ": "`calls` passed over 1 symbol matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 14..18 "refs": "`calls` passed over 1 symbol matching `\"twin\"` that it names without stating a role: `twin`. Whether it calls it is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"user_of_m\" { refs { calls \"twin\" } }"
-    resolved=None "calls \"twin\" "
+    resolved=None "calls \"twin\""
 sql:
     1x cached/Persistent #365d54287384cf2e "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[200]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[130]; int8 3
@@ -71,18 +71,18 @@ query:
 answer:
     edge 13/130 -> 16/160 at file 1 2402..2404
     edge 20/200 -> 13/130 at file 1 3310..3311
-    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..19 "refs " sym_lim=None list_lim=None]
-    node 160 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2700,2750) nest=0 dfs=16384..17408 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..34 "calls \"twin\" " sym_lim=None list_lim=None]
-    node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..34 "calls \"twin\" " sym_lim=None list_lim=None]
-    node 200 of 20 "user_of_m" path=user_of_m type=1 scope=Some(1) leaf="user_of_m" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3300,3400) nest=0 dfs=20480..21504 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..12 "\"user_of_m\" " sym_lim=None list_lim=None]
+    node 130 of 13 "M" path=M type=7 scope=Some(1) leaf="M" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2400,2410) nest=0 dfs=13312..14336 name=- sig=- content=- | project=1 "stated" root=1000001 | [14..18 "refs" sym_lim=None list_lim=None]
+    node 160 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[2700,2750) nest=0 dfs=16384..17408 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..33 "calls \"twin\"" sym_lim=None list_lim=None]
+    node 165 of 16 "twin" path=twin type=1 scope=Some(1) leaf="twin" folded=false layer=1000001 | itype=2 obj=1 "/a.c" range=[3500,3510) nest=0 dfs=21504..22528 name=- sig=- content=- | project=1 "stated" root=1000001 | [21..33 "calls \"twin\"" sym_lim=None list_lim=None]
+    node 200 of 20 "user_of_m" path=user_of_m type=1 scope=Some(1) leaf="user_of_m" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[3300,3400) nest=0 dfs=20480..21504 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..11 "\"user_of_m\"" sym_lim=None list_lim=None]
     stated 13 -> 16: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
     stated 20 -> 13: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 14..19 "refs ": "`calls` passed over 1 symbol that names `\"twin\"` without stating a role: `M2`. Whether it calls `\"twin\"` is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
+    PassedOver at 14..18 "refs": "`calls` passed over 1 symbol that names `\"twin\"` without stating a role: `M2`. Whether it calls `\"twin\"` is not known; `refs \"twin\"` in its place lists it" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"user_of_m\" { refs { calls \"twin\" } }"
-    resolved=Some(4) "calls \"twin\" "
+    resolved=Some(4) "calls \"twin\""
 sql:
     1x cached/Persistent #1d73ce03fefb4b3a "WITH derived AS MATERIALIZED (SELECT parent_decls.symbol AS "
         binds: int8[] ARRAY[1000001,1000002]; int8[] ARRAY[160,165,170,400]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[160,165,170,400]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]

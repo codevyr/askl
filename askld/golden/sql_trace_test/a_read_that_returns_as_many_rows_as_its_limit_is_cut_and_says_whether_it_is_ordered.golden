@@ -13,7 +13,7 @@ answer:
     node 2006 of 206 "out_6" path=out_6 type=1 scope=Some(1) leaf="out_6" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[600,650) nest=0 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 205 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 206 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 207 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -22,7 +22,7 @@ warnings:
     Truncation at 0..10 "{ \"lock\" }": "at least 4 symbols in `{ \"lock\" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[2005,2006,2007,2008,3000]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]
@@ -74,7 +74,7 @@ answer:
     node 2007 of 207 "out_7" path=out_7 type=1 scope=Some(1) leaf="out_7" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[700,750) nest=0 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2008 of 208 "out_8" path=out_8 type=1 scope=Some(1) leaf="out_8" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[800,850) nest=0 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
     node 2009 of 209 "out_9" path=out_9 type=1 scope=Some(1) leaf="out_9" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[900,950) nest=0 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..10 "{ \"lock\" }" sym_lim=None list_lim=None]
-    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..9 "\"lock\" " sym_lim=None list_lim=None]
+    node 3000 of 2 "lock" path=lock type=1 scope=Some(1) leaf="lock" folded=false layer=1000001 | itype=1 obj=2 "/other.c" range=[9000,9050) nest=0 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [2..8 "\"lock\"" sym_lim=None list_lim=None]
     stated 1 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 101 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 201 -> 2: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
@@ -89,7 +89,7 @@ answer:
 warnings:
 layers:
 probes:
-    resolved=Some(1) "\"lock\" "
+    resolved=Some(1) "\"lock\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[10,1001,2001,2002,2003,2004,2005,2006,2007,2008,2009]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[3000]; int8 1001

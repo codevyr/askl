@@ -1,0 +1,18 @@
+# golden answers of positions_test::a_label_a_literal_uses_out_of_order_stands_at_the_literal; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact positions_test::a_label_a_literal_uses_out_of_order_stands_at_the_literal ) </dev/null
+=== query 1
+funnel: roots=all
+query:
+    layer { ephemeral_ref(to_symbol="@l", from_object=1, start=1, end=2) }; "foo" @l
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_ref(to_symbol="@l", from_object=1, start=1, end=2) }; "foo" @l
+      |         ^----------------------------------------------------------^
+      |
+      = label `l` is defined by a later statement: a label is used only by the statements after the one that defines it; move that statement before this one, separated by `;`
+layers:
+probes:
+sql:
+    1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
+        binds: int4 0

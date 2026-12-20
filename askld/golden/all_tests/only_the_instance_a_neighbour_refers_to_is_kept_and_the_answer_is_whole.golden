@@ -46,14 +46,14 @@ answer:
     edge 40/400 -> 11/201 at file 1 10390..10395
     edge 40/400 -> 11/201 at file 1 10400..10405
     edge 40/400 -> 11/201 at file 1 10410..10415
-    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"lockf\" " sym_lim=None list_lim=None]
-    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"busy\" " sym_lim=None list_lim=None]
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..16 "\"lockf\"" sym_lim=None list_lim=None]
+    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"busy\"" sym_lim=None list_lim=None]
     stated 40 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=None "\"busy\" { \"lockf\" }"
-    resolved=None "\"lockf\" "
+    resolved=None "\"lockf\""
 sql:
     1x cached/Persistent #17adc25f033687c1 "SELECT \"parent_symbols\".\"id\", \"parent_symbols\".\"name\", \"pare"
         binds: int8[] ARRAY[400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[201]; int8 9223372036854775807
@@ -127,14 +127,14 @@ answer:
     edge 40/400 -> 11/201 at file 1 10390..10395
     edge 40/400 -> 11/201 at file 1 10400..10405
     edge 40/400 -> 11/201 at file 1 10410..10415
-    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "\"lockf\" " sym_lim=None list_lim=None]
-    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"busy\" " sym_lim=None list_lim=None]
+    node 201 of 11 "S1.lockf" path=S1.lockf type=8 scope=None leaf="lockf" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[1100,1150) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..16 "\"lockf\"" sym_lim=None list_lim=None]
+    node 400 of 40 "busy" path=busy type=1 scope=None leaf="busy" folded=false layer=1000001 | itype=1 obj=1 "/types.h" range=[10000,11000) nest=1 dfs=20480..21504 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"busy\"" sym_lim=None list_lim=None]
     stated 40 -> 11: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
 probes:
     resolved=Some(1) "\"busy\" { \"lockf\" }"
-    resolved=Some(8) "\"lockf\" "
+    resolved=Some(8) "\"lockf\""
 sql:
     1x cached/Persistent #3ff7ece912e8cf58 "WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_inst"
         binds: int8[] ARRAY[201,400]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]

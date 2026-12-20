@@ -1596,7 +1596,7 @@ impl Statement {
         // too.  Its warnings stand (above): they are about what it computed.
         for statement in statements.iter().filter(|s| s.is_drawn()) {
             if let Some(selection) = statement.get_selection(ctx) {
-                let span = statement.command.query_statement_span();
+                let span = statement.command.place();
                 let limits = statement.command.limits();
                 let stmt_info = index::db_diesel::QueryStatementRange {
                     start: span.start(),
@@ -1639,7 +1639,7 @@ impl Statement {
             .any(|w| w.kind == DiagnosticKind::Truncation);
         for cut in shown.cuts() {
             let statement = statements.iter().filter(|s| s.is_drawn()).find(|s| {
-                let span = s.command.query_statement_span();
+                let span = s.command.place();
                 (span.start(), span.end()) == (cut.start, cut.end)
             });
             if let Some(statement) = statement {

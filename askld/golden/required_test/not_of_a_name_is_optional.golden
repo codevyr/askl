@@ -6,8 +6,8 @@ query:
     "main" { not "b" }
 answer:
     edge 42/942 -> 1/91 at file 1 9421..9422
-    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..17 "not \"b\" " sym_lim=None list_lim=None]
-    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..7 "\"main\" " sym_lim=None list_lim=None]
+    node 91 of 1 "a" path=a type=1 scope=Some(1) leaf="a" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [9..16 "not \"b\"" sym_lim=None list_lim=None]
+    node 942 of 42 "main" path=main type=1 scope=Some(1) leaf="main" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[9420,9429) nest=2 dfs=10240..11264 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..6 "\"main\"" sym_lim=None list_lim=None]
     stated 42 -> 1: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
 layers:
@@ -45,9 +45,9 @@ funnel: roots=all
 query:
     "g" { not "b" }
 answer:
-    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"g\" " sym_lim=None list_lim=None]
+    node 97 of 7 "g" path=g type=1 scope=Some(1) leaf="g" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[970,979) nest=2 dfs=9216..10240 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"g\"" sym_lim=None list_lim=None]
 warnings:
-    Note at 6..14 "not \"b\" ": "`not \"b\"` found nothing that relates to `\"g\"`" token=None suggestions=[] name_exists=false
+    Note at 6..13 "not \"b\"": "`not \"b\"` found nothing that relates to `\"g\"`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"g\" { not \"b\" }"

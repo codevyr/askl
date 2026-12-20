@@ -7,7 +7,7 @@ query:
 answer:
     edge 4/94 -> 6/86 at file 1 942..943
     node 86 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=2 "/bar.c" range=[860,869) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "test_project" root=1000001 | [5..8 "\"f\"" sym_lim=None list_lim=None]
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"d\" " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"d\"" sym_lim=None list_lim=None]
     node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=11264..12288 name=- sig=- content=- | project=1 "test_project" root=1000001 | [5..8 "\"f\"" sym_lim=None list_lim=None]
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:

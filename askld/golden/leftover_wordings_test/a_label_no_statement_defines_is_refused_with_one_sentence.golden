@@ -37,10 +37,10 @@ funnel: roots=all
 query:
     layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
 error:
-     --> 1:1
+     --> 1:9
       |
     1 | layer { ephemeral_ref(to_symbol="@nolabel", from_object=1, start=1, end=2) }
-      | ^----^
+      |         ^----------------------------------------------------------------^
       |
       = label `nolabel` is not defined: define it with `@nolabel` on an earlier statement, separated by `;`
 layers:

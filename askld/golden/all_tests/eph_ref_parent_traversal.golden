@@ -6,22 +6,24 @@ query:
     layer { ephemeral_ref(to_symbol=5, from_object=1, start=913, end=914) }; "foo" { "sort.IsSorted" }
 answer:
     edge 1/91 -> 5/95 at file 1 913..914
-    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [73..79 "\"foo\" " sym_lim=None list_lim=None]
-    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [81..97 "\"sort.IsSorted\" " sym_lim=None list_lim=None]
+    node 91 of 1 "foo" path=foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[910,919) nest=2 dfs=12288..13312 name=- sig=- content=- | project=1 "test_project" root=1000001 | [73..78 "\"foo\"" sym_lim=None list_lim=None]
+    node 95 of 5 "sort.IsSorted" path=sort.IsSorted type=1 scope=Some(1) leaf="IsSorted" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=16384..17408 name=- sig=- content=- | project=1 "test_project" root=1000001 | [81..96 "\"sort.IsSorted\"" sym_lim=None list_lim=None]
     stated 1 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    NoMatch at 0..6 "layer ": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
+    NoMatch at 0..5 "layer": "`layer` matched no symbols" token=None suggestions=[] name_exists=false
 layers:
     Root root=1000001 truncated=false L:cbd43ae8e638
     Root root=1000002 truncated=false L:b572fb20c0fd
 probes:
     resolved=Some(1) "\"foo\" { \"sort.IsSorted\" }"
-    resolved=Some(1) "\"sort.IsSorted\" "
+    resolved=Some(1) "\"sort.IsSorted\""
 sql:
     1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
         binds: int4[] ARRAY[1]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]
+    1x DirectLoad #ae3a8568c76a38ce "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
+        binds: int8[] ARRAY[5]
     1x cached/Ephemeral #6381cf4eccc019cf "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"
         binds: int8[] ARRAY[91,95]; int8[] ARRAY[1000001,1000002,L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[91,95]; int8[] ARRAY[1000001,1000002,L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[91,95]; int8[] ARRAY[1000001,1000002,L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]; int8[] ARRAY[L:b572fb20c0fd,L:cbd43ae8e638]
     1x cached/Ephemeral #8335d752faff6885 "(SELECT \"index\".\"symbol_refs\".\"id\", \"index\".\"symbol_refs\".\"t"

@@ -420,7 +420,7 @@ fn build_group(ctx: &Rc<ParserContext>, group: Pair<Rule>) -> Result<SetExpr, Er
             (Rule::where_kw, _) => filter = Some(Vec::new()),
             (_, None) => expr.push(pair),
             (_, Some(terms)) => {
-                let place = pair.as_span();
+                let place = crate::span::written(pair.as_span());
                 let term = build_compound_filter(ctx.clone(), pair, Place::Filter)?;
                 if !term.is_test() {
                     return Err(span_err(where_takes_tests(&text_of(&expr)), place));
@@ -468,14 +468,14 @@ fn build_expr(ctx: &Rc<ParserContext>, pairs: &[Pair<Rule>]) -> Result<SetExpr, 
             Rule::group => build_group(ctx, primary),
             rule => Err(span_err(
                 format!("unexpected rule {:?} in an expression", rule),
-                primary.as_span(),
+                crate::span::written(primary.as_span()),
             )),
         })
         .map_prefix(|op, rhs| match op.as_rule() {
             Rule::not_kw => Ok(SetExpr::Not(Box::new(rhs?))),
             rule => Err(span_err(
                 format!("unexpected prefix {:?}", rule),
-                op.as_span(),
+                crate::span::written(op.as_span()),
             )),
         })
         .map_infix(|lhs, op, rhs| {
@@ -499,7 +499,7 @@ fn build_expr(ctx: &Rc<ParserContext>, pairs: &[Pair<Rule>]) -> Result<SetExpr, 
                 rule => {
                     return Err(span_err(
                         format!("unexpected operator {:?}", rule),
-                        op.as_span(),
+                        crate::span::written(op.as_span()),
                     ))
                 }
             };
@@ -523,8 +523,8 @@ pub(crate) fn build_source_term(
     pair: Pair<Rule>,
     place: Place,
 ) -> Result<WrittenTerm, Error<Rule>> {
-    let pest_span = pair.as_span();
-    let text = pest_span.as_str().trim().to_string();
+    let pest_span = crate::span::written(pair.as_span());
+    let text = pest_span.as_str().to_string();
     if ctx.get_eph_ops().is_some() {
         // A `layer { }` block holds only its literals: an expression is a
         // term of it like any other.

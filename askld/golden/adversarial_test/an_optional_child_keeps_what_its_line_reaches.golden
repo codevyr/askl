@@ -8,10 +8,10 @@ answer:
     has 10061/10061 > 3001/30011
     has 10061/10061 > 3002/30021
     has 10061/10061 > 3011/30110
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/law/inc/lw.h\") " sym_lim=None list_lim=None]
-    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..28 "has " sym_lim=None list_lim=None]
-    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..28 "has " sym_lim=None list_lim=None]
-    node 30110 of 3011 "LW_T" path=LW_T type=7 scope=Some(1) leaf="LW_T" folded=false layer=1000001 | itype=1 obj=61 "/law/inc/lw.h" range=[300,310) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..28 "has " sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..27 "has" sym_lim=None list_lim=None]
+    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..27 "has" sym_lim=None list_lim=None]
+    node 30110 of 3011 "LW_T" path=LW_T type=7 scope=Some(1) leaf="LW_T" folded=false layer=1000001 | itype=1 obj=61 "/law/inc/lw.h" range=[300,310) nest=2 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..27 "has" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -42,9 +42,9 @@ query:
 answer:
     has 10061/10061 > 3001/30011
     has 10061/10061 > 3002/30021
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/law/inc/lw.h\") " sym_lim=None list_lim=None]
-    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..33 "has func " sym_lim=None list_lim=None]
-    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..33 "has func " sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..32 "has func" sym_lim=None list_lim=None]
+    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..32 "has func" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -75,9 +75,9 @@ query:
 answer:
     has 10061/10061 > 3001/30011
     has 10061/10061 > 3002/30021
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/law/inc/lw.h\") " sym_lim=None list_lim=None]
-    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..36 "has func { }" sym_lim=None list_lim=None]
-    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..36 "has func { }" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..32 "has func" sym_lim=None list_lim=None]
+    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..32 "has func" sym_lim=None list_lim=None]
 warnings:
     Note at 33..36 "{ }": "`{ }` found nothing that relates to `has func`" token=None suggestions=[] name_exists=false
 layers:
@@ -123,9 +123,9 @@ query:
 answer:
     has 10061/10061 > 3001/30011
     has 10061/10061 > 3002/30021
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/law/inc/lw.h\") " sym_lim=None list_lim=None]
-    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..40 "has func symbol " sym_lim=None list_lim=None]
-    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..40 "has func symbol " sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
+    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
@@ -159,12 +159,12 @@ answer:
     edge 3002/30022 -> 3006/30060 at file 64 110..115
     has 10061/10061 > 3001/30011
     has 10061/10061 > 3002/30021
-    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..22 "file(\"/law/inc/lw.h\") " sym_lim=None list_lim=None]
-    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func symbol { }" sym_lim=None list_lim=None]
-    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func symbol { }" sym_lim=None list_lim=None]
-    node 30020 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func symbol { }" sym_lim=None list_lim=None]
-    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func symbol { }" sym_lim=None list_lim=None]
-    node 30022 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..43 "has func symbol { }" sym_lim=None list_lim=None]
+    node 10061 of 10061 "/law/inc/lw.h" path=law.inc.lw_h type=2 scope=None leaf="lw_h" folded=false layer=1000001 | itype=6 obj=61 "/law/inc/lw.h" range=[0,100000) nest=1 dfs=2048..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..21 "file(\"/law/inc/lw.h\")" sym_lim=None list_lim=None]
+    node 30010 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[100,300) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
+    node 30011 of 3001 "lw_read" path=lw_read type=1 scope=Some(1) leaf="lw_read" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[100,130) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
+    node 30020 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
+    node 30021 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=2 obj=61 "/law/inc/lw.h" range=[200,230) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
+    node 30022 of 3002 "lw_two" path=lw_two type=1 scope=Some(1) leaf="lw_two" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[100,200) nest=3 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [24..39 "has func symbol" sym_lim=None list_lim=None]
     node 30030 of 3003 "lw_check" path=lw_check type=1 scope=Some(1) leaf="lw_check" folded=false layer=1000001 | itype=1 obj=62 "/law/core/lw_read.c" range=[400,500) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
     node 30050 of 3005 "lw_a" path=lw_a type=1 scope=Some(1) leaf="lw_a" folded=false layer=1000001 | itype=1 obj=63 "/law/core/lw_two_a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "linux" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]
     node 30060 of 3006 "lw_b" path=lw_b type=1 scope=Some(1) leaf="lw_b" folded=false layer=1000001 | itype=1 obj=64 "/law/drv/lw_two_b.c" range=[300,400) nest=3 dfs=5120..6144 name=- sig=- content=- | project=1 "linux" root=1000001 | [40..43 "{ }" sym_lim=None list_lim=None]

@@ -184,7 +184,7 @@ fn tests_of(
     word: &str,
     pair: Pair<Rule>,
 ) -> Result<Option<PredicateExpr>, Error<Rule>> {
-    let pest_span = pair.as_span();
+    let pest_span = crate::span::written(pair.as_span());
     let mut inner = pair.into_inner();
     let _keyword = inner.next();
     let parts: Vec<Pair<Rule>> = inner.collect();
@@ -247,7 +247,7 @@ pub(super) fn build_hide(
     span: Span,
     pair: Pair<Rule>,
 ) -> Result<Arc<dyn Verb>, Error<Rule>> {
-    let pest_span = pair.as_span();
+    let pest_span = crate::span::written(pair.as_span());
     let Some(expr) = tests_of(ctx, "hide", pair)? else {
         return Err(span_err(
             "`hide` takes what it hides: `context hide(package(\"fmt\"))`".to_string(),
@@ -351,7 +351,7 @@ impl Display for AnySetting {
 /// the query), and is accepted, silently (`DECISIONS.md` §4b: `any(kind)`
 /// with no setting of that kind to cancel stays silent).
 pub(super) fn build_any_kind(span: Span, pair: Pair<Rule>) -> Result<Arc<dyn Verb>, Error<Rule>> {
-    let pest_span = pair.as_span();
+    let pest_span = crate::span::written(pair.as_span());
     let word = pair
         .into_inner()
         .find(|part| part.as_rule() == Rule::ident)

@@ -8,13 +8,13 @@ answer:
     has 900/90001 > 1/10
     has 900/90001 > 8/80
     has 900/90002 > 2/20
-    node 10 of 1 "fa" path=fa type=1 scope=Some(1) leaf="fa" folded=false layer=1000001 | itype=1 obj=1 "/k/a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..19 "func " sym_lim=None list_lim=None]
-    node 20 of 2 "fb" path=fb type=1 scope=Some(1) leaf="fb" folded=false layer=1000001 | itype=1 obj=2 "/k/b.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..19 "func " sym_lim=None list_lim=None]
-    node 80 of 8 "ga" path=ga type=1 scope=Some(1) leaf="ga" folded=false layer=1000001 | itype=1 obj=1 "/k/a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..19 "func " sym_lim=None list_lim=None]
-    node 90001 of 900 "kmod" path=kmod type=3 scope=None leaf="kmod" folded=false layer=1000001 | itype=5 obj=1 "/k/a.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [0..12 "mod(\"kmod\") " sym_lim=None list_lim=None]
-    node 90002 of 900 "kmod" path=kmod type=3 scope=None leaf="kmod" folded=false layer=1000001 | itype=5 obj=2 "/k/b.c" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [0..12 "mod(\"kmod\") " sym_lim=None list_lim=None]
+    node 10 of 1 "fa" path=fa type=1 scope=Some(1) leaf="fa" folded=false layer=1000001 | itype=1 obj=1 "/k/a.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..18 "func" sym_lim=None list_lim=None]
+    node 20 of 2 "fb" path=fb type=1 scope=Some(1) leaf="fb" folded=false layer=1000001 | itype=1 obj=2 "/k/b.c" range=[100,200) nest=2 dfs=3072..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..18 "func" sym_lim=None list_lim=None]
+    node 80 of 8 "ga" path=ga type=1 scope=Some(1) leaf="ga" folded=false layer=1000001 | itype=1 obj=1 "/k/a.c" range=[300,400) nest=2 dfs=4096..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [14..18 "func" sym_lim=None list_lim=None]
+    node 90001 of 900 "kmod" path=kmod type=3 scope=None leaf="kmod" folded=false layer=1000001 | itype=5 obj=1 "/k/a.c" range=[0,100000) nest=0 dfs=1024..5120 name=- sig=- content=- | project=1 "kp" root=1000001 | [0..11 "mod(\"kmod\")" sym_lim=None list_lim=None]
+    node 90002 of 900 "kmod" path=kmod type=3 scope=None leaf="kmod" folded=false layer=1000001 | itype=5 obj=2 "/k/b.c" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "kp" root=1000001 | [0..11 "mod(\"kmod\")" sym_lim=None list_lim=None]
 warnings:
-    PassedOver at 14..19 "func ": "`func` passed over 2 slots that `mod(\"kmod\")` calls through: `s1`, `s2`; follow them: `mod(\"kmod\") { calls field { holds func } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 14..18 "func": "`func` passed over 2 slots that `mod(\"kmod\")` calls through: `s1`, `s2`; follow them: `mod(\"kmod\") { calls field { holds func } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(2) "mod(\"kmod\") { func }"

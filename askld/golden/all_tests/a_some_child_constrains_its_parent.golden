@@ -6,7 +6,7 @@ query:
     "foo" { some dir }
 answer:
 warnings:
-    Note at 8..17 "some dir ": "`some dir` found nothing that relates to `\"foo\"`, so `\"foo\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 8..16 "some dir": "`some dir` found nothing that relates to `\"foo\"`, so `\"foo\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"foo\" { some dir }"

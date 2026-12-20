@@ -56,13 +56,7 @@ fn statements_of(query: &str) -> Vec<String> {
     let ast = crate::parser::parse(query).unwrap();
     let mut out = Vec::new();
     let _ = crate::scope::visit::<_, ()>(ast.scope(), &mut |s| {
-        out.push(
-            s.command()
-                .query_statement_span()
-                .as_str()
-                .trim()
-                .to_string(),
-        );
+        out.push(s.command().place().as_str().trim().to_string());
         Ok(true)
     });
     out

@@ -6,7 +6,7 @@ query:
     "g" { some func }
 answer:
 warnings:
-    Note at 6..16 "some func ": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 6..15 "some func": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"g\" { some func }"
@@ -37,7 +37,7 @@ query:
     "g" { some func }
 answer:
 warnings:
-    Note at 6..16 "some func ": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 6..15 "some func": "`some func` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"g\" { some func }"
@@ -68,7 +68,7 @@ query:
     "g" { some }
 answer:
 warnings:
-    Note at 6..11 "some ": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 6..10 "some": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"g\" { some }"
@@ -95,7 +95,7 @@ query:
     "g" { some }
 answer:
 warnings:
-    Note at 6..11 "some ": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 6..10 "some": "`some` found nothing that relates to `\"g\"`, so `\"g\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"g\" { some }"
@@ -122,7 +122,7 @@ query:
     "caller" { some has func }
 answer:
 warnings:
-    Note at 11..25 "some has func ": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 11..24 "some has func": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { some has func }"
@@ -147,7 +147,7 @@ query:
     "caller" { some has func }
 answer:
 warnings:
-    Note at 11..25 "some has func ": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 11..24 "some has func": "`some has func` found nothing that relates to `\"caller\"`, so `\"caller\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"caller\" { some has func }"
@@ -173,9 +173,9 @@ query:
 answer:
     edge 4/94 -> 5/95 at file 1 941..942
     edge 4/94 -> 6/96 at file 1 942..943
-    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "\"d\" " sym_lim=None list_lim=None]
-    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..16 "some func " sym_lim=None list_lim=None]
-    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..16 "some func " sym_lim=None list_lim=None]
+    node 94 of 4 "d" path=d type=1 scope=Some(1) leaf="d" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[940,949) nest=2 dfs=6144..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..3 "\"d\"" sym_lim=None list_lim=None]
+    node 95 of 5 "e" path=e type=1 scope=Some(1) leaf="e" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[950,959) nest=2 dfs=7168..8192 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..15 "some func" sym_lim=None list_lim=None]
+    node 96 of 6 "f" path=f type=1 scope=Some(1) leaf="f" folded=false layer=1000001 | itype=1 obj=1 "/main.c" range=[960,969) nest=2 dfs=8192..9216 name=- sig=- content=- | project=1 "test_project" root=1000001 | [6..15 "some func" sym_lim=None list_lim=None]
     stated 4 -> 5: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
     stated 4 -> 6: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
@@ -266,7 +266,7 @@ query:
     "g" or "e" { some func }
 answer:
 warnings:
-    Note at 13..23 "some func ": "`some func` found nothing that relates to `\"g\" or \"e\"`, so `\"g\" or \"e\"` is left out" token=None suggestions=[] name_exists=false
+    Note at 13..22 "some func": "`some func` found nothing that relates to `\"g\" or \"e\"`, so `\"g\" or \"e\"` is left out" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(2) "\"g\" or \"e\" { some func }"

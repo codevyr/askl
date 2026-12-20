@@ -6,12 +6,12 @@ query:
     func { has "anon150" }
 answer:
     has 2/20 > 5/25
-    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,500) nest=3 dfs=4096..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..5 "func " sym_lim=None list_lim=None]
-    node 25 of 5 "testmodule.foo:<anon150>" path=testmodule.foo.anon150 type=1 scope=Some(2) leaf="anon150" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[150,300) nest=4 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..21 "has \"anon150\" " sym_lim=None list_lim=None]
+    node 20 of 2 "testmodule.foo" path=testmodule.foo type=1 scope=Some(1) leaf="foo" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[100,500) nest=3 dfs=4096..7168 name=- sig=- content=- | project=1 "test_project" root=1000001 | [0..4 "func" sym_lim=None list_lim=None]
+    node 25 of 5 "testmodule.foo:<anon150>" path=testmodule.foo.anon150 type=1 scope=Some(2) leaf="anon150" folded=false layer=1000001 | itype=1 obj=1 "/main.go" range=[150,300) nest=4 dfs=5120..6144 name=- sig=- content=- | project=1 "test_project" root=1000001 | [7..20 "has \"anon150\"" sym_lim=None list_lim=None]
 warnings:
 layers:
 probes:
-    resolved=Some(1) "has \"anon150\" "
+    resolved=Some(1) "has \"anon150\""
 sql:
     1x cached/Persistent #34af4cbb86be801b "WITH child_symbols AS MATERIALIZED (SELECT DISTINCT x.symbol"
         binds: int8[] ARRAY[25]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[25]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 5; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 10001; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int8[] ARRAY[1000001]; int4 1; int8 1; int8 1
