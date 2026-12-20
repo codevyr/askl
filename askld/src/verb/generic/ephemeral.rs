@@ -583,7 +583,7 @@ impl Verb for LayerVerb {
     fn compound_admission(&self) -> Result<(), String> {
         Err(
             "`layer` materialises a layer; its emission is not a single \
-             predicate query, so it cannot appear in a filter expression \
+             predicate query, so it cannot appear in an expression \
              (write it beside the expression instead)"
                 .to_string(),
         )

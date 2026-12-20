@@ -66,4 +66,4 @@ after the statements:
 answer:
      totals instances=4 symbols=4 shown=4 references=0 edges=0 containment=3
 warnings:
-     Truncation line 1 `g"in_*"`: at least 3 symbols in `g"in_*"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `g"in_*"`: at least 3 symbols in `g"in_*"`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

@@ -496,7 +496,7 @@ fn relationship_of(expr: &PredicateExpr) -> Result<Relationship, String> {
         } else if other.as_selector().is_some() {
             "a name"
         } else {
-            "a filter"
+            "a test"
         };
         let side = |verbs: &[&Arc<dyn Verb>]| {
             verbs
@@ -748,7 +748,7 @@ pub(super) fn build_expr<'i>(
             Rule::verb => construct_atom(ctx, primary),
             Rule::group => build_expr(ctx, primary.into_inner()),
             rule => Err(span_err(
-                format!("unexpected rule {:?} in filter expression", rule),
+                format!("unexpected rule {:?} in an expression", rule),
                 primary.as_span(),
             )),
         })

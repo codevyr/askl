@@ -37,7 +37,7 @@ fn the_sentence_of_a_lower_bound() {
         said.message,
         "at least 3 symbols in `g\"*alloc*\"`: the read that found them stopped at its limit, \
          so each is a true match and there may be more. Narrow it with a name or glob, a type \
-         filter, `hide(...)`, `project(...)`, or fewer hops"
+         word, `hide(...)`, `project(...)`, or fewer hops"
     );
     assert_eq!(said.kind, DiagnosticKind::Truncation);
     assert_eq!(said.cut, Some(Cut::AtLeast(3)));

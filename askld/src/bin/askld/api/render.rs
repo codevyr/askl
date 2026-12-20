@@ -1386,15 +1386,19 @@ mod tests {
         let query = "\"g\";\n\"f\"";
         let words =
             askld::span::Span::entire(std::sync::Arc::new(query.to_string())).sub_span(5, 8);
-        let budget = || askld::diagnostic::Diagnostic::budget(words.clone(), "\"f\"", 1, 42, false);
+        // The ways left to narrow a top-level `"f"`: no hop reaches it.
+        use askld::diagnostic::Narrowing::{Hide, Project, TypeWord};
+        let ways = [TypeWord, Hide, Project];
+        let budget =
+            || askld::diagnostic::Diagnostic::budget(words.clone(), "\"f\"", 1, 42, false, &ways);
         g.add_warnings(vec![budget(), budget()]);
         let md = render_markdown(query, &g, &src, Projection::Names);
         // Every symbol found, the cap showed one of them: an exact total,
         // never "at least".
         assert!(md.contains("\n1 of 42 symbols\n"), "{md}");
         assert!(md.contains("# Warnings"), "{md}");
-        let bullet = "- 1 of 42 symbols in `\"f\"` are shown — narrow with a type filter \
-                      (`{ func }`), `hide(...)`, `project(...)`, or fewer hops (line 2)\n";
+        let bullet = "- 1 of 42 symbols in `\"f\"` are shown — narrow with a type word \
+                      (`func`), `hide(...)`, or `project(...)` (line 2)\n";
         assert_eq!(md.matches(bullet).count(), 1, "{md}");
         assert_eq!(md.matches("are shown").count(), 1, "{md}");
         assert!(!md.contains("at least"), "{md}");
@@ -1409,6 +1413,7 @@ mod tests {
             1,
             42,
             true,
+            &ways,
         )]);
         let md = render_markdown(query, &g, &src, Projection::Names);
         assert!(md.contains("\n1 of at least 42 symbols\n"), "{md}");

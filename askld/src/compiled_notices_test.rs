@@ -308,8 +308,8 @@ const SLOT_CHAIN: &str =
 
 /// What [`SLOT_CHAIN`] says, staged and in one read.
 const SLOT_CHAIN_SAYS: &str = "`func` passed over 1 slot that `\"top\"` calls through: `slot`; \
-     follow it: write `calls field` in place of this statement, and this statement, with \
-     `holds`, in its braces";
+     follow it: write `some calls field` in place of this statement, and this statement, with \
+     `holds` after its `some`, in its braces";
 
 fn issued_in(
     trace: &index::db_diesel::sql_trace::SqlTrace,
@@ -474,7 +474,7 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
             r#""multi" { some func { "leaf" } }"#,
             None,
             &[
-                r#"`func` passed over 1 slot that `"multi"` calls through: `slot_b`; follow it: `"multi" { calls field { holds some func { "leaf" } } }`"#,
+                r#"`func` passed over 1 slot that `"multi"` calls through: `slot_b`; follow it: `"multi" { some calls field { some holds func { "leaf" } } }`"#,
             ],
         ),
         (
@@ -498,7 +498,7 @@ fn a_staged_core_says_every_notice_its_one_read_says() {
             r#"func "via" { context func }"#,
             None,
             &[
-                r#"the filter a `context` line holds here passed over 1 slot that `func "via"` calls through: `slot`; follow it: `func "via" { context func; calls field { holds } }`"#,
+                r#"the tests a `context` line holds here passed over 1 slot that `func "via"` calls through: `slot`; follow it: `func "via" { context func; calls field { holds } }`"#,
             ],
         ),
         (
@@ -581,8 +581,8 @@ const CHAIN_FROM_BOTTOM: &str =
 /// What [`CHAIN_FROM_BOTTOM`] says, staged and in one read.
 const CHAIN_FROM_BOTTOM_SAYS: &str =
     "`func` passed over 1 slot that `func` calls through: `slot`; \
-     follow it: write `calls field` in place of this statement, and this statement, with \
-     `holds`, in its braces";
+     follow it: write `some calls field` in place of this statement, and this statement, with \
+     `holds` after its `some`, in its braces";
 
 /// A CORE SAYS WHAT SURVIVES BELOW EACH STATEMENT (unit N2): a core read
 /// from a root in the braces of a statement walked to it from its child,
@@ -626,7 +626,8 @@ fn a_core_read_from_below_says_what_survives_below_each_statement() {
 const SLOT_CHAIN_CUT_SAYS: &str =
     "`func` passed over at least 1 slot that `\"top\"` calls through: `slot`; what it holds was \
      not checked against the statements below, there is too much to check. To follow it, write \
-     `calls field` in place of this statement, and this statement, with `holds`, in its braces";
+     `some calls field` in place of this statement, and this statement, with `holds` after its \
+     `some`, in its braces";
 
 /// The notice reads up to the sample of what a slot holds -- the one read of
 /// `holds` the notices make, and the read after it that applies to those
@@ -715,7 +716,7 @@ fn a_cut_sample_the_check_would_reject_is_said_unchecked() {
             vec![
                 "`func` passed over at least 1 slot that `\"top\"` calls through: `slot`; what it \
                  holds was not checked against the statements below, there is too much to check. \
-                 To follow it: `\"top\" { calls field { holds some func { \"a2\" } } }`"
+                 To follow it: `\"top\" { some calls field { some holds func { \"a2\" } } }`"
                     .to_string()
             ],
             "{tests_and_depth:?}"

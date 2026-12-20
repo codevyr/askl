@@ -72,7 +72,7 @@ fn a_traversal_mode_in_an_expression_is_called_one() {
         assert_eq!(
             err.variant.message(),
             format!(
-                "`{word}` is a traversal mode and cannot appear in a filter expression: \
+                "`{word}` is a traversal mode and cannot appear in an expression: \
                  write it beside the expression"
             ),
             "{err}"

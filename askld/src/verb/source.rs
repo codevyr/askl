@@ -266,7 +266,7 @@ impl SetExpr {
                 match class {
                     Class::Test => Err(where_needs_a_source()),
                     Class::Filtered => Err(format!(
-                        "one filter: write `{} where {}`",
+                        "one `where` per statement: write `{} where {}`",
                         inner.unfiltered_text(),
                         inner
                             .filter_texts()

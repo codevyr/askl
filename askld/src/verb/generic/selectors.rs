@@ -625,7 +625,7 @@ impl Verb for GenericSelector {
 
     fn compound_admission(&self) -> Result<(), String> {
         Err(format!(
-            "`{}` constrains nothing of its own and cannot appear in a filter expression",
+            "`{}` constrains nothing of its own and cannot appear in an expression",
             Self::NAME_ALL
         ))
     }

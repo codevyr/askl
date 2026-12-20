@@ -63,4 +63,4 @@ after the statements:
 answer:
      totals instances=6 symbols=6 shown=6 references=0 edges=0 containment=5
 warnings:
-     Truncation line 1 `some func`: at least 5 symbols in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `some func`: at least 5 symbols in `some func`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

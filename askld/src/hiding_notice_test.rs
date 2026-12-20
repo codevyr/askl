@@ -437,7 +437,7 @@ fn the_slots_notice_keeps_the_context_lines_of_the_braces() {
     assert_eq!(
         said,
         vec![format!(
-            "the filter a `context` line holds here passed over 1 slot that \
+            "the tests a `context` line holds here passed over 1 slot that \
              `func \"via\"` calls through: `slot`; follow it: `{offered}`"
         )]
     );

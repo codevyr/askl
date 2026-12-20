@@ -158,7 +158,7 @@ impl Diagnostic {
     /// tests and hops.  A source narrowed by words of its own says them
     /// ([`crate::verb::Verb::narrowed_by`]).
     pub(crate) const NARROW: &'static str =
-        "a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops";
+        "a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops";
 
     /// [`Self::at_least`] of any read: `count` of what the read kept (`noun`,
     /// singular and plural) in `text`, the read cut at its limit, and how to
@@ -289,13 +289,30 @@ impl Diagnostic {
     /// answer's symbols, so `total` is how far the reading got.  `place`
     /// and `name` are the statement's, as for [`Self::at_least`]: an answer
     /// with two cut statements says two sentences, and each names its own.
-    pub fn budget(place: Span, name: &str, shown: usize, total: usize, at_least: bool) -> Self {
+    ///
+    /// `ways` are the ways to narrow the statement the sentence offers, those
+    /// that can still narrow it ([`Narrowing`]); with none it says only how
+    /// many are shown.
+    pub fn budget(
+        place: Span,
+        name: &str,
+        shown: usize,
+        total: usize,
+        at_least: bool,
+        ways: &[Narrowing],
+    ) -> Self {
+        let offered: Vec<&str> = ways.iter().map(|way| way.text()).collect();
+        let narrow = match offered.as_slice() {
+            [] => String::new(),
+            [one] => format!(" — narrow with {one}"),
+            [first, second] => format!(" — narrow with {first} or {second}"),
+            [init @ .., last] => format!(" — narrow with {}, or {last}", init.join(", ")),
+        };
         Diagnostic {
             span: place,
             kind: DiagnosticKind::Budget,
             message: format!(
-                "{shown} of {} in `{name}` are shown — narrow with a type filter \
-                 (`{{ func }}`), `hide(...)`, `project(...)`, or fewer hops",
+                "{shown} of {} in `{name}` are shown{narrow}",
                 counted(total, at_least, "symbol", "symbols")
             ),
             token: None,
@@ -346,6 +363,47 @@ impl Diagnostic {
     }
 }
 
+/// A WAY TO NARROW A STATEMENT the result budget cut, as its sentence offers
+/// it ([`Diagnostic::budget`]), in the order offered.
+///
+/// ONE LAW decides which are offered: a way is offered where it can still
+/// narrow the statement.  A kind of word narrows a statement that holds no
+/// setting of it yet, by its own words or a `context` line's (one
+/// expression per kind: a statement that says `type` is not told to write a
+/// type word); fewer hops narrow a statement a hop reaches, one written in
+/// braces.  [`crate::statement::Statement::ways_to_narrow`] applies it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Narrowing {
+    /// A type word (`func`).
+    TypeWord,
+    /// `hide(...)`.
+    Hide,
+    /// `project(...)`.
+    Project,
+    /// Fewer hops from the statement above.
+    FewerHops,
+}
+
+impl Narrowing {
+    /// Every way, in the order the sentence offers them.
+    pub const ALL: [Narrowing; 4] = [
+        Narrowing::TypeWord,
+        Narrowing::Hide,
+        Narrowing::Project,
+        Narrowing::FewerHops,
+    ];
+
+    /// The way as the sentence says it.
+    pub fn text(self) -> &'static str {
+        match self {
+            Narrowing::TypeWord => "a type word (`func`)",
+            Narrowing::Hide => "`hide(...)`",
+            Narrowing::Project => "`project(...)`",
+            Narrowing::FewerHops => "fewer hops",
+        }
+    }
+}
+
 impl std::fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.message)
@@ -393,18 +451,34 @@ mod tests {
     /// truncation.
     #[test]
     fn the_budget_says_how_many_of_a_statements_symbols_are_shown() {
-        let d = Diagnostic::budget(Span::synthetic("g\"t_*\""), "g\"t_*\"", 1, 42, false);
+        let all = Narrowing::ALL;
+        let d = Diagnostic::budget(Span::synthetic("g\"t_*\""), "g\"t_*\"", 1, 42, false, &all);
         assert_eq!(d.kind, DiagnosticKind::Budget);
         assert_eq!(d.span.as_str(), "g\"t_*\"");
         assert_eq!(
             d.message,
-            "1 of 42 symbols in `g\"t_*\"` are shown — narrow with a type filter \
-             (`{ func }`), `hide(...)`, `project(...)`, or fewer hops"
+            "1 of 42 symbols in `g\"t_*\"` are shown — narrow with a type word \
+             (`func`), `hide(...)`, `project(...)`, or fewer hops"
         );
         assert!(d.kind.always_surfaces());
         assert_eq!(d.cut, None);
 
-        let d = Diagnostic::budget(Span::synthetic("x"), "{ }", 100, 140, true);
+        // It offers the ways it is given: two joined by `or`, one alone,
+        // none at all.
+        let says = |ways: &[Narrowing]| {
+            Diagnostic::budget(Span::synthetic("x"), "x", 1, 2, false, ways).message
+        };
+        assert_eq!(
+            says(&[Narrowing::Hide, Narrowing::Project]),
+            "1 of 2 symbols in `x` are shown — narrow with `hide(...)` or `project(...)`"
+        );
+        assert_eq!(
+            says(&[Narrowing::FewerHops]),
+            "1 of 2 symbols in `x` are shown — narrow with fewer hops"
+        );
+        assert_eq!(says(&[]), "1 of 2 symbols in `x` are shown");
+
+        let d = Diagnostic::budget(Span::synthetic("x"), "{ }", 100, 140, true, &all);
         assert!(
             d.message
                 .starts_with("100 of at least 140 symbols in `{ }` are shown — "),

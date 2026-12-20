@@ -17,7 +17,7 @@ answer:
     node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
     node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..13 "macro(\"BULK\")" sym_lim=None list_lim=None]
 warnings:
-    Truncation at 0..13 "macro(\"BULK\")": "at least 1 symbol in `macro(\"BULK\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..13 "macro(\"BULK\")": "at least 1 symbol in `macro(\"BULK\")`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "macro(\"BULK\")"
@@ -75,7 +75,7 @@ answer:
     node 8024 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2400,2450) nest=1 dfs=25600..26624 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
     node 8025 of 80 "BULK" path=BULK type=7 scope=Some(1) leaf="BULK" folded=false layer=1000001 | itype=1 obj=30 "/h/bulk.h" range=[2500,2550) nest=1 dfs=26624..27648 name=- sig=- content=- | project=1 "linux" root=1000001 | [20..30 "has macro " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 20..30 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 20..30 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "file(\"/h/bulk.h\") { has macro }"
@@ -126,7 +126,7 @@ answer:
     node 8100 of 81 "bulk_target" path=bulk_target type=1 scope=Some(1) leaf="bulk_target" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[100,200) nest=1 dfs=2048..3072 name=- sig=- content=- | project=1 "linux" root=1000001 | [8..22 "\"bulk_target\" " sym_lim=None list_lim=None]
     stated 80 -> 81: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 0..6 "macro ": "at least 1 symbol in `macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 0..6 "macro ": "at least 1 symbol in `macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"bulk_target\" "

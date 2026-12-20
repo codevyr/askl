@@ -20,7 +20,7 @@ answer:
     node 8200 of 82 "bulk_user" path=bulk_user type=1 scope=Some(1) leaf="bulk_user" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[300,400) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..15 "\"bulk_user\" { }" sym_lim=None list_lim=None]
     stated 82 -> 80: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"bulk_user\" { }"
@@ -75,7 +75,7 @@ answer:
     node 8200 of 82 "bulk_user" path=bulk_user type=1 scope=Some(1) leaf="bulk_user" folded=false layer=1000001 | itype=1 obj=31 "/h/bulk.c" range=[300,400) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..15 "\"bulk_user\" { }" sym_lim=None list_lim=None]
     stated 82 -> 80: Stated { roles: Roles(0), plain: true, declares: false, holds: false }
 warnings:
-    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 12..15 "{ }": "the 1 symbol in `{ }` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "\"bulk_user\" { }"

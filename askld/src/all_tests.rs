@@ -512,7 +512,7 @@ fn forced_takes_relationship_words_joined_with_and() {
         (r#""p" { forced forced "x" }"#, "`forced` is written twice"),
         (
             r#""p" { "a" or forced "x" }"#,
-            "cannot appear in a filter expression",
+            "cannot appear in an expression",
         ),
     ] {
         let err = refused(query);
@@ -7665,7 +7665,7 @@ fn an_optional_statement_says_which_slots_its_parent_calls_through() {
     assert_eq!(
         slots_said(r#"func "via" { context func }"#),
         vec![
-            "the filter a `context` line holds here passed over 1 slot that \
+            "the tests a `context` line holds here passed over 1 slot that \
              `func \"via\"` calls through: `slot`; follow it: \
             `func \"via\" { context func; calls field { holds } }`"
                 .to_string()

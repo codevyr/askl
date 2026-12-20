@@ -77,4 +77,4 @@ after the statements:
 answer:
      totals instances=22 symbols=2 shown=2 references=0 edges=0 containment=131
 warnings:
-     Truncation line 1 `search("zqx")`: the 1 symbol in `search("zqx")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `search("zqx")`: the 1 symbol in `search("zqx")` is here, but not every instance of it was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

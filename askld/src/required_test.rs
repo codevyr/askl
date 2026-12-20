@@ -246,7 +246,7 @@ fn some_is_written_once_in_front_of_its_statement() {
     refused(r#""p" { some("x") }"#, "`some` takes no arguments");
     refused(
         r#""p" { some or "a" }"#,
-        "`some` is a word of its statement and cannot appear in a filter expression",
+        "`some` is a word of its statement and cannot appear in an expression",
     );
 }
 

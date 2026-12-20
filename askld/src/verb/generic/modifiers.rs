@@ -195,7 +195,7 @@ impl Verb for ForcedWord {
     /// of a symbol, so it joins no expression.
     fn compound_admission(&self) -> std::result::Result<(), String> {
         Err(format!(
-            "`{}` is a word of its statement and cannot appear in a filter expression: \
+            "`{}` is a word of its statement and cannot appear in an expression: \
              write it beside the expression (`forced \"a\" or \"b\"`)",
             self.written
         ))
@@ -249,7 +249,7 @@ impl Verb for QuietWord {
 
     fn compound_admission(&self) -> std::result::Result<(), String> {
         Err(
-            "`quiet` is a word of its statement and cannot appear in a filter expression: \
+            "`quiet` is a word of its statement and cannot appear in an expression: \
              write it in front of the statement (`quiet \"a\" or \"b\"`)"
                 .to_string(),
         )
@@ -307,7 +307,7 @@ impl Verb for SomeWord {
 
     fn compound_admission(&self) -> std::result::Result<(), String> {
         Err(
-            "`some` is a word of its statement and cannot appear in a filter expression: \
+            "`some` is a word of its statement and cannot appear in an expression: \
              write it in front of the statement (`some \"a\" or \"b\"`)"
                 .to_string(),
         )
@@ -369,7 +369,7 @@ impl Verb for SymbolWord {
 
     fn compound_admission(&self) -> std::result::Result<(), String> {
         Err(
-            "`symbol` is a word of its statement and cannot appear in a filter expression: \
+            "`symbol` is a word of its statement and cannot appear in an expression: \
              write it beside the expression (`\"a\" or \"b\" symbol`)"
                 .to_string(),
         )

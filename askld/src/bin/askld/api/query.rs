@@ -33,7 +33,7 @@ fn is_statement_timeout(err: &pest::error::Error<askld::parser::Rule>) -> bool {
 /// One-line hint appended to markdown parse/exec errors so the agent can
 /// self-correct rather than fall back to grep.
 const SYNTAX_HINT: &str = "Check query syntax: names `\"name\"`, callees `\"x\" { }`, \
-callers `{ \"x\" }`, filters like `func`/`file(\"p\")`, scope `project(\"p\")`.";
+callers `{ \"x\" }`, type words like `func`/`file(\"p\")`, scope `project(\"p\")`.";
 
 /// Build an error response in the caller's requested format. JSON mode is
 /// unchanged (the serialized `ErrorResponse`); markdown mode fences the pest
@@ -1039,7 +1039,17 @@ mod tests {
         g.truncated = true;
         g.total_symbols = 5;
         g.add_warnings(vec![askld::diagnostic::Diagnostic::budget(
-            words, "g\"t_*\"", 2, 4, false,
+            words,
+            "g\"t_*\"",
+            2,
+            4,
+            false,
+            // The ways left to narrow a top-level `g"t_*"`.
+            &[
+                askld::diagnostic::Narrowing::TypeWord,
+                askld::diagnostic::Narrowing::Hide,
+                askld::diagnostic::Narrowing::Project,
+            ],
         )]);
         let json = serde_json::to_value(&g).unwrap();
         assert_eq!(json["truncated"], true);
@@ -1048,8 +1058,8 @@ mod tests {
         assert_eq!(
             json["warnings"],
             serde_json::json!([{
-                "message": "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type filter \
-                            (`{ func }`), `hide(...)`, `project(...)`, or fewer hops",
+                "message": "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type word \
+                            (`func`), `hide(...)`, or `project(...)`",
                 "location": {"Span": [7, 13]},
                 "line_col": {"Span": [[2, 1], [2, 7]]},
                 "path": null,

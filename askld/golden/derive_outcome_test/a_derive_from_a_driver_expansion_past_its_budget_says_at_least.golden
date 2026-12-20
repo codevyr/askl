@@ -20,8 +20,8 @@ answer:
     node 5011 of 50 "REG" path=REG type=7 scope=Some(1) leaf="REG" folded=false layer=1000001 | itype=1 obj=14 "/k/regs.h" range=[1100,1150) nest=2 dfs=13312..14336 name=- sig=- content=- | project=1 "linux" root=1000001 | [27..40 "has macro { }" sym_lim=None list_lim=None]
     node 900013 of 9000 "/k" path=k type=4 scope=None leaf="k" folded=false layer=1000001 | itype=5 obj=13 "/k/helper.c" range=[0,100000) nest=0 dfs=1024..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [0..4 "dir " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 27..37 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
-    Truncation at 37..40 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 27..37 "has macro ": "at least 1 symbol in `has macro`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 37..40 "{ }": "none found in `{ }` within the read's limit; there may be some. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "has func(\"helper\") "

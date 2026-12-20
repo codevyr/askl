@@ -776,7 +776,10 @@ fn refuse_what_sources_refuse(
     if source.filter.is_some() && (!wheres.is_empty() || !tests.is_empty()) {
         let at = wheres.first().copied().unwrap_or(places[tests[0]]);
         return refuse(
-            format!("one filter: write `{} where {joined}`", source.text),
+            format!(
+                "one `where` per statement: write `{} where {joined}`",
+                source.text
+            ),
             at,
         );
     }
@@ -800,13 +803,19 @@ fn refuse_what_sources_refuse(
     }
     if let Some(&outside) = tests.iter().find(|&&i| placed[i] != Placed::Filter) {
         return refuse(
-            format!("one filter: write `{} where {joined}`", source.text),
+            format!(
+                "one `where` per statement: write `{} where {joined}`",
+                source.text
+            ),
             places[outside],
         );
     }
     if let Some(&second) = wheres.get(1) {
         return refuse(
-            format!("one filter: write `{} where {joined}`", source.text),
+            format!(
+                "one `where` per statement: write `{} where {joined}`",
+                source.text
+            ),
             second,
         );
     }

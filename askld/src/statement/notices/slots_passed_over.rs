@@ -24,7 +24,7 @@ use crate::diagnostic::{counted, Diagnostic};
 use crate::execution_context::ExecutionContext;
 use crate::hierarchy::Hierarchy;
 use crate::relationship::Word;
-use crate::statement::{Role, Statement};
+use crate::statement::{ChildKind, Role, Statement};
 
 /// Notice 6: an optional statement left out a slot its parent calls through,
 /// and what the slot holds is what the optional statement asked for.
@@ -373,12 +373,23 @@ fn said(
     } else {
         without_own_word(child)
     };
+    // A statement written with `some` has the word in front of it (the
+    // parser refuses it anywhere else).  The hop stands in place of the
+    // statement, so the word stands in front of each statement of the hop
+    // (`slots_message`), and not inside it, where it would be refused.
+    let some = matches!(child.kind(), ChildKind::Some);
+    let written = if some {
+        without_some(&written)
+    } else {
+        written
+    };
     slots_message(
         &names.into_iter().collect::<Vec<_>>(),
         checked,
         parent.command().own_words().as_deref(),
         child.command().own_words().as_deref(),
         &written,
+        some,
         &context_lines_in_the_braces(child, parent),
     )
 }
@@ -482,6 +493,19 @@ fn kept_below<'a>(
     })
 }
 
+/// The text of a statement written with `some`, less the word: it is the
+/// statement's first (`crate::statement::parse` refuses `some` anywhere
+/// else).
+fn without_some(written: &str) -> String {
+    let text = written.trim_start();
+    match text.strip_prefix("some") {
+        Some(rest) if !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_') => {
+            rest.trim_start().to_string()
+        }
+        _ => text.to_string(),
+    }
+}
+
 /// The text of `statement` as written, less the relationship word it wrote
 /// for itself (a word a `context` line holds for it stands elsewhere).
 fn without_own_word(statement: &Statement) -> String {
@@ -541,7 +565,11 @@ fn context_lines_in_the_braces(child: &Statement, parent: &Statement) -> String 
 /// singular and plural go by the count ("at least 1 slot").
 ///
 /// What it offers is the parent's own words, the hop, and the optional
-/// statement as the query wrote it, braces and all: a query that runs.  A parent
+/// statement as the query wrote it, braces and all: a query that runs.  A
+/// statement written with `some` (`some`: its text came without the word)
+/// has the word in front of each statement of the hop, `{ some calls field
+/// { some holds func } }`: the parent is still kept only if what the
+/// statement asked for is found, now through the slot.  A parent
 /// that wrote no words of its own, or whose words stand around a relationship
 /// word (the statement would then say its relationship twice), is left out of
 /// it.  An optional statement too long to quote, or written on several lines
@@ -554,6 +582,7 @@ fn slots_message(
     parent: Option<&str>,
     child: Option<&str>,
     written: &str,
+    some: bool,
     lines: &str,
 ) -> String {
     const SHOWN: usize = 3;
@@ -595,17 +624,22 @@ fn slots_message(
     let quoted = |text: &str| format!("`{}`", Diagnostic::quote(text));
     let filter = child
         .map(quoted)
-        .unwrap_or_else(|| "the filter a `context` line holds here".to_string());
+        .unwrap_or_else(|| "the tests a `context` line holds here".to_string());
+    // The word in front of each statement of the hop.
+    let some = if some { "some " } else { "" };
     let caller = parent
         .map(quoted)
         .unwrap_or_else(|| "the statement above".to_string());
     let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let quotable = !written.trim().contains('\n') && written.trim().chars().count() <= WHOLE;
+    // Measured as the query wrote the statement, its `some` and all.
+    let as_written = format!("{some}{}", written.trim());
+    let quotable = !as_written.contains('\n') && as_written.chars().count() <= WHOLE;
     if !quotable {
         return format!(
             "{filter} passed over {how_many} that {caller} calls through: {listed}{follow}{before_words} \
-             write `calls field` in place of this statement, and this statement, with `holds`, \
+             write `{some}calls field` in place of this statement, and this statement, with `holds`{}, \
              in its braces",
+            if some.is_empty() { "" } else { " after its `some`" },
         );
     }
     let inner = one_line(written);
@@ -619,11 +653,11 @@ fn slots_message(
         _ => String::new(),
     };
     let held = match inner.trim() {
-        "" => "holds".to_string(),
-        inner => format!("holds {inner}"),
+        "" => format!("{some}holds"),
+        inner => format!("{some}holds {inner}"),
     };
     format!(
         "{filter} passed over {how_many} that {caller} calls through: {listed}{follow}: \
-         `{source}{{ {lines}calls field {{ {held} }} }}`",
+         `{source}{{ {lines}{some}calls field {{ {held} }} }}`",
     )
 }

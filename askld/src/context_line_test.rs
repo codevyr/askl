@@ -233,10 +233,7 @@ fn what_a_context_line_cannot_hold_is_refused() {
 fn hide_takes_tests() {
     accepted(r#""a" hide(package("test"))"#);
     refused_saying(r#"context hide; "a""#, "`hide` takes what it hides");
-    refused_saying(
-        r#"context hide(#x); "a""#,
-        "cannot appear in a filter expression",
-    );
+    refused_saying(r#"context hide(#x); "a""#, "cannot appear in an expression");
     refused_saying(r#"context hide(calls); "a""#, "takes tests");
     accepted(r#"context hide("a" or func or project("p") or package("q")); "a""#);
 }

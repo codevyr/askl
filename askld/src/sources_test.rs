@@ -229,7 +229,10 @@ fn parentheses_stand_where_union_meets_where() {
         selected_by(TEST_INPUT_B, q, "(#x where macro)"),
         names(&["M"])
     );
-    refused_saying(r#"@x "e"; (#x where func) where "e""#, "one filter");
+    refused_saying(
+        r#"@x "e"; (#x where func) where "e""#,
+        "one `where` per statement",
+    );
     // Inside parentheses as well.
     refused_saying(
         r#"@x "e"; @y "M"; (#x union #y where func)"#,
@@ -241,15 +244,15 @@ fn parentheses_stand_where_union_meets_where() {
 fn where_takes_one_filter_after_one_source() {
     refused_saying(
         r#"@x "e"; #x where func where "e""#,
-        r#"one filter: write `#x where func "e"`"#,
+        r#"one `where` per statement: write `#x where func "e"`"#,
     );
     refused_saying(
         r#"@x "e"; "e" #x where func"#,
-        r#"one filter: write `#x where "e" func`"#,
+        r#"one `where` per statement: write `#x where "e" func`"#,
     );
     refused_saying(
         r#"@x "e"; #x where func calls "e""#,
-        r#"one filter: write `#x where func "e"`"#,
+        r#"one `where` per statement: write `#x where func "e"`"#,
     );
     refused_saying(r#"where func"#, "`where` follows a source");
     refused_saying(r#""main" { where func }"#, "`where` follows a source");
@@ -363,6 +366,6 @@ fn the_word_symbol_is_a_word_of_its_statement() {
     );
     refused_saying(
         r#""e" or symbol"#,
-        "`symbol` is a word of its statement and cannot appear in a filter expression",
+        "`symbol` is a word of its statement and cannot appear in an expression",
     );
 }

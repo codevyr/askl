@@ -10,7 +10,7 @@ answer:
     node 30 of 3 "via" path=via type=1 scope=Some(1) leaf="via" folded=false layer=1000001 | itype=1 obj=1 "/a.c" range=[800,900) nest=0 dfs=3072..4096 name=- sig=- content=- | project=1 "stated" root=1000001 | [0..27 "func \"via\" { context func }" sym_lim=None list_lim=None]
     stated 3 -> 14: Stated { roles: Roles(1), plain: true, declares: false, holds: false }
 warnings:
-    PassedOver at 11..27 "{ context func }": "the filter a `context` line holds here passed over 1 slot that `func \"via\"` calls through: `slot`; follow it: `func \"via\" { context func; calls field { holds } }`" token=None suggestions=[] name_exists=false
+    PassedOver at 11..27 "{ context func }": "the tests a `context` line holds here passed over 1 slot that `func \"via\"` calls through: `slot`; follow it: `func \"via\" { context func; calls field { holds } }`" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=Some(1) "func \"via\" { context func }"

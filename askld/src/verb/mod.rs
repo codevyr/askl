@@ -593,23 +593,23 @@ pub trait Verb: std::fmt::Debug + Send + Sync {
             // atom of the other kind of expression and never asks
             // (`crate::verb::compound`), and `forced` says its own.
             VerbClass::Relationship => format!(
-                "`{}` is a traversal mode and cannot appear in a filter \
+                "`{}` is a traversal mode and cannot appear in an \
                  expression: write it beside the expression",
                 self.name()
             ),
             // A label is named as written (`@l`, `label("l")`).
             VerbClass::Binding => format!(
-                "`{}` labels its statement and cannot appear in a filter expression: \
+                "`{}` labels its statement and cannot appear in an expression: \
                  write it beside the expression",
                 self.span().as_str().trim()
             ),
             VerbClass::Env => format!(
-                "`{}` is a word of its statement and cannot appear in a filter \
+                "`{}` is a word of its statement and cannot appear in an \
                  expression: write it beside the expression",
                 self.name()
             ),
             VerbClass::Predicate | VerbClass::Hiding => {
-                format!("`{}` cannot appear in a filter expression", self.name())
+                format!("`{}` cannot appear in an expression", self.name())
             }
         })
     }

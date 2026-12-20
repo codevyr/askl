@@ -475,7 +475,7 @@ fn what_unhide_and_any_refuse() {
     refused_saying(
         r#""a" unhide(search("abc"))"#,
         "`search` materialises a layer; its emission is not a single predicate query, so \
-         it cannot appear in a filter expression",
+         it cannot appear in an expression",
     );
     refused_saying(
         r#""a" unhide(calls)"#,

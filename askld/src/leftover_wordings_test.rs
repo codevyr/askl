@@ -42,12 +42,12 @@ fn run_refusal(fixture: &str, query: &str) -> (String, String) {
 fn a_label_in_an_expression_is_refused_in_the_words_of_the_language() {
     assert_eq!(
         refusal(r#"@l or "a""#),
-        "`@l` labels its statement and cannot appear in a filter expression: \
+        "`@l` labels its statement and cannot appear in an expression: \
          write it beside the expression"
     );
     assert_eq!(
         refusal(r#"label("l") or "a""#),
-        "`label(\"l\")` labels its statement and cannot appear in a filter expression: \
+        "`label(\"l\")` labels its statement and cannot appear in an expression: \
          write it beside the expression"
     );
 }
@@ -58,7 +58,7 @@ fn a_label_in_an_expression_is_refused_in_the_words_of_the_language() {
 fn limits_in_an_expression_is_a_word_of_its_statement() {
     assert_eq!(
         refusal(r#""a" (limits(symbols=3) or "b")"#),
-        "`limits` is a word of its statement and cannot appear in a filter expression: \
+        "`limits` is a word of its statement and cannot appear in an expression: \
          write it beside the expression"
     );
 }
@@ -368,4 +368,107 @@ fn a_literal_that_cannot_be_made_is_refused_at_the_literal() {
         assert!(message.contains(says), "`{query}`: {message}");
         assert_eq!(at.trim_end(), literal, "`{query}`");
     }
+}
+
+// ==== THE LEFTOVER WORDINGS, THIRD UNIT. ====
+
+// ---- Item 1: the result budget offers the ways left to narrow. ----
+
+/// The result budget's sentence of the one statement it cut in `query`, at
+/// a symbol cap of one.
+fn budget_sentence(query: &str) -> String {
+    let res = crate::test_util::run_query_with_caps_unrecorded(TEST_INPUT_ESCALATION, query, 1, 0);
+    let said: Vec<&String> = res
+        .warnings
+        .iter()
+        .filter(|w| w.kind == crate::diagnostic::DiagnosticKind::Budget)
+        .map(|w| &w.message)
+        .collect();
+    assert_eq!(said.len(), 1, "`{query}`: {:#?}", res.warnings);
+    said[0].clone()
+}
+
+/// The sentence offers a way to narrow only where it can still narrow the
+/// statement: a kind of word the statement holds no setting of yet (a type
+/// word, `hide(...)`, `project(...)`, its own or a `context` line's), and
+/// fewer hops where a hop reaches it.  One law for every way: a statement
+/// that already says `type` is not told to write a type word.
+#[test]
+fn the_budget_offers_only_the_ways_left_to_narrow() {
+    let shown = |name: &str| format!("1 of 4 symbols in `{name}` are shown");
+    for (query, name, ways) in [
+        (
+            r#"g"t_*""#,
+            r#"g"t_*""#,
+            " — narrow with a type word (`func`), `hide(...)`, or `project(...)`",
+        ),
+        (
+            r#"type g"t_*""#,
+            r#"type g"t_*""#,
+            " — narrow with `hide(...)` or `project(...)`",
+        ),
+        (
+            r#"context type; g"t_*""#,
+            r#"g"t_*""#,
+            " — narrow with `hide(...)` or `project(...)`",
+        ),
+        (
+            r#"project("test_project") hide("hub") g"t_*""#,
+            r#"project("test_project") hide("hub") g"t_*""#,
+            " — narrow with a type word (`func`)",
+        ),
+        (
+            r#"project("test_project") hide("hub") type g"t_*""#,
+            r#"project("test_project") hide("hub") type g"t_*""#,
+            "",
+        ),
+        (
+            r#""hub" { g"t_*" }"#,
+            r#"g"t_*""#,
+            " — narrow with a type word (`func`), `hide(...)`, `project(...)`, or fewer hops",
+        ),
+        (
+            r#""hub" { context type; g"t_*" }"#,
+            r#"g"t_*""#,
+            " — narrow with `hide(...)`, `project(...)`, or fewer hops",
+        ),
+    ] {
+        assert_eq!(
+            budget_sentence(query),
+            format!("{}{ways}", shown(name)),
+            "`{query}`"
+        );
+    }
+}
+
+// ---- Item 2: no "filter" in what the engine prints. ----
+
+/// How a cut read says to narrow it: in the words of the language.
+#[test]
+fn a_cut_read_is_told_to_narrow_with_a_type_word() {
+    assert_eq!(
+        crate::diagnostic::Diagnostic::NARROW,
+        "a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops"
+    );
+}
+
+/// A test beside a relationship word is a test, not a "filter".  (A word
+/// of a statement in an expression is refused in the words of the language
+/// by the first unit's tests above.)
+#[test]
+fn a_test_beside_a_relationship_word_is_a_test() {
+    assert_eq!(
+        refusal(r#"{ project("p") and calls "x" }"#),
+        "`project(\"p\")` is a test, `calls` a relationship: write them side by side: \
+         `calls project(\"p\")`"
+    );
+}
+
+/// A test after a source's `where` was ended is refused naming `where`.
+#[test]
+fn one_where_per_source() {
+    assert_eq!(
+        refusal(r#"@x "a"; (#x where func) where data"#),
+        "one `where` per statement: write `#x where func data`"
+    );
 }

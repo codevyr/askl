@@ -97,7 +97,7 @@ answer:
     node 7202 of 72 "tiny_b" path=tiny_b type=7 scope=Some(1) leaf="tiny_b" folded=false layer=1000001 | itype=1 obj=22 "/m/mix2.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..34 "has macro(g\"*i*\") " sym_lim=None list_lim=None]
     node 7203 of 73 "tiny_c" path=tiny_c type=7 scope=Some(1) leaf="tiny_c" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..34 "has macro(g\"*i*\") " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 16..34 "has macro(g\"*i*\") ": "all 4 symbols in `has macro(g\"*i*\")` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 16..34 "has macro(g\"*i*\") ": "all 4 symbols in `has macro(g\"*i*\")` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "file(g\"/m/*\") { has macro(g\"*i*\") }"
@@ -347,7 +347,7 @@ answer:
     node 7202 of 72 "tiny_b" path=tiny_b type=7 scope=Some(1) leaf="tiny_b" folded=false layer=1000001 | itype=1 obj=22 "/m/mix2.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..34 "has macro(g\"*i*\") " sym_lim=None list_lim=None]
     node 7203 of 73 "tiny_c" path=tiny_c type=7 scope=Some(1) leaf="tiny_c" folded=false layer=1000001 | itype=1 obj=23 "/m/mix3.h" range=[200,250) nest=1 dfs=3072..4096 name=- sig=- content=- | project=1 "linux" root=1000001 | [16..34 "has macro(g\"*i*\") " sym_lim=None list_lim=None]
 warnings:
-    Truncation at 16..34 "has macro(g\"*i*\") ": "all 4 symbols in `has macro(g\"*i*\")` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
+    Truncation at 16..34 "has macro(g\"*i*\") ": "all 4 symbols in `has macro(g\"*i*\")` are here, but not every instance of them was read: the read stopped at its limit of rows, so a line from an instance it left out may be missing. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops" token=None suggestions=[] name_exists=false
 layers:
 probes:
     resolved=None "file(g\"/m/*\") { has macro(g\"*i*\") }"

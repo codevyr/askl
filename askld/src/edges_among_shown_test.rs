@@ -263,8 +263,8 @@ fn the_budget_is_said_at_the_statement_it_cut() {
     assert_eq!(w.start(), query.find("g\"").unwrap());
     assert_eq!(
         w.message,
-        "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type filter \
-         (`{ func }`), `hide(...)`, `project(...)`, or fewer hops"
+        "2 of 4 symbols in `g\"t_*\"` are shown — narrow with a type word \
+         (`func`), `hide(...)`, or `project(...)`"
     );
     assert!(
         res.warnings

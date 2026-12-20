@@ -421,3 +421,53 @@ fn a_spelling_is_offered_only_where_it_helps_in_place() {
         }
     }
 }
+
+/// The query a slot notice offers: the last text between backquotes.
+fn last_quoted(said: &str) -> String {
+    let end = said.rfind('`').expect("a closing backquote");
+    let start = said[..end].rfind('`').expect("an opening backquote");
+    said[start + 1..end].to_string()
+}
+
+/// EVERY WAY THROUGH A SLOT A NOTICE OFFERS RUNS, whatever the optional
+/// statement wrote in front of its words: offered as written, it is
+/// accepted and lists something.  (`"multi" { some func { "leaf" } }` was
+/// offered `… { calls field { holds some func { "leaf" } } }`, which the
+/// engine refuses: `some` is written in front of its statement.)  The hop
+/// stands in place of the statement, so a `some` in front of it stands in
+/// front of each statement of the hop: the parent is still kept only if
+/// what it asked for is found, now through the slot.
+#[test]
+fn every_slot_offer_runs() {
+    for (fixture, q, offer) in [
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func }"#,
+            r#""multi" { calls field { holds func } }"#,
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { func { "leaf" } }"#,
+            r#""multi" { calls field { holds func { "leaf" } } }"#,
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""multi" { some func { "leaf" } }"#,
+            r#""multi" { some calls field { some holds func { "leaf" } } }"#,
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#""via" { some calls func }"#,
+            r#""via" { some calls field { some holds func } }"#,
+        ),
+        (
+            TEST_INPUT_ROLE_WORDS,
+            r#"func "via" { context func }"#,
+            r#"func "via" { context func; calls field { holds } }"#,
+        ),
+    ] {
+        let said = message(fixture, q, "calls through");
+        assert_eq!(last_quoted(&said), offer, "`{q}`: {said}");
+        assert!(!ids(fixture, offer).is_empty(), "`{offer}`");
+    }
+}

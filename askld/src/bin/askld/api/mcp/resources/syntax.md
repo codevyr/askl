@@ -58,9 +58,9 @@ statements; a `{` must be on the same line as its words to attach.
   (every function, budget-bounded). After `where` a name filters too:
   `#x where "a"` is the rows of x named a. A test beside a source without
   `where` is an error that prints the `where` form (`#x func` →
-  `#x where func`); so is a test before the source or after the filter
-  ended (one filter per statement). A statement with no source has no
-  `where`.
+  `#x where func`); so is a test before the source or after the tests
+  of its `where` ended (one `where` per statement). A statement with no
+  source has no `where`.
 - **`union` joins sources**: `#x union #y`, `search("a") union search("b")`.
   Two sources side by side are an error that offers `union`. `and`, `or`,
   `not` join tests and never take a source: `search("a") or search("b")` →
@@ -342,7 +342,7 @@ statements; a `{` must be on the same line as its words to attach.
   for what it selects.
 - Refused: `forced` at the top level (a line needs a parent to start from),
   a relationship word beside it, `or` / `not` / `has` inside `forced( … )`,
-  `forced` inside a filter expression, `forced` twice in one statement.
+  `forced` inside an expression, `forced` twice in one statement.
 
 ## Tests — constrain, add nothing
 - A **bare** type word is a test: `func`, `type`, `data`, `macro`, `field`,

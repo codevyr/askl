@@ -1,6 +1,6 @@
 use crate::cfg::{ControlFlowGraph, EdgeList, HasEdge, HasEdgeList, NodeList, SymbolNodeId};
 use crate::command::{Command, ComputeResult, LabeledStatements};
-use crate::diagnostic::{Diagnostic, DiagnosticKind};
+use crate::diagnostic::{Diagnostic, DiagnosticKind, Narrowing};
 use crate::execution_context::{statement_key, ExecutionContext};
 use crate::execution_state::{
     DependencyRole, ExecutionState, StatementDependency, StatementDependent,
@@ -619,6 +619,35 @@ impl Statement {
     /// kind: for showing the query as it was written.
     pub fn written_parent(&self) -> Option<Rc<Statement>> {
         self.parent.borrow().as_ref().and_then(|p| p.upgrade())
+    }
+
+    /// The ways the result budget's sentence offers to narrow this statement
+    /// ([`Narrowing`], one law): those that can still narrow it.  A kind of
+    /// word it holds no setting of yet, by its own words or a `context`
+    /// line's (a type word, `project(...)`; a `hide(...)` holding for it is
+    /// its hiding's setting); fewer hops when a hop reaches it, that is when
+    /// it is written in braces.
+    pub fn ways_to_narrow(&self) -> Vec<Narrowing> {
+        let command = &self.command;
+        let holds_a = |kind: crate::verb::Kind| {
+            command
+                .predicate_terms()
+                .iter()
+                .any(|term| term.kinds().contains(&kind))
+        };
+        let hides = command
+            .hiding_terms()
+            .iter()
+            .any(|term| matches!(term.hiding(), Some(crate::verb::Hiding::Hide { .. })));
+        Narrowing::ALL
+            .into_iter()
+            .filter(|way| match way {
+                Narrowing::TypeWord => !holds_a(crate::verb::Kind::Type),
+                Narrowing::Hide => !hides,
+                Narrowing::Project => !holds_a(crate::verb::Kind::Project),
+                Narrowing::FewerHops => self.written_parent().is_some(),
+            })
+            .collect()
     }
 
     /// The statements written in this one's braces, whatever their kind.
@@ -1620,6 +1649,7 @@ impl Statement {
                     cut.shown,
                     cut.total,
                     at_least,
+                    &statement.ways_to_narrow(),
                 ));
             }
         }

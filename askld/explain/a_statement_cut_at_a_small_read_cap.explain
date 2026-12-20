@@ -55,4 +55,4 @@ after the statements:
 answer:
      totals instances=5 symbols=5 shown=5 references=4 edges=4 containment=0
 warnings:
-     Truncation line 1 `{ "lock" }`: at least 4 symbols in `{ "lock" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type filter, `hide(...)`, `project(...)`, or fewer hops
+     Truncation line 1 `{ "lock" }`: at least 4 symbols in `{ "lock" }`: the read that found them stopped at its limit, so each is a true match and there may be more. Narrow it with a name or glob, a type word, `hide(...)`, `project(...)`, or fewer hops

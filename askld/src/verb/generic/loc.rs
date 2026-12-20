@@ -92,7 +92,7 @@ impl Verb for LocSelector {
     /// predicate query, so it cannot be an expression atom.
     fn compound_admission(&self) -> Result<(), String> {
         Err("`loc` materialises a layer; its emission is not a single \
-             predicate query, so it cannot appear in a filter expression \
+             predicate query, so it cannot appear in an expression \
              (write it beside the expression instead)"
             .to_string())
     }
