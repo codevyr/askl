@@ -112,6 +112,90 @@ class Compare(unittest.TestCase):
         self.assertIn("INDEX", text)
         self.assertIn("1 identical", text)
 
+    # -- across a reindex ---------------------------------------------------
+
+    @staticmethod
+    def uploaded(shift, callee="g", line=7):
+        """One answer as an upload numbers it: `shift` moves every id."""
+        sym = lambda n: str(1000 * shift + n)
+        obj = str(50 * shift + 1)
+        node = lambda n, label: {
+            "id": sym(n), "label": label, "symbol_type": "Function", "total_instances": 1,
+            "symbol_instances": [{"id": str(9000 * shift + n), "symbol": sym(n),
+                                  "object_id": obj, "project_id": str(shift),
+                                  "instance_type": "definition", "line": line + n}]}
+        return {"nodes": [node(1, "f"), node(2, callee)],
+                "edges": [{"from": sym(1), "to": sym(2), "from_objects": [obj],
+                           "occurrence_count": 1}],
+                "has_edges": [{"id": f"has-{sym(1)}-{sym(2)}", "parent": sym(1),
+                               "child": sym(2), "parent_instance": "1", "child_instance": "2"}],
+                "objects": [{"object_id": obj, "path": "/a.c", "project_id": str(shift)}],
+                "edges_truncated": []}
+
+    def test_a_reindex_gives_every_id_anew_and_the_refusal_names_the_flag(self):
+        write_run(self.tmp, "a", [([0.1] * 3, self.uploaded(1), 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, self.uploaded(2), 200)], layer="bb")
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 2, text)
+        self.assertIn("--by-label", text)
+        code, text = self.compare("a", "b", ignore_index=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("1 different", text)
+
+    def test_by_label_the_same_answer_of_two_uploads_is_identical(self):
+        write_run(self.tmp, "a", [([0.1] * 3, self.uploaded(1), 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, self.uploaded(2), 200)], layer="bb")
+        code, text = self.compare("a", "b", by_label=True)
+        self.assertEqual(code, 0, text)
+        self.assertIn("INDEX", text)
+        self.assertIn("--by-label", text)
+        self.assertIn("1 identical", text)
+
+    def test_by_label_another_symbol_is_a_difference_named_by_its_label(self):
+        write_run(self.tmp, "a", [([0.1] * 3, self.uploaded(1), 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, self.uploaded(2, callee="h"), 200)], layer="bb")
+        code, text = self.compare("a", "b", by_label=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("1 different", text)
+        self.assertIn("g (Function)", text)
+        self.assertIn("h (Function)", text)
+
+    def test_by_label_what_is_no_id_is_still_compared(self):
+        write_run(self.tmp, "a", [([0.1] * 3, self.uploaded(1), 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, self.uploaded(2, line=8), 200)], layer="bb")
+        code, text = self.compare("a", "b", by_label=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("symbol_instances", text)
+
+    def test_one_build_on_two_uploads_differs_by_the_data(self):
+        write_run(self.tmp, "a", [([0.1] * 3, self.uploaded(1), 200)], layer="aa")
+        write_run(self.tmp, "b", [([0.1] * 3, self.uploaded(2, callee="h"), 200)], layer="bb")
+        for label in ("a", "b"):
+            path = self.tmp / label / "run.json"
+            run = json.loads(path.read_text())
+            run["server"]["container_image_id"] = "sha256:one"
+            path.write_text(json.dumps(run))
+        code, text = self.compare("a", "b", by_label=True)
+        self.assertEqual(code, 1, text)
+        self.assertIn("1 different", text)
+        self.assertNotIn("BETWEEN THE RUNS", text)
+
+    # -- two runs of one build ----------------------------------------------
+
+    def test_two_runs_of_one_build_that_differ_are_not_called_unstable(self):
+        write_run(self.tmp, "a", [([0.1] * 3, EMPTY, 200)])
+        write_run(self.tmp, "b", [([0.1] * 3, {"nodes": [{"id": "1"}], "edges": []}, 200)])
+        for label in ("a", "b"):
+            path = self.tmp / label / "run.json"
+            run = json.loads(path.read_text())
+            run["server"]["container_image_id"] = "sha256:one"
+            path.write_text(json.dumps(run))
+        code, text = self.compare("a", "b")
+        self.assertEqual(code, 0, text)
+        self.assertIn("DIFFERS BETWEEN THE RUNS", text)
+        self.assertNotIn("UNSTABLE", text)
+        self.assertIn("0 unstable, 1 differing between the runs of one build", text)
+
     # -- what each run was recorded on ---------------------------------------
 
     def test_the_deployment_and_the_time_after_the_start_are_printed(self):

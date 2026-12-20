@@ -4,7 +4,8 @@ and compare two recorded runs query by query.
 
     answers.py record <label> [--sets hot,set40] [--pause S] [--runs-dir DIR]
     answers.py compare <label-a> <label-b> [--runs-dir DIR] [--ignore-settings]
-                       [--ignore-index] [--cold-threshold S] [--respelled FILE]
+                       [--ignore-index] [--by-label] [--cold-threshold S]
+                       [--respelled FILE]
 
 `record` sends every query of `corpus/hot.txt` and `corpus/set40.txt`
 (after `context project("<project>"); `) three times, one after the other, and
@@ -42,7 +43,10 @@ record them or could not read them (a remote server without
 `--ignore-settings` is given.  It also refuses (exit
 2) two runs of different index uploads (root layer hashes), or a run that
 does not know its upload, unless `--ignore-index` is given: other data give
-other answers.
+other answers.  After a reindex of the same sources the data are the same
+and every id is new (an upload numbers its symbols, instances and objects
+anew): `--by-label` compares such runs, a symbol by its label and type, an
+object by its path, the ids left out.
 
 A language unit that changes how a corpus line is spelled (unit L1c moved
 the relationship word to the child) lists each respelled line in a file,
@@ -383,6 +387,49 @@ def relative_view(answer, prefix: str):
     return view
 
 
+def label_view(answer):
+    """The answer as it reads without its ids: what two uploads of the same
+    sources answer alike.  An upload numbers its symbols, instances and
+    objects anew, so across a reindex no id of one run means anything in the
+    other.  A symbol is named by its label and type, an object by its path;
+    the ids themselves (a node's, an instance's, an edge's ends, the
+    project's) are left out.  Two symbols of one label and type are one
+    name with two entries."""
+    if not isinstance(answer, dict) or "nodes" not in answer:
+        return answer
+    name = {n.get("id"): f"{n.get('label')} ({n.get('symbol_type')})"
+            for n in answer.get("nodes") or []}
+    path = {o.get("object_id"): o.get("path") for o in answer.get("objects") or []}
+    named = lambda symbol: name.get(symbol, "(a symbol the answer does not list)")
+    at = lambda obj: path.get(obj, "(an object the answer does not list)")
+    view = {k: v for k, v in answer.items()
+            if k not in ("nodes", "edges", "has_edges", "objects", "edges_truncated")}
+    view["nodes"] = []
+    for n in answer.get("nodes") or []:
+        node = {k: v for k, v in n.items() if k not in ("id", "symbol_instances")}
+        node["id"] = named(n.get("id"))
+        node["symbol_instances"] = [
+            dict({k: v for k, v in i.items()
+                  if k not in ("id", "symbol", "object_id", "project_id")},
+                 object=at(i.get("object_id")))
+            for i in n.get("symbol_instances") or []]
+        view["nodes"].append(node)
+    view["edges"] = [
+        dict({k: v for k, v in e.items() if k not in ("from", "to", "from_objects")},
+             **{"from": named(e.get("from")), "to": named(e.get("to")),
+                "from_objects": sorted(at(o) for o in e.get("from_objects") or [])})
+        for e in answer.get("edges") or []]
+    view["has_edges"] = [
+        {"id": f"{named(h.get('parent'))} has {named(h.get('child'))}",
+         "parent": named(h.get("parent")), "child": named(h.get("child"))}
+        for h in answer.get("has_edges") or []]
+    view["objects"] = [{"object_id": o.get("path"), "path": o.get("path")}
+                       for o in answer.get("objects") or []]
+    if "edges_truncated" in answer:
+        view["edges_truncated"] = sorted(named(i) for i in answer.get("edges_truncated") or [])
+    return view
+
+
 def sent_prefix(q) -> str:
     """What was sent in front of the corpus line, or '' when the record has
     no `sent` that ends with it."""
@@ -456,13 +503,21 @@ def cmd_compare(args) -> int:
     index_differ = index_differences(a["index"], b["index"], f"A ({args.a})", f"B ({args.b})")
     for line in index_differ:
         print(f"INDEX {line}")
-    if index_differ and not args.ignore_index:
+    by_label = getattr(args, "by_label", False)
+    if index_differ and not (args.ignore_index or by_label):
         print("not compared: the two runs are not known to be of the same index upload, and "
-              "other data give other answers; pass --ignore-index to compare anyway",
+              "other data give other answers. After a reindex of the same sources, pass "
+              "--by-label: an upload numbers everything anew, and the answers are then "
+              "compared by labels and paths. --ignore-index compares the ids as they are",
               file=sys.stderr)
         return 2
+    if by_label:
+        print("NOTE: compared by labels and paths; ids are left out (--by-label)")
+    # Two runs of one build on other data differ by the data.
+    same_build = same_build and not index_differ
     if same_build:
-        print("NOTE: both runs are of the same build: any difference is instability")
+        print("NOTE: both runs are of the same build: a difference is between the two runs "
+              "(another server start, other statistics), not a change of the code")
     respelled = read_respelled(args.respelled) if getattr(args, "respelled", None) else {}
     qa = {(q["set"], respelled.get((q["set"], q["query"]), q["query"])): q
           for q in a["queries"]}
@@ -483,6 +538,9 @@ def cmd_compare(args) -> int:
             # Compared, and a difference printed, as the respelled view.
             x = dict(x, answer=respelled_view(x["answer"]))
             y = dict(y, answer=respelled_view(y["answer"]))
+        if by_label:
+            x = dict(x, answer=label_view(x["answer"]))
+            y = dict(y, answer=label_view(y["answer"]))
         px, py = sent_prefix(x), sent_prefix(y)
         if px != py:
             counts["prefix"] += 1
@@ -511,8 +569,11 @@ def cmd_compare(args) -> int:
             if args.verbose:
                 print("\n".join(diff_answers(x["answer"], y["answer"])))
         elif same_build:
-            counts["unstable"] += 1
-            print(f"UNSTABLE (same build, answers differ between runs)  {label}")
+            # Each run's three answers agreed; the two runs do not.  Not the
+            # instability within a run that UNSTABLE names.
+            counts["between_runs"] += 1
+            print(f"DIFFERS BETWEEN THE RUNS (same build; within each run the three answers "
+                  f"agreed)  {label}")
             print("\n".join(diff_answers(x["answer"], y["answer"])))
         else:
             counts["different"] += 1
@@ -520,13 +581,16 @@ def cmd_compare(args) -> int:
             print("\n".join(diff_answers(x["answer"], y["answer"])))
     print(f"\n{counts['identical']} identical, {counts['different']} different, "
           f"{counts['capped']} capped (differs), {counts['unstable']} unstable, "
-          f"{counts['failed']} failed, {counts['missing']} missing"
+          + (f"{counts['between_runs']} differing between the runs of one build, "
+             if same_build else "")
+          + f"{counts['failed']} failed, {counts['missing']} missing"
           + (f"; {counts['respelled']} respelled" if respelled else "")
           + (f"; {counts['prefix']} sent with another prefix (compared relative to the "
              f"query)" if counts["prefix"] else ""))
     if counts["different"] == 0 and counts["missing"] == 0 and counts["failed"] == 0:
         print("identical" + (" (but for the unstable and capped queries above)"
-                             if counts["unstable"] or counts["capped"] else ""))
+                             if counts["unstable"] or counts["capped"]
+                             or counts["between_runs"] else ""))
     for run_label, run in ((args.a, a), (args.b, b)):
         print("\n".join(timing_report(run_label, run, args.cold_threshold)))
         for bound in (1.0, 0.5):
@@ -563,6 +627,9 @@ def main() -> int:
     cmp_.add_argument("--ignore-index", action="store_true",
                       help="compare even when the runs are of other index uploads or one "
                            "does not know its upload")
+    cmp_.add_argument("--by-label", action="store_true",
+                      help="compare across a reindex: symbols by label and type, objects by "
+                           "path, ids left out (implies comparing other index uploads)")
     cmp_.add_argument("--respelled", metavar="FILE",
                       help="pair the old spelling of each listed line in A with its new "
                            "spelling in B (`set | old | new`)")

@@ -136,9 +136,17 @@ What it compares, and what it cannot tell:
   twice from the same build (an open defect; `"printk" { }` was the first
   seen).  `record` detects it itself: a query whose three answers are not
   all the same is marked unstable in the run, and `compare` reports it as
-  UNSTABLE, never as a difference.  Two runs from the same image make every
-  difference an instability, and `compare` says so.  Instability that does
-  not show within three runs is reported as a difference.
+  UNSTABLE, never as a difference.  Between two runs from the same image a
+  whole answer that differs is not a change of the code either: `compare`
+  lists it as DIFFERS BETWEEN THE RUNS (each run's three answers agreed; the
+  two runs, of another server start, do not) and counts it apart.
+  Instability that does not show within three runs of one build is reported
+  as a difference when the builds are two.
+- **Across a reindex.**  An upload numbers its symbols, instances and objects
+  anew, so two runs of different uploads share no id and `compare` refuses
+  them.  `--by-label` compares them all the same when the sources are the
+  same: a symbol by its label and type, an object by its path, the ids left
+  out.
 - A capped count is never a measurement: the answers are compared, not
   their counts.
 - "Warm" is the third of three runs in a row.  Dev runs with
