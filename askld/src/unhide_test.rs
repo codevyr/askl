@@ -487,7 +487,9 @@ fn what_unhide_and_any_refuse() {
     );
     refused_saying(
         r#""a" { context any(name) }"#,
-        "`any(name)`: a name is no setting",
+        "`any(name)`: a name is no setting, and nothing holds one for a block to cancel. \
+         `any( … )` cancels the setting of a kind: write `any(type)`, `any(project)`, \
+         `any(package)` or `any(relationship)`",
     );
     refused_saying(
         r#""a" { context any(func) }"#,

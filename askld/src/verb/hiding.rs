@@ -343,6 +343,20 @@ impl Display for AnySetting {
     }
 }
 
+/// Every `any(kind)` there is, as a message offers them: "`any(type)`,
+/// `any(project)`, `any(package)` or `any(relationship)`".
+fn any_kinds_written() -> String {
+    let written: Vec<String> = Kind::CANCELLED_BY_ANY
+        .iter()
+        .map(|kind| format!("`any({})`", kind.word()))
+        .collect();
+    match written.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        None => unreachable!("`any( … )` cancels some kind"),
+    }
+}
+
 /// `any(kind)`, from its word.  `any(relationship)` is the relationship
 /// that reaches a statement by any of the four, as a word or a `context`
 /// line sets one.
@@ -357,29 +371,29 @@ pub(super) fn build_any_kind(span: Span, pair: Pair<Rule>) -> Result<Arc<dyn Ver
         .find(|part| part.as_rule() == Rule::ident)
         .map(|part| part.as_str().to_string())
         .unwrap_or_default();
-    let (kind, dimension) = match word.as_str() {
-        "type" => (Kind::Type, Dimension::Type),
-        "project" => (Kind::Project, Dimension::Project),
-        "package" => (Kind::Package, Dimension::Package),
-        "relationship" => return Ok(RelationshipVerb::joined(span, Relationship::any())),
-        "name" => {
-            return Err(span_err(
-                "`any(name)`: a name is no setting, and nothing holds one for a block to \
-                 cancel. `any( … )` cancels the setting of a kind: write `any(type)`, \
-                 `any(project)`, `any(package)` or `any(relationship)`"
-                    .to_string(),
-                pest_span,
-            ))
-        }
-        other => {
-            return Err(span_err(
-                format!(
-                    "`any({other})`: `any( … )` cancels the setting of a kind: write \
-                     `any(type)`, `any(project)`, `any(package)` or `any(relationship)`"
-                ),
-                pest_span,
-            ))
-        }
+    let Some(kind) = Kind::CANCELLED_BY_ANY
+        .into_iter()
+        .find(|kind| kind.word() == word)
+    else {
+        let what = if word == Kind::Name.word() {
+            "a name is no setting, and nothing holds one for a block to cancel. "
+        } else {
+            ""
+        };
+        return Err(span_err(
+            format!(
+                "`any({word})`: {what}`any( … )` cancels the setting of a kind: write {}",
+                any_kinds_written()
+            ),
+            pest_span,
+        ));
+    };
+    let dimension = match kind {
+        Kind::Type => Dimension::Type,
+        Kind::Project => Dimension::Project,
+        Kind::Package => Dimension::Package,
+        Kind::Relationship => return Ok(RelationshipVerb::joined(span, Relationship::any())),
+        Kind::Name => unreachable!("`any( … )` cancels no name: Kind::CANCELLED_BY_ANY"),
     };
     Ok(Arc::new(AnySetting {
         span,
