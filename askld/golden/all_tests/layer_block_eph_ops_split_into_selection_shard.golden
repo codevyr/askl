@@ -29,12 +29,12 @@ layers:
     Selection root=1000002 truncated=false L:93d97fd774d5
 probes:
 sql:
-    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
-        binds: int4[] ARRAY[1]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:2e6a6bca03da,L:369b734c78d7,L:609c41a8f46a,L:93d97fd774d5]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:390dd7a495a5,L:b17adb2fb700]
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[1]; int8[] ARRAY[1000001,1000002,L:390dd7a495a5,L:b17adb2fb700]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:2e6a6bca03da,L:369b734c78d7,L:390dd7a495a5,L:609c41a8f46a,L:93d97fd774d5,L:b17adb2fb700]; int8[] ARRAY[1000001,1000002,L:2e6a6bca03da,L:369b734c78d7,L:390dd7a495a5,L:609c41a8f46a,L:93d97fd774d5,L:b17adb2fb700]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:342ed23f97,I:9927f52f02]; int8[] ARRAY[S[L:390dd7a495a5 search:foo search.foo 9 foo f],S[L:b17adb2fb700 search:foo search.foo 9 foo f]]; int8[] ARRAY[S[L:390dd7a495a5 search:foo search.foo 9 foo f],S[L:b17adb2fb700 search:foo search.foo 9 foo f]]; int8 10001; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[L:2e6a6bca03da,L:369b734c78d7,L:390dd7a495a5,L:609c41a8f46a,L:93d97fd774d5,L:b17adb2fb700]; int8[] ARRAY[1000001,1000002]; int8[] ARRAY[I:342ed23f97,I:9927f52f02]; int8[] ARRAY[S[L:390dd7a495a5 search:foo search.foo 9 foo f],S[L:b17adb2fb700 search:foo search.foo 9 foo f]]; int8[] ARRAY[S[L:390dd7a495a5 search:foo search.foo 9 foo f],S[L:b17adb2fb700 search:foo search.foo 9 foo f]]; int8 10001; int8 10001
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"

@@ -172,6 +172,38 @@ fn a_symbol_id_of_a_project_the_request_sees_makes_the_layer() {
     }
 }
 
+/// An object id of a project the request does not see is refused at its
+/// literal exactly as an id that exists nowhere, by the same law as a
+/// symbol id.  (Object 4 is project 2's file; 987654 exists in no project;
+/// symbol 10 is project 1's.)
+#[test]
+fn an_object_id_of_a_project_the_request_does_not_see_is_an_unknown_object() {
+    let refusal = |object: i32| {
+        [
+            format!(
+                "ephemeral_instance(symbol_id=10, object_id={object}, start=0, end=10, \
+                 instance_type=1)"
+            ),
+            format!("ephemeral_ref(to_symbol=10, from_object={object}, start=0, end=10)"),
+        ]
+        .map(|literal| {
+            let query = format!("layer {{ {literal} }}");
+            let (message, at) = refusal_seeing_project_1(&query);
+            assert_eq!(at, literal, "`{query}`");
+            message
+        })
+    };
+    let elsewhere = refusal(4);
+    let nowhere = refusal(987654);
+    for (elsewhere, nowhere) in elsewhere.iter().zip(&nowhere) {
+        assert_eq!(elsewhere, "layer block references unknown object_id 4");
+        assert_eq!(
+            elsewhere.replace("object_id 4", "object_id 987654"),
+            *nowhere
+        );
+    }
+}
+
 // ---- Part 2: a statement has one range. ----
 
 /// The text by which the nodes of `query`'s answer name their statements,

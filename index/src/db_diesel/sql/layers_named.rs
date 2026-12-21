@@ -8,10 +8,8 @@
 //!
 //! This test reads every SQL text the suite issues (`askld/golden/sql.dict`,
 //! the texts the golden files cite) and the fetch-more reads, which no
-//! funnel runs, and fails if an occurrence has no such condition, except the
-//! statements listed in [`ALLOWED`], each with how many occurrences and why.
-//! An allowed statement that is no longer issued, or no longer lacks the
-//! condition, fails the test too, so the list stays what is true.
+//! funnel runs, and fails if an occurrence has no such condition.  There is
+//! no list of exceptions.
 //!
 //! What is matched, with explicit token predicates (no regex), on the SQL as
 //! this engine renders it:
@@ -72,24 +70,6 @@ const KEYWORDS: [&str; 26] = [
 ];
 
 const COMPOUND: [&str; 3] = ["UNION", "INTERSECT", "EXCEPT"];
-
-/// A statement that may read a layered table without a layer condition: its
-/// exact text, how many occurrences, and why.
-struct Allowed {
-    sql: &'static str,
-    occurrences: usize,
-    why: &'static str,
-}
-
-const ALLOWED: &[Allowed] = &[Allowed {
-    sql: "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id\" \
-          FROM \"index\".\"objects\" WHERE (\"index\".\"objects\".\"id\" = ANY($1))",
-    occurrences: 1,
-    why: "`Index::load_object_projects`, the validation of a `layer { }` block: it \
-          looks up the objects the user named by id to refuse one that does not exist \
-          and, by name, one of a project the request does not see; restricted to the \
-          visible layers it could no longer tell the second from the first",
-}];
 
 /// The occurrences of layered tables in `sql` that have no layer condition,
 /// as `table alias`.
@@ -321,30 +301,13 @@ fn every_read_names_the_layers_of_every_table_it_reads() {
             .map(|(name, sql)| (name.to_string(), sql)),
     );
 
-    let mut allowed_seen = vec![0usize; ALLOWED.len()];
     let mut failures = Vec::new();
     for (key, sql) in &texts {
         let missing = unnamed_layers(sql);
-        if missing.is_empty() {
-            continue;
-        }
-        match ALLOWED
-            .iter()
-            .position(|a| squeezed(a.sql) == squeezed(sql))
-        {
-            Some(i) if ALLOWED[i].occurrences == missing.len() => allowed_seen[i] += 1,
-            _ => failures.push(format!(
+        if !missing.is_empty() {
+            failures.push(format!(
                 "{key}: {missing:?}\n    {}",
                 squeezed(sql).chars().take(240).collect::<String>()
-            )),
-        }
-    }
-    for (allowed, seen) in ALLOWED.iter().zip(&allowed_seen) {
-        if *seen != 1 {
-            failures.push(format!(
-                "allowed statement seen {seen} times, not once (no longer issued, or \
-                 no longer lacking the condition: take it off the list): {} ({})",
-                allowed.sql, allowed.why
             ));
         }
     }

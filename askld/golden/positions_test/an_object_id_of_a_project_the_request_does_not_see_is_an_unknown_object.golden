@@ -1,0 +1,66 @@
+# golden answers of positions_test::an_object_id_of_a_project_the_request_does_not_see_is_an_unknown_object; re-record:
+# ( cd askl && devenv shell -- env ASKL_GOLDEN=record cargo test -p askld --lib -- --exact positions_test::an_object_id_of_a_project_the_request_does_not_see_is_an_unknown_object ) </dev/null
+=== query 1
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_instance(symbol_id=10, object_id=4, start=0, end=10, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id=10, object_id=4, start=0, end=10, instance_type=1) }
+      |         ^-----------------------------------------------------------------------------^
+      |
+      = layer block references unknown object_id 4
+layers:
+probes:
+sql:
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[4]; int8[] ARRAY[1000001]
+=== query 2
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_ref(to_symbol=10, from_object=4, start=0, end=10) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_ref(to_symbol=10, from_object=4, start=0, end=10) }
+      |         ^---------------------------------------------------------^
+      |
+      = layer block references unknown object_id 4
+layers:
+probes:
+sql:
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[4]; int8[] ARRAY[1000001]
+=== query 3
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_instance(symbol_id=10, object_id=987654, start=0, end=10, instance_type=1) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_instance(symbol_id=10, object_id=987654, start=0, end=10, instance_type=1) }
+      |         ^----------------------------------------------------------------------------------^
+      |
+      = layer block references unknown object_id 987654
+layers:
+probes:
+sql:
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[987654]; int8[] ARRAY[1000001]
+=== query 4
+funnel: roots=[1000001]
+query:
+    layer { ephemeral_ref(to_symbol=10, from_object=987654, start=0, end=10) }
+error:
+     --> 1:9
+      |
+    1 | layer { ephemeral_ref(to_symbol=10, from_object=987654, start=0, end=10) }
+      |         ^--------------------------------------------------------------^
+      |
+      = layer block references unknown object_id 987654
+layers:
+probes:
+sql:
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[987654]; int8[] ARRAY[1000001]

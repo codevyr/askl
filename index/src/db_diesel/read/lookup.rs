@@ -86,15 +86,20 @@ impl Index {
             .collect())
     }
 
-    /// Map object ids to their owning projects.  Used by `layer { … }`
-    /// validation to reject references the scoped inserts would otherwise
-    /// silently drop (the per-root insert SQL filters rows by project, so a
-    /// typo'd object id would commit hollow, input-keyed — i.e. sticky —
-    /// cache layers with no diagnostic).
-    pub async fn load_object_projects(
+    /// The object ids among `object_ids` that `eph` sees: in its visible
+    /// layers, as every read of the statement.  Used by `layer { … }`
+    /// validation to refuse, at the literal that wrote it, an object id the
+    /// request does not see, whether it exists in a layer the request does
+    /// not see or nowhere: the answer is the same, so it tells nothing of
+    /// the other layers.  (The per-root insert SQL keeps the rows of its own
+    /// project only, so without the refusal a mistyped object id would
+    /// commit hollow cache layers, keyed by their inputs and so sticky,
+    /// with no diagnostic.)
+    pub async fn load_visible_objects(
         &self,
         object_ids: &[i32],
-    ) -> Result<std::collections::HashMap<i32, i32>> {
+        eph: &EphContext,
+    ) -> Result<std::collections::HashSet<i32>> {
         use crate::schema_diesel::objects;
 
         let connection = &mut self
@@ -105,11 +110,12 @@ impl Index {
 
         let query = objects::table
             .filter(objects::id.eq_any(object_ids))
-            .select((objects::id, objects::project_id));
-        let rows: Vec<(i32, i32)> = super::sql_trace::record(SqlPath::DirectLoad, &query)
+            .filter(objects::layer.eq_any(eph.visible_ids()))
+            .select(objects::id);
+        let rows: Vec<i32> = super::sql_trace::record(SqlPath::DirectLoad, &query)
             .time(query.load(&mut *connection))
             .await
-            .map_err(|e| anyhow::anyhow!("Failed to load object projects: {}", e))?;
+            .map_err(|e| anyhow::anyhow!("Failed to load objects: {}", e))?;
 
         Ok(rows.into_iter().collect())
     }

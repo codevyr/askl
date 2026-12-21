@@ -30,8 +30,8 @@ error:
 layers:
 probes:
 sql:
-    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
-        binds: int4[] ARRAY[99999]
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[99999]; int8[] ARRAY[1000001,1000002]
     1x cached/Plain #bfc7f4e051b644ca "SELECT \"index\".\"projects\".\"root_layer_id\", \"index\".\"projects"
         binds: int4 0
 === query 3

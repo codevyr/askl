@@ -25,14 +25,14 @@ layers:
     Selection root=1000002 truncated=false L:1167d2eeba88
 probes:
 sql:
-    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
-        binds: int4[] ARRAY[1]
     1x DirectLoad #71c78e28151e1016 "SELECT DISTINCT \"index\".\"objects\".\"project_id\", \"index\".\"obj"
         binds: int8[] ARRAY[1000001,1000002,L:bd090c9eeb4d,L:f7e375a58418]; int8 0
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:0fd6be4973d6,L:1167d2eeba88,L:4f79f9b9f806,L:939b4496ac14]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:bd090c9eeb4d,L:f7e375a58418]
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[1]; int8[] ARRAY[1000001,1000002]
     1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
@@ -82,14 +82,14 @@ layers:
     Selection root=1000002 truncated=false L:bf1496f1fa2b
 probes:
 sql:
-    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
-        binds: int4[] ARRAY[1]
     1x DirectLoad #71c78e28151e1016 "SELECT DISTINCT \"index\".\"objects\".\"project_id\", \"index\".\"obj"
         binds: int8[] ARRAY[1000001,1000002,L:5fbdc232b389,L:c1b559c96b70]; int8 0
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:4f79f9b9f806,L:939b4496ac14,L:bf1496f1fa2b,L:d97bbb17b267]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:5fbdc232b389,L:c1b559c96b70]
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[1]; int8[] ARRAY[1000001,1000002]
     1x DirectLoad #dedb8475a80efb80 "SELECT \"index\".\"symbols\".\"id\" FROM \"index\".\"symbols\" WHERE ("
         binds: int8[] ARRAY[10]; int8[] ARRAY[1000001,1000002]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"

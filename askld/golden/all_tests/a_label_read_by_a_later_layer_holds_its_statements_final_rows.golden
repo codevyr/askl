@@ -17,10 +17,10 @@ probes:
     resolved=Some(1) "\"guard\" { @x \"lockf\" }"
     resolved=Some(8) "@x \"lockf\""
 sql:
-    1x DirectLoad #6a682252f0eefc28 "SELECT \"index\".\"objects\".\"id\", \"index\".\"objects\".\"project_id"
-        binds: int4[] ARRAY[1]
     1x DirectLoad #8f9af0924d73fc1b "SELECT \"index\".\"symbol_instances\".\"id\" FROM \"index\".\"symbol_"
         binds: int8[] ARRAY[L:3be8361566ec]
+    1x DirectLoad #bf1f650d2abb068d "SELECT \"index\".\"objects\".\"id\" FROM \"index\".\"objects\" WHERE ("
+        binds: int4[] ARRAY[1]; int8[] ARRAY[1000001]
     1x cached/Ephemeral #61520178ed5d3902 "(SELECT \"index\".\"symbols\".\"id\", \"index\".\"symbols\".\"name\", \"i"
         binds: int8[] ARRAY[L:3be8361566ec]; int8[] ARRAY[1000001,L:3be8361566ec]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e857ea7d81]; int8[] ARRAY[11]; int8[] ARRAY[11]; int8 10001; int8[] ARRAY[1000001]; int8[] ARRAY[L:3be8361566ec]; int8[] ARRAY[1000001]; int8[] ARRAY[I:e857ea7d81]; int8[] ARRAY[11]; int8[] ARRAY[11]; int8 10001; int8 10001
     1x cached/Ephemeral #6381cf4eccc019cf "(WITH candidates AS MATERIALIZED (SELECT \"index\".\"symbol_ins"

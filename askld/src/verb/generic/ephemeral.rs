@@ -770,27 +770,24 @@ impl Selector for LayerVerb {
             .collect();
         object_ids.sort_unstable();
         object_ids.dedup();
+        // An object id the block writes must be one the statement sees: in
+        // its visible layers, as every read of the statement.  One that
+        // exists in a layer the request does not see is refused as one that
+        // exists nowhere.
         if !object_ids.is_empty() {
-            let known = cfg.index.load_object_projects(&object_ids).await?;
+            let known = cfg.index.load_visible_objects(&object_ids, eph).await?;
             for literal in &literals {
-                for id in &literal.objects {
-                    let message = match known.get(id) {
-                        None => format!("layer block references unknown object_id {id}"),
-                        Some(p) if !visible_projects.contains(p) => format!(
-                            "layer block references object_id {id} in project {p}, \
-                             which is not a visible project"
-                        ),
-                        Some(_) => continue,
-                    };
-                    return Err(literal_failed(&literal.at, message));
+                if let Some(id) = literal.objects.iter().find(|id| !known.contains(id)) {
+                    return Err(literal_failed(
+                        &literal.at,
+                        format!("layer block references unknown object_id {id}"),
+                    ));
                 }
             }
         }
-        // A symbol id the block writes must be one the statement sees: in
-        // its visible layers, as every read of the statement.  One that
-        // exists in a layer the request does not see is refused as one that
-        // exists nowhere (which would also fail the insert's foreign key for
-        // the whole batch, naming no literal).
+        // A symbol id the block writes, by the same law (one that exists
+        // nowhere would also fail the insert's foreign key for the whole
+        // batch, naming no literal).
         let mut symbol_ids: Vec<i64> = literals
             .iter()
             .flat_map(|literal| literal.symbols.iter().copied())
